@@ -1,0 +1,121 @@
+clip,case,engine,lsd,flux,drift,timbre,crest,xrt
+19 Warning,speed75_semi+0,control-delay,0.00,1.000,0.0,0.01,1.00,18655.9
+19 Warning,speed75_semi+0,signalsmith,6.57,0.869,39.6,0.15,0.83,112.0
+19 Warning,speed75_semi+0,rubberband-offline,7.61,0.755,29.6,0.90,0.74,17.0
+19 Warning,speed75_semi+0,rubberband-rt,7.47,0.847,21.5,0.90,0.74,16.9
+19 Warning,speed75_semi+0,rubberband-offline-together,7.47,0.742,30.5,0.30,0.74,16.6
+19 Warning,speed75_semi+0,rubberband-rt-together,7.62,0.654,36.0,0.30,0.74,16.4
+19 Warning,speed75_semi+0,apple,6.94,0.901,37.3,0.19,0.90,145.2
+19 Warning,speed75_semi+0,apple-overlap32,10.79,0.641,77.0,0.23,0.98,71.2
+19 Warning,speed60_semi+0,control-delay,0.00,1.000,0.0,0.01,1.00,50126.1
+19 Warning,speed60_semi+0,signalsmith,7.42,0.693,66.2,0.16,0.71,112.1
+19 Warning,speed60_semi+0,rubberband-offline,7.52,0.958,9.2,0.91,0.64,16.6
+19 Warning,speed60_semi+0,rubberband-rt,7.61,0.920,13.9,0.91,0.64,16.6
+19 Warning,speed60_semi+0,rubberband-offline-together,8.01,0.741,71.5,0.36,0.62,16.4
+19 Warning,speed60_semi+0,rubberband-rt-together,7.26,0.911,47.2,0.36,0.62,16.4
+19 Warning,speed60_semi+0,apple,8.14,0.844,52.7,0.26,0.87,261.4
+19 Warning,speed60_semi+0,apple-overlap32,8.77,0.871,35.8,0.31,0.90,72.6
+19 Warning,speed100_semi+1,control-delay,0.00,1.000,0.0,1.69,1.00,54050.3
+19 Warning,speed100_semi+1,signalsmith,5.56,0.828,39.9,0.82,1.05,109.7
+19 Warning,speed100_semi+1,rubberband-offline,8.03,0.540,44.0,1.22,0.93,14.5
+19 Warning,speed100_semi+1,rubberband-rt,7.68,0.741,27.2,1.21,0.93,15.4
+19 Warning,speed100_semi+1,rubberband-offline-together,7.77,0.579,37.9,0.84,0.94,14.2
+19 Warning,speed100_semi+1,rubberband-rt-together,7.25,0.578,64.7,0.84,0.96,15.3
+19 Warning,speed100_semi+1,apple,6.16,0.960,14.8,1.03,0.95,246.4
+19 Warning,speed100_semi+1,apple-overlap32,6.20,0.951,17.4,1.05,0.95,68.3
+19 Warning,speed100_semi-2,control-delay,0.00,1.000,0.0,2.39,1.00,58477.6
+19 Warning,speed100_semi-2,signalsmith,5.50,0.952,50.3,1.79,1.04,111.0
+19 Warning,speed100_semi-2,rubberband-offline,9.07,0.329,78.2,1.86,0.96,16.0
+19 Warning,speed100_semi-2,rubberband-rt,7.42,0.816,33.9,1.83,0.96,16.1
+19 Warning,speed100_semi-2,rubberband-offline-together,7.81,0.583,47.1,1.82,0.98,15.9
+19 Warning,speed100_semi-2,rubberband-rt-together,8.27,0.488,44.9,1.82,0.98,15.9
+19 Warning,speed100_semi-2,apple,8.03,0.899,37.3,1.86,0.95,248.0
+19 Warning,speed100_semi-2,apple-overlap32,7.70,0.880,35.2,1.86,0.96,68.3
+19 Warning,speed75_semi+1,control-delay,0.00,1.000,0.0,1.69,1.00,58661.6
+19 Warning,speed75_semi+1,signalsmith,6.38,0.826,30.5,0.84,0.83,97.6
+19 Warning,speed75_semi+1,rubberband-offline,7.54,0.856,30.5,1.23,0.73,14.6
+19 Warning,speed75_semi+1,rubberband-rt,7.49,0.899,21.5,1.24,0.74,15.9
+19 Warning,speed75_semi+1,rubberband-offline-together,8.66,0.521,46.3,0.86,0.75,14.2
+19 Warning,speed75_semi+1,rubberband-rt-together,7.15,0.903,20.6,0.87,0.73,15.4
+19 Warning,speed75_semi+1,apple,8.96,0.718,26.1,0.96,0.88,255.4
+19 Warning,speed75_semi+1,apple-overlap32,11.73,0.561,117.6,0.98,0.93,70.4
+02 Sweet Disposition,speed75_semi+0,control-delay,0.00,1.000,0.0,0.01,1.03,52363.3
+02 Sweet Disposition,speed75_semi+0,signalsmith,5.73,0.920,9.2,0.22,0.87,111.8
+02 Sweet Disposition,speed75_semi+0,rubberband-offline,8.56,0.871,23.1,0.86,0.86,17.0
+02 Sweet Disposition,speed75_semi+0,rubberband-rt,8.53,0.813,22.5,0.86,0.86,16.9
+02 Sweet Disposition,speed75_semi+0,rubberband-offline-together,7.29,0.629,98.3,0.38,0.79,16.7
+02 Sweet Disposition,speed75_semi+0,rubberband-rt-together,7.24,0.628,98.5,0.38,0.79,16.6
+02 Sweet Disposition,speed75_semi+0,apple,8.61,0.729,84.6,0.52,0.96,271.2
+02 Sweet Disposition,speed75_semi+0,apple-overlap32,12.70,0.909,43.1,0.64,1.04,75.2
+02 Sweet Disposition,speed60_semi+0,control-delay,0.00,1.000,0.0,0.01,1.03,53635.6
+02 Sweet Disposition,speed60_semi+0,signalsmith,6.41,0.872,23.7,0.19,0.79,111.7
+02 Sweet Disposition,speed60_semi+0,rubberband-offline,9.28,0.797,22.6,0.82,0.71,16.9
+02 Sweet Disposition,speed60_semi+0,rubberband-rt,10.37,0.372,33.6,0.82,0.71,16.9
+02 Sweet Disposition,speed60_semi+0,rubberband-offline-together,7.26,0.894,21.2,0.43,0.68,16.7
+02 Sweet Disposition,speed60_semi+0,rubberband-rt-together,7.24,0.896,24.9,0.43,0.68,16.7
+02 Sweet Disposition,speed60_semi+0,apple,9.40,0.686,77.1,0.57,0.88,275.2
+02 Sweet Disposition,speed60_semi+0,apple-overlap32,12.86,0.651,93.2,0.71,1.00,76.3
+02 Sweet Disposition,speed100_semi+1,control-delay,0.00,1.000,0.0,3.19,1.03,53058.9
+02 Sweet Disposition,speed100_semi+1,signalsmith,4.27,0.917,9.6,1.29,1.05,108.6
+02 Sweet Disposition,speed100_semi+1,rubberband-offline,8.75,0.784,74.0,1.49,1.03,14.9
+02 Sweet Disposition,speed100_semi+1,rubberband-rt,8.26,0.858,33.6,1.47,1.07,15.7
+02 Sweet Disposition,speed100_semi+1,rubberband-offline-together,6.26,0.890,17.7,1.31,0.96,14.7
+02 Sweet Disposition,speed100_semi+1,rubberband-rt-together,5.98,0.897,23.6,1.30,0.95,15.5
+02 Sweet Disposition,speed100_semi+1,apple,6.78,0.944,7.2,1.45,1.01,260.7
+02 Sweet Disposition,speed100_semi+1,apple-overlap32,7.38,0.869,27.5,1.47,1.01,72.2
+02 Sweet Disposition,speed100_semi-2,control-delay,0.00,1.000,0.0,4.44,1.03,56337.2
+02 Sweet Disposition,speed100_semi-2,signalsmith,5.30,0.944,65.2,2.77,1.05,109.4
+02 Sweet Disposition,speed100_semi-2,rubberband-offline,10.07,0.388,24.0,2.73,1.04,16.4
+02 Sweet Disposition,speed100_semi-2,rubberband-rt,8.73,0.652,26.0,2.73,1.05,16.3
+02 Sweet Disposition,speed100_semi-2,rubberband-offline-together,6.55,0.910,26.4,2.80,0.98,16.2
+02 Sweet Disposition,speed100_semi-2,rubberband-rt-together,6.59,0.859,56.3,2.80,1.01,16.2
+02 Sweet Disposition,speed100_semi-2,apple,8.44,0.897,14.9,3.06,1.00,257.2
+02 Sweet Disposition,speed100_semi-2,apple-overlap32,8.67,0.870,93.4,3.13,1.01,72.2
+02 Sweet Disposition,speed75_semi+1,control-delay,0.00,1.000,0.0,3.19,1.03,56814.1
+02 Sweet Disposition,speed75_semi+1,signalsmith,7.23,0.656,114.6,1.32,0.88,97.1
+02 Sweet Disposition,speed75_semi+1,rubberband-offline,8.99,0.550,79.8,1.52,0.85,14.9
+02 Sweet Disposition,speed75_semi+1,rubberband-rt,8.56,0.938,71.6,1.50,0.83,16.1
+02 Sweet Disposition,speed75_semi+1,rubberband-offline-together,8.02,0.492,31.2,1.34,0.78,14.7
+02 Sweet Disposition,speed75_semi+1,rubberband-rt-together,6.90,0.812,82.0,1.34,0.79,15.8
+02 Sweet Disposition,speed75_semi+1,apple,9.43,0.771,18.5,1.42,0.91,269.6
+02 Sweet Disposition,speed75_semi+1,apple-overlap32,14.61,0.705,33.6,1.46,1.02,74.7
+15 Good Riddance (Time of Your Life),speed75_semi+0,control-delay,0.00,1.000,0.0,0.02,1.01,50518.6
+15 Good Riddance (Time of Your Life),speed75_semi+0,signalsmith,5.79,0.926,25.2,0.19,0.85,111.5
+15 Good Riddance (Time of Your Life),speed75_semi+0,rubberband-offline,8.35,0.876,30.3,0.94,0.80,17.0
+15 Good Riddance (Time of Your Life),speed75_semi+0,rubberband-rt,8.62,0.835,81.1,0.94,0.80,17.0
+15 Good Riddance (Time of Your Life),speed75_semi+0,rubberband-offline-together,6.43,0.889,14.2,0.43,0.85,16.8
+15 Good Riddance (Time of Your Life),speed75_semi+0,rubberband-rt-together,6.31,0.891,14.5,0.43,0.85,16.7
+15 Good Riddance (Time of Your Life),speed75_semi+0,apple,5.40,0.936,18.6,0.26,0.93,247.4
+15 Good Riddance (Time of Your Life),speed75_semi+0,apple-overlap32,5.69,0.902,30.5,0.30,1.05,69.5
+15 Good Riddance (Time of Your Life),speed60_semi+0,control-delay,0.00,1.000,0.0,0.02,1.01,53481.7
+15 Good Riddance (Time of Your Life),speed60_semi+0,signalsmith,6.36,0.872,20.5,0.20,0.79,108.6
+15 Good Riddance (Time of Your Life),speed60_semi+0,rubberband-offline,9.30,0.931,38.1,0.94,0.73,17.0
+15 Good Riddance (Time of Your Life),speed60_semi+0,rubberband-rt,9.48,0.816,14.5,0.94,0.73,16.9
+15 Good Riddance (Time of Your Life),speed60_semi+0,rubberband-offline-together,7.15,0.947,10.7,0.46,0.76,16.7
+15 Good Riddance (Time of Your Life),speed60_semi+0,rubberband-rt-together,7.42,0.854,27.8,0.46,0.76,16.6
+15 Good Riddance (Time of Your Life),speed60_semi+0,apple,6.46,0.849,17.3,0.36,0.91,253.7
+15 Good Riddance (Time of Your Life),speed60_semi+0,apple-overlap32,6.93,0.818,22.7,0.40,0.99,70.8
+15 Good Riddance (Time of Your Life),speed100_semi+1,control-delay,0.00,1.000,0.0,2.71,1.01,51010.1
+15 Good Riddance (Time of Your Life),speed100_semi+1,signalsmith,3.69,0.968,17.4,0.64,0.99,108.2
+15 Good Riddance (Time of Your Life),speed100_semi+1,rubberband-offline,8.43,0.776,21.2,1.00,0.91,14.9
+15 Good Riddance (Time of Your Life),speed100_semi+1,rubberband-rt,8.57,0.800,25.8,0.99,0.92,15.7
+15 Good Riddance (Time of Your Life),speed100_semi+1,rubberband-offline-together,5.55,0.978,35.6,0.69,0.95,14.7
+15 Good Riddance (Time of Your Life),speed100_semi+1,rubberband-rt-together,5.52,0.977,28.1,0.69,0.96,15.5
+15 Good Riddance (Time of Your Life),speed100_semi+1,apple,5.31,0.964,2.9,0.91,0.96,239.7
+15 Good Riddance (Time of Your Life),speed100_semi+1,apple-overlap32,5.48,0.953,6.5,0.93,0.96,66.7
+15 Good Riddance (Time of Your Life),speed100_semi-2,control-delay,0.00,1.000,0.0,3.11,1.01,61342.7
+15 Good Riddance (Time of Your Life),speed100_semi-2,signalsmith,5.12,0.949,7.6,1.35,1.03,110.4
+15 Good Riddance (Time of Your Life),speed100_semi-2,rubberband-offline,8.45,0.830,20.8,1.59,0.94,16.4
+15 Good Riddance (Time of Your Life),speed100_semi-2,rubberband-rt,8.96,0.674,30.0,1.63,0.94,16.4
+15 Good Riddance (Time of Your Life),speed100_semi-2,rubberband-offline-together,6.74,0.830,50.7,1.42,1.01,16.2
+15 Good Riddance (Time of Your Life),speed100_semi-2,rubberband-rt-together,6.71,0.827,76.4,1.42,1.01,16.1
+15 Good Riddance (Time of Your Life),speed100_semi-2,apple,6.74,0.930,6.9,1.46,0.99,242.0
+15 Good Riddance (Time of Your Life),speed100_semi-2,apple-overlap32,7.03,0.913,19.0,1.47,0.98,66.9
+15 Good Riddance (Time of Your Life),speed75_semi+1,control-delay,0.00,1.000,0.0,2.71,1.01,59705.4
+15 Good Riddance (Time of Your Life),speed75_semi+1,signalsmith,5.92,0.907,38.0,0.68,0.84,97.0
+15 Good Riddance (Time of Your Life),speed75_semi+1,rubberband-offline,8.74,0.903,20.0,1.17,0.80,14.9
+15 Good Riddance (Time of Your Life),speed75_semi+1,rubberband-rt,8.86,0.813,33.3,1.11,0.77,16.1
+15 Good Riddance (Time of Your Life),speed75_semi+1,rubberband-offline-together,6.81,0.863,26.8,0.75,0.85,14.7
+15 Good Riddance (Time of Your Life),speed75_semi+1,rubberband-rt-together,6.16,0.945,14.7,0.75,0.83,15.8
+15 Good Riddance (Time of Your Life),speed75_semi+1,apple,8.63,0.545,40.9,0.86,0.91,246.4
+15 Good Riddance (Time of Your Life),speed75_semi+1,apple-overlap32,7.81,0.671,40.5,0.88,1.01,68.3
