@@ -36,17 +36,22 @@ opt_in_rules:
   - toggle_bool
   - yoda_condition
 
-# Size and complexity caps. Same numbers as the Go repos this project's
-# conventions come from (workflow, recall): read them here, not in prose.
+# Size and complexity caps (read the numbers here, never in prose). They
+# start from SwiftLint's own defaults, which reflect Swift norms, and only
+# tighten where the Go repos' rule has a reason that holds in Swift too.
+# Complexity: 10, the same cap as the Go repos, and SwiftLint's default.
 cyclomatic_complexity:
   warning: 10
-  error: 10
+  error: 20
+# 50 lines (SwiftLint's default): a SwiftUI `body` is declarative layout and
+# runs longer than an imperative function of the same complexity.
 function_body_length:
-  warning: 40
-  error: 60
+  warning: 50
+  error: 100
+# 5 (SwiftLint's default): SwiftUI view initializers commonly take that many.
 function_parameter_count:
-  warning: 4
-  error: 4
+  warning: 5
+  error: 8
 nesting:
   type_level: 2
   function_level: 3
