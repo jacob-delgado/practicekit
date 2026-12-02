@@ -15,7 +15,8 @@ public struct LibraryLocation: Equatable, Sendable {
 
     /// The default library inside the given user's Music folder.
     public static func standard(musicFolder: URL) -> LibraryLocation {
-        LibraryLocation(folder: musicFolder.appending(path: "PracticeKit", directoryHint: .isDirectory))
+        LibraryLocation(
+            folder: musicFolder.appending(path: "PracticeKit", directoryHint: .isDirectory))
     }
 
     /// Creates the library folder if it does not exist yet.
