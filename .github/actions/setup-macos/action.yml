@@ -1,0 +1,23 @@
+name: Set up macOS
+description: Select the Xcode .xcode-version pins, then install the mise toolchain.
+
+inputs:
+  install_args:
+    description: "Tools for mise to install (default: every tool in mise.toml)"
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Select the pinned Xcode
+      shell: bash
+      run: |
+        set -euo pipefail
+        version="$(tr -d '[:space:]' < .xcode-version)"
+        sudo xcode-select -s "/Applications/Xcode_${version}.app"
+        xcodebuild -version
+    - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+      with:
+        version: 2026.10.8 # the mise binary itself; see min_version in mise.toml
+        install_args: ${{ inputs.install_args }}

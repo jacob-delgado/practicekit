@@ -1,0 +1,36 @@
+// Renovate (the Mend Renovate GitHub app must be installed on the repo).
+// One grouped PR a month, nothing younger than 7 days, action digests pinned.
+// Known-vulnerability fixes skip both the schedule and the cooldown.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended", "helpers:pinGitHubActionDigests"],
+  timezone: "America/Denver",
+  schedule: ["* 0-5 1 * *"],
+  minimumReleaseAge: "7 days",
+  internalChecksFilter: "strict",
+  prConcurrentLimit: 3,
+  rebaseWhen: "conflicted",
+  separateMajorMinor: false,
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: {
+    minimumReleaseAge: null,
+    schedule: ["at any time"],
+  },
+  lockFileMaintenance: { enabled: true },
+  // Spikes are frozen research records; their pins document what was measured.
+  ignorePaths: ["spikes/**"],
+  packageRules: [
+    {
+      description: "One monthly PR for everything that is not held below",
+      matchPackageNames: ["*"],
+      groupName: "monthly dependencies",
+    },
+    {
+      // swift-syntax's major version tracks the Swift toolchain (604 = Swift
+      // 6.4). Move it with .xcode-version, by hand, never on its own.
+      description: "swift-syntax moves with the Xcode pin",
+      matchPackageNames: ["/swift-syntax/"],
+      enabled: false,
+    },
+  ],
+}
