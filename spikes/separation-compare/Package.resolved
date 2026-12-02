@@ -1,0 +1,15 @@
+{
+  "originHash" : "14c5a2b32b12cf9761037c81f80b66975fec9cd4799a0603bad6d81c19beac65",
+  "pins" : [
+    {
+      "identity" : "swift-vocal-isolation",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/arraypress/swift-vocal-isolation.git",
+      "state" : {
+        "revision" : "18e85c67411837175b48fa46ce5fd7ed08696054",
+        "version" : "1.3.1"
+      }
+    }
+  ],
+  "version" : 3
+}
