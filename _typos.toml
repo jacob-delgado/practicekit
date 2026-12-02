@@ -1,0 +1,21 @@
+[default]
+locale = "en-us"
+extend-ignore-re = [
+  "[0-9a-f]{40}",        # git SHAs
+  "sha256:[0-9a-f]{64}", # checksums
+  "[0-9a-f]{64}",
+]
+
+[default.extend-words]
+# Proper nouns and API names that typos would otherwise "fix".
+Defossez = "Defossez"
+
+[files]
+extend-exclude = [
+  "tmp/",
+  "spikes/*/Vendor/",
+  "ThirdParty/",
+  "*.resolved",
+  "mise.lock",
+  "CHANGELOG.md",
+]

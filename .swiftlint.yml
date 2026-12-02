@@ -1,0 +1,65 @@
+# SwiftLint runs with --strict: every warning fails the build. Formatting is
+# swift-format's job (.swift-format), so style rules that fight it are off.
+# File length is gated by scripts/check-file-length.sh, not here.
+included:
+  - App
+  - Packages/PracticeKit/Sources
+  - Packages/PracticeKit/Tests
+  - Tools
+excluded:
+  - "**/.build"
+  - spikes
+  - tmp
+  - ThirdParty
+
+disabled_rules:
+  - file_length
+  - trailing_comma # swift-format decides
+  - opening_brace # swift-format decides
+  - line_length # swift-format wraps at 100
+  - todo # tracked as GitHub issues, never as TODOs
+
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - fatal_error_message
+  - empty_count
+  - empty_string
+  - first_where
+  - last_where
+  - contains_over_filter_count
+  - contains_over_first_not_nil
+  - sorted_first_last
+  - redundant_nil_coalescing
+  - explicit_init
+  - discouraged_optional_boolean
+  - toggle_bool
+  - yoda_condition
+
+# Size and complexity caps. Same numbers as the Go repos this project's
+# conventions come from (workflow, recall): read them here, not in prose.
+cyclomatic_complexity:
+  warning: 10
+  error: 10
+function_body_length:
+  warning: 40
+  error: 60
+function_parameter_count:
+  warning: 4
+  error: 4
+nesting:
+  type_level: 2
+  function_level: 3
+type_body_length:
+  warning: 250
+  error: 400
+identifier_name:
+  min_length: 2
+  excluded: [i, j, k, x, y]
+
+custom_rules:
+  no_testable_import:
+    name: Black-box tests only
+    regex: '@testable\s+import'
+    message: "Test through the public API; `@testable import` reaches internals (CLAUDE.md, Tests)."
+    severity: error

@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Build output and scratch space never ship"
+paths = [
+  '''tmp/''',
+  '''\.build/''',
+  '''spikes/[^/]+/Vendor/''',
+]

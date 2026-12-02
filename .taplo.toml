@@ -1,0 +1,5 @@
+exclude = ["tmp/**", "**/.build/**", "spikes/*/Vendor/**", "mise.lock"]
+
+[formatting]
+array_auto_collapse = false
+column_width = 100

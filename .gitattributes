@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+# Generated or locked: collapse in diffs and keep out of language stats.
+*.resolved linguist-generated -diff
+mise.lock linguist-generated -diff
+CHANGELOG.md linguist-generated
+
+# Vendored third-party code.
+spikes/*/Vendor/** linguist-vendored
+ThirdParty/** linguist-vendored
+
+# Binary assets.
+*.png binary
+*.icns binary
+*.wav binary
+*.flac binary
+*.m4a binary
+
+.github/ export-ignore

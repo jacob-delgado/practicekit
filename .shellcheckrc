@@ -1,0 +1,6 @@
+enable=all
+# SC2312: "consider invoking separately to avoid masking return values" fires on
+# every $(...) inside another command; set -o pipefail plus tests cover it.
+disable=SC2312
+external-sources=true
+source-path=SCRIPTDIR

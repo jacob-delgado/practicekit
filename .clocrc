@@ -1,0 +1,5 @@
+--vcs=git
+--exclude-dir=Vendor,ThirdParty,tmp
+--not-match-f=(\.resolved|mise\.lock)$
+--fullpath
+--quiet

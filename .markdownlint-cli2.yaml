@@ -1,0 +1,13 @@
+globs:
+  - "**/*.md"
+ignores:
+  - "**/node_modules/**"
+  - "**/.build/**"
+  - "tmp/**"
+  - "spikes/*/Vendor/**"
+  - "ThirdParty/**"
+  - "CHANGELOG.md"
+config:
+  MD013: false # long lines are fine in prose; editors wrap
+  MD041: false # files may start with front matter or a badge row
+  MD060: false # table pipe spacing; tables are aligned by hand or not at all
