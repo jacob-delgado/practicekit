@@ -1,0 +1,94 @@
+# Contributing to PracticeKit
+
+## Setting up
+
+1. **Xcode.** Install the version in `.xcode-version` from the Mac App Store or
+   [Apple's developer downloads](https://developer.apple.com/download/all/), open
+   it once, then run `xcodebuild -runFirstLaunch` to install its components.
+2. **mise.** Install [mise](https://mise.jdx.dev), which provisions every other
+   tool at the exact version `mise.toml` pins:
+
+   ```sh
+   mise trust && mise install
+   ```
+
+3. **Hooks and the Xcode project.**
+
+   ```sh
+   task setup
+   ```
+
+   `task setup` installs the git hooks and generates `PracticeKit.xcodeproj`
+   from `project.yml`. The project file is generated, never edited or
+   committed: change `project.yml` and run `task gen`.
+
+## Day to day
+
+| Command | Does |
+| --- | --- |
+| `task --list` | every task, with descriptions |
+| `task run` | build and open the app |
+| `task test` | unit tests (Swift Testing) and the gate scripts' tests |
+| `task test:cover` | unit tests with the coverage floors |
+| `task test:ui` | UI tests, including Apple's accessibility audit |
+| `task lint` | every linter |
+| `task fmt` | format everything in place |
+| `task check` | the full gate CI runs (UI tests separately) |
+
+Run `task check`, and `task test:ui` for a change a user can see, before
+opening a pull request.
+
+## Code
+
+- The app target (`App/`) is thin SwiftUI. Logic lives in the `PracticeKit`
+  Swift package (`Packages/PracticeKit`), one module per responsibility, so it
+  builds and tests from the command line with `swift test`.
+- Follow the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/)
+  and Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/).
+  `swift format` formats; SwiftLint enforces the rest.
+- [CLAUDE.md](CLAUDE.md) holds the full conventions; they apply to every
+  contributor, human or not.
+
+## Tests
+
+- Start from a failing test: for a bug, a test that reproduces it; for a
+  feature, a test of the behavior a user relies on.
+- Test the public interface only. `@testable import` is refused by lint.
+- Mark every test's parts with `// Arrange`, `// Act` and `// Assert` comments;
+  `task lint:testshape` checks them. Use `// Act & Assert` when the call sits
+  inside its check, and labeled steps (`// Act: open the inspector`) for a
+  flow whose intermediate states matter.
+- Coverage floors live in `Taskfile.yml`. They guard against regressions; they
+  are not targets.
+
+## Commit messages
+
+[Conventional Commits](https://www.conventionalcommits.org): `type(scope)!: subject`,
+with types `feat fix chore docs refactor test perf build ci revert style`.
+
+- The subject is imperative, at most 72 characters, with no trailing period.
+- The body explains why, wrapped at 72 characters.
+- One logical change per commit; a pull request may hold several.
+- A breaking change puts `!` in the subject and a `BREAKING CHANGE:` footer.
+
+The commit-msg hook and CI both run `scripts/check-commit-message.sh`.
+
+## Pull requests
+
+Every change lands through a pull request with a green `ci-gate`; `main` takes
+no direct pushes. Name the branch for its main commit type (`feat/<slug>`,
+`fix/<slug>`, `docs/<slug>`), keep it rebased on `main`, and expect it to be
+merged by rebase, so every commit lands as written.
+
+## Dependencies
+
+A new dependency, Swift package or vendored code alike, needs approval in the
+pull request before it is added: name it and say why. No version younger than
+7 days, unless it fixes a known vulnerability. Renovate proposes updates
+monthly.
+
+## Security
+
+Report security problems privately through
+[GitHub security advisories](https://github.com/jacob-delgado/practicekit/security/advisories/new),
+never in a public issue. See [SECURITY.md](SECURITY.md).
