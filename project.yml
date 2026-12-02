@@ -1,0 +1,59 @@
+# XcodeGen spec. `task gen` writes PracticeKit.xcodeproj from this file; the
+# generated project is not committed. Logic lives in Packages/PracticeKit,
+# which this thin app target links.
+name: PracticeKit
+options:
+  bundleIdPrefix: io.github.jacob-delgado
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Ad-hoc signing until Developer ID is set up (see RELEASING in CONTRIBUTING.md).
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: true
+    DEAD_CODE_STRIPPING: true
+packages:
+  PracticeKit:
+    path: Packages/PracticeKit
+targets:
+  PracticeKit:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jacob-delgado.practicekit
+        GENERATE_INFOPLIST_FILE: true
+        INFOPLIST_KEY_CFBundleDisplayName: PracticeKit
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Jacob Delgado. MIT License."
+    dependencies:
+      - package: PracticeKit
+        product: Library
+  PracticeKitUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: App/UITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jacob-delgado.practicekit.uitests
+        GENERATE_INFOPLIST_FILE: true
+    dependencies:
+      - target: PracticeKit
+schemes:
+  PracticeKit:
+    build:
+      targets:
+        PracticeKit: all
+    test:
+      targets:
+        - PracticeKitUITests
