@@ -1,0 +1,182 @@
+# Run inside the mise environment (`mise install` provisions every tool).
+# `task --list` shows every task with its description.
+version: "3"
+
+vars:
+  PACKAGE: Packages/PracticeKit
+  DERIVED_DATA: tmp/DerivedData
+  # Coverage floors for the package's Sources. Raised only once coverage is
+  # already there, to floor(measured) - 2, which `task test:cover` prints.
+  COVERAGE_MIN_LINES: 98
+  COVERAGE_MIN_REGIONS: 98
+  XCODEBUILD: >-
+    xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit
+    -destination 'platform=macOS' -derivedDataPath tmp/DerivedData
+  TESTSHAPE: swift run --quiet --package-path Tools/TestShape testshape
+  # Swift files the format, lint and test-shape gates read: tracked, and not
+  # spike code or vendored sources.
+  SWIFT_FILES:
+    sh: git ls-files '*.swift' | grep -v -e '^spikes/' -e '^ThirdParty/' | tr '\n' ' '
+  TEST_FILES:
+    sh: git ls-files '*.swift' | grep -E '/(Tests|UITests)/' | grep -v '^spikes/' | tr '\n' ' '
+
+tasks:
+  setup:
+    desc: Install git hooks and generate the Xcode project (after `mise install`)
+    cmds:
+      - lefthook install
+      - task: gen
+
+  gen:
+    desc: Generate PracticeKit.xcodeproj from project.yml
+    sources: [project.yml]
+    cmds:
+      - xcodegen generate --quiet
+
+  build:
+    desc: Build the app
+    deps: [gen]
+    cmds:
+      - "{{.XCODEBUILD}} build -quiet"
+
+  run:
+    desc: Build and open the app
+    deps: [build]
+    cmds:
+      - open "{{.DERIVED_DATA}}/Build/Products/Debug/PracticeKit.app"
+
+  test:
+    desc: Unit tests (the package and the TestShape tool) and the script tests
+    cmds:
+      - swift test --package-path {{.PACKAGE}} --quiet
+      - swift test --package-path Tools/TestShape --quiet
+      - task: test:scripts
+
+  test:scripts:
+    desc: Tests of the gate scripts
+    cmds:
+      - for:
+          var: SCRIPT_TESTS
+        cmd: bash {{.ITEM}}
+    vars:
+      SCRIPT_TESTS:
+        sh: ls scripts/*_test.sh
+
+  test:cover:
+    desc: Package unit tests with the coverage floors
+    cmds:
+      - swift test --package-path {{.PACKAGE}} --enable-code-coverage --quiet
+      - >-
+        scripts/check-coverage.sh
+        "$(swift test --package-path {{.PACKAGE}} --show-codecov-path)"
+        {{.COVERAGE_MIN_LINES}} {{.COVERAGE_MIN_REGIONS}}
+
+  test:ui:
+    desc: UI tests, including Apple's accessibility audit
+    deps: [gen]
+    cmds:
+      - "{{.XCODEBUILD}} test -quiet"
+
+  lint:
+    desc: Every linter (each lint:* task)
+    deps:
+      - lint:format
+      - lint:swiftlint
+      - lint:testshape
+      - lint:filelength
+      - lint:packagesize
+      - lint:shell
+      - lint:yaml
+      - lint:actions
+      - lint:markdown
+      - lint:toml
+      - lint:typos
+      - lint:xcode
+
+  lint:format:
+    desc: swift-format, as a check
+    cmds:
+      - swift format lint --strict {{.SWIFT_FILES}}
+
+  lint:swiftlint:
+    cmds:
+      - swiftlint lint --strict --quiet
+
+  lint:testshape:
+    desc: Every test marks // Arrange, // Act, // Assert
+    cmds:
+      - "{{.TESTSHAPE}} {{.TEST_FILES}}"
+
+  lint:filelength:
+    cmds:
+      - scripts/check-file-length.sh
+
+  lint:packagesize:
+    cmds:
+      - scripts/check-package-size.sh
+
+  lint:shell:
+    cmds:
+      - shfmt -i 2 -ci -bn -d scripts
+      - shellcheck scripts/*.sh scripts/lib/*.sh
+
+  lint:yaml:
+    cmds:
+      - yamllint --strict .
+
+  lint:actions:
+    desc: Workflow lint, security audit and SHA pins
+    cmds:
+      - actionlint
+      - zizmor --no-progress .github
+      - scripts/check-action-pins.sh
+
+  lint:markdown:
+    cmds:
+      - markdownlint-cli2
+
+  lint:toml:
+    cmds:
+      - taplo fmt --check
+      - taplo lint
+
+  lint:typos:
+    cmds:
+      - typos
+
+  lint:xcode:
+    desc: The selected Xcode is the one .xcode-version pins
+    cmds:
+      - scripts/check-xcode-version.sh
+
+  fmt:
+    desc: Format everything in place
+    cmds:
+      - swift format --in-place {{.SWIFT_FILES}}
+      - shfmt -i 2 -ci -bn -w scripts
+      - markdownlint-cli2 --fix
+      - taplo fmt
+
+  secrets:
+    desc: Scan the working tree for secrets
+    cmds:
+      - gitleaks dir --redact --no-banner .
+
+  secrets:history:
+    desc: Scan the whole git history for secrets
+    cmds:
+      - gitleaks git --redact --no-banner
+
+  check:
+    desc: The full gate (UI tests run separately as test:ui)
+    cmds:
+      - task: lint
+      - task: test:cover
+      - swift test --package-path Tools/TestShape --quiet
+      - task: test:scripts
+      - task: secrets
+
+  clean:
+    desc: Remove build output
+    cmds:
+      - rm -rf PracticeKit.xcodeproj {{.DERIVED_DATA}} {{.PACKAGE}}/.build Tools/TestShape/.build
