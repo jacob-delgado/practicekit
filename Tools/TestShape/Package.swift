@@ -1,0 +1,28 @@
+// swift-tools-version: 6.2
+// The Arrange-Act-Assert check behind `task lint:testshape` (a development tool,
+// never shipped in the app).
+
+import PackageDescription
+
+let package = Package(
+    name: "TestShape",
+    platforms: [.macOS("27.0")],
+    products: [
+        .executable(name: "testshape", targets: ["testshape"])
+    ],
+    dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0")
+    ],
+    targets: [
+        .target(
+            name: "TestShapeCore",
+            dependencies: [
+                .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+            ]
+        ),
+        .executableTarget(name: "testshape", dependencies: ["TestShapeCore"]),
+        .testTarget(name: "TestShapeCoreTests", dependencies: ["TestShapeCore"]),
+    ],
+    swiftLanguageModes: [.v6]
+)
