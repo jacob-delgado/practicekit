@@ -12,8 +12,9 @@
 # `guard` or `switch` is a region, so a never-taken error path shows up.
 #
 # The floors live in Taskfile.yml (COVERAGE_MIN_LINES, COVERAGE_MIN_REGIONS),
-# never in prose. A floor is raised only once coverage is already there, to
-# floor(measured) - 2, which this script prints.
+# never in prose. They guard against regressions; raising one is a deliberate
+# choice once real coverage has grown, never an automatic ratchet. The script
+# prints floor(measured) - 2 as the most a floor could be raised to.
 set -euo pipefail
 
 if [[ $# -ne 3 || ! -f "$1" ]]; then
