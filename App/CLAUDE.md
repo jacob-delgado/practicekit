@@ -1,0 +1,72 @@
+# App (`App/`)
+
+The SwiftUI app target: scenes, views, view models, and the UI tests. The root
+`CLAUDE.md` still applies; this adds what holds here alone. The app is thin:
+anything that can be tested without a window belongs in
+`Packages/PracticeKit`, injected into views, never done inside one.
+
+## Structure
+
+- `App/Sources/` holds the app: one file per view or view model, grouped by
+  feature in subfolders (`Player/`, `Library/`, `Import/`) once a feature has
+  more than a couple of files.
+- `App/UITests/` holds the XCUITest suite and its shared helpers
+  (`AccessibilityAudit.swift`).
+- The Xcode project is generated from `project.yml` (`task gen`). A new file
+  needs a regenerate before Xcode or `xcodebuild` sees it.
+
+## SwiftUI
+
+- **Observation**: models are `@Observable` classes owned with `@State` at the
+  scene or feature root and passed down; no `ObservableObject` or
+  `@Published` in new code.
+- **Views stay declarative.** A `body` builds views; side effects go in
+  `.task` or in actions that call into the model. A view never does file I/O,
+  audio work or parsing.
+- **Main actor by default.** Views and view models are `@MainActor`; long
+  work runs in the package's async APIs, never blocking the main thread.
+- **Previews** for every view, with sample data that needs no files.
+
+## HIG, made concrete for this app
+
+The root's binding references apply; these are the decisions already made:
+
+- **Standard Mac structure**: a `NavigationSplitView` with the library in the
+  sidebar; transport (play, loop, speed) in the toolbar; the mixer in an
+  Inspector (`.inspector`); preferences in a `Settings` scene with an
+  Advanced pane. Use system controls before custom ones.
+- **Every command has a menu item**, and every keyboard shortcut appears in
+  the menu bar (`.commands`). Space plays and pauses; `[` and `]` set the
+  loop; arrow keys nudge speed. Page-turner pedals send key presses, so they
+  work through the same shortcuts.
+- **SF Symbols and system colors** only; no hard-coded colors. Both
+  appearances (light and dark) must work.
+- **Empty states** use the HIG layout (symbol, title, explanation), built
+  from plain views: `ContentUnavailableView` draws its symbol inside the
+  title's accessibility element and fails the contrast audit.
+- **Copy is plain and short**: "Slower" and "Key", not "time ratio" and
+  "semitones", in primary UI.
+
+## Accessibility is enforced
+
+- Every control has an accessible name (`.accessibilityLabel` for icon-only
+  buttons); decorative images are `.accessibilityHidden(true)`.
+- A container the user moves through is a labeled container
+  (`.accessibilityElement(children: .contain)` plus a label), applied after
+  layout modifiers like `.frame`, which otherwise wrap it in an unlabeled
+  group.
+- Full keyboard access, VoiceOver and Reduce Motion work.
+- `app.auditAccessibility()` (in `App/UITests/AccessibilityAudit.swift`) runs
+  Apple's audit and ignores exactly one issue: the unlabeled group SwiftUI
+  creates to host every window. Never widen that filter to make a test pass;
+  fix the view.
+
+## UI tests
+
+- XCTest with `XCUIApplication`; one behavior per test, marked
+  `// Arrange`, `// Act`, `// Assert` like every other test.
+- Query by what a user perceives: accessibility labels, text, roles. Never by
+  view hierarchy position.
+- A new screen arrives with a UI test that reaches it and audits it.
+- `task test:ui` runs them; they drive the real app, so they stay few and
+  focused on flows a unit test cannot see.

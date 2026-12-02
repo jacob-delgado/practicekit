@@ -8,3 +8,7 @@ tmp/
 *.xcworkspace/
 xcuserdata/
 DerivedData/
+
+# Claude Code: local settings and memory stay local; path-scoped rules are shared.
+.claude/*
+!.claude/rules/

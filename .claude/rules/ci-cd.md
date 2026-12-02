@@ -1,0 +1,29 @@
+---
+paths:
+  - ".github/**"
+---
+
+# CI/CD (`.github/`)
+
+- **Least privilege.** Every workflow starts from `permissions: contents:
+  read` (or `{}`) and grants write scopes per job. Every checkout sets
+  `persist-credentials: false` unless the job pushes.
+- **Every external action is pinned** to a 40-character commit SHA with a
+  `# vX.Y.Z` comment (`scripts/check-action-pins.sh`, in `task lint`). Reuse a
+  SHA the other repos already vetted before introducing a new one. Local
+  actions (`./.github/actions/…`) are exempt; what they `uses:` is not.
+- **Untrusted values reach `run:` through `env:`**, never interpolated into
+  the script (zizmor checks).
+- **`ci-gate` is the one required check.** A new job in `ci.yml` goes in its
+  `needs:`; a job may be skipped only if `ci-gate` says so by name
+  (`commit-lint` is pull-request-only).
+- **macOS jobs use `.github/actions/setup-macos`**, which selects the Xcode
+  `.xcode-version` pins and then installs mise tools; pass `install_args` to
+  install only what the job runs.
+- **mise's own version** is pinned on each `jdx/mise-action` step; move all
+  copies together.
+- **Timeouts and concurrency** on every job and workflow.
+- **Releases** (release-please, the DMG, Sparkle's appcast) are the
+  maintainer's to publish: Claude may prepare workflow changes, but never
+  merges a release PR, pushes a tag, dispatches a release run, or touches a
+  signing secret.

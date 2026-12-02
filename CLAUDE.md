@@ -1,0 +1,236 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository: the rules every session needs,
+and pointers to the rest. An area with rules of its own keeps them in a
+`CLAUDE.md` beside its code, or in `.claude/rules/` when the rule spans
+directories; the index at the end lists both. Read an area's guide before your
+first edit there.
+
+## What this project is
+
+PracticeKit is a native macOS app (SwiftUI, Swift 6, latest macOS only) for a
+novice guitarist to practice along with recorded songs. It separates a song
+into drums, bass, other (where the guitar lives) and vocals, then plays the
+four stems live with per-instrument faders, mute and solo, A-B loops, a speed
+trainer, slow-down and transpose without changing pitch or tempo, and
+automatic correction of recordings that are slightly off A440. It also
+exports fixed practice mixes for other players. It replaces
+`make_practice_tracks.py`, the Python script one directory up, and keeps its
+library layout so an existing library opens as-is.
+
+It ships as one ad-hoc-signed DMG on GitHub Releases with Sparkle updates: a
+user never needs Homebrew, Python or the Terminal. Separation runs Demucs
+`htdemucs_ft` natively on Core AI (GPU); time-stretching is Signalsmith
+Stretch; MP3 export links LAME. The evidence behind each choice is in
+`spikes/*/REPORT.md`, and ARCHITECTURE.md is the map.
+
+The GitHub repository is `jacob-delgado/practicekit`.
+
+## Common commands
+
+The toolchain is pinned in `mise.toml` (Xcode in `.xcode-version`). After
+cloning: `mise trust && mise install && task setup`.
+
+| Command | Does |
+| --- | --- |
+| `task --list` | every task, with descriptions |
+| `task run` | build and open the app |
+| `task test` | unit tests (package and TestShape) and the gate scripts' tests |
+| `task test:cover` | package unit tests with the coverage floors |
+| `task test:ui` | UI tests and Apple's accessibility audit |
+| `task lint` | every `lint:*` task |
+| `task fmt` | format everything in place |
+| `task check` | **the full gate** CI runs (UI tests separately) |
+| `task gen` | regenerate `PracticeKit.xcodeproj` from `project.yml` |
+
+## Working agreement
+
+Prescriptive defaults. Override only when the user explicitly asks.
+
+- **Established best practice outranks a convention written here.** These
+  rules were carried over from the maintainer's Go and web repositories and
+  adapted. Where Swift, SwiftUI or Apple platform practice differs, follow the
+  platform and rewrite the rule in the same change. A rule stays strict only
+  when its reason holds here; say the reason next to it.
+- **Outline first.** For a task that would touch more than ~3 files or
+  restructure a module, outline the approach and wait for confirmation. Small
+  changes and Boy Scout improvements need no ceremony.
+- **Never commit to `main`.** Every change lands through a branch named for
+  its main commit type (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`) and a pull
+  request with a green `ci-gate`. Rebase on `origin/main`; never merge it in.
+  `main` merges by rebase, so every commit lands as written.
+- **Commit in logical chunks.** One logical change per commit; a pull request
+  usually holds several. Conventional Commits, subject ≤ 72 characters, body
+  wrapped at 72 saying why (CONTRIBUTING.md, *Commit messages*). A Boy Scout
+  improvement is its own `refactor:`/`style:`/`chore:` commit.
+- **Do not bypass a hook to land work.** `LEFTHOOK=0` exists for genuine
+  emergencies; a failing hook is the hook working. Fix the cause.
+- **No backwards compatibility before 1.0.** No shims or deprecated paths.
+  A breaking change is `type(scope)!:` with a `BREAKING CHANGE:` footer.
+- **Releases are the maintainer's to publish. Claude prepares, never ships.**
+  Claude may write commits that feed a release, but must not, without an
+  instruction naming that exact action in the moment, merge a release PR,
+  push a `v*` tag or run a release workflow. Claude never creates, reads,
+  prints or sets a signing key (the Sparkle EdDSA key, a Developer ID
+  certificate) and never approves a release environment.
+- **Scratch files** go in `tmp/` (gitignored) or the session scratchpad,
+  never elsewhere outside the repo. Copyrighted audio (songs, renders, stems)
+  lives only there and is never committed.
+
+## Code style
+
+- **Swift**: the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/)
+  are the baseline; `Packages/PracticeKit/CLAUDE.md` states only what this
+  repository adds. `swift format` formats (`.swift-format`); SwiftLint
+  (`.swiftlint.yml`, `--strict`) enforces the rest. **Read the numbers in
+  those files, never in prose.**
+- **Shell** follows `scripts/CLAUDE.md`.
+- **Language: American English** everywhere (identifiers, comments, docs,
+  commit messages, UI copy). `typos` (`locale = "en-us"`) enforces it.
+- **Naming**: identifiers reveal intent without a comment; a name that needs
+  one is wrong. No single-letter names outside short loops.
+- **Functions do one thing**: if describing one needs "and", extract.
+  Complexity is capped by SwiftLint.
+- **File length**: 500-line soft target, 800 hard ceiling, 700 for a test
+  (`scripts/check-file-length.sh`). Past 500, a file usually holds more than
+  one concern.
+- **Directory size**: every grouping answers to a file budget
+  (`scripts/check-package-size.sh`, numbers in
+  `scripts/package-size-budgets.txt`). On a trip, **split** when the grouping
+  has a second reason to change, or **bump** with the reason written above the
+  entry and a row in `package-size-budget-history.md`. "The gate was in the
+  way" is neither.
+- **Comments**: none by default; only a non-obvious WHY. Doc comments on
+  public API are expected (the Swift guidelines ask for them).
+- **Errors**: never swallow one. Throw typed errors; surface them where they
+  can be handled, and in the UI as a plain sentence with a recovery action,
+  never raw error text.
+
+## Design principles
+
+- **SOLID as a lens, not ceremony.** Single responsibility per type and
+  module; extend with a new case or conformance rather than editing a growing
+  `switch` (Swift's exhaustive `switch` over an enum is fine and checked by the
+  compiler); small protocols declared where they are used; depend on a seam,
+  not a concrete type, where a test needs to substitute it.
+- **Value types first.** Prefer `struct` and `enum`; reach for a class when
+  identity or shared mutable state is the point (an audio engine, an
+  `@Observable` model).
+- **State machines are declared.** When behavior depends on which of several
+  modes something is in (playback, import, the speed trainer), model the modes
+  as an `enum` with associated data, and make transitions functions that
+  return the next state or throw. Don't infer the mode from bools or optionals.
+- **Concurrency is structured.** Swift 6 strict concurrency is on. Use
+  `async`/`await` and actors; no detached tasks or GCD without a written
+  reason. The audio render thread is the exception and has rules of its own.
+- **Composition over inheritance. DRY with the rule of three. YAGNI, hard
+  line**: no speculative protocols, no "just in case" code, no backwards-compat
+  shims.
+- **Boy Scout Rule**: every file you touch leaves better (a clearer name, a
+  smaller function, a deleted dead line), as its own commit.
+
+### Code smells
+
+A smell is a hint to look closer, weighed against YAGNI. Lint catches the
+mechanical ones; review looks for:
+
+- a `String`/`Int`/`Double` carrying domain meaning (semitones, a playback
+  rate, a stem name) → a named type or enum;
+- a boolean parameter that forks behavior → two functions or an enum;
+- a type set up differently in some flows (`nil` until "ready") → separate
+  types, or a state enum;
+- one change touching many files → centralize the knowledge;
+- a view doing work (file I/O, audio, parsing) → move it to the package and
+  inject it;
+- `force_unwrapping` (lint-refused), `try!`, or `fatalError` for a state the
+  user can reach → handle it.
+
+## Testing
+
+**TDD for features and fixes.** Red first: a failing test that reproduces the
+bug or states the behavior, watched failing for the right reason; then the
+smallest change that passes; then refactor if it earns it. For a bug fix the
+reproducing test is the most valuable part of the commit. Exempt: typos,
+docs, formatter passes, dependency bumps, config-only changes, scaffolding.
+
+- **Black-box only.** Test through the public API. `@testable import` is
+  refused by SwiftLint's `no_testable_import` rule. If something seems
+  untestable that way, fix the API.
+- **Swift Testing** (`import Testing`, `@Test`, `#expect`, `#require`) for
+  unit tests; **XCTest** only for UI tests, which need `XCUIApplication`.
+- **Arrange, Act, Assert, marked.** Every test marks its parts with
+  `// Arrange`, `// Act`, `// Assert` on their own lines; `// Act & Assert`
+  when the call sits inside its check; labeled steps (`// Act: open`,
+  `// Assert: shown`) for a flow whose intermediate states are the contract.
+  `Tools/TestShape` enforces it (`task lint:testshape`, pre-commit, CI). It is
+  a floor: ask of every Assert whether it would fail if the Act did nothing.
+- **Parameterized tests** (`@Test(arguments:)`) when cases differ in data,
+  not behavior.
+- **Fixtures are synthesized, never copyrighted.** Generate the audio a test
+  needs (a click track at a known tempo, a chord detuned by a known amount).
+- **Coverage floors live in `Taskfile.yml`.** They guard against regressions
+  and are not targets: never contort a design to reach a number.
+- **Accessibility is a gate.** UI tests run Apple's accessibility audit
+  (`app.auditAccessibility()`); a new screen gets a UI test that audits it.
+
+**Before declaring any task done**, run `task check`, and `task test:ui` for
+anything a user can see. Never present work as complete while the build is
+red; say what's broken and why.
+
+## UX: Apple's Human Interface Guidelines are binding
+
+The app must feel like a Mac app and be simple for someone who has never
+used audio software. Follow the
+[Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
+first; `App/CLAUDE.md` turns them into this app's rules. Start from:
+[Designing for macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
+[Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility),
+[Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards),
+[The menu bar](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar),
+[Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars),
+[Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars),
+[Sliders](https://developer.apple.com/design/human-interface-guidelines/sliders),
+[SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols),
+[Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode),
+[Onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding).
+
+Simple-UX principles that hold everywhere:
+
+- **Zero setup.** Sensible defaults (the library is `~/Music/PracticeKit`);
+  the first import asks once before downloading the model, then shows
+  progress. Nothing ever needs a terminal.
+- **Plain words.** "Slower", "Key", "No guitar", not "time ratio" or
+  "semitones" in primary UI. Technical settings live under Settings →
+  Advanced.
+- **Errors say what to do next**, in a sentence, with a button that does it.
+
+## Dependencies and secrets
+
+- **New dependencies require approval.** Propose it (name, license, why, and
+  what it costs: binary size, transitive packages), and get explicit approval
+  before adding it. Prefer Apple frameworks and the standard library.
+- **License compatibility.** The app is MIT. GPL code may not be linked into
+  it; LGPL only as a separate dynamic library (LAME). `dependency-review.yml`
+  enforces the deny list on pull requests. Every bundled component and
+  downloaded model goes in NOTICE in the same change.
+- **Week-long age gate.** Never adopt a version published less than 7 days
+  ago (mise enforces it for tools; check a Swift package's tag date by hand).
+  A known-CVE fix overrides the cooldown; name the advisory in the commit.
+  Spikes are exempt.
+- **Tool versions are exact pins** in `mise.toml` and `.xcode-version`; a copy
+  elsewhere is gated (`scripts/check-xcode-version.sh`), never trusted.
+- **Never log or print a secret.** gitleaks runs on commit and in CI.
+
+## Where the rest lives (index)
+
+| File | Read it before you change |
+| --- | --- |
+| `App/CLAUDE.md` | anything under `App/`: scenes, views, UI tests, HIG specifics |
+| `Packages/PracticeKit/CLAUDE.md` | Swift in the package: module rules, Swift-specific style, tests |
+| `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
+| `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
+| `.claude/rules/build-tooling.md` | loads for `Taskfile.yml`, `mise.toml`, `lefthook.yml`, `project.yml`, `scripts/**` |
+
+A module that needs rules of its own (the audio engine's real-time
+constraints, the pipeline's file atomicity) gets a `CLAUDE.md` beside it in
+the change that creates it, and a row here.
