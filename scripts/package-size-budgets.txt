@@ -1,0 +1,11 @@
+# File budgets per source directory, read by scripts/check-package-size.sh.
+#
+# A directory not listed here answers to the default in that script. An entry
+# is earned by size and must carry its reason in a comment directly above it:
+#
+#   # Why this grouping is this many files, and why it is one responsibility.
+#   <dir> <budget>               ratcheted: must EQUAL the count
+#   <dir> <ceiling> cohesive     fails only past the ceiling
+#   <dir> exempt                 not counted at all
+#
+# Every change to an entry appends a row to package-size-budget-history.md.
