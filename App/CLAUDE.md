@@ -44,6 +44,10 @@ The root's binding references apply; these are the decisions already made:
 - **Empty states** use the HIG layout (symbol, title, explanation), built
   from plain views: `ContentUnavailableView` draws its symbol inside the
   title's accessibility element and fails the contrast audit.
+- **Secondary color only for large text.** The system secondary gray fails the
+  audit's contrast check at body size on some displays (CI's did), so body
+  text uses the primary color; secondary is for titles and larger, or for
+  decorative symbols hidden from accessibility.
 - **Copy is plain and short**: "Slower" and "Key", not "time ratio" and
   "semitones", in primary UI.
 
