@@ -17,7 +17,7 @@ struct MainWindow: View {
     @State private var journalScreen: JournalModel
     @State private var progress: ProgressModel
     @State private var learn: LearnModel
-    @State private var play = PlayModel(offline: Self.isUITest)
+    @State private var play: PlayModel
     @State private var playAlong = PlayAlongModel(offline: Self.isUITest)
     @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
@@ -44,6 +44,7 @@ struct MainWindow: View {
         _journalScreen = State(initialValue: JournalModel(journal: journal))
         _progress = State(initialValue: ProgressModel(journal: journal))
         _learn = State(initialValue: LearnModel(journal: journal, silent: Self.isUITest))
+        _play = State(initialValue: PlayModel(journal: journal, offline: Self.isUITest))
         _songStatus = State(initialValue: SongStatusModel(journal: journal))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
@@ -321,7 +322,9 @@ extension MainWindow {
                     model: today, person: people.current, songs: library.songs, start: startSession)
             }
         } else if library.selection == .play {
-            PlayView(model: play, along: playAlong, person: people.current)
+            PlayView(model: play, along: playAlong, person: people.current) {
+                library.selection = .today
+            }
         } else if library.selection == .learn {
             LearnView(model: learn, person: people.current)
         } else if library.selection == .progress {
