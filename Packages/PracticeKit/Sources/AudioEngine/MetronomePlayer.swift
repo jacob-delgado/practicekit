@@ -22,6 +22,8 @@ public final class MetronomePlayer {
 
     private let engine = AVAudioEngine()
     private let shared: MetronomeShared
+    /// The rate it renders at, for sounds made to play in it.
+    public let sampleRate: Double
     private let output: PracticePlayer.Output
     private var control = MetronomeControl() {
         didSet { shared.control.withLock { $0 = control } }
@@ -33,6 +35,7 @@ public final class MetronomePlayer {
         else {
             throw Failure.unsupportedFormat
         }
+        self.sampleRate = sampleRate
         shared = MetronomeShared(
             sounds: ClickSounds(sampleRate: sampleRate), sampleRate: sampleRate)
         let source = AVAudioSourceNode(format: format, renderBlock: shared.renderBlock())
@@ -85,6 +88,17 @@ public final class MetronomePlayer {
 
     /// Whether it is clicking.
     public var isRunning: Bool { control.isRunning }
+
+    /// Whether the spoken count's words are in, so it speaks instead of
+    /// clicking.
+    public var hasSpokenWords: Bool { shared.spoken.withLock { $0 != nil } }
+
+    /// Hands the spoken count's words to the audio thread. They are kept
+    /// for the player's life and never replaced, so the audio thread only
+    /// ever takes a reference to them and never frees anything.
+    public func use(_ words: SpokenWords) {
+        shared.spoken.withLock { if $0 == nil { $0 = words } }
+    }
 
     /// Starts from the first beat of a bar.
     public func start() {
@@ -139,6 +153,8 @@ struct MetronomeControl: Sendable {
 private final class MetronomeShared: @unchecked Sendable {
     let control = Mutex(MetronomeControl())
     let beat = Atomic<Int>(-1)
+    /// Set once from the main actor; read by reference on the audio thread.
+    let spoken = Mutex<SpokenWords?>(nil)
     private let sounds: ClickSounds
     private let sampleRate: Double
     private var lastControl = MetronomeControl()
@@ -172,9 +188,17 @@ private final class MetronomeShared: @unchecked Sendable {
 
     private func take(_ latest: MetronomeControl) {
         if latest.generation != lastControl.generation {
-            track = ClickTrack(settings: latest.settings, sounds: sounds, sampleRate: sampleRate)
+            let words = spoken.withLockIfAvailable { $0 }.flatMap { $0 }
+            track = ClickTrack(
+                settings: latest.settings, sounds: sounds, sampleRate: sampleRate, spoken: words)
         } else if latest.settings != lastControl.settings {
             track.apply(latest.settings)
+        }
+        // Words that arrived while it plays take effect from the next click.
+        if latest.settings.sound == .spoken, !track.hasSpokenWords,
+            let words = spoken.withLockIfAvailable({ $0 }).flatMap({ $0 })
+        {
+            track.use(words)
         }
         lastControl = latest
     }
