@@ -56,6 +56,18 @@ final class PlayerModel {
             saveSettings()
         }
     }
+    /// The whole song's volume against the guitar, kept from song to song.
+    var songVolume: Float = PlayerModel.savedSongVolume {
+        didSet {
+            player?.volume = songVolume
+            UserDefaults.standard.set(songVolume, forKey: AppSettings.songVolume)
+        }
+    }
+
+    private static var savedSongVolume: Float {
+        UserDefaults.standard.object(forKey: AppSettings.songVolume) as? Float ?? 1
+    }
+
     /// Beats in a bar, so the click accents the first.
     var beatsPerBar = 4 {
         didSet {
@@ -158,6 +170,7 @@ final class PlayerModel {
             player.mix = mix
             player.speed = speed
             player.clickVolume = clickVolume
+            player.volume = songVolume
             player.beatsPerBar = beatsPerBar
             self.player = player
             peaks = decoded.peaks

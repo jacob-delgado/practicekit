@@ -74,4 +74,23 @@ struct PracticePlayerTests {
         // Assert
         #expect(player.position == 3_072)
     }
+
+    @Test func theSongVolumeScalesTheWholeSong() throws {
+        // Arrange: the same song at full and at half volume
+        let full = try player()
+        let half = try player()
+        half.volume = 0.5
+        full.play()
+        half.play()
+
+        // Act: well past the stretcher's start-up
+        _ = try full.renderOffline(frames: 16_384)
+        _ = try half.renderOffline(frames: 16_384)
+        let loud = try full.renderOffline(frames: 8_192).channels[0].map(abs).max() ?? 0
+        let quiet = try half.renderOffline(frames: 8_192).channels[0].map(abs).max() ?? 0
+
+        // Assert
+        #expect(loud > 0.05)
+        #expect(abs(quiet / loud - 0.5) < 0.02)
+    }
 }

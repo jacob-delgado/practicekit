@@ -54,6 +54,16 @@ private struct Transport: View {
                 if player?.isPlaying == true { player?.togglePlay() }
                 player?.seek(toSeconds: player?.loop?.lowerBound ?? 0)
             }
+            // The song against the guitar, without opening the mixer.
+            if let player {
+                Slider(
+                    value: Binding(get: { player.songVolume }, set: { player.songVolume = $0 }),
+                    in: 0...1
+                )
+                .frame(width: 64)
+                .accessibilityLabel("Song volume")
+                .help("The song's volume against your guitar")
+            }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
