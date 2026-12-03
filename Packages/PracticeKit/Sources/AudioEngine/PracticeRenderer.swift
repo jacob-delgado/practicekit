@@ -39,6 +39,10 @@ public final class PracticeRenderer {
 
     /// The next source frame to be read.
     public var position: Int { transport.position }
+    /// This block's first source frame and the output frame (from the
+    /// block's start, through the stretcher's delay) where it is heard: for
+    /// placing a recording against the song. Nil when nothing was read.
+    public private(set) var heard: (outputFrame: Int, source: Int)?
     /// Times playback has wrapped around the loop.
     public var completedLoopPasses: Int { transport.completedLoopPasses }
     /// Why playback stopped by itself, while it stays stopped.
@@ -98,6 +102,7 @@ public final class PracticeRenderer {
         destination.left.update(repeating: 0)
         destination.right.update(repeating: 0)
         apply(control)
+        heard = nil
         guard control.isPlaying, halt == nil else { return }
         let frames = min(destination.left.count, destination.right.count, Self.maximumBlockFrames)
         pendingInput += Double(frames) * control.speed
@@ -109,34 +114,47 @@ public final class PracticeRenderer {
         stretcher.process(
             input: scratchPointers, inputFrames: inputFrames, output: outputPointers,
             outputFrames: frames)
-        if control.clickVolume > 0 {
-            let delay =
-                Int(Double(stretcher.inputLatency) / control.speed) + stretcher.outputLatency
-            for index in 0..<readCount {
-                click.schedule(
-                    source: reads[index].range, inputOffset: reads[index].offset,
-                    block: SongClick.Block(inputFrames: inputFrames, outputFrames: frames),
-                    delay: delay, beatsPerBar: control.beatsPerBar)
-            }
-            click.render(into: destination, frames: frames, volume: control.clickVolume)
-        }
-        if voice.takes != nil {
-            let delay =
-                Int(Double(stretcher.inputLatency) / control.speed) + stretcher.outputLatency
-            for index in 0..<readCount {
-                voice.schedule(
-                    source: reads[index].range, inputOffset: reads[index].offset,
-                    block: SongClick.Block(inputFrames: inputFrames, outputFrames: frames),
-                    delay: delay, speed: control.speed)
-            }
-            voice.render(into: destination, frames: frames, volume: control.takeVolume)
-        }
+        mixAlong(control, inputFrames: inputFrames, into: destination, frames: frames)
         if transport.isAtEnd {
             halt = .endOfSong
         } else if let passes = control.stopAfterPasses, transport.loop != nil,
             transport.completedLoopPasses >= passes
         {
             halt = .passesDone
+        }
+    }
+
+    /// What plays along with the song in the same block, placed through the
+    /// stretcher's delay: the song's click, then the takes. Also notes where
+    /// this block's first frame is heard, for placing a recording.
+    private func mixAlong(
+        _ control: PlaybackControl, inputFrames: Int, into destination: StereoDestination,
+        frames: Int
+    ) {
+        // The song's sound comes out of the stretcher this many frames late.
+        let delay = Int(Double(stretcher.inputLatency) / control.speed) + stretcher.outputLatency
+        let block = SongClick.Block(inputFrames: inputFrames, outputFrames: frames)
+        if control.clickVolume > 0 {
+            for index in 0..<readCount {
+                click.schedule(
+                    source: reads[index].range, inputOffset: reads[index].offset, block: block,
+                    delay: delay, beatsPerBar: control.beatsPerBar)
+            }
+            click.render(into: destination, frames: frames, volume: control.clickVolume)
+        }
+        if readCount > 0, inputFrames > 0 {
+            heard = (
+                Int(Double(reads[0].offset) * Double(frames) / Double(inputFrames)) + delay,
+                reads[0].range.lowerBound
+            )
+        }
+        if voice.takes != nil {
+            for index in 0..<readCount {
+                voice.schedule(
+                    source: reads[index].range, inputOffset: reads[index].offset, block: block,
+                    delay: delay, speed: control.speed)
+            }
+            voice.render(into: destination, frames: frames, volume: control.takeVolume)
         }
     }
 
