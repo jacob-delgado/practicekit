@@ -7,7 +7,8 @@
 #
 # The JSON is what `swift test --enable-code-coverage` writes (its path is
 # `swift test --show-codecov-path`). Only files under a Sources/ directory
-# count: tests and dependencies are not the code being measured. Regions are
+# count, and none under .build/ (a dependency's checkout has a Sources/ too):
+# tests and third-party code are not the code being measured. Regions are
 # llvm-cov's closest thing to branch coverage for Swift: each arm of an `if`,
 # `guard` or `switch` is a region, so a never-taken error path shows up.
 #
@@ -32,7 +33,8 @@ done
 
 # covered and total for lines and regions, summed over Sources files.
 if ! totals="$(jq -r '
-  [.data[0].files[] | select(.filename | test("/Sources/"))] as $files
+  [.data[0].files[] | select(.filename | test("/Sources/"))
+    | select(.filename | test("/[.]build/") | not)] as $files
   | if ($files | length) == 0 then error("no Sources files in the report") else . end
   | [($files | map(.summary.lines.covered) | add), ($files | map(.summary.lines.count) | add),
      ($files | map(.summary.regions.covered) | add), ($files | map(.summary.regions.count) | add)]
