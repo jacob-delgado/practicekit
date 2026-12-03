@@ -1,0 +1,165 @@
+import AVFoundation
+import Analysis
+import Audio
+import Foundation
+import Library
+
+/// Exports a song's practice mixes into its `mixes` folder, as
+/// `make_practice_tracks.py` did: every variant not already made, rendered,
+/// encoded, tagged with the title, album and artwork, and moved in last.
+public struct SongExporter: Sendable {
+    /// What to export.
+    public struct Options: Equatable, Sendable {
+        /// The file format.
+        public var format: AudioFileFormat = .aac
+        /// The extra, slower speeds for the recipes that get them.
+        public var slowerSpeeds: [Double] = [0.75]
+        /// The loudness every mix is matched to, or nil to leave it.
+        public var loudness: Loudness? = Loudness(-16)
+        /// The extra key to make copies in (from `transpose.txt`), or zero.
+        public var transpose = Semitones(0)
+        /// Whether to make files again that already exist.
+        public var replacesExisting = false
+
+        /// The script's defaults: AAC, 75% copies, -16 LUFS, no transposition.
+        public init() {}
+    }
+
+    /// Why a song could not be exported.
+    public enum Failure: Error, Equatable {
+        /// The song's stems are missing; import it again.
+        case noStems
+    }
+
+    private let options: Options
+
+    /// An exporter making files with `options`.
+    public init(options: Options = Options()) {
+        self.options = options
+    }
+
+    /// The variants of `song` still to make.
+    public func pending(for song: Song) -> [ExportVariant] {
+        let existing = existingFiles(in: song)
+        let fileExtension = options.format.fileExtension
+        let all = ExportVariant.all(transpose: options.transpose, speeds: options.slowerSpeeds)
+        guard !options.replacesExisting else { return all }
+        return all.filter { variant in
+            !existing.contains { variant.names($0, song: song.name, fileExtension: fileExtension) }
+        }
+    }
+
+    /// Makes every pending variant of `song`, reporting how many are done of
+    /// how many, and returns the files made. Cancelling stops between files.
+    public func export(
+        _ song: Song, progress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }
+    ) async throws -> [URL] {
+        let variants = pending(for: song)
+        guard !variants.isEmpty else { return [] }
+        guard let stemFiles = song.stems else { throw Failure.noStems }
+        let stems = try Dictionary(
+            uniqueKeysWithValues: Stem.allCases.map {
+                ($0, try AudioFile.load(stemFiles.url(for: $0)))
+            })
+        let mixes = song.folder.appending(path: "mixes")
+        try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
+        var made: [URL] = []
+        for (index, variant) in variants.enumerated() {
+            try Task.checkCancellation()
+            progress(index, variants.count)
+            made.append(
+                try await make(
+                    variant, of: song, from: stems, storedGain: stemFiles.storedGain, in: mixes))
+        }
+        progress(variants.count, variants.count)
+        return made
+    }
+
+    private func make(
+        _ variant: ExportVariant, of song: Song, from stems: [Stem: AudioSamples],
+        storedGain: Decibels, in mixes: URL
+    ) async throws -> URL {
+        let mix = try MixRenderer.render(
+            stems, storedGain: storedGain, variant: variant, tuningOffset: song.info.tuningOffset,
+            loudness: options.loudness)
+        let format = options.format
+        let name = variant.fileName(
+            song: song.name, tempo: song.info.tempoBPM, fileExtension: format.fileExtension)
+        let final = mixes.appending(path: name)
+        let part = mixes.appending(path: ".\(UUID().uuidString).\(format.fileExtension)")
+        defer { try? FileManager.default.removeItem(at: part) }  // gone either way
+        try AudioFile.write(mix, to: part, as: format)
+        if format.carriesTags {
+            let tagged = mixes.appending(path: ".\(UUID().uuidString)-tagged.m4a")
+            defer { try? FileManager.default.removeItem(at: tagged) }  // gone either way
+            try await tag(part, as: tagged, metadata: metadata(for: variant, of: song))
+            try replace(final, with: tagged)
+        } else {
+            try replace(final, with: part)
+        }
+        try removeEarlierFiles(of: variant, song: song, keeping: final)
+        return final
+    }
+
+    private func metadata(for variant: ExportVariant, of song: Song) -> [AVMetadataItem] {
+        var items = [
+            Self.item(
+                .commonIdentifierTitle,
+                variant.title(song: song.info.title ?? song.name, tempo: song.info.tempoBPM)
+                    as NSString),
+            Self.item(
+                .commonIdentifierAlbumName,
+                "\(song.info.album ?? "Practice") (Practice Tracks)" as NSString),
+        ]
+        if let artist = song.info.artist {
+            items.append(Self.item(.commonIdentifierArtist, artist as NSString))
+        }
+        if let cover = song.coverArt, let artwork = try? Data(contentsOf: cover) {
+            items.append(Self.item(.commonIdentifierArtwork, artwork as NSData))
+        }
+        return items
+    }
+
+    private func tag(_ source: URL, as destination: URL, metadata: [AVMetadataItem]) async throws {
+        guard
+            let session = AVAssetExportSession(
+                asset: AVURLAsset(url: source), presetName: AVAssetExportPresetPassthrough)
+        else { throw AudioFile.WriteFailure.unsupported }
+        session.metadata = metadata
+        try await session.export(to: destination, as: .m4a)
+    }
+
+    private func replace(_ final: URL, with file: URL) throws {
+        if FileManager.default.fileExists(atPath: final.path(percentEncoded: false)) {
+            _ = try FileManager.default.replaceItemAt(final, withItemAt: file)
+        } else {
+            try FileManager.default.moveItem(at: file, to: final)
+        }
+    }
+
+    private func removeEarlierFiles(
+        of variant: ExportVariant, song: Song, keeping final: URL
+    ) throws {
+        for name in existingFiles(in: song)
+        where name != final.lastPathComponent
+            && variant.names(name, song: song.name, fileExtension: options.format.fileExtension)
+        {
+            try FileManager.default.removeItem(
+                at: final.deletingLastPathComponent().appending(path: name))
+        }
+    }
+
+    private func existingFiles(in song: Song) -> [String] {
+        let mixes = song.folder.appending(path: "mixes").path(percentEncoded: false)
+        return (try? FileManager.default.contentsOfDirectory(atPath: mixes)) ?? []
+    }
+
+    private static func item(
+        _ identifier: AVMetadataIdentifier, _ value: any NSCopying & NSObjectProtocol
+    ) -> AVMetadataItem {
+        let item = AVMutableMetadataItem()
+        item.identifier = identifier
+        item.value = value
+        return item
+    }
+}
