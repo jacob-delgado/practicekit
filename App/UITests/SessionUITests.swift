@@ -45,7 +45,7 @@ final class SessionUITests: XCTestCase {
         app.buttons["It was clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         let passed = app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5)
-        app.toolbars.buttons["Finish"].click()
+        app.buttons["Finish"].click()
         app.sheets.buttons["Good: the session"].click()
         app.sheets.buttons["Done"].click()
 
@@ -152,11 +152,11 @@ final class SessionUITests: XCTestCase {
         let app = launchToday()
         choose("10 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.toolbars.buttons["Pause"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
 
         // Act: pause, then go to the next step
-        app.toolbars.buttons["Pause"].click()
-        let paused = app.toolbars.buttons["Resume"].waitForExistence(timeout: 5)
+        app.buttons["Pause Session"].click()
+        let paused = app.buttons["Resume Session"].waitForExistence(timeout: 5)
         app.typeKey(.rightArrow, modifierFlags: .command)
 
         // Assert
@@ -211,7 +211,7 @@ final class SessionUITests: XCTestCase {
         let app = launchToday()
         choose("15 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.toolbars.buttons["Pause"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
 
         // Act: tune, hear it first, then the warm-up
         app.typeKey(.rightArrow, modifierFlags: .command)
@@ -233,7 +233,7 @@ final class SessionUITests: XCTestCase {
         let app = launchToday()
         choose("15 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.toolbars.buttons["Pause"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
         for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
         let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
@@ -266,7 +266,7 @@ final class SessionUITests: XCTestCase {
         app.sheets.buttons["Done"].click()
         choose("15 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.toolbars.buttons["Pause"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
         for _ in 0..<5 { app.typeKey(.rightArrow, modifierFlags: .command) }
         XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
 

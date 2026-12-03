@@ -1,0 +1,212 @@
+import Practice
+import SwiftUI
+
+/// The player and session bar along the bottom of the window (docs/design.md,
+/// *Bottom of every screen*; the approved design's iTunes-style bar): the
+/// song's transport, a display of what is playing or which step is on, and
+/// the session's controls, or a way to start one.
+struct PlayerBar: View {
+    let player: PlayerModel?
+    let session: SessionModel?
+    let startSession: () -> Void
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Transport(player: player)
+            Display(player: player, session: session)
+                .frame(minWidth: 0, maxWidth: .infinity)
+            SessionControls(session: session, startSession: startSession)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Player and session")
+    }
+}
+
+/// Back to the loop's start, play or pause, stop.
+private struct Transport: View {
+    let player: PlayerModel?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button("Back to Loop Start", systemImage: "backward.end.fill") {
+                player?.seek(toSeconds: player?.loop?.lowerBound ?? 0)
+            }
+            Button(
+                player?.isPlaying == true ? "Pause" : "Play",
+                systemImage: player?.isPlaying == true ? "pause.fill" : "play.fill"
+            ) {
+                player?.togglePlay()
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
+            Button("Stop", systemImage: "stop.fill") {
+                if player?.isPlaying == true { player?.togglePlay() }
+                player?.seek(toSeconds: player?.loop?.lowerBound ?? 0)
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .disabled(player?.phase != .ready)
+    }
+}
+
+/// The display, like a music player's: what is on, how far along, and the
+/// numbers a guitarist glances at.
+private struct Display: View {
+    let player: PlayerModel?
+    let session: SessionModel?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.callout.weight(.semibold)).lineLimit(1)
+                Strip(segments: segments)
+                    .frame(height: 5)
+                    .accessibilityHidden(true)
+                detail
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            Figure(value: tempo, unit: "BPM")
+            Figure(value: key, unit: "key")
+            if let session {
+                Figure(value: "\(session.coach.streak)", unit: "clean")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 8))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var title: String {
+        if let session {
+            return "Step \(session.index + 1) of \(session.kinds.count): \(session.step.title)"
+        }
+        return player?.song.name ?? "Nothing playing"
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let session {
+            HStack(spacing: 4) {
+                Text("Session \(StepsPanel.clock(session.elapsed)), step")
+                StepCountdown(remaining: session.stepRemaining)
+            }
+        } else if let player, player.durationSeconds > 0 {
+            Text(
+                "\(WaveformView.clock(player.positionSeconds)) of \(WaveformView.clock(player.durationSeconds))"
+            )
+        } else {
+            Text("Choose a song in the library to play it here.")
+        }
+    }
+
+    /// Session steps done, on and to come; or how far the song has played.
+    private var segments: [Strip.Segment] {
+        if let session {
+            return session.kinds.indices.map { index in
+                index < session.index ? .done : index == session.index ? .current : .later
+            }
+        }
+        guard let player, player.durationSeconds > 0 else { return [.later] }
+        return [.fraction(player.positionSeconds / player.durationSeconds)]
+    }
+
+    private var tempo: String {
+        guard let bpm = player?.song.info.tempoBPM else { return "–" }
+        return "\(Int((bpm * (player?.speed ?? 1)).rounded()))"
+    }
+
+    private var key: String {
+        guard let player else { return "–" }
+        return player.keyShift == 0 ? "Orig." : String(format: "%+d", player.keyShift)
+    }
+}
+
+/// A number with its unit under it.
+private struct Figure: View {
+    let value: String
+    let unit: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(value).font(.callout.weight(.bold)).monospacedDigit()
+            Text(unit).font(.caption2).foregroundStyle(.secondary)
+        }
+        .frame(minWidth: 34)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A row of segments: done, current and later steps, or one bar filling.
+private struct Strip: View {
+    enum Segment: Equatable {
+        case done, current, later
+        case fraction(Double)
+    }
+
+    let segments: [Segment]
+
+    var body: some View {
+        GeometryReader { geometry in
+            HStack(spacing: 2) {
+                ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                    switch segment {
+                    case .done: Capsule().fill(.tint)
+                    case .current: Capsule().fill(.tint.opacity(0.5))
+                    case .later: Capsule().fill(.quaternary)
+                    case .fraction(let value):
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(.quaternary)
+                            Capsule().fill(.tint)
+                                .frame(width: geometry.size.width * min(max(value, 0), 1))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// During a session: pause, finish, previous and next. Otherwise a way to
+/// start one.
+private struct SessionControls: View {
+    let session: SessionModel?
+    let startSession: () -> Void
+
+    var body: some View {
+        if let session {
+            HStack(spacing: 6) {
+                Button(
+                    session.clock.isPaused ? "Resume Session" : "Pause Session",
+                    systemImage: session.clock.isPaused ? "play.circle" : "pause.circle"
+                ) {
+                    session.togglePause()
+                }
+                .labelStyle(.iconOnly)
+                .help(
+                    session.clock.isPaused ? "Resume the session (⌥⌘P)" : "Pause the session (⌥⌘P)")
+                Button("Finish") { session.finish() }
+                Button("Previous Step", systemImage: "chevron.backward") { session.previous() }
+                    .labelStyle(.iconOnly)
+                    .disabled(!session.canGoBack)
+                    .help("Previous step (⌘←)")
+                Button("Next Step", systemImage: "chevron.forward") { session.next() }
+                    .labelStyle(.titleAndIcon)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!session.canGoForward)
+                    .help("Next step (⌘→)")
+            }
+        } else {
+            Button("Start a Session…", action: startSession)
+        }
+    }
+}
