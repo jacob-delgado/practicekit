@@ -26,6 +26,7 @@ are added as features land:
 | `Metronome` | metronome settings, synthesized click sounds, sample-accurate click track, tap tempo | started |
 | `Tuner` | pitch detection (YIN) and what the tuner shows: note, cents, string, advice | started |
 | `Theory` | notes, scales and where they fall on the neck (positions open and 1–5) | started |
+| `Backup` | one versioned file with each song's small files and the whole journal, and restoring it | started |
 
 ## The library on disk
 

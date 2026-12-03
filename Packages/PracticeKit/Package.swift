@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "Metronome", targets: ["Metronome"]),
         .library(name: "Tuner", targets: ["Tuner"]),
         .library(name: "Theory", targets: ["Theory"]),
+        .library(name: "Backup", targets: ["Backup"]),
     ],
     dependencies: [
         // Demucs on Core AI (MIT). Exact pin; approved 2026-12-02 (see NOTICE).
@@ -73,6 +74,8 @@ let package = Package(
         .testTarget(name: "TunerTests", dependencies: ["Tuner"]),
         .target(name: "Theory"),
         .testTarget(name: "TheoryTests", dependencies: ["Theory"]),
+        .target(name: "Backup", dependencies: ["Library", "Journal"]),
+        .testTarget(name: "BackupTests", dependencies: ["Backup", "Library", "Journal"]),
     ],
     swiftLanguageModes: [.v6],
     cxxLanguageStandard: .cxx17
