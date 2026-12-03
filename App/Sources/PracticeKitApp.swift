@@ -45,11 +45,10 @@ struct PracticeKitApp: App {
         // In the Window menu, with Shift-Command-T.
         Window("Tuner", id: "tuner") {
             TunerView(model: tuner)
-                .windowFrameAutosave("PracticeKit Tuner")
         }
         .keyboardShortcut("t", modifiers: [.command, .shift])
         .defaultWindowPlacement { _, context in
-            Self.firstPlacement(560, 480, on: context)
+            WindowPlacement(size: Self.firstSize(560, 480, on: context))
         }
     }
 
