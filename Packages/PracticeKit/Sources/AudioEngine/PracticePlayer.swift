@@ -1,0 +1,149 @@
+@preconcurrency import AVFoundation
+import Audio
+import Library
+import Synchronization
+
+/// Plays a song's four stems live through `AVAudioEngine`.
+///
+/// The main actor changes the controls; the audio thread renders with
+/// ``PracticeRenderer``. They share only a `Mutex`-guarded
+/// ``PlaybackControl``, which the audio thread takes with a try-lock (it never
+/// waits; a busy lock means it reuses the last control), and an `Atomic`
+/// position the audio thread publishes after each block.
+@MainActor
+public final class PracticePlayer {
+    /// Where the audio goes.
+    public enum Output: Sendable {
+        /// The Mac's speakers or headphones.
+        case speakers
+        /// Nowhere until ``renderOffline(frames:)`` asks: for tests.
+        case offline
+    }
+
+    private let engine = AVAudioEngine()
+    private let shared: RenderShared
+    private var control = PlaybackControl() {
+        didSet { shared.control.withLock { $0 = control } }
+    }
+    private var seekGeneration = 0
+    /// Samples per second of the song.
+    public let sampleRate: Double
+
+    /// A player for the four stems, which must match in length and rate.
+    public init(stems: [Stem: AudioSamples], output: Output = .speakers) throws {
+        let renderer = try PracticeRenderer(stems: stems)
+        sampleRate = renderer.sampleRate
+        shared = RenderShared(renderer: renderer)
+        guard
+            let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)
+        else { throw PracticeRenderer.Failure.stemsDoNotMatch }
+        let source = AVAudioSourceNode(format: format, renderBlock: shared.renderBlock())
+        engine.attach(source)
+        engine.connect(source, to: engine.mainMixerNode, format: format)
+        if output == .offline {
+            try engine.enableManualRenderingMode(
+                .offline, format: format,
+                maximumFrameCount: AVAudioFrameCount(PracticeRenderer.maximumBlockFrames))
+        }
+        try engine.start()
+    }
+
+    /// The next frame to be played.
+    public var position: Int { shared.position.load(ordering: .relaxed) }
+
+    /// 1 is as recorded; 0.5 is half speed. Pitch does not change.
+    public var speed: Double {
+        get { control.speed }
+        set { control.speed = newValue }
+    }
+
+    /// Pitch shift, including any tuning correction.
+    public var transpose: Semitones {
+        get { control.transpose }
+        set { control.transpose = newValue }
+    }
+
+    /// The stems' fader strips.
+    public var mix: MixSettings {
+        get { control.mix }
+        set { control.mix = newValue }
+    }
+
+    /// The looped range in frames, if any.
+    public var loop: Range<Int>? {
+        get { control.loop }
+        set { control.loop = newValue }
+    }
+
+    /// Starts playing.
+    public func play() {
+        control.isPlaying = true
+    }
+
+    /// Pauses, keeping the position.
+    public func pause() {
+        control.isPlaying = false
+    }
+
+    /// Jumps to `seconds` into the song.
+    public func seek(toSeconds seconds: Double) {
+        seekGeneration += 1
+        control.seek = SeekRequest(frame: Int(seconds * sampleRate), generation: seekGeneration)
+    }
+
+    /// Renders `frames` frames in offline mode and returns them.
+    public func renderOffline(frames: Int) throws -> AudioSamples {
+        let format = engine.manualRenderingFormat
+        guard
+            let buffer = AVAudioPCMBuffer(
+                pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
+            let data = buffer.floatChannelData
+        else { throw PracticeRenderer.Failure.stemsDoNotMatch }
+        var channels = [[Float]](repeating: [], count: Int(format.channelCount))
+        var remaining = frames
+        while remaining > 0 {
+            let block = AVAudioFrameCount(min(remaining, PracticeRenderer.maximumBlockFrames))
+            _ = try engine.renderOffline(block, to: buffer)
+            for index in channels.indices {
+                channels[index] += UnsafeBufferPointer(
+                    start: data[index], count: Int(buffer.frameLength))
+            }
+            remaining -= Int(buffer.frameLength)
+        }
+        return AudioSamples(channels: channels, sampleRate: format.sampleRate)
+    }
+}
+
+/// What the main actor and the audio thread share. Everything here is either
+/// synchronized (`control`, `position`) or touched only by the audio thread
+/// after initialization (`renderer`, `lastControl`), which is why the
+/// `@unchecked Sendable` is sound.
+private final class RenderShared: @unchecked Sendable {
+    let control = Mutex(PlaybackControl())
+    let position = Atomic<Int>(0)
+    private let renderer: PracticeRenderer
+    private var lastControl = PlaybackControl()
+
+    init(renderer: PracticeRenderer) {
+        self.renderer = renderer
+    }
+
+    func renderBlock() -> AVAudioSourceNodeRenderBlock {
+        { [self] _, _, frameCount, bufferList in
+            let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
+            guard buffers.count >= 2,
+                let left = buffers[0].mData?.assumingMemoryBound(to: Float.self),
+                let right = buffers[1].mData?.assumingMemoryBound(to: Float.self)
+            else { return kAudioUnitErr_InvalidParameter }
+            if let latest = control.withLockIfAvailable({ $0 }) { lastControl = latest }
+            let frames = Int(frameCount)
+            renderer.render(
+                lastControl,
+                into: StereoDestination(
+                    left: UnsafeMutableBufferPointer(start: left, count: frames),
+                    right: UnsafeMutableBufferPointer(start: right, count: frames)))
+            position.store(renderer.position, ordering: .relaxed)
+            return noErr
+        }
+    }
+}
