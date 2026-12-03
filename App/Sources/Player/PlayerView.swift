@@ -7,6 +7,7 @@ import SwiftUI
 struct PlayerView: View {
     @State private var model: PlayerModel
     @State private var showsMixer = false
+    @State private var renaming: SongSection?
 
     @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
     @State private var time: SongTime?
@@ -29,6 +30,16 @@ struct PlayerView: View {
                     .inspectorColumnWidth(min: 260, ideal: 300)
             }
             .focusedSceneValue(\.player, model)
+            .sheet(item: $renaming) { section in
+                SectionNameSheet(title: "Rename Section", initial: section.name) {
+                    model.rename(section, to: $0)
+                }
+            }
+            .sheet(isPresented: $model.isNamingLoop) {
+                SectionNameSheet(title: "Save Loop as Section", initial: "") {
+                    model.saveLoop(as: $0)
+                }
+            }
             .task {
                 if recordsPlaying {
                     model.onPlayed = { [song = model.song, songStatus] start, seconds in
@@ -71,6 +82,9 @@ struct PlayerView: View {
                             .lineLimit(2)
                     }
                 }
+            }
+            if !model.sections.all.isEmpty {
+                SectionStrip(model: model, renaming: $renaming)
             }
             WaveformView(
                 peaks: model.peaks, durationSeconds: model.durationSeconds,

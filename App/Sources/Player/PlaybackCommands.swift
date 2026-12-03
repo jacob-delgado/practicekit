@@ -24,6 +24,21 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("]", modifiers: [])
             Button("Clear Loop") { player?.setLoop(nil) }
                 .keyboardShortcut("\\", modifiers: [])
+            Button("Save Loop as Section…") { player?.isNamingLoop = true }
+                .keyboardShortcut("s", modifiers: [.command, .option])
+                .disabled(player?.loop == nil)
+            Divider()
+            Button("Next Section") { player?.jumpToSection(forward: true) }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+                .disabled(player?.sections.all.isEmpty != false)
+            Button("Previous Section") { player?.jumpToSection(forward: false) }
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                .disabled(player?.sections.all.isEmpty != false)
+            Button("Loop Section") {
+                if let section = player?.currentSection { player?.loop(section) }
+            }
+            .keyboardShortcut("l", modifiers: .command)
+            .disabled(player?.currentSection == nil)
             Divider()
             Button("Slower") { player?.changeSpeed(by: -0.05) }
                 .keyboardShortcut("-", modifiers: [])

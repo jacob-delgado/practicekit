@@ -67,6 +67,10 @@ final class PlayerModel {
             saveSettings()
         }
     }
+    /// Whether the Save Loop as Section sheet is open.
+    var isNamingLoop = false
+    /// The song's named parts, kept beside it.
+    private(set) var sections = SongSections()
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
     @ObservationIgnored private var lastOfflineRender: Date?
 
@@ -75,6 +79,7 @@ final class PlayerModel {
         self.song = song
         var stored = MixSettings()
         stored.storedGain = song.stems?.storedGain ?? Decibels(0)
+        sections = SongSections.load(from: song.folder)
         let saved = SongSettings.load(from: song.folder)
         mix = saved.apply(to: stored)
         speed = saved.speed
@@ -193,6 +198,64 @@ final class PlayerModel {
         // Rendering offline cannot fail in a way the test should not see; a
         // failure simply leaves the position where it was.
         if frames > 0 { _ = try? player.renderOffline(frames: frames) }
+    }
+
+    /// The section playing now, if any.
+    var currentSection: SongSection? { sections.section(at: positionSeconds) }
+
+    /// Jumps to the start of `section`.
+    func jump(to section: SongSection) {
+        seek(toSeconds: section.start)
+    }
+
+    /// Loops `section` from its start.
+    func loop(_ section: SongSection) {
+        setLoop(section.range)
+        seek(toSeconds: section.start)
+    }
+
+    /// Jumps to the next section after the play position, or the previous
+    /// one (the start of the one playing when it has played a moment).
+    func jumpToSection(forward: Bool) {
+        let now = positionSeconds
+        let target =
+            forward
+            ? sections.all.first { $0.start > now + 0.01 }
+            : sections.all.last { $0.start < now - 1 }
+        if let target { jump(to: target) }
+    }
+
+    /// Saves the loop as a section called `name`.
+    func saveLoop(as name: String) {
+        guard let loop else { return }
+        changeSections {
+            $0.add(SongSection(name: name, start: loop.lowerBound, end: loop.upperBound))
+        }
+    }
+
+    func rename(_ section: SongSection, to name: String) {
+        var renamed = section
+        renamed.name = name
+        renamed.isConfirmed = true
+        changeSections { $0.update(renamed) }
+    }
+
+    /// The person says a suggested section is right.
+    func confirm(_ section: SongSection) {
+        var confirmed = section
+        confirmed.isConfirmed = true
+        changeSections { $0.update(confirmed) }
+    }
+
+    func remove(_ section: SongSection) {
+        changeSections { $0.remove(section.id) }
+    }
+
+    private func changeSections(_ change: (inout SongSections) -> Void) {
+        change(&sections)
+        // A section that cannot be saved is only not remembered; there is
+        // nothing to show while practicing.
+        try? sections.save(to: song.folder)
     }
 
     /// Stop after the loop plays this many times; nil loops forever.

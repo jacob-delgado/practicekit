@@ -1,0 +1,99 @@
+import Library
+import SwiftUI
+
+/// The song's sections as labeled bands above the waveform, each at its
+/// place in the song. Click one to jump there; its menu loops, renames,
+/// confirms or removes it. A suggested section is dashed and ends in "?"
+/// until the person says it looks right.
+struct SectionStrip: View {
+    let model: PlayerModel
+    @Binding var renaming: SongSection?
+
+    var body: some View {
+        GeometryReader { geometry in
+            ForEach(model.sections.all) { section in
+                band(section, width: geometry.size.width)
+            }
+        }
+        .frame(height: 28)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Sections")
+    }
+
+    private func band(_ section: SongSection, width: CGFloat) -> some View {
+        let duration = max(model.durationSeconds, 1)
+        let x = width * section.start / duration
+        let length = max(24, width * (section.end - section.start) / duration)
+        let isPlaying = model.currentSection?.id == section.id
+        return Button {
+            model.jump(to: section)
+        } label: {
+            Text(section.isConfirmed ? section.name : section.name + "?")
+                .font(.callout.weight(isPlaying ? .semibold : .regular))
+                .lineLimit(1)
+                .padding(.horizontal, 6)
+                .frame(width: length, height: 24, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color.accentColor.opacity(isPlaying ? 0.35 : 0.15))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .strokeBorder(
+                            Color.accentColor,
+                            style: StrokeStyle(
+                                lineWidth: 1, dash: section.isConfirmed ? [] : [4, 3])))
+        }
+        .buttonStyle(.plain)
+        .offset(x: x)
+        .help("\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))")
+        .accessibilityLabel(
+            "\(section.name)\(section.isConfirmed ? "" : ", suggested"), "
+                + "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
+        )
+        .contextMenu {
+            Button("Loop \(section.name)") { model.loop(section) }
+            if !section.isConfirmed {
+                Button("Looks Right") { model.confirm(section) }
+            }
+            Button("Rename…") { renaming = section }
+            Divider()
+            Button("Remove Section", role: .destructive) { model.remove(section) }
+        }
+    }
+}
+
+/// Asks for a section's name, to save the loop as a section or rename one.
+struct SectionNameSheet: View {
+    let title: String
+    let initial: String
+    let save: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(title).font(.title2.bold())
+            TextField("Name", text: $name, prompt: Text("Chorus"))
+                .onSubmit(commit)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save", action: commit)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 360)
+        .onAppear { name = initial }
+    }
+
+    private func commit() {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        save(trimmed)
+        dismiss()
+    }
+}
