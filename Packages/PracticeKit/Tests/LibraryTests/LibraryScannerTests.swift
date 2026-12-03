@@ -67,4 +67,44 @@ struct LibraryScannerTests {
         // Assert
         #expect(songs.isEmpty)
     }
+
+    @Test(arguments: ["cover.jpg", "cover.png"])
+    func aSongCarriesTheCoverArtSavedBesideIt(file: String) throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: "Song", fileExtension: "flac")
+        try folder.write("image", at: "Song/\(file)")
+
+        // Act
+        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+
+        // Assert
+        #expect(songs.first?.coverArt?.lastPathComponent == file)
+    }
+
+    @Test func aSongWithoutCoverArtHasNone() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: "Song", fileExtension: "flac")
+
+        // Act
+        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+
+        // Assert
+        #expect(songs.first?.coverArt == nil)
+    }
+
+    @Test func pngArtworkIsSavedAsPNGAndOtherArtworkAsJPEG() {
+        // Arrange
+        let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A])
+        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0])
+
+        // Act
+        let names = [CoverArt.fileName(for: png), CoverArt.fileName(for: jpeg)]
+
+        // Assert
+        #expect(names == ["cover.png", "cover.jpg"])
+    }
 }
