@@ -226,6 +226,11 @@ private struct StatusControl: View {
                     }
             }
         }
+        // No minimum width of its own: otherwise the variant it picks sets
+        // the player's minimum width, the split view resizes the player to
+        // fit, the variant flips back, and AppKit stops the loop by
+        // throwing (seen with the mixer open on CI's 1024-point screen).
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
 
     private var picker: some View {
