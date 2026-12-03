@@ -8,7 +8,11 @@ public enum JournalSchemaV1: VersionedSchema {
     public static let versionIdentifier = Schema.Version(1, 0, 0)
     /// Every model in this version.
     public static var models: [any PersistentModel.Type] {
-        [Person.self, PracticeSession.self, SessionStep.self, RepRecord.self, Goal.self]
+        [
+            Person.self, PracticeSession.self, SessionStep.self, RepRecord.self, Goal.self,
+            SongProgress.self,
+            PlayTime.self,
+        ]
     }
 }
 
