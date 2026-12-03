@@ -30,11 +30,18 @@ targets:
       - path: App/Sources
       # The asset catalog: the accent color from the approved design.
       - path: App/Resources
+        excludes:
+          - Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.jacob-delgado.practicekit
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: true
+        # Sparkle's keys; merged into the generated Info.plist.
+        INFOPLIST_FILE: App/Resources/Info.plist
+        # Set by the release workflow from the maintainer's EdDSA key; empty
+        # leaves updates off.
+        SPARKLE_PUBLIC_KEY: ""
         INFOPLIST_KEY_CFBundleDisplayName: PracticeKit
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         INFOPLIST_KEY_NSMicrophoneUsageDescription: PracticeKit listens to your guitar to tune it and to play it through your rig.
@@ -70,6 +77,8 @@ targets:
         product: Reports
       - package: PracticeKit
         product: Tuner
+      - package: PracticeKit
+        product: Updates
   PracticeKitUITests:
     type: bundle.ui-testing
     platform: macOS
