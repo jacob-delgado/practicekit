@@ -108,4 +108,41 @@ final class SessionUITests: XCTestCase {
         // Assert: no field took the key
         XCTAssertEqual(app.textFields.count, 0)
     }
+
+    @MainActor
+    func testFocusPutsTheSidebarAwayAndBringsItBack() throws {
+        // Arrange
+        let app = launchToday()
+        choose("10 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.toolbars.buttons["Focus"].waitForExistence(timeout: 10))
+
+        // Act: focus
+        app.typeKey("f", modifierFlags: [.command, .shift])
+
+        // Assert: the sidebar is away and the step is large
+        XCTAssertTrue(app.toolbars.buttons["Leave Focus"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.outlines["Songs"].isHittable)
+
+        // Act: leave focus
+        app.toolbars.buttons["Leave Focus"].click()
+
+        // Assert: the sidebar is back
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.toolbars.buttons["Focus"].exists)
+    }
+
+    @MainActor
+    func testFocusPassesTheAccessibilityAudit() throws {
+        // Arrange
+        let app = launchToday()
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.toolbars.buttons["Focus"].waitForExistence(timeout: 10))
+        app.toolbars.buttons["Focus"].click()
+        XCTAssertTrue(app.toolbars.buttons["Leave Focus"].waitForExistence(timeout: 5))
+
+        // Act & Assert
+        try app.auditAccessibility()
+    }
 }

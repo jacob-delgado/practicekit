@@ -14,6 +14,7 @@ struct MainWindow: View {
     @State private var today: TodayModel
     @State private var session: SessionModel?
     @State private var journalScreen: JournalModel
+    @State private var columns = NavigationSplitViewVisibility.all
     private let journal: Journal?
     @FocusedValue(\.player) private var player
 
@@ -32,7 +33,7 @@ struct MainWindow: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             sidebar
         } detail: {
             detail
@@ -79,6 +80,10 @@ struct MainWindow: View {
             )
         }
         .task { await prepare() }
+        // Focus puts the sidebar away; leaving Focus brings it back.
+        .onChange(of: session?.isFocused) { _, focused in
+            columns = focused == true ? .detailOnly : .all
+        }
     }
 
     private var sidebar: some View {

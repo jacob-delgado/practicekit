@@ -27,6 +27,9 @@ final class SessionModel {
     private var chimed: Set<Int> = []
     private let journal: Journal
     private let rules: PracticeRules
+    @ObservationIgnored private let wakeLock = WakeLock(reason: "Practicing a guided session")
+    /// Focus: the current step fills the window, with the step list at the side.
+    var isFocused = false
 
     init(
         journal: Journal, person: Person, minutes: Int, songPath: String?, plan: [PlannedStep],
@@ -44,6 +47,7 @@ final class SessionModel {
         now = date
         enteredStepAt = date
         if let first = record.orderedSteps.first { try? journal.enter(first, at: date) }
+        wakeLock.hold(true)
     }
 
     var step: StepKind { kinds[index] }
@@ -129,6 +133,7 @@ final class SessionModel {
             secondsInStep[index] += Date.now.timeIntervalSince(enteredStepAt)
             clock.pause(at: .now)
         }
+        wakeLock.hold(!clock.isPaused)
         now = .now
     }
 
@@ -139,6 +144,7 @@ final class SessionModel {
         leaveStep()
         try? journal.finish(record, at: now, pausedSeconds: clock.paused(at: now))
         isEnded = true
+        wakeLock.hold(false)
     }
 
     func save(feeling: PracticeSession.Feeling?, note: String) {

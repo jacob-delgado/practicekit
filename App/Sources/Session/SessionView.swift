@@ -11,11 +11,23 @@ struct SessionView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            StepsPanel(model: model)
-                .frame(width: 300)
-            Divider()
-            main
+            if model.isFocused {
+                StepList(model: model)
+                    .frame(width: 200)
+                Divider()
+                VStack(spacing: 0) {
+                    FocusedStep(model: model)
+                    Divider()
+                    main
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                StepsPanel(model: model)
+                    .frame(width: 300)
+                Divider()
+                main
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .navigationTitle("Session")
         .toolbar { controls }
@@ -61,6 +73,9 @@ struct SessionView: View {
             }
             Button("Next Step", systemImage: "forward.end") { model.next() }
                 .disabled(!model.canGoForward)
+            Button(model.isFocused ? "Leave Focus" : "Focus", systemImage: "scope") {
+                model.isFocused.toggle()
+            }
             Button("Finish", systemImage: "flag.checkered") { model.finish() }
         }
     }
@@ -213,5 +228,60 @@ private struct HelpCard: View {
         .background(.yellow.opacity(0.15), in: .rect(cornerRadius: 8))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(help.title)
+    }
+}
+
+/// Focus: the step names at the side, each a button to jump to it.
+private struct StepList: View {
+    let model: SessionModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(StepsPanel.clock(model.elapsed)).font(.title2.monospacedDigit())
+                .accessibilityLabel("Session time \(StepsPanel.spoken(model.elapsed))")
+            ForEach(Array(model.kinds.enumerated()), id: \.offset) { index, kind in
+                Button {
+                    model.go(to: index)
+                } label: {
+                    Label(
+                        kind.title,
+                        systemImage: index == model.index
+                            ? "arrowtriangle.right.fill"
+                            : index < model.index ? "checkmark.circle" : "circle"
+                    )
+                    .fontWeight(index == model.index ? .bold : .regular)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+        }
+        .padding(16)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Steps")
+    }
+}
+
+/// Focus: the current step large, its countdown readable from across the room.
+private struct FocusedStep: View {
+    let model: SessionModel
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(model.step.title).font(.largeTitle.bold())
+            let remaining = model.stepRemaining
+            Text(remaining >= 0 ? StepsPanel.clock(remaining) : "+" + StepsPanel.clock(-remaining))
+                .font(.system(size: 64, weight: .light).monospacedDigit())
+                .accessibilityLabel(
+                    remaining >= 0
+                        ? "\(StepsPanel.spoken(remaining)) left"
+                        : "\(StepsPanel.spoken(-remaining)) over")
+            if model.step.countsReps {
+                CoachView(model: model)
+                    .font(.title3)
+                    .controlSize(.large)
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity)
     }
 }

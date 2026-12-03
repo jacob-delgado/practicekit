@@ -31,6 +31,11 @@ struct SessionCommands: Commands {
             }
             .keyboardShortcut("p", modifiers: [.command, .option])
             .disabled(session == nil)
+            Button(session?.isFocused == true ? "Leave Focus" : "Focus") {
+                session?.isFocused.toggle()
+            }
+            .keyboardShortcut("f", modifiers: [.command, .shift])
+            .disabled(session == nil)
             Button("Finish Session") { session?.finish() }
                 .disabled(session == nil)
         }
