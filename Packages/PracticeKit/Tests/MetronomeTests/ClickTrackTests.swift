@@ -121,6 +121,48 @@ struct ClickTrackTests {
         #expect(clicks.map(\.frame) == [0, 12_000, 48_000, 60_000])
     }
 
+    @Test func aCountInPlaysEveryBeatThenTheRhythmStarts() {
+        // Arrange: 2/4 at 240 BPM, backbeat only, one bar counted in
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(beats: 2, noteValue: 4)
+        settings.twoAndFourOnly()
+        settings.countInBars = 1
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 0.95)
+
+        // Assert: both beats of the count-in, then only beat 2
+        #expect(clicks.map(\.frame) == [0, 12_000, 36_000])
+    }
+
+    @Test func theGapClickCountsFromAfterTheCountIn() {
+        // Arrange: 2/4 at 240 BPM, one bar on and one off, one bar counted in
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(beats: 2, noteValue: 4)
+        settings.gapBarsOn = 1
+        settings.gapBarsOff = 1
+        settings.countInBars = 1
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 1.9)
+
+        // Assert: count-in, a bar played, a bar silent, a bar played
+        #expect(clicks.map(\.frame) == [0, 12_000, 24_000, 36_000, 72_000, 84_000])
+    }
+
+    @Test func theCountInIsAtMostTwoBars() {
+        // Arrange
+        var settings = MetronomeSettings()
+
+        // Act
+        settings.countInBars = 5
+
+        // Assert
+        #expect(settings.countInBars == 2)
+    }
+
     @Test func theSpeedTrainerStepsUpToItsCap() {
         // Arrange
         var settings = MetronomeSettings()
