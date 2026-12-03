@@ -12,7 +12,7 @@ struct ChordChangesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Chord changes").font(.largeTitle.bold())
+                    Text("Chord changes").font(.pageTitle)
                     Text(model.song.name).foregroundStyle(.secondary)
                 }
                 Picker("Part", selection: $model.tab) {

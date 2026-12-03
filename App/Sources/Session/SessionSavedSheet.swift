@@ -15,7 +15,7 @@ struct SessionSavedSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Session Saved").font(.title2.bold())
+            Text("Session Saved").font(.system(.title2, design: .serif, weight: .bold))
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                 GridRow {
                     Text("Time")

@@ -28,9 +28,12 @@ targets:
     platform: macOS
     sources:
       - path: App/Sources
+      # The asset catalog: the accent color from the approved design.
+      - path: App/Resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.jacob-delgado.practicekit
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: PracticeKit
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
