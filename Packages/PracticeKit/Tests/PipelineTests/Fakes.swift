@@ -70,6 +70,35 @@ struct Workspace {
         return file
     }
 
+    /// Writes the tone as an M4A carrying `title`, `artist` and `artwork`,
+    /// the way a purchased or ripped song does.
+    func writeTaggedSong(
+        named name: String, title: String, artist: String, artwork: Data
+    ) async throws -> URL {
+        let wav = try writeSong(named: "\(UUID().uuidString).wav")
+        let file = url.appending(path: "Downloads/\(name)")
+        guard
+            let session = AVAssetExportSession(
+                asset: AVURLAsset(url: wav), presetName: AVAssetExportPresetAppleM4A)
+        else { throw CocoaError(.fileWriteUnknown) }
+        session.metadata = [
+            Self.item(.commonIdentifierTitle, title as NSString),
+            Self.item(.commonIdentifierArtist, artist as NSString),
+            Self.item(.commonIdentifierArtwork, artwork as NSData),
+        ]
+        try await session.export(to: file, as: .m4a)
+        return file
+    }
+
+    private static func item(
+        _ identifier: AVMetadataIdentifier, _ value: any NSCopying & NSObjectProtocol
+    ) -> AVMetadataItem {
+        let item = AVMutableMetadataItem()
+        item.identifier = identifier
+        item.value = value
+        return item
+    }
+
     private func requireFormat(_ rate: Double) throws -> AVAudioFormat {
         guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else {
             throw CocoaError(.fileWriteUnknown)

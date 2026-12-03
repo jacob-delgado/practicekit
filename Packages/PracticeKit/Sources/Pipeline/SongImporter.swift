@@ -87,6 +87,7 @@ public struct SongImporter: Sendable {
     ) async throws -> URL {
         stage(.reading)
         let audio = try read(file)
+        let tags = await SongTags.read(from: file)
         try Task.checkCancellation()
         stage(.separating(0))
         let stems = try await separator.separate(audio) { stage(.separating($0)) }
@@ -95,7 +96,7 @@ public struct SongImporter: Sendable {
             tempoBPM: Tempo.estimate(of: audio), tuningOffset: Tuning.offset(of: audio))
         try Task.checkCancellation()
         stage(.saving)
-        return try save(stems, info: info, for: file)
+        return try save(stems, info: info, artwork: tags.artwork, for: file)
     }
 
     private func read(_ file: URL) throws -> AudioSamples {
@@ -106,7 +107,9 @@ public struct SongImporter: Sendable {
         }
     }
 
-    private func save(_ stems: [Stem: AudioSamples], info: SongInfo, for file: URL) throws -> URL {
+    private func save(
+        _ stems: [Stem: AudioSamples], info: SongInfo, artwork: Data?, for file: URL
+    ) throws -> URL {
         let fileManager = FileManager.default
         let staging = library.folder.appending(path: ".importing/\(UUID().uuidString)")
         defer { try? fileManager.removeItem(at: staging) }  // gone either way; nothing to report
@@ -119,6 +122,10 @@ public struct SongImporter: Sendable {
         }
         try fileManager.moveItem(at: staging.appending(path: "stems"), to: stemsFolder)
         try info.save(to: song.appending(path: "info.json"))
+        if let artwork {
+            try artwork.write(
+                to: song.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
+        }
         return song
     }
 }
