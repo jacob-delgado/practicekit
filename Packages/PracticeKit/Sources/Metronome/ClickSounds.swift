@@ -38,7 +38,7 @@ public final class ClickSounds: Sendable {
             let sample: Double =
                 switch sound {
                 // Cosines, so each click starts at full level on its beat.
-                case .click: cos(2 * .pi * 1_500 * pitch * time)
+                case .click, .spoken: cos(2 * .pi * 1_500 * pitch * time)
                 case .woodblock:
                     cos(2 * .pi * 900 * pitch * time) * 0.7 + cos(2 * .pi * 2_250 * pitch * time)
                         * 0.3
@@ -46,5 +46,35 @@ public final class ClickSounds: Sendable {
                 }
             return Float(sample) * envelope * level
         }
+    }
+}
+
+/// The words of the spoken count, rendered once (by speech synthesis, never
+/// recorded audio) before the audio thread reads them: "one" to "eight",
+/// then "and".
+public final class SpokenWords: Sendable {
+    /// The beats' words, "one" first, then "and" last.
+    let words: [[Float]]
+
+    /// Words for beats one to eight and "and", as samples at the metronome's
+    /// rate; nil unless all nine are there and none is empty.
+    public init?(_ words: [[Float]]) {
+        guard words.count == 9, !words.contains(where: \.isEmpty) else { return nil }
+        self.words = words
+    }
+
+    /// The word for `beat` (from 0), or "and" for a subdivision.
+    func word(forBeat beat: Int?) -> [Float] {
+        guard let beat else { return words[8] }
+        return words[min(beat, 7)]
+    }
+
+    /// `samples` with the quiet before the first sound and after the last
+    /// cut off, so each word starts on its beat.
+    public static func trimmed(_ samples: [Float], threshold: Float = 0.02) -> [Float] {
+        guard let first = samples.firstIndex(where: { abs($0) > threshold }),
+            let last = samples.lastIndex(where: { abs($0) > threshold })
+        else { return [] }
+        return Array(samples[first...last])
     }
 }
