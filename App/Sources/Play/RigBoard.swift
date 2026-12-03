@@ -1,0 +1,106 @@
+import AudioEngine
+import SwiftUI
+
+/// A stompbox: its own finish, an LED, one row of knobs, a name plate and
+/// an ON/OFF footswitch (docs/design.md, *Play*).
+struct PedalView: View {
+    let name: String
+    let finish: (Color, Color)
+    @Binding var isOn: Bool
+    let knobs: [(String, Binding<Double>)]
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Circle()
+                .fill(isOn ? Color.red : Color(white: 0.25))
+                .frame(width: 9, height: 9)
+                .shadow(color: isOn ? .red : .clear, radius: 4)
+                .accessibilityHidden(true)
+            HStack(spacing: 8) {
+                ForEach(Array(knobs.enumerated()), id: \.offset) { _, knob in
+                    Knob(label: knob.0, value: knob.1, size: 34)
+                }
+            }
+            .foregroundStyle(.white)
+            Text(name)
+                .font(.system(.headline, design: .rounded).weight(.heavy))
+                .foregroundStyle(.white.opacity(0.9))
+                .accessibilityHidden(true)
+            Button {
+                isOn.toggle()
+            } label: {
+                Text(isOn ? "ON" : "OFF")
+                    .font(.caption2.weight(.bold))
+                    .frame(width: 46, height: 26)
+                    .background(Color(white: 0.75), in: .rect(cornerRadius: 5))
+                    .foregroundStyle(.black)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(name.capitalized) pedal")
+            .accessibilityValue(isOn ? "On" : "Off")
+        }
+        .padding(12)
+        .background(
+            LinearGradient(colors: [finish.0, finish.1], startPoint: .top, endPoint: .bottom),
+            in: .rect(cornerRadius: 10)
+        )
+        .opacity(isOn ? 1 : 0.85)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(name.capitalized) pedal")
+    }
+}
+
+/// The amp head (tolex, a gold control panel, a jewel light) over its
+/// cabinet's grille.
+struct AmpView: View {
+    @Binding var rig: Rig
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                Knob(label: "Gain", value: $rig.amp.gain, size: 38)
+                Knob(label: "Bass", value: $rig.amp.bass, size: 38)
+                Knob(label: "Middle", value: $rig.amp.middle, size: 38)
+                Knob(label: "Treble", value: $rig.amp.treble, size: 38)
+                Circle()
+                    .fill(Color.red.opacity(0.9))
+                    .frame(width: 12, height: 12)
+                    .shadow(color: .red, radius: 5)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Color(red: 0.2, green: 0.15, blue: 0.05))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.90, green: 0.80, blue: 0.53),
+                        Color(red: 0.79, green: 0.65, blue: 0.35),
+                        Color(red: 0.72, green: 0.57, blue: 0.29),
+                    ],
+                    startPoint: .top, endPoint: .bottom),
+                in: .rect(cornerRadius: 4)
+            )
+            .padding(12)
+            .background(Color(white: 0.13), in: .rect(cornerRadius: 10))
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color(white: 0.18))
+                .overlay {
+                    Canvas { context, size in
+                        for x in stride(from: 0, to: size.width, by: 6) {
+                            var line = Path()
+                            line.move(to: CGPoint(x: x, y: 0))
+                            line.addLine(to: CGPoint(x: x + size.height, y: size.height))
+                            context.stroke(line, with: .color(.white.opacity(0.05)), lineWidth: 1)
+                        }
+                    }
+                    .clipShape(.rect(cornerRadius: 8))
+                }
+                .frame(height: 70)
+                .padding(.horizontal, 6)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Amp")
+    }
+}

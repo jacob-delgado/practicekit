@@ -17,6 +17,7 @@ struct MainWindow: View {
     @State private var journalScreen: JournalModel
     @State private var progress: ProgressModel
     @State private var learn: LearnModel
+    @State private var play = PlayModel()
     @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var reportSharing = ReportSharing()
@@ -133,6 +134,8 @@ struct MainWindow: View {
     private var sidebar: some View {
         List(selection: $library.selection) {
             Section("Practice") {
+                Label("Play", systemImage: "guitars")
+                    .tag(SidebarItem.play)
                 Label("Today", systemImage: "sun.max")
                     .tag(SidebarItem.today)
                 Label("Progress", systemImage: "chart.line.uptrend.xyaxis")
@@ -309,6 +312,8 @@ extension MainWindow {
                 TodayView(
                     model: today, person: people.current, songs: library.songs, start: startSession)
             }
+        } else if library.selection == .play {
+            PlayView(model: play, person: people.current)
         } else if library.selection == .learn {
             LearnView(model: learn, person: people.current)
         } else if library.selection == .progress {
