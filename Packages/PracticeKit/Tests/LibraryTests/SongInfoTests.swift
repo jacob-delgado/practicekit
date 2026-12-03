@@ -73,4 +73,19 @@ struct SongInfoTests {
         // Assert
         #expect(SongInfo.load(from: file) == SongInfo(tempoBPM: 120))
     }
+
+    @Test func theSongsTagsAreKeptToo() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = folder.url.appending(path: "info.json")
+        let info = SongInfo(
+            tempoBPM: 120, title: "Morning Tone", artist: "The Sines", album: "Waves")
+
+        // Act
+        try info.save(to: file)
+
+        // Assert
+        #expect(SongInfo.load(from: file) == info)
+    }
 }

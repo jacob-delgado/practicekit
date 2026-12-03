@@ -36,7 +36,7 @@ struct SongTagsTests {
         #expect(tags == SongTags())
     }
 
-    @Test func importingKeepsTheSongsArtwork() async throws {
+    @Test func importingKeepsTheSongsArtworkAndTags() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -52,5 +52,7 @@ struct SongTagsTests {
         let song = try #require(try LibraryScanner.songs(in: workspace.library).first)
         let cover = try #require(song.coverArt)
         #expect(try Data(contentsOf: cover) == Self.artwork)
+        #expect(song.info.title == "Morning Tone")
+        #expect(song.info.artist == "The Sines")
     }
 }
