@@ -65,18 +65,25 @@ final class LayoutUITests: XCTestCase {
     /// An element only this screen shows: its first text with words in it.
     @MainActor
     private static func marker(in detail: XCUIElement) -> XCUIElement? {
-        let texts = detail.staticTexts.allElementsBoundByIndex
-        guard let label = texts.map(\.label).first(where: { $0.count > 3 }) else { return nil }
+        guard let snapshot = try? detail.snapshot(),
+            let label = Self.elements(in: snapshot)
+                .first(where: { $0.elementType == .staticText && $0.label.count > 3 })?.label
+        else { return nil }
         return detail.staticTexts[label].firstMatch
     }
 
     /// Nothing past the screen's left or right edge, and no text much
     /// taller than it is wide (a column squeezed to a word or a letter a
-    /// line).
+    /// line). Read from one snapshot of the screen: asking for each
+    /// element's frame and label one by one took minutes on a screen of
+    /// knobs and pedals.
     @MainActor
     private func checkContents(of detail: XCUIElement, named screen: String) {
-        let edges = detail.frame.insetBy(dx: -1, dy: 0)
-        for element in detail.descendants(matching: .any).allElementsBoundByIndex {
+        guard let snapshot = try? detail.snapshot() else {
+            return XCTFail("\(screen) could not be read")
+        }
+        let edges = snapshot.frame.insetBy(dx: -1, dy: 0)
+        for element in Self.elements(in: snapshot) {
             let frame = element.frame
             guard frame.width > 0, frame.height > 0 else { continue }
             let name = "\(screen): \(element.elementType) '\(element.label)'"
@@ -90,5 +97,11 @@ final class LayoutUITests: XCTestCase {
                     "\(name) is squeezed into a narrow column (\(frame))")
             }
         }
+    }
+
+    /// Every element under `snapshot`, depth first.
+    private static func elements(in snapshot: any XCUIElementSnapshot) -> [any XCUIElementSnapshot]
+    {
+        snapshot.children.flatMap { [$0] + elements(in: $0) }
     }
 }
