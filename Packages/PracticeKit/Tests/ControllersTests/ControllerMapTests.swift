@@ -1,0 +1,63 @@
+import Controllers
+import Foundation
+import Testing
+
+struct ControllerMapTests {
+    @Test func aFootswitchGoingDownIsAPressAndComingUpIsNot() {
+        // Act & Assert: CC 64 on channel 1, down (127) then up (0)
+        #expect(
+            MIDITrigger.press(in: [0xB0, 64, 127])
+                == MIDITrigger(kind: .controlChange, channel: 1, number: 64))
+        #expect(MIDITrigger.press(in: [0xB0, 64, 0]) == nil)
+    }
+
+    @Test func notesAndProgramChangesArePresses() {
+        // Act & Assert
+        #expect(
+            MIDITrigger.press(in: [0x92, 60, 100])
+                == MIDITrigger(kind: .note, channel: 3, number: 60))
+        #expect(
+            MIDITrigger.press(in: [0x92, 60, 0]) == nil, "a note on at velocity 0 is a release")
+        #expect(
+            MIDITrigger.press(in: [0xC0, 4])
+                == MIDITrigger(kind: .programChange, channel: 1, number: 4))
+    }
+
+    @Test func otherMessagesAreNotPresses() {
+        // Act & Assert: clock, pitch bend, a lone data byte
+        #expect(MIDITrigger.press(in: [0xF8]) == nil)
+        #expect(MIDITrigger.press(in: [0xE0, 0, 64]) == nil)
+        #expect(MIDITrigger.press(in: [64]) == nil)
+    }
+
+    @Test func eachActionAnswersToOneTrigger() {
+        // Arrange
+        var map = ControllerMap()
+        let first = MIDITrigger(kind: .controlChange, channel: 1, number: 64)
+        let second = MIDITrigger(kind: .controlChange, channel: 1, number: 65)
+
+        // Act: play/pause moves from the first pedal to the second
+        map.map(first, to: .playPause)
+        map.map(second, to: .playPause)
+
+        // Assert
+        #expect(map.action(for: first) == nil)
+        #expect(map.action(for: second) == .playPause)
+        #expect(map.trigger(for: .playPause) == second)
+    }
+
+    @Test func aMapSurvivesBeingSaved() throws {
+        // Arrange
+        var map = ControllerMap()
+        map.map(MIDITrigger(kind: .note, channel: 10, number: 36), to: .clean)
+        map.map(MIDITrigger(kind: .programChange, channel: 1, number: 0), to: .nextStep)
+
+        // Act
+        let saved = try JSONDecoder().decode(ControllerMap.self, from: JSONEncoder().encode(map))
+
+        // Assert
+        #expect(saved == map)
+        #expect(
+            MIDITrigger(kind: .programChange, channel: 1, number: 0).name == "Program 1, channel 1")
+    }
+}
