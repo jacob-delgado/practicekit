@@ -21,6 +21,7 @@ are added as features land:
 | `AudioEngine` | live playback of four sample-locked stems, loops, speed trainer | planned |
 | `Pipeline` | import (separate) and export (render practice mixes) | started |
 | `Journal` | the practice journal in SwiftData: people, and what they practiced | started |
+| `Navigation` | Back and Forward through the screens of a window | started |
 
 ## The library on disk
 

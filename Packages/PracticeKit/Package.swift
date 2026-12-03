@@ -14,6 +14,7 @@ let package = Package(
         .library(name: "Separation", targets: ["Separation"]),
         .library(name: "Pipeline", targets: ["Pipeline"]),
         .library(name: "Journal", targets: ["Journal"]),
+        .library(name: "Navigation", targets: ["Navigation"]),
     ],
     dependencies: [
         // Demucs on Core AI (MIT). Exact pin; approved 2026-12-02 (see NOTICE).
@@ -57,6 +58,8 @@ let package = Package(
         .testTarget(name: "PipelineTests", dependencies: ["Pipeline", "Audio", "Library"]),
         .target(name: "Journal"),
         .testTarget(name: "JournalTests", dependencies: ["Journal"]),
+        .target(name: "Navigation"),
+        .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
     ],
     swiftLanguageModes: [.v6],
     cxxLanguageStandard: .cxx17
