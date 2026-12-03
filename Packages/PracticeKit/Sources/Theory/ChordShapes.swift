@@ -1,0 +1,228 @@
+import Foundation
+
+/// One way to play a chord: what each string does, from the low E string
+/// to the high E, and which finger does it.
+public struct Voicing: Hashable, Sendable, Identifiable {
+    /// The kinds of shape, easiest first.
+    public enum Kind: Hashable, Sendable {
+        /// An open chord, using open strings.
+        case open
+        /// Two or three strings: the root and fifth.
+        case power
+        /// An open shape with a capo at this fret.
+        case capo(Int)
+        /// Four strings, no full barre.
+        case small
+        /// A full barre with the root on the low E (E shape) or A string.
+        case barre
+    }
+
+    /// The kind of shape.
+    public let kind: Kind
+    /// Each string's fret, low E first; nil when the string is not played.
+    /// With a capo, frets count from the capo.
+    public let frets: [Int?]
+    /// Each string's finger, low E first; nil for open or unplayed strings.
+    public let fingers: [Int?]
+    /// The name the song's chosen shape is saved under.
+    public let id: String
+    /// A short note on what the shape is and why to pick it.
+    public let note: String
+    /// Whether it leaves out part of the chord (a power chord standing in
+    /// for a major or minor chord).
+    public var isSubstitute = false
+
+    /// 1 (easiest) to 3: open and power chords, then capo and small shapes,
+    /// then full barres.
+    public var difficulty: Int {
+        switch kind {
+        case .open: 1
+        case .power: isSubstitute ? 2 : 1
+        case .capo, .small: 2
+        case .barre: 3
+        }
+    }
+
+    /// The order among ways of the same difficulty: whole chords before a
+    /// substitute, small shapes before a capo.
+    var order: Int {
+        switch kind {
+        case .open: 0
+        case .power: isSubstitute ? 4 : 1
+        case .small: 2
+        case .capo: 3
+        case .barre: 5
+        }
+    }
+
+    /// The fret the capo sits at; 0 without one.
+    public var capo: Int {
+        if case .capo(let fret) = kind { fret } else { 0 }
+    }
+
+    /// The frets as a chord chart writes them: "x32010", or with frets past
+    /// 9 separated: "8-10-10-9-8-8".
+    public var chart: String {
+        let marks = frets.map { $0.map(String.init) ?? "x" }
+        return frets.contains { ($0 ?? 0) > 9 } ? marks.joined(separator: "-") : marks.joined()
+    }
+
+    /// The sounding pitches in hertz, low string first, for hearing it.
+    public var hertz: [Double] {
+        zip(Fretboard.openStrings.reversed(), frets).compactMap { open, fret in
+            fret.map { 440 * pow(2, Double(open + $0 + capo - 69) / 12) }
+        }
+    }
+}
+
+/// The ways to play a chord on a standard-tuned guitar.
+public enum ChordShapes {
+    /// Every way PracticeKit knows to play `chord`, easiest first.
+    public static func ways(toPlay chord: Chord) -> [Voicing] {
+        let open =
+            openShapes[chord].map { [voicing(.open, $0, id: "open", note: "Open chord.")] } ?? []
+        return (open + power(chord) + capos(chord) + small(chord) + barres(chord))
+            .sorted { ($0.difficulty, $0.order) < ($1.difficulty, $1.order) }
+    }
+
+    /// Frets and fingers, low E first; -1 is a string not played.
+    private typealias Shape = (frets: [Int], fingers: [Int])
+
+    private static func voicing(
+        _ kind: Voicing.Kind, _ shape: Shape, id: String, note: String
+    ) -> Voicing {
+        Voicing(
+            kind: kind, frets: shape.frets.map { $0 < 0 ? nil : $0 },
+            fingers: shape.fingers.map { $0 <= 0 ? nil : $0 }, id: id, note: note)
+    }
+
+    private static func chord(_ name: String) -> Chord {
+        Chord(symbol: name) ?? Chord(root: PitchClass(0), quality: .major)
+    }
+
+    /// The open chords beginners learn first.
+    private static let openShapes: [Chord: Shape] = [
+        chord("C"): ([-1, 3, 2, 0, 1, 0], [0, 3, 2, 0, 1, 0]),
+        chord("A"): ([-1, 0, 2, 2, 2, 0], [0, 0, 1, 2, 3, 0]),
+        chord("G"): ([3, 2, 0, 0, 0, 3], [2, 1, 0, 0, 0, 3]),
+        chord("E"): ([0, 2, 2, 1, 0, 0], [0, 2, 3, 1, 0, 0]),
+        chord("D"): ([-1, -1, 0, 2, 3, 2], [0, 0, 0, 1, 3, 2]),
+        chord("Am"): ([-1, 0, 2, 2, 1, 0], [0, 0, 2, 3, 1, 0]),
+        chord("Em"): ([0, 2, 2, 0, 0, 0], [0, 2, 3, 0, 0, 0]),
+        chord("Dm"): ([-1, -1, 0, 2, 3, 1], [0, 0, 0, 2, 3, 1]),
+        chord("E7"): ([0, 2, 0, 1, 0, 0], [0, 2, 0, 1, 0, 0]),
+        chord("A7"): ([-1, 0, 2, 0, 2, 0], [0, 0, 2, 0, 3, 0]),
+        chord("D7"): ([-1, -1, 0, 2, 1, 2], [0, 0, 0, 2, 1, 3]),
+        chord("G7"): ([3, 2, 0, 0, 0, 1], [3, 2, 0, 0, 0, 1]),
+        chord("C7"): ([-1, 3, 2, 3, 1, 0], [0, 3, 2, 4, 1, 0]),
+        chord("B7"): ([-1, 2, 1, 2, 0, 2], [0, 2, 1, 3, 0, 4]),
+        chord("Am7"): ([-1, 0, 2, 0, 1, 0], [0, 0, 2, 0, 1, 0]),
+        chord("Em7"): ([0, 2, 0, 0, 0, 0], [0, 2, 0, 0, 0, 0]),
+        chord("Dm7"): ([-1, -1, 0, 2, 1, 1], [0, 0, 0, 2, 1, 1]),
+        chord("Cmaj7"): ([-1, 3, 2, 0, 0, 0], [0, 3, 2, 0, 0, 0]),
+        chord("Fmaj7"): ([-1, -1, 3, 2, 1, 0], [0, 0, 3, 2, 1, 0]),
+        chord("Amaj7"): ([-1, 0, 2, 1, 2, 0], [0, 0, 2, 1, 3, 0]),
+        chord("Dmaj7"): ([-1, -1, 0, 2, 2, 2], [0, 0, 0, 1, 1, 1]),
+        chord("Gmaj7"): ([3, 2, 0, 0, 0, 2], [3, 2, 0, 0, 0, 1]),
+        chord("Asus2"): ([-1, 0, 2, 2, 0, 0], [0, 0, 1, 2, 0, 0]),
+        chord("Dsus2"): ([-1, -1, 0, 2, 3, 0], [0, 0, 0, 1, 3, 0]),
+        chord("Asus4"): ([-1, 0, 2, 2, 3, 0], [0, 0, 1, 2, 3, 0]),
+        chord("Dsus4"): ([-1, -1, 0, 2, 3, 3], [0, 0, 0, 1, 3, 4]),
+        chord("Esus4"): ([0, 2, 2, 2, 0, 0], [0, 2, 3, 4, 0, 0]),
+    ]
+
+    /// An open shape of the same quality with a capo, when the capo sits at
+    /// fret 1 to 7.
+    private static func capos(_ chord: Chord) -> [Voicing] {
+        openShapes.compactMap { open, shape -> Voicing? in
+            let fret = PitchClass(chord.root.value - open.root.value).value
+            guard open.quality == chord.quality, (1...7).contains(fret) else { return nil }
+            return voicing(
+                .capo(fret), shape, id: "capo-\(fret)-\(open.symbol)",
+                note: "Capo at fret \(fret), then the open \(open.symbol) shape.")
+        }
+        .sorted { $0.capo < $1.capo }
+    }
+
+    /// The fret of `pitch` on an open string tuned to `open`, from 1 to 12.
+    private static func fret(of pitch: PitchClass, onStringTuned open: Int) -> Int {
+        let fret = PitchClass(pitch.value - open).value
+        return fret == 0 ? 12 : fret
+    }
+
+    /// A shape's frets moved up to `root`; unplayed strings stay -1.
+    private static func offsets(_ frets: [Int], at root: Int) -> [Int] {
+        frets.map { $0 < 0 ? -1 : $0 + root }
+    }
+
+    /// Full barres with the root on the low E string and on the A string.
+    private static func barres(_ chord: Chord) -> [Voicing] {
+        let eShape: [ChordQuality: Shape] = [
+            .major: ([0, 2, 2, 1, 0, 0], [1, 3, 4, 2, 1, 1]),
+            .minor: ([0, 2, 2, 0, 0, 0], [1, 3, 4, 1, 1, 1]),
+            .dominant7: ([0, 2, 0, 1, 0, 0], [1, 3, 1, 2, 1, 1]),
+            .minor7: ([0, 2, 0, 0, 0, 0], [1, 3, 1, 1, 1, 1]),
+        ]
+        let aShape: [ChordQuality: Shape] = [
+            .major: ([-1, 0, 2, 2, 2, 0], [0, 1, 3, 3, 3, 1]),
+            .minor: ([-1, 0, 2, 2, 1, 0], [0, 1, 3, 4, 2, 1]),
+            .dominant7: ([-1, 0, 2, 0, 2, 0], [0, 1, 3, 1, 4, 1]),
+            .minor7: ([-1, 0, 2, 0, 1, 0], [0, 1, 3, 1, 2, 1]),
+            .major7: ([-1, 0, 2, 1, 2, 0], [0, 1, 3, 2, 4, 1]),
+            .sus2: ([-1, 0, 2, 2, 0, 0], [0, 1, 3, 4, 1, 1]),
+            .sus4: ([-1, 0, 2, 2, 3, 0], [0, 1, 2, 3, 4, 1]),
+        ]
+        var result: [Voicing] = []
+        if let shape = eShape[chord.quality] {
+            let root = fret(of: chord.root, onStringTuned: 40)
+            result.append(
+                voicing(
+                    .barre, (offsets(shape.frets, at: root), shape.fingers), id: "barre-E",
+                    note:
+                        "Full barre at fret \(root), root on the low E string. The hardest; it builds strength."
+                ))
+        }
+        if let shape = aShape[chord.quality] {
+            let root = fret(of: chord.root, onStringTuned: 45)
+            result.append(
+                voicing(
+                    .barre, (offsets(shape.frets, at: root), shape.fingers),
+                    id: "barre-A", note: "Barre at fret \(root), root on the A string."))
+        }
+        return result
+    }
+
+    /// The top four strings of the E-shape barre: no full barre to press.
+    private static func small(_ chord: Chord) -> [Voicing] {
+        let shapes: [ChordQuality: Shape] = [
+            .major: ([-1, -1, 2, 1, 0, 0], [0, 0, 3, 2, 1, 1]),
+            .minor: ([-1, -1, 2, 0, 0, 0], [0, 0, 3, 1, 1, 1]),
+            .dominant7: ([-1, -1, 0, 1, 0, 0], [0, 0, 1, 2, 1, 1]),
+        ]
+        guard let shape = shapes[chord.quality] else { return [] }
+        let root = fret(of: chord.root, onStringTuned: 40)
+        return [
+            voicing(
+                .small, (offsets(shape.frets, at: root), shape.fingers),
+                id: "small", note: "Four strings at fret \(root), no full barre.")
+        ]
+    }
+
+    /// Root and fifth on the low E or A string (and the octave).
+    private static func power(_ chord: Chord) -> [Voicing] {
+        guard chord.quality == .power || chord.quality == .major || chord.quality == .minor else {
+            return []
+        }
+        // E5 is played on the open low E string.
+        let root = chord.root.value == 4 ? 0 : fret(of: chord.root, onStringTuned: 40)
+        let low: Shape = ([0, 2, 2, -1, -1, -1], [1, 3, 4, 0, 0, 0])
+        let shape = (offsets(low.frets, at: root), low.fingers)
+        let note =
+            chord.quality == .power
+            ? "Power chord at fret \(root): root, fifth and octave."
+            : "Power chord at fret \(root): root and fifth, for rock rhythm when the full chord is too much."
+        var power = voicing(.power, shape, id: "power", note: note)
+        power.isSubstitute = chord.quality != .power
+        return [power]
+    }
+}

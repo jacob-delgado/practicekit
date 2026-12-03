@@ -1,0 +1,84 @@
+import Foundation
+
+/// A chord's quality, written as its symbol's suffix.
+public enum ChordQuality: String, CaseIterable, Sendable, Codable {
+    case major = ""
+    case minor = "m"
+    case dominant7 = "7"
+    case minor7 = "m7"
+    case major7 = "maj7"
+    case sus2
+    case sus4
+    case power = "5"
+}
+
+/// A chord by name: a root and a quality, like "F♯m7".
+public struct Chord: Hashable, Sendable, Codable {
+    /// The root.
+    public let root: PitchClass
+    /// Major, minor, seventh and so on.
+    public let quality: ChordQuality
+
+    /// `root` with `quality`.
+    public init(root: PitchClass, quality: ChordQuality) {
+        self.root = root
+        self.quality = quality
+    }
+
+    /// The chord a symbol names: a letter, an optional ♯ or ♭ (or # and b),
+    /// and a quality ("", "m", "7", "m7", "maj7", "sus2", "sus4", "5").
+    public init?(symbol: String) {
+        let text = symbol.trimmingCharacters(in: .whitespaces)
+        guard let letter = text.first, letter.isLetter else { return nil }
+        var rest = text.dropFirst()
+        var name = String(letter).uppercased()
+        if let accidental = rest.first, "#♯b♭".contains(accidental) {
+            name.append(accidental)
+            rest = rest.dropFirst()
+        }
+        guard let root = PitchClass(name: name), let quality = ChordQuality(rawValue: String(rest))
+        else { return nil }
+        self.init(root: root, quality: quality)
+    }
+
+    /// "F♯m7", with flats for B♭, E♭, A♭ and D♭ and a sharp for F♯.
+    public var symbol: String {
+        root.name(flats: [10, 3, 8, 1].contains(root.value)) + quality.rawValue
+    }
+
+    /// Semitones above the root.
+    var intervals: Set<Int> {
+        switch quality {
+        case .major: [0, 4, 7]
+        case .minor: [0, 3, 7]
+        case .dominant7: [0, 4, 7, 10]
+        case .minor7: [0, 3, 7, 10]
+        case .major7: [0, 4, 7, 11]
+        case .sus2: [0, 2, 7]
+        case .sus4: [0, 5, 7]
+        case .power: [0, 7]
+        }
+    }
+
+    /// Reads a chord written as its symbol.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let symbol = try container.decode(String.self)
+        guard let chord = Chord(symbol: symbol) else {
+            throw DecodingError.dataCorruptedError(
+                in: container, debugDescription: "\(symbol) is not a chord PracticeKit knows")
+        }
+        self = chord
+    }
+
+    /// Writes the chord as its symbol, so a file reads like a chord chart.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(symbol)
+    }
+
+    /// Whether `pitch` belongs to the chord.
+    public func contains(_ pitch: PitchClass) -> Bool {
+        intervals.contains(PitchClass(pitch.value - root.value).value)
+    }
+}
