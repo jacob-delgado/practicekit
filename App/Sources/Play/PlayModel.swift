@@ -54,6 +54,12 @@ final class PlayModel {
 
     static let slotNames = ["A", "B", "C", "D"]
 
+    /// Moves to the rig `offset` slots on, wrapping from D back to A (and A
+    /// back to D), as a footswitch steps through them.
+    func step(by offset: Int) {
+        slot = ((slot + offset) % rigs.count + rigs.count) % rigs.count
+    }
+
     /// Loads `person`'s rigs.
     func load(for person: Person?) {
         self.person = person

@@ -87,4 +87,24 @@ final class PlayUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testTheRigMenuChoosesAndStepsThroughRigs() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.radioButtons["A: Clean"].waitForExistence(timeout: 5))
+
+        // Act: Rig C, then Next Rig twice, wrapping from D to A
+        app.typeKey("3", modifierFlags: [.command, .option])
+        let chose = app.radioButtons["C: Lead"].value as? Int
+        app.typeKey("]", modifierFlags: [.command, .option])
+        app.typeKey("]", modifierFlags: [.command, .option])
+
+        // Assert
+        XCTAssertEqual(chose, 1)
+        XCTAssertEqual(app.radioButtons["A: Clean"].value as? Int, 1)
+        XCTAssertTrue(app.menuBars.menuBarItems["Rig"].exists)
+    }
 }
