@@ -10,9 +10,30 @@ import Tuner
 @MainActor
 @Observable
 final class TunerModel {
-    private(set) var reading: TunerReading?
-    private(set) var isListening = false
-    private(set) var problem: String?
+    /// Not listening, listening (with the latest reading, if a note is
+    /// sounding), or unable to listen and why. One value, so the tuner never
+    /// shows a problem while listening.
+    enum State: Equatable {
+        case idle
+        case listening(TunerReading?)
+        case unavailable(String)
+    }
+
+    private(set) var state = State.idle
+
+    /// The latest reading while listening.
+    var reading: TunerReading? {
+        if case .listening(let reading) = state { reading } else { nil }
+    }
+
+    var isListening: Bool {
+        if case .listening = state { true } else { false }
+    }
+
+    /// Why the tuner cannot listen, if it cannot.
+    var problem: String? {
+        if case .unavailable(let problem) = state { problem } else { nil }
+    }
     /// The pitch of A; 440 Hz unless the person changes it.
     var reference = 440.0
     private let source: any SampleSource
@@ -28,8 +49,9 @@ final class TunerModel {
     func start() async {
         guard !isListening else { return }
         guard await Self.microphoneAllowed() else {
-            problem =
+            state = .unavailable(
                 "PracticeKit can't hear your guitar. Allow it in System Settings > Privacy & Security > Microphone."
+            )
             return
         }
         let detector = Detector()
@@ -38,19 +60,18 @@ final class TunerModel {
                 let pitch = detector.add(samples, rate: rate)
                 Task { @MainActor [weak self] in self?.show(pitch) }
             }
-            isListening = true
-            problem = nil
+            state = .listening(nil)
         } catch {
-            problem =
+            state = .unavailable(
                 "No input is connected. Plug in your guitar or choose an input in System Settings > Sound."
+            )
         }
     }
 
     func stop() {
         guard isListening else { return }
         source.stop()
-        isListening = false
-        reading = nil
+        state = .idle
     }
 
     func pluck(_ string: GuitarString) {
@@ -58,14 +79,15 @@ final class TunerModel {
     }
 
     private func show(_ hertz: Double?) {
+        guard isListening else { return }
         if let hertz {
-            reading = TunerReading(hertz: hertz, reference: reference)
+            state = .listening(TunerReading(hertz: hertz, reference: reference))
             quietBlocks = 0
         } else {
             quietBlocks += 1
             // Keep the last note on screen through a short gap; clear it after
             // about a second of silence.
-            if quietBlocks > 20 { reading = nil }
+            if quietBlocks > 20 { state = .listening(nil) }
         }
     }
 

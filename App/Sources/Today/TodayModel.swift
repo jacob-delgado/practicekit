@@ -8,12 +8,11 @@ import Practice
 @MainActor
 @Observable
 final class TodayModel {
-    static let lengths = [5, 10, 15, 20, 30, 45, 60]
+    /// How long the person plans to practice; nothing is preselected.
+    var length = PlannedLength.unchosen
 
-    /// The minutes the person plans to practice; nothing is preselected.
-    var minutes: Int?
-    /// Whether they chose Other and set the minutes themselves.
-    var choosesOtherLength = false
+    /// The minutes planned, if chosen.
+    var minutes: Int? { length.minutes }
     /// The song to work on, by its folder relative to the library.
     var songPath: String?
     var newGoal = ""

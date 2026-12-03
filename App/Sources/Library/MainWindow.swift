@@ -203,7 +203,7 @@ struct MainWindow: View {
 
     private func endSession() {
         session = nil
-        today.minutes = nil
+        today.length = .unchosen
         today.refresh(for: people.current)
     }
 
