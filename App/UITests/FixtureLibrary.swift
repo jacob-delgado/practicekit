@@ -15,6 +15,9 @@ struct FixtureLibrary {
         // Never restore windows saved by an earlier test's launch: the harness
         // kills the app, and macOS may then restore it with no window at all.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+        // Lay windows out for CI's 1024 by 768 screen on any display, so a
+        // layout that overflows there fails here too.
+        app.launchEnvironment["PRACTICEKIT_UI_TEST_SCREEN"] = "1024x743"
         app.launchEnvironment["PRACTICEKIT_UI_TEST_LIBRARY"] =
             songs.joined(separator: ";") + "|" + songsWithoutStems.joined(separator: ";")
         if !imports.isEmpty {
