@@ -17,9 +17,11 @@ paths:
 - **`ci-gate` is the one required check.** A new job in `ci.yml` goes in its
   `needs:`; a job may be skipped only if `ci-gate` says so by name
   (`commit-lint` is pull-request-only).
-- **macOS jobs use `.github/actions/setup-macos`**, which selects the Xcode
-  `.xcode-version` pins and then installs mise tools; pass `install_args` to
-  install only what the job runs.
+- **macOS jobs run on the `xcode-27` runner** (macOS 27; `macos-latest` is
+  still macOS 26 with Xcode 26) and use `.github/actions/setup-macos`, which
+  selects the Xcode `.xcode-version` pins and then installs mise tools; pass
+  `install_args` to install only what the job runs. Moving `.xcode-version`
+  to a new major means moving the runner label with it.
 - **mise's own version** is pinned on each `jdx/mise-action` step; move all
   copies together.
 - **Timeouts and concurrency** on every job and workflow.
