@@ -33,6 +33,17 @@ struct MainWindow: View {
         }
         .frame(minWidth: 760, minHeight: 480)
         .focusedSceneValue(\.importer, imports)
+        .focusedSceneValue(\.library, library)
+        .toolbar {
+            ToolbarItemGroup(placement: .navigation) {
+                Button("Back", systemImage: "chevron.backward") { library.goBack() }
+                    .disabled(!library.history.canGoBack)
+                    .help("Back (⌘[)")
+                Button("Forward", systemImage: "chevron.forward") { library.goForward() }
+                    .disabled(!library.history.canGoForward)
+                    .help("Forward (⌘])")
+            }
+        }
         .focusedSceneValue(\.exporter, exports)
         .sheet(isPresented: $people.isAdding) {
             AddPersonSheet { name, role in people.add(name: name, role: role) }
