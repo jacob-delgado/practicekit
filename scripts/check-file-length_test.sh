@@ -68,6 +68,8 @@ expect pass "an over-length vendored header in a spike" \
   "$(repository_with vendored spikes/x/Vendor/lib/big.h 2000)"
 expect pass "an over-length file under ThirdParty" \
   "$(repository_with thirdparty ThirdParty/lame/big.c 2000)"
+expect pass "an over-length file under a nested ThirdParty" \
+  "$(repository_with nested-thirdparty Packages/P/ThirdParty/lib/big.h 2000)"
 expect fail "an over-length hand-written file in a spike" \
   "$(repository_with spike-code spikes/x/Sources/Big.swift 801)"
 

@@ -16,7 +16,7 @@ xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -de
 testshape := "swift run --quiet --package-path Tools/TestShape testshape"
 # Swift files the format, lint and test-shape gates read: tracked, and not
 # spike code or vendored sources.
-swift_files := `git ls-files '*.swift' | grep -v -e '^spikes/' -e '^ThirdParty/' | tr '\n' ' '`
+swift_files := `git ls-files '*.swift' | grep -v -E -e '^spikes/' -e '(^|/)ThirdParty/' | tr '\n' ' '`
 test_files := `git ls-files '*.swift' | grep -E '/(Tests|UITests)/' | grep -v '^spikes/' | tr '\n' ' '`
 
 # List every recipe

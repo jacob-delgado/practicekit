@@ -25,7 +25,7 @@
 #   something about design here. Markdown is prose and grows legitimately; YAML
 #   and JSON are configuration whose length is dictated by what it configures.
 #
-#   VENDORED CODE IS EXEMPT. Third-party sources (spikes/*/Vendor/, ThirdParty/)
+#   VENDORED CODE IS EXEMPT. Third-party sources (spikes/*/Vendor/, any ThirdParty/)
 #   are copied verbatim at a pinned version; their length is not ours to design.
 #
 #   TESTS COUNT, AND SOONER. A test file grows a case at a time, each one too
@@ -88,7 +88,7 @@ fi
 
 # Vendored code is exempt (see the header). Filtered after the empty check
 # above, so a broken git still stops the gate.
-tracked="$(printf '%s\n' "${tracked}" | grep -v -e '^spikes/[^/]*/Vendor/' -e '^ThirdParty/' || true)"
+tracked="$(printf '%s\n' "${tracked}" | grep -v -E -e '^spikes/[^/]*/Vendor/' -e '(^|/)ThirdParty/' || true)"
 
 # ceiling is the hard ceiling a file is held to.
 ceiling() {

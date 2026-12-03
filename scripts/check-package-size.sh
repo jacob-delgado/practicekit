@@ -29,7 +29,7 @@
 #   accretes one file per behavior, and a pile of them is the same smell.
 #
 #   SPIKES AND VENDORED CODE DO NOT COUNT. spikes/ is throwaway research and
-#   ThirdParty/ is copied verbatim at a pinned version. A whole tree can also
+#   any ThirdParty/ is copied verbatim at a pinned version. A whole tree can also
 #   be marked `exempt` in the budgets file.
 #
 #   TAB-DELIMITED intermediate output. With a space, a directory name that
@@ -93,7 +93,7 @@ counts="$(
   git -C "${repo_root}" -c core.quotePath=false ls-files -- '*.swift' '*.c' '*.cpp' '*.h' \
     | awk -F/ '
       /^spikes\// { next }
-      /^ThirdParty\// { next }
+      /(^|\/)ThirdParty\// { next }
       {
         if (NF == 1) { d = "." } else { d = $1; for (i = 2; i < NF; i++) d = d "/" $i }
         n[d]++

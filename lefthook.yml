@@ -6,7 +6,7 @@ pre-commit:
   jobs:
     - name: swift-format
       glob: "*.swift"
-      exclude: ["spikes/**", "ThirdParty/**"]
+      exclude: ["spikes/**", "**/ThirdParty/**"]
       run: swift format --in-place {staged_files}
       stage_fixed: true
     - name: swiftlint
