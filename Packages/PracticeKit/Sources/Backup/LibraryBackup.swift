@@ -68,10 +68,7 @@ public struct LibraryBackup: Codable, Sendable {
 
     /// Writes the backup to `url` as JSON, replacing the file atomically.
     public func write(to url: URL) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        try encoder.encode(self).write(to: url, options: .atomic)
+        try FileCoding.encoder.encode(self).write(to: url, options: .atomic)
     }
 
     /// The folder for a song at `relativePath`, which must stay inside the
@@ -93,9 +90,7 @@ public struct LibraryBackup: Codable, Sendable {
 
     /// The backup in the file at `url`.
     public static func read(from url: URL) throws -> LibraryBackup {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(LibraryBackup.self, from: Data(contentsOf: url))
+        return try FileCoding.decoder.decode(LibraryBackup.self, from: Data(contentsOf: url))
     }
 
     /// Puts the backup back: song files that are missing from `library` are
