@@ -69,4 +69,58 @@ struct SongSectionsTests {
         #expect(SongSections.load(from: folder.url) == sections)
         #expect(SongSections.load(from: folder.url.appending(path: "nothing")) == SongSections())
     }
+
+    @Test func eachSectionCanHaveItsOwnRig() {
+        // Arrange: verse on Clean (A), chorus on Crunch (B)
+        var verse = SongSection(name: "Verse", start: 0, end: 30)
+        verse.rigSlot = 0
+        var chorus = SongSection(name: "Chorus", start: 30, end: 60)
+        chorus.rigSlot = 1
+        let sections = SongSections([verse, chorus, SongSection(name: "Solo", start: 60, end: 90)])
+
+        // Act
+        let slots = [10.0, 45, 75].map { sections.rigSlot(at: $0) }
+
+        // Assert: the solo has no rig, so the rig stays as it is
+        #expect(slots == [0, 1, nil])
+    }
+
+    @Test func switchingWithAPedalIgnoresTheSectionsRigs() {
+        // Arrange
+        var verse = SongSection(name: "Verse", start: 0, end: 30)
+        verse.rigSlot = 2
+        var sections = SongSections([verse])
+
+        // Act
+        sections.rigSwitching = .withPedal
+
+        // Assert
+        #expect(sections.rigSlot(at: 10) == nil)
+    }
+
+    @Test func sectionRigsSurviveSavingAndAnOlderFileStillOpens() throws {
+        // Arrange
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "SectionRigs-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var verse = SongSection(name: "Verse", start: 0, end: 30)
+        verse.rigSlot = 3
+        var sections = SongSections([verse])
+        sections.rigSwitching = .withPedal
+        let old =
+            #"{"all":[{"id":"\#(UUID().uuidString)","name":"Intro","start":0,"end":5,"isConfirmed":true}]}"#
+
+        // Act
+        try sections.save(to: folder)
+        let saved = SongSections.load(from: folder)
+        try Data(old.utf8).write(to: SongSections.url(in: folder))
+        let older = SongSections.load(from: folder)
+
+        // Assert
+        #expect(saved == sections)
+        #expect(older.all.map(\.name) == ["Intro"])
+        #expect(older.all.first?.rigSlot == nil)
+        #expect(older.rigSwitching == .bySection)
+    }
 }

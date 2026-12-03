@@ -13,6 +13,9 @@ public struct SongSection: Equatable, Sendable, Codable, Identifiable {
     /// Whether the person confirmed it; a suggested section is not
     /// confirmed until they say it looks right.
     public var isConfirmed: Bool
+    /// The rig to play it with (0 for A to 3 for D); nil leaves the rig as
+    /// it is.
+    public var rigSlot: Int?
 
     /// A section called `name` from `start` to `end` seconds.
     public init(name: String, start: Double, end: Double, isConfirmed: Bool = true) {
@@ -31,6 +34,34 @@ public struct SongSection: Equatable, Sendable, Codable, Identifiable {
 public struct SongSections: Equatable, Sendable, Codable {
     /// The sections, in song order.
     public private(set) var all: [SongSection] = []
+    private var savedRigSwitching: RigSwitching?
+
+    /// How the rig changes during the song.
+    public enum RigSwitching: String, Codable, CaseIterable, Sendable {
+        /// "Automatically, by section": as the song reaches a section with
+        /// a rig.
+        case bySection
+        /// "With my pedal": only when the person presses a footswitch.
+        case withPedal
+    }
+
+    /// How the rig changes during the song; by section unless the person
+    /// chose the pedal.
+    public var rigSwitching: RigSwitching {
+        get { savedRigSwitching ?? .bySection }
+        set { savedRigSwitching = newValue }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case all
+        case savedRigSwitching = "rigSwitching"
+    }
+
+    /// The rig slot the section at `seconds` calls for, when rigs switch by
+    /// section and it has one.
+    public func rigSlot(at seconds: Double) -> Int? {
+        rigSwitching == .bySection ? section(at: seconds)?.rigSlot : nil
+    }
 
     /// No sections.
     public init() {}
