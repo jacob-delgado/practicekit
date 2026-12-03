@@ -28,6 +28,11 @@ test_files := `git ls-files '*.swift' | grep -E '/(Tests|UITests)/' | grep -v '^
 default:
     @just --list
 
+# Count lines of code by language, with the exclusions in .clocrc (cloc reads
+# no config file of its own accord)
+cloc:
+    cloc --config .clocrc
+
 # Install git hooks and generate the Xcode project (after `mise install`)
 setup: gen
     lefthook install
