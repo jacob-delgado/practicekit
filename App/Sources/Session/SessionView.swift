@@ -180,6 +180,8 @@ private struct CurrentStep: View {
 
 /// Cold run, then clean in a row; help when it is not going well.
 private struct CoachView: View {
+    /// The song step's player, which the help's suggestions act on.
+    @FocusedValue(\.player) private var player
     let model: SessionModel
 
     var body: some View {
@@ -211,8 +213,11 @@ private struct CoachView: View {
                 }
             }
             if let help = model.help {
-                HelpCard(
-                    help: help, taken: model.taken, take: model.take, dismiss: model.dismissHelp)
+                HelpCard(help: help, taken: model.taken, dismiss: model.dismissHelp) { suggestion in
+                    model.take(suggestion)
+                    // The song's player does what the suggestion says.
+                    if let action = suggestion.action { player?.apply(action) }
+                }
             } else {
                 HStack {
                     Button("I'm stuck") { model.askForHelp("stuck") }
@@ -229,21 +234,21 @@ private struct CoachView: View {
 private struct HelpCard: View {
     let help: SessionModel.Help
     let taken: Set<String>
-    let take: (String) -> Void
     let dismiss: () -> Void
+    let take: (SessionModel.Suggestion) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(help.title).font(.headline)
             ForEach(help.suggestions, id: \.self) { suggestion in
                 HStack(alignment: .firstTextBaseline) {
-                    Text("• \(suggestion)")
+                    Text("• \(suggestion.text)")
                     Spacer()
-                    if taken.contains(suggestion) {
+                    if taken.contains(suggestion.text) {
                         Label("Trying It", systemImage: "checkmark").foregroundStyle(.green)
                     } else {
                         Button("I'll Try This") { take(suggestion) }
-                            .accessibilityLabel("Try: \(suggestion)")
+                            .accessibilityLabel("Try: \(suggestion.text)")
                     }
                 }
             }

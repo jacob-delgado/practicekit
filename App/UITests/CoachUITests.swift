@@ -1,0 +1,53 @@
+import XCTest
+
+/// The coach's help does what it says when the person takes it (#50).
+final class CoachUITests: XCTestCase {
+    /// A session on its song step, asking for help.
+    @MainActor
+    private func stuckInASession() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        // Song A as today's song, so the session's step plays it.
+        app.buttons["Song to work on today: none chosen"].click()
+        app.sheets.staticTexts["Song A"].click()
+        app.sheets.buttons["Done"].click()
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        app.buttons["It was clean"].click()
+        XCTAssertTrue(
+            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+        app.buttons["I'm stuck"].click()
+        return app
+    }
+
+    @MainActor
+    func testTakingSlowDownSlowsTheSong() throws {
+        // Arrange
+        let app = stuckInASession()
+        let slowDown = app.buttons["Try: Slow down 10 BPM."]
+        XCTAssertTrue(slowDown.waitForExistence(timeout: 5))
+
+        // Act
+        slowDown.click()
+
+        // Assert: slower than it was, and the suggestion is being tried
+        XCTAssertTrue(app.staticTexts["Trying It"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["100%"].exists)
+    }
+
+    @MainActor
+    func testTakingASmallerLoopLoopsAroundHere() throws {
+        // Arrange
+        let app = stuckInASession()
+        let smaller = app.buttons["Try: Make the loop smaller: two bars around the change."]
+        XCTAssertTrue(smaller.waitForExistence(timeout: 5))
+
+        // Act
+        smaller.click()
+
+        // Assert: a loop now, which can be cleared
+        XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 5))
+    }
+}
