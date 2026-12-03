@@ -27,11 +27,18 @@ final class PlayModel {
     private(set) var level: Float = 0
     @ObservationIgnored private let player = RigPlayer()
     @ObservationIgnored private var personKey = ""
+    @ObservationIgnored private let journal: Journal?
+    @ObservationIgnored private var person: Person?
+    @ObservationIgnored private var playingSince: Date?
+    /// The last stretch of free play, recorded when the rig stopped, until
+    /// the person counts it, starts a session or plays again.
+    private(set) var lastPlay: PlayTime?
     /// Under UI test: plays nothing and opens no input, so a test never
     /// waits on the microphone or hears the Mac's speakers.
     @ObservationIgnored private let offline: Bool
 
-    init(offline: Bool = false) {
+    init(journal: Journal?, offline: Bool = false) {
+        self.journal = journal
         self.offline = offline
     }
 
@@ -49,6 +56,7 @@ final class PlayModel {
 
     /// Loads `person`'s rigs.
     func load(for person: Person?) {
+        self.person = person
         personKey = "rigs-\(person?.id.uuidString ?? "anyone")"
         rigs =
             UserDefaults.standard.data(forKey: personKey)
@@ -74,20 +82,48 @@ final class PlayModel {
         if isPlaying {
             if !offline { player.stop() }
             state = .stopped
+            recordPlaying()
             return
         }
+        lastPlay = nil
         if offline {
-            state = .playing
+            begin()
             return
         }
         do {
             try player.start()
-            state = .playing
+            begin()
         } catch {
             state = .unavailable(
                 "No guitar input is connected. Plug in your audio interface or choose an input in System Settings > Sound."
             )
         }
+    }
+
+    /// Counts the last stretch of playing as practice.
+    func countLastPlayAsPractice() {
+        guard let lastPlay else { return }
+        try? journal?.countAsPractice(lastPlay)
+        self.lastPlay = nil
+        countedLastPlay = true
+    }
+
+    /// Whether the last stretch was just counted, to say so.
+    private(set) var countedLastPlay = false
+
+    private func begin() {
+        state = .playing
+        playingSince = .now
+        countedLastPlay = false
+    }
+
+    /// Free play is playing, not practice (docs/design.md, *Play*): kept
+    /// with no song, for the person to count if they want.
+    private func recordPlaying() {
+        guard let start = playingSince, let person else { return }
+        playingSince = nil
+        lastPlay = try? journal?.recordPlay(
+            of: "", for: person, from: start, seconds: Date.now.timeIntervalSince(start))
     }
 
     /// Reads the input's level for the meter.

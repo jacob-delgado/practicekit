@@ -9,6 +9,8 @@ struct PlayView: View {
     @Bindable var model: PlayModel
     @Bindable var along: PlayAlongModel
     let person: Person?
+    /// Goes to Today to start a session.
+    let startSession: () -> Void
     @AppStorage("rigControlsAsSliders") private var asSlider = false
 
     private static let finishes: [String: (Color, Color)] = [
@@ -55,8 +57,7 @@ struct PlayView: View {
                     .pickerStyle(.radioGroup)
                     Knob(label: "Guitar Volume", value: $model.rig.guitarVolume)
                 }
-                Text("Playing here counts as playing, not practice.")
-                    .font(.caption).foregroundStyle(.secondary)
+                played
             }
             .padding(24)
         }
@@ -104,6 +105,39 @@ struct PlayView: View {
         }
         .buttonStyle(.borderedProminent)
         .keyboardShortcut(.space, modifiers: [])
+    }
+
+    /// What the last stretch of playing counted as, and the choice to count
+    /// it as practice or start today's session.
+    @ViewBuilder
+    private var played: some View {
+        if let play = model.lastPlay {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(
+                    "You played for \(Self.describe(play.seconds)): counted as playing, not practice."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button("Count This as Practice") { model.countLastPlayAsPractice() }
+                    Button("Start Today's Session", action: startSession)
+                }
+            }
+        } else if model.countedLastPlay {
+            Label("Counted as practice.", systemImage: "checkmark.circle")
+        } else {
+            Text("Playing here counts as playing, not practice.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// "under a minute", "1 minute", "12 minutes".
+    static func describe(_ seconds: Double) -> String {
+        let minutes = Int((seconds / 60).rounded(.down))
+        switch minutes {
+        case 0: return "under a minute"
+        case 1: return "1 minute"
+        default: return "\(minutes) minutes"
+        }
     }
 
     @ViewBuilder

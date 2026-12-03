@@ -47,4 +47,44 @@ final class PlayUITests: XCTestCase {
         XCTAssertTrue(app.windows.firstMatch.frame.contains(drone.frame))
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testFreePlayIsPlayingUntilCountedAsPractice() throws {
+        // Arrange: play for a couple of seconds
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        app.buttons["Start Playing"].click()
+        sleep(2)
+        app.buttons["Stop Playing"].click()
+        let count = app.buttons["Count This as Practice"]
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+
+        // Act
+        count.click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Counted as practice."].waitForExistence(timeout: 5))
+        XCTAssertFalse(count.exists)
+    }
+
+    @MainActor
+    func testAfterPlayingStartTodaysSessionGoesToToday() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        app.buttons["Start Playing"].click()
+        sleep(2)
+        app.buttons["Stop Playing"].click()
+        let start = app.buttons["Start Today's Session"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+
+        // Act
+        start.click()
+
+        // Assert
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 5))
+    }
 }
