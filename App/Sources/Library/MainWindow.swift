@@ -1,3 +1,4 @@
+import Controllers
 import Journal
 import Library
 import SwiftUI
@@ -84,6 +85,9 @@ struct MainWindow: View {
             ExportSheet(
                 model: exports, selected: library.selectedSong.flatMap { $0.isPlayable ? $0 : nil },
                 songs: library.songs)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .controlAction)) { note in
+            (note.object as? String).flatMap(ControlAction.init).map(perform)
         }
         .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
             library.reload()
@@ -259,6 +263,30 @@ struct MainWindow: View {
 }
 
 extension MainWindow {
+    /// Does what a pedal asked, on the song and session in this window.
+    func perform(_ action: ControlAction) {
+        switch action {
+        case .clean: session?.record(.clean)
+        case .miss: session?.record(.miss)
+        case .previousStep: session?.previous()
+        case .nextStep: session?.next()
+        default: performOnSong(action)
+        }
+    }
+
+    private func performOnSong(_ action: ControlAction) {
+        switch action {
+        case .playPause: player?.togglePlay()
+        case .markLoopStart: player?.setLoopStart()
+        case .markLoopEnd: player?.setLoopEnd()
+        case .previousSection: player?.jumpToSection(forward: false)
+        case .nextSection: player?.jumpToSection(forward: true)
+        case .slower: player?.changeSpeed(by: -0.05)
+        case .faster: player?.changeSpeed(by: 0.05)
+        default: break
+        }
+    }
+
     /// The screen the sidebar's selection shows.
     @ViewBuilder
     var detail: some View {

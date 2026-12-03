@@ -33,6 +33,25 @@ final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
+    func testAssigningAPedalWaitsForItAndCanBeCancelled() throws {
+        // Arrange
+        let app = openSettings(songs: ["Song A"])
+        app.toolbars.buttons["Pedals"].click()
+        let assign = app.buttons["Assign a pedal to Play or pause"]
+        XCTAssertTrue(assign.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+
+        // Act
+        assign.click()
+        let waiting = app.staticTexts["Press the pedal…"].waitForExistence(timeout: 5)
+        app.buttons["Cancel"].click()
+
+        // Assert
+        XCTAssertTrue(waiting)
+        XCTAssertTrue(assign.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testEveryTabPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openSettings()

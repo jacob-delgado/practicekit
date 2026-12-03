@@ -6,6 +6,7 @@ struct PracticeKitApp: App {
     @State private var metronome = MetronomeModel(offline: Self.isUITest)
     @State private var tuner = TunerModel(source: Self.tunerInput(), silentReference: Self.isUITest)
     @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
+    @State private var pedals = PedalsModel()
 
     init() {
         if Self.isUITest { Self.forgetSavedLayouts() }
@@ -34,7 +35,12 @@ struct PracticeKitApp: App {
             MainWindow(open: .current())
                 .id(libraryFolder)
                 .environment(tuner)
-                .onAppear { Appearance.saved.apply() }
+                .onAppear {
+                    Appearance.saved.apply()
+                    // Mapped pedals work from launch; with none, MIDI waits
+                    // until Settings asks for it.
+                    if !pedals.map.actions.isEmpty { pedals.start() }
+                }
         }
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))
@@ -45,7 +51,7 @@ struct PracticeKitApp: App {
             SessionCommands()
         }
         Settings {
-            SettingsView(open: .current())
+            SettingsView(open: .current(), pedals: pedals)
                 .id(libraryFolder)
         }
         // In the Window menu, with Shift-Command-M; Space starts and stops it.
