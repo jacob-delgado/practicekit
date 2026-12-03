@@ -28,6 +28,7 @@ public final class LiveInput: SampleSource {
     /// The system's selected input.
     public init() {}
 
+    /// Starts hearing the input; blocks arrive on the input's own thread.
     public func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
@@ -53,6 +54,7 @@ public final class LiveInput: SampleSource {
         }
     }
 
+    /// Stops hearing the input.
     public func stop() {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
@@ -81,7 +83,9 @@ public final class ReferenceTone {
         guard !isSilent, let format, let buffer = Self.pluck(hertz: hertz, format: format) else {
             return
         }
-        if !engine.isRunning { try? engine.start() }  // no sound device: the tone is simply not heard
+        // With no sound device the engine cannot start; the tone is simply not
+        // heard, and nothing else depends on it.
+        if !engine.isRunning { try? engine.start() }
         player.stop()
         player.scheduleBuffer(buffer)
         player.play()
