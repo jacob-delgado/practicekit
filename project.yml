@@ -63,6 +63,8 @@ targets:
       - package: PracticeKit
         product: Theory
       - package: PracticeKit
+        product: Backup
+      - package: PracticeKit
         product: Tuner
   PracticeKitUITests:
     type: bundle.ui-testing
