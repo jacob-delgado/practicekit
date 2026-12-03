@@ -19,6 +19,8 @@ struct MainWindow: View {
     @State private var learn: LearnModel
     @State private var play: PlayModel
     @State private var playAlong = PlayAlongModel(offline: Self.isUITest)
+    /// The song opened from Play to play along with, guitar part off.
+    @State private var playingAlong: Song.ID?
     @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var reportSharing = ReportSharing()
@@ -76,6 +78,10 @@ struct MainWindow: View {
         // would redraw the menu bar and the window without end.
         .focusedSceneValue(\.rigs, play)
         .onChange(of: session == nil) { _, ended in play.sessionChanged(running: !ended) }
+        // Playing along with a song is for that visit only.
+        .onChange(of: library.selection) { _, selection in
+            if let song = playingAlong, selection != .song(song) { playingAlong = nil }
+        }
         // A song whose sections have rigs switches the live rig as it plays.
         .onChange(of: player?.sectionRigSlot) { _, slot in
             if let slot, play.isPlaying { play.slot = slot }
@@ -338,9 +344,14 @@ extension MainWindow {
                     model: today, person: people.current, songs: library.songs, start: startSession)
             }
         } else if library.selection == .play {
-            PlayView(model: play, along: playAlong, person: people.current) {
-                library.selection = .today
-            }
+            PlayView(
+                model: play, along: playAlong, person: people.current,
+                songs: library.songs.filter(\.isPlayable),
+                playSong: { song in
+                    playingAlong = song.id
+                    library.selection = .song(song.id)
+                },
+                startSession: { library.selection = .today })
         } else if library.selection == .learn {
             LearnView(model: learn, person: people.current)
         } else if library.selection == .progress {
@@ -355,7 +366,7 @@ extension MainWindow {
                 message: "Drag songs into this window, or choose File > Import Songs…")
         } else if let song = library.selectedSong {
             if song.isPlayable {
-                PlayerView(song: song) {
+                PlayerView(song: song, guitarOff: playingAlong == song.id) {
                     today.songPath = song.relativePath
                     library.selection = .today
                 }

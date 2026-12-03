@@ -1,5 +1,6 @@
 import AudioEngine
 import Journal
+import Library
 import SwiftUI
 
 /// Play: the guitar through the rig, drawn as hardware (docs/design.md,
@@ -9,6 +10,10 @@ struct PlayView: View {
     @Bindable var model: PlayModel
     @Bindable var along: PlayAlongModel
     let person: Person?
+    /// The library's songs that can play, for playing along with one.
+    let songs: [Song]
+    /// Opens a song with its guitar part off.
+    let playSong: (Song) -> Void
     /// Goes to Today to start a session.
     let startSession: () -> Void
     @AppStorage("rigControlsAsSliders") private var asSlider = false
@@ -42,7 +47,7 @@ struct PlayView: View {
                     .fixedSize()
                 }
                 controls
-                PlayAlongView(model: along)
+                PlayAlongView(model: along, songs: songs, playSong: playSong)
                 board.disabled(model.passesThrough).opacity(model.passesThrough ? 0.45 : 1)
                 AmpView(rig: $model.rig)
                     .frame(maxWidth: 480)

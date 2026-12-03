@@ -81,10 +81,14 @@ final class PlayerModel {
     /// The stems' fader strips.
     var mix = MixSettings() {
         didSet {
+            guitarIsOff = false
             player?.mix = mix
             saveSettings()
         }
     }
+    /// Whether the guitar part is muted for playing along, this time only:
+    /// the song's saved mix is unchanged, and any mixer change brings it back.
+    var guitarIsOff = false
     /// Whether the Save Loop as Section sheet is open.
     var isNamingLoop = false
     /// The song's named parts, kept beside it.

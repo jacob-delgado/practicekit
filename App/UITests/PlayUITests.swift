@@ -169,4 +169,27 @@ final class PlayUITests: XCTestCase {
             app.groups["PlayerBar"].buttons["Rig B: Crunch"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.radioButtons["By Section"].exists)
     }
+
+    @MainActor
+    func testPlayingAlongWithASongTurnsItsGuitarPartOffForThatVisit() throws {
+        // Arrange: Play, playing along with a song
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        app.radioButtons["Song"].click()
+        let songs = app.descendants(matching: .any)["Songs to play along with"]
+        XCTAssertTrue(songs.waitForExistence(timeout: 5))
+        songs.staticTexts["Song A"].click()
+        try app.auditAccessibility()
+
+        // Act
+        app.buttons["Play with the Guitar Part Off"].click()
+
+        // Assert: the song plays with its guitar part off, until brought back
+        let off = app.staticTexts["The guitar part is off: play it yourself."]
+        XCTAssertTrue(off.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause"].exists, "it is playing")
+        app.buttons["Bring the Guitar Back"].click()
+        XCTAssertFalse(off.waitForExistence(timeout: 2))
+    }
 }
