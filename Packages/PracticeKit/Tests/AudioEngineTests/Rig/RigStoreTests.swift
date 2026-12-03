@@ -70,4 +70,29 @@ struct RigStoreTests {
         #expect(added == 0)
         #expect(store.saved().isEmpty)
     }
+
+    @Test(arguments: ["[]", #"[{"name":"Only one"}]"#])
+    func aRestoreRefusesAnythingButFourRigs(json: String) throws {
+        // Arrange: a backup whose rigs would leave slots A to D unfilled
+        let store = RigStore(defaults: try Self.defaults())
+
+        // Act
+        let added = store.restore(["rigs-\(UUID().uuidString)": json])
+
+        // Assert
+        #expect(added == 0)
+    }
+
+    @Test func savedRigsThatAreNotFourAreReadAsTheStarters() throws {
+        // Arrange: settings holding an empty list for someone
+        let defaults = try Self.defaults()
+        let sam = UUID()
+        defaults.set(Data("[]".utf8), forKey: "rigs-\(sam.uuidString)")
+
+        // Act
+        let rigs = RigStore(defaults: defaults).rigs(for: sam)
+
+        // Assert: slots A to D always exist
+        #expect(rigs.count == 4)
+    }
 }

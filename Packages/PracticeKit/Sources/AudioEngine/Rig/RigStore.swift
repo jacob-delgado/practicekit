@@ -13,11 +13,10 @@ public struct RigStore: @unchecked Sendable {
         self.defaults = defaults
     }
 
-    /// `person`'s rigs, or the starters if they have none saved (or what is
-    /// saved can't be read).
+    /// `person`'s rigs, or the starters if they have none saved, or what is
+    /// saved can't be read or isn't exactly four (slots A to D).
     public func rigs(for person: UUID?) -> [Rig] {
-        defaults.data(forKey: Self.key(person))
-            .flatMap { try? JSONDecoder().decode([Rig].self, from: $0) } ?? Rig.starters
+        defaults.data(forKey: Self.key(person)).flatMap(Self.decode) ?? Rig.starters
     }
 
     /// Saves `rigs` as `person`'s.
@@ -41,13 +40,21 @@ public struct RigStore: @unchecked Sendable {
         var added = 0
         for (key, text) in backup
         where key.hasPrefix(Self.prefix) && defaults.data(forKey: key) == nil {
-            guard let data = text.data(using: .utf8),
-                (try? JSONDecoder().decode([Rig].self, from: data)) != nil
-            else { continue }
+            // A backup is a file from anywhere: only a full set of rigs is
+            // taken, so slots A to D always exist.
+            guard let data = text.data(using: .utf8), Self.decode(data) != nil else { continue }
             defaults.set(data, forKey: key)
             added += 1
         }
         return added
+    }
+
+    /// The rigs in `data`, if it holds exactly one for each slot.
+    private static func decode(_ data: Data) -> [Rig]? {
+        guard let rigs = try? JSONDecoder().decode([Rig].self, from: data),
+            rigs.count == Rig.starters.count
+        else { return nil }
+        return rigs
     }
 
     private static func key(_ person: UUID?) -> String {
