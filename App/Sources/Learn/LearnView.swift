@@ -9,6 +9,11 @@ struct LearnView: View {
     @Bindable var model: LearnModel
     let person: Person?
 
+    /// The page's width, which decides where the card goes.
+    @State private var width: CGFloat = 0
+    /// Wide enough for the circle, the key's text and the card side by side.
+    private static let besideWidth: CGFloat = 280 + 24 + 220 + 24 + 280
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -16,10 +21,19 @@ struct LearnView: View {
                 HStack(alignment: .top, spacing: 24) {
                     CircleOfFifths(selected: model.key) { model.choose($0) }
                         .frame(width: 280, height: 280)
-                    KeyDetail(model: model)
-                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                    FlashCard(model: model)
-                        .frame(width: 280)
+                    // The card beside the key on a wide window, under it on
+                    // a narrow one (a 13-inch laptop's window), so the key's
+                    // text never gets squeezed into a sliver.
+                    let layout =
+                        width >= Self.besideWidth
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+                        : AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
+                    layout {
+                        KeyDetail(model: model)
+                            .frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
+                        FlashCard(model: model)
+                            .frame(width: 280)
+                    }
                 }
                 HStack {
                     Text("\(model.key.name) on the neck").font(.headline)
@@ -39,6 +53,11 @@ struct LearnView: View {
                 Lessons(model: model)
             }
             .padding(24)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width - 48
+            } action: {
+                width = $0
+            }
         }
         .task(id: person?.id) { model.refresh(for: person) }
     }
@@ -124,6 +143,8 @@ private struct KeyDetail: View {
                     .accessibilityLabel("\(Key.numerals[index]): \(key.symbol(chord))")
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Chords in \(key.name)")
             HStack {
                 Button("Play the Scale") { model.playScale() }
                 Button("Play I, IV, V, I") { model.playCadence() }
@@ -193,8 +214,14 @@ private struct Lessons: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Lessons").font(.headline)
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
+            // Rows that wrap to the window's width, not a sideways scroller:
+            // its scroll bar is hidden on a trackpad, so later lessons would
+            // sit unseen past a small window's edge.
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 240), spacing: 8, alignment: .leading)],
+                alignment: .leading, spacing: 4
+            ) {
+                Group {
                     ForEach(Array(LearnModel.lessons.enumerated()), id: \.offset) { index, lesson in
                         Button {
                             model.lesson = index
