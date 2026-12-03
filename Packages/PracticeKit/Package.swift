@@ -50,7 +50,9 @@ let package = Package(
                 .product(name: "VocalIsolation", package: "swift-vocal-isolation"),
             ]),
         .testTarget(name: "SeparationTests", dependencies: ["Separation", "Audio", "Library"]),
-        .target(name: "Pipeline", dependencies: ["Audio", "Library", "Analysis", "Separation"]),
+        .target(
+            name: "Pipeline",
+            dependencies: ["Audio", "Library", "Analysis", "Separation", "Stretch"]),
         .testTarget(name: "PipelineTests", dependencies: ["Pipeline", "Audio", "Library"]),
     ],
     swiftLanguageModes: [.v6],
