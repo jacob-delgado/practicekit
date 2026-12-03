@@ -16,6 +16,9 @@ extension XCUIApplication {
     /// - Contrast inside the sidebar: its rows use the system's label colors on
     ///   the system's translucent sidebar material, so the measured contrast
     ///   depends on whichever window happens to be behind this one.
+    /// - Anything behind a sheet: while a sheet is up, macOS dims the window
+    ///   behind it and VoiceOver cannot reach it until the sheet closes, so
+    ///   only the sheet is audited.
     /// - Any contrast issue on a 1x (non-Retina) screen, like CI's runner: small
     ///   black-on-white text antialiases to gray there and fails, so contrast is
     ///   enforced only when the suite runs on a Retina display.
@@ -31,9 +34,11 @@ extension XCUIApplication {
         waitForStillWindow()
         let window = windows.firstMatch.frame
         let sidebar = outlines.firstMatch.exists ? outlines.firstMatch.frame : .null
+        let sheet = sheets.firstMatch.exists ? sheets.firstMatch : nil
         let lowResolution = Self.screenScale() < 2
         try performAccessibilityAudit { issue in
             guard let element = issue.element else { return issue.auditType == .parentChild }
+            if let sheet, !Self.element(element, isIn: sheet) { return true }
             // A tooltip the pointer left showing (it stays where the last test
             // put it) is the system's, and its text is the control's help.
             if element.elementType == .helpTag { return true }
@@ -47,9 +52,18 @@ extension XCUIApplication {
             case .contrast:
                 return lowResolution || !window.contains(element.frame)
                     || sidebar.contains(element.frame)
+
             default:
                 return false
             }
+        }
+    }
+
+    /// Whether `element` is part of `sheet`, by its type, frame and label.
+    @MainActor
+    private static func element(_ element: XCUIElement, isIn sheet: XCUIElement) -> Bool {
+        sheet.descendants(matching: element.elementType).allElementsBoundByIndex.contains {
+            $0.frame == element.frame && $0.label == element.label
         }
     }
 
