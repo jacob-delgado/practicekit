@@ -5,6 +5,8 @@ import XCTest
 struct FixtureLibrary {
     let songs: [String]
     var songsWithoutStems: [String] = []
+    /// Songs the app writes and queues for import at launch.
+    var imports: [String] = []
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -15,6 +17,9 @@ struct FixtureLibrary {
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         app.launchEnvironment["PRACTICEKIT_UI_TEST_LIBRARY"] =
             songs.joined(separator: ";") + "|" + songsWithoutStems.joined(separator: ";")
+        if !imports.isEmpty {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")
+        }
         app.launch()
         return app
     }
