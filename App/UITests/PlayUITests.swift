@@ -29,15 +29,15 @@ final class PlayUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
-        let groove = app.radioButtons["Drum Groove"]
+        let groove = app.radioButtons["Groove"]
         XCTAssertTrue(groove.waitForExistence(timeout: 5))
         groove.click()
 
         // Act
-        app.buttons["Start Drum Groove"].click()
+        app.buttons["Start Groove"].click()
 
         // Assert: playing, then stopped by choosing something else
-        let stop = app.buttons["Stop Drum Groove"]
+        let stop = app.buttons["Stop Groove"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         XCTAssertTrue(app.windows.firstMatch.frame.contains(stop.frame))
         try app.auditAccessibility()
@@ -119,6 +119,11 @@ final class PlayUITests: XCTestCase {
         let stop = app.groups["PlayerBar"].buttons["Stop Rig"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5), "the bar shows the rig is still on")
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Rig A: Clean"].exists)
+        app.groups["PlayerBar"].buttons["Next Rig"].click()
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Rig B: Crunch"].waitForExistence(timeout: 5),
+            "the bar steps to the next rig")
+        try app.auditAccessibility()
 
         // Act
         stop.click()

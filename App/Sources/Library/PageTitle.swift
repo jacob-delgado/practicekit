@@ -28,7 +28,7 @@ struct PageHeader<Accessory: View>: View {
 
 /// Two views, the title and its accessory: in a row (the accessory at the
 /// trailing edge) when their ideal widths fit the offered width, stacked
-/// otherwise. Its size depends only on the width offered, never on a
+/// otherwise, and stacked when no width is offered. Its size depends only on the width offered, never on a
 /// measurement of itself, so a split view's column sizing cannot loop on it.
 private struct TitleAndAccessory: Layout {
     let spacing: CGFloat
@@ -38,8 +38,13 @@ private struct TitleAndAccessory: Layout {
         let title = subviews[0].sizeThatFits(.unspecified)
         let accessory = subviews[1].sizeThatFits(.unspecified)
         let together = title.width + spacing + accessory.width
+        // With no width offered (asked for an ideal size), the compact,
+        // stacked size: a split view never makes a column narrower than its
+        // content's ideal width, so a header must not ask for more.
         guard let width = proposal.width, width.isFinite else {
-            return CGSize(width: together, height: max(title.height, accessory.height))
+            return CGSize(
+                width: max(title.width, accessory.width),
+                height: title.height + spacing + accessory.height)
         }
         if together <= width {
             return CGSize(width: width, height: max(title.height, accessory.height))
@@ -72,5 +77,67 @@ private struct TitleAndAccessory: Layout {
                 at: CGPoint(x: bounds.minX, y: bounds.minY + titleHeight + spacing),
                 anchor: .topLeading, proposal: .unspecified)
         }
+    }
+}
+
+/// Views in rows that wrap: as many as fit the offered width on a row, then
+/// the next row, like pedals on a smaller board. Its size depends only on
+/// the width offered, never on a measurement of itself, so a split view's
+/// column sizing cannot loop on it.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        // With no width offered (asked for an ideal size), one to a row: a
+        // split view never makes a column narrower than its content's ideal
+        // width, so the board must not ask for one long row.
+        let offered = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 0
+        let rows = rows(for: subviews, width: offered)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        var y = bounds.minY
+        for row in rows(for: subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(
+                    at: CGPoint(x: x, y: y + row.height - size.height), proposal: .unspecified)
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    /// One row: which subviews, and its width and height.
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    /// Which subviews go on each row, and each row's width and height.
+    private func rows(for subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var current = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            if !current.indices.isEmpty, needed > width {
+                rows.append(current)
+                current = Row(indices: [index], width: size.width, height: size.height)
+            } else {
+                current = Row(
+                    indices: current.indices + [index], width: needed,
+                    height: max(current.height, size.height))
+            }
+        }
+        if !current.indices.isEmpty { rows.append(current) }
+        return rows
     }
 }
