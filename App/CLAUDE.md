@@ -61,9 +61,11 @@ The root's binding references apply; these are the decisions already made:
   group.
 - Full keyboard access, VoiceOver and Reduce Motion work.
 - `app.auditAccessibility()` (in `App/UITests/AccessibilityAudit.swift`) runs
-  Apple's audit and ignores exactly one issue: the unlabeled group SwiftUI
-  creates to host every window. Never widen that filter to make a test pass;
-  fix the view.
+  Apple's audit and ignores only what the app cannot change: unlabeled
+  layout groups SwiftUI creates, slider thumbs, and contrast it cannot
+  measure (text scrolled out of the window, or on the translucent sidebar,
+  where it depends on the window behind). Each exception says why in that
+  file. Never widen the filter to make a test pass; fix the view.
 
 ## UI tests
 

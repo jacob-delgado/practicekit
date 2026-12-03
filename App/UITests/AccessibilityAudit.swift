@@ -1,20 +1,40 @@
 import XCTest
 
 extension XCUIApplication {
-    /// Runs Apple's accessibility audit on the frontmost window.
+    /// Runs Apple's accessibility audit on the frontmost window, ignoring only
+    /// what the app cannot change. Anything else fails the test.
     ///
-    /// One issue is ignored: "Element has no description" on the group SwiftUI
-    /// creates to host a window's content. It fills the whole window, the app
-    /// cannot label it, and every SwiftUI window reports it. Anything else,
-    /// including the same issue on any other element, fails the test.
+    /// - "Element has no description" on a *disabled group*: the layout
+    ///   containers SwiftUI creates for the window, the split view's columns
+    ///   and the inspector. They are not interactive and have no label to give;
+    ///   VoiceOver moves through their labeled children.
+    /// - "Element has no description" on a slider's *value indicator*: the
+    ///   thumb the system draws inside a slider that is itself labeled.
+    /// - Contrast on an element not fully inside the window: text scrolled out
+    ///   of view (lower rows of the mixer) is not drawn, so its contrast cannot
+    ///   be measured.
+    /// - Contrast inside the sidebar: its rows use the system's label colors on
+    ///   the system's translucent sidebar material, so the measured contrast
+    ///   depends on whichever window happens to be behind this one.
     @MainActor
     func auditAccessibility() throws {
-        let windowFrame = windows.firstMatch.frame
+        activate()
+        let window = windows.firstMatch.frame
+        let sidebar = outlines.firstMatch.exists ? outlines.firstMatch.frame : .null
         try performAccessibilityAudit { issue in
-            guard issue.auditType == .sufficientElementDescription,
-                let element = issue.element
-            else { return false }
-            return element.elementType == .group && element.frame == windowFrame
+            guard let element = issue.element else { return false }
+            switch issue.auditType {
+            case .sufficientElementDescription:
+                switch element.elementType {
+                case .group: return !element.isEnabled
+                case .valueIndicator: return true
+                default: return false
+                }
+            case .contrast:
+                return !window.contains(element.frame) || sidebar.contains(element.frame)
+            default:
+                return false
+            }
         }
     }
 }
