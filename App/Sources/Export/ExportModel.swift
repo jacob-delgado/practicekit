@@ -1,0 +1,101 @@
+import Analysis
+import Audio
+import Foundation
+import Library
+import Observation
+import Pipeline
+
+/// Exporting practice mixes for one song or the whole library, with the
+/// person's choices and progress.
+@MainActor
+@Observable
+final class ExportModel {
+    enum Scope: Hashable {
+        case song
+        case library
+    }
+
+    enum State: Equatable {
+        case choosing
+        case exporting(song: String, done: Int, total: Int)
+        case finished(files: Int, folder: URL?)
+        case failed(String)
+    }
+
+    var isPresented = false
+    var scope = Scope.song
+    var format = AudioFileFormat.aac
+    var makesSlowerCopies = true
+    var matchesLoudness = true
+    var replacesExisting = false
+    private(set) var state = State.choosing
+    private var work: Task<Void, Never>?
+    private let library: LibraryLocation
+
+    init(library: LibraryLocation) {
+        self.library = library
+    }
+
+    /// Opens the sheet ready for a new export of the chosen song (the sheet
+    /// switches to all songs when none is chosen).
+    func present() {
+        scope = .song
+        state = .choosing
+        isPresented = true
+    }
+
+    func start(selected: Song?, all songs: [Song]) {
+        let targets = scope == .song ? [selected].compactMap { $0 } : songs.filter(\.isPlayable)
+        let rules =
+            (try? TransposeRules.load(from: library.folder.appending(path: "transpose.txt")))
+        let base = options()
+        state = .exporting(song: targets.first?.name ?? "", done: 0, total: 0)
+        work = Task {
+            var made = 0
+            for song in targets {
+                var options = base
+                options.transpose =
+                    rules?.semitones(for: song.relativePath, default: Semitones(0)) ?? Semitones(0)
+                let name = song.name
+                do {
+                    made += try await SongExporter(options: options).export(song) { done, total in
+                        Task { @MainActor [weak self] in self?.show(name, done: done, total: total)
+                        }
+                    }.count
+                } catch is CancellationError {
+                    break
+                } catch {
+                    state = .failed(
+                        "\(song.name) could not be exported. Import it again, then export.")
+                    return
+                }
+            }
+            state = .finished(
+                files: made,
+                folder: targets.count == 1
+                    ? targets.first?.folder.appending(path: "mixes") : library.folder)
+        }
+    }
+
+    func cancel() {
+        if case .exporting = state {
+            work?.cancel()
+        } else {
+            isPresented = false
+        }
+    }
+
+    private func options() -> SongExporter.Options {
+        var options = SongExporter.Options()
+        options.format = format
+        options.slowerSpeeds = makesSlowerCopies ? [0.75] : []
+        options.loudness = matchesLoudness ? Loudness(-16) : nil
+        options.replacesExisting = replacesExisting
+        return options
+    }
+
+    private func show(_ song: String, done: Int, total: Int) {
+        guard case .exporting = state else { return }
+        state = .exporting(song: song, done: done, total: total)
+    }
+}

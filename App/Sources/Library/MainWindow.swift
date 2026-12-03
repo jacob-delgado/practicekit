@@ -8,11 +8,13 @@ import UniformTypeIdentifiers
 struct MainWindow: View {
     @State private var library: LibraryModel
     @State private var imports: ImportModel
+    @State private var exports: ExportModel
     @FocusedValue(\.player) private var player
 
     init() {
         let library = LibraryModel()
         _library = State(initialValue: library)
+        _exports = State(initialValue: ExportModel(library: library.location))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )
@@ -26,6 +28,12 @@ struct MainWindow: View {
         }
         .frame(minWidth: 760, minHeight: 480)
         .focusedSceneValue(\.importer, imports)
+        .focusedSceneValue(\.exporter, exports)
+        .sheet(isPresented: $exports.isPresented) {
+            ExportSheet(
+                model: exports, selected: library.selectedSong.flatMap { $0.isPlayable ? $0 : nil },
+                songs: library.songs)
+        }
         .dropDestination(for: URL.self) { files, _ in
             queue(files)
             return true
