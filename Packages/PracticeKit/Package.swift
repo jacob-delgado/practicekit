@@ -44,9 +44,10 @@ let package = Package(
         ),
         .target(name: "Stretch", dependencies: ["Audio", "CSignalsmith"]),
         .testTarget(name: "StretchTests", dependencies: ["Stretch", "Audio"]),
-        .target(name: "AudioEngine", dependencies: ["Audio", "Library", "Stretch"]),
+        .target(name: "AudioEngine", dependencies: ["Audio", "Library", "Stretch", "Metronome"]),
         .testTarget(
-            name: "AudioEngineTests", dependencies: ["AudioEngine", "Audio", "Library"]),
+            name: "AudioEngineTests",
+            dependencies: ["AudioEngine", "Audio", "Library", "Metronome"]),
         .target(
             name: "Separation",
             dependencies: [
