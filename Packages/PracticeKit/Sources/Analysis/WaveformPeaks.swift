@@ -9,7 +9,7 @@ public struct WaveformPeaks: Equatable, Sendable {
     /// Peaks of `buffer` in `buckets` equal slices; leftover samples join the
     /// last slice. A buffer with fewer samples than buckets gets one bucket per
     /// sample.
-    public init(of buffer: AudioBuffer, buckets: Int) {
+    public init(of buffer: AudioSamples, buckets: Int) {
         let frames = buffer.frameCount
         guard frames > 0, buckets > 0 else {
             values = []

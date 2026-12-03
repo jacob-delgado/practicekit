@@ -70,9 +70,9 @@ public final class TimeStretcher {
     /// stretcher is primed with the opening frames and flushed at the end, and
     /// its latency is trimmed. For exported practice files.
     public static func render(
-        _ buffer: AudioBuffer, speed: Double, transpose: Semitones
+        _ buffer: AudioSamples, speed: Double, transpose: Semitones
     )
-        -> AudioBuffer
+        -> AudioSamples
     {
         let stretcher = TimeStretcher(
             channels: buffer.channels.count, sampleRate: buffer.sampleRate)
@@ -93,6 +93,7 @@ public final class TimeStretcher {
             input: rest.readable, inputFrames: rest.frames, output: output.writable,
             outputFrames: outputLength)
         pk_stretcher_flush(stretcher.handle, tail, Int32(outLatency))
-        return AudioBuffer(channels: output.arrays(from: outLatency), sampleRate: buffer.sampleRate)
+        return AudioSamples(
+            channels: output.arrays(from: outLatency), sampleRate: buffer.sampleRate)
     }
 }

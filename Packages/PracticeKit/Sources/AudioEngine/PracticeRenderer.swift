@@ -39,7 +39,7 @@ public final class PracticeRenderer {
     public private(set) var hasReachedEnd = false
 
     /// A renderer over the four stems, which must match in length and rate.
-    public init(stems: [Stem: AudioBuffer]) throws(Failure) {
+    public init(stems: [Stem: AudioSamples]) throws(Failure) {
         guard let bank = StemBank(stems), let rate = stems[.drums]?.sampleRate,
             let transport = try? Transport(length: bank.frames)
         else { throw .stemsDoNotMatch }

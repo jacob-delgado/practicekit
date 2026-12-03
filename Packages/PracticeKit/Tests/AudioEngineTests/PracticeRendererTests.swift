@@ -15,10 +15,10 @@ struct PracticeRendererTests {
             Float(0.5 * sin(2 * .pi * 440 * Double($0) / Self.sampleRate))
         }
         let silence = [Float](repeating: 0, count: frames)
-        var stems: [Stem: AudioBuffer] = [:]
+        var stems: [Stem: AudioSamples] = [:]
         for stem in Stem.allCases {
             let samples = stem == .drums ? tone : silence
-            stems[stem] = AudioBuffer(channels: [samples, samples], sampleRate: Self.sampleRate)
+            stems[stem] = AudioSamples(channels: [samples, samples], sampleRate: Self.sampleRate)
         }
         return try PracticeRenderer(stems: stems)
     }
@@ -144,10 +144,10 @@ struct PracticeRendererTests {
 
     @Test func stemsOfDifferentLengthsAreRefused() {
         // Arrange
-        var stems: [Stem: AudioBuffer] = [:]
+        var stems: [Stem: AudioSamples] = [:]
         for (index, stem) in Stem.allCases.enumerated() {
             let samples = [Float](repeating: 0, count: 100 + index)
-            stems[stem] = AudioBuffer(channels: [samples], sampleRate: Self.sampleRate)
+            stems[stem] = AudioSamples(channels: [samples], sampleRate: Self.sampleRate)
         }
 
         // Act & Assert

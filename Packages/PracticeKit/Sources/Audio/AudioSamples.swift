@@ -1,6 +1,6 @@
-/// Decoded audio in memory: one array of samples per channel, all the same
+/// Decoded audio in memory (named to avoid Core Audio's `AudioBuffer`): one array of samples per channel, all the same
 /// length, at one sample rate.
-public struct AudioBuffer: Sendable {
+public struct AudioSamples: Sendable {
     /// Samples per channel, in the range -1...1 at full scale.
     public let channels: [[Float]]
     /// Samples per second.

@@ -13,7 +13,7 @@ are added as features land:
 
 | Module | Responsibility | Status |
 | --- | --- | --- |
-| `Audio` | shared audio values: `AudioBuffer`, `Semitones`, `Decibels` | started |
+| `Audio` | shared audio values: `AudioSamples`, `Semitones`, `Decibels` | started |
 | `Library` | where the song library lives and what is in it | started |
 | `Analysis` | tempo, tuning, loudness, waveform peaks (Accelerate) | started |
 | `Separation` | Demucs `htdemucs_ft` on Core AI, model download and verification | planned |
