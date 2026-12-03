@@ -256,4 +256,45 @@ final class SessionUITests: XCTestCase {
             NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'"))
         XCTAssertTrue(passed.firstMatch.waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testChordChangesAreEnteredChosenAndDrilled() throws {
+        // Arrange: a 15-minute session on Song A, at its chord changes step
+        let app = launchToday()
+        app.buttons["Song to work on today: none chosen"].click()
+        app.sheets.staticTexts["Song A"].click()
+        app.sheets.buttons["Done"].click()
+        choose("15 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.toolbars.buttons["Pause"].waitForExistence(timeout: 10))
+        for _ in 0..<5 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
+
+        // Act: enter the chords
+        app.buttons["Add Chords…"].click()
+        app.popovers.textFields.firstMatch.click()
+        app.typeText("G D Em C\r")
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Chords: G D Em C"].waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "chord-shapes"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try app.auditAccessibility()
+
+        // Act: drill G to D for a minute (two seconds under test)
+        app.radioButtons["2. Practice Changes"].click()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'G to D'")).firstMatch.click()
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(
+            app.staticTexts["Time. How many clean changes?"].waitForExistence(timeout: 10))
+        app.incrementArrows.firstMatch.click()
+        app.buttons["Save"].click()
+
+        // Assert
+        let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 1.'"))
+        XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+    }
 }

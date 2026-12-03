@@ -1,0 +1,205 @@
+import Practice
+import SwiftUI
+import Theory
+
+/// The chord changes step (docs/design.md, *Guided step views*): choose a
+/// way to play each of the song's chords, then drill its changes a minute
+/// at a time.
+struct ChordChangesView: View {
+    @Bindable var model: ChordStepModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Chord changes").font(.largeTitle.bold())
+                    Text(model.song.name).foregroundStyle(.secondary)
+                }
+                Picker("Part", selection: $model.tab) {
+                    Text("1. Choose Shapes").tag(ChordStepModel.Tab.shapes)
+                    Text("2. Practice Changes").tag(ChordStepModel.Tab.changes)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                switch model.tab {
+                case .shapes: ShapesTab(model: model)
+                case .changes: ChangesTab(model: model)
+                }
+                if let problem = model.problem {
+                    Text(problem).foregroundStyle(.red)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 900, alignment: .leading)
+        }
+    }
+}
+
+/// The song's chords and, for each, its ways to play it.
+private struct ShapesTab: View {
+    @Bindable var model: ChordStepModel
+    @State private var isEditing = false
+    @State private var text = ""
+
+    var body: some View {
+        HStack {
+            Text(
+                model.chords.progression.isEmpty
+                    ? "No chords yet." : "Chords: \(model.progressionText)"
+            )
+            .font(.headline)
+            Button(model.chords.progression.isEmpty ? "Add Chords…" : "Edit Chords…") {
+                text = model.progressionText
+                isEditing = true
+            }
+            .popover(isPresented: $isEditing, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("The song's chords in order, like G D Em C").font(.headline)
+                    TextField("Chords", text: $text, prompt: Text("G D Em C"))
+                        .frame(width: 320)
+                        .onSubmit { if model.setProgression(text) { isEditing = false } }
+                    HStack {
+                        Spacer()
+                        Button("Cancel", role: .cancel) { isEditing = false }
+                            .keyboardShortcut(.cancelAction)
+                        Button("Save") { if model.setProgression(text) { isEditing = false } }
+                            .keyboardShortcut(.defaultAction)
+                    }
+                }
+                .padding()
+            }
+        }
+        if model.chords.progression.isEmpty {
+            Text("Type the song's chords to choose how to play each one and drill its changes.")
+                .foregroundStyle(.secondary)
+        }
+        ForEach(model.chords.chords, id: \.self) { chord in
+            VStack(alignment: .leading, spacing: 8) {
+                Text(chord.symbol).font(.title2.bold())
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(ChordShapes.ways(toPlay: chord)) { way in
+                            WayButton(
+                                chord: chord, way: way,
+                                isChosen: model.chords.voicing(for: chord)?.id == way.id
+                            ) { model.choose(way, for: chord) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One way to play a chord: its diagram, chart, note and difficulty.
+private struct WayButton: View {
+    let chord: Chord
+    let way: Voicing
+    let isChosen: Bool
+    let choose: () -> Void
+
+    private var difficulty: String { ["Easy", "Medium", "Hard"][way.difficulty - 1] }
+
+    var body: some View {
+        Button(action: choose) {
+            VStack(alignment: .leading, spacing: 6) {
+                ChordDiagramView(voicing: way)
+                Text(way.chart).font(.callout.monospaced())
+                Text(difficulty).font(.caption.bold())
+                Text(way.note).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(width: 150, alignment: .leading)
+            .padding(10)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(
+                        isChosen ? Color.accentColor : .secondary.opacity(0.3),
+                        lineWidth: isChosen ? 2 : 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(chord.symbol): \(way.note) \(way.chart), \(difficulty)")
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+}
+
+/// The song's changes, slowest first, and the one-minute drill.
+private struct ChangesTab: View {
+    @Bindable var model: ChordStepModel
+    @State private var count = 0
+
+    var body: some View {
+        if model.ranked.isEmpty {
+            Text("Add at least two chords in Choose Shapes to practice changing between them.")
+                .foregroundStyle(.secondary)
+        }
+        ForEach(model.ranked, id: \.change) { ranked in
+            Button {
+                model.select(ranked.change)
+            } label: {
+                HStack {
+                    Text("\(ranked.change.from.symbol) → \(ranked.change.to.symbol)").font(
+                        .headline)
+                    Text("×\(ranked.frequency)").foregroundStyle(.secondary)
+                    Spacer()
+                    Text(scoreText(ranked.change)).foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                "\(ranked.change.from.symbol) to \(ranked.change.to.symbol), comes \(ranked.frequency) times, \(scoreText(ranked.change))"
+            )
+            .accessibilityAddTraits(model.selected == ranked.change ? .isSelected : [])
+        }
+        if let change = model.selected {
+            Divider()
+            drill(change)
+        }
+    }
+
+    private func scoreText(_ change: ChordChange) -> String {
+        guard let score = model.scores[change.id] else { return "Not drilled yet" }
+        return "Last \(score.last), best \(score.best)"
+    }
+
+    @ViewBuilder
+    private func drill(_ change: ChordChange) -> some View {
+        HStack(spacing: 24) {
+            if let first = model.chords.voicing(for: change.from) {
+                ChordDiagramView(voicing: first)
+            }
+            Image(systemName: "arrow.right").accessibilityHidden(true)
+            if let second = model.chords.voicing(for: change.to) {
+                ChordDiagramView(voicing: second)
+            }
+            Button("Hear the Change") { model.hear(change) }
+        }
+        switch model.drill {
+        case .idle:
+            Button("Start the Minute") { model.startDrill() }
+        case .running(let until):
+            TimelineView(.periodic(from: .now, by: 0.2)) { context in
+                Text("\(max(0, Int(until.timeIntervalSince(context.date).rounded(.up)))) s")
+                    .font(.system(size: 48, weight: .semibold).monospacedDigit())
+                    .onChange(of: context.date) { _, date in model.tick(date) }
+            }
+            Text("Change back and forth. Count each clean change.")
+        case .counting:
+            Text("Time. How many clean changes?").font(.headline)
+            HStack {
+                Stepper(value: $count, in: 0...300) {
+                    Text("\(count) clean changes").monospacedDigit()
+                }
+                Button("Save") { model.saveDrill(count) }
+                    .keyboardShortcut(.defaultAction)
+            }
+        case .saved(let saved):
+            Text("Saved \(saved). \(scoreText(change)).")
+            Button("Another Minute") { model.startDrill() }
+        }
+    }
+}
