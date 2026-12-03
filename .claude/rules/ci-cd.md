@@ -28,4 +28,8 @@ paths:
 - **Releases** (release-please, the DMG, Sparkle's appcast) are the
   maintainer's to publish: Claude may prepare workflow changes, but never
   merges a release PR, pushes a tag, dispatches a release run, or touches a
-  signing secret.
+  signing secret. The flow: `release-please.yml` keeps a release PR open
+  from Conventional Commits on main; when the maintainer merges it, the gate
+  runs and `scripts/release/push-release-tag.sh` tags the commit and
+  dispatches `release.yml`. The app's version lives in `project.yml`
+  (`MARKETING_VERSION`, annotated `x-release-please-version`).
