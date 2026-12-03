@@ -28,6 +28,12 @@ final class TodayModel {
     private(set) var goals: [Goal] = []
     private(set) var week: [Date] = []
     private(set) var practicedDays: Set<Date> = []
+    /// The practiced days that were full (ten minutes or more); the rest of
+    /// them were short.
+    private(set) var fullDays: Set<Date> = []
+    /// The start of today, to tell rest days (past, not practiced) from days
+    /// still to come.
+    private(set) var today = Date.now
     /// The method with the person's Settings applied (a break or not).
     var rules: PracticeRules { AppSettings.rules }
     private let journal: Journal?
@@ -50,6 +56,10 @@ final class TodayModel {
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: now) else { return }
         week = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
         practicedDays = (try? journal.practiceDays(for: person, in: interval)) ?? []
+        fullDays = Set(
+            ((try? journal.days(for: person, in: interval)) ?? []).filter { $0.kind == .full }
+                .map(\.day))
+        today = calendar.startOfDay(for: now)
         lessonDays = (try? journal.lessonDays(for: person, in: interval)) ?? []
         self.person = person
         checkProgress(now: now)
