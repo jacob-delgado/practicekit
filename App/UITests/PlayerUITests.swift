@@ -104,8 +104,11 @@ final class PlayerUITests: XCTestCase {
         let mute = app.switches["Mute Guitar & Other"]
         XCTAssertTrue(mute.waitForExistence(timeout: 5))
         mute.click()
+        let mutedNow = app.switches.matching(
+            NSPredicate(format: "label == 'Mute Guitar & Other' AND value == 1"))
+        XCTAssertTrue(mutedNow.firstMatch.waitForExistence(timeout: 5), "the click mutes it")
         app.typeKey("-", modifierFlags: [])
-        sleep(1)
+        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5), "the key slows it")
 
         // Act: open another song, then come back. Play is on screen the
         // whole time, so wait for each song's own speed instead.
