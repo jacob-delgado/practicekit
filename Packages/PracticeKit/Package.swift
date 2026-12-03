@@ -9,6 +9,7 @@ let package = Package(
         .library(name: "Audio", targets: ["Audio"]),
         .library(name: "Library", targets: ["Library"]),
         .library(name: "Analysis", targets: ["Analysis"]),
+        .library(name: "Stretch", targets: ["Stretch"]),
     ],
     targets: [
         .target(name: "Audio"),
@@ -16,6 +17,22 @@ let package = Package(
         .testTarget(name: "LibraryTests", dependencies: ["Library", "Audio"]),
         .target(name: "Analysis", dependencies: ["Audio"]),
         .testTarget(name: "AnalysisTests", dependencies: ["Analysis", "Audio"]),
+        // Signalsmith Stretch (MIT, vendored in ThirdParty/) behind a C interface.
+        .target(
+            name: "CSignalsmith",
+            cxxSettings: [
+                .headerSearchPath("../../ThirdParty/signalsmith-stretch/include"),
+                .headerSearchPath("../../ThirdParty/signalsmith-linear/include"),
+                .define("SIGNALSMITH_USE_ACCELERATE"),
+                // Spectral processing is ~10x slower unoptimized; the player needs
+                // real time even in Debug builds.
+                .unsafeFlags(["-O3"]),
+            ],
+            linkerSettings: [.linkedFramework("Accelerate")]
+        ),
+        .target(name: "Stretch", dependencies: ["Audio", "CSignalsmith"]),
+        .testTarget(name: "StretchTests", dependencies: ["Stretch", "Audio"]),
     ],
-    swiftLanguageModes: [.v6]
+    swiftLanguageModes: [.v6],
+    cxxLanguageStandard: .cxx17
 )

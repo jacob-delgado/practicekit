@@ -17,7 +17,7 @@ are added as features land:
 | `Library` | where the song library lives and what is in it | started |
 | `Analysis` | tempo, tuning, loudness, waveform peaks (Accelerate) | started |
 | `Separation` | Demucs `htdemucs_ft` on Core AI, model download and verification | planned |
-| `Stretch` | time-stretch and pitch-shift (Signalsmith Stretch, MIT) | planned |
+| `Stretch` | time-stretch and pitch-shift (Signalsmith Stretch, MIT) | started |
 | `AudioEngine` | live playback of four sample-locked stems, loops, speed trainer | planned |
 | `Pipeline` | import (separate) and export (render practice mixes) | planned |
 
