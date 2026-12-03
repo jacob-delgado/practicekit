@@ -17,7 +17,7 @@ struct MainWindow: View {
     @State private var journalScreen: JournalModel
     @State private var progress: ProgressModel
     @State private var learn: LearnModel
-    @State private var play = PlayModel()
+    @State private var play = PlayModel(offline: Self.isUITest)
     @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var reportSharing = ReportSharing()
@@ -301,7 +301,14 @@ extension MainWindow {
     @ViewBuilder
     var detail: some View {
         if isTuningFirst, let tuner {
-            LaunchTunerView(model: tuner) { isTuningFirst = false }
+            LaunchTunerView(model: tuner) { startPlaying in
+                // Play opens with the person's rig (docs/design.md,
+                // *Opening the app*), on if they said they are in tune.
+                isTuningFirst = false
+                library.selection = .play
+                play.load(for: people.current)
+                if startPlaying { play.startAfterTuning() }
+            }
         } else if library.selection == .today {
             if let session {
                 SessionView(

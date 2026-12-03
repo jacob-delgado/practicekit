@@ -27,6 +27,13 @@ final class PlayModel {
     private(set) var level: Float = 0
     @ObservationIgnored private let player = RigPlayer()
     @ObservationIgnored private var personKey = ""
+    /// Under UI test: plays nothing and opens no input, so a test never
+    /// waits on the microphone or hears the Mac's speakers.
+    @ObservationIgnored private let offline: Bool
+
+    init(offline: Bool = false) {
+        self.offline = offline
+    }
 
     /// The rig in the chosen slot, changed knob by knob.
     var rig: Rig {
@@ -52,12 +59,25 @@ final class PlayModel {
     var isPlaying: Bool { state == .playing }
 
     /// Whether the input is the Mac's microphone, so headphones are needed.
-    var needsHeadphones: Bool { player.inputIsBuiltIn }
+    var needsHeadphones: Bool { !offline && player.inputIsBuiltIn }
+
+    /// Starts playing after the launch tuner's "I'm in tune, start
+    /// playing", unless the input is the Mac's own microphone: through the
+    /// speakers it would hear itself and howl, so Play waits, showing the
+    /// headphones notice, for the person to start it.
+    func startAfterTuning() {
+        guard !isPlaying, !needsHeadphones else { return }
+        toggle()
+    }
 
     func toggle() {
         if isPlaying {
-            player.stop()
+            if !offline { player.stop() }
             state = .stopped
+            return
+        }
+        if offline {
+            state = .playing
             return
         }
         do {
