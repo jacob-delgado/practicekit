@@ -39,6 +39,11 @@ The root's binding references apply; these are the decisions already made:
   sidebar; transport (play, loop, speed) in the toolbar; the mixer in an
   Inspector (`.inspector`); preferences in a `Settings` scene with an
   Advanced pane. Use system controls before custom ones.
+- **Keyboard first.** A guitarist's hands are on the guitar, and a
+  page-turner pedal sends keys. Space always plays and pauses, Return and
+  Delete are Clean and Miss in a session, and no text field takes focus by
+  default: a field opens from a button when the person asks for it. Every
+  screen's UI test proves its keys.
 - **Every command has a menu item**, and every keyboard shortcut appears in
   the menu bar (`.commands`). Space plays and pauses; `[` and `]` set the
   loop; arrow keys nudge speed. Page-turner pedals send key presses, so they
