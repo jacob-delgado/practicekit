@@ -37,4 +37,21 @@ final class ExportUITests: XCTestCase {
         // Act & Assert
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testExportingAsMP3MakesMP3s() throws {
+        // Arrange: MP3 is offered only when the app's own LAME is found
+        let app = openExportSheet()
+        let mp3 = app.radioButtons["MP3"]
+        XCTAssertTrue(mp3.waitForExistence(timeout: 5), "the embedded LAME was found")
+        mp3.click()
+
+        // Act
+        app.buttons["Export"].click()
+
+        // Assert
+        let made = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Made ' OR value BEGINSWITH 'Made '"))
+        XCTAssertTrue(made.firstMatch.waitForExistence(timeout: 60))
+    }
 }

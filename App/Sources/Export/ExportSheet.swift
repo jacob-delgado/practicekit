@@ -1,6 +1,7 @@
 import AppKit
 import Audio
 import Library
+import Pipeline
 import SwiftUI
 
 /// The Export Practice Mixes sheet: what to export and how, then progress.
@@ -41,6 +42,9 @@ struct ExportSheet: View {
                 Text("Apple Lossless").tag(AudioFileFormat.alac)
                 Text("FLAC").tag(AudioFileFormat.flac)
                 Text("WAV").tag(AudioFileFormat.wav)
+                if MP3Encoder.isAvailable {
+                    Text("MP3").tag(AudioFileFormat.mp3)
+                }
             }
             .pickerStyle(.radioGroup)
             Toggle("Also make copies at 75% speed", isOn: $model.makesSlowerCopies)
