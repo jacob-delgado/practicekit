@@ -14,6 +14,7 @@ struct MainWindow: View {
     @State private var today: TodayModel
     @State private var session: SessionModel?
     @State private var journalScreen: JournalModel
+    @State private var progress: ProgressModel
     @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
     /// Whether this window opens on the tuner: the first window of a launch,
@@ -36,6 +37,7 @@ struct MainWindow: View {
         _people = State(initialValue: PeopleModel(journal: journal))
         _today = State(initialValue: TodayModel(journal: journal))
         _journalScreen = State(initialValue: JournalModel(journal: journal))
+        _progress = State(initialValue: ProgressModel(journal: journal))
         _songStatus = State(initialValue: SongStatusModel(journal: journal))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
@@ -120,6 +122,8 @@ struct MainWindow: View {
             Section("Practice") {
                 Label("Today", systemImage: "sun.max")
                     .tag(SidebarItem.today)
+                Label("Progress", systemImage: "chart.line.uptrend.xyaxis")
+                    .tag(SidebarItem.progress)
                 Label("Journal", systemImage: "book.closed")
                     .tag(SidebarItem.journal)
             }
@@ -209,6 +213,8 @@ struct MainWindow: View {
                 TodayView(
                     model: today, person: people.current, songs: library.songs, start: startSession)
             }
+        } else if library.selection == .progress {
+            PracticeProgressView(model: progress, person: people.current)
         } else if library.selection == .journal {
             JournalView(model: journalScreen, person: people.current, songs: library.songs)
         } else if library.selection == .importSongs {

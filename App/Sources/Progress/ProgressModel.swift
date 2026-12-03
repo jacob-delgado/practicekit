@@ -1,0 +1,215 @@
+import Foundation
+import Journal
+import Observation
+import Practice
+import SwiftData
+
+/// The Progress screen's numbers for one person (docs/design.md,
+/// *Progress*): whether practice is getting better, totals, charts and
+/// plain findings. Everything is computed from the journal; nothing shows
+/// a zero where there is simply no data.
+@MainActor
+@Observable
+final class ProgressModel {
+    enum Range: String, CaseIterable, Identifiable {
+        case week = "Week"
+        case month = "30 Days"
+        case block = "12-Week Block"
+        case all = "All"
+
+        var id: Self { self }
+
+        var days: Int? {
+            switch self {
+            case .week: 7
+            case .month: 30
+            case .block: 84
+            case .all: nil
+            }
+        }
+    }
+
+    /// A measure of getting better: its verdict and what it is built from.
+    struct Measure: Identifiable {
+        let name: String
+        let trend: Trend
+        let evidence: String
+        var id: String { name }
+    }
+
+    struct DayMinutes: Identifiable {
+        let day: Date
+        let practiced: Double
+        let planned: Double
+        var id: Date { day }
+    }
+
+    struct SessionClean: Identifiable {
+        let date: Date
+        let share: Double
+        var id: Date { date }
+    }
+
+    struct BestSlot: Identifiable {
+        let weekday: Int
+        let part: BestTimes.PartOfDay
+        let share: Double
+        var id: String { "\(weekday)-\(part.rawValue)" }
+    }
+
+    var range = Range.month
+    private(set) var measures: [Measure] = []
+    private(set) var minutesPracticed = 0
+    private(set) var sessionCount = 0
+    private(set) var streak = (current: 0, longest: 0)
+    private(set) var lessons = 0
+    private(set) var songsByStatus: [(SongProgress.Status, Int)] = []
+    private(set) var minutesByDay: [DayMinutes] = []
+    private(set) var cleanBySession: [SessionClean] = []
+    private(set) var paces: [StepPace: Int] = [:]
+    private(set) var bestTimes: [BestSlot] = []
+    private(set) var findings: [String] = []
+    private let journal: Journal?
+    private let calendar = Calendar.current
+
+    init(journal: Journal?) {
+        self.journal = journal
+    }
+
+    /// Reads everything again for `person`, up to `now`.
+    func refresh(for person: Person?, now: Date = .now) {
+        guard let journal, let person else { return }
+        let all = DateInterval(start: .distantPast, end: now)
+        let start =
+            range.days.flatMap { calendar.date(byAdding: .day, value: -$0, to: now) }
+            ?? .distantPast
+        let days = (try? journal.days(for: person, in: DateInterval(start: start, end: now))) ?? []
+        let sessions = days.flatMap(\.sessions)
+        minutesPracticed = Int((days.map(\.practicedSeconds).reduce(0, +) / 60).rounded())
+        sessionCount = sessions.count
+        streak = Streak.days(
+            practiced: (try? journal.practiceDays(for: person, in: all)) ?? [], today: now,
+            calendar: calendar)
+        lessons =
+            ((try? journal.lessonDays(for: person, in: DateInterval(start: start, end: now))) ?? [])
+            .count
+        let statuses = (try? journal.statuses(for: person)) ?? [:]
+        songsByStatus = SongProgress.Status.allCases.compactMap { status in
+            let count = statuses.values.filter { $0 == status }.count
+            return count > 0 ? (status, count) : nil
+        }
+        minutesByDay = days.map { day in
+            DayMinutes(
+                day: day.day, practiced: day.practicedSeconds / 60,
+                planned: Double(day.sessions.map(\.plannedMinutes).reduce(0, +)))
+        }
+        cleanBySession = sessions.compactMap { session in
+            let reps = Self.reps(in: session).filter { !$0.isColdRun }
+            guard !reps.isEmpty else { return nil }
+            return SessionClean(
+                date: session.startedAt,
+                share: Double(reps.filter(\.isClean).count) / Double(reps.count))
+        }
+        let times = ((try? journal.stepTimes(for: person)) ?? [])
+        paces = StepPace.counts(times.map { ($0.plannedSeconds, $0.actualSeconds) })
+        let grid = BestTimes.grid(
+            sessions.flatMap(Self.reps).filter { !$0.isColdRun }
+                .map { BestTimes.Rep(at: $0.playedAt, isClean: $0.isClean) }, calendar: calendar)
+        bestTimes = grid.flatMap { weekday, slots in
+            slots.map { BestSlot(weekday: weekday, part: $0.key, share: $0.value) }
+        }
+        measures = measuresOfGettingBetter(for: person, now: now)
+        findings = noticed(times: times)
+    }
+
+    private static func reps(in session: PracticeSession) -> [RepRecord] {
+        session.orderedSteps.flatMap(\.orderedReps)
+    }
+
+    /// The last 7 days against the 30 before them, whatever the range shown.
+    private func measuresOfGettingBetter(for person: Person, now: Date) -> [Measure] {
+        guard let journal,
+            let weekAgo = calendar.date(byAdding: .day, value: -7, to: now),
+            let monthBefore = calendar.date(byAdding: .day, value: -37, to: now)
+        else { return [] }
+        let recent =
+            (try? journal.sessions(for: person, in: DateInterval(start: weekAgo, end: now))) ?? []
+        let before =
+            (try? journal.sessions(for: person, in: DateInterval(start: monthBefore, end: weekAgo)))
+            ?? []
+        func clean(_ sessions: [PracticeSession]) -> [Double] {
+            sessions.compactMap { session in
+                let reps = Self.reps(in: session).filter { !$0.isColdRun }
+                return reps.isEmpty
+                    ? nil : Double(reps.filter(\.isClean).count) / Double(reps.count)
+            }
+        }
+        func coldRuns(_ sessions: [PracticeSession]) -> [Double] {
+            sessions.compactMap { session in
+                Self.reps(in: session).first(where: \.isColdRun).map { $0.isClean ? 1 : 0 }
+            }
+        }
+        let drills =
+            (try? journal.container.mainContext.fetch(FetchDescriptor<ChangeDrill>())) ?? []
+        let mine = drills.filter { $0.personID == person.id }
+        let changesRecent = mine.filter { $0.at >= weekAgo }.map { Double($0.count) }
+        let changesBefore = mine.filter { $0.at >= monthBefore && $0.at < weekAgo }.map {
+            Double($0.count)
+        }
+        return [
+            Measure(
+                name: "Clean reps", trend: .compare(recent: clean(recent), before: clean(before)),
+                evidence:
+                    "Share of reps played clean, from \(clean(recent).count) recent and \(clean(before).count) earlier sessions."
+            ),
+            Measure(
+                name: "Cold runs clean",
+                trend: .compare(recent: coldRuns(recent), before: coldRuns(before)),
+                evidence:
+                    "First tries before warming up, from \(coldRuns(recent).count) recent and \(coldRuns(before).count) earlier sessions."
+            ),
+            Measure(
+                name: "Chord changes per minute",
+                trend: .compare(recent: changesRecent, before: changesBefore),
+                evidence:
+                    "One-minute drills, \(changesRecent.count) recent and \(changesBefore.count) earlier."
+            ),
+        ]
+    }
+
+    /// Plain findings, each with its evidence; none where the data is thin.
+    private func noticed(times: [StepTime]) -> [String] {
+        var found: [String] = []
+        let total = paces.values.reduce(0, +)
+        if total >= 10, let over = paces[.over], over > 0 {
+            let byKind = Dictionary(
+                grouping: times.filter {
+                    StepPace.of(planned: $0.plannedSeconds, actual: $0.actualSeconds) == .over
+                },
+                by: \.kind)
+            let most = byKind.max { $0.value.count < $1.value.count }?.key
+            let name = most.flatMap(StepKind.init(rawValue:))?.title.lowercased()
+            found.append(
+                "\(over) of \(total) steps ran over their time\(name.map { ", most often \($0)" } ?? "")."
+            )
+        }
+        if let best = bestTimes.filter({ _ in bestTimes.count >= 3 }).max(by: {
+            $0.share < $1.share
+        }) {
+            let weekday = calendar.weekdaySymbols[best.weekday - 1]
+            found.append(
+                "Your cleanest reps come on \(weekday) \(Self.name(best.part)): \(Int((best.share * 100).rounded()))% clean."
+            )
+        }
+        return found
+    }
+
+    static func name(_ part: BestTimes.PartOfDay) -> String {
+        switch part {
+        case .morning: "mornings"
+        case .afternoon: "afternoons"
+        case .evening: "evenings"
+        case .lateNight: "late nights"
+        }
+    }
+}
