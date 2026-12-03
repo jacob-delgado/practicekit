@@ -10,6 +10,8 @@ final class JournalModel {
     private(set) var month: Date
     private(set) var days: [JournalDay] = []
     private(set) var block: BlockPosition?
+    /// The month's lesson days.
+    private(set) var lessonDays: Set<Date> = []
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal?
@@ -45,12 +47,30 @@ final class JournalModel {
             return
         }
         days = (try? journal.days(for: person, in: interval)) ?? []
+        lessonDays = (try? journal.lessonDays(for: person, in: interval)) ?? []
         block = try? journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
     }
 
     func showMonth(_ offset: Int, for person: Person?) {
         month = calendar.date(byAdding: .month, value: offset, to: month) ?? month
         refresh(for: person)
+    }
+
+    func isLessonDay(_ date: Date) -> Bool {
+        lessonDays.contains(calendar.startOfDay(for: date))
+    }
+
+    /// Marks `date` as a lesson day, or unmarks it.
+    func toggleLesson(_ date: Date, for person: Person?) {
+        guard let journal, let person else { return }
+        try? journal.setLessonDay(!isLessonDay(date), on: date, for: person, calendar: calendar)
+        refresh(for: person)
+    }
+
+    /// How the lesson on `date` went, if it was rated.
+    func lessonFeeling(_ date: Date, for person: Person?) -> PracticeSession.Feeling? {
+        guard let journal, let person else { return nil }
+        return (try? journal.lesson(on: date, for: person, calendar: calendar))?.feeling
     }
 
     func expandAll() { expanded = Set(days.map(\.day)) }
