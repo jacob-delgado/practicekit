@@ -1,0 +1,165 @@
+import AppKit
+import Foundation
+import Journal
+import Observation
+import Practice
+
+/// A guided session as it runs: the steps, the coach for each, the clock,
+/// and the journal records they write to.
+@MainActor
+@Observable
+final class SessionModel {
+    struct Help: Equatable {
+        let title: String
+        let suggestions: [String]
+    }
+
+    let record: PracticeSession
+    let kinds: [StepKind]
+    private(set) var index = 0
+    private(set) var coaches: [RepCoach]
+    private(set) var clock: SessionClock
+    private(set) var secondsInStep: [Double]
+    private(set) var now: Date
+    private(set) var help: Help?
+    private(set) var isEnded = false
+    private var enteredStepAt: Date
+    private var chimed: Set<Int> = []
+    private let journal: Journal
+    private let rules: PracticeRules
+
+    init(
+        journal: Journal, person: Person, minutes: Int, songPath: String?, plan: [PlannedStep],
+        rules: PracticeRules, at date: Date = .now
+    ) throws {
+        self.journal = journal
+        self.rules = rules
+        record = try journal.startSession(
+            for: person, plannedMinutes: minutes, songPath: songPath,
+            steps: plan.map { ($0.kind.rawValue, $0.minutes) }, at: date)
+        kinds = plan.map(\.kind)
+        coaches = plan.map { RepCoach(rules: rules, startsWithColdRun: $0.kind.startsWithColdRun) }
+        clock = SessionClock(startedAt: date)
+        secondsInStep = Array(repeating: 0, count: plan.count)
+        now = date
+        enteredStepAt = date
+        if let first = record.orderedSteps.first { try? journal.enter(first, at: date) }
+    }
+
+    var step: StepKind { kinds[index] }
+    var coach: RepCoach { coaches[index] }
+    var canGoBack: Bool { index > 0 }
+    var canGoForward: Bool { index < kinds.count - 1 }
+
+    /// Seconds practiced in the whole session.
+    var elapsed: Double { clock.elapsed(at: now) }
+
+    /// Seconds left in the current step's plan (negative when over).
+    var stepRemaining: Double {
+        let planned = Double(record.orderedSteps[index].plannedMinutes * 60)
+        return planned - stepSeconds(index)
+    }
+
+    func stepSeconds(_ step: Int) -> Double {
+        secondsInStep[step]
+            + (step == index && !clock.isPaused ? now.timeIntervalSince(enteredStepAt) : 0)
+    }
+
+    /// Advances the clocks to `date`, chiming once when a step's time is up.
+    func tick(_ date: Date = .now) {
+        now = date
+        if stepRemaining <= 0, !chimed.contains(index), !clock.isPaused {
+            chimed.insert(index)
+            NSSound(named: "Glass")?.play()
+        }
+    }
+
+    /// Records a rep in the current step.
+    func record(_ rep: Rep) {
+        guard step.countsReps, !clock.isPaused else { return }
+        let wasCold = coaches[index].awaitsColdRun
+        coaches[index].record(rep)
+        try? journal.recordRep(
+            clean: rep == .clean, coldRun: wasCold, tempoBPM: nil,
+            in: record.orderedSteps[index], at: .now)
+        if coaches[index].needsHelp {
+            help = Help(title: "Three misses in a row", suggestions: struggling)
+        }
+    }
+
+    /// The person asked for help.
+    func askForHelp(_ reason: String) {
+        switch reason {
+        case "tense":
+            help = Help(
+                title: "Feeling tense",
+                suggestions: [
+                    "Use the least pressure that still rings.",
+                    "Drop your shoulders and shake your hands out.",
+                    "Slow down.", "Sharp pain, numbness or an aching wrist: stop for today.",
+                ])
+        default:
+            help = Help(
+                title: "Stuck", suggestions: struggling + ["Find what breaks before the next try."])
+        }
+    }
+
+    func dismissHelp() {
+        coaches[index].tookHelp()
+        help = nil
+    }
+
+    func go(to step: Int) {
+        guard kinds.indices.contains(step), step != index else { return }
+        leaveStep()
+        index = step
+        help = nil
+        enteredStepAt = now
+        try? journal.enter(record.orderedSteps[step], at: now)
+    }
+
+    func next() { go(to: index + 1) }
+    func previous() { go(to: index - 1) }
+
+    func togglePause() {
+        if clock.isPaused {
+            clock.resume(at: .now)
+            enteredStepAt = .now
+        } else {
+            secondsInStep[index] += Date.now.timeIntervalSince(enteredStepAt)
+            clock.pause(at: .now)
+        }
+        now = .now
+    }
+
+    /// Ends the session; the summary asks how it felt.
+    func finish() {
+        guard !isEnded else { return }
+        now = .now
+        leaveStep()
+        try? journal.finish(record, at: now, pausedSeconds: clock.paused(at: now))
+        isEnded = true
+    }
+
+    func save(feeling: PracticeSession.Feeling?, note: String) {
+        try? journal.rate(record, feeling: feeling, note: note)
+    }
+
+    /// The cold run of the first step that has one.
+    var coldRun: Rep? { coaches.compactMap(\.coldRun).first }
+    var bestStreak: Int { coaches.map(\.bestStreak).max() ?? 0 }
+
+    private func leaveStep() {
+        if !clock.isPaused { secondsInStep[index] += now.timeIntervalSince(enteredStepAt) }
+        try? journal.leave(record.orderedSteps[index], at: now)
+    }
+
+    /// The help for misses in a row, from the method's numbers.
+    private var struggling: [String] {
+        [
+            "Slow down \(rules.tempoDown) BPM.",
+            "Make the loop smaller: two bars around the change.",
+            "Hear it first, then try again.",
+        ]
+    }
+}

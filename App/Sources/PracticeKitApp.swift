@@ -9,6 +9,7 @@ struct PracticeKitApp: App {
         .commands {
             LibraryCommands()
             PlaybackCommands()
+            SessionCommands()
         }
     }
 }

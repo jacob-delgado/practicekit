@@ -52,6 +52,8 @@ targets:
         product: Journal
       - package: PracticeKit
         product: Navigation
+      - package: PracticeKit
+        product: Practice
   PracticeKitUITests:
     type: bundle.ui-testing
     platform: macOS
