@@ -9,7 +9,7 @@ struct LaunchTunerView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Text("Tune Up").font(.largeTitle.bold())
+            Text("Tune Up").font(.pageTitle)
             TunerView(model: model, ownTuner: done)
             HStack {
                 Button("Skip", action: done)

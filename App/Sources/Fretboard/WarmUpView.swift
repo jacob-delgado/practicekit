@@ -11,7 +11,7 @@ struct WarmUpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(exercise.title).font(.largeTitle.bold())
+                    Text(exercise.title).font(.pageTitle)
                     Text("Not a speed test: \(WarmUp.tempoBPM) BPM, even and relaxed.")
                         .foregroundStyle(.secondary)
                 }

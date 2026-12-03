@@ -27,7 +27,7 @@ struct ScaleView: View {
 
     private func header(_ step: ScaleStep) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(step.scale.name.capitalizedFirst).font(.largeTitle.bold())
+            Text(step.scale.name.capitalizedFirst).font(.pageTitle)
             Text(
                 "\(step.position.name.capitalizedFirst). Not tied to the song's key. Roots are orange."
             )
@@ -66,7 +66,7 @@ struct ScaleView: View {
             Button(done ? "Reviewed" : "Mark Reviewed") { model.reviewed() }
                 .disabled(done)
         case .pathDone:
-            Text("Every scale on the path is passed.").font(.largeTitle.bold())
+            Text("Every scale on the path is passed.").font(.pageTitle)
             Text("Each one comes back for a minute's review on day 7 of the week.")
                 .foregroundStyle(.secondary)
         }

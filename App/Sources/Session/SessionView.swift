@@ -58,7 +58,7 @@ struct SessionView: View {
             WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
         } else {
             VStack(spacing: 12) {
-                Text(model.step.title).font(.largeTitle.bold())
+                Text(model.step.title).font(.pageTitle)
                 Text(model.step.instructions)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 420)
@@ -301,7 +301,7 @@ private struct FocusedStep: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text(model.step.title).font(.largeTitle.bold())
+            Text(model.step.title).font(.pageTitle)
             StepCountdown(remaining: model.stepRemaining)
                 .font(.system(size: 64, weight: .light))
             if model.step.countsReps {

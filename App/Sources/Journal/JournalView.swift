@@ -14,7 +14,7 @@ struct JournalView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Journal").font(.largeTitle.bold())
+                Text("Journal").font(.pageTitle)
                 Text(blockText)
                 calendar
                 daysHeader
