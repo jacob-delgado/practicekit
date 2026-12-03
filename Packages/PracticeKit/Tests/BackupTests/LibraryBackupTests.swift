@@ -69,4 +69,56 @@ struct LibraryBackupTests {
             try String(contentsOf: root.appending(path: "Song/info.json"), encoding: .utf8)
                 == #"{"bpm": 95}"#)
     }
+
+    @Test(arguments: [
+        "../outside", "/tmp/elsewhere", "Song/../../outside", "~/Library", "", "Song//x", "./Song",
+    ])
+    func aSongFolderOutsideTheLibraryRestoresNothing(path: String) throws {
+        // Arrange: a backup whose second song was tampered with
+        let root = Self.folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let json = """
+            {"version": 1, "createdAt": "2026-12-03T12:00:00Z",
+             "songs": [{"relativePath": "Fine", "files": {"info.json": "{}"}},
+                       {"relativePath": \(String(reflecting: path)), "files": {"info.json": "{}"}}],
+             "journal": {"version": 1, "people": [], "sessions": [], "goals": [], "songProgress": [],
+                         "playTimes": [], "scales": [], "drills": [], "lessons": [], "help": [],
+                         "songRatings": [], "stepTimes": [], "cards": []}}
+            """
+        let file = root.appending(path: "tampered.practicekitbackup")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try json.write(to: file, atomically: true, encoding: .utf8)
+        let journal = try Journal(url: nil)
+
+        // Act & Assert
+        #expect(throws: LibraryBackup.RestoreFailure.songOutsideLibrary(path)) {
+            try LibraryBackup.read(from: file).restore(
+                into: LibraryLocation(folder: root.appending(path: "library")), journal: journal)
+        }
+        #expect(
+            !FileManager.default.fileExists(
+                atPath: root.appending(path: "library/Fine").path(percentEncoded: false)))
+    }
+
+    @Test func aSymbolicLinkOutOfTheLibraryIsRefused() throws {
+        // Arrange: a song folder that is a link to somewhere else
+        let root = Self.folder()
+        let outside = Self.folder()
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: outside)
+        }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(
+            at: root.appending(path: "Song"), withDestinationURL: outside)
+
+        // Act & Assert
+        #expect(throws: LibraryBackup.RestoreFailure.songOutsideLibrary("Song")) {
+            _ = try LibraryBackup.folder(for: "Song", in: LibraryLocation(folder: root))
+        }
+        #expect(
+            try LibraryBackup.folder(for: "Albums/Song B", in: LibraryLocation(folder: root))
+                .lastPathComponent == "Song B")
+    }
 }
