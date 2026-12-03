@@ -11,6 +11,9 @@ public enum BeatEmphasis: UInt16, CaseIterable, Sendable {
 /// The sound of the clicks.
 public enum ClickSound: String, CaseIterable, Sendable {
     case click, woodblock, hiHat
+    /// A voice counting the beats ("one, two, three, four", "and" between).
+    /// Until its words are ready it plays the click.
+    case spoken
 }
 
 /// Everything the metronome plays by (docs/design.md, *Metronome*). A plain

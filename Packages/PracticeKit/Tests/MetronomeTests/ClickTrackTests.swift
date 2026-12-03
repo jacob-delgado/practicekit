@@ -215,3 +215,86 @@ struct TapTempoTests {
         #expect(afterPause == nil)
     }
 }
+
+struct SpokenCountTests {
+    private static let rate = 48_000.0
+
+    /// Nine distinct "words": constant levels 0.1 to 0.9, 100 frames each.
+    private static func words() throws -> SpokenWords {
+        try #require(SpokenWords((1...9).map { [Float](repeating: Float($0) / 10, count: 100) }))
+    }
+
+    private static func render(_ track: inout ClickTrack, seconds: Double) -> [Float] {
+        var samples = [Float](repeating: 0, count: Int(seconds * rate))
+        samples.withUnsafeMutableBufferPointer { track.render(into: $0) }
+        return samples
+    }
+
+    @Test func eachBeatSaysItsNumber() throws {
+        // Arrange: 4/4 at 240 BPM, a beat every 12,000 frames, full volume
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.sound = .spoken
+        settings.volume = 1
+        var track = ClickTrack(
+            settings: settings, sounds: ClickSounds(sampleRate: Self.rate), sampleRate: Self.rate,
+            spoken: try Self.words())
+
+        // Act
+        let samples = Self.render(&track, seconds: 1)
+
+        // Assert: "one" (accented, full) then "two", "three", "four" at 0.8
+        #expect(abs(samples[0] - 0.1) < 1e-6)
+        #expect(abs(samples[12_000] - 0.2 * 0.8) < 1e-6)
+        #expect(abs(samples[24_000] - 0.3 * 0.8) < 1e-6)
+        #expect(abs(samples[36_000] - 0.4 * 0.8) < 1e-6)
+        #expect(samples[200] == 0)
+    }
+
+    @Test func subdivisionsSayAnd() throws {
+        // Arrange: eighths at 120 BPM: a beat every 24,000 frames, "and" between
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 120
+        settings.clicksPerBeat = 2
+        settings.sound = .spoken
+        settings.volume = 1
+        var track = ClickTrack(
+            settings: settings, sounds: ClickSounds(sampleRate: Self.rate), sampleRate: Self.rate,
+            spoken: try Self.words())
+
+        // Act
+        let samples = Self.render(&track, seconds: 0.6)
+
+        // Assert
+        #expect(abs(samples[12_000] - 0.9 * 0.5) < 1e-6)
+    }
+
+    @Test func withoutItsWordsTheSpokenCountClicks() {
+        // Arrange
+        var settings = MetronomeSettings()
+        settings.sound = .spoken
+        var track = ClickTrack(
+            settings: settings, sounds: ClickSounds(sampleRate: Self.rate), sampleRate: Self.rate)
+
+        // Act
+        let samples = Self.render(&track, seconds: 0.1)
+
+        // Assert: the click's cosine starts at full level
+        #expect(samples[0] > 0.5)
+        #expect(!track.hasSpokenWords)
+    }
+
+    @Test func wordsAreTrimmedToStartOnTheBeat() {
+        // Act
+        let trimmed = SpokenWords.trimmed([0, 0.001, 0.5, 0.2, 0.01, 0])
+
+        // Assert
+        #expect(trimmed == [0.5, 0.2])
+    }
+
+    @Test func nineWordsAreNeeded() {
+        // Act & Assert
+        #expect(SpokenWords([[0.5]]) == nil)
+        #expect(SpokenWords(Array(repeating: [], count: 9)) == nil)
+    }
+}
