@@ -1,0 +1,26 @@
+import Foundation
+
+/// What the coach's help does to the song when the person takes it (#50).
+extension PlayerModel {
+    func apply(_ action: SessionModel.Suggestion.Action) {
+        let tempo = song.info.tempoBPM ?? 0
+        switch action {
+        case .slowDown(let bpm):
+            // A BPM is a share of the song's tempo; without one, a tenth.
+            changeSpeed(by: tempo > 0 ? -Double(bpm) / tempo : -0.1)
+        case .smallerLoop:
+            setLoop(smallerLoop(barSeconds: tempo > 0 ? 60 / tempo * Double(beatsPerBar) : 2))
+        }
+    }
+
+    /// Two bars around the middle of the loop, or around where the song is;
+    /// half the loop when it is already that short, never under a beat.
+    private func smallerLoop(barSeconds: Double) -> ClosedRange<Double> {
+        let middle = loop.map { ($0.lowerBound + $0.upperBound) / 2 } ?? positionSeconds
+        let current = loop.map { $0.upperBound - $0.lowerBound } ?? .infinity
+        let wanted = current > barSeconds * 2 ? barSeconds * 2 : current / 2
+        let half = max(wanted, barSeconds / Double(max(beatsPerBar, 1))) / 2
+        let start = max(0, middle - half)
+        return start...min(max(durationSeconds, start), middle + half)
+    }
+}

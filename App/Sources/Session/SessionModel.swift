@@ -12,7 +12,22 @@ import Practice
 final class SessionModel {
     struct Help: Equatable {
         let title: String
-        let suggestions: [String]
+        let suggestions: [Suggestion]
+    }
+
+    /// A piece of help: what it says, and what the player can do about it
+    /// when the person takes it (#50).
+    struct Suggestion: Hashable {
+        /// What the player does.
+        enum Action: Hashable {
+            /// Slow the song down this many beats per minute.
+            case slowDown(bpm: Int)
+            /// Loop two bars around the trouble.
+            case smallerLoop
+        }
+
+        let text: String
+        var action: Action?
     }
 
     let record: PracticeSession
@@ -150,10 +165,13 @@ final class SessionModel {
                     "Use the least pressure that still rings.",
                     "Drop your shoulders and shake your hands out.",
                     "Slow down.", "Sharp pain, numbness or an aching wrist: stop for today.",
-                ])
+                ].map { Suggestion(text: $0) })
         default:
             help = Help(
-                title: "Stuck", suggestions: struggling + ["Find what breaks before the next try."])
+                title: "Stuck",
+                suggestions: struggling + [
+                    Suggestion(text: "Find what breaks before the next try.")
+                ])
         }
     }
 
@@ -165,10 +183,10 @@ final class SessionModel {
 
     /// Records that the person is trying `suggestion` (docs/design.md:
     /// every suggestion taken is recorded).
-    func take(_ suggestion: String) {
-        guard let person = record.person, !taken.contains(suggestion) else { return }
-        try? journal.recordHelpTaken(suggestion, in: record, for: person, at: .now)
-        taken.insert(suggestion)
+    func take(_ suggestion: Suggestion) {
+        guard let person = record.person, !taken.contains(suggestion.text) else { return }
+        try? journal.recordHelpTaken(suggestion.text, in: record, for: person, at: .now)
+        taken.insert(suggestion.text)
     }
 
     /// Whether the session is on one of the person's lesson days.
@@ -244,11 +262,13 @@ final class SessionModel {
     }
 
     /// The help for misses in a row, from the method's numbers.
-    private var struggling: [String] {
+    private var struggling: [Suggestion] {
         [
-            "Slow down \(rules.tempoDown) BPM.",
-            "Make the loop smaller: two bars around the change.",
-            "Hear it first, then try again.",
+            Suggestion(
+                text: "Slow down \(rules.tempoDown) BPM.", action: .slowDown(bpm: rules.tempoDown)),
+            Suggestion(
+                text: "Make the loop smaller: two bars around the change.", action: .smallerLoop),
+            Suggestion(text: "Hear it first, then try again."),
         ]
     }
 }
