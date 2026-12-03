@@ -16,6 +16,13 @@ the same change that vendors or bundles it.
   Runs the Demucs model on Core AI. A Swift package dependency, pinned
   exactly in Packages/PracticeKit/Package.swift.
 
+- Sparkle 2.10.1 (sparkle-project/Sparkle)
+  Copyright (c) 2006-2013 Andy Matuschak and others; 2013-2026 Sparkle
+  Project contributors. MIT License.
+  In-app updates. A Swift package dependency (a binary framework whose
+  checksum SwiftPM verifies), pinned exactly in
+  Packages/PracticeKit/Package.swift and embedded in the app.
+
 Models downloaded at run time (not part of the repository or the app bundle):
 
 - HTDemucs (htdemucs_ft) weights, Core AI export by arraypress/stems-demucs.

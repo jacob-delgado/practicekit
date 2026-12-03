@@ -22,10 +22,14 @@ let package = Package(
         .library(name: "Backup", targets: ["Backup"]),
         .library(name: "Controllers", targets: ["Controllers"]),
         .library(name: "Reports", targets: ["Reports"]),
+        .library(name: "Updates", targets: ["Updates"]),
     ],
     dependencies: [
         // Demucs on Core AI (MIT). Exact pin; approved 2026-12-02 (see NOTICE).
-        .package(url: "https://github.com/arraypress/swift-vocal-isolation.git", exact: "1.3.1")
+        .package(url: "https://github.com/arraypress/swift-vocal-isolation.git", exact: "1.3.1"),
+        // In-app updates (MIT): a binary framework whose checksum SwiftPM
+        // verifies. Exact pin; approved 2026-12-03 (see NOTICE).
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
     ],
     targets: [
         .target(name: "Audio"),
@@ -82,6 +86,8 @@ let package = Package(
         .testTarget(name: "ControllersTests", dependencies: ["Controllers"]),
         .target(name: "Reports", dependencies: ["Journal"]),
         .testTarget(name: "ReportsTests", dependencies: ["Reports", "Journal"]),
+        .target(name: "Updates", dependencies: [.product(name: "Sparkle", package: "Sparkle")]),
+        .testTarget(name: "UpdatesTests", dependencies: ["Updates"]),
     ],
     swiftLanguageModes: [.v6],
     cxxLanguageStandard: .cxx17
