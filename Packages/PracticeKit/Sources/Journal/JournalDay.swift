@@ -11,13 +11,22 @@ public struct JournalDay: Identifiable {
     public let day: Date
     /// The sessions finished that day, oldest first.
     public let sessions: [PracticeSession]
+    /// Playing that day the person counted as practice, oldest first.
+    public let countedPlays: [PlayTime]
+
+    init(day: Date, sessions: [PracticeSession], countedPlays: [PlayTime] = []) {
+        self.day = day
+        self.sessions = sessions
+        self.countedPlays = countedPlays
+    }
 
     /// The identity: the day.
     public var id: Date { day }
 
-    /// Seconds practiced, without pauses.
+    /// Seconds practiced, without pauses, with playing counted as practice.
     public var practicedSeconds: Double {
         sessions.compactMap(\.practicedSeconds).reduce(0, +)
+            + countedPlays.map(\.seconds).reduce(0, +)
     }
 
     /// Clean reps, not counting cold runs.
@@ -53,10 +62,17 @@ extension Journal {
     public func days(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [JournalDay] {
-        let byDay = Dictionary(grouping: try sessions(for: person, in: interval)) {
+        let sessions = Dictionary(grouping: try sessions(for: person, in: interval)) {
             calendar.startOfDay(for: $0.startedAt)
         }
-        return byDay.map { JournalDay(day: $0.key, sessions: $0.value) }.sorted { $0.day > $1.day }
+        let plays = Dictionary(grouping: try countedPlays(for: person, in: interval)) {
+            calendar.startOfDay(for: $0.startedAt)
+        }
+        return Set(sessions.keys).union(plays.keys)
+            .map {
+                JournalDay(day: $0, sessions: sessions[$0] ?? [], countedPlays: plays[$0] ?? [])
+            }
+            .sorted { $0.day > $1.day }
     }
 
     /// Where `date` falls in `person`'s blocks of `blockWeeks` weeks, or nil

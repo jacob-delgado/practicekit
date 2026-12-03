@@ -33,14 +33,41 @@ extension Journal {
         try context.save()
     }
 
-    /// Records `seconds` of `person` playing `songPath` outside a session.
+    /// Records `seconds` of `person` playing `songPath` outside a session
+    /// ("" for free play on Play, with no song). Returns the record, or nil
+    /// for under a second, which is not kept.
+    @discardableResult
     public func recordPlay(
         of songPath: String, for person: Person, from start: Date, seconds: Double
-    ) throws {
-        guard seconds >= 1 else { return }
-        context.insert(
-            PlayTime(person: person, songPath: songPath, startedAt: start, seconds: seconds))
+    ) throws -> PlayTime? {
+        guard seconds >= 1 else { return nil }
+        let play = PlayTime(person: person, songPath: songPath, startedAt: start, seconds: seconds)
+        context.insert(play)
         try context.save()
+        return play
+    }
+
+    /// Counts `play` as practice (docs/design.md, *Play*: "Count this as
+    /// practice"): its time joins the day's practice, makes the day a
+    /// practice day for the streak, and is a song's practice, not its
+    /// playing.
+    public func countAsPractice(_ play: PlayTime) throws {
+        play.countsAsPractice = true
+        try context.save()
+    }
+
+    /// `person`'s plays in `interval` that they counted as practice.
+    func countedPlays(for person: Person, in interval: DateInterval) throws -> [PlayTime] {
+        let start = interval.start
+        let end = interval.end
+        let personID = person.id
+        return try context.fetch(
+            FetchDescriptor<PlayTime>(
+                predicate: #Predicate {
+                    $0.countsAsPractice && $0.startedAt >= start && $0.startedAt < end
+                },
+                sortBy: [SortDescriptor(\.startedAt)])
+        ).filter { $0.person?.id == personID }
     }
 
     /// The time `person` has spent on `songPath`, and how often they came
@@ -64,8 +91,11 @@ extension Journal {
                 sessions.filter { $0.startedAt > since }.count
                     + plays.filter { $0.startedAt > since }.count
             } ?? 0
+        let counted = plays.filter(\.countsAsPractice)
         return SongTime(
-            practiceSeconds: sessions.compactMap(\.practicedSeconds).reduce(0, +),
-            playingSeconds: plays.map(\.seconds).reduce(0, +), revisits: revisits)
+            practiceSeconds: sessions.compactMap(\.practicedSeconds).reduce(0, +)
+                + counted.map(\.seconds).reduce(0, +),
+            playingSeconds: plays.filter { !$0.countsAsPractice }.map(\.seconds).reduce(0, +),
+            revisits: revisits)
     }
 }
