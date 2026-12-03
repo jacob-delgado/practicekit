@@ -35,6 +35,12 @@ public final class Person {
     /// Their goals; removed with them.
     @Relationship(deleteRule: .cascade, inverse: \Goal.person)
     public var goals: [Goal]? = []
+    /// Where they are with each song; removed with them.
+    @Relationship(deleteRule: .cascade, inverse: \SongProgress.person)
+    public var songProgress: [SongProgress]? = []
+    /// Their time just playing; removed with them.
+    @Relationship(deleteRule: .cascade, inverse: \PlayTime.person)
+    public var playTimes: [PlayTime]? = []
 
     /// A person called `name` in `role`.
     public init(name: String, role: Role, color: String) {

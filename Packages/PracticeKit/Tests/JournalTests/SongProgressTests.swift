@@ -1,0 +1,70 @@
+import Foundation
+import Journal
+import Testing
+
+@MainActor
+struct SongProgressTests {
+    private static let start = Date(timeIntervalSince1970: 1_796_342_400)
+
+    @Test func eachPersonPlacesSongsInTheirOwnGroups() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+
+        // Act
+        try journal.setStatus(.workingOn, of: "Song A", for: sam)
+        try journal.setStatus(.wantToLearn, of: "Song B", for: sam)
+        try journal.setStatus(.fullyLearned, of: "Song A", for: alex)
+
+        // Assert
+        #expect(try journal.statuses(for: sam) == ["Song A": .workingOn, "Song B": .wantToLearn])
+        #expect(try journal.statuses(for: alex) == ["Song A": .fullyLearned])
+    }
+
+    @Test func timeOnASongSplitsPracticeFromJustPlaying() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)], at: Self.start)
+        try journal.finish(session, at: Self.start + 600, pausedSeconds: 0)
+        try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 1_000, seconds: 180)
+        try journal.recordPlay(of: "Song B", for: sam, from: Self.start + 2_000, seconds: 999)
+
+        // Act
+        let time = try journal.time(on: "Song A", for: sam)
+
+        // Assert
+        #expect(time.practiceSeconds == 600)
+        #expect(time.playingSeconds == 180)
+    }
+
+    @Test func comingBackAfterCanPlayIsARevisit() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.recordPlay(of: "Song A", for: sam, from: Self.start, seconds: 60)
+        try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 100)
+        try journal.setStatus(.fullyLearned, of: "Song A", for: sam, at: Self.start + 200)
+
+        // Act
+        try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 86_400, seconds: 60)
+        try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 2 * 86_400, seconds: 60)
+
+        // Assert: counted from the first time it could be played
+        #expect(try journal.time(on: "Song A", for: sam).revisits == 2)
+    }
+
+    @Test func aMomentOfPlayingIsNotRecorded() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+
+        // Act
+        try journal.recordPlay(of: "Song A", for: sam, from: Self.start, seconds: 0.4)
+
+        // Assert
+        #expect(try journal.time(on: "Song A", for: sam).playingSeconds == 0)
+    }
+}
