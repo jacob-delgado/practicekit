@@ -9,7 +9,10 @@ import Observation
 @Observable
 final class MetronomeModel {
     var settings = MetronomeSettings() {
-        didSet { player?.settings = settings }
+        didSet {
+            player?.settings = settings
+            if settings.sound == .spoken { prepareSpokenCount() }
+        }
     }
     /// Stopped, clicking, or unable to play and why. One value, so it is
     /// never running without a sound device.
@@ -30,6 +33,7 @@ final class MetronomeModel {
     }
     private let player: MetronomePlayer?
     private var tapper = TapTempo()
+    @ObservationIgnored private var isPreparingWords = false
 
     init(offline: Bool = false) {
         do {
@@ -78,6 +82,19 @@ final class MetronomeModel {
             case .silent: .accent
             }
         settings.setEmphasis(next, ofBeat: beat)
+    }
+
+    /// Renders the spoken count's words once, the first time it is chosen;
+    /// it clicks until they are ready.
+    private func prepareSpokenCount() {
+        guard let player, !player.hasSpokenWords, !isPreparingWords else { return }
+        isPreparingWords = true
+        Task {
+            if let words = await SpokenCount.render(sampleRate: player.sampleRate) {
+                player.use(words)
+            }
+            isPreparingWords = false
+        }
     }
 
     /// Reads the beat the audio thread last played, for the lights.
