@@ -1,0 +1,56 @@
+import Foundation
+import Library
+import Pipeline
+import Testing
+
+struct SongTagsTests {
+    private static let artwork = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4])
+
+    @Test func tagsAndArtworkAreReadFromTheFile() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = try await workspace.writeTaggedSong(
+            named: "Track 01.m4a", title: "Morning Tone", artist: "The Sines", artwork: Self.artwork
+        )
+
+        // Act
+        let tags = await SongTags.read(from: file)
+
+        // Assert
+        #expect(tags.title == "Morning Tone")
+        #expect(tags.artist == "The Sines")
+        #expect(tags.artwork == Self.artwork)
+    }
+
+    @Test func aFileWithoutTagsHasNone() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = try workspace.writeSong(named: "Song.wav")
+
+        // Act
+        let tags = await SongTags.read(from: file)
+
+        // Assert
+        #expect(tags == SongTags())
+    }
+
+    @Test func importingKeepsTheSongsArtwork() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = try await workspace.writeTaggedSong(
+            named: "Track 01.m4a", title: "Morning Tone", artist: "The Sines", artwork: Self.artwork
+        )
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+
+        // Act
+        _ = try await importer.importSong(from: file)
+
+        // Assert
+        let song = try #require(try LibraryScanner.songs(in: workspace.library).first)
+        let cover = try #require(song.coverArt)
+        #expect(try Data(contentsOf: cover) == Self.artwork)
+    }
+}
