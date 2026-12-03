@@ -9,7 +9,9 @@ struct PracticeKitApp: App {
             MainWindow()
                 .windowFrameAutosave("PracticeKit Main Window")
         }
-        .defaultSize(width: 1200, height: 800)
+        .defaultWindowPlacement { _, context in
+            WindowPlacement(size: Self.firstSize(1200, 800, on: context))
+        }
         .commands {
             LibraryCommands()
             PlaybackCommands()
@@ -21,7 +23,9 @@ struct PracticeKitApp: App {
                 .windowFrameAutosave("PracticeKit Metronome")
         }
         .keyboardShortcut("m", modifiers: [.command, .shift])
-        .defaultSize(width: 560, height: 780)
+        .defaultWindowPlacement { _, context in
+            WindowPlacement(size: Self.firstSize(560, 780, on: context))
+        }
     }
 
     /// UI tests render the metronome offline: no sound device needed.
@@ -31,5 +35,16 @@ struct PracticeKitApp: App {
         #else
             false
         #endif
+    }
+
+    /// A window's size the first time it opens: the size it was designed
+    /// for, made smaller to fit a small screen. Later openings use the frame
+    /// the person left it at.
+    static func firstSize(
+        _ width: Double, _ height: Double, on context: WindowPlacementContext
+    ) -> CGSize {
+        let screen = context.defaultDisplay.visibleRect.size
+        return CGSize(
+            width: min(width, screen.width * 0.9), height: min(height, screen.height * 0.9))
     }
 }
