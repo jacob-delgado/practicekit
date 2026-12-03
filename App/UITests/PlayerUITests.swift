@@ -233,4 +233,18 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(showsBanner, "the banner says what playing records")
         XCTAssertTrue(app.buttons["Song to work on today: Song A"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testANewSongGetsSuggestedSectionsToConfirm() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+
+        // Act: the suggestions arrive after the stems are read
+        let suggested = app.buttons.matching(NSPredicate(format: "label CONTAINS ', suggested'"))
+
+        // Assert
+        XCTAssertTrue(suggested.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertGreaterThanOrEqual(suggested.count, 3)
+    }
 }

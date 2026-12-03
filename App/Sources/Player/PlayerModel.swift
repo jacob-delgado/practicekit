@@ -117,6 +117,29 @@ final class PlayerModel {
         .save(to: song.folder)
     }
 
+    /// A song that has never had sections gets suggested ones, unconfirmed
+    /// ("Chorus?", dashed) until the person confirms or edits them. A song
+    /// whose sections were all removed keeps none.
+    private func suggestSections(from stems: [Stem: AudioSamples]) async {
+        let file = SongSections.url(in: song.folder)
+        guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+            return
+        }
+        let suggestions = await Task.detached(priority: .utility) {
+            SectionFinder.suggest(
+                harmony: [stems[.bass], stems[.other]].compactMap { $0 },
+                layers: Stem.allCases.compactMap { stems[$0] })
+        }.value
+        guard !suggestions.isEmpty, sections.all.isEmpty else { return }
+        for suggestion in suggestions {
+            sections.add(
+                SongSection(
+                    name: suggestion.name, start: suggestion.start, end: suggestion.end,
+                    isConfirmed: false))
+        }
+        try? sections.save(to: song.folder)
+    }
+
     /// Decodes the stems (off the main actor) and starts the player.
     func load() async {
         guard let stems = song.stems else {
@@ -135,6 +158,7 @@ final class PlayerModel {
             durationSeconds = decoded.durationSeconds
             applyPitch()
             phase = .ready
+            await suggestSections(from: decoded.stems)
         } catch {
             phase = .failed("The stems could not be read.")
         }
