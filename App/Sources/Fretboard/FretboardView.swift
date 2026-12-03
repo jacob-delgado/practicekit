@@ -13,6 +13,11 @@ struct FretboardView: View {
     var frets: ClosedRange<Int> = 3...9
     /// What VoiceOver reads for the whole board.
     let summary: String
+    /// Text drawn in a note instead of its finger ("G", "5"), by
+    /// "string-fret".
+    var labels: [String: String] = [:]
+    /// Called with the note under a click, to play it.
+    var play: ((FretNote) -> Void)?
 
     private static let markers: Set<Int> = [3, 5, 7, 9, 15, 17, 19, 21]
 
@@ -27,10 +32,42 @@ struct FretboardView: View {
                 drawNote(note, in: &context, layout, faded: false)
             }
         }
+        .overlay {
+            if play != nil {
+                GeometryReader { geometry in
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { location in
+                            if let note = note(at: location, size: geometry.size) { play?(note) }
+                        }
+                }
+            }
+        }
         .frame(minHeight: 160, idealHeight: 200)
         .accessibilityElement()
         .accessibilityAddTraits(.isImage)
         .accessibilityLabel(summary)
+    }
+
+    /// The drawn note nearest `point`, if the click is close to one.
+    private func note(at point: CGPoint, size: CGSize) -> FretNote? {
+        let layout = Layout(size: size, frets: frets)
+        let candidates = (notes + faded).filter { frets.contains($0.fret) }
+        func center(_ note: FretNote) -> CGPoint {
+            let x =
+                note.fret == 0
+                ? layout.x(fretLine: frets.lowerBound) - 10 : layout.x(space: note.fret)
+            return CGPoint(x: x, y: layout.y(string: note.string))
+        }
+        let nearest = candidates.min {
+            hypot(center($0).x - point.x, center($0).y - point.y)
+                < hypot(center($1).x - point.x, center($1).y - point.y)
+        }
+        guard let nearest,
+            hypot(center(nearest).x - point.x, center(nearest).y - point.y)
+                < min(layout.fretWidth, layout.stringGap) * 0.6
+        else { return nil }
+        return nearest
     }
 
     private struct Layout {
@@ -102,10 +139,13 @@ struct FretboardView: View {
         } else {
             context.fill(Path(ellipseIn: dot), with: .color(color.opacity(faded ? 0.25 : 1)))
         }
-        if let finger = note.finger, !faded {
+        if let text = labels["\(note.string)-\(note.fret)"] ?? note.finger.map(String.init), !faded
+        {
             context.draw(
-                Text("\(finger)").font(.system(size: radius * 1.1, weight: .semibold))
-                    .foregroundStyle(.white),
+                Text(text).font(
+                    .system(size: radius * (text.count > 1 ? 0.8 : 1.1), weight: .semibold)
+                )
+                .foregroundStyle(.white),
                 at: center)
         }
     }

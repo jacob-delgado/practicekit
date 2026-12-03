@@ -9,6 +9,7 @@ enum SidebarItem: Hashable {
     case progress
     case journal
     case importSongs
+    case learn
     case song(Song.ID)
 }
 

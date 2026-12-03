@@ -15,6 +15,7 @@ struct MainWindow: View {
     @State private var session: SessionModel?
     @State private var journalScreen: JournalModel
     @State private var progress: ProgressModel
+    @State private var learn: LearnModel
     @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
     /// Whether this window opens on the tuner: the first window of a launch,
@@ -38,6 +39,7 @@ struct MainWindow: View {
         _today = State(initialValue: TodayModel(journal: journal))
         _journalScreen = State(initialValue: JournalModel(journal: journal))
         _progress = State(initialValue: ProgressModel(journal: journal))
+        _learn = State(initialValue: LearnModel(journal: journal, silent: Self.isUITest))
         _songStatus = State(initialValue: SongStatusModel(journal: journal))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
@@ -132,6 +134,10 @@ struct MainWindow: View {
                     .badge(imports.queue.items.filter { !$0.status.isSettled }.count)
                     .tag(SidebarItem.importSongs)
             }
+            Section("Learn") {
+                Label("Theory and Cards", systemImage: "books.vertical")
+                    .tag(SidebarItem.learn)
+            }
             ForEach(songStatus.groups(of: library.songs), id: \.title) { group in
                 Section(group.title) {
                     ForEach(group.songs) { song in
@@ -199,49 +205,6 @@ struct MainWindow: View {
         }
     }
 
-    @ViewBuilder
-    private var detail: some View {
-        if isTuningFirst, let tuner {
-            LaunchTunerView(model: tuner) { isTuningFirst = false }
-        } else if library.selection == .today {
-            if let session {
-                SessionView(
-                    model: session,
-                    song: library.songs.first { $0.relativePath == session.record.songPath },
-                    close: endSession)
-            } else {
-                TodayView(
-                    model: today, person: people.current, songs: library.songs, start: startSession)
-            }
-        } else if library.selection == .progress {
-            PracticeProgressView(model: progress, person: people.current)
-        } else if library.selection == .journal {
-            JournalView(model: journalScreen, person: people.current, songs: library.songs)
-        } else if library.selection == .importSongs {
-            ImportView(model: imports)
-        } else if library.songs.isEmpty {
-            EmptyStateView(
-                title: "No Songs Yet", symbol: "music.note.list",
-                message: "Drag songs into this window, or choose File > Import Songs…")
-        } else if let song = library.selectedSong {
-            if song.isPlayable {
-                PlayerView(song: song) {
-                    today.songPath = song.relativePath
-                    library.selection = .today
-                }
-                .id(song.id)
-            } else {
-                EmptyStateView(
-                    title: "Stems Not Found", symbol: "waveform.slash",
-                    message: "This song's stems were deleted. Import it again to play it.")
-            }
-        } else {
-            EmptyStateView(
-                title: "Choose a Song", symbol: "music.note",
-                message: "Pick a song from the sidebar to practice with it.")
-        }
-    }
-
     private func startSession() {
         guard let journal, let person = people.current, let minutes = today.minutes else { return }
         session = try? SessionModel(
@@ -280,8 +243,65 @@ struct MainWindow: View {
         #endif
         return SeparationModel()
     }
+
+    /// UI tests play no sound.
+    private static var isUITest: Bool {
+        #if DEBUG
+            UITestLibrary.isActive
+        #else
+            false
+        #endif
+    }
 }
 
 #Preview {
     MainWindow(open: .current())
+}
+
+extension MainWindow {
+    /// The screen the sidebar's selection shows.
+    @ViewBuilder
+    var detail: some View {
+        if isTuningFirst, let tuner {
+            LaunchTunerView(model: tuner) { isTuningFirst = false }
+        } else if library.selection == .today {
+            if let session {
+                SessionView(
+                    model: session,
+                    song: library.songs.first { $0.relativePath == session.record.songPath },
+                    close: endSession)
+            } else {
+                TodayView(
+                    model: today, person: people.current, songs: library.songs, start: startSession)
+            }
+        } else if library.selection == .learn {
+            LearnView(model: learn, person: people.current)
+        } else if library.selection == .progress {
+            PracticeProgressView(model: progress, person: people.current)
+        } else if library.selection == .journal {
+            JournalView(model: journalScreen, person: people.current, songs: library.songs)
+        } else if library.selection == .importSongs {
+            ImportView(model: imports)
+        } else if library.songs.isEmpty {
+            EmptyStateView(
+                title: "No Songs Yet", symbol: "music.note.list",
+                message: "Drag songs into this window, or choose File > Import Songs…")
+        } else if let song = library.selectedSong {
+            if song.isPlayable {
+                PlayerView(song: song) {
+                    today.songPath = song.relativePath
+                    library.selection = .today
+                }
+                .id(song.id)
+            } else {
+                EmptyStateView(
+                    title: "Stems Not Found", symbol: "waveform.slash",
+                    message: "This song's stems were deleted. Import it again to play it.")
+            }
+        } else {
+            EmptyStateView(
+                title: "Choose a Song", symbol: "music.note",
+                message: "Pick a song from the sidebar to practice with it.")
+        }
+    }
 }

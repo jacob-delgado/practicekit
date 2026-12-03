@@ -25,6 +25,11 @@ public enum Fretboard {
     /// Each string's open note as a MIDI number, string 1 (high E) first.
     static let openStrings = [64, 59, 55, 50, 45, 40]
 
+    /// The MIDI note on `string` at `fret` (string 6, fret 0 is E2, 40).
+    public static func midi(string: Int, fret: Int) -> Int {
+        openStrings[string - 1] + fret
+    }
+
     /// The pitch class on `string` at `fret`.
     public static func pitch(string: Int, fret: Int) -> PitchClass {
         PitchClass(openStrings[string - 1] + fret)
