@@ -8,7 +8,10 @@ struct SessionSavedSheet: View {
     let model: SessionModel
     let close: () -> Void
     @State private var feeling: PracticeSession.Feeling?
+    @State private var songFeeling: PracticeSession.Feeling?
+    @State private var lessonFeeling: PracticeSession.Feeling?
     @State private var note = ""
+    @FocusState private var isEditingNote: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -29,18 +32,24 @@ struct SessionSavedSheet: View {
                     Text("\(model.bestStreak) clean in a row")
                 }
             }
-            Text("How did it feel?").font(.headline)
-            HStack(spacing: 16) {
-                ForEach(PracticeSession.Feeling.allCases, id: \.self) { option in
-                    FaceButton(feeling: option, isChosen: feeling == option) { feeling = option }
-                }
+            Faces(question: "How did it feel?", subject: "the session", choice: $feeling)
+            if let song = model.record.songPath {
+                let name = URL(filePath: song).lastPathComponent
+                Faces(question: "How did \(name) go?", subject: name, choice: $songFeeling)
             }
-            // One line, so Return still means Done.
+            if model.isLessonDay {
+                Faces(
+                    question: "How was the lesson?", subject: "the lesson", choice: $lessonFeeling)
+            }
+            // One line, so Return still means Done; never focused until
+            // clicked, so the keyboard starts on the sheet's buttons.
             TextField("Note", text: $note, prompt: Text("What broke, and what fixed it?"))
+                .focused($isEditingNote)
             HStack {
                 Spacer()
                 Button("Done") {
-                    model.save(feeling: feeling, note: note)
+                    model.save(
+                        feeling: feeling, note: note, song: songFeeling, lesson: lessonFeeling)
                     close()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -48,6 +57,29 @@ struct SessionSavedSheet: View {
         }
         .padding(20)
         .frame(width: 420)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Session Saved")
+        .defaultFocus($isEditingNote, false)
+        .onAppear { isEditingNote = false }
+    }
+}
+
+/// A question answered with a face.
+private struct Faces: View {
+    let question: String
+    /// What is rated, for VoiceOver: "Good: the session".
+    let subject: String
+    @Binding var choice: PracticeSession.Feeling?
+
+    var body: some View {
+        Text(question).font(.headline)
+        HStack(spacing: 16) {
+            ForEach(PracticeSession.Feeling.allCases, id: \.self) { option in
+                FaceButton(feeling: option, isChosen: choice == option, subject: subject) {
+                    choice = option
+                }
+            }
+        }
     }
 }
 
@@ -56,6 +88,8 @@ struct SessionSavedSheet: View {
 struct FaceButton: View {
     let feeling: PracticeSession.Feeling
     let isChosen: Bool
+    /// What is rated, read after the word; empty when there is one question.
+    var subject = ""
     let choose: () -> Void
 
     var body: some View {
@@ -70,7 +104,9 @@ struct FaceButton: View {
                 isChosen ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Self.word(feeling))
+        .accessibilityLabel(
+            subject.isEmpty ? Self.word(feeling) : "\(Self.word(feeling)): \(subject)"
+        )
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
