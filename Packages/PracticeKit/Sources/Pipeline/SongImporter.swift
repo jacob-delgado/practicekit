@@ -1,3 +1,4 @@
+import AVFoundation
 import Analysis
 import Audio
 import Foundation
@@ -54,6 +55,16 @@ public struct SongImporter: Sendable {
     /// Whether `file` is a kind of audio file the importer reads.
     public static func canImport(_ file: URL) -> Bool {
         audioExtensions.contains(file.pathExtension.lowercased())
+    }
+
+    /// About how many bytes the stems of `file` will take: four stereo
+    /// 24-bit stems at the file's length, which FLAC stores in roughly 60%
+    /// of that. Nil when the file cannot be read.
+    public static func estimatedStemBytes(for file: URL) -> Int64? {
+        guard let audio = try? AVAudioFile(forReading: file) else { return nil }
+        let seconds = Double(audio.length) / audio.fileFormat.sampleRate
+        let uncompressed = seconds * 44_100 * 2 * 3 * Double(Stem.allCases.count)
+        return Int64((uncompressed * 0.6).rounded())
     }
 
     /// The folder a song from `file` lives in: named for the file, as the

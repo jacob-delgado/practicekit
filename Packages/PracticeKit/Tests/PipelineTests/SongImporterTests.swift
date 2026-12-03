@@ -116,4 +116,31 @@ struct SongImporterTests {
         // Assert
         #expect(!accepted)
     }
+
+    @Test func theSpaceASongWillTakeIsEstimatedFromItsLength() throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+
+        // Act
+        let bytes = try #require(SongImporter.estimatedStemBytes(for: source))
+
+        // Assert: two seconds of four 24-bit stereo stems, FLAC at about 60%
+        #expect(bytes == 1_270_080)
+    }
+
+    @Test func aFileThatIsNotAudioHasNoEstimate() throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = workspace.url.appending(path: "notes.m4a")
+        try Data("not audio".utf8).write(to: source)
+
+        // Act
+        let bytes = SongImporter.estimatedStemBytes(for: source)
+
+        // Assert
+        #expect(bytes == nil)
+    }
 }
