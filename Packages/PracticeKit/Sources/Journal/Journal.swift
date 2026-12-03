@@ -22,7 +22,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
         [
             JournalSchemaV1.self, JournalSchemaV2.self, JournalSchemaV3.self, JournalSchemaV4.self,
-            JournalSchemaV5.self, JournalSchemaV6.self,
+            JournalSchemaV5.self, JournalSchemaV6.self, JournalSchemaV7.self,
         ]
     }
     /// The steps between them: each version so far only adds a model.
@@ -33,6 +33,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: JournalSchemaV3.self, toVersion: JournalSchemaV4.self),
             .lightweight(fromVersion: JournalSchemaV4.self, toVersion: JournalSchemaV5.self),
             .lightweight(fromVersion: JournalSchemaV5.self, toVersion: JournalSchemaV6.self),
+            .lightweight(fromVersion: JournalSchemaV6.self, toVersion: JournalSchemaV7.self),
         ]
     }
 }
@@ -54,7 +55,7 @@ public final class Journal {
 
     /// The journal stored at `url`, or kept in memory when `url` is nil.
     public init(url: URL?) throws {
-        let schema = Schema(versionedSchema: JournalSchemaV6.self)
+        let schema = Schema(versionedSchema: JournalSchemaV7.self)
         let configuration =
             if let url {
                 ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
@@ -109,6 +110,7 @@ public final class Journal {
         try removeLessonsAndRatings(of: person)
         try removeStepTimes(of: person)
         try removeCardReviews(of: person)
+        try removeReportReplies(of: person)
         context.delete(person)
         try context.save()
     }
