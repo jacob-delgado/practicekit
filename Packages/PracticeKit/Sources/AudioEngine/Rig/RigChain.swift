@@ -1,0 +1,124 @@
+@preconcurrency import AVFoundation
+
+/// A rig as a chain of Apple's audio units in an engine: gate, drive, amp
+/// (gain and a three-band EQ), cabinet, then echo and room after the amp,
+/// whatever their place on the board (docs/design.md, *Play*). Knob values
+/// 0 to 10 are mapped to each unit's own range here.
+@MainActor
+public final class RigChain {
+    private let gate: AVAudioUnitEffect
+    private let drive = AVAudioUnitDistortion()
+    private let driveTone = AVAudioUnitEQ(numberOfBands: 1)
+    private let ampGain = AVAudioUnitDistortion()
+    private let ampTone = AVAudioUnitEQ(numberOfBands: 3)
+    private let cabinet = AVAudioUnitEQ(numberOfBands: 2)
+    private let echo = AVAudioUnitDelay()
+    private let room = AVAudioUnitReverb()
+
+    /// The chain's units, first to last.
+    var units: [AVAudioNode] { [gate, drive, driveTone, ampGain, ampTone, cabinet, echo, room] }
+
+    /// A chain; nothing is connected until ``connect(from:to:in:format:)``.
+    public init() {
+        gate = AVAudioUnitEffect(
+            audioComponentDescription: AudioComponentDescription(
+                componentType: kAudioUnitType_Effect,
+                componentSubType: kAudioUnitSubType_DynamicsProcessor,
+                componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0,
+                componentFlagsMask: 0))
+        // Measured on a 220 Hz tone: "squared" adds about seven times the
+        // harmonics of a clean tone, an overdrive's crunch; "cubed" is
+        // gentler, an amp breaking up. Harsher presets read as broken, not
+        // as guitar tone.
+        drive.loadFactoryPreset(.multiDistortedSquared)
+        ampGain.loadFactoryPreset(.multiDistortedCubed)
+        room.loadFactoryPreset(.mediumRoom)
+    }
+
+    /// Attaches the units to `engine` and connects `source` through them to
+    /// `destination`.
+    public func connect(
+        from source: AVAudioNode, to destination: AVAudioNode, in engine: AVAudioEngine,
+        format: AVAudioFormat
+    ) {
+        units.forEach(engine.attach)
+        var previous = source
+        for unit in units {
+            engine.connect(previous, to: unit, format: format)
+            previous = unit
+        }
+        engine.connect(previous, to: destination, format: format)
+    }
+
+    /// Sets every unit from `rig`.
+    public func apply(_ rig: Rig) {
+        applyGate(rig.gate)
+        drive.bypass = !rig.drive.isOn
+        drive.preGain = Float(-20 + rig.drive.drive * 4)
+        drive.wetDryMix = Float(40 + rig.drive.drive * 6)
+        let tone = driveTone.bands[0]
+        tone.filterType = .highShelf
+        tone.frequency = 2_500
+        tone.gain = Float((rig.drive.tone - 5) * 2.4)
+        tone.bypass = !rig.drive.isOn
+        driveTone.globalGain = rig.drive.isOn ? Float((rig.drive.level - 5) * 2) : 0
+        ampGain.bypass = rig.amp.gain <= 0
+        ampGain.preGain = Float(-30 + rig.amp.gain * 4)
+        ampGain.wetDryMix = Float(rig.amp.gain * 10)
+        applyAmpTone(rig.amp)
+        applyCabinet(rig.cabinet)
+        echo.bypass = !rig.echo.isOn
+        echo.delayTime = 0.05 + rig.echo.time / 10 * 0.75
+        echo.feedback = Float(rig.echo.feedback * 9)
+        echo.wetDryMix = Float(rig.echo.mix * 8)
+        room.bypass = !rig.room.isOn
+        room.loadFactoryPreset(
+            rig.room.size < 4 ? .smallRoom : rig.room.size < 7 ? .mediumHall : .largeHall)
+        room.wetDryMix = Float(rig.room.mix * 8)
+        ampTone.globalGain = Float((rig.guitarVolume - 7) * 2)
+    }
+
+    private func applyGate(_ settings: Rig.Gate) {
+        gate.bypass = !settings.isOn
+        guard let unit = gate.auAudioUnit.parameterTree else { return }
+        // Below the threshold the expander shuts the sound off; 0 to 10 is
+        // -80 dB (only true silence) to -30 dB (quiet playing too).
+        unit.parameter(withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionThreshold))?
+            .value =
+            AUValue(-80 + settings.threshold * 5)
+        unit.parameter(withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionRatio))?
+            .value = 50
+    }
+
+    private func applyAmpTone(_ amp: Rig.Amp) {
+        shape(ampTone.bands[0], .lowShelf, at: 120, knob: amp.bass)
+        shape(ampTone.bands[1], .parametric, at: 800, knob: amp.middle)
+        shape(ampTone.bands[2], .highShelf, at: 3_200, knob: amp.treble)
+    }
+
+    /// A tone control: 5 is flat; 0 and 10 cut and boost by 12 dB.
+    private func shape(
+        _ band: AVAudioUnitEQFilterParameters, _ type: AVAudioUnitEQFilterType, at frequency: Float,
+        knob: Double
+    ) {
+        band.filterType = type
+        band.frequency = frequency
+        band.bandwidth = 1
+        band.gain = Float((knob - 5) * 2.4)
+        band.bypass = false
+    }
+
+    private func applyCabinet(_ choice: Rig.Cabinet) {
+        let (low, high): (Float, Float) =
+            switch choice {
+            case .open1x12: (90, 6_500)
+            case .closed4x12: (70, 4_800)
+            case .direct: (20, 20_000)
+            }
+        cabinet.bands[0].filterType = .highPass
+        cabinet.bands[0].frequency = low
+        cabinet.bands[1].filterType = .lowPass
+        cabinet.bands[1].frequency = high
+        cabinet.bands.forEach { $0.bypass = choice == .direct }
+    }
+}
