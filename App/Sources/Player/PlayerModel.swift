@@ -32,8 +32,10 @@ final class PlayerModel {
     @ObservationIgnored var onPlayed: ((Date, Double) -> Void)?
     @ObservationIgnored private var playingSince: Date?
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Playing a song to practice with")
-    private(set) var loop: ClosedRange<Double>?
-    private var pendingLoopStart: Double?
+    /// Nothing, a marked start, or a loop (`LoopMarker`).
+    private(set) var loopMarker = LoopMarker.none
+    /// The looped range, if looping.
+    var loop: ClosedRange<Double>? { loopMarker.range }
     private var player: PracticePlayer?
 
     /// 1 is as recorded.
@@ -147,22 +149,27 @@ final class PlayerModel {
     }
 
     func setLoopStart() {
-        pendingLoopStart = positionSeconds
-        if let end = loop?.upperBound, end > positionSeconds { setLoop(positionSeconds...end) }
+        loopMarker.markStart(at: positionSeconds)
+        applyLoop()
     }
 
     /// Ends the loop where playback is and goes back to its start, so the
     /// passage plays again at once (the end itself is outside the loop, and
     /// playback would otherwise run on past it).
     func setLoopEnd() {
-        let start = pendingLoopStart ?? loop?.lowerBound ?? 0
-        guard positionSeconds > start else { return }
-        setLoop(start...positionSeconds)
+        guard let start = loopMarker.markEnd(at: positionSeconds) else { return }
+        applyLoop()
         seek(toSeconds: start)
     }
 
     func setLoop(_ range: ClosedRange<Double>?) {
-        loop = range
+        loopMarker.set(range)
+        applyLoop()
+    }
+
+    /// Hands the loop to the audio thread, in frames.
+    private func applyLoop() {
+        let range = loop
         guard let player else { return }
         player.loop = range.map {
             Int($0.lowerBound * player.sampleRate)..<Int($0.upperBound * player.sampleRate)
