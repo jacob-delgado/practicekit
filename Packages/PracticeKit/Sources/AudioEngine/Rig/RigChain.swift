@@ -122,3 +122,16 @@ public final class RigChain {
         cabinet.bands.forEach { $0.bypass = choice == .direct }
     }
 }
+
+extension RigChain {
+    /// Passes the sound straight through every unit, for a hardware modeler
+    /// in front of the computer ("My pedal's sound"), or back to the rig.
+    public func passThrough(_ isOn: Bool, otherwise rig: Rig) {
+        if isOn {
+            units.compactMap { $0 as? AVAudioUnitEffect }.forEach { $0.bypass = true }
+        } else {
+            units.compactMap { $0 as? AVAudioUnitEffect }.forEach { $0.bypass = false }
+            apply(rig)
+        }
+    }
+}
