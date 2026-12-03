@@ -40,7 +40,7 @@ struct MainWindow: View {
         } detail: {
             detail
         }
-        .frame(minWidth: 760, minHeight: 480)
+        .frame(minWidth: 760, minHeight: 560)
         .focusedSceneValue(\.importer, imports)
         .focusedSceneValue(\.library, library)
         .toolbar {
