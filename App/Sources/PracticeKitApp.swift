@@ -1,8 +1,10 @@
+import AudioEngine
 import SwiftUI
 
 @main
 struct PracticeKitApp: App {
     @State private var metronome = MetronomeModel(offline: Self.isUITest)
+    @State private var tuner = TunerModel(source: Self.tunerInput(), silentReference: Self.isUITest)
 
     init() {
         if Self.isUITest { Self.forgetSavedLayouts() }
@@ -22,6 +24,7 @@ struct PracticeKitApp: App {
     var body: some Scene {
         WindowGroup {
             MainWindow()
+                .environment(tuner)
         }
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))
@@ -39,6 +42,24 @@ struct PracticeKitApp: App {
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(560, 780, on: context))
         }
+        // In the Window menu, with Shift-Command-T.
+        Window("Tuner", id: "tuner") {
+            TunerView(model: tuner)
+                .windowFrameAutosave("PracticeKit Tuner")
+        }
+        .keyboardShortcut("t", modifiers: [.command, .shift])
+        .defaultWindowPlacement { _, context in
+            WindowPlacement(size: Self.firstSize(560, 480, on: context))
+        }
+    }
+
+    /// The microphone or audio interface; a synthesized string under UI test.
+    @MainActor
+    private static func tunerInput() -> any SampleSource {
+        #if DEBUG
+            if isUITest { return UITestStringSource() }
+        #endif
+        return LiveInput()
     }
 
     /// UI tests render the metronome offline: no sound device needed.

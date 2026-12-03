@@ -8,6 +8,7 @@ struct SessionView: View {
     @Bindable var model: SessionModel
     let song: Song?
     let close: () -> Void
+    @Environment(TunerModel.self) private var tuner: TunerModel?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -47,6 +48,8 @@ struct SessionView: View {
     private var main: some View {
         if model.step.showsSong, let song, song.isPlayable {
             PlayerView(song: song, recordsPlaying: false).id(song.id)
+        } else if model.step == .tune, let tuner {
+            TunerView(model: tuner, ownTuner: model.next)
         } else {
             VStack(spacing: 12) {
                 Text(model.step.title).font(.largeTitle.bold())
