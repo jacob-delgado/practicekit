@@ -40,6 +40,23 @@ final class PlayerUITests: XCTestCase {
     }
 
     @MainActor
+    func testRaiseKeyShiftsTheKeyUpASemitone() throws {
+        // Arrange
+        let app = try launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        let raise = app.buttons["Raise Key"]
+        XCTAssertTrue(raise.waitForExistence(timeout: 10))
+
+        // Act
+        raise.click()
+
+        // Assert
+        let key = app.staticTexts.matching(
+            NSPredicate(format: "label == 'Key' AND value == 'Up 1 semitone'"))
+        XCTAssertTrue(key.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testPlayTogglesToPauseAndBack() throws {
         // Arrange
         let app = try launch()
