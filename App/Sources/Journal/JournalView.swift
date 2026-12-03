@@ -24,6 +24,8 @@ struct JournalView: View {
                     ForEach(model.days) { day in
                         DayRow(
                             day: day, songs: songs,
+                            lesson: model.isLessonDay(day.day)
+                                ? .some(model.lessonFeeling(day.day, for: person)) : nil,
                             isExpanded: Binding(
                                 get: { model.expanded.contains(day.day) },
                                 set: { open in
@@ -73,7 +75,10 @@ struct JournalView: View {
                 }
                 ForEach(Array(model.grid.enumerated()), id: \.offset) { _, date in
                     if let date {
-                        DayCell(date: date, day: model.day(date))
+                        DayCell(date: date, day: model.day(date), isLesson: model.isLessonDay(date))
+                        {
+                            model.toggleLesson(date, for: person)
+                        }
                     } else {
                         Color.clear.frame(height: 36).accessibilityHidden(true)
                     }
@@ -81,6 +86,8 @@ struct JournalView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
+            Text("Click a day to mark it as a lesson day.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
@@ -99,22 +106,36 @@ struct JournalView: View {
     }
 }
 
-/// A calendar day: its number and a mark for a full or short practice day.
+/// A calendar day: its number, a mark for a full or short practice day, and
+/// a mark for a lesson. Clicking it marks or unmarks a lesson day.
 private struct DayCell: View {
     let date: Date
     let day: JournalDay?
+    let isLesson: Bool
+    let toggleLesson: () -> Void
 
     var body: some View {
-        VStack(spacing: 2) {
-            Text(date.formatted(.dateTime.day()))
-            Image(systemName: symbol)
+        Button(action: toggleLesson) {
+            VStack(spacing: 2) {
+                Text(date.formatted(.dateTime.day()))
+                HStack(spacing: 2) {
+                    Image(systemName: symbol)
+                        .foregroundStyle(
+                            day == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green))
+                    if isLesson {
+                        Image(systemName: "graduationcap.fill").foregroundStyle(.purple)
+                    }
+                }
                 .font(.caption2)
-                .foregroundStyle(day == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green))
+            }
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .contentShape(Rectangle())
         }
-        .frame(height: 36)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(date.formatted(.dateTime.month(.wide).day())): \(meaning)")
-        .accessibilityAddTraits(.isStaticText)
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            "\(date.formatted(.dateTime.month(.wide).day())): \(meaning)\(isLesson ? ", lesson day" : "")"
+        )
+        .accessibilityHint(isLesson ? "Unmarks the lesson day" : "Marks a lesson day")
     }
 
     private var symbol: String {
@@ -138,6 +159,9 @@ private struct DayCell: View {
 private struct DayRow: View {
     let day: JournalDay
     let songs: [Song]
+    /// On a lesson day, how the lesson went (nil inside when not rated);
+    /// nil on other days.
+    let lesson: PracticeSession.Feeling??
     @Binding var isExpanded: Bool
 
     var body: some View {
@@ -152,6 +176,11 @@ private struct DayRow: View {
         } label: {
             HStack {
                 Text(day.day.formatted(.dateTime.weekday(.wide).month().day())).fontWeight(.medium)
+                if let lesson {
+                    Label(
+                        lesson.map { "Lesson: \(FaceButton.word($0))" } ?? "Lesson",
+                        systemImage: "graduationcap.fill")
+                }
                 Spacer()
                 Text(summary).monospacedDigit()
             }

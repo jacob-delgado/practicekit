@@ -19,7 +19,7 @@ final class JournalUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
         app.toolbars.buttons["Finish"].click()
-        app.sheets.buttons["Good"].click()
+        app.sheets.buttons["Good: the session"].click()
         app.sheets.textFields.firstMatch.click()
         app.typeText("Chorus change still slow")
         app.sheets.buttons["Done"].click()
@@ -50,5 +50,38 @@ final class JournalUITests: XCTestCase {
 
         // Act & Assert
         try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testALessonDayIsMarkedAndRatedAfterPractice() throws {
+        // Arrange: mark today a lesson day in the journal
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        let today = Date.now.formatted(.dateTime.month(.wide).day())
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(today):"))
+            .firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        cell.click()
+        let marked = cell.label.hasSuffix("lesson day")
+
+        // Act: practice Song A, then finish
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.buttons["Song to work on today: none chosen"].click()
+        app.sheets.staticTexts["Song A"].click()
+        app.sheets.buttons["Done"].click()
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.toolbars.buttons["Finish"].waitForExistence(timeout: 10))
+        app.toolbars.buttons["Finish"].click()
+
+        // Assert: the session, the song and the lesson are each rated
+        XCTAssertTrue(marked, "the day is marked a lesson day")
+        XCTAssertTrue(app.sheets.staticTexts["How was the lesson?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.staticTexts["How did Song A go?"].exists)
+        try app.auditAccessibility()
+        app.sheets.buttons["Good: the lesson"].click()
+        app.sheets.buttons["OK: Song A"].click()
+        app.sheets.buttons["Done"].click()
     }
 }
