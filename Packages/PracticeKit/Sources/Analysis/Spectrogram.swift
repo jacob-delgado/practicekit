@@ -1,4 +1,5 @@
 import Accelerate
+import Audio
 
 /// Magnitude spectra of a mono signal in Hann-windowed frames.
 struct Spectrogram {

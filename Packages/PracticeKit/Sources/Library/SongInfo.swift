@@ -1,3 +1,4 @@
+import Audio
 import Foundation
 
 /// What analysis has learned about a song, cached in its `info.json`.

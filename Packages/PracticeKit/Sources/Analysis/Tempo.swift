@@ -1,4 +1,5 @@
 import Accelerate
+import Audio
 import Foundation
 
 /// The tempo of a song in beats per minute, for the speed display and the
