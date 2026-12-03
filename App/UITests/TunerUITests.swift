@@ -53,7 +53,7 @@ final class TunerUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheAppOpensOnTheTunerAndReturnStartsPractice() throws {
+    func testTheAppOpensOnTheTunerAndReturnStartsPlaying() throws {
         // Arrange
         var library = FixtureLibrary(songs: ["Song A"])
         library.opensOnTuner = true
@@ -64,9 +64,8 @@ final class TunerUITests: XCTestCase {
         // Act
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 5))
+        // Assert: Play, with the rig on
+        XCTAssertTrue(app.buttons["Stop Playing"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -80,7 +79,8 @@ final class TunerUITests: XCTestCase {
         // Act
         app.typeKey(.escape, modifierFlags: [])
 
-        // Assert
+        // Assert: Play, with the rig off
         XCTAssertFalse(app.staticTexts["Tune Up"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Start Playing"].exists)
     }
 }

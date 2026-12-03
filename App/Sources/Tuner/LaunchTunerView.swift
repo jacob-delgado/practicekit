@@ -1,20 +1,21 @@
 import SwiftUI
 
 /// What the first window opens on (docs/design.md, *Opening the app*): the
-/// tuner filling the window, then on to practice. Return says the guitar is
-/// in tune; Escape skips.
+/// tuner filling the window, then on to Play. Return says the guitar is in
+/// tune and starts the rig; Escape skips to Play with the rig off.
 struct LaunchTunerView: View {
     @Bindable var model: TunerModel
-    let done: () -> Void
+    /// Leaves the tuner; true to start playing through the rig.
+    let done: (_ startPlaying: Bool) -> Void
 
     var body: some View {
         VStack(spacing: 24) {
             Text("Tune Up").font(.pageTitle)
-            TunerView(model: model, ownTuner: done)
+            TunerView(model: model) { done(false) }
             HStack {
-                Button("Skip", action: done)
+                Button("Skip") { done(false) }
                     .keyboardShortcut(.cancelAction)
-                Button("I'm in Tune", action: done)
+                Button("I'm in Tune, Start Playing") { done(true) }
                     .keyboardShortcut(.defaultAction)
             }
             .controlSize(.large)
