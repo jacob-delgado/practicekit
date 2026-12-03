@@ -20,7 +20,7 @@ extension StepKind {
     /// What to do, in a sentence, until the step has a view of its own.
     var instructions: String {
         switch self {
-        case .tune: "Tune all six strings. Use your own tuner until the built-in one arrives."
+        case .tune: "Tune all six strings: play each one and follow the needle."
         case .hearIt: "Listen to the part all the way through before you play it."
         case .warmUp:
             "Spider: one finger per fret on frets 1 to 4, string by string. Slow and even, with the least pressure that rings."

@@ -34,6 +34,7 @@ targets:
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: PracticeKit
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: PracticeKit listens to your guitar to tune it and to play it through your rig.
         INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Jacob Delgado. MIT License."
     dependencies:
       - package: PracticeKit
@@ -56,6 +57,8 @@ targets:
         product: Practice
       - package: PracticeKit
         product: Metronome
+      - package: PracticeKit
+        product: Tuner
   PracticeKitUITests:
     type: bundle.ui-testing
     platform: macOS
