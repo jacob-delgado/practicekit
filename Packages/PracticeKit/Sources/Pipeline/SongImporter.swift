@@ -101,7 +101,8 @@ public struct SongImporter: Sendable {
         let stems = try await separator.separate(audio) { stage(.separating($0)) }
         stage(.analyzing)
         let info = SongInfo(
-            tempoBPM: Tempo.estimate(of: audio), tuningOffset: Tuning.offset(of: audio))
+            tempoBPM: Tempo.estimate(of: audio), tuningOffset: Tuning.offset(of: audio),
+            title: tags.title, artist: tags.artist, album: tags.album)
         try Task.checkCancellation()
         stage(.saving)
         return try save(stems, info: info, artwork: tags.artwork, for: file)
