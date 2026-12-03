@@ -21,8 +21,14 @@ final class PlayerModel {
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0
     private(set) var isPlaying = false {
-        didSet { wakeLock.hold(isPlaying) }
+        didSet {
+            wakeLock.hold(isPlaying)
+            if isPlaying { playingSince = .now } else { reportPlaying() }
+        }
     }
+    /// Told how long each stretch of playing lasted, to record it.
+    @ObservationIgnored var onPlayed: ((Date, Double) -> Void)?
+    @ObservationIgnored private var playingSince: Date?
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Playing a song to practice with")
     private(set) var loop: ClosedRange<Double>?
     private var pendingLoopStart: Double?
@@ -73,6 +79,14 @@ final class PlayerModel {
         } catch {
             phase = .failed("The stems could not be read.")
         }
+    }
+
+    /// Reports the stretch of playing in progress, if any; the player is
+    /// closing or paused.
+    func reportPlaying() {
+        guard let start = playingSince else { return }
+        playingSince = nil
+        onPlayed?(start, Date.now.timeIntervalSince(start))
     }
 
     func togglePlay() {

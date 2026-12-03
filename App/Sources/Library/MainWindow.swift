@@ -14,6 +14,7 @@ struct MainWindow: View {
     @State private var today: TodayModel
     @State private var session: SessionModel?
     @State private var journalScreen: JournalModel
+    @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
     private let journal: Journal?
     @FocusedValue(\.player) private var player
@@ -27,6 +28,7 @@ struct MainWindow: View {
         _people = State(initialValue: PeopleModel(journal: journal))
         _today = State(initialValue: TodayModel(journal: journal))
         _journalScreen = State(initialValue: JournalModel(journal: journal))
+        _songStatus = State(initialValue: SongStatusModel(journal: journal))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )
@@ -80,6 +82,8 @@ struct MainWindow: View {
             )
         }
         .task { await prepare() }
+        .task(id: people.current?.id) { songStatus.refresh(for: people.current) }
+        .environment(songStatus)
         // Focus puts the sidebar away; leaving Focus brings it back.
         .onChange(of: session?.isFocused) { _, focused in
             columns = focused == true ? .detailOnly : .all
@@ -99,21 +103,11 @@ struct MainWindow: View {
                     .badge(imports.queue.items.filter { !$0.status.isSettled }.count)
                     .tag(SidebarItem.importSongs)
             }
-            Section("Songs") {
-                ForEach(library.songs) { song in
-                    // No color override: forcing a text color defeats the system's
-                    // selected-row style (dark text on blue fails contrast). The icon is
-                    // the song's artwork, or marks a song whose stems are missing.
-                    Label {
-                        Text(song.name)
-                    } icon: {
-                        CoverArtView(
-                            url: song.isPlayable ? song.coverArt : nil,
-                            fallbackSymbol: song.isPlayable ? "music.note" : "music.note.slash",
-                            size: 18)
+            ForEach(songStatus.groups(of: library.songs), id: \.title) { group in
+                Section(group.title) {
+                    ForEach(group.songs) { song in
+                        songRow(song)
                     }
-                    .help(song.isPlayable ? "" : "Stems not found")
-                    .tag(SidebarItem.song(song.id))
                 }
             }
         }
@@ -134,6 +128,34 @@ struct MainWindow: View {
         }
         .navigationTitle("Library")
         .navigationSplitViewColumnWidth(min: 200, ideal: 240)
+    }
+
+    private func songRow(_ song: Song) -> some View {
+        // No color override: forcing a text color defeats the system's
+        // selected-row style (dark text on blue fails contrast). The icon is
+        // the song's artwork, or marks a song whose stems are missing.
+        Label {
+            Text(song.name)
+        } icon: {
+            CoverArtView(
+                url: song.isPlayable ? song.coverArt : nil,
+                fallbackSymbol: song.isPlayable ? "music.note" : "music.note.slash", size: 18)
+        }
+        .help(song.isPlayable ? "" : "Stems not found")
+        .tag(SidebarItem.song(song.id))
+        .contextMenu {
+            ForEach(SongProgress.Status.allCases, id: \.self) { status in
+                Button {
+                    songStatus.set(status, for: song)
+                } label: {
+                    if songStatus.status(of: song) == status {
+                        Label(SongStatusModel.title(status), systemImage: "checkmark")
+                    } else {
+                        Text(SongStatusModel.title(status))
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder

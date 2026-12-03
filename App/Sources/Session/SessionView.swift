@@ -46,7 +46,7 @@ struct SessionView: View {
     @ViewBuilder
     private var main: some View {
         if model.step.showsSong, let song, song.isPlayable {
-            PlayerView(song: song).id(song.id)
+            PlayerView(song: song, recordsPlaying: false).id(song.id)
         } else {
             VStack(spacing: 12) {
                 Text(model.step.title).font(.largeTitle.bold())
