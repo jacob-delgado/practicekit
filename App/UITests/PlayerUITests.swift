@@ -121,6 +121,33 @@ final class PlayerUITests: XCTestCase {
     }
 
     @MainActor
+    func testALoopShowsItsPassAndCanStopAfterSome() throws {
+        // Arrange
+        let app = try launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+
+        // Act: play a moment from the start, then end a loop there
+        app.buttons["Play"].click()
+        XCTAssertTrue(
+            app.staticTexts["0:01"].waitForExistence(timeout: 5), "the clock moves while playing")
+        app.typeKey("]", modifierFlags: [])
+        XCTAssertTrue(
+            app.radioButtons["3 passes"].waitForExistence(timeout: 5),
+            "the stop-after choices appear")
+        app.radioButtons["3 passes"].click()
+
+        // Assert
+        let pass = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Pass ' OR value BEGINSWITH 'Pass '"))
+        XCTAssertTrue(pass.firstMatch.exists, "the pass is shown")
+        // The loop is about a second long: three passes end it by itself.
+        XCTAssertTrue(
+            app.buttons["Play"].waitForExistence(timeout: 10), "playback stops after three passes")
+        try app.auditAccessibility()
+    }
+
+    @MainActor
     func testASongWithoutStemsSaysWhyItCannotPlay() throws {
         // Arrange
         let app = try launch()
