@@ -7,6 +7,7 @@ import SwiftUI
 /// where the sound comes from. Free play is playing, not practice.
 struct PlayView: View {
     @Bindable var model: PlayModel
+    @Bindable var along: PlayAlongModel
     let person: Person?
     @AppStorage("rigControlsAsSliders") private var asSlider = false
 
@@ -39,6 +40,7 @@ struct PlayView: View {
                     .fixedSize()
                 }
                 controls
+                PlayAlongView(model: along)
                 board.disabled(model.passesThrough).opacity(model.passesThrough ? 0.45 : 1)
                 AmpView(rig: $model.rig)
                     .frame(maxWidth: 480)
