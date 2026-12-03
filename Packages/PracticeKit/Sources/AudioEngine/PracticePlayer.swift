@@ -120,6 +120,13 @@ public final class PracticePlayer {
         shared.takes.withLock { $0 = takes }
     }
 
+    /// The whole song's volume, under the person's own playing: 0 is
+    /// silent, 1 as mixed.
+    public var volume: Float {
+        get { engine.mainMixerNode.outputVolume }
+        set { engine.mainMixerNode.outputVolume = newValue }
+    }
+
     /// How loud the takes play: 0 is off.
     public var takeVolume: Float {
         get { control.takeVolume }
