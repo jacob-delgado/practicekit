@@ -1,0 +1,74 @@
+import Audio
+import Pipeline
+import Testing
+
+struct ExportVariantTests {
+    @Test func aSongInItsOwnKeyGetsTheScriptsTwelveFiles() {
+        // Act
+        let labels = ExportVariant.all(transpose: Semitones(0), speeds: [0.75]).map(\.label)
+
+        // Assert
+        #expect(
+            labels == [
+                "drums+bass",
+                "drums+bass+vocals (no guitar)", "drums+bass+vocals (no guitar) @75%",
+                "guitar quiet (-12dB)", "guitar quiet (-12dB) @75%",
+                "split - guitar L, band R", "split - guitar L, band R @75%",
+                "guitar only", "guitar only @75%",
+                "guitar+drums", "drums only", "vocals only",
+            ])
+    }
+
+    @Test func aTransposedSongAddsEveryMixButDrumsOnlyInTheNewKey() {
+        // Act
+        let variants = ExportVariant.all(transpose: Semitones(1), speeds: [0.75])
+
+        // Assert
+        #expect(variants.count == 23)
+        #expect(variants.contains { $0.label == "guitar only [+1 semitone] @75%" })
+        #expect(!variants.contains { $0.label.hasPrefix("drums only [") })
+    }
+
+    @Test func fileNamesAndTitlesCarryTheTempoAtTheirSpeed() throws {
+        // Arrange
+        let variant = try #require(
+            ExportVariant.all(transpose: Semitones(-2), speeds: [0.75]).first {
+                $0.label == "guitar only [-2 semitones] @75%"
+            })
+
+        // Act
+        let file = variant.fileName(song: "Warning", tempo: 123, fileExtension: "m4a")
+        let title = variant.title(song: "Warning", tempo: 123)
+
+        // Assert
+        #expect(file == "Warning - guitar only [-2 semitones] @75% - 92 BPM.m4a")
+        #expect(title == "Warning [guitar only [-2 semitones] @75%] (92 BPM)")
+    }
+
+    @Test func aSongWithoutATempoHasNoneInItsName() throws {
+        // Arrange
+        let variant = try #require(ExportVariant.all(transpose: Semitones(0), speeds: []).first)
+
+        // Act
+        let file = variant.fileName(song: "Warning", tempo: nil, fileExtension: "flac")
+
+        // Assert
+        #expect(file == "Warning - drums+bass.flac")
+    }
+
+    @Test(arguments: [
+        ("Warning - drums+bass.m4a", true), ("Warning - drums+bass - 120 BPM.m4a", true),
+        ("Warning - drums+bass+vocals (no guitar) - 120 BPM.m4a", false),
+        ("Warning - drums+bass - 120 BPM.flac", false),
+    ])
+    func earlierFilesOfAVariantAreRecognizedAtAnyTempo(name: String, matches: Bool) throws {
+        // Arrange
+        let variant = try #require(ExportVariant.all(transpose: Semitones(0), speeds: []).first)
+
+        // Act
+        let recognized = variant.names(name, song: "Warning", fileExtension: "m4a")
+
+        // Assert
+        #expect(recognized == matches)
+    }
+}
