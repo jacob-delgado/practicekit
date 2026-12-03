@@ -32,25 +32,6 @@ without changing its key, loop it until it sticks.
   for your phone or another player, tagged with the song's title and artwork.
 - **Import from video**: lesson videos and phone clips (MOV, MP4) work too.
 
-## Coming from `make_practice_tracks.py`
-
-PracticeKit replaces the Python script. It separates with the same Demucs
-model (`htdemucs_ft`), keeps the script's library layout, and exports the
-same practice mixes under the same names, matched to the same loudness. It
-does all of this without Python, ffmpeg, rubberband or the Terminal.
-
-- **Your existing library opens as-is.** Move the script's `practice` folder
-  to `~/Music/PracticeKit`, or choose its folder in Settings once that lands
-  (#59). Stems, `info.json` and `transpose.txt` are read as the script wrote
-  them.
-- **Import** replaces running the script on new songs: drop them on the
-  window or choose **File › Import Songs…**.
-- **Export Practice Mixes…** (**File** menu, ⌘E) replaces its mix
-  rendering, with the same options: format, 75% copies, loudness matching,
-  and remaking files.
-- **Not carried over:** adding mixes to Apple Music (dropped on purpose), and
-  MP3 export, which follows in #74.
-
 ## Requirements
 
 A Mac with Apple silicon, running the latest macOS (macOS 27).
