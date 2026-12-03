@@ -27,6 +27,8 @@ are added as features land:
 | `Tuner` | pitch detection (YIN) and what the tuner shows: note, cents, string, advice | started |
 | `Theory` | notes, scales and where they fall on the neck (positions open and 1–5) | started |
 | `Backup` | one versioned file with each song's small files and the whole journal, and restoring it | started |
+| `Controllers` | MIDI pedals and controllers: presses, the actions they trigger, listening with CoreMIDI | started |
+| `Reports` | practice reports and replies as `.practicekit` packages, and taking a reply in | started |
 
 ## The library on disk
 
