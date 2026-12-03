@@ -40,6 +40,12 @@ struct MetronomeView: View {
                     Text("Hi-hat").tag(ClickSound.hiHat)
                 }
                 .pickerStyle(.segmented)
+                Picker("Count-in", selection: $model.settings.countInBars) {
+                    Text("None").tag(0)
+                    Text("1 bar").tag(1)
+                    Text("2 bars").tag(2)
+                }
+                .pickerStyle(.segmented)
                 Slider(value: $model.settings.volume, in: 0...1) { Text("Volume") }
                 if let latency = model.latency {
                     Text(

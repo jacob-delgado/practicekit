@@ -11,6 +11,9 @@ public struct ClickTrack: Sendable {
     }
 
     private var settings: MetronomeSettings
+    /// The count-in bars, fixed when the track starts so a change to the
+    /// setting while it plays never shifts the rhythm under the player.
+    private let countIn: Int
     private let sounds: ClickSounds
     private let sampleRate: Double
     private var clickIndex = 0
@@ -24,6 +27,7 @@ public struct ClickTrack: Sendable {
     /// A track starting at the first beat.
     public init(settings: MetronomeSettings, sounds: ClickSounds, sampleRate: Double) {
         self.settings = settings
+        countIn = settings.countInBars
         self.sounds = sounds
         self.sampleRate = sampleRate
     }
@@ -49,7 +53,8 @@ public struct ClickTrack: Sendable {
     }
 
     private func framesPerClick() -> Double {
-        sampleRate * 60 / settings.tempo(inBar: bar) / Double(settings.clicksPerBeat)
+        sampleRate * 60 / settings.tempo(inBar: max(bar - countIn, 0))
+            / Double(settings.clicksPerBeat)
     }
 
     private mutating func startClick() {
@@ -60,9 +65,15 @@ public struct ClickTrack: Sendable {
         let isSubdivision = inBar % settings.clicksPerBeat != 0
         clickIndex += 1
         if !isSubdivision { lastBeat = Position(bar: bar, beat: beat) }
-        guard !settings.isGap(bar: bar), let voices = sounds.voices(for: settings.sound) else {
+        guard let voices = sounds.voices(for: settings.sound) else { return }
+        if bar < countIn {
+            // The count-in: every beat, the first accented, no subdivisions.
+            guard !isSubdivision else { return }
+            voice = beat == 0 ? voices.accent : voices.normal
+            voicePosition = 0
             return
         }
+        guard !settings.isGap(bar: bar - countIn) else { return }
         let emphasis = settings.emphasis(ofBeat: beat)
         if isSubdivision {
             guard emphasis != .silent else { return }
