@@ -46,7 +46,7 @@ final class SessionUITests: XCTestCase {
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         let passed = app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5)
         app.toolbars.buttons["Finish"].click()
-        app.sheets.buttons["Good"].click()
+        app.sheets.buttons["Good: the session"].click()
         app.sheets.buttons["Done"].click()
 
         // Assert: passed, and today now counts as a practice day
@@ -296,5 +296,24 @@ final class SessionUITests: XCTestCase {
         let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 1.'"))
         XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
         try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testASuggestionTakenIsMarkedAsBeingTried() throws {
+        // Arrange
+        let app = launchToday()
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        app.buttons["It was clean"].click()
+        app.buttons["I'm stuck"].click()
+
+        // Act
+        let tryIt = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Try: '")).firstMatch
+        XCTAssertTrue(tryIt.waitForExistence(timeout: 5))
+        tryIt.click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Trying It"].waitForExistence(timeout: 5))
     }
 }

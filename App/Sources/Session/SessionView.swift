@@ -211,7 +211,8 @@ private struct CoachView: View {
                 }
             }
             if let help = model.help {
-                HelpCard(help: help, dismiss: model.dismissHelp)
+                HelpCard(
+                    help: help, taken: model.taken, take: model.take, dismiss: model.dismissHelp)
             } else {
                 HStack {
                     Button("I'm stuck") { model.askForHelp("stuck") }
@@ -227,12 +228,25 @@ private struct CoachView: View {
 
 private struct HelpCard: View {
     let help: SessionModel.Help
+    let taken: Set<String>
+    let take: (String) -> Void
     let dismiss: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(help.title).font(.headline)
-            ForEach(help.suggestions, id: \.self) { Text("• \($0)") }
+            ForEach(help.suggestions, id: \.self) { suggestion in
+                HStack(alignment: .firstTextBaseline) {
+                    Text("• \(suggestion)")
+                    Spacer()
+                    if taken.contains(suggestion) {
+                        Label("Trying It", systemImage: "checkmark").foregroundStyle(.green)
+                    } else {
+                        Button("I'll Try This") { take(suggestion) }
+                            .accessibilityLabel("Try: \(suggestion)")
+                    }
+                }
+            }
             Button("Got it", action: dismiss)
         }
         .padding(10)

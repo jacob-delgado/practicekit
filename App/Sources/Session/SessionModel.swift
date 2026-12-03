@@ -23,6 +23,8 @@ final class SessionModel {
     private(set) var secondsInStep: [Double]
     private(set) var now: Date
     private(set) var help: Help?
+    /// The suggestions of the help showing that the person chose to try.
+    private(set) var taken: Set<String> = []
     private var enteredStepAt: Date
     private var chimed: Set<Int> = []
     private let journal: Journal
@@ -137,6 +139,21 @@ final class SessionModel {
     func dismissHelp() {
         coaches[index].tookHelp()
         help = nil
+        taken = []
+    }
+
+    /// Records that the person is trying `suggestion` (docs/design.md:
+    /// every suggestion taken is recorded).
+    func take(_ suggestion: String) {
+        guard let person = record.person, !taken.contains(suggestion) else { return }
+        try? journal.recordHelpTaken(suggestion, in: record, for: person, at: .now)
+        taken.insert(suggestion)
+    }
+
+    /// Whether the session is on one of the person's lesson days.
+    var isLessonDay: Bool {
+        guard let person = record.person else { return false }
+        return (try? journal.lesson(on: record.startedAt, for: person)) != nil
     }
 
     func go(to step: Int) {
@@ -177,8 +194,20 @@ final class SessionModel {
         wakeLock.hold(false)
     }
 
-    func save(feeling: PracticeSession.Feeling?, note: String) {
+    /// Saves how the session felt, and how its song and (on a lesson day)
+    /// the lesson felt.
+    func save(
+        feeling: PracticeSession.Feeling?, note: String, song: PracticeSession.Feeling? = nil,
+        lesson: PracticeSession.Feeling? = nil
+    ) {
         try? journal.rate(record, feeling: feeling, note: note)
+        guard let person = record.person else { return }
+        if let song, let path = record.songPath {
+            try? journal.rate(song: path, in: record, for: person, feeling: song)
+        }
+        if let lesson {
+            try? journal.rateLesson(on: record.startedAt, for: person, feeling: lesson, note: "")
+        }
     }
 
     /// The cold run of the first step that has one.
