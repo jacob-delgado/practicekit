@@ -314,4 +314,20 @@ final class SessionUITests: XCTestCase {
         XCTAssertTrue(over.firstMatch.waitForExistence(timeout: 15))
     }
 
+    @MainActor
+    func testFocusIsInTheSessionBarToo() throws {
+        // Arrange
+        let app = launchToday()
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(bar.buttons["Focus"].waitForExistence(timeout: 10))
+
+        // Act
+        bar.buttons["Focus"].click()
+
+        // Assert: Focus is on, and the bar can leave it
+        XCTAssertTrue(bar.buttons["Leave Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.toolbars.buttons["Leave Focus"].exists)
+    }
 }

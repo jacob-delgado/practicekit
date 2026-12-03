@@ -191,6 +191,15 @@ private struct SessionControls: View {
     var body: some View {
         if let session {
             HStack(spacing: 6) {
+                // Focus belongs to the session bar too (docs/design.md,
+                // *Bottom of every screen*), not only the toolbar.
+                Button(
+                    session.isFocused ? "Leave Focus" : "Focus", systemImage: "scope"
+                ) {
+                    session.isFocused.toggle()
+                }
+                .labelStyle(.iconOnly)
+                .help(session.isFocused ? "Leave Focus (⌘⇧F)" : "Focus (⌘⇧F)")
                 Button(
                     session.clock.isPaused ? "Resume Session" : "Pause Session",
                     systemImage: session.clock.isPaused ? "play.circle" : "pause.circle"
