@@ -49,7 +49,10 @@ struct PlayerView: View {
                 await model.load()
             }
             .task(id: model.isPlaying) { time = songStatus?.time(on: model.song) }
-            .onDisappear { model.reportPlaying() }
+            .onDisappear {
+                model.reportPlaying()
+                model.saveNow()
+            }
             .task(id: model.isPlaying) { await followPlayback() }
     }
 

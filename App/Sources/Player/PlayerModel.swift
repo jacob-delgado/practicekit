@@ -105,6 +105,18 @@ final class PlayerModel {
         }
     }
 
+    /// Saves a change still waiting for its half second, now: the person is
+    /// leaving the song and may come straight back to it.
+    func saveNow() {
+        guard pendingSave != nil else { return }
+        pendingSave?.cancel()
+        pendingSave = nil
+        try? SongSettings(
+            mix: mix, speed: speed, keyShift: keyShift, correctsTuning: correctsTuning
+        )
+        .save(to: song.folder)
+    }
+
     /// Decodes the stems (off the main actor) and starts the player.
     func load() async {
         guard let stems = song.stems else {
