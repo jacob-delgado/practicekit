@@ -40,6 +40,11 @@ gen:
 build: gen
     {{ xcodebuild }} build -quiet
 
+# Build the app, open it on a small library, and fail if it is still busy
+# after launch (a redraw or layout loop); needs no Automation Mode
+check-launch: build
+    scripts/check-app-settles.sh "{{ derived_data }}/Build/Products/Debug/PracticeKit.app/Contents/MacOS/PracticeKit"
+
 # Build and open the app
 run: build
     open "{{ derived_data }}/Build/Products/Debug/PracticeKit.app"
@@ -61,7 +66,7 @@ test-cover:
     scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
 # UI tests, including Apple's accessibility audit
-test-ui: gen
+test-ui: check-launch
     {{ xcodebuild }} test -quiet
     xcrun xccov view --report --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
     scripts/check-app-coverage.sh tmp/app-coverage.json {{ app_coverage_min_lines }}
