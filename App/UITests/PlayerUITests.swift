@@ -117,7 +117,9 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(songBOpened, "Song B opens at its own speed")
         XCTAssertTrue(
             app.staticTexts["95%"].waitForExistence(timeout: 10), "Song A keeps its speed")
-        if !app.switches["Mute Guitar & Other"].exists { app.buttons["Show Mixer"].click() }
+        // The toolbar button names the mixer's state; the switch itself may
+        // be redrawing for the song just opened.
+        if app.buttons["Show Mixer"].exists { app.buttons["Show Mixer"].click() }
         let muted = app.switches.matching(
             NSPredicate(format: "label == 'Mute Guitar & Other' AND value == 1"))
         XCTAssertTrue(muted.firstMatch.waitForExistence(timeout: 5), "Song A keeps its mix")
