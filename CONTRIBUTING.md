@@ -34,6 +34,7 @@
 | `just lint` | every linter |
 | `just fmt` | format everything in place |
 | `just check` | the full gate CI runs (UI tests separately) |
+| `just cloc` | lines of code by language, excluding what `.clocrc` lists |
 
 If your clone is in `~/Desktop`, `~/Documents` or `~/Downloads`, macOS asks
 "PracticeKitUITests-Runner would like to access files in your Desktop
