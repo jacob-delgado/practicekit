@@ -12,6 +12,17 @@ extension Journal {
             all.map { ($0.songPath, $0.status) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// When each song `person` has placed reached its status, by song path:
+    /// for "Mastered November 20".
+    public func statusDates(for person: Person) throws -> [String: Date] {
+        let personID = person.id
+        let all = try context.fetch(FetchDescriptor<SongProgress>()).filter {
+            $0.person?.id == personID
+        }
+        return Dictionary(
+            all.map { ($0.songPath, $0.changedAt) }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// Moves `songPath` to `status` for `person`, keeping when it first
     /// reached Can play.
     public func setStatus(

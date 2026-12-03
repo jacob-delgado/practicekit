@@ -96,6 +96,9 @@ struct PlayerView: View {
                     Text(model.song.name).font(.system(.title, design: .serif, weight: .bold))
                     if let songStatus {
                         StatusControl(model: songStatus, song: model.song)
+                        if let reached = songStatus.reached(model.song) {
+                            Text(reached).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     Label(recording.text, systemImage: recording.symbol)
                         .font(.callout)

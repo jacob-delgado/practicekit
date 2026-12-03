@@ -33,5 +33,11 @@ final class SongStatusUITests: XCTestCase {
         // Assert
         XCTAssertTrue(app.outlines["Songs"].staticTexts["Can Play"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["0 min practiced, 0 min just playing"].exists)
+        // And when it got there, as the song's status line says it
+        let today = Date.now.formatted(.dateTime.month(.wide).day())
+        let reached = app.staticTexts.matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@", "Mastered \(today)", "Mastered \(today)"))
+        XCTAssertTrue(reached.firstMatch.waitForExistence(timeout: 5))
     }
 }

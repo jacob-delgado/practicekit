@@ -9,6 +9,8 @@ import Observation
 @Observable
 final class SongStatusModel {
     private(set) var statuses: [String: SongProgress.Status] = [:]
+    /// When each song reached its status.
+    private(set) var since: [String: Date] = [:]
     private(set) var person: Person?
     private let journal: Journal?
 
@@ -20,13 +22,28 @@ final class SongStatusModel {
         self.person = person
         guard let journal, let person else {
             statuses = [:]
+            since = [:]
             return
         }
         statuses = (try? journal.statuses(for: person)) ?? [:]
+        since = (try? journal.statusDates(for: person)) ?? [:]
     }
 
     func status(of song: Song) -> SongProgress.Status? {
         statuses[song.relativePath]
+    }
+
+    /// "Mastered November 20" (with the year when it isn't this one).
+    func reached(_ song: Song, now: Date = .now) -> String? {
+        guard let status = status(of: song), let date = since[song.relativePath] else {
+            return nil
+        }
+        let sameYear = Calendar.current.isDate(date, equalTo: now, toGranularity: .year)
+        let day =
+            sameYear
+            ? date.formatted(.dateTime.month(.wide).day())
+            : date.formatted(.dateTime.month(.wide).day().year())
+        return "\(Self.title(status)) \(day)"
     }
 
     func set(_ status: SongProgress.Status, for song: Song) {
