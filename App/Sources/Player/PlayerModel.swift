@@ -36,7 +36,15 @@ final class PlayerModel {
     private(set) var loopMarker = LoopMarker.none
     /// The looped range, if looping.
     var loop: ClosedRange<Double>? { loopMarker.range }
-    private var player: PracticePlayer?
+    var player: PracticePlayer?
+    /// The song's key, guessed from its sound once the stems load.
+    var keyGuess: KeyEstimate?
+    /// Whether the song's beats were found, so it can have a click.
+    var hasBeats = false
+    /// The click on the song's own beats.
+    var clickIsOn = false {
+        didSet { player?.clickVolume = clickIsOn ? 0.8 : 0 }
+    }
 
     /// 1 is as recorded.
     var speed = 1.0 {
@@ -159,6 +167,7 @@ final class PlayerModel {
             applyPitch()
             phase = .ready
             await suggestSections(from: decoded.stems)
+            await analyze(decoded.stems, into: player)
         } catch {
             phase = .failed("The stems could not be read.")
         }
