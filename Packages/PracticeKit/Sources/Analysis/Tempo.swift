@@ -42,7 +42,7 @@ public enum Tempo {
 
     /// Half-wave rectified flux of the log spectrum, and its mean relative to
     /// the spectrum's mean level.
-    private static func spectralFlux(
+    static func spectralFlux(
         _ spectrogram: Spectrogram
     ) -> (
         values: [Float], relativeStrength: Float
