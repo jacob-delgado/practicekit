@@ -1,3 +1,4 @@
+@preconcurrency import AVFoundation
 import Foundation
 
 /// A recording of the person playing along: mono samples at the song's
@@ -36,6 +37,45 @@ public final class Take: Sendable, Identifiable {
     /// it fits the song only at the speed it was recorded at.
     func fits(speed other: Double) -> Bool {
         abs(other - speed) < 0.0005
+    }
+}
+
+extension Take {
+    /// `samples` at `rate` instead of `source`, by Apple's sample-rate
+    /// converter; unchanged when the rates match.
+    public static func resampled(
+        _ samples: [Float], from source: Double, to rate: Double
+    )
+        -> [Float]
+    {
+        guard source != rate, !samples.isEmpty,
+            let from = AVAudioFormat(standardFormatWithSampleRate: source, channels: 1),
+            let to = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
+            let converter = AVAudioConverter(from: from, to: to),
+            let input = AVAudioPCMBuffer(
+                pcmFormat: from, frameCapacity: AVAudioFrameCount(samples.count)),
+            let output = AVAudioPCMBuffer(
+                pcmFormat: to,
+                frameCapacity: AVAudioFrameCount(Double(samples.count) * rate / source) + 64),
+            let channel = input.floatChannelData?[0]
+        else { return samples }
+        input.frameLength = AVAudioFrameCount(samples.count)
+        samples.withUnsafeBufferPointer { source in
+            if let base = source.baseAddress { channel.update(from: base, count: source.count) }
+        }
+        nonisolated(unsafe) var fed = false
+        var error: NSError?
+        converter.convert(to: output, error: &error) { _, status in
+            if fed {
+                status.pointee = .endOfStream
+                return nil
+            }
+            fed = true
+            status.pointee = .haveData
+            return input
+        }
+        guard error == nil, let data = output.floatChannelData?[0] else { return samples }
+        return Array(UnsafeBufferPointer(start: data, count: Int(output.frameLength)))
     }
 }
 

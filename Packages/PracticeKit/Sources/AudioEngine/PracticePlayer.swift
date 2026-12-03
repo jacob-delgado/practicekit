@@ -26,11 +26,16 @@ public final class PracticePlayer {
         didSet { shared.control.withLock { $0 = control } }
     }
     private var seekGeneration = 0
+    private var keptTakes: [TakeList] = []
+    private let output: Output
+    private lazy var recorder = TakeRecorder(engine: engine)
+    private var offlineTakeStart: Int?
     /// Samples per second of the song.
     public let sampleRate: Double
 
     /// A player for the four stems, which must match in length and rate.
     public init(stems: [Stem: AudioSamples], output: Output = .speakers) throws {
+        self.output = output
         let renderer = try PracticeRenderer(stems: stems)
         sampleRate = renderer.sampleRate
         shared = RenderShared(renderer: renderer)
@@ -107,6 +112,65 @@ public final class PracticePlayer {
         set { control.beatsPerBar = newValue }
     }
 
+    /// Hands the takes to play along to the audio thread. Every list handed
+    /// over is kept for the player's life, so the audio thread never frees
+    /// one when it moves to the next.
+    public func use(_ takes: TakeList) {
+        keptTakes.append(takes)
+        shared.takes.withLock { $0 = takes }
+    }
+
+    /// How loud the takes play: 0 is off.
+    public var takeVolume: Float {
+        get { control.takeVolume }
+        set { control.takeVolume = newValue }
+    }
+
+    /// Which song frame was heard when, from the latest block played.
+    public var anchor: TakeAnchor? { shared.anchor.withLock { $0 } }
+
+    /// Why recording could not start.
+    public enum RecordingFailure: Error {
+        /// No input to record from.
+        case noInput
+    }
+
+    /// Whether a take is being recorded.
+    public var isRecording: Bool {
+        output == .offline ? offlineTakeStart != nil : recorder.isRecording
+    }
+
+    /// Starts recording input `channel` (0 for input 1) along with the song.
+    /// Offline (in tests) it records silence, as there is no input.
+    public func startRecording(channel: Int) throws(RecordingFailure) {
+        guard output == .speakers else {
+            offlineTakeStart = position
+            return
+        }
+        do { try recorder.start(channel: channel) } catch { throw .noInput }
+    }
+
+    /// Moves what was recorded so far off the input thread; call it often
+    /// (each display frame) while recording.
+    public func drainRecording() {
+        if output == .speakers { recorder.drain(anchor: anchor) }
+    }
+
+    /// Stops recording and returns the take, placed against the song, or nil
+    /// when nothing was recorded while the song played.
+    public func stopRecording() -> Take? {
+        guard output == .speakers else {
+            defer { offlineTakeStart = nil }
+            guard let start = offlineTakeStart, position > start else { return nil }
+            let frames = Int(Double(position - start) / speed)
+            return Take(
+                samples: [Float](repeating: 0, count: frames), sourceStart: start, speed: speed)
+        }
+        return recorder.stop(
+            anchor: anchor, inputLatency: engine.inputNode.presentationLatency,
+            outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate)
+    }
+
     /// Starts playing.
     public func play() {
         control.isPlaying = true
@@ -154,6 +218,11 @@ private final class RenderShared: @unchecked Sendable {
     let control = Mutex(PlaybackControl())
     /// Set once from the main actor; read by reference on the audio thread.
     let beats = Mutex<BeatList?>(nil)
+    /// The latest takes; the main actor keeps every list it set alive.
+    let takes = Mutex<TakeList?>(nil)
+    /// Which song frame was heard when, from the latest block.
+    let anchor = Mutex<TakeAnchor?>(nil)
+    private var usedTakes: TakeList?
     let position = Atomic<Int>(0)
     let passes = Atomic<Int>(0)
     let stoppedAfterPasses = Atomic<Bool>(false)
@@ -164,8 +233,20 @@ private final class RenderShared: @unchecked Sendable {
         self.renderer = renderer
     }
 
+    /// Publishes which song frame this block puts out when, if the block's
+    /// time is known (it is not when rendering offline).
+    private func publishAnchor(at time: AudioTimeStamp) {
+        guard let heard = renderer.heard, time.mFlags.contains(.hostTimeValid) else { return }
+        let start = AVAudioTime.seconds(forHostTime: time.mHostTime)
+        let anchor = TakeAnchor(
+            hostSeconds: start + Double(heard.outputFrame) / renderer.sampleRate,
+            source: Double(heard.source), speed: lastControl.speed,
+            sampleRate: renderer.sampleRate)
+        _ = self.anchor.withLockIfAvailable { $0 = anchor }
+    }
+
     func renderBlock() -> AVAudioSourceNodeRenderBlock {
-        { [self] _, _, frameCount, bufferList in
+        { [self] _, timestamp, frameCount, bufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
             guard buffers.count >= 2,
                 let left = buffers[0].mData?.assumingMemoryBound(to: Float.self),
@@ -175,6 +256,10 @@ private final class RenderShared: @unchecked Sendable {
             if !renderer.hasBeats, let list = beats.withLockIfAvailable({ $0 }).flatMap({ $0 }) {
                 renderer.use(list)
             }
+            if let list = takes.withLockIfAvailable({ $0 }).flatMap({ $0 }), list !== usedTakes {
+                usedTakes = list
+                renderer.use(list)
+            }
             let frames = Int(frameCount)
             renderer.render(
                 lastControl,
@@ -182,6 +267,7 @@ private final class RenderShared: @unchecked Sendable {
                     left: UnsafeMutableBufferPointer(start: left, count: frames),
                     right: UnsafeMutableBufferPointer(start: right, count: frames)))
             position.store(renderer.position, ordering: .relaxed)
+            publishAnchor(at: timestamp.pointee)
             passes.store(renderer.completedLoopPasses, ordering: .relaxed)
             stoppedAfterPasses.store(renderer.halt == .passesDone, ordering: .relaxed)
             return noErr
