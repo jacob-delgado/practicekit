@@ -43,6 +43,27 @@ struct SongExporterTests {
         #expect(tags.artwork == Self.artwork)
     }
 
+    @Test func mixesAsMP3CarryTheSameTagsAsAnM4A() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Self.importedSong(in: workspace)
+
+        // Act
+        let files = try await SongExporter(options: Self.options(.mp3)).export(song)
+
+        // Assert
+        #expect(files.count == MixRecipe.all.count)
+        #expect(files.allSatisfy { $0.pathExtension == "mp3" })
+        let guitar = try #require(
+            files.first { $0.lastPathComponent.hasPrefix("Morning - guitar only") })
+        let tags = await SongTags.read(from: guitar)
+        #expect(tags.title?.hasPrefix("Morning Tone [guitar only]") == true)
+        #expect(tags.album == "Practice (Practice Tracks)")
+        #expect(tags.artist == "The Sines")
+        #expect(tags.artwork == Self.artwork)
+    }
+
     @Test func exportingAgainMakesNothingNew() async throws {
         // Arrange
         let workspace = try Workspace()

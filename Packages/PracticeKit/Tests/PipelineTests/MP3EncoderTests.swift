@@ -1,0 +1,67 @@
+import AVFoundation
+import Audio
+import Foundation
+import Pipeline
+import Testing
+
+struct MP3EncoderTests {
+    private static func file() -> URL {
+        FileManager.default.temporaryDirectory.appending(path: "MP3-\(UUID().uuidString).mp3")
+    }
+
+    /// Two seconds of A440 in stereo at 44.1 kHz.
+    private static let tone: AudioSamples = {
+        let samples = (0..<88_200).map {
+            Float(0.5 * sin(2 * Double.pi * 440 * Double($0) / 44_100))
+        }
+        return AudioSamples(channels: [samples, samples], sampleRate: 44_100)
+    }()
+
+    @Test func anMP3PlaysBackAsTheSameLengthAndPitch() throws {
+        // Arrange
+        let url = Self.file()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        // Act
+        try MP3Encoder.write(Self.tone, to: url, tags: MP3Encoder.Tags(title: "Tone"))
+        let decoded = try AudioFile.load(url)
+
+        // Assert: within one MP3 frame of two seconds, and still 440 Hz
+        let left = try #require(decoded.channels.first)
+        #expect(abs(Double(left.count) / decoded.sampleRate - 2) < 0.06)
+        let middle = left[22_050..<66_150]
+        let rises = zip(middle, middle.dropFirst()).filter { $0 < 0 && $1 >= 0 }.count
+        #expect(abs(rises - 440) <= 3)
+    }
+
+    @Test func anMP3CarriesItsTitleArtistAlbumAndArtwork() async throws {
+        // Arrange: a tiny PNG for the cover
+        let url = Self.file()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let png = Data(
+            base64Encoded:
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        )
+        let tags = MP3Encoder.Tags(
+            title: "Song A (Practice)", artist: "The Band", album: "Album (Practice Tracks)",
+            artwork: png)
+
+        // Act
+        try MP3Encoder.write(Self.tone, to: url, tags: tags)
+        let metadata = try await AVURLAsset(url: url).load(.commonMetadata)
+
+        // Assert
+        func string(_ key: AVMetadataKey) async -> String? {
+            try? await metadata.first { $0.commonKey == key }?.load(.stringValue)
+        }
+        #expect(await string(.commonKeyTitle) == "Song A (Practice)")
+        #expect(await string(.commonKeyArtist) == "The Band")
+        #expect(await string(.commonKeyAlbumName) == "Album (Practice Tracks)")
+        #expect(metadata.contains { $0.commonKey == .commonKeyArtwork })
+    }
+
+    @Test func lameIsFoundInTheRunningProgram() {
+        // Act & Assert: the tests link LAME's code, as the app links its library
+        #expect(MP3Encoder.isAvailable)
+    }
+}
