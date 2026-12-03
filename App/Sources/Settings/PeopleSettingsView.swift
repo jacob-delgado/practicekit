@@ -1,0 +1,80 @@
+import Journal
+import SwiftUI
+
+/// The people who practice on this Mac: add, edit and remove them.
+struct PeopleSettingsView: View {
+    @State private var model: PeopleModel
+    @State private var editing: Person?
+    @State private var removing: Person?
+
+    init(journal: Journal?) {
+        _model = State(initialValue: PeopleModel(journal: journal))
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(model.people) { person in
+                    LabeledContent {
+                        HStack {
+                            Button("Edit…") { editing = person }
+                                .accessibilityLabel("Edit \(person.name)")
+                            Button("Remove…") { removing = person }
+                                .accessibilityLabel("Remove \(person.name)")
+                                .disabled(model.people.count < 2)
+                        }
+                    } label: {
+                        Label {
+                            Text(person.name)
+                            Text(person.role == .teacher ? "Teacher" : "Student")
+                        } icon: {
+                            Avatar(person: person)
+                        }
+                    }
+                }
+            } footer: {
+                HStack {
+                    Text("Everyone here keeps their own journal on this Mac.")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Add Person…") { model.isAdding = true }
+                }
+            }
+            if let problem = model.problem {
+                Text(problem).foregroundStyle(.red)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 560, height: 420)
+        .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
+            if (note.object as? PeopleModel) !== model { model.reload() }
+        }
+        .sheet(isPresented: $model.isAdding) {
+            PersonSheet(title: "Add a Person", action: "Add") { model.add(name: $0, role: $1) }
+        }
+        .sheet(item: $editing) { person in
+            PersonSheet(
+                title: "Edit \(person.name)", action: "Save", name: person.name, role: person.role
+            ) {
+                model.update(person, name: $0, role: $1)
+            }
+        }
+        .confirmationDialog(
+            "Remove \(removing?.name ?? "")?", isPresented: isConfirming, presenting: removing
+        ) { person in
+            Button("Remove \(person.name)", role: .destructive) { model.remove(person) }
+        } message: { person in
+            Text(
+                "\(person.name)'s sessions, goals and journal are deleted from this Mac. This can't be undone."
+            )
+        }
+    }
+
+    private var isConfirming: Binding<Bool> {
+        Binding {
+            removing != nil
+        } set: {
+            if !$0 { removing = nil }
+        }
+    }
+}

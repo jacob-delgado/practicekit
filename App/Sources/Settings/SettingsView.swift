@@ -2,13 +2,18 @@ import SwiftUI
 
 /// The Settings window (⌘,), one tab per kind of setting (HIG: "Settings").
 struct SettingsView: View {
+    let open: OpenLibrary
+
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
                 GeneralSettingsView()
             }
             Tab("Library", systemImage: "externaldrive") {
-                StorageSettingsView()
+                StorageSettingsView(location: open.location)
+            }
+            Tab("People", systemImage: "person.2") {
+                PeopleSettingsView(journal: open.journal)
             }
         }
         .scenePadding()

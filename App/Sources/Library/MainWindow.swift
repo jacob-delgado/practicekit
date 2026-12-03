@@ -19,11 +19,11 @@ struct MainWindow: View {
     private let journal: Journal?
     @FocusedValue(\.player) private var player
 
-    init() {
-        let library = LibraryModel()
+    init(open: OpenLibrary) {
+        let library = LibraryModel(location: open.location)
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
-        let journal = try? Journal(url: Journal.url(inLibrary: library.location.folder))
+        let journal = open.journal
         self.journal = journal
         _people = State(initialValue: PeopleModel(journal: journal))
         _today = State(initialValue: TodayModel(journal: journal))
@@ -55,7 +55,9 @@ struct MainWindow: View {
         }
         .focusedSceneValue(\.exporter, exports)
         .sheet(isPresented: $people.isAdding) {
-            AddPersonSheet { name, role in people.add(name: name, role: role) }
+            PersonSheet(title: "Add a Person", action: "Add") { name, role in
+                people.add(name: name, role: role)
+            }
         }
         .sheet(isPresented: $exports.isPresented) {
             ExportSheet(
@@ -64,6 +66,9 @@ struct MainWindow: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
             library.reload()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
+            if (note.object as? PeopleModel) !== people { people.reload() }
         }
         .dropDestination(for: URL.self) { files, _ in
             queue(files)
@@ -238,5 +243,5 @@ struct MainWindow: View {
 }
 
 #Preview {
-    MainWindow()
+    MainWindow(open: .current())
 }

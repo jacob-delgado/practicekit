@@ -31,7 +31,7 @@ struct PracticeKitApp: App {
         WindowGroup {
             // A new library folder chosen in Settings gives the window new
             // models: its songs, journal and imports belong to the library.
-            MainWindow()
+            MainWindow(open: .current())
                 .id(libraryFolder)
                 .environment(tuner)
                 .onAppear { Appearance.saved.apply() }
@@ -45,7 +45,8 @@ struct PracticeKitApp: App {
             SessionCommands()
         }
         Settings {
-            SettingsView()
+            SettingsView(open: .current())
+                .id(libraryFolder)
         }
         // In the Window menu, with Shift-Command-M; Space starts and stops it.
         Window("Metronome", id: "metronome") {

@@ -15,7 +15,7 @@ final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
-    func testBothTabsPassTheAccessibilityAudit() throws {
+    func testEveryTabPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openSettings()
 
@@ -24,6 +24,9 @@ final class SettingsUITests: XCTestCase {
         try app.auditAccessibility()
         app.toolbars.buttons["Library"].click()
         XCTAssertTrue(app.staticTexts["Space Used"].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+        app.toolbars.buttons["People"].click()
+        XCTAssertTrue(app.buttons["Add Person…"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
 
@@ -66,6 +69,51 @@ final class SettingsUITests: XCTestCase {
         // Assert
         XCTAssertTrue(app.staticTexts["Tune"].waitForExistence(timeout: 5), "the plan is shown")
         XCTAssertFalse(app.staticTexts["Break"].exists)
+    }
+
+    /// Adds a person called `name` in the People tab.
+    @MainActor
+    private static func addPerson(_ name: String, in app: XCUIApplication) {
+        app.toolbars.buttons["People"].click()
+        app.buttons["Add Person…"].click()
+        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText(name)
+        app.sheets.buttons["Add"].click()
+    }
+
+    @MainActor
+    func testAPersonAddedInSettingsIsPracticingInTheWindow() throws {
+        // Arrange
+        let app = openSettings(songs: ["Song A"])
+
+        // Act
+        Self.addPerson("Sam", in: app)
+        Self.closeSettings(in: app)
+
+        // Assert
+        let menu = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Who's practicing: Sam")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testRemovingAPersonAsksFirst() throws {
+        // Arrange
+        let app = openSettings(songs: ["Song A"])
+        Self.addPerson("Sam", in: app)
+        XCTAssertTrue(app.buttons["Remove Sam"].waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Remove Sam"].click()
+        let asked = app.staticTexts["Remove Sam?"].waitForExistence(timeout: 5)
+        app.sheets.buttons["Remove Sam"].firstMatch.click()
+
+        // Assert
+        XCTAssertTrue(asked, "removing asks first")
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: app.buttons["Edit Sam"])
+        waitForExpectations(timeout: 10)
     }
 
     /// Closes the Settings window with its close button: Command-W could
