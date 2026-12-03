@@ -3,6 +3,7 @@ import SwiftUI
 /// The Settings window (⌘,), one tab per kind of setting (HIG: "Settings").
 struct SettingsView: View {
     let open: OpenLibrary
+    let pedals: PedalsModel
 
     var body: some View {
         TabView {
@@ -14,6 +15,9 @@ struct SettingsView: View {
             }
             Tab("People", systemImage: "person.2") {
                 PeopleSettingsView(journal: open.journal)
+            }
+            Tab("Pedals", systemImage: "pedal.accelerator") {
+                PedalsSettingsView(model: pedals)
             }
         }
         .scenePadding()
