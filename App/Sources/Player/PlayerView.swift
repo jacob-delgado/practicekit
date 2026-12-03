@@ -1,3 +1,4 @@
+import Journal
 import Library
 import SwiftUI
 
@@ -7,8 +8,15 @@ struct PlayerView: View {
     @State private var model: PlayerModel
     @State private var showsMixer = false
 
-    init(song: Song) {
+    @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
+    @State private var time: SongTime?
+    private let recordsPlaying: Bool
+
+    /// The player for `song`. Outside a session, playing it is recorded as
+    /// just playing; in a session it is practice, recorded by the session.
+    init(song: Song, recordsPlaying: Bool = true) {
         _model = State(initialValue: PlayerModel(song: song))
+        self.recordsPlaying = recordsPlaying
     }
 
     var body: some View {
@@ -21,7 +29,16 @@ struct PlayerView: View {
                     .inspectorColumnWidth(min: 260, ideal: 300)
             }
             .focusedSceneValue(\.player, model)
-            .task { await model.load() }
+            .task {
+                if recordsPlaying {
+                    model.onPlayed = { [song = model.song, songStatus] start, seconds in
+                        songStatus?.recordPlay(of: song, from: start, seconds: seconds)
+                    }
+                }
+                await model.load()
+            }
+            .task(id: model.isPlaying) { time = songStatus?.time(on: model.song) }
+            .onDisappear { model.reportPlaying() }
             .task(id: model.isPlaying) { await followPlayback() }
     }
 
@@ -43,7 +60,28 @@ struct PlayerView: View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 16) {
                 CoverArtView(url: model.song.coverArt, fallbackSymbol: "music.note", size: 72)
-                Text(model.song.name).font(.title.bold())
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(model.song.name).font(.title.bold())
+                    if let songStatus {
+                        Picker(
+                            "Status",
+                            selection: Binding(
+                                get: { songStatus.status(of: model.song) },
+                                set: {
+                                    if let status = $0 { songStatus.set(status, for: model.song) }
+                                })
+                        ) {
+                            ForEach(SongProgress.Status.allCases, id: \.self) { status in
+                                Text(SongStatusModel.title(status)).tag(Optional(status))
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                    }
+                    if let time {
+                        Text(Self.describe(time))
+                    }
+                }
             }
             WaveformView(
                 peaks: model.peaks, durationSeconds: model.durationSeconds,
@@ -135,5 +173,22 @@ struct PlayerView: View {
             try? await Task.sleep(for: .milliseconds(33))
         }
         model.refreshPosition()
+    }
+
+    /// "2 hr 10 min practiced, 35 min just playing, back 2 times since you could play it".
+    static func describe(_ time: SongTime) -> String {
+        func span(_ seconds: Double) -> String {
+            Duration.seconds((seconds / 60).rounded() * 60).formatted(
+                .units(allowed: [.hours, .minutes], width: .abbreviated))
+        }
+        var parts = [
+            "\(span(time.practiceSeconds)) practiced", "\(span(time.playingSeconds)) just playing",
+        ]
+        if time.revisits > 0 {
+            parts.append(
+                "back \(time.revisits) \(time.revisits == 1 ? "time" : "times") since you could play it"
+            )
+        }
+        return parts.joined(separator: ", ")
     }
 }
