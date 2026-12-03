@@ -34,6 +34,8 @@ public struct PlaybackControl: Equatable, Sendable {
     public var stopAfterPasses: Int?
     /// The song's own click, following its beats: 0 is off, 1 full.
     public var clickVolume: Float = 0
+    /// How loud the takes play along: 0 is off.
+    public var takeVolume: Float = 1
     /// Beats in a bar, for which click is accented; the first beat found is
     /// taken as a bar's first.
     public var beatsPerBar = 4

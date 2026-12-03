@@ -31,6 +31,7 @@ public final class PracticeRenderer {
     private var appliedSeek = 0
     private var appliedLoop: Range<Int>?
     private var click: SongClick
+    private var voice = TakeVoice()
     /// The source ranges read this block and where each began in the block's
     /// input, for placing the song's click; room for a loop wrapping twice.
     private var reads = [(range: Range<Int>, offset: Int)](repeating: (0..<0, 0), count: 8)
@@ -82,6 +83,12 @@ public final class PracticeRenderer {
         click.use(beats)
     }
 
+    /// Hands over the takes to play along; called on the render thread with
+    /// a list its sender keeps alive.
+    public func use(_ takes: TakeList) {
+        voice.use(takes)
+    }
+
     deinit {
         scratch.forEach { $0.deallocate() }
     }
@@ -112,6 +119,17 @@ public final class PracticeRenderer {
                     delay: delay, beatsPerBar: control.beatsPerBar)
             }
             click.render(into: destination, frames: frames, volume: control.clickVolume)
+        }
+        if voice.takes != nil {
+            let delay =
+                Int(Double(stretcher.inputLatency) / control.speed) + stretcher.outputLatency
+            for index in 0..<readCount {
+                voice.schedule(
+                    source: reads[index].range, inputOffset: reads[index].offset,
+                    block: SongClick.Block(inputFrames: inputFrames, outputFrames: frames),
+                    delay: delay, speed: control.speed)
+            }
+            voice.render(into: destination, frames: frames, volume: control.takeVolume)
         }
         if transport.isAtEnd {
             halt = .endOfSong
@@ -153,6 +171,7 @@ public final class PracticeRenderer {
             if (try? transport.seek(to: seek.frame)) != nil {
                 stretcher.reset()
                 click.reset()
+                voice.reset()
                 halt = transport.isAtEnd ? .endOfSong : nil
             }
         }
