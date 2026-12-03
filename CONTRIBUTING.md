@@ -97,6 +97,37 @@ pull request before it is added: name it and say why. No version younger than
 7 days, unless it fixes a known vulnerability. Renovate proposes updates
 monthly.
 
+## Releasing
+
+Only the maintainer releases. release-please keeps a release pull request
+open from the Conventional Commits on main; merging it is the decision to
+release. Then `release-please.yml` runs the gate, tags the commit and
+dispatches `release.yml`, which builds the app, waits for the maintainer's
+approval in the `release` environment, signs the update, attests the build,
+publishes the GitHub release (disk image, update zip, SBOM, provenance,
+SHA256SUMS) and adds the update to the appcast. Pre-releases (`v1.2.0-rc.1`)
+are published as pre-releases and never offered as updates.
+
+One-time setup, in the repository's settings:
+
+1. Make the update signing key with Sparkle 2's `generate_keys` (in Sparkle's
+   release download, `bin/generate_keys`); it keeps the key in your login
+   keychain. `generate_keys -p` prints the public key; `generate_keys -x
+   key.txt` exports the private key, to paste into GitHub and then delete.
+2. **Variables**: `SPARKLE_PUBLIC_KEY`, the public key. It is built into the
+   app; without it the release build stops, because the app could never
+   update.
+3. **Environments**: a `release` environment with yourself as a required
+   reviewer and the secret `SPARKLE_PRIVATE_KEY`, the exported private key.
+   Only the job that signs updates can read it, and only after you approve.
+4. **Pages**: deploy from the `gh-pages` branch; the first release creates it.
+   The app checks `https://jacob-delgado.github.io/practicekit/appcast.xml`.
+5. **Actions**: allow GitHub Actions to create and approve pull requests, so
+   release-please can open its release pull request.
+
+Releases are signed ad hoc until a Developer ID is set up (#14), so the first
+launch needs Open Anyway in System Settings > Privacy & Security.
+
 ## Security
 
 Report security problems privately through

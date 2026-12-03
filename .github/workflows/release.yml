@@ -1,0 +1,355 @@
+name: Release
+
+# Builds and publishes a release for a vX.Y.Z tag: the app in a disk image,
+# the same app zipped and signed for Sparkle's in-app updates, SHA256SUMS, an
+# SBOM and a build provenance attestation; then adds the update to the
+# appcast on GitHub Pages.
+#
+# release-please.yml dispatches this after the maintainer merges a release
+# pull request and the gate passes; a tag pushed with GITHUB_TOKEN would not
+# trigger it (GitHub's loop guard). It can also be run by hand on a tag.
+# Claude prepares this workflow and never runs it (CLAUDE.md).
+#
+# ONE-TIME SETUP (the maintainer): see "Releasing" in CONTRIBUTING.md: the
+# SPARKLE_PUBLIC_KEY variable, the `release` environment with a required
+# reviewer and the SPARKLE_PRIVATE_KEY secret, and Pages from gh-pages.
+
+on:
+  workflow_dispatch:
+
+permissions: {} # each job asks for only what it needs
+
+# A release run is not idempotent: never cancel one, and never run two for
+# the same tag at once.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  # Refuse any ref that is not release-please's release commit on main, before
+  # anything is built. Every other job depends on this one.
+  verify-ref:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the ancestry check walks origin/main
+
+      - name: Verify the tag is a release-please commit on main
+        env:
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: bash scripts/release/verify-release-ref.sh
+
+  # The app, its disk image and its update zip. No secrets: the public key
+  # is a repository variable, and signing the update happens later.
+  build:
+    needs: verify-ref
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      sums: ${{ steps.digests.outputs.sums }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No cache: a restored cache is outside state feeding a release build.
+      - uses: ./.github/actions/setup-macos
+        with:
+          install_args: just xcodegen
+          cache: "false"
+
+      # Without the key the app would have updates turned off for good.
+      - name: Build the app
+        env:
+          SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SPARKLE_PUBLIC_KEY}" ]]; then
+            echo "::error::The SPARKLE_PUBLIC_KEY variable is not set (see Releasing in CONTRIBUTING.md)."
+            exit 1
+          fi
+          version="${TAG#v}"
+          just gen
+          xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build -quiet \
+            MARKETING_VERSION="${version}" CURRENT_PROJECT_VERSION="${version}" \
+            SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY}" build
+
+      # Signed ad hoc for now; Developer ID signing and notarization come with
+      # #14, in place of this comment.
+      - name: Package the disk image and the update
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          app="build/Build/Products/Release/PracticeKit.app"
+          mkdir dist
+          ditto -c -k --keepParent "${app}" "dist/PracticeKit-${version}.zip"
+          bash scripts/release/make-dmg.sh "${app}" "dist/PracticeKit-${version}.dmg" \
+            "PracticeKit ${version}"
+
+      - name: Record digests
+        id: digests
+        working-directory: dist
+        run: |
+          {
+            echo 'sums<<SUMS_END'
+            sha256sum -- *
+            echo 'SUMS_END'
+          } >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: dist/
+          if-no-files-found: error
+
+  # The software bill of materials, from the repository's dependency pins.
+  sbom:
+    needs: verify-ref
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      sums: ${{ steps.digests.outputs.sums }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compute the version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: echo "version=${TAG#v}" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate the SBOM (SPDX JSON)
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom/PracticeKit-${{ steps.version.outputs.version }}-sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Record digests
+        id: digests
+        working-directory: sbom
+        run: |
+          {
+            echo 'sums<<SUMS_END'
+            sha256sum -- *
+            echo 'SUMS_END'
+          } >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom/
+          if-no-files-found: error
+
+  # The one job that reads the update signing key or mints an attestation, in
+  # the `release` environment, so it waits for the maintainer's approval.
+  # Only Apple's tools and this repository's scripts run beside the key.
+  sign-attest:
+    needs: [build, sbom]
+    runs-on: xcode-27
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # Sigstore certificate for the attestation
+      attestations: write # store the attestation on the repository
+    outputs:
+      sums: ${{ steps.digests.outputs.sums }}
+      appcast: ${{ steps.appcast.outputs.sum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+          path: build-artifacts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: sbom-artifact
+
+      # Each producer's files held to the digests it recorded, by name.
+      - name: Verify the downloaded files
+        env:
+          BUILD_SUMS: ${{ needs.build.outputs.sums }}
+          SBOM_SUMS: ${{ needs.sbom.outputs.sums }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          bash scripts/release/verify-asset-digests.sh build-artifacts "${BUILD_SUMS}" \
+            "PracticeKit-${version}.dmg" "PracticeKit-${version}.zip"
+          bash scripts/release/verify-asset-digests.sh sbom-artifact "${SBOM_SUMS}" \
+            "PracticeKit-${version}-sbom.spdx.json"
+          mkdir release-assets
+          mv build-artifacts/* sbom-artifact/* release-assets/
+
+      - name: Sign the update for Sparkle
+        id: signature
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          attributes="$(printf '%s' "${SPARKLE_PRIVATE_KEY}" \
+            | swift scripts/release/sign-update.swift "release-assets/PracticeKit-${TAG#v}.zip")"
+          signature="$(sed -E 's/.*edSignature="([^"]+)".*/\1/' <<<"${attributes}")"
+          length="$(sed -E 's/.*length="([0-9]+)".*/\1/' <<<"${attributes}")"
+          printf 'signature=%s\nlength=%s\n' "${signature}" "${length}" >> "${GITHUB_OUTPUT}"
+
+      # The feed as Pages serves it now, plus this release; a pre-release is
+      # never offered as an update.
+      - name: Add the update to the appcast
+        id: appcast
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          TAG: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+          SIGNATURE: ${{ steps.signature.outputs.signature }}
+          LENGTH: ${{ steps.signature.outputs.length }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          mkdir appcast
+          if git fetch --depth=1 origin gh-pages 2>/dev/null; then
+            git show FETCH_HEAD:appcast.xml > appcast/appcast.xml 2>/dev/null || rm -f appcast/appcast.xml
+          fi
+          swift scripts/release/update-appcast.swift appcast/appcast.xml --version "${version}" \
+            --url "https://github.com/${REPOSITORY}/releases/download/${TAG}/PracticeKit-${version}.zip" \
+            --signature "${SIGNATURE}" --length "${LENGTH}" --minimum-system 27.0 \
+            --notes-url "https://github.com/${REPOSITORY}/releases/tag/${TAG}"
+          echo "sum=$(sha256sum appcast/appcast.xml | cut -d' ' -f1)" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate SHA256SUMS
+        working-directory: release-assets
+        run: sha256sum -- * > SHA256SUMS
+
+      - name: Attest build provenance
+        id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release-assets/PracticeKit-*.dmg
+            release-assets/PracticeKit-*.zip
+            release-assets/PracticeKit-*-sbom.spdx.json
+            release-assets/SHA256SUMS
+
+      - name: Publish the provenance bundle
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          TAG: ${{ github.ref_name }}
+        run: cp "${BUNDLE}" "release-assets/PracticeKit-${TAG#v}.intoto.jsonl"
+
+      - name: Record digests
+        id: digests
+        working-directory: release-assets
+        run: |
+          {
+            echo 'sums<<SUMS_END'
+            sha256sum -- *
+            echo 'SUMS_END'
+          } >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: release-assets/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !contains(github.ref_name, '-') }}
+        with:
+          name: appcast
+          path: appcast/appcast.xml
+          if-no-files-found: error
+
+  # Creates the release with every asset in one call (published releases
+  # take no more uploads), then publishes the appcast, so the feed never
+  # points at a release that does not exist yet.
+  publish:
+    needs: sign-attest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release; push the appcast to gh-pages
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: release-assets
+
+      - name: Verify the release assets
+        env:
+          ASSET_SUMS: ${{ needs.sign-attest.outputs.sums }}
+        run: bash scripts/release/verify-asset-digests.sh release-assets "${ASSET_SUMS}"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          prerelease=()
+          if [[ "${TAG}" == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "${TAG}" release-assets/* --verify-tag --generate-notes \
+            --title "PracticeKit ${TAG#v}" "${prerelease[@]}"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !contains(github.ref_name, '-') }}
+        with:
+          name: appcast
+          path: appcast
+
+      - name: Publish the appcast on GitHub Pages
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPCAST_SUM: ${{ needs.sign-attest.outputs.appcast }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$(sha256sum appcast/appcast.xml | cut -d' ' -f1)" == "${APPCAST_SUM}" ]] \
+            || { echo "::error::The appcast changed after it was made."; exit 1; }
+          # Out of the checkout, which switching branches and cleaning empties.
+          mv appcast/appcast.xml "${RUNNER_TEMP}/appcast.xml"
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin gh-pages; then
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan gh-pages-new
+            git rm -rfq --cached . >/dev/null 2>&1 || true
+          fi
+          git clean -fdxq
+          cp "${RUNNER_TEMP}/appcast.xml" appcast.xml
+          git add appcast.xml
+          git commit -qm "Appcast: ${TAG}"
+          git push origin HEAD:refs/heads/gh-pages
