@@ -26,6 +26,8 @@ final class SessionModel {
     private var chimed: Set<Int> = []
     private let journal: Journal
     private let rules: PracticeRules
+    /// The scale step's scale and gate, when the plan has a scale step.
+    let scales: ScaleModel?
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Practicing a guided session")
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
@@ -45,6 +47,9 @@ final class SessionModel {
         secondsInStep = Array(repeating: 0, count: plan.count)
         now = date
         enteredStepAt = date
+        scales =
+            plan.contains { $0.kind == .scale }
+            ? ScaleModel(journal: journal, person: person, on: date) : nil
         if let first = record.orderedSteps.first { try? journal.enter(first, at: date) }
         wakeLock.hold(true)
     }
