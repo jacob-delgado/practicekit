@@ -107,17 +107,20 @@ final class PlayerUITests: XCTestCase {
         app.typeKey("-", modifierFlags: [])
         sleep(1)
 
-        // Act: open another song, then come back
+        // Act: open another song, then come back. Play is on screen the
+        // whole time, so wait for each song's own speed instead.
         sidebar.staticTexts["Song B"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        let songBOpened = app.staticTexts["100%"].waitForExistence(timeout: 10)
         sidebar.staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
 
         // Assert
+        XCTAssertTrue(songBOpened, "Song B opens at its own speed")
+        XCTAssertTrue(
+            app.staticTexts["95%"].waitForExistence(timeout: 10), "Song A keeps its speed")
         if !app.switches["Mute Guitar & Other"].exists { app.buttons["Show Mixer"].click() }
-        XCTAssertTrue(app.switches["Mute Guitar & Other"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.switches["Mute Guitar & Other"].value as? Int, 1)
-        XCTAssertTrue(app.staticTexts["95%"].exists)
+        let muted = app.switches.matching(
+            NSPredicate(format: "label == 'Mute Guitar & Other' AND value == 1"))
+        XCTAssertTrue(muted.firstMatch.waitForExistence(timeout: 5), "Song A keeps its mix")
     }
 
     @MainActor
