@@ -25,6 +25,7 @@ are added as features land:
 | `Practice` | the method: its rules, session plans, the rep coach, the session clock | started |
 | `Metronome` | metronome settings, synthesized click sounds, sample-accurate click track, tap tempo | started |
 | `Tuner` | pitch detection (YIN) and what the tuner shows: note, cents, string, advice | started |
+| `Theory` | notes, scales and where they fall on the neck (positions open and 1–5) | started |
 
 ## The library on disk
 

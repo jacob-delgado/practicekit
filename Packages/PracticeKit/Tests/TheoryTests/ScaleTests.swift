@@ -1,0 +1,121 @@
+import Testing
+import Theory
+
+struct ScaleTests {
+    @Test func aMinorPentatonicHasItsFiveNotes() throws {
+        // Act
+        let scale = Scale(key: try #require(PitchClass(name: "A")), type: .minorPentatonic)
+
+        // Assert
+        #expect(scale.pitchClasses.map { $0.name() } == ["A", "C", "D", "E", "G"])
+        #expect(scale.name == "A minor pentatonic")
+    }
+
+    @Test func flatKeysAreSpelledWithFlats() throws {
+        // Act & Assert
+        #expect(Scale(key: PitchClass(10), type: .major).name == "B♭ major")
+        #expect(Scale(key: PitchClass(10), type: .blues).name == "B♭ blues")
+        #expect(Scale(key: PitchClass(6), type: .minorPentatonic).name == "F♯ minor pentatonic")
+    }
+
+    @Test func pitchClassesWrapAroundTheOctave() throws {
+        // Act & Assert
+        #expect(PitchClass(-1) == PitchClass(name: "B"))
+        #expect(PitchClass(14) == PitchClass(name: "D"))
+        #expect(PitchClass(name: "Bb") == PitchClass(name: "A#"))
+        #expect(PitchClass(name: "H") == nil)
+    }
+}
+
+struct FretboardTests {
+    @Test func aMinorPentatonicPositionOneIsTheFamiliarBoxAtFiveToEight() throws {
+        // Act
+        let notes = Fretboard.notes(
+            of: Scale(key: try #require(PitchClass(name: "A")), type: .minorPentatonic),
+            in: .number(1)
+        )
+        .inPosition
+
+        // Assert: two notes on every string, frets 5 to 8
+        #expect(notes.count == 12)
+        #expect(Set(notes.map(\.fret)) == [5, 7, 8])
+        #expect(notes.filter { $0.string == 6 }.map(\.fret) == [5, 8])
+        #expect(notes.filter { $0.string == 2 }.map(\.fret) == [5, 8])
+        #expect(notes.filter(\.isRoot).map(\.string).sorted() == [1, 4, 6])
+        #expect(notes.first { $0.fret == 8 }?.finger == 4)
+    }
+
+    @Test func positionTwoStartsOnTheNextNote() throws {
+        // Act
+        let notes = Fretboard.notes(
+            of: Scale(key: try #require(PitchClass(name: "A")), type: .minorPentatonic),
+            in: .number(2)
+        )
+        .inPosition
+
+        // Assert: from C on the low E string
+        #expect(notes.filter { $0.string == 6 }.map(\.fret) == [8, 10])
+    }
+
+    @Test func aSevenNoteScalePlaysThreeNotesPerString() throws {
+        // Act
+        let notes = Fretboard.notes(
+            of: Scale(key: try #require(PitchClass(name: "G")), type: .major), in: .number(1)
+        ).inPosition
+
+        // Assert
+        #expect(notes.count == 18)
+        #expect(notes.filter { $0.string == 6 }.map(\.fret) == [3, 5, 7])
+    }
+
+    @Test func theBluesAddsTheFlatFifthToTheBox() throws {
+        // Act
+        let blues = Fretboard.notes(
+            of: Scale(key: try #require(PitchClass(name: "A")), type: .blues), in: .number(1)
+        ).inPosition
+
+        // Assert: E flat on the A string (fret 6) and the G string (fret 8)
+        #expect(blues.count > 12)
+        #expect(blues.contains { $0.string == 5 && $0.fret == 6 })
+    }
+
+    @Test func theOpenPositionUsesOpenStrings() throws {
+        // Act
+        let notes = Fretboard.notes(
+            of: Scale(key: try #require(PitchClass(name: "E")), type: .minorPentatonic), in: .open
+        )
+        .inPosition
+
+        // Assert
+        #expect(notes.allSatisfy { $0.fret <= 3 })
+        #expect(notes.filter { $0.fret == 0 }.count == 6)
+        #expect(notes.filter { $0.fret == 0 }.allSatisfy { $0.finger == nil })
+    }
+
+    @Test func everyPositionOfEveryKeyIsPlayable() throws {
+        // Act
+        let all = (0..<12).flatMap { key in
+            ScaleType.allCases.flatMap { type in
+                (1...5).map {
+                    Fretboard.notes(of: Scale(key: PitchClass(key), type: type), in: .number($0))
+                }
+            }
+        }
+
+        // Assert: playable on any neck of 19 frets or more, starting by fret 12
+        #expect(all.allSatisfy { $0.inPosition.allSatisfy { (0...19).contains($0.fret) } })
+        #expect(all.allSatisfy { ($0.inPosition.map(\.fret).min() ?? 0) <= 12 })
+    }
+
+    @Test func theRestOfTheScaleIsShownOutsideThePosition() throws {
+        // Act
+        let (inPosition, outside) = Fretboard.notes(
+            of: Scale(key: try #require(PitchClass(name: "A")), type: .minorPentatonic),
+            in: .number(1))
+
+        // Assert
+        #expect(!outside.isEmpty)
+        #expect(Set(outside).isDisjoint(with: Set(inPosition)))
+        #expect(outside.allSatisfy { $0.finger == nil })
+    }
+}
