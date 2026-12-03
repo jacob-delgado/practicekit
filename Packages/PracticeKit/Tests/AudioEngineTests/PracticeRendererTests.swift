@@ -100,6 +100,42 @@ struct PracticeRendererTests {
         #expect(renderer.position < 2_048)
     }
 
+    @Test func aLoopStopsAfterTheChosenNumberOfPasses() throws {
+        // Arrange: a 2048-frame loop, to stop after 3 passes
+        let renderer = try renderer()
+        var control = PlaybackControl()
+        control.isPlaying = true
+        control.loop = 0..<2_048
+        control.stopAfterPasses = 3
+
+        // Act: 20 blocks of 512 would go five times around
+        render(renderer, control, blocks: 20)
+        let afterStopping = render(renderer, control, blocks: 2)
+
+        // Assert: it stopped at the third pass and stays silent
+        #expect(renderer.completedLoopPasses == 3)
+        #expect(renderer.hasStoppedAfterPasses)
+        #expect(afterStopping == 0)
+    }
+
+    @Test func changingTheLoopStartsCountingAgain() throws {
+        // Arrange
+        let renderer = try renderer()
+        var control = PlaybackControl()
+        control.isPlaying = true
+        control.loop = 0..<2_048
+        control.stopAfterPasses = 1
+        render(renderer, control, blocks: 8)
+
+        // Act
+        control.loop = 0..<4_096
+        render(renderer, control, blocks: 1)
+
+        // Assert
+        #expect(!renderer.hasStoppedAfterPasses)
+        #expect(renderer.completedLoopPasses == 0)
+    }
+
     @Test func mutingEveryStemRendersSilence() throws {
         // Arrange
         let renderer = try renderer()

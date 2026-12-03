@@ -35,6 +35,10 @@ public final class PracticeRenderer {
     public var position: Int { transport.position }
     /// Times playback has wrapped around the loop.
     public var completedLoopPasses: Int { transport.completedLoopPasses }
+    /// Whether playback stopped because the loop played the chosen number of
+    /// times; cleared by a new loop, a seek, or a new number of passes.
+    public private(set) var hasStoppedAfterPasses = false
+    private var appliedStopAfter: Int?
     /// Whether playback ran off the end of the song.
     public private(set) var hasReachedEnd = false
 
@@ -65,7 +69,7 @@ public final class PracticeRenderer {
         destination.left.update(repeating: 0)
         destination.right.update(repeating: 0)
         apply(control)
-        guard control.isPlaying, !hasReachedEnd else { return }
+        guard control.isPlaying, !hasReachedEnd, !hasStoppedAfterPasses else { return }
         let frames = min(destination.left.count, destination.right.count, Self.maximumBlockFrames)
         pendingInput += Double(frames) * control.speed
         let inputFrames = Int(pendingInput)
@@ -77,6 +81,11 @@ public final class PracticeRenderer {
             input: scratchPointers, inputFrames: inputFrames, output: outputPointers,
             outputFrames: frames)
         if transport.isAtEnd { hasReachedEnd = true }
+        if let passes = control.stopAfterPasses, transport.loop != nil,
+            transport.completedLoopPasses >= passes
+        {
+            hasStoppedAfterPasses = true
+        }
     }
 
     /// Mixes the next `frames` source frames into the scratch buffers.
@@ -105,10 +114,16 @@ public final class PracticeRenderer {
             if (try? transport.seek(to: seek.frame)) != nil {
                 stretcher.reset()
                 hasReachedEnd = transport.isAtEnd
+                hasStoppedAfterPasses = false
             }
+        }
+        if control.stopAfterPasses != appliedStopAfter {
+            appliedStopAfter = control.stopAfterPasses
+            hasStoppedAfterPasses = false
         }
         if control.loop != appliedLoop {
             appliedLoop = control.loop
+            hasStoppedAfterPasses = false
             if let loop = control.loop {
                 try? transport.setLoop(loop)
             } else {

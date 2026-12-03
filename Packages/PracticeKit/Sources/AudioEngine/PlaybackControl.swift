@@ -30,6 +30,8 @@ public struct PlaybackControl: Equatable, Sendable {
     public var loop: Range<Int>?
     /// The latest jump request, if any.
     public var seek: SeekRequest?
+    /// Stop after the loop has played this many times; nil loops forever.
+    public var stopAfterPasses: Int?
 
     /// Paused at normal speed and pitch, everything audible, no loop.
     public init() {}

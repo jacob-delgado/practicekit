@@ -51,6 +51,19 @@ public final class PracticePlayer {
     /// The next frame to be played.
     public var position: Int { shared.position.load(ordering: .relaxed) }
 
+    /// How many times the loop has played through.
+    public var completedLoopPasses: Int { shared.passes.load(ordering: .relaxed) }
+
+    /// Whether playback stopped because the loop played ``stopAfterPasses``
+    /// times.
+    public var hasStoppedAfterPasses: Bool { shared.stoppedAfterPasses.load(ordering: .relaxed) }
+
+    /// Stop after the loop plays this many times; nil loops forever.
+    public var stopAfterPasses: Int? {
+        get { control.stopAfterPasses }
+        set { control.stopAfterPasses = newValue }
+    }
+
     /// 1 is as recorded; 0.5 is half speed. Pitch does not change.
     public var speed: Double {
         get { control.speed }
@@ -115,12 +128,14 @@ public final class PracticePlayer {
 }
 
 /// What the main actor and the audio thread share. Everything here is either
-/// synchronized (`control`, `position`) or touched only by the audio thread
-/// after initialization (`renderer`, `lastControl`), which is why the
-/// `@unchecked Sendable` is sound.
+/// synchronized (`control`, `position`, `passes`, `stoppedAfterPasses`) or
+/// touched only by the audio thread after initialization (`renderer`,
+/// `lastControl`), which is why the `@unchecked Sendable` is sound.
 private final class RenderShared: @unchecked Sendable {
     let control = Mutex(PlaybackControl())
     let position = Atomic<Int>(0)
+    let passes = Atomic<Int>(0)
+    let stoppedAfterPasses = Atomic<Bool>(false)
     private let renderer: PracticeRenderer
     private var lastControl = PlaybackControl()
 
@@ -143,6 +158,8 @@ private final class RenderShared: @unchecked Sendable {
                     left: UnsafeMutableBufferPointer(start: left, count: frames),
                     right: UnsafeMutableBufferPointer(start: right, count: frames)))
             position.store(renderer.position, ordering: .relaxed)
+            passes.store(renderer.completedLoopPasses, ordering: .relaxed)
+            stoppedAfterPasses.store(renderer.hasStoppedAfterPasses, ordering: .relaxed)
             return noErr
         }
     }
