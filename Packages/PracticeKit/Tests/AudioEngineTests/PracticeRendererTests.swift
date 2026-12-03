@@ -114,7 +114,7 @@ struct PracticeRendererTests {
 
         // Assert: it stopped at the third pass and stays silent
         #expect(renderer.completedLoopPasses == 3)
-        #expect(renderer.hasStoppedAfterPasses)
+        #expect(renderer.halt == .passesDone)
         #expect(afterStopping == 0)
     }
 
@@ -132,7 +132,7 @@ struct PracticeRendererTests {
         render(renderer, control, blocks: 1)
 
         // Assert
-        #expect(!renderer.hasStoppedAfterPasses)
+        #expect(renderer.halt == nil)
         #expect(renderer.completedLoopPasses == 0)
     }
 
@@ -174,7 +174,7 @@ struct PracticeRendererTests {
         render(renderer, control, blocks: 20)
 
         // Assert
-        #expect(renderer.hasReachedEnd)
+        #expect(renderer.halt == .endOfSong)
         #expect(renderer.position == Int(0.1 * Self.sampleRate))
     }
 
