@@ -9,3 +9,8 @@
 #   <dir> exempt                 not counted at all
 #
 # Every change to an entry appends a row to package-size-budget-history.md.
+
+# One XCUITest file per screen or flow, plus the shared launch fixture and
+# accessibility audit. Each new screen arrives with its UI test (App/CLAUDE.md),
+# so the folder grows with the app's screens and has no second reason to change.
+App/UITests 30 cohesive
