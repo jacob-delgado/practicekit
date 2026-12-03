@@ -15,6 +15,24 @@ final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsOpensFromTheFootOfTheSidebar() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.buttons["Settings…"].waitForExistence(timeout: 10))
+        let today = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        today.name = "today-design"
+        today.lifetime = .keepAlways
+        add(today)
+
+        // Act
+        app.buttons["Settings…"].click()
+
+        // Assert
+        XCTAssertTrue(
+            app.windows["com_apple_SwiftUI_Settings_window"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testEveryTabPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openSettings()

@@ -142,6 +142,17 @@ struct MainWindow: View {
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .safeAreaInset(edge: .bottom) {
+            // At the foot of the sidebar, as in the approved design; also
+            // in the app menu with ⌘,.
+            SettingsLink {
+                Label("Settings…", systemImage: "gearshape")
+            }
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
         .navigationTitle("Library")
         .navigationSplitViewColumnWidth(min: 200, ideal: 240)
 
