@@ -9,7 +9,7 @@ the same change that vendors or bundles it.
 - Signalsmith Stretch 1.4.0 and Signalsmith Linear 0.6.4
   Copyright (c) Geraint Luff / Signalsmith Audio Ltd. MIT License.
   Time-stretching and pitch-shifting.
-  Currently vendored only in spikes/stretch-compare/Vendor/.
+  Vendored in Packages/PracticeKit/ThirdParty/ (see its README for pins).
 
 Models downloaded at run time (not part of the repository or the app bundle):
 
