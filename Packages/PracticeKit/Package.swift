@@ -14,6 +14,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "Audio"),
+        .testTarget(name: "AudioTests", dependencies: ["Audio"]),
         .target(name: "Library", dependencies: ["Audio"]),
         .testTarget(name: "LibraryTests", dependencies: ["Library", "Audio"]),
         .target(name: "Analysis", dependencies: ["Audio"]),
