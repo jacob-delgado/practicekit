@@ -1,0 +1,121 @@
+import Foundation
+import SwiftData
+
+extension Journal {
+    /// Starts a session for `person` with its planned steps, each a kind and
+    /// its minutes.
+    public func startSession(
+        for person: Person, plannedMinutes: Int, songPath: String?,
+        steps: [(kind: String, minutes: Int)], at date: Date
+    ) throws -> PracticeSession {
+        let session = PracticeSession(
+            person: person, plannedMinutes: plannedMinutes, songPath: songPath, startedAt: date)
+        context.insert(session)
+        session.steps = steps.enumerated().map { order, step in
+            SessionStep(order: order, kind: step.kind, plannedMinutes: step.minutes)
+        }
+        try context.save()
+        return session
+    }
+
+    /// Records that `step` is being practiced from `date` (its first start is
+    /// kept when the person comes back to it).
+    public func enter(_ step: SessionStep, at date: Date) throws {
+        if step.startedAt == nil { step.startedAt = date }
+        try context.save()
+    }
+
+    /// Records that `step` was left at `date`.
+    public func leave(_ step: SessionStep, at date: Date) throws {
+        step.endedAt = date
+        try context.save()
+    }
+
+    /// Records one rep in `step`.
+    public func recordRep(
+        clean: Bool, coldRun: Bool, tempoBPM: Int?, in step: SessionStep, at date: Date
+    ) throws {
+        let rep = RepRecord(isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM, playedAt: date)
+        context.insert(rep)
+        rep.step = step
+        try context.save()
+    }
+
+    /// Ends `session` at `date` with the seconds it spent paused.
+    public func finish(_ session: PracticeSession, at date: Date, pausedSeconds: Double) throws {
+        session.endedAt = date
+        session.pausedSeconds = pausedSeconds
+        try context.save()
+    }
+
+    /// Records how `session` felt and the person's note.
+    public func rate(
+        _ session: PracticeSession, feeling: PracticeSession.Feeling?, note: String
+    ) throws {
+        session.feeling = feeling
+        session.note = note
+        try context.save()
+    }
+
+    /// The finished sessions of `person` that started in `interval`, oldest
+    /// first.
+    public func sessions(for person: Person, in interval: DateInterval) throws -> [PracticeSession]
+    {
+        let start = interval.start
+        let end = interval.end
+        let descriptor = FetchDescriptor<PracticeSession>(
+            predicate: #Predicate {
+                $0.startedAt >= start && $0.startedAt < end && $0.endedAt != nil
+            },
+            sortBy: [SortDescriptor(\.startedAt)])
+        let personID = person.id
+        return try context.fetch(descriptor).filter { $0.person?.id == personID }
+    }
+
+    /// The days in `interval` on which `person` finished a session, each at
+    /// the start of its day. A short session still counts.
+    public func practiceDays(
+        for person: Person, in interval: DateInterval, calendar: Calendar = .current
+    ) throws -> Set<Date> {
+        Set(try sessions(for: person, in: interval).map { calendar.startOfDay(for: $0.startedAt) })
+    }
+}
+
+extension Journal {
+    /// The goals of `person` for the day containing `date`, in the order added.
+    public func goals(
+        for person: Person, on date: Date, calendar: Calendar = .current
+    ) throws -> [Goal] {
+        let day = calendar.startOfDay(for: date)
+        let personID = person.id
+        let descriptor = FetchDescriptor<Goal>(
+            predicate: #Predicate { $0.day == day }, sortBy: [SortDescriptor(\.createdAt)])
+        return try context.fetch(descriptor).filter { $0.person?.id == personID }
+    }
+
+    /// Adds a goal for `person` on the day containing `date`.
+    @discardableResult
+    public func addGoal(
+        _ text: String, kind: Goal.Kind, source: Goal.Source, for person: Person, on date: Date,
+        calendar: Calendar = .current
+    ) throws -> Goal {
+        let goal = Goal(
+            person: person, day: calendar.startOfDay(for: date), kind: kind, text: text,
+            source: source)
+        context.insert(goal)
+        try context.save()
+        return goal
+    }
+
+    /// Marks `goal` met or not.
+    public func setDone(_ goal: Goal, _ isDone: Bool) throws {
+        goal.isDone = isDone
+        try context.save()
+    }
+
+    /// Removes `goal`.
+    public func remove(_ goal: Goal) throws {
+        context.delete(goal)
+        try context.save()
+    }
+}
