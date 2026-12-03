@@ -10,6 +10,9 @@ public enum AudioFileFormat: String, CaseIterable, Sendable {
     case flac
     /// WAV, 24-bit integer.
     case wav
+    /// MP3 at LAME's top VBR quality; written by Pipeline's MP3Encoder, as
+    /// Core Audio cannot encode MP3.
+    case mp3
 
     /// The file name extension.
     public var fileExtension: String {
@@ -17,6 +20,7 @@ public enum AudioFileFormat: String, CaseIterable, Sendable {
         case .aac, .alac: "m4a"
         case .flac: "flac"
         case .wav: "wav"
+        case .mp3: "mp3"
         }
     }
 
@@ -51,6 +55,9 @@ public enum AudioFileFormat: String, CaseIterable, Sendable {
             description.mBytesPerFrame = UInt32(3 * channels)
             description.mBytesPerPacket = description.mBytesPerFrame
             description.mFramesPerPacket = 1
+        case .mp3:
+            description.mFormatID = kAudioFormatMPEGLayer3
+            description.mFramesPerPacket = 1152
         }
         return description
     }
@@ -67,6 +74,9 @@ extension AudioFile {
     /// or ALAC file shorter than one packet (about 0.1 s).
     public static func write(_ audio: AudioSamples, to url: URL, as format: AudioFileFormat) throws
     {
+        // Core Audio decodes MP3 but cannot encode it; Pipeline's MP3Encoder
+        // writes it with LAME.
+        guard format != .mp3 else { throw WriteFailure.unsupported }
         var description = format.streamDescription(
             channels: audio.channels.count, sampleRate: audio.sampleRate)
         guard let fileFormat = AVAudioFormat(streamDescription: &description) else {

@@ -88,17 +88,32 @@ public struct SongExporter: Sendable {
         let final = mixes.appending(path: name)
         let part = mixes.appending(path: ".\(UUID().uuidString).\(format.fileExtension)")
         defer { try? FileManager.default.removeItem(at: part) }  // gone either way
-        try AudioFile.write(mix, to: part, as: format)
-        if format.carriesTags {
+        switch format {
+        case .mp3:
+            // LAME writes the ID3 tags as it encodes.
+            try MP3Encoder.write(mix, to: part, tags: mp3Tags(for: variant, of: song))
+            try replace(final, with: part)
+        case _ where format.carriesTags:
+            try AudioFile.write(mix, to: part, as: format)
             let tagged = mixes.appending(path: ".\(UUID().uuidString)-tagged.m4a")
             defer { try? FileManager.default.removeItem(at: tagged) }  // gone either way
             try await tag(part, as: tagged, metadata: metadata(for: variant, of: song))
             try replace(final, with: tagged)
-        } else {
+        default:
+            try AudioFile.write(mix, to: part, as: format)
             try replace(final, with: part)
         }
         try removeEarlierFiles(of: variant, song: song, keeping: final)
         return final
+    }
+
+    /// The same tags as an M4A's, for an MP3's ID3v2 tag.
+    private func mp3Tags(for variant: ExportVariant, of song: Song) -> MP3Encoder.Tags {
+        MP3Encoder.Tags(
+            title: variant.title(song: song.info.title ?? song.name, tempo: song.info.tempoBPM),
+            artist: song.info.artist,
+            album: "\(song.info.album ?? "Practice") (Practice Tracks)",
+            artwork: song.coverArt.flatMap { try? Data(contentsOf: $0) })
     }
 
     private func metadata(for variant: ExportVariant, of song: Song) -> [AVMetadataItem] {
