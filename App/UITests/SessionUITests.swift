@@ -1,0 +1,111 @@
+import XCTest
+
+final class SessionUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func launchToday() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    private func choose(_ length: String, in app: XCUIApplication) {
+        app.descendants(matching: .any)[length].firstMatch.click()
+    }
+
+    @MainActor
+    func testStartSessionWaitsForALength() throws {
+        // Arrange
+        let app = launchToday()
+        let start = app.toolbars.buttons["Start Session"]
+        let disabledAtFirst = !start.isEnabled
+
+        // Act
+        choose("15 min", in: app)
+
+        // Assert
+        XCTAssertTrue(disabledAtFirst)
+        XCTAssertTrue(start.isEnabled)
+    }
+
+    @MainActor
+    func testAFiveMinuteSessionPassesAfterFiveCleanAndIsSaved() throws {
+        // Arrange
+        let app = launchToday()
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+
+        // Act: cold run, five clean, finish and rate it
+        app.buttons["It was clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        let passed = app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5)
+        app.toolbars.buttons["Finish"].click()
+        app.sheets.buttons["Good"].click()
+        app.sheets.buttons["Done"].click()
+
+        // Assert: passed, and today now counts as a practice day
+        XCTAssertTrue(passed)
+        XCTAssertTrue(app.staticTexts["1 of 5 practice days"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testTodayPassesTheAccessibilityAudit() throws {
+        // Arrange
+        let app = launchToday()
+        choose("20 min", in: app)
+
+        // Act & Assert
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testASessionWithHelpOfferedPassesTheAccessibilityAudit() throws {
+        // Arrange
+        let app = launchToday()
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["It wasn't"].waitForExistence(timeout: 10))
+        app.buttons["It wasn't"].click()
+        for _ in 0..<3 { app.typeKey(.delete, modifierFlags: []) }
+        XCTAssertTrue(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 5))
+
+        // Act & Assert
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testSpacePlaysTheSongDuringASession() throws {
+        // Arrange
+        let app = launchToday()
+        app.buttons["Song to work on today: none chosen"].click()
+        app.sheets.staticTexts["Song A"].click()
+        app.sheets.buttons["Done"].click()
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+
+        // Act
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testSpaceOnTodayTypesNowhere() throws {
+        // Arrange
+        let app = launchToday()
+
+        // Act
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: no field took the key
+        XCTAssertEqual(app.textFields.count, 0)
+    }
+}

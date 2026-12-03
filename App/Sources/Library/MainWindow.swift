@@ -11,15 +11,19 @@ struct MainWindow: View {
     @State private var imports: ImportModel
     @State private var exports: ExportModel
     @State private var people: PeopleModel
+    @State private var today: TodayModel
+    @State private var session: SessionModel?
+    private let journal: Journal?
     @FocusedValue(\.player) private var player
 
     init() {
         let library = LibraryModel()
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
-        _people = State(
-            initialValue: PeopleModel(
-                journal: try? Journal(url: Journal.url(inLibrary: library.location.folder))))
+        let journal = try? Journal(url: Journal.url(inLibrary: library.location.folder))
+        self.journal = journal
+        _people = State(initialValue: PeopleModel(journal: journal))
+        _today = State(initialValue: TodayModel(journal: journal))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )
@@ -77,9 +81,15 @@ struct MainWindow: View {
 
     private var sidebar: some View {
         List(selection: $library.selection) {
-            Label("Import", systemImage: "square.and.arrow.down")
-                .badge(imports.queue.items.filter { !$0.status.isSettled }.count)
-                .tag(SidebarItem.importSongs)
+            Section("Practice") {
+                Label("Today", systemImage: "sun.max")
+                    .tag(SidebarItem.today)
+            }
+            Section("Library") {
+                Label("Import", systemImage: "square.and.arrow.down")
+                    .badge(imports.queue.items.filter { !$0.status.isSettled }.count)
+                    .tag(SidebarItem.importSongs)
+            }
             Section("Songs") {
                 ForEach(library.songs) { song in
                     // No color override: forcing a text color defeats the system's
@@ -119,7 +129,17 @@ struct MainWindow: View {
 
     @ViewBuilder
     private var detail: some View {
-        if library.selection == .importSongs {
+        if library.selection == .today {
+            if let session {
+                SessionView(
+                    model: session,
+                    song: library.songs.first { $0.relativePath == session.record.songPath },
+                    close: endSession)
+            } else {
+                TodayView(
+                    model: today, person: people.current, songs: library.songs, start: startSession)
+            }
+        } else if library.selection == .importSongs {
             ImportView(model: imports)
         } else if library.songs.isEmpty {
             EmptyStateView(
@@ -138,6 +158,19 @@ struct MainWindow: View {
                 title: "Choose a Song", symbol: "music.note",
                 message: "Pick a song from the sidebar to practice with it.")
         }
+    }
+
+    private func startSession() {
+        guard let journal, let person = people.current, let minutes = today.minutes else { return }
+        session = try? SessionModel(
+            journal: journal, person: person, minutes: minutes, songPath: today.songPath,
+            plan: today.plan, rules: today.rules)
+    }
+
+    private func endSession() {
+        session = nil
+        today.minutes = nil
+        today.refresh(for: people.current)
     }
 
     private func queue(_ files: [URL]) {

@@ -5,6 +5,7 @@ import Observation
 
 /// What the sidebar can show in the detail area.
 enum SidebarItem: Hashable {
+    case today
     case importSongs
     case song(Song.ID)
 }
@@ -16,7 +17,7 @@ final class LibraryModel {
     let location: LibraryLocation
     private(set) var songs: [Song] = []
     private(set) var loadError: String?
-    private(set) var history = History<SidebarItem>()
+    private(set) var history = History<SidebarItem>(start: .today)
 
     /// The screen showing; choosing one is a visit Back can return from.
     var selection: SidebarItem? {

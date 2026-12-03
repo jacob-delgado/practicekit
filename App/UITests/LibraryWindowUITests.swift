@@ -9,19 +9,21 @@ final class LibraryWindowUITests: XCTestCase {
     }
 
     @MainActor
-    func testEmptyLibraryTellsTheUserWhereSongsAppear() throws {
+    func testWithNoSongsTodayAsksForAnImport() throws {
         // Act
         let app = try XCTUnwrap(library).launch()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["No Songs Yet"].waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.buttons["Song to work on today: import a song to practice with"].waitForExistence(
+                timeout: 10))
     }
 
     @MainActor
     func testMainWindowPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = try XCTUnwrap(library).launch()
-        XCTAssertTrue(app.staticTexts["No Songs Yet"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
 
         // Act & Assert
         try app.auditAccessibility()

@@ -1,0 +1,126 @@
+import Journal
+import Practice
+import SwiftUI
+
+/// Session saved: what happened, then how it felt (docs/design.md,
+/// *Session*).
+struct SessionSavedSheet: View {
+    let model: SessionModel
+    let close: () -> Void
+    @State private var feeling: PracticeSession.Feeling?
+    @State private var note = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Session Saved").font(.title2.bold())
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                GridRow {
+                    Text("Time")
+                    Text(
+                        Duration.seconds(model.elapsed.rounded()).formatted(
+                            .units(allowed: [.minutes, .seconds])))
+                }
+                GridRow {
+                    Text("Cold run")
+                    Text(model.coldRun.map { $0 == .clean ? "Clean" : "Not clean" } ?? "Not played")
+                }
+                GridRow {
+                    Text("Best streak")
+                    Text("\(model.bestStreak) clean in a row")
+                }
+            }
+            Text("How did it feel?").font(.headline)
+            HStack(spacing: 16) {
+                ForEach(PracticeSession.Feeling.allCases, id: \.self) { option in
+                    FaceButton(feeling: option, isChosen: feeling == option) { feeling = option }
+                }
+            }
+            // One line, so Return still means Done.
+            TextField("Note", text: $note, prompt: Text("What broke, and what fixed it?"))
+            HStack {
+                Spacer()
+                Button("Done") {
+                    model.save(feeling: feeling, note: note)
+                    close()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
+    }
+}
+
+/// A sad, OK or happy face: red, yellow or green, each with its own mouth
+/// and word so the color is never the only difference.
+struct FaceButton: View {
+    let feeling: PracticeSession.Feeling
+    let isChosen: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            VStack(spacing: 4) {
+                Face(feeling: feeling)
+                    .frame(width: 40, height: 40)
+                Text(Self.word(feeling))
+            }
+            .padding(8)
+            .background(
+                isChosen ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Self.word(feeling))
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    static func word(_ feeling: PracticeSession.Feeling) -> String {
+        switch feeling {
+        case .sad: "Hard"
+        case .okay: "OK"
+        case .happy: "Good"
+        }
+    }
+}
+
+private struct Face: View {
+    let feeling: PracticeSession.Feeling
+
+    var body: some View {
+        Canvas { context, size in
+            let rect = CGRect(origin: .zero, size: size).insetBy(dx: 2, dy: 2)
+            context.fill(Path(ellipseIn: rect), with: .color(color))
+            let eye = size.width * 0.08
+            for x in [0.35, 0.65] {
+                context.fill(
+                    Path(
+                        ellipseIn: CGRect(
+                            x: size.width * x - eye / 2, y: size.height * 0.36, width: eye,
+                            height: eye)),
+                    with: .color(.black))
+            }
+            var mouth = Path()
+            let left = CGPoint(x: size.width * 0.3, y: size.height * 0.66)
+            let right = CGPoint(x: size.width * 0.7, y: size.height * 0.66)
+            mouth.move(to: left)
+            let bend: Double =
+                switch feeling {
+                case .sad: -0.12
+                case .okay: 0
+                case .happy: 0.14
+                }
+            mouth.addQuadCurve(
+                to: right, control: CGPoint(x: size.width * 0.5, y: size.height * (0.66 + bend)))
+            context.stroke(mouth, with: .color(.black), lineWidth: 2.5)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var color: Color {
+        switch feeling {
+        case .sad: .red
+        case .okay: .yellow
+        case .happy: .green
+        }
+    }
+}
