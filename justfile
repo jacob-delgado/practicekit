@@ -4,7 +4,10 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 package := "Packages/PracticeKit"
-derived_data := "tmp/DerivedData"
+# Build output. A clone in ~/Desktop, ~/Documents or ~/Downloads, which macOS
+# protects, makes the UI-test runner ask for folder access on every build;
+# point PRACTICEKIT_DERIVED_DATA outside them (CONTRIBUTING.md).
+derived_data := env("PRACTICEKIT_DERIVED_DATA", "tmp/DerivedData")
 # Coverage floors for the package's Sources: a guard against regressions, not
 # a target. Logic that talks to AVAudioEngine, Core AI or the file system is
 # tested through seams, and what cannot be reached without the real hardware

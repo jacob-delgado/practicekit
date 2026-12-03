@@ -35,6 +35,15 @@
 | `just fmt` | format everything in place |
 | `just check` | the full gate CI runs (UI tests separately) |
 
+If your clone is in `~/Desktop`, `~/Documents` or `~/Downloads`, macOS asks
+"PracticeKitUITests-Runner would like to access files in your Desktop
+folder" on every build, because the runner is re-signed each time. Keep the
+build output outside those folders and the runner has nothing there to ask for:
+
+```sh
+export PRACTICEKIT_DERIVED_DATA="$HOME/Library/Developer/Xcode/DerivedData/PracticeKit"
+```
+
 Run `just check`, and `just test-ui` for a change a user can see, before
 opening a pull request.
 
