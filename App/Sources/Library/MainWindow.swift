@@ -1,3 +1,4 @@
+import Journal
 import Library
 import SwiftUI
 import UniformTypeIdentifiers
@@ -9,12 +10,16 @@ struct MainWindow: View {
     @State private var library: LibraryModel
     @State private var imports: ImportModel
     @State private var exports: ExportModel
+    @State private var people: PeopleModel
     @FocusedValue(\.player) private var player
 
     init() {
         let library = LibraryModel()
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
+        _people = State(
+            initialValue: PeopleModel(
+                journal: try? Journal(url: Journal.url(inLibrary: library.location.folder))))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )
@@ -29,6 +34,9 @@ struct MainWindow: View {
         .frame(minWidth: 760, minHeight: 480)
         .focusedSceneValue(\.importer, imports)
         .focusedSceneValue(\.exporter, exports)
+        .sheet(isPresented: $people.isAdding) {
+            AddPersonSheet { name, role in people.add(name: name, role: role) }
+        }
         .sheet(isPresented: $exports.isPresented) {
             ExportSheet(
                 model: exports, selected: library.selectedSong.flatMap { $0.isPlayable ? $0 : nil },
@@ -87,6 +95,12 @@ struct MainWindow: View {
             guard let player else { return .ignored }
             player.togglePlay()
             return .handled
+        }
+        .safeAreaInset(edge: .top) {
+            PersonMenu(model: people)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle("Library")
         .navigationSplitViewColumnWidth(min: 200, ideal: 240)
