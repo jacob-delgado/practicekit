@@ -29,6 +29,10 @@ anything that can be tested without a window belongs in
 
 ## HIG, made concrete for this app
 
+The agreed screens, flows, practice method and journal model are in
+`docs/design.md`; build to it, and update it in the same change when a
+decision changes.
+
 The root's binding references apply; these are the decisions already made:
 
 - **Standard Mac structure**: a `NavigationSplitView` with the library in the
