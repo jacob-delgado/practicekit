@@ -39,8 +39,30 @@ struct SongImporterTests {
         // Assert
         #expect(
             stages.withLock { $0 } == [
-                .reading, .separating(0), .separating(0.5), .separating(1), .analyzing, .saving,
+                .reading, .analyzing, .separating(0), .separating(0.5), .separating(1), .saving,
             ])
+    }
+
+    @Test func theTempoIsFoundBeforeSeparationStarts() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let events = Mutex<[String]>([])
+
+        // Act
+        _ = try await importer.importSong(
+            from: source,
+            stage: { stage in
+                if case .separating(0) = stage { events.withLock { $0.append("separating") } }
+            },
+            found: { info in
+                events.withLock { $0.append(info.tempoBPM == nil ? "nothing" : "tempo") }
+            })
+
+        // Assert
+        #expect(events.withLock { $0 } == ["tempo", "separating"])
     }
 
     @Test func aSongWithStemsIsAlreadyImported() async throws {

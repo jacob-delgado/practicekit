@@ -89,20 +89,25 @@ public struct SongImporter: Sendable {
     }
 
     /// Imports `file`, reporting each stage, and returns the song's folder.
-    /// Cancelling the task stops before anything is written.
+    /// The tempo and tuning are found first, in seconds, and reported to
+    /// `found` while the minutes of separation run. Cancelling the task
+    /// stops before anything is written.
     public func importSong(
-        from file: URL, stage: @escaping @Sendable (ImportStage) -> Void = { _ in }
+        from file: URL, stage: @escaping @Sendable (ImportStage) -> Void = { _ in },
+        found: @escaping @Sendable (SongInfo) -> Void = { _ in }
     ) async throws -> URL {
         stage(.reading)
         let audio = try read(file)
         let tags = await SongTags.read(from: file)
         try Task.checkCancellation()
-        stage(.separating(0))
-        let stems = try await separator.separate(audio) { stage(.separating($0)) }
         stage(.analyzing)
         let info = SongInfo(
             tempoBPM: Tempo.estimate(of: audio), tuningOffset: Tuning.offset(of: audio),
             title: tags.title, artist: tags.artist, album: tags.album)
+        found(info)
+        try Task.checkCancellation()
+        stage(.separating(0))
+        let stems = try await separator.separate(audio) { stage(.separating($0)) }
         try Task.checkCancellation()
         stage(.saving)
         return try save(stems, info: info, artwork: tags.artwork, for: file)
