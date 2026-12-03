@@ -1,0 +1,474 @@
+# PracticeKit design
+
+This is the agreed design for PracticeKit's interface, practice method and
+journal data. It was worked out over seven rounds of clickable mockups
+(December 2026). The mockups live on the maintainer's private design canvas;
+this document is the source of truth, and the canvas is only a picture of it.
+
+Read this before building a screen. Where this document and the code
+disagree, fix one of them in the same change.
+
+## Principles
+
+- **Apple's Human Interface Guidelines first.** A standard Mac window: a
+  sidebar, a toolbar with Back and Forward, a Settings window (⌘,), every
+  command in the menu bar with its shortcut.
+- **One app, consistent everywhere.** The window, sidebar, buttons, sliders,
+  focus rings and type are the same on every screen. One accent color (blue)
+  marks actions and selection. Some sections keep their own palette for
+  surfaces and data: the journal and import use green marks, the fretboard
+  and rig use a darker "stage" look.
+- **Type:** the system font for interface text; New York for large page and
+  song titles.
+- **Plain words.** "Slower", "Key", "Clean", "Just playing". Technical terms
+  (dB, semitones, impulse response) only in Advanced places.
+- **You compared with you.** Every number is the user's own. Nothing is
+  compared with other players.
+- **Blank is not zero.** A day with no practice, or a reading the app could
+  not take, is shown empty, never as 0. Any conclusion says how much it is
+  built from ("from 9 sessions") and says "not enough yet" below a floor.
+- **Color is never the only signal.** Every status has an icon or a word.
+  Chart palettes are checked for color-blind readers (see *Colors*).
+- **The practice method ships in our own words.** It follows Dr. Molly
+  Gebrian's research on practicing (*Learn Faster, Perform Better*, Oxford
+  University Press, 2024), credited in the About box. No material from the
+  maintainer's private lesson binder or teacher ships in the app: scales,
+  chord shapes, cards and lessons are generated from music theory.
+
+## Structure
+
+### Opening the app
+
+1. **Tuner** fills the window: the built-in tuner (note, flat/sharp needle,
+   six strings, "I'll use my own tuner"). Buttons: *Skip* and *I'm in tune,
+   start playing*.
+2. **Play** opens with the person's current rig on.
+3. Today's session, Progress and everything else are one click away in the
+   sidebar.
+
+### Sidebar
+
+| Group | Item | Purpose |
+| --- | --- | --- |
+| (top) | Person | "Who's practicing?" menu: each profile, and *Add a person…* |
+| Practice | Play | Free play through the rig, with a metronome, drone, groove, song or looper |
+| Practice | Today | Plan and run today's guided session |
+| Practice | Progress | Are you getting better? Charts and findings |
+| Practice | Journal | Calendar, lesson days, 12-week block, collapsible days |
+| Library | Songs | Songs by group, song player |
+| Library | Import | Add songs; queue and progress |
+| Learn | Theory and cards | Circle of fifths, fretboard, lessons, flash cards |
+| (bottom) | Settings… | Opens the Settings window (⌘,) |
+
+Icons follow the Listening Room style (SF Symbols in the app).
+
+### Navigation
+
+- **Back and Forward** in the toolbar (⌘[ and ⌘]) remember every screen
+  visited in the window, including jumps between sections (a song's "learn"
+  links, a journal day opened from Progress).
+
+### Bottom of every screen
+
+Two strips stay visible on every screen:
+
+1. **Rig strip:** the current rig with ‹ and › to switch, a hint of what is
+   next ("Chorus coming: B, Crunch"), **Guitar** volume with a live input
+   meter (green, yellow when too hot), **Song** volume, *Tuner*, *Rig on/off*.
+2. **Player and session bar** (iTunes-style): back to loop start, play/pause,
+   stop; a display with the song or current step, a progress strip, BPM, key
+   and clean count. During a session it adds *Pause/Resume* for the session
+   timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
+
+### People
+
+- Profiles on one Mac with a shared song library. Each person has their own
+  journal, rigs, cards, goals and progress.
+- A **Teacher** profile sees every student's journal and can comment.
+  Students see only their own.
+- No profile lock for now. Open question: with no lock, anyone can open the
+  Teacher profile (see *Open questions*).
+
+## Screens
+
+### Play
+
+Three tabs.
+
+**Rig.** Drawn as hardware:
+
+- **Pedalboard:** a railed board with patch cables. *Guitar in* (input level
+  and meter), then stompboxes in their own finishes: Gate, Drive, Echo
+  (delay), Room (reverb). Each pedal has an LED, a single row of knobs at the
+  same height on every pedal, a name plate, and a footswitch labeled ON/OFF.
+- **Amp stack:** a tolex head with handle, a gold control panel (Gain, Bass,
+  Middle, Treble chicken-head knobs, input jacks, jewel light, power rocker)
+  over a cabinet with grille cloth and corners. Below it: *Cabinet*,
+  *Microphone* and *Guitar volume*.
+- **Knobs** turn by clicking or dragging around them (absolute angle; fully
+  left is 0, off), scrolling, or the keyboard (arrows ±0.5, Page Up/Down ±2,
+  Home/End). Each knob is an accessible slider. A *Knobs/Sliders* switch
+  changes every control.
+- **Rigs A–D** and *Save as new rig…*. **Sound comes from:** *PracticeKit's
+  rig* or *My pedal's sound* (pass-through for a hardware modeler such as the
+  Dual Stomp Lite; the board dims).
+- Delay and reverb run after the amp in the engine, whatever their position
+  on the board.
+
+**Play along with:** nothing, metronome, drone in a key, drum groove, a song
+with the guitar part off, looper. Free play is logged as *playing, not
+practice*, with *Count this as practice* and *Start today's session*.
+
+**Metronome** (also used in sessions and the song player):
+
+- Start/Stop, beat lights (accent amber, normal blue).
+- BPM 30–240 with −/+, slider and *Tap tempo*.
+- Time signature: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8.
+- Clicks per beat: quarter, eighth, triplet, sixteenth (subdivisions softer).
+- Per-beat emphasis (accent, normal, silent) with presets *Accent on 1*, *All
+  even*, *2 and 4 only*.
+- Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1, 2 bars.
+- Gap click (2 bars on, 1 silent). Speed trainer (+N BPM every M bars up to a
+  cap the user sets). Click volume.
+- With a song it can follow the song's beat grid (issue #2).
+
+**Saved rigs and songs:** the person's rigs with contents and use counts; per
+song, a rig for each section; per song, switching *Automatically, by
+section* or *With my pedal*.
+
+**Pedal:** connected devices (Dual Stomp Lite, page-turner pedal, MIDI
+footswitch) with status; what each footswitch does (previous/next rig, rig A–D,
+tuner, Clean or Miss, play/pause); *Learn: press a footswitch*. A device that
+sends nothing the Mac can hear is reported plainly, and can still be the
+sound source or audio input.
+
+### Today
+
+- **Song to work on today:** the whole widget, including its cover art, opens
+  a picker of every song and its parts. Time counts toward that song only.
+- **How long do you plan to practice?** 5, 10, 15, 20, 30, 45, 60 minutes or
+  Other. Nothing is preselected; *Start session* is disabled until a length is
+  chosen. The plan is an intention; going over or under is fine and both are
+  recorded.
+- **Plan** sized to the length (see *The method*). Over 30 minutes includes a
+  5-minute break off the guitar.
+- **Today's goals:** tempo, clean streak, time or items, free text; each
+  marked *from your teacher*, *added by you* or *suggested by PracticeKit*
+  (shown only when none are set). Check off, add, remove.
+- **Not moving** card when a tempo has not improved for 5 practice days, with
+  advice and *Add as today's goal*.
+- **This week:** days practiced (full, short, rest), lesson day.
+
+### Session
+
+- **Guidance:** the steps sit in a panel beside the main view; the current
+  step is expanded with its coach. *Focus* expands the current step to the
+  whole window with the step list at the side. Completed and later steps can
+  be clicked to jump to them.
+- **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
+  pattern on the fretboard; *Scale* replaces the song with the scale on the
+  fretboard; *Chord changes* shows the chord view; song steps show the song
+  player.
+- **Timer:** the whole session's elapsed time runs in the step panel and the
+  bottom bar; each step has its own countdown. A chime marks the end of a
+  step; nothing advances without the user.
+- **Finish** (or *Stop*) opens **Session saved**: total time, cold run, best
+  streak, goals met, then sad/OK/happy faces for the session, each song
+  practiced, and the lesson on a lesson day, plus an optional note.
+
+#### Coach per step
+
+| Step | Coach |
+| --- | --- |
+| Song, one item | **Cold run first** (*It was clean* / *It wasn't*), then **Clean in a row** (5 dots; a miss starts the count again) |
+| Warm-up, scale, review, eyes-closed | Clean in a row |
+| Chord changes | Clean changes in a row |
+| Tune | The six strings and their state |
+| Break | Off the guitar; cards are ready |
+
+Clean and Miss are Return and Delete, or a pedal.
+
+#### Struggling help
+
+The coach offers help when any of these happen:
+
+- **3 misses in a row:** slow down 10 BPM (one click), make the loop smaller
+  (2 bars around the change), hear it first.
+- ***I'm stuck*:** the same, plus find the cause before the next try.
+- ***Feeling tense*:** least pressure that rings, drop the shoulders and shake
+  out, slow down; sharp pain, numbness or an aching wrist means stop for today.
+- **No progress for 5 practice days** (shown on Today): drop back and rebuild.
+
+Every suggestion the user takes is recorded.
+
+### Guided step views
+
+- **Tuner:** detected note, a needle from flat to sharp with an in-tune band,
+  the six strings (tap to hear a reference), tuning advice, *I'll use my own
+  tuner*. Reference A = 440 Hz.
+- **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
+  weekly rotation: spider (frets 5–8, 60 BPM, two notes per click), finger
+  order (one permutation per day, checked off when even at 60 BPM), finger
+  independence (one finger lifts while the others stay down), and on day 7
+  loosening and a tension check. The fretboard shows finger numbers. It says
+  plainly that it is not a speed test, and ends with a minimum-pressure check.
+- **Scale** (one scale at a time until it passes): key, type (major, natural
+  minor, major/minor pentatonic, blues), positions (open, 1–5) on a 15-fret
+  neck with notes outside the position faded. **Gate:** up and down at one
+  note per click at 80 BPM; two notes per click at 60 BPM; last run eyes
+  closed, relaxed and even. **Scale path:** the app's own beginner order; a
+  passed scale becomes a 1-minute review on day 7; a teacher can send a
+  different order. The scale is not tied to the song's key.
+- **Chord changes,** in two tabs. *1. Choose shapes:* each chord of the song
+  with its ways to play it (full barre, smaller shape, easier voicing, capo
+  with open shapes), a diagram, frets, a note and a difficulty; the choice is
+  saved per song and plays when picked. *2. Practice changes:* the song's
+  changes ranked by need (frequency and the person's slowest), each showing
+  the chosen shapes, and a **one-minute changes** drill (timer, count, last
+  and best, *Hear the change*).
+
+### Songs
+
+- **Groups:** *Working on*, *Can play*, *Want to learn*. **Status** per person
+  and song: Want to learn → Working on → Able to play → Mastered. *Can play*
+  holds Able to play and Mastered. Any play after reaching Can play is a
+  **revisit** and is tracked ("Mastered November 20, revisited twice").
+- **Selected song:** *Practice* or *Just play*; time on this song (practice
+  and just playing kept apart); *Learn with this song* (its key on the
+  circle, on the fretboard, its cards).
+- **Player:** sections **suggested** from repeated parts of the audio and
+  marked unconfirmed ("Chorus?", dashed) until *Looks right* or edited; hover
+  shows the time; drag across the waveform to select a passage, then *Play
+  selection*, *Loop*, *Save as section…*; instruments on/off ("Off: you play
+  this"); speed and key; metronome.
+- A banner says what is being recorded: *Practicing*, *Just playing*,
+  *Revisiting a mastered song*, or *In today's session*.
+
+### Import
+
+- Drop or choose M4A, MP3, WAV, FLAC, AIFF or video.
+- **Now importing:** cover art and tags from the file; stages (reading,
+  separating, tempo/key/tuning/sections, saving); each instrument's waveform
+  fills in as it is separated, with *Listen* when ready; found so far (tempo,
+  key, tuning, sections).
+- **Queue:** order, song, file, status (importing, waiting, audio from video,
+  already in library and skipped), Stop / Remove / Import again.
+- *Keep this Mac awake while importing*, *Tell me when each song is ready*,
+  where it is saved and how much space it will take.
+
+### Journal
+
+- **Left:** a month calendar (dot size is minutes; lesson days marked;
+  *Add a lesson…*), then the **12-week block** (full and short days, best
+  scale and song tempo per week, weeks that hit the goal circled).
+- **Right:** days newest first, each **collapsible**. Collapsed: date,
+  *Lesson* badge, minutes against plan, a colored dot and words for how it
+  felt, goals met, songs. Expanded: summary, key numbers, goals, what
+  happened (time-stamped), the person's notes ("What broke, and what fixed
+  it"), and teacher comments. *Expand all*, *Collapse all*. Choosing a
+  calendar day opens it.
+- *Share report…* and *Open a report…* in the toolbar.
+
+### Progress
+
+- Filters: time range (week, 30 days, 12-week block, all) and song.
+- **Are you getting better?** The last 7 days against the 30 days before
+  them, for best clean tempo, cold runs clean, chord changes per minute and
+  cards right first time. Each says *Clearly better*, *Better* or *About the
+  same* (within the person's normal ups and downs) and what it is built from.
+  Below the evidence floor it says *Not enough yet*.
+- **Totals:** practiced, days in a row (and longest), sessions, songs by
+  status, cards learned, lessons.
+- **Charts** (hover for values; a table view for each): best clean tempo over
+  time with the goal line; minutes per day against the usual plan; clean reps
+  over a rolling 5 sessions with events marked; how sessions felt by week;
+  chord changes per minute per pair; best times to practice (day × time of
+  day, blank where no practice); flash cards (reviewed, right first time,
+  Leitner boxes); songs and scales by stage.
+- **What we noticed:** plain findings, each with its evidence: what changed
+  after slowing down, breaks versus cold runs, late nights, before and after a
+  lesson, and *Not enough yet* where the data is thin.
+
+### Theory and cards
+
+One page with no scrolling:
+
+- **Circle of fifths** (major outer, relative minor inner); choosing a key
+  plays its chord. Beside it: the key, its sharps or flats, relative minor,
+  neighbors, the seven chords (each plays), the person's songs in the key,
+  *Play the scale*, *Play I, IV, V, I*.
+- **Fretboard** under the circle for the chosen key: notes, scale degrees or
+  chord tones; each note plays.
+- **Flash card** linked to everything: decks *Due*, *the key from the circle*,
+  *Your songs*, *Fretboard*. *Play the sound* on every card; ear-training
+  cards play an interval. Leitner boxes: box 1 daily, box 2 every 3 days,
+  box 3 weekly; right moves up, wrong goes back to box 1.
+- **Lessons** as a strip with the current lesson's text; lessons point at the
+  circle, the fretboard or the songs.
+
+### Reports
+
+A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
+
+- **Share:** days (this week, since the last lesson, 30 days, custom); include
+  journal and metrics, notes (any day can be left out), recordings of the
+  person playing. Songs go by name and section only, never audio.
+- **Review** (a teacher or friend opens it): the person's week, comments on a
+  day or a moment, suggested goals, progress marks (for example
+  *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
+  own journal.
+- **Reply:** comments go into the journal; each suggested goal and progress
+  mark is accepted or declined by the person.
+
+### Settings
+
+- **General:** appearance (System, Light, Dark) for the whole app; step
+  chime; break reminder.
+- **Library and storage:** library folder (choose, show in Finder); keep the
+  Mac awake while importing; space used by stems, mixes, originals and the
+  separation model; a per-song table to delete originals, stems or mixes, with
+  what each deletion means. The model and the journal are never deleted here.
+- **People:** profiles and roles.
+
+### About
+
+The app name, version, © 2026 Jacob Delgado, the MIT License, the practice
+method credit, and every bundled or downloaded component, generated from
+`NOTICE`.
+
+## The method
+
+All numbers here are data the coach reads, so a teacher's reply or a future
+setting can change them. None are hard-coded in views.
+
+| Rule | Default |
+| --- | --- |
+| Clean in a row to pass | 5; a miss resets |
+| Rest between tries | 10–20 seconds |
+| Tempo up | +5 BPM after 5 clean in a row on 2 separate days |
+| Tempo down when it falls apart | −10 BPM |
+| Break | 5 minutes after about 25 minutes, off the guitar and phone |
+| Short session | 5 minutes, one item, still a practice day |
+| Streak rule | missing one day is fine; never miss twice |
+| Weekly target | 5 practice days |
+| Block | 12 weeks |
+| Scale gate | 80 BPM one per click; 60 BPM two per click; eyes-closed run |
+| Struggling: misses | 3 in a row |
+| Struggling: no progress | 5 practice days |
+| Flash cards | 3 Leitner boxes: 1, 3, 7 days |
+
+Plan templates by length (weights, scaled to the minutes chosen):
+
+| Length | Steps |
+| --- | --- |
+| 5 min | One item, 5 clean in a row |
+| 6–10 min | Tune 1, hear it first 1, warm-up 2, song 5, eyes-closed 1 |
+| 11–30 min | Tune 2, hear 1, warm-up 3, scale 3, song 6, chord changes 4, review 4, eyes-closed 2 |
+| Over 30 min | The first five above in 15 minutes, a 5-minute break, then chord changes, song, review, eyes-closed |
+
+## Data model
+
+Stored with SwiftData in the library folder. The model is shaped so iCloud
+sync can be added after Developer ID signing (#14): every property optional
+or defaulted, no unique constraints, every relationship optional, and a UUID
+on every record. Sessions and events carry a client-generated ID so a record
+sent twice (a report imported twice) is stored once.
+
+**Facts are recorded; totals are computed.** The journal stores what
+happened (a rep, a tempo change, a rating) as events. Streaks, bests,
+verdicts and charts are derived from them, never stored as the truth.
+
+| Entity | Holds | Belongs to |
+| --- | --- | --- |
+| `Person` | name, role (student or teacher), avatar color | |
+| `Song` | title, artist, key, tempo, tuning offset, cover art, folder | the library (shared) |
+| `Section` | name, start, end, confirmed or suggested | `Song` |
+| `SongProgress` | status (want/working/able/mastered), status dates, chosen chord shapes | `Person`, `Song` |
+| `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |
+| `SongRigPlan` | section → rig, switching mode (automatic or pedal) | `Person`, `Song` |
+| `PedalMapping` | device, input (left, right, both, long press), action | `Person` |
+| `Session` | planned minutes, started, ended, paused time, plan template, rating, note | `Person` |
+| `Step` | kind, name, planned minutes, actual start and end | `Session` |
+| `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
+| `Rep` | clean or miss, cold run flag, tempo, loop range, timestamp | `Step` or `PlayTime` |
+| `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
+| `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
+| `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |
+| `Goal` | kind (tempo, streak, time/items, free text), target, source (person, teacher, suggested), day, done | `Person` |
+| `Lesson` | date, teacher, rating, notes | `Person` |
+| `Note` | day, what broke, what fixed it, how it felt, tags (relaxed, sore, tense, recorded) | `Person` |
+| `HelpTaken` | trigger (misses, stuck, tense, no progress), suggestion taken | `Step` |
+| `Card` | deck, prompt, answer, sound, generated from | the app (shared) |
+| `CardReview` | right or wrong, box after | `Person`, `Card` |
+| `TheoryLessonProgress` | lesson, started, finished | `Person` |
+| `Comment` | author, target (day, song moment, session), text, from a report | `Person` |
+| `Recording` | file, song, section, length | `Person` |
+
+Settings that are not per person (appearance, library folder, keep awake)
+live in `UserDefaults`, not the journal.
+
+## Report file
+
+A `.practicekit` file is a folder package: `report.json` (a version number,
+the person, the date range, the records above for that range, each with its
+UUID) and `recordings/`. A reply is the same format holding `Comment`,
+`Goal` (source teacher) and status suggestions that point at the original
+UUIDs. Importing is idempotent: a record already present is skipped.
+
+## Audio engine additions
+
+Each item below is planned work. None of it exists yet.
+
+- **Live input** from an audio interface with low-latency monitoring, the
+  input meter and guitar volume. Shares groundwork with recording (#5).
+- **Rig chain** from Apple's built-in audio units (gate and dynamics,
+  distortion, EQ, delay, reverb), with the amp and cabinet built from them.
+  Later, behind the same block interface: cabinet impulse responses (each IR
+  pack's license checked), Neural Amp Modeler captures, and the person's own
+  Audio Unit plug-ins. Product names are descriptive ("British 4x12"), never
+  brand names.
+- **Tuner:** pitch detection on the live input.
+- **Metronome:** sample-accurate clicks scheduled in the render path, with
+  emphasis, subdivision, gaps and the trainer; it can follow a beat grid.
+- **Beat grid** (issue #2): beat and downbeat times found once per song, with
+  corrections (half/double tempo, downbeat shift, offset). Candidate: the Beat
+  This! model, converted like Demucs; its weights license must be checked.
+- **Section suggestions:** repeated-part detection from the audio's
+  self-similarity, marked unconfirmed until the person confirms.
+- **Sound for Learn:** notes and chords for the circle, fretboard and cards.
+
+## Colors
+
+- Accent: light `#2B66A8`, dark `#7AAEEB`.
+- How it felt (faces): red, yellow, green, always with the face shape and a
+  word. In charts (checked with the color-blind validator): light
+  `#9E2A2B`, `#D4A72C`, `#3E8E5A`; dark `#D0544B`, `#B08E2A`, `#2E8C66`.
+  The rating dialog uses the same values.
+- Sequential (heatmap, boxes): one blue ramp, light to dark.
+- Single-series charts use the accent; text never takes a series color.
+
+## Open questions
+
+- **Teacher privacy:** with no profile lock, anyone on the Mac can open the
+  Teacher profile. A passcode on the Teacher profile alone may be needed.
+- **Dual Stomp Lite:** whether its footswitches send anything a Mac can
+  detect. The Pedal tab's Learn button tests it.
+- **Licenses to check** before adopting: Beat This! weights, any cabinet IR
+  pack, any amp capture.
+- **Online cover art** for songs without embedded art (#39): service and
+  privacy.
+- **Card set:** the generated decks (about 300 cards in 11 sets) need a list
+  reviewed before they ship.
+
+## Build order
+
+1. Journal store (SwiftData model above) and people.
+2. Today, the session flow and its coach, rating, the journal (collapsible
+   days, calendar, 12-week block).
+3. Songs: groups, status, revisits, time entries; player additions (section
+   suggestions, passage selection, metronome).
+4. Import screen and queue; Settings with storage.
+5. Theory and cards with sound.
+6. Progress.
+7. Live input, tuner, rig and Play; pedals.
+8. Reports.
