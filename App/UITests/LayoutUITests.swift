@@ -40,7 +40,12 @@ final class LayoutUITests: XCTestCase {
         let bar = app.groups["PlayerBar"]
         XCTAssertTrue(bar.exists, "the player bar is on every screen")
         let settings = app.buttons["Settings…"]
-        XCTAssertTrue(settings.isHittable, "Settings… at the foot of the sidebar is not covered")
+        // The pointer to the title bar first: a tooltip left where an earlier
+        // test's pointer stopped can sit over the sidebar's foot.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.02)).hover()
+        let uncovered = expectation(
+            for: NSPredicate(format: "isHittable == true"), evaluatedWith: settings)
+        wait(for: [uncovered], timeout: 5)
         XCTAssertLessThanOrEqual(settings.frame.maxY, bar.frame.minY + 1)
         var previous: XCUIElement?
         for screen in Self.screens where sidebar.staticTexts[screen].exists {

@@ -139,7 +139,7 @@ struct PlayerView: View {
                 Text(WaveformView.clock(model.durationSeconds))
             }
             .monospacedDigit()
-            controls
+            PlayerControls(model: model)
             if model.guitarIsOff {
                 HStack {
                     Label("The guitar part is off: play it yourself.", systemImage: "guitars")
@@ -149,72 +149,6 @@ struct PlayerView: View {
             TakesList(model: model)
         }
         .padding(24)
-    }
-
-    private var controls: some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-            GridRow {
-                Text("Speed").fontWeight(.medium)
-                Slider(value: $model.speed, in: 0.5...1.25, step: 0.05)
-                    .accessibilityLabel("Speed")
-                    .accessibilityValue("\(Int((model.speed * 100).rounded())) percent")
-                Text("\(Int((model.speed * 100).rounded()))%").monospacedDigit()
-            }
-            GridRow {
-                Text("Key").fontWeight(.medium)
-                // Two labeled buttons rather than a Stepper: plainer for a beginner,
-                // and the Stepper's gray arrows fail the contrast audit.
-                HStack(spacing: 8) {
-                    Button("Lower Key", systemImage: "minus") {
-                        model.keyShift = max(model.keyShift - 1, -12)
-                    }
-                    .labelStyle(.iconOnly)
-                    .disabled(model.keyShift == -12)
-                    Text(model.keyShift == 0 ? "Original" : String(format: "%+d", model.keyShift))
-                        .monospacedDigit()
-                        .frame(minWidth: 64)
-                        .accessibilityLabel("Key")
-                        .accessibilityValue(Self.spokenKey(model.keyShift))
-                    Button("Raise Key", systemImage: "plus") {
-                        model.keyShift = min(model.keyShift + 1, 12)
-                    }
-                    .labelStyle(.iconOnly)
-                    .disabled(model.keyShift == 12)
-                }
-            }
-            GridRow {
-                Text("Record").fontWeight(.medium)
-                Button(
-                    model.isRecording ? "Stop Recording" : "Record",
-                    systemImage: model.isRecording ? "stop.circle.fill" : "record.circle"
-                ) {
-                    model.toggleRecording()
-                }
-                .tint(.red)
-                .help("Record yourself playing along (R)")
-            }
-            if model.hasBeats {
-                GridRow {
-                    Text("Click").fontWeight(.medium)
-                    Toggle("Click on the song's beats", isOn: $model.clickIsOn)
-                        .help(
-                            "A click that follows the band, even where it speeds up or slows down")
-                }
-            }
-            if !model.sections.all.isEmpty {
-                GridRow {
-                    Text("Rig changes").fontWeight(.medium)
-                    Picker("Rig changes", selection: $model.rigSwitching) {
-                        Text("By Section").tag(SongSections.RigSwitching.bySection)
-                        Text("With My Pedal").tag(SongSections.RigSwitching.withPedal)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .help("Give a section a rig from its menu above the waveform")
-                }
-            }
-        }
     }
 
     /// What playing records now (docs/design.md, *Songs*: a banner says

@@ -251,7 +251,7 @@ final class PlayerUITests: XCTestCase {
     @MainActor
     func testASongWithBeatsOffersAClickAndAKeyGuess() throws {
         // Arrange: the long song, whose drums pulse at 120 BPM
-        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        let app = FixtureLibrary(songs: ["Song Long", "Song B"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
 
         // Act
@@ -262,12 +262,24 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(click.waitForExistence(timeout: 30))
         click.click()
         XCTAssertEqual(click.value as? Int, 1)
+        app.radioButtons["3"].click()
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH 'Probably ' OR value BEGINSWITH 'Probably '")
             ).firstMatch
                 .exists)
         try app.auditAccessibility()
+
+        // And the click and its 3/4 are kept for the song
+        app.outlines["Songs"].staticTexts["Song B"].click()
+        let songBClick = app.checkBoxes.matching(
+            NSPredicate(format: "label == %@ AND value == 0", "Click on the song's beats"))
+        XCTAssertTrue(
+            songBClick.firstMatch.waitForExistence(timeout: 30), "Song B has its own click, off")
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(click.waitForExistence(timeout: 30))
+        XCTAssertEqual(click.value as? Int, 1)
+        XCTAssertEqual(app.radioButtons["3"].value as? Int, 1)
     }
 
     @MainActor

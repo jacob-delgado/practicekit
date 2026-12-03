@@ -14,16 +14,41 @@ public struct SongSettings: Equatable, Sendable, Codable {
     public var keyShift = 0
     /// Whether the recording's tuning is corrected to A440.
     public var correctsTuning = true
+    /// The click on the song's own beats: 0 is off, 1 full.
+    public var clickVolume: Float = 0
+    /// Beats in a bar, so the click accents the first: 3 for a waltz.
+    public var beatsPerBar = 4
 
     /// The defaults: everything as recorded.
     public init() {}
 
     /// The settings of `mix` and the rest.
-    public init(mix: MixSettings, speed: Double, keyShift: Int, correctsTuning: Bool) {
+    public init(
+        mix: MixSettings, speed: Double, keyShift: Int, correctsTuning: Bool,
+        clickVolume: Float = 0, beatsPerBar: Int = 4
+    ) {
         strips = Dictionary(uniqueKeysWithValues: Stem.allCases.map { ($0.rawValue, mix[$0]) })
         self.speed = speed
         self.keyShift = keyShift
         self.correctsTuning = correctsTuning
+        self.clickVolume = clickVolume
+        self.beatsPerBar = beatsPerBar
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case strips, speed, keyShift, correctsTuning, clickVolume, beatsPerBar
+    }
+
+    /// Reads what was saved, taking the default for anything a file from an
+    /// earlier version doesn't have, so a new setting never loses the rest.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        strips = try values.decodeIfPresent([String: StemSettings].self, forKey: .strips) ?? [:]
+        speed = try values.decodeIfPresent(Double.self, forKey: .speed) ?? 1
+        keyShift = try values.decodeIfPresent(Int.self, forKey: .keyShift) ?? 0
+        correctsTuning = try values.decodeIfPresent(Bool.self, forKey: .correctsTuning) ?? true
+        clickVolume = try values.decodeIfPresent(Float.self, forKey: .clickVolume) ?? 0
+        beatsPerBar = try values.decodeIfPresent(Int.self, forKey: .beatsPerBar) ?? 4
     }
 
     /// The strips applied to `mix`, keeping its stored gain.
