@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "Stretch", targets: ["Stretch"]),
         .library(name: "AudioEngine", targets: ["AudioEngine"]),
         .library(name: "Separation", targets: ["Separation"]),
+        .library(name: "Pipeline", targets: ["Pipeline"]),
     ],
     dependencies: [
         // Demucs on Core AI (MIT). Exact pin; approved 2026-12-02 (see NOTICE).
@@ -49,6 +50,8 @@ let package = Package(
                 .product(name: "VocalIsolation", package: "swift-vocal-isolation"),
             ]),
         .testTarget(name: "SeparationTests", dependencies: ["Separation", "Audio", "Library"]),
+        .target(name: "Pipeline", dependencies: ["Audio", "Library", "Analysis", "Separation"]),
+        .testTarget(name: "PipelineTests", dependencies: ["Pipeline", "Audio", "Library"]),
     ],
     swiftLanguageModes: [.v6],
     cxxLanguageStandard: .cxx17

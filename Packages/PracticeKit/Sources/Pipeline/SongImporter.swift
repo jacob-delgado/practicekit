@@ -1,0 +1,113 @@
+import Analysis
+import Audio
+import Foundation
+import Library
+import Separation
+
+/// Splits a song into stems. ``StemSeparator`` is the real one; tests use a
+/// stand-in so they need no model.
+public protocol StemSeparating: Sendable {
+    /// The four stems of `audio`, reporting progress from 0 to 1.
+    func separate(
+        _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [Stem: AudioSamples]
+}
+
+extension StemSeparator: StemSeparating {}
+
+/// Where an import is, in the order the stages happen.
+public enum ImportStage: Equatable, Sendable {
+    /// Decoding the file.
+    case reading
+    /// Separating the instruments; the fraction done, 0 to 1.
+    case separating(Double)
+    /// Finding the tempo and tuning.
+    case analyzing
+    /// Writing the stems and info into the library.
+    case saving
+}
+
+/// Brings one song file into the library the way `make_practice_tracks.py`
+/// did: separated stems in `<library>/<song>/stems` and the tempo and tuning
+/// in `info.json`. The song is assembled in a hidden folder and moved into
+/// place last, so the library never shows a half-imported song.
+public struct SongImporter: Sendable {
+    /// Why a file could not be imported.
+    public enum Failure: Error, Equatable {
+        /// The file is not audio the Mac can decode.
+        case unreadable
+    }
+
+    private static let audioExtensions: Set<String> = [
+        "m4a", "mp3", "wav", "flac", "aiff", "aif", "aac", "caf",
+    ]
+
+    private let library: LibraryLocation
+    private let separator: any StemSeparating
+
+    /// An importer adding songs to `library`, separating them with `separator`.
+    public init(library: LibraryLocation, separator: any StemSeparating) {
+        self.library = library
+        self.separator = separator
+    }
+
+    /// Whether `file` is a kind of audio file the importer reads.
+    public static func canImport(_ file: URL) -> Bool {
+        audioExtensions.contains(file.pathExtension.lowercased())
+    }
+
+    /// The folder a song from `file` lives in: named for the file, as the
+    /// script named it.
+    public func destination(for file: URL) -> URL {
+        library.folder.appending(
+            path: file.deletingPathExtension().lastPathComponent, directoryHint: .isDirectory)
+    }
+
+    /// Whether the song from `file` is already in the library with all its
+    /// stems, so importing it again would only repeat the work.
+    public func isImported(_ file: URL) -> Bool {
+        StemFiles.find(in: destination(for: file).appending(path: "stems")) != nil
+    }
+
+    /// Imports `file`, reporting each stage, and returns the song's folder.
+    /// Cancelling the task stops before anything is written.
+    public func importSong(
+        from file: URL, stage: @escaping @Sendable (ImportStage) -> Void = { _ in }
+    ) async throws -> URL {
+        stage(.reading)
+        let audio = try read(file)
+        try Task.checkCancellation()
+        stage(.separating(0))
+        let stems = try await separator.separate(audio) { stage(.separating($0)) }
+        stage(.analyzing)
+        let info = SongInfo(
+            tempoBPM: Tempo.estimate(of: audio), tuningOffset: Tuning.offset(of: audio))
+        try Task.checkCancellation()
+        stage(.saving)
+        return try save(stems, info: info, for: file)
+    }
+
+    private func read(_ file: URL) throws -> AudioSamples {
+        do {
+            return try AudioFile.load(file)
+        } catch {
+            throw Failure.unreadable
+        }
+    }
+
+    private func save(_ stems: [Stem: AudioSamples], info: SongInfo, for file: URL) throws -> URL {
+        let fileManager = FileManager.default
+        let staging = library.folder.appending(path: ".importing/\(UUID().uuidString)")
+        defer { try? fileManager.removeItem(at: staging) }  // gone either way; nothing to report
+        try StemWriter.write(stems, to: staging.appending(path: "stems"))
+        let song = destination(for: file)
+        try fileManager.createDirectory(at: song, withIntermediateDirectories: true)
+        let stemsFolder = song.appending(path: "stems")
+        if fileManager.fileExists(atPath: stemsFolder.path(percentEncoded: false)) {
+            try fileManager.removeItem(at: stemsFolder)
+        }
+        try fileManager.moveItem(at: staging.appending(path: "stems"), to: stemsFolder)
+        try info.save(to: song.appending(path: "info.json"))
+        return song
+    }
+}
