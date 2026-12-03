@@ -1,0 +1,10 @@
+# zizmor audit configuration. Every entry here switches an audit off, so each
+# one names why and what removes it (same entry as jacob-delgado/stackable).
+rules:
+  # self-repository flags every `uses: ./.github/actions/setup-macos` and
+  # suggests the `uses: $/...` self-repository syntax. actionlint cannot parse
+  # that syntax yet, so following the advice breaks `lint:actions` in the other
+  # direction. Remove once actionlint ships support:
+  # https://github.com/rhysd/actionlint/issues/711
+  self-repository:
+    disable: true
