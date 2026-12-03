@@ -92,16 +92,29 @@ struct Avatar: View {
     }
 }
 
-/// Asks for a new person's name and role.
-struct AddPersonSheet: View {
-    let add: (String, Person.Role) -> Void
+/// Asks for a person's name and role: a new person, or one being edited.
+struct PersonSheet: View {
+    let title: String
+    let action: String
+    let save: (String, Person.Role) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var role = Person.Role.student
+    @State private var name: String
+    @State private var role: Person.Role
+
+    init(
+        title: String, action: String, name: String = "", role: Person.Role = .student,
+        save: @escaping (String, Person.Role) -> Void
+    ) {
+        self.title = title
+        self.action = action
+        self.save = save
+        _name = State(initialValue: name)
+        _role = State(initialValue: role)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Add a Person").font(.title2.bold())
+            Text(title).font(.title2.bold())
             Form {
                 LabeledContent("Name") {
                     TextField("Name", text: $name, prompt: Text("Sam"))
@@ -117,8 +130,8 @@ struct AddPersonSheet: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Add") {
-                    add(name, role)
+                Button(action) {
+                    save(name, role)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)

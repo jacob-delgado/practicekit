@@ -29,10 +29,9 @@ final class LibraryModel {
     func goBack() { history.goBack() }
     func goForward() { history.goForward() }
 
-    /// The library chosen in Settings (by default ~/Music/PracticeKit), or a
-    /// synthesized one under UI test.
-    init() {
-        location = Self.currentLocation()
+    /// The songs of the library at `location`.
+    init(location: LibraryLocation) {
+        self.location = location
     }
 
     /// Where the library is: a synthesized one under UI test, else the folder

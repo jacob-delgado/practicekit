@@ -1,13 +1,18 @@
 import AppKit
+import Library
 import SwiftUI
 
 /// The library folder, keeping the Mac awake while importing, the space
 /// used, and a per-song list to delete stems or mixes.
 struct StorageSettingsView: View {
-    @State private var model = StorageModel(location: LibraryModel.currentLocation())
+    @State private var model: StorageModel
     @AppStorage(ImportModel.Setting.keepAwake) private var keepAwake = true
     @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
     @State private var isChoosingFolder = false
+
+    init(location: LibraryLocation) {
+        _model = State(initialValue: StorageModel(location: location))
+    }
 
     var body: some View {
         Form {

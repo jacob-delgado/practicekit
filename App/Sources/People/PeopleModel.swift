@@ -33,9 +33,48 @@ final class PeopleModel {
                 named: name.trimmingCharacters(in: .whitespaces), role: role)
             people = try journal.people()
             choose(person)
+            changed()
         } catch {
             problem = "\(name) could not be added. Try again."
         }
+    }
+
+    /// Changes `person`'s name and role.
+    func update(_ person: Person, name: String, role: Person.Role) {
+        guard let journal else { return }
+        person.name = name.trimmingCharacters(in: .whitespaces)
+        person.role = role
+        do {
+            try journal.save()
+            changed()
+        } catch {
+            problem = "\(name) could not be saved. Try again."
+        }
+    }
+
+    /// Removes `person` and everything that is theirs. The last person stays;
+    /// removing the one practicing switches to the first left.
+    func remove(_ person: Person) {
+        guard let journal, people.count > 1 else { return }
+        let wasCurrent = current?.id == person.id
+        do {
+            try journal.remove(person)
+            people = try journal.people()
+            if wasCurrent, let first = people.first { choose(first) }
+            changed()
+        } catch {
+            problem = "\(person.name) could not be removed. Try again."
+        }
+    }
+
+    /// Tells the other windows' person menus to read the people again.
+    private func changed() {
+        NotificationCenter.default.post(name: .peopleChanged, object: self)
+    }
+
+    /// Reads the people again after another window changed them.
+    func reload() {
+        load()
     }
 
     private func load() {
@@ -56,4 +95,9 @@ final class PeopleModel {
     private static func firstName() -> String {
         NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
     }
+}
+
+extension Notification.Name {
+    /// People were added, changed or removed (in Settings or another window).
+    static let peopleChanged = Notification.Name("PracticeKitPeopleChanged")
 }
