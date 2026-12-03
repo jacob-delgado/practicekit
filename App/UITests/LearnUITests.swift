@@ -56,4 +56,22 @@ final class LearnUITests: XCTestCase {
         add(screenshot)
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testASongsKeyOpensInTheoryAndCards() throws {
+        // Arrange: the long song, guessed to be in A minor
+        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        // A link, as it goes somewhere.
+        let learn = app.links["Learn This Key"]
+        XCTAssertTrue(learn.waitForExistence(timeout: 30))
+
+        // Act
+        learn.click()
+
+        // Assert: its relative major, C, chosen on the circle
+        XCTAssertTrue(app.staticTexts["Theory and Cards"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["C major on the neck"].waitForExistence(timeout: 5))
+    }
 }

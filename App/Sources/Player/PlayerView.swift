@@ -1,6 +1,7 @@
 import Journal
 import Library
 import SwiftUI
+import Theory
 
 /// The player for one song: its waveform, speed and key, with transport in
 /// the toolbar and the mixer in the Inspector.
@@ -19,13 +20,17 @@ struct PlayerView: View {
     /// a session it is practice, recorded by the session.
     init(
         song: Song, recordsPlaying: Bool = true, guitarOff: Bool = false,
-        practice: (() -> Void)? = nil
+        learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         _model = State(initialValue: PlayerModel(song: song))
         self.recordsPlaying = recordsPlaying
         self.guitarOff = guitarOff
+        self.learn = learn
         self.practice = practice
     }
+
+    /// Opens Theory and Cards on a key ("Learn with this song").
+    private let learn: ((Key) -> Void)?
 
     /// Opened from Play to play along: the guitar part off once it loads.
     private let guitarOff: Bool
@@ -109,12 +114,24 @@ struct PlayerView: View {
                             .lineLimit(2)
                     }
                     if let key = model.keyGuess {
-                        Label(PlayerModel.describe(key), systemImage: "music.quarternote.3")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .help(
-                                "A guess from the song's sound: it can be wrong, most often naming the key a fifth away."
-                            )
+                        HStack {
+                            Label(PlayerModel.describe(key), systemImage: "music.quarternote.3")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .help(
+                                    "A guess from the song's sound: it can be wrong, most often naming the key a fifth away."
+                                )
+                            if let learn {
+                                // A minor key is on the circle with its
+                                // relative major.
+                                Button("Learn This Key") {
+                                    learn(Key(PitchClass(key.tonic + (key.isMinor ? 3 : 0))))
+                                }
+                                .buttonStyle(.link)
+                                .help(
+                                    "Its key on the circle of fifths, the fretboard and its cards")
+                            }
+                        }
                     }
                 }
             }
