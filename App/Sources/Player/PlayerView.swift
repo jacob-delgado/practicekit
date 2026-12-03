@@ -76,7 +76,11 @@ struct PlayerView: View {
                             }
                         }
                         .pickerStyle(.segmented)
-                        .fixedSize()
+                        .labelsHidden()
+                        // Not fixed in size: with the mixer open the player is
+                        // narrow, and a fixed control would push the mixer off
+                        // the window.
+                        .frame(maxWidth: 460)
                     }
                     if let time {
                         Text(Self.describe(time))
