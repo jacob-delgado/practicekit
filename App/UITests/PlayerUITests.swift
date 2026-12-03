@@ -216,4 +216,21 @@ final class PlayerUITests: XCTestCase {
         )
         .firstMatch.waitForExistence(timeout: 5)
     }
+
+    @MainActor
+    func testPracticeThisSongPlansTodaysSessionWithIt() throws {
+        // Arrange
+        let app = try launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        let banner = app.staticTexts["Just playing: counted as playing, not practice"]
+
+        // Act
+        let showsBanner = banner.waitForExistence(timeout: 5)
+        app.buttons["Practice This Song"].click()
+
+        // Assert
+        XCTAssertTrue(showsBanner, "the banner says what playing records")
+        XCTAssertTrue(app.buttons["Song to work on today: Song A"].waitForExistence(timeout: 5))
+    }
 }

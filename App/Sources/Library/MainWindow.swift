@@ -199,7 +199,11 @@ struct MainWindow: View {
                 message: "Drag songs into this window, or choose File > Import Songs…")
         } else if let song = library.selectedSong {
             if song.isPlayable {
-                PlayerView(song: song).id(song.id)
+                PlayerView(song: song) {
+                    today.songPath = song.relativePath
+                    library.selection = .today
+                }
+                .id(song.id)
             } else {
                 EmptyStateView(
                     title: "Stems Not Found", symbol: "waveform.slash",

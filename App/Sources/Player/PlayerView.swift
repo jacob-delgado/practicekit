@@ -12,12 +12,15 @@ struct PlayerView: View {
     @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
     @State private var time: SongTime?
     private let recordsPlaying: Bool
+    private let practice: (() -> Void)?
 
     /// The player for `song`. Outside a session, playing it is recorded as
-    /// just playing; in a session it is practice, recorded by the session.
-    init(song: Song, recordsPlaying: Bool = true) {
+    /// just playing and `practice` (when given) plans a session with it; in
+    /// a session it is practice, recorded by the session.
+    init(song: Song, recordsPlaying: Bool = true, practice: (() -> Void)? = nil) {
         _model = State(initialValue: PlayerModel(song: song))
         self.recordsPlaying = recordsPlaying
+        self.practice = practice
     }
 
     var body: some View {
@@ -84,6 +87,9 @@ struct PlayerView: View {
                     if let songStatus {
                         StatusControl(model: songStatus, song: model.song)
                     }
+                    Label(recording.text, systemImage: recording.symbol)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                     if let time {
                         Text(Self.describe(time))
                             .font(.callout)
@@ -154,6 +160,16 @@ struct PlayerView: View {
         }
     }
 
+    /// What playing records now (docs/design.md, *Songs*: a banner says
+    /// what is being recorded).
+    private var recording: (text: String, symbol: String) {
+        if !recordsPlaying { return ("In today's session", "checklist") }
+        if songStatus?.status(of: model.song)?.canPlay == true {
+            return ("Revisiting a song you can play", "arrow.counterclockwise")
+        }
+        return ("Just playing: counted as playing, not practice", "music.note")
+    }
+
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
@@ -164,6 +180,12 @@ struct PlayerView: View {
                 model.togglePlay()
             }
             .disabled(model.phase != .ready)
+        }
+        if let practice {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Practice This Song", systemImage: "checklist", action: practice)
+                    .help("Plan today's session with this song")
+            }
         }
         ToolbarItem(placement: .primaryAction) {
             Button(showsMixer ? "Hide Mixer" : "Show Mixer", systemImage: "slider.vertical.3") {
