@@ -27,8 +27,8 @@ let package = Package(
     targets: [
         .target(name: "Audio"),
         .testTarget(name: "AudioTests", dependencies: ["Audio"]),
-        .target(name: "Library", dependencies: ["Audio"]),
-        .testTarget(name: "LibraryTests", dependencies: ["Library", "Audio"]),
+        .target(name: "Library", dependencies: ["Audio", "Theory"]),
+        .testTarget(name: "LibraryTests", dependencies: ["Library", "Audio", "Theory"]),
         .target(name: "Analysis", dependencies: ["Audio"]),
         .testTarget(name: "AnalysisTests", dependencies: ["Analysis", "Audio"]),
         // Signalsmith Stretch (MIT, vendored in ThirdParty/) behind a C interface.
