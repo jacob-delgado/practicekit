@@ -20,7 +20,10 @@ final class PlayerModel {
     private(set) var peaks: [Float] = []
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0
-    private(set) var isPlaying = false
+    private(set) var isPlaying = false {
+        didSet { wakeLock.hold(isPlaying) }
+    }
+    @ObservationIgnored private let wakeLock = WakeLock(reason: "Playing a song to practice with")
     private(set) var loop: ClosedRange<Double>?
     private var pendingLoopStart: Double?
     private var player: PracticePlayer?
