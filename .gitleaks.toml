@@ -7,4 +7,5 @@ paths = [
   '''tmp/''',
   '''\.build/''',
   '''spikes/[^/]+/Vendor/''',
+  '''(^|/)ThirdParty/''',
 ]

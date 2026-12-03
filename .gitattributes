@@ -7,7 +7,7 @@ CHANGELOG.md linguist-generated
 
 # Vendored third-party code.
 spikes/*/Vendor/** linguist-vendored
-ThirdParty/** linguist-vendored
+**/ThirdParty/** linguist-vendored
 
 # Binary assets.
 *.png binary

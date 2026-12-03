@@ -10,7 +10,7 @@ excluded:
   - "**/.build"
   - spikes
   - tmp
-  - ThirdParty
+  - "**/ThirdParty"
 
 disabled_rules:
   - file_length

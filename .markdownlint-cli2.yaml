@@ -5,7 +5,7 @@ ignores:
   - "**/.build/**"
   - "tmp/**"
   - "spikes/*/Vendor/**"
-  - "ThirdParty/**"
+  - "**/ThirdParty/**"
   - "CHANGELOG.md"
 config:
   MD013: false # long lines are fine in prose; editors wrap

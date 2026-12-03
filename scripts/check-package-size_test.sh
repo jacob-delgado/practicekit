@@ -62,6 +62,8 @@ add "${free}" "spikes/s/Sources/One.swift"
 add "${free}" "spikes/s/Sources/Two.swift"
 add "${free}" "ThirdParty/lame/one.c"
 add "${free}" "ThirdParty/lame/two.c"
+add "${free}" "Packages/P/ThirdParty/lib/one.h"
+add "${free}" "Packages/P/ThirdParty/lib/two.h"
 expect pass "spikes and ThirdParty do not count" "${free}" "${empty_budgets}" 1
 
 # A test directory is a grouping of its own and counts like source.
