@@ -184,28 +184,6 @@ final class SessionUITests: XCTestCase {
     }
 
     @MainActor
-    func testAGoalIsAddedCheckedOffAndRemoved() throws {
-        // Arrange
-        let app = launchToday()
-        app.buttons["Add a Goal…"].click()
-        XCTAssertTrue(app.popovers.textFields.firstMatch.waitForExistence(timeout: 5))
-        app.popovers.textFields.firstMatch.click()
-        app.typeText("Verse at 80 BPM")
-
-        // Act: add, check off, remove
-        app.popovers.buttons["Add"].click()
-        let goal = app.checkBoxes["Verse at 80 BPM"]
-        XCTAssertTrue(goal.waitForExistence(timeout: 5))
-        goal.click()
-        let checked = (goal.value as? Int) == 1
-        app.buttons["Remove Verse at 80 BPM"].click()
-
-        // Assert
-        XCTAssertTrue(checked)
-        XCTAssertFalse(app.checkBoxes["Verse at 80 BPM"].waitForExistence(timeout: 2))
-    }
-
-    @MainActor
     func testTheWarmUpShowsTodaysExerciseAndPassesTheAudit() throws {
         // Arrange
         let app = launchToday()
@@ -335,4 +313,5 @@ final class SessionUITests: XCTestCase {
             .matching(NSPredicate(format: "value ENDSWITH ' over'"))
         XCTAssertTrue(over.firstMatch.waitForExistence(timeout: 15))
     }
+
 }

@@ -31,6 +31,12 @@ struct SessionSavedSheet: View {
                     Text("Best streak")
                     Text("\(model.bestStreak) clean in a row")
                 }
+                if let goals = model.goalsToday {
+                    GridRow {
+                        Text("Goals met")
+                        Text("\(goals.met) of \(goals.total)")
+                    }
+                }
             }
             Faces(question: "How did it feel?", subject: "the session", choice: $feeling)
             if let song = model.record.songPath {
