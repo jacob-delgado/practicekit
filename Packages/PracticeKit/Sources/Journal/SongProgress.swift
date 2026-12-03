@@ -12,6 +12,7 @@ public final class SongProgress {
         /// Whether the song is in the Can play group.
         public var canPlay: Bool { self == .ableToPlay || self == .fullyLearned }
 
+        /// Earlier in the path from wanting to learn a song to mastering it.
         public static func < (lhs: Status, rhs: Status) -> Bool {
             allCases.firstIndex(of: lhs) ?? 0 < allCases.firstIndex(of: rhs) ?? 0
         }
