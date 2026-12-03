@@ -26,8 +26,9 @@ private struct EmptyLibraryView: View {
                 .accessibilityHidden(true)
             Text("No Songs Yet")
                 .font(.title2.bold())
+            // Primary, not secondary: the secondary gray falls just short of the
+            // accessibility audit's contrast minimum for body-size text.
             Text("Songs you add to your library appear here.")
-                .foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.center)
         .padding()
