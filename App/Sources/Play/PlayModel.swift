@@ -129,6 +129,21 @@ final class PlayModel {
             of: "", for: person, from: start, seconds: Date.now.timeIntervalSince(start))
     }
 
+    /// While a session runs, playing through the rig is part of it, not free
+    /// play: the stretch so far is kept when one starts, and a new one
+    /// begins when it ends.
+    func sessionChanged(running: Bool) {
+        guard isPlaying else { return }
+        if running {
+            recordPlaying()
+        } else {
+            playingSince = .now
+        }
+    }
+
+    /// The rig in use, for the bar: "Rig A: Clean".
+    var title: String { "Rig \(Self.slotNames[slot]): \(rigs[slot].name)" }
+
     /// Reads the input's level for the meter.
     func poll() {
         level = isPlaying ? player.inputLevel : 0

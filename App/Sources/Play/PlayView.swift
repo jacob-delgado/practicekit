@@ -61,8 +61,9 @@ struct PlayView: View {
             }
             .padding(24)
         }
-        .onAppear { model.load(for: person) }
-        .onDisappear { model.stop() }
+        // The rig keeps sounding when Play is left, so a song or a session
+        // can be played through it; the bar shows it, with Stop.
+        .onAppear { if !model.isPlaying { model.load(for: person) } }
         .task(id: model.isPlaying) {
             while model.isPlaying, !Task.isCancelled {
                 model.poll()

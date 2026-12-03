@@ -8,13 +8,18 @@ import SwiftUI
 struct PlayerBar: View {
     let player: PlayerModel?
     let session: SessionModel?
+    let rig: PlayModel
     let startSession: () -> Void
+    let showPlay: () -> Void
 
     var body: some View {
         HStack(spacing: 14) {
             Transport(player: player)
             Display(player: player, session: session)
                 .frame(minWidth: 0, maxWidth: .infinity)
+            if rig.isPlaying {
+                RigOn(rig: rig, showPlay: showPlay)
+            }
             SessionControls(session: session, startSession: startSession)
         }
         .padding(.horizontal, 16)
@@ -209,5 +214,27 @@ private struct SessionControls: View {
         } else {
             Button("Start a Session…", action: startSession)
         }
+    }
+}
+
+/// The rig, while it is on: which one (opening Play), and Stop. It keeps
+/// sounding on every screen until stopped.
+private struct RigOn: View {
+    let rig: PlayModel
+    let showPlay: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button(action: showPlay) {
+                Label(rig.title, systemImage: "guitars")
+                    .lineLimit(1)
+            }
+            .help("The rig is on. Show Play.")
+            Button("Stop Rig", systemImage: "stop.fill") { rig.toggle() }
+                .labelStyle(.iconOnly)
+                .help("Stop playing through the rig")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Rig")
     }
 }

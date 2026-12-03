@@ -65,13 +65,17 @@ struct MainWindow: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("Detail")
             }
-            PlayerBar(player: player, session: session) { library.selection = .today }
+            PlayerBar(
+                player: player, session: session, rig: play,
+                startSession: { library.selection = .today },
+                showPlay: { library.selection = .play })
         }
         .frame(minWidth: 760, minHeight: 560)
         .focusedSceneValue(\.importer, imports)
         // An object, never a closure: a closure is new on every redraw and
         // would redraw the menu bar and the window without end.
         .focusedSceneValue(\.rigs, play)
+        .onChange(of: session == nil) { _, ended in play.sessionChanged(running: !ended) }
         .focusedSceneValue(\.library, library)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {

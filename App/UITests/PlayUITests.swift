@@ -107,4 +107,25 @@ final class PlayUITests: XCTestCase {
         XCTAssertEqual(app.radioButtons["A: Clean"].value as? Int, 1)
         XCTAssertTrue(app.menuBars.menuBarItems["Rig"].exists)
     }
+
+    @MainActor
+    func testTheRigStaysOnAcrossScreensUntilStoppedFromTheBar() throws {
+        // Arrange: the rig on, then another screen
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        app.buttons["Start Playing"].click()
+        app.outlines["Songs"].staticTexts["Today"].click()
+        let stop = app.groups["PlayerBar"].buttons["Stop Rig"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the bar shows the rig is still on")
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Rig A: Clean"].exists)
+
+        // Act
+        stop.click()
+
+        // Assert: off, and Play says what was played
+        XCTAssertFalse(stop.exists)
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.buttons["Start Playing"].waitForExistence(timeout: 5))
+    }
 }
