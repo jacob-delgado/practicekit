@@ -61,3 +61,18 @@ struct ControllerMapTests {
             MIDITrigger(kind: .programChange, channel: 1, number: 0).name == "Program 1, channel 1")
     }
 }
+
+struct UniversalPacketTests {
+    @Test func aMIDIOnePacketGivesItsBytes() {
+        // Act & Assert: type 2, group 0, CC 64 on channel 1 at 127
+        #expect(MIDIListener.bytes(ofUniversalPacket: [0x20B0_407F]) == [0xB0, 64, 127])
+        #expect(MIDIListener.bytes(ofUniversalPacket: [0x20C0_0500]) == [0xC0, 5])
+    }
+
+    @Test func otherPacketsHaveNoBytes() {
+        // Act & Assert: a utility message and a MIDI 2.0 channel voice message
+        #expect(MIDIListener.bytes(ofUniversalPacket: [0x0000_0000]) == nil)
+        #expect(MIDIListener.bytes(ofUniversalPacket: [0x4090_3C00, 0xFFFF_0000]) == nil)
+        #expect(MIDIListener.bytes(ofUniversalPacket: []) == nil)
+    }
+}
