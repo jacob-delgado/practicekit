@@ -130,7 +130,7 @@ final class PlayerUITests: XCTestCase {
         // Act: play a moment from the start, then end a loop there
         app.buttons["Play"].click()
         XCTAssertTrue(
-            app.staticTexts["0:01"].waitForExistence(timeout: 5), "the clock moves while playing")
+            Self.clockMoved(in: app), "the clock moves while playing")
         app.typeKey("]", modifierFlags: [])
         XCTAssertTrue(
             app.radioButtons["3 passes"].waitForExistence(timeout: 5),
@@ -154,7 +154,7 @@ final class PlayerUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         app.buttons["Play"].click()
-        XCTAssertTrue(app.staticTexts["0:01"].waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.clockMoved(in: app))
         app.typeKey("]", modifierFlags: [])
 
         // Act: save it as a section
@@ -193,5 +193,15 @@ final class PlayerUITests: XCTestCase {
 
         // Act & Assert
         try app.auditAccessibility()
+    }
+
+    /// Whether the play clock shows a time past the start: waiting for one
+    /// exact second can miss it between accessibility snapshots.
+    @MainActor
+    private static func clockMoved(in app: XCUIApplication) -> Bool {
+        app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
+        )
+        .firstMatch.waitForExistence(timeout: 5)
     }
 }
