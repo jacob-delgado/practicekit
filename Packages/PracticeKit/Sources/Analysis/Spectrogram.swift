@@ -42,7 +42,7 @@ struct Spectrogram {
     }
 }
 
-extension AudioBuffer {
+extension AudioSamples {
     /// The channels averaged into one.
     var mono: [Float] {
         guard let first = channels.first else { return [] }

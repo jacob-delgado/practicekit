@@ -9,25 +9,25 @@ enum Signals {
     static func sine(
         frequency: Double, levelDBFS: Double, seconds: Double, channels: Int = 2,
         sampleRate: Double = 48_000
-    ) -> AudioBuffer {
+    ) -> AudioSamples {
         let amplitude = Float(pow(10, levelDBFS / 20))
         let count = Int(seconds * sampleRate)
         let wave = (0..<count).map { index in
             amplitude * Float(sin(2 * .pi * frequency * Double(index) / sampleRate))
         }
-        return AudioBuffer(
+        return AudioSamples(
             channels: Array(repeating: wave, count: channels), sampleRate: sampleRate)
     }
 
     /// Silence.
-    static func silence(seconds: Double, sampleRate: Double = 48_000) -> AudioBuffer {
+    static func silence(seconds: Double, sampleRate: Double = 48_000) -> AudioSamples {
         let count = Int(seconds * sampleRate)
-        return AudioBuffer(channels: [[Float](repeating: 0, count: count)], sampleRate: sampleRate)
+        return AudioSamples(channels: [[Float](repeating: 0, count: count)], sampleRate: sampleRate)
     }
 
     /// `first` followed by `second` (same rate and channel count).
-    static func concatenate(_ first: AudioBuffer, _ second: AudioBuffer) -> AudioBuffer {
-        AudioBuffer(
+    static func concatenate(_ first: AudioSamples, _ second: AudioSamples) -> AudioSamples {
+        AudioSamples(
             channels: zip(first.channels, second.channels).map { $0 + $1 },
             sampleRate: first.sampleRate)
     }

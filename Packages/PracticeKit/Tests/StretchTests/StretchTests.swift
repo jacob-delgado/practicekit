@@ -6,16 +6,16 @@ import Testing
 struct StretchTests {
     private let sampleRate = 44_100.0
 
-    private func sine(_ frequency: Double, seconds: Double) -> AudioBuffer {
+    private func sine(_ frequency: Double, seconds: Double) -> AudioSamples {
         let wave = (0..<Int(seconds * sampleRate)).map {
             Float(0.5 * sin(2 * .pi * frequency * Double($0) / sampleRate))
         }
-        return AudioBuffer(channels: [wave, wave], sampleRate: sampleRate)
+        return AudioSamples(channels: [wave, wave], sampleRate: sampleRate)
     }
 
     /// The frequency of a steady tone, from its zero crossings in the middle
     /// half (away from the edges a stretcher fades in and out).
-    private func frequency(of buffer: AudioBuffer) -> Double {
+    private func frequency(of buffer: AudioSamples) -> Double {
         let samples = buffer.channels[0]
         let middle = samples[(samples.count / 4)..<(samples.count * 3 / 4)]
         let crossings = zip(middle, middle.dropFirst()).filter { $0 < 0 && $1 >= 0 }.count
@@ -66,7 +66,7 @@ struct StretchTests {
         }
 
         // Assert
-        let result = AudioBuffer(channels: output, sampleRate: sampleRate)
+        let result = AudioSamples(channels: output, sampleRate: sampleRate)
         #expect(abs(frequency(of: result) - 440) < 4)
     }
 

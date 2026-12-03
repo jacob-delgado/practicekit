@@ -9,7 +9,7 @@ enum MusicSignals {
     /// by `cents` from equal temperament at A440.
     static func chord(
         cents: Double, seconds: Double = 6, sampleRate: Double = 44_100
-    ) -> AudioBuffer {
+    ) -> AudioSamples {
         let shift = pow(2, cents / 1_200)
         let notes = [220.0, 277.18263, 329.62756].map { $0 * shift }
         let count = Int(seconds * sampleRate)
@@ -23,14 +23,14 @@ enum MusicSignals {
             }
             return Float(sample * 0.5)
         }
-        return AudioBuffer(channels: [wave, wave], sampleRate: sampleRate)
+        return AudioSamples(channels: [wave, wave], sampleRate: sampleRate)
     }
 
     /// Short noise-burst clicks at `bpm`, the way a drum track's onsets look
     /// to an onset detector, with every fourth beat louder.
     static func clicks(
         bpm: Double, seconds: Double = 20, sampleRate: Double = 44_100
-    ) -> AudioBuffer {
+    ) -> AudioSamples {
         let count = Int(seconds * sampleRate)
         let interval = 60 / bpm * sampleRate
         let clickLength = Int(0.02 * sampleRate)
@@ -48,7 +48,7 @@ enum MusicSignals {
             beat += 1
             start += interval
         }
-        return AudioBuffer(channels: [wave], sampleRate: sampleRate)
+        return AudioSamples(channels: [wave], sampleRate: sampleRate)
     }
 }
 

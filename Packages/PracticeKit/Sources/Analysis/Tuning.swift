@@ -12,7 +12,7 @@ import Foundation
 public enum Tuning {
     /// The offset from A440 in semitones, -0.5...0.5 (positive is sharp), or
     /// nil when the audio has too few clear pitches to tell.
-    public static func offset(of buffer: AudioBuffer) -> Semitones? {
+    public static func offset(of buffer: AudioSamples) -> Semitones? {
         guard
             let spectrogram = Spectrogram(
                 mono: buffer.mono, sampleRate: buffer.sampleRate, fftSize: 8_192, hop: 4_096)

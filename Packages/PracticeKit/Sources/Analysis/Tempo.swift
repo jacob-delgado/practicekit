@@ -12,7 +12,7 @@ import Foundation
 /// which keeps a steady pulse from reading as half or double time.
 public enum Tempo {
     /// The tempo in BPM, or nil when there is no steady pulse to find.
-    public static func estimate(of buffer: AudioBuffer) -> Double? {
+    public static func estimate(of buffer: AudioSamples) -> Double? {
         guard
             let spectrogram = Spectrogram(
                 mono: buffer.mono, sampleRate: buffer.sampleRate, fftSize: 2_048, hop: 256)

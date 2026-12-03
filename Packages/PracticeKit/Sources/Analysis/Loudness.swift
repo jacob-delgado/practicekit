@@ -17,7 +17,7 @@ public struct Loudness: Equatable, Sendable {
     /// The gated integrated loudness of a whole buffer (BS.1770-4), or nil
     /// when nothing in it is loud enough to measure: silence, or a buffer
     /// shorter than one 400 ms block.
-    public static func integrated(of buffer: AudioBuffer) -> Loudness? {
+    public static func integrated(of buffer: AudioSamples) -> Loudness? {
         let blocks = blockPowers(of: buffer)
         let audible = blocks.filter { level($0) > absoluteGate }
         guard !audible.isEmpty else { return nil }
@@ -43,7 +43,7 @@ public struct Loudness: Equatable, Sendable {
     /// The summed mean-square power of the K-weighted channels in each 400 ms
     /// block, blocks overlapping by 75%. Every channel weighs 1, which is
     /// right for mono and stereo (BS.1770 weights only surround channels).
-    private static func blockPowers(of buffer: AudioBuffer) -> [Double] {
+    private static func blockPowers(of buffer: AudioSamples) -> [Double] {
         let blockLength = Int(blockSeconds * buffer.sampleRate)
         let step = Int(stepSeconds * buffer.sampleRate)
         guard blockLength > 0, buffer.frameCount >= blockLength else { return [] }

@@ -10,7 +10,7 @@ final class StemBank {
 
     /// Copies the stems; a mono stem plays on both sides. Nil when a stem is
     /// missing or the stems differ in length or rate.
-    init?(_ stems: [Stem: AudioBuffer]) {
+    init?(_ stems: [Stem: AudioSamples]) {
         let buffers = Stem.allCases.compactMap { stems[$0] }
         guard buffers.count == Stem.allCases.count, let first = buffers.first,
             buffers.allSatisfy({
