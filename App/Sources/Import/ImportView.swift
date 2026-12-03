@@ -17,7 +17,8 @@ struct ImportView: View {
                 EmptyStateView(
                     title: "Drop Songs Here", symbol: "square.and.arrow.down",
                     message:
-                        "Drag M4A, MP3, WAV, FLAC or AIFF files into this window, or choose them.")
+                        "Drag songs (M4A, MP3, WAV, FLAC, AIFF) or videos (MOV, MP4) into this window, or choose them."
+                )
             } else {
                 queue
             }
@@ -160,7 +161,9 @@ private struct ImportRow: View {
         switch item.status {
         case .waiting:
             estimate.map { "Waiting, about \($0.formatted(.byteCount(style: .file)))" } ?? "Waiting"
-        case .importing(.reading): "Reading the file…"
+        case .importing(.reading):
+            SongImporter.isVideo(item.file)
+                ? "Taking the sound from the video…" : "Reading the file…"
         case .importing(.separating(let fraction)):
             "Separating the instruments… \(fraction.formatted(.percent.precision(.fractionLength(0))))"
         case .importing(.analyzing): "Finding the tempo and tuning…"
