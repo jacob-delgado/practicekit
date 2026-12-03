@@ -109,6 +109,19 @@ final class TodayModel {
         refresh(for: person)
     }
 
+    /// Adds a goal PracticeKit suggested, with one click; nothing when it
+    /// is already today's.
+    func addSuggested(_ text: String, for person: Person?) {
+        guard let journal, let person, !goals.contains(where: { $0.text == text }) else { return }
+        _ = try? journal.addGoal(text, kind: .text, source: .suggested, for: person, on: .now)
+        refresh(for: person)
+    }
+
+    /// What "Not moving yet" suggests as today's goal.
+    var rebuildGoal: String {
+        "Rebuild: slow down \(rules.tempoDown) BPM and loop a smaller part"
+    }
+
     func toggle(_ goal: Goal, for person: Person?) {
         try? journal?.setDone(goal, !goal.isDone)
         refresh(for: person)

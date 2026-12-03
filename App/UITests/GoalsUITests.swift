@@ -62,4 +62,22 @@ final class GoalsUITests: XCTestCase {
         XCTAssertTrue(app.sheets.staticTexts["Goals met"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.sheets.staticTexts["1 of 2"].exists)
     }
+
+    @MainActor
+    func testTheSuggestedGoalIsAddedWithOneClick() throws {
+        // Arrange: no goals yet, so PracticeKit suggests one
+        let app = launchToday()
+        let add = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Add the suggested goal: '")
+        ).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        let suggestion = String(add.label.dropFirst("Add the suggested goal: ".count))
+
+        // Act
+        add.click()
+
+        // Assert: it is today's goal, marked as suggested
+        XCTAssertTrue(app.checkBoxes[suggestion].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["suggested by PracticeKit"].exists)
+    }
 }
