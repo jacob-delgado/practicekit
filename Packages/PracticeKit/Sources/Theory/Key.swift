@@ -25,10 +25,13 @@ public struct Key: Hashable, Sendable {
     public var usesFlats: Bool { accidentals < 0 }
 
     /// "G major", "B♭ major".
-    public var name: String { "\(tonic.name(flats: usesFlats)) major" }
+    public var name: String { "\(tonicName) major" }
 
     /// The relative minor's tonic: a minor third below.
     public var relativeMinor: PitchClass { PitchClass(tonic.value - 3) }
+
+    /// The relative minor's tonic as the key writes it (D♯ in F♯ major).
+    public var relativeMinorName: String { spelledScale[5] }
 
     /// The keys beside it on the circle: a fifth below (IV) and above (V).
     public var neighbors: (subdominant: Key, dominant: Key) {
@@ -47,8 +50,13 @@ public struct Key: Hashable, Sendable {
     /// The Roman numeral of each chord, in order.
     public static let numerals = ["I", "ii", "iii", "IV", "V", "vi", "vii°"]
 
-    /// The chord symbol of `chord` spelled for this key: "B♭" in F, not "A♯".
+    /// The chord symbol of `chord` spelled for this key: "B♭" in F, not
+    /// "A♯"; "E♯dim" in F♯.
     public func symbol(_ chord: Chord) -> String {
-        chord.root.name(flats: usesFlats) + chord.quality.rawValue
+        let scale = Scale(key: tonic, type: .major).pitchClasses
+        let root =
+            scale.firstIndex(of: chord.root).map { spelledScale[$0] }
+            ?? chord.root.name(flats: usesFlats)
+        return root + chord.quality.rawValue
     }
 }
