@@ -93,6 +93,34 @@ struct SongImporterTests {
         #expect(try LibraryScanner.songs(in: workspace.library).isEmpty)
     }
 
+    @Test func theSoundOfAVideoIsImported() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try await workspace.writeMovie(named: "Lesson.mov")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+
+        // Act
+        _ = try await importer.importSong(from: source)
+
+        // Assert
+        let songs = try LibraryScanner.songs(in: workspace.library)
+        #expect(songs.map(\.name) == ["Lesson"])
+        #expect(songs.first?.isPlayable == true)
+    }
+
+    @Test(arguments: ["Lesson.mov", "Clip.MP4", "Clip.m4v"])
+    func videosAreRecognized(name: String) {
+        // Arrange
+        let file = URL(fileURLWithPath: "/tmp/\(name)")
+
+        // Act
+        let video = SongImporter.isVideo(file)
+
+        // Assert
+        #expect(video && SongImporter.canImport(file))
+    }
+
     @Test(arguments: ["Song.m4a", "Song.MP3", "Song.wav", "Song.flac", "Song.aiff", "Song.aif"])
     func audioFilesCanBeImported(name: String) {
         // Arrange

@@ -8,8 +8,9 @@ public enum AudioFile {
         case unreadable
     }
 
-    /// Decodes every channel of a file (WAV, FLAC, AIFF, M4A, MP3) to 32-bit
-    /// float at the file's own sample rate.
+    /// Decodes every channel of a file (WAV, FLAC, AIFF, M4A, MP3, or the
+    /// sound of a MOV or MP4 video) to 32-bit float at the file's own sample
+    /// rate.
     public static func load(_ url: URL) throws -> AudioSamples {
         let file = try AVAudioFile(
             forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
