@@ -1,0 +1,53 @@
+/// Spelling notes by letter, the way music is written: each scale degree
+/// and chord tone takes the next letter name, then whatever sharp or flat
+/// makes the pitch right. So F♯ major's seventh note is E♯, not F, and
+/// F♯ minor is F♯ A C♯, not G♭ A B♭.
+public enum Spelling {
+    private static let letters = ["C", "D", "E", "F", "G", "A", "B"]
+    private static let naturals = [0, 2, 4, 5, 7, 9, 11]
+
+    /// The letter index (C is 0) of a note name such as "F♯".
+    static func letter(of name: String) -> Int {
+        letters.firstIndex(of: String(name.prefix(1))) ?? 0
+    }
+
+    /// `pitch` written on the letter `steps` letters above `from`'s letter.
+    public static func name(_ pitch: PitchClass, stepsAbove from: String, steps: Int) -> String {
+        let letter = (Self.letter(of: from) + steps) % 7
+        var offset = (pitch.value - naturals[letter]) % 12
+        if offset > 6 { offset -= 12 }
+        if offset < -6 { offset += 12 }
+        let accidental =
+            switch offset {
+            case 1: "♯"
+            case 2: "𝄪"
+            case -1: "♭"
+            case -2: "𝄫"
+            default: ""
+            }
+        return letters[letter] + accidental
+    }
+
+    /// The notes of `quality` on the root named `root`, by letter: a third is
+    /// two letters up, a fifth four, a seventh six.
+    public static func chord(root: String, quality: ChordQuality) -> [String] {
+        guard let pitch = PitchClass(name: root) else { return [] }
+        let chord = Chord(root: pitch, quality: quality)
+        let steps: [Int: Int] = [0: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 10: 6, 11: 6]
+        return chord.intervals.sorted().map { interval in
+            name(PitchClass(pitch.value + interval), stepsAbove: root, steps: steps[interval] ?? 0)
+        }
+    }
+}
+
+extension Key {
+    /// The tonic's name as the key is written: F♯ in F♯ major, D♭ in D♭.
+    public var tonicName: String { tonic.name(flats: usesFlats) }
+
+    /// The seven notes of the scale, spelled by letter.
+    public var spelledScale: [String] {
+        Scale(key: tonic, type: .major).pitchClasses.enumerated().map { degree, pitch in
+            Spelling.name(pitch, stepsAbove: tonicName, steps: degree)
+        }
+    }
+}

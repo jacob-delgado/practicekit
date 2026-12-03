@@ -41,4 +41,15 @@ struct KeyTests {
         // Act & Assert
         #expect(key.chords.map(key.symbol) == ["F", "Gm", "Am", "B♭", "C", "Dm", "Edim"])
     }
+
+    @Test func notesAreSpelledByLetter() throws {
+        // Act & Assert
+        #expect(try Self.key("F♯").spelledScale == ["F♯", "G♯", "A♯", "B", "C♯", "D♯", "E♯"])
+        #expect(try Self.key("D♭").spelledScale == ["D♭", "E♭", "F", "G♭", "A♭", "B♭", "C"])
+        #expect(Spelling.chord(root: "F♯", quality: .minor) == ["F♯", "A", "C♯"])
+        #expect(Spelling.chord(root: "E♭", quality: .minor) == ["E♭", "G♭", "B♭"])
+        #expect(
+            try Self.key("F♯").symbol(Chord(root: PitchClass(5), quality: .diminished)) == "E♯dim")
+        #expect(try Self.key("F♯").relativeMinorName == "D♯")
+    }
 }

@@ -1,0 +1,189 @@
+/// A flash card, generated from music theory, never copied from anywhere.
+public struct Card: Hashable, Sendable, Identifiable {
+    /// The decks, in the order a beginner meets them.
+    public enum Deck: String, CaseIterable, Sendable {
+        case fretboard = "Notes on the fretboard"
+        case keySignatures = "Key signatures"
+        case relativeMinors = "Relative minors"
+        case primaryChords = "I, IV and V in each key"
+        case minorChords = "ii, iii and vi in each key"
+        case majorChordNotes = "Notes in major chords"
+        case minorChordNotes = "Notes in minor chords"
+        case intervalsByEar = "Intervals by ear"
+        case intervalSizes = "Interval sizes"
+        case majorScales = "Major scales"
+        case circle = "Around the circle of fifths"
+    }
+
+    /// What *Play the sound* plays: notes one after another, or at once. Each
+    /// is a MIDI note number (60 is middle C).
+    public enum Sound: Hashable, Sendable {
+        case melody([Int])
+        case chord([Int])
+    }
+
+    /// The name its reviews are kept under; stable as long as the card is.
+    public let id: String
+    /// The deck it belongs to.
+    public let deck: Deck
+    /// The question.
+    public let prompt: String
+    /// The answer, spelled as music is written.
+    public let answer: String
+    /// What *Play the sound* plays.
+    public let sound: Sound?
+}
+
+/// The generated card set.
+public enum Cards {
+    /// Every card, deck by deck.
+    public static let all: [Card] =
+        fretboard + keySignatures + relativeMinors + chordsInKeys + chordNotes + intervals + scales
+        + circle
+
+    private static let stringNames = ["high E", "B", "G", "D", "A", "low E"]
+    private static let intervalNames = [
+        "minor second", "major second", "minor third", "major third", "perfect fourth", "tritone",
+        "perfect fifth", "minor sixth", "major sixth", "minor seventh", "major seventh", "octave",
+    ]
+
+    private static func card(
+        _ deck: Card.Deck, _ id: String, _ prompt: String, _ answer: String, _ sound: Card.Sound?
+    ) -> Card {
+        Card(id: "\(deck)-\(id)", deck: deck, prompt: prompt, answer: answer, sound: sound)
+    }
+
+    /// The natural notes on each string, frets 0 to 11.
+    private static var fretboard: [Card] {
+        (1...6).flatMap { string in
+            (0...11).compactMap { fret -> Card? in
+                let pitch = Fretboard.pitch(string: string, fret: fret)
+                let name = pitch.name()
+                guard name.count == 1 else { return nil }
+                let place =
+                    fret == 0
+                    ? "the open \(stringNames[string - 1]) string"
+                    : "fret \(fret) on the \(stringNames[string - 1]) string"
+                return card(
+                    .fretboard, "\(string)-\(fret)", "Which note is \(place)?", name,
+                    .melody([Fretboard.openStrings[string - 1] + fret]))
+            }
+        }
+    }
+
+    private static let sharpOrder = ["F♯", "C♯", "G♯", "D♯", "A♯", "E♯", "B♯"]
+    private static let flatOrder = ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭", "F♭"]
+
+    private static func tonic(_ key: Key) -> Int { 60 + key.tonic.value }
+
+    private static var keySignatures: [Card] {
+        Key.circle.map { key in
+            let count = abs(key.accidentals)
+            let names = (key.usesFlats ? flatOrder : sharpOrder).prefix(count).joined(
+                separator: ", ")
+            let answer =
+                count == 0
+                ? "None"
+                : "\(count) \(key.usesFlats ? "flat" : "sharp")\(count == 1 ? "" : "s"): \(names)"
+            return card(
+                .keySignatures, key.name, "What is the key signature of \(key.name)?", answer,
+                .melody(majorScale(key)))
+        }
+    }
+
+    private static var relativeMinors: [Card] {
+        Key.circle.map { key in
+            let minor = key.relativeMinorName
+            return card(
+                .relativeMinors, key.name, "What is the relative minor of \(key.name)?",
+                "\(minor) minor",
+                .chord(triad(key.relativeMinor, quality: .minor)))
+        }
+    }
+
+    private static var chordsInKeys: [Card] {
+        Key.circle.flatMap { key in
+            [
+                (0, Card.Deck.primaryChords), (3, .primaryChords), (4, .primaryChords),
+                (1, .minorChords), (2, .minorChords), (5, .minorChords),
+            ].map { degree, deck in
+                let chord = key.chords[degree]
+                return card(
+                    deck, "\(key.name)-\(degree)",
+                    "What is the \(Key.numerals[degree]) chord in \(key.name)?", key.symbol(chord),
+                    .chord(triad(chord.root, quality: chord.quality)))
+            }
+        }
+    }
+
+    private static var chordNotes: [Card] {
+        let kinds: [(ChordQuality, Card.Deck)] = [
+            (.major, .majorChordNotes), (.minor, .minorChordNotes),
+        ]
+        return Key.circle.flatMap { key in
+            kinds.map { quality, deck in
+                let symbol = key.tonicName + quality.rawValue
+                return card(
+                    deck, symbol, "Which notes are in \(symbol)?",
+                    Spelling.chord(root: key.tonicName, quality: quality).joined(separator: " "),
+                    .chord(triad(key.tonic, quality: quality)))
+            }
+        }
+    }
+
+    private static var intervals: [Card] {
+        let byEar = (1...12).flatMap { size in
+            [57, 64].map { low in
+                card(
+                    .intervalsByEar, "\(size)-\(low)", "Which interval do you hear?",
+                    intervalNames[size - 1].capitalizedFirst, .melody([low, low + size]))
+            }
+        }
+        let sizes = (1...12).map { size in
+            card(
+                .intervalSizes, "\(size)",
+                "How many semitones are in a \(intervalNames[size - 1])?",
+                "\(size)", .melody([60, 60 + size]))
+        }
+        return byEar + sizes
+    }
+
+    private static var scales: [Card] {
+        Key.circle.map { key in
+            let notes = key.spelledScale
+            return card(
+                .majorScales, key.name, "Which notes are in the \(key.name) scale?",
+                notes.joined(separator: " "), .melody(majorScale(key)))
+        }
+    }
+
+    private static var circle: [Card] {
+        Key.circle.flatMap { key in
+            [
+                card(
+                    .circle, "\(key.name)-up", "Which key is a fifth above \(key.name)?",
+                    key.neighbors.dominant.name,
+                    .chord(triad(key.neighbors.dominant.tonic, quality: .major))),
+                card(
+                    .circle, "\(key.name)-down", "Which key is a fifth below \(key.name)?",
+                    key.neighbors.subdominant.name,
+                    .chord(triad(key.neighbors.subdominant.tonic, quality: .major))),
+            ]
+        }
+    }
+
+    private static func majorScale(_ key: Key) -> [Int] {
+        ScaleType.major.intervals.map { tonic(key) + $0 } + [tonic(key) + 12]
+    }
+
+    /// A close triad on `root` from middle C up.
+    private static func triad(_ root: PitchClass, quality: ChordQuality) -> [Int] {
+        let third = quality == .major ? 4 : 3
+        let fifth = quality == .diminished ? 6 : 7
+        return [0, third, fifth].map { 60 + root.value + $0 }
+    }
+}
+
+extension String {
+    fileprivate var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+}
