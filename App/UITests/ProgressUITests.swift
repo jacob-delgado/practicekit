@@ -16,7 +16,10 @@ final class ProgressUITests: XCTestCase {
 
         // Assert: a new journal has no verdicts and draws no empty charts
         XCTAssertTrue(app.staticTexts["Are you getting better?"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Not enough yet"].firstMatch.exists)
+        // Each verdict reads as its measure, then the verdict.
+        let verdict = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Not enough yet'"))
+        XCTAssertTrue(verdict.firstMatch.exists)
         try app.auditAccessibility()
     }
 
@@ -36,10 +39,9 @@ final class ProgressUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Progress"].click()
 
         // Assert
-        let sessions = app.descendants(matching: .any)
-            .matching(
-                NSPredicate(
-                    format: "label BEGINSWITH '1, Sessions' OR label BEGINSWITH '1 Sessions'"))
+        // A total reads as its name, then the number.
+        let sessions = app.staticTexts.matching(
+            NSPredicate(format: "label == 'Sessions' AND value == '1'"))
         XCTAssertTrue(sessions.firstMatch.waitForExistence(timeout: 5))
     }
 }
