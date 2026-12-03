@@ -1,0 +1,78 @@
+import Foundation
+
+/// One day of a person's journal, computed from what was recorded.
+public struct JournalDay: Identifiable {
+    /// A full day of practice or a short one (still a practice day).
+    public enum Kind: Equatable, Sendable {
+        case full, short
+    }
+
+    /// The day, at its start.
+    public let day: Date
+    /// The sessions finished that day, oldest first.
+    public let sessions: [PracticeSession]
+
+    /// The identity: the day.
+    public var id: Date { day }
+
+    /// Seconds practiced, without pauses.
+    public var practicedSeconds: Double {
+        sessions.compactMap(\.practicedSeconds).reduce(0, +)
+    }
+
+    /// Clean reps, not counting cold runs.
+    public var cleanReps: Int { reps.filter { !$0.isColdRun && $0.isClean }.count }
+    /// Missed reps, not counting cold runs.
+    public var missedReps: Int { reps.filter { !$0.isColdRun && !$0.isClean }.count }
+
+    /// A day of ten minutes or more is full; less is short.
+    public var kind: Kind { practicedSeconds >= 600 ? .full : .short }
+
+    private var reps: [RepRecord] {
+        sessions.flatMap { $0.orderedSteps.flatMap(\.orderedReps) }
+    }
+}
+
+/// Where a date falls in the practice blocks, counted from the first day
+/// practiced.
+public struct BlockPosition: Equatable, Sendable {
+    /// The block, from 1.
+    public let block: Int
+    /// The week within it, from 1.
+    public let week: Int
+
+    /// Week `week` of block `block`.
+    public init(block: Int, week: Int) {
+        self.block = block
+        self.week = week
+    }
+}
+
+extension Journal {
+    /// The days in `interval` on which `person` practiced, newest first.
+    public func days(
+        for person: Person, in interval: DateInterval, calendar: Calendar = .current
+    ) throws -> [JournalDay] {
+        let byDay = Dictionary(grouping: try sessions(for: person, in: interval)) {
+            calendar.startOfDay(for: $0.startedAt)
+        }
+        return byDay.map { JournalDay(day: $0.key, sessions: $0.value) }.sorted { $0.day > $1.day }
+    }
+
+    /// Where `date` falls in `person`'s blocks of `blockWeeks` weeks, or nil
+    /// before they first practiced.
+    public func blockPosition(
+        for person: Person, at date: Date, blockWeeks: Int, calendar: Calendar = .current
+    ) throws -> BlockPosition? {
+        let all = try sessions(
+            for: person, in: DateInterval(start: .distantPast, end: .distantFuture))
+        guard let first = all.first, blockWeeks > 0 else { return nil }
+        let start = calendar.startOfDay(for: first.startedAt)
+        let days =
+            calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day
+            ?? 0
+        guard days >= 0 else { return nil }
+        let weeks = days / 7
+        return BlockPosition(block: weeks / blockWeeks + 1, week: weeks % blockWeeks + 1)
+    }
+}
