@@ -1,0 +1,65 @@
+import AVFoundation
+import Foundation
+
+/// Why a song file may separate less cleanly than it could. Demucs runs at
+/// 44.1 kHz and the separator resamples anything else, so 48 or 96 kHz files
+/// are fine; what hurts is detail that is missing before separation starts.
+public enum SourceConcern: Equatable, Sendable {
+    /// Recorded below 44.1 kHz: the top of the sound is missing.
+    case lowSampleRate(hertz: Int)
+    /// Compressed hard: detail is lost and codec artifacts added.
+    case lowBitRate(kilobitsPerSecond: Int, format: String)
+    /// One channel: no stereo placement to help tell instruments apart.
+    case mono
+
+    /// The sentence the import screen shows.
+    public var explanation: String {
+        switch self {
+        case .lowSampleRate(let hertz):
+            "Recorded at \((Double(hertz) / 1_000).formatted()) kHz, below CD quality, so the instruments may separate less cleanly."
+        case .lowBitRate(let rate, let format):
+            "A \(rate) kbps \(format) has lost detail, so expect some bleed between instruments. A higher-quality copy separates better."
+        case .mono:
+            "A mono recording gives fewer clues to tell instruments apart, so they may separate less cleanly."
+        }
+    }
+}
+
+/// Checks a song file for what limits separation quality.
+public enum SourceQuality {
+    /// Lossy files at or above this rate separate as well as lossless ones.
+    public static let goodBitRate = 192
+    /// The model's own rate; files below it are missing their top end.
+    public static let modelSampleRate = 44_100
+
+    /// The concerns about `file`, none for a good source or an unreadable one
+    /// (import reports that itself).
+    public static func concerns(about file: URL) async -> [SourceConcern] {
+        let asset = AVURLAsset(url: file)
+        guard let track = try? await asset.loadTracks(withMediaType: .audio).first,
+            let description = try? await track.load(.formatDescriptions).first,
+            let stream = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee
+        else { return [] }
+        var concerns: [SourceConcern] = []
+        let rate = Int(stream.mSampleRate)
+        if rate > 0, rate < modelSampleRate { concerns.append(.lowSampleRate(hertz: rate)) }
+        if let format = lossyName(stream.mFormatID),
+            let bits = try? await track.load(.estimatedDataRate)
+        {
+            let kilobits = Int((Double(bits) / 1_000).rounded())
+            if kilobits > 0, kilobits < goodBitRate {
+                concerns.append(.lowBitRate(kilobitsPerSecond: kilobits, format: format))
+            }
+        }
+        if stream.mChannelsPerFrame == 1 { concerns.append(.mono) }
+        return concerns
+    }
+
+    private static func lossyName(_ format: AudioFormatID) -> String? {
+        switch format {
+        case kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2: "AAC file"
+        case kAudioFormatMPEGLayer3: "MP3"
+        default: nil
+        }
+    }
+}
