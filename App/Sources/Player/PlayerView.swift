@@ -71,12 +71,25 @@ struct PlayerView: View {
             }
             GridRow {
                 Text("Key")
-                Stepper(value: $model.keyShift, in: -12...12) {
+                // Two labeled buttons rather than a Stepper: plainer for a beginner,
+                // and the Stepper's gray arrows fail the contrast audit.
+                HStack(spacing: 8) {
+                    Button("Lower Key", systemImage: "minus") {
+                        model.keyShift = max(model.keyShift - 1, -12)
+                    }
+                    .labelStyle(.iconOnly)
+                    .disabled(model.keyShift == -12)
                     Text(model.keyShift == 0 ? "Original" : String(format: "%+d", model.keyShift))
+                        .monospacedDigit()
+                        .frame(minWidth: 64)
+                        .accessibilityLabel("Key")
+                        .accessibilityValue(Self.spokenKey(model.keyShift))
+                    Button("Raise Key", systemImage: "plus") {
+                        model.keyShift = min(model.keyShift + 1, 12)
+                    }
+                    .labelStyle(.iconOnly)
+                    .disabled(model.keyShift == 12)
                 }
-                .accessibilityLabel("Key")
-                .accessibilityValue(
-                    model.keyShift == 0 ? "Original" : "\(model.keyShift) semitones")
             }
         }
     }
@@ -97,6 +110,13 @@ struct PlayerView: View {
                 showsMixer.toggle()
             }
         }
+    }
+
+    /// "Original", or "Up 2 semitones" / "Down 1 semitone", for VoiceOver.
+    static func spokenKey(_ shift: Int) -> String {
+        guard shift != 0 else { return "Original" }
+        let steps = abs(shift) == 1 ? "1 semitone" : "\(abs(shift)) semitones"
+        return (shift > 0 ? "Up " : "Down ") + steps
     }
 
     private var subtitle: String {
