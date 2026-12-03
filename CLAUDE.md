@@ -29,19 +29,19 @@ The GitHub repository is `jacob-delgado/practicekit`.
 ## Common commands
 
 The toolchain is pinned in `mise.toml` (Xcode in `.xcode-version`). After
-cloning: `mise trust && mise install && task setup`.
+cloning: `mise trust && mise install && just setup`.
 
 | Command | Does |
 | --- | --- |
-| `task --list` | every task, with descriptions |
-| `task run` | build and open the app |
-| `task test` | unit tests (package and TestShape) and the gate scripts' tests |
-| `task test:cover` | package unit tests with the coverage floors |
-| `task test:ui` | UI tests and Apple's accessibility audit |
-| `task lint` | every `lint:*` task |
-| `task fmt` | format everything in place |
-| `task check` | **the full gate** CI runs (UI tests separately) |
-| `task gen` | regenerate `PracticeKit.xcodeproj` from `project.yml` |
+| `just` | every recipe, with descriptions |
+| `just run` | build and open the app |
+| `just test` | unit tests (package and TestShape) and the gate scripts' tests |
+| `just test-cover` | package unit tests with the coverage floors |
+| `just test-ui` | UI tests and Apple's accessibility audit |
+| `just lint` | every `lint-*` recipe |
+| `just fmt` | format everything in place |
+| `just check` | **the full gate** CI runs (UI tests separately) |
+| `just gen` | regenerate `PracticeKit.xcodeproj` from `project.yml` |
 
 ## Working agreement
 
@@ -162,18 +162,18 @@ docs, formatter passes, dependency bumps, config-only changes, scaffolding.
   `// Arrange`, `// Act`, `// Assert` on their own lines; `// Act & Assert`
   when the call sits inside its check; labeled steps (`// Act: open`,
   `// Assert: shown`) for a flow whose intermediate states are the contract.
-  `Tools/TestShape` enforces it (`task lint:testshape`, pre-commit, CI). It is
+  `Tools/TestShape` enforces it (`just lint-testshape`, pre-commit, CI). It is
   a floor: ask of every Assert whether it would fail if the Act did nothing.
 - **Parameterized tests** (`@Test(arguments:)`) when cases differ in data,
   not behavior.
 - **Fixtures are synthesized, never copyrighted.** Generate the audio a test
   needs (a click track at a known tempo, a chord detuned by a known amount).
-- **Coverage floors live in `Taskfile.yml`.** They guard against regressions
+- **Coverage floors live in `justfile`.** They guard against regressions
   and are not targets: never contort a design to reach a number.
 - **Accessibility is a gate.** UI tests run Apple's accessibility audit
   (`app.auditAccessibility()`); a new screen gets a UI test that audits it.
 
-**Before declaring any task done**, run `task check`, and `task test:ui` for
+**Before declaring any task done**, run `just check`, and `just test-ui` for
 anything a user can see. Never present work as complete while the build is
 red; say what's broken and why.
 
@@ -229,7 +229,7 @@ Simple-UX principles that hold everywhere:
 | `Packages/PracticeKit/CLAUDE.md` | Swift in the package: module rules, Swift-specific style, tests |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
 | `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
-| `.claude/rules/build-tooling.md` | loads for `Taskfile.yml`, `mise.toml`, `lefthook.yml`, `project.yml`, `scripts/**` |
+| `.claude/rules/build-tooling.md` | loads for `justfile`, `mise.toml`, `lefthook.yml`, `project.yml`, `scripts/**` |
 
 A module that needs rules of its own (the audio engine's real-time
 constraints, the pipeline's file atomicity) gets a `CLAUDE.md` beside it in

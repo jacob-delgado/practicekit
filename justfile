@@ -1,0 +1,141 @@
+# Run inside the mise environment (`mise install` provisions every tool).
+# `just` with no arguments lists every recipe with its description.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+package := "Packages/PracticeKit"
+derived_data := "tmp/DerivedData"
+# Coverage floors for the package's Sources: a guard against regressions, not
+# a target. Logic that talks to AVAudioEngine, Core AI or the file system is
+# tested through seams, and what cannot be reached without the real hardware
+# is left to UI tests rather than contorted to hit a number. Raise a floor
+# deliberately when real coverage has grown past it.
+coverage_min_lines := "80"
+coverage_min_regions := "70"
+xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data
+testshape := "swift run --quiet --package-path Tools/TestShape testshape"
+# Swift files the format, lint and test-shape gates read: tracked, and not
+# spike code or vendored sources.
+swift_files := `git ls-files '*.swift' | grep -v -e '^spikes/' -e '^ThirdParty/' | tr '\n' ' '`
+test_files := `git ls-files '*.swift' | grep -E '/(Tests|UITests)/' | grep -v '^spikes/' | tr '\n' ' '`
+
+# List every recipe
+default:
+    @just --list
+
+# Install git hooks and generate the Xcode project (after `mise install`)
+setup: gen
+    lefthook install
+
+# Generate PracticeKit.xcodeproj from project.yml
+gen:
+    xcodegen generate --quiet --use-cache
+
+# Build the app
+build: gen
+    {{ xcodebuild }} build -quiet
+
+# Build and open the app
+run: build
+    open "{{ derived_data }}/Build/Products/Debug/PracticeKit.app"
+
+# Unit tests (the package and the TestShape tool) and the script tests
+test: test-scripts
+    swift test --package-path {{ package }} --quiet
+    swift test --package-path Tools/TestShape --quiet
+
+# Tests of the gate scripts
+test-scripts:
+    for test in scripts/*_test.sh; do bash "${test}"; done
+
+# Package unit tests with the coverage floors
+test-cover:
+    swift test --package-path {{ package }} --enable-code-coverage --quiet
+    scripts/check-coverage.sh "$(swift test --package-path {{ package }} --show-codecov-path)" {{ coverage_min_lines }} {{ coverage_min_regions }}
+
+# UI tests, including Apple's accessibility audit
+test-ui: gen
+    {{ xcodebuild }} test -quiet
+
+# Every linter (each lint-* recipe)
+lint: lint-format lint-swiftlint lint-testshape lint-filelength lint-packagesize lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
+
+# swift-format, as a check
+lint-format:
+    swift format lint --strict {{ swift_files }}
+
+# SwiftLint, every warning an error
+lint-swiftlint:
+    swiftlint lint --strict --quiet
+
+# Every test marks // Arrange, // Act, // Assert
+lint-testshape:
+    {{ testshape }} {{ test_files }}
+
+# Source files under their length ceilings
+lint-filelength:
+    scripts/check-file-length.sh
+
+# Directories within their file budgets
+lint-packagesize:
+    scripts/check-package-size.sh
+
+# Shell formatting and shellcheck
+lint-shell:
+    shfmt -i 2 -ci -bn -d scripts
+    shellcheck scripts/*.sh scripts/lib/*.sh
+
+# YAML lint
+lint-yaml:
+    yamllint --strict .
+
+# Workflow lint, security audit and SHA pins
+lint-actions:
+    actionlint
+    zizmor --no-progress .github
+    scripts/check-action-pins.sh
+
+# Markdown lint
+lint-markdown:
+    markdownlint-cli2
+
+# TOML formatting and lint
+lint-toml:
+    taplo fmt --check
+    taplo lint
+
+# Spelling (American English)
+lint-typos:
+    typos
+
+# The selected Xcode is the one .xcode-version pins
+lint-xcode:
+    scripts/check-xcode-version.sh
+
+# The justfile is formatted
+lint-just:
+    just --fmt --check --unstable
+
+# Format everything in place
+fmt:
+    swift format --in-place {{ swift_files }}
+    shfmt -i 2 -ci -bn -w scripts
+    markdownlint-cli2 --fix
+    taplo fmt
+    just --fmt --unstable
+
+# Scan the working tree for secrets
+secrets:
+    gitleaks dir --redact --no-banner .
+
+# Scan the whole git history for secrets
+secrets-history:
+    gitleaks git --redact --no-banner
+
+# The full gate CI runs (UI tests run separately as test-ui)
+check: lint test-cover test-scripts secrets
+    swift test --package-path Tools/TestShape --quiet
+
+# Remove build output
+clean:
+    rm -rf PracticeKit.xcodeproj {{ derived_data }} {{ package }}/.build Tools/TestShape/.build

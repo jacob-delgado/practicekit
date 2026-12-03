@@ -6,7 +6,7 @@
 #   scripts/check-xcode-version.sh
 #
 # mise pins every other tool, but it cannot install Xcode, so its version is
-# pinned in .xcode-version and checked here: locally by `task lint`, and in CI
+# pinned in .xcode-version and checked here: locally by `just lint`, and in CI
 # right after the runner selects an Xcode, so a runner image update cannot
 # silently change the compiler, SDK or swift-format the gates run with.
 set -euo pipefail

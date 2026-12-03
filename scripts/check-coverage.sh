@@ -11,7 +11,7 @@
 # llvm-cov's closest thing to branch coverage for Swift: each arm of an `if`,
 # `guard` or `switch` is a region, so a never-taken error path shows up.
 #
-# The floors live in Taskfile.yml (COVERAGE_MIN_LINES, COVERAGE_MIN_REGIONS),
+# The floors live in justfile (coverage_min_lines, coverage_min_regions),
 # never in prose. They guard against regressions; raising one is a deliberate
 # choice once real coverage has grown, never an automatic ratchet. The script
 # prints floor(measured) - 2 as the most a floor could be raised to.

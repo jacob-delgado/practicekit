@@ -1,4 +1,4 @@
-# XcodeGen spec. `task gen` writes PracticeKit.xcodeproj from this file; the
+# XcodeGen spec. `just gen` writes PracticeKit.xcodeproj from this file; the
 # generated project is not committed. Logic lives in Packages/PracticeKit,
 # which this thin app target links.
 name: PracticeKit

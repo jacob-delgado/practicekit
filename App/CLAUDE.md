@@ -12,7 +12,7 @@ anything that can be tested without a window belongs in
   more than a couple of files.
 - `App/UITests/` holds the XCUITest suite and its shared helpers
   (`AccessibilityAudit.swift`).
-- The Xcode project is generated from `project.yml` (`task gen`). A new file
+- The Xcode project is generated from `project.yml` (`just gen`). A new file
   needs a regenerate before Xcode or `xcodebuild` sees it.
 
 ## SwiftUI
@@ -72,5 +72,5 @@ The root's binding references apply; these are the decisions already made:
 - Query by what a user perceives: accessibility labels, text, roles. Never by
   view hierarchy position.
 - A new screen arrives with a UI test that reaches it and audits it.
-- `task test:ui` runs them; they drive the real app, so they stay few and
+- `just test-ui` runs them; they drive the real app, so they stay few and
   focused on flows a unit test cannot see.

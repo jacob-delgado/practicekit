@@ -16,7 +16,7 @@ and checks a staged script on commit.
 ## Every script has a sibling test
 
 `<name>.sh` comes with `<name>_test.sh` in the same commit, and a change to a
-script changes or adds a case in its test. `task test:scripts` runs every
+script changes or adds a case in its test. `just test-scripts` runs every
 `*_test.sh`.
 
 - **The harness is `lib/testing.sh`**, sourced after the test's own

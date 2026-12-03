@@ -9,7 +9,7 @@ paths:
   read` (or `{}`) and grants write scopes per job. Every checkout sets
   `persist-credentials: false` unless the job pushes.
 - **Every external action is pinned** to a 40-character commit SHA with a
-  `# vX.Y.Z` comment (`scripts/check-action-pins.sh`, in `task lint`). Reuse a
+  `# vX.Y.Z` comment (`scripts/check-action-pins.sh`, in `just lint`). Reuse a
   SHA the other repos already vetted before introducing a new one. Local
   actions (`./.github/actions/…`) are exempt; what they `uses:` is not.
 - **Untrusted values reach `run:` through `env:`**, never interpolated into
