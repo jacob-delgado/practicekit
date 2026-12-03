@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Journal
+import Library
 import Observation
 import Practice
 
@@ -28,6 +29,7 @@ final class SessionModel {
     private let rules: PracticeRules
     /// The scale step's scale and gate, when the plan has a scale step.
     let scales: ScaleModel?
+    @ObservationIgnored private var chordSteps: [Song.ID: ChordStepModel] = [:]
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Practicing a guided session")
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
@@ -71,6 +73,26 @@ final class SessionModel {
     func stepSeconds(_ step: Int) -> Double {
         secondsInStep[step]
             + (step == index && clock.state == .running ? now.timeIntervalSince(enteredStepAt) : 0)
+    }
+
+    /// The chord changes step for `song`, made once per song; nil without a
+    /// person to record for.
+    func chords(for song: Song) -> ChordStepModel? {
+        if let existing = chordSteps[song.id] { return existing }
+        guard let person = record.person else { return nil }
+        let model = ChordStepModel(
+            journal: journal, person: person, song: song, silent: Self.isSilent)
+        chordSteps[song.id] = model
+        return model
+    }
+
+    /// UI tests play no sound.
+    private static var isSilent: Bool {
+        #if DEBUG
+            UITestLibrary.isActive
+        #else
+            false
+        #endif
     }
 
     /// Advances the clocks to `date`, chiming once when a step's time is up.
