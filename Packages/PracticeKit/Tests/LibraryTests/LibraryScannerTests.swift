@@ -1,0 +1,70 @@
+import Foundation
+import Library
+import Testing
+
+struct LibraryScannerTests {
+    @Test func findsSongsInNestedFoldersSortedByName() throws {
+        // Arrange: the layout make_practice_tracks.py writes
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: "sub/19 Warning", fileExtension: "flac")
+        try folder.write(#"{"bpm": 123.0}"#, at: "sub/19 Warning/info.json")
+        try folder.writeStems(in: "02 Sweet Disposition", fileExtension: "wav")
+
+        // Act
+        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+
+        // Assert
+        #expect(songs.map(\.name) == ["02 Sweet Disposition", "19 Warning"])
+        #expect(songs.map(\.relativePath) == ["02 Sweet Disposition", "sub/19 Warning"])
+        #expect(songs[1].info.tempoBPM == 123.0)
+    }
+
+    @Test func aSongWhoseStemsWereDeletedIsListedWithoutStems() throws {
+        // Arrange: the script's --delete-stems keeps only mixes and info.json
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.write(at: "Song/mixes/Song - drums only.m4a")
+        try folder.write(#"{"bpm": 90}"#, at: "Song/info.json")
+
+        // Act
+        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+
+        // Assert
+        let song = try #require(songs.first)
+        #expect(songs.count == 1)
+        #expect(song.stems == nil)
+        #expect(song.isPlayable == false)
+    }
+
+    @Test func workInProgressAndHiddenFoldersAreNotSongs() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: "Song", fileExtension: "flac")
+        try folder.writeStems(in: ".hidden/Other", fileExtension: "flac")
+        try folder.write(at: "Song/.demucs_tmp/htdemucs_ft/drums.wav")
+        try folder.write(at: "Song/mixes/.tmp_123/mix.wav")
+        try folder.write("notes", at: "README.txt")
+
+        // Act
+        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+
+        // Assert
+        #expect(songs.map(\.relativePath) == ["Song"])
+        #expect(songs.first?.isPlayable == true)
+    }
+
+    @Test func aLibraryThatDoesNotExistYetIsEmpty() throws {
+        // Arrange: before the first import
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let missing = LibraryLocation(folder: folder.url.appending(path: "Nothing Here"))
+
+        // Act
+        let songs = try LibraryScanner.songs(in: missing)
+
+        // Assert
+        #expect(songs.isEmpty)
+    }
+}
