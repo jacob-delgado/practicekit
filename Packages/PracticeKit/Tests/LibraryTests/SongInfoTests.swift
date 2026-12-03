@@ -1,4 +1,5 @@
 import Audio
+import Foundation
 import Library
 import Testing
 
@@ -41,5 +42,35 @@ struct SongInfoTests {
 
         // Assert
         #expect(info == SongInfo())
+    }
+
+    @Test func savingWritesWhatTheScriptReadsAndKeepsItsOtherKeys() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = try folder.write(#"{"music_added": ["a.m4a"]}"#, at: "info.json")
+        let info = SongInfo(tempoBPM: 96, tuningOffset: Semitones(-0.2))
+
+        // Act
+        try info.save(to: file)
+
+        // Assert
+        #expect(SongInfo.load(from: file) == info)
+        let stored =
+            try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]
+        #expect(stored?["music_added"] as? [String] == ["a.m4a"])
+    }
+
+    @Test func savingCreatesTheFileWhenThereIsNone() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = folder.url.appending(path: "Song/info.json")
+
+        // Act
+        try SongInfo(tempoBPM: 120).save(to: file)
+
+        // Assert
+        #expect(SongInfo.load(from: file) == SongInfo(tempoBPM: 120))
     }
 }

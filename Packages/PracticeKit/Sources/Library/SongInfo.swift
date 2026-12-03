@@ -23,6 +23,25 @@ public struct SongInfo: Equatable, Sendable {
         return SongInfo(tempoBPM: stored.bpm, tuningOffset: stored.tuning.map(Semitones.init))
     }
 
+    /// Writes the tempo and tuning into `info.json`, creating it and its
+    /// folder if needed and keeping any other keys already there (the Python
+    /// script stored more than these). The file is replaced atomically.
+    public func save(to url: URL) throws {
+        var stored: [String: Any] = [:]
+        if let data = try? Data(contentsOf: url),
+            let existing = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        {
+            stored = existing
+        }
+        stored["bpm"] = tempoBPM
+        stored["tuning"] = tuningOffset?.value
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = try JSONSerialization.data(
+            withJSONObject: stored, options: [.prettyPrinted, .sortedKeys])
+        try data.write(to: url, options: .atomic)
+    }
+
     /// The keys `make_practice_tracks.py` writes.
     private struct Stored: Decodable {
         let bpm: Double?
