@@ -1,0 +1,63 @@
+import Foundation
+
+/// The four instruments Demucs separates a song into. The guitar is in `other`.
+public enum Stem: String, CaseIterable, Sendable {
+    case drums, bass, other, vocals
+}
+
+/// A song's complete set of stem files.
+///
+/// FLAC stems are 24-bit, and 24-bit cannot hold the peaks above full scale a
+/// separated stem can have, so the stems were scaled down together before
+/// storing and `headroom.json` records by how much. Playback undoes
+/// ``storedGain`` to restore the separation exactly.
+public struct StemFiles: Equatable, Sendable {
+    private let drums: URL
+    private let bass: URL
+    private let other: URL
+    private let vocals: URL
+
+    /// The gain applied to every stem when it was stored (0 dB for WAV).
+    public let storedGain: Decibels
+
+    /// The file holding one stem.
+    public func url(for stem: Stem) -> URL {
+        switch stem {
+        case .drums: drums
+        case .bass: bass
+        case .other: other
+        case .vocals: vocals
+        }
+    }
+
+    /// The complete stem set in a `stems` folder: FLAC if all four exist,
+    /// otherwise WAV if all four exist, otherwise none.
+    public static func find(in folder: URL, fileManager: FileManager = .default) -> StemFiles? {
+        for format in ["flac", "wav"] {
+            func file(_ stem: Stem) -> URL { folder.appending(path: "\(stem.rawValue).\(format)") }
+            let complete = Stem.allCases.allSatisfy {
+                fileManager.fileExists(atPath: file($0).path(percentEncoded: false))
+            }
+            if complete {
+                return StemFiles(
+                    drums: file(.drums), bass: file(.bass), other: file(.other),
+                    vocals: file(.vocals),
+                    storedGain: format == "flac" ? storedGain(in: folder) : Decibels(0))
+            }
+        }
+        return nil
+    }
+
+    private struct Headroom: Decodable {
+        let gainDB: Double
+
+        enum CodingKeys: String, CodingKey { case gainDB = "gain_db" }
+    }
+
+    private static func storedGain(in folder: URL) -> Decibels {
+        guard let data = try? Data(contentsOf: folder.appending(path: "headroom.json")),
+            let headroom = try? JSONDecoder().decode(Headroom.self, from: data)
+        else { return Decibels(0) }
+        return Decibels(headroom.gainDB)
+    }
+}
