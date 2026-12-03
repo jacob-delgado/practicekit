@@ -56,11 +56,16 @@ struct MainWindow: View {
             Section("Songs") {
                 ForEach(library.songs) { song in
                     // No color override: forcing a text color defeats the system's
-                    // selected-row style (dark text on blue fails contrast). The icon
-                    // marks a song whose stems are missing.
-                    Label(
-                        song.name, systemImage: song.isPlayable ? "music.note" : "music.note.slash"
-                    )
+                    // selected-row style (dark text on blue fails contrast). The icon is
+                    // the song's artwork, or marks a song whose stems are missing.
+                    Label {
+                        Text(song.name)
+                    } icon: {
+                        CoverArtView(
+                            url: song.isPlayable ? song.coverArt : nil,
+                            fallbackSymbol: song.isPlayable ? "music.note" : "music.note.slash",
+                            size: 18)
+                    }
                     .help(song.isPlayable ? "" : "Stems not found")
                     .tag(SidebarItem.song(song.id))
                 }
