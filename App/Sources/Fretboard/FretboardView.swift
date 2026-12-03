@@ -1,0 +1,92 @@
+import Practice
+import SwiftUI
+
+/// A guitar neck seen from the player: high E at the top, frets left to
+/// right, with a dot for each fretted note and the finger number inside it.
+/// Used by the warm-up now and the scale step next.
+struct FretboardView: View {
+    let notes: [FretNote]
+    /// The frets drawn; the first is the fret line left of the first space.
+    var frets: ClosedRange<Int> = 3...9
+    /// What VoiceOver reads for the whole board.
+    let summary: String
+
+    private static let markers: Set<Int> = [3, 5, 7, 9, 15, 17, 19, 21]
+
+    var body: some View {
+        Canvas { context, size in
+            let layout = Layout(size: size, frets: frets)
+            drawNeck(in: &context, layout)
+            for note in notes where frets.contains(note.fret) {
+                drawNote(note, in: &context, layout)
+            }
+        }
+        .frame(minHeight: 160, idealHeight: 200)
+        .accessibilityElement()
+        .accessibilityAddTraits(.isImage)
+        .accessibilityLabel(summary)
+    }
+
+    private struct Layout {
+        let size: CGSize
+        let frets: ClosedRange<Int>
+        var inset: CGFloat { 24 }
+        /// Room under the neck for the fret numbers, clear of the dots.
+        var bottom: CGFloat { 44 }
+        var spaces: Int { frets.count - 1 }
+        var fretWidth: CGFloat { (size.width - inset * 2) / CGFloat(max(spaces, 1)) }
+        var stringGap: CGFloat { (size.height - inset - bottom) / 5 }
+
+        func x(fretLine fret: Int) -> CGFloat {
+            inset + CGFloat(fret - frets.lowerBound) * fretWidth
+        }
+
+        /// The middle of the space behind `fret`, where a finger goes.
+        func x(space fret: Int) -> CGFloat { x(fretLine: fret) - fretWidth / 2 }
+
+        func y(string: Int) -> CGFloat { inset + CGFloat(string - 1) * stringGap }
+    }
+
+    private func drawNeck(in context: inout GraphicsContext, _ layout: Layout) {
+        let neck = CGRect(
+            x: layout.x(fretLine: frets.lowerBound), y: layout.y(string: 1),
+            width: layout.x(fretLine: frets.upperBound) - layout.x(fretLine: frets.lowerBound),
+            height: layout.y(string: 6) - layout.y(string: 1))
+        context.fill(Path(neck), with: .color(.secondary.opacity(0.08)))
+        for fret in frets {
+            var line = Path()
+            line.move(to: CGPoint(x: layout.x(fretLine: fret), y: neck.minY))
+            line.addLine(to: CGPoint(x: layout.x(fretLine: fret), y: neck.maxY))
+            context.stroke(line, with: .color(.secondary), lineWidth: 1.5)
+            if fret > frets.lowerBound, Self.markers.contains(fret) {
+                let dot = CGRect(
+                    x: layout.x(space: fret) - 4, y: neck.midY - 4, width: 8, height: 8)
+                context.fill(Path(ellipseIn: dot), with: .color(.secondary.opacity(0.4)))
+            }
+            if fret > frets.lowerBound {
+                context.draw(
+                    Text("\(fret)").font(.caption).foregroundStyle(.secondary),
+                    at: CGPoint(x: layout.x(space: fret), y: neck.maxY + layout.bottom * 0.7))
+            }
+        }
+        for string in 1...6 {
+            var line = Path()
+            line.move(to: CGPoint(x: neck.minX, y: layout.y(string: string)))
+            line.addLine(to: CGPoint(x: neck.maxX, y: layout.y(string: string)))
+            context.stroke(
+                line, with: .color(.primary.opacity(0.6)), lineWidth: 0.8 + CGFloat(string) * 0.25)
+        }
+    }
+
+    private func drawNote(_ note: FretNote, in context: inout GraphicsContext, _ layout: Layout) {
+        let radius = min(layout.stringGap, layout.fretWidth) * 0.36
+        let center = CGPoint(x: layout.x(space: note.fret), y: layout.y(string: note.string))
+        let dot = CGRect(
+            x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+        context.fill(Path(ellipseIn: dot), with: .color(.accentColor))
+        context.draw(
+            Text("\(note.finger)").font(.system(size: radius * 1.1, weight: .semibold))
+                .foregroundStyle(.white),
+            at: center)
+    }
+}

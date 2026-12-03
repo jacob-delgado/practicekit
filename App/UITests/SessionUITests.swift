@@ -204,4 +204,26 @@ final class SessionUITests: XCTestCase {
         XCTAssertTrue(checked)
         XCTAssertFalse(app.checkBoxes["Verse at 80 BPM"].waitForExistence(timeout: 2))
     }
+
+    @MainActor
+    func testTheWarmUpShowsTodaysExerciseAndPassesTheAudit() throws {
+        // Arrange
+        let app = launchToday()
+        choose("15 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.toolbars.buttons["Pause"].waitForExistence(timeout: 10))
+
+        // Act: tune, hear it first, then the warm-up
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        app.typeKey(.rightArrow, modifierFlags: .command)
+
+        // Assert
+        let note = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Not a speed test'"))
+        XCTAssertTrue(note.firstMatch.waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "warm-up"
+        add(screenshot)
+        try app.auditAccessibility()
+    }
 }
