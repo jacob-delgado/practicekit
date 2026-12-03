@@ -54,7 +54,9 @@ test-scripts:
 # Package unit tests with the coverage floors
 test-cover:
     swift test --package-path {{ package }} --enable-code-coverage --quiet
-    scripts/check-coverage.sh "$(swift test --package-path {{ package }} --show-codecov-path)" {{ coverage_min_lines }} {{ coverage_min_regions }}
+    mkdir -p tmp
+    scripts/package-coverage.sh {{ package }}/.build/out/Products/Debug > tmp/package-coverage.json
+    scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
 # UI tests, including Apple's accessibility audit
 test-ui: gen
