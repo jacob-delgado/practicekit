@@ -23,6 +23,14 @@ final class SessionModel {
     private(set) var secondsInStep: [Double]
     private(set) var now: Date
     private(set) var help: Help?
+    /// Today's goals met and set, for the summary; nil on a day with none.
+    var goalsToday: (met: Int, total: Int)? {
+        guard let person = record.person,
+            let goals = try? journal.goals(for: person, on: record.startedAt), !goals.isEmpty
+        else { return nil }
+        return (goals.filter(\.isDone).count, goals.count)
+    }
+
     /// The suggestions of the help showing that the person chose to try.
     private(set) var taken: Set<String> = []
     private var enteredStepAt: Date
