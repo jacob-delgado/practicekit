@@ -49,7 +49,7 @@ struct PracticeKitApp: App {
         }
         .keyboardShortcut("t", modifiers: [.command, .shift])
         .defaultWindowPlacement { _, context in
-            WindowPlacement(size: Self.firstSize(560, 480, on: context))
+            Self.firstPlacement(560, 480, on: context)
         }
     }
 
