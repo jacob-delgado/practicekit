@@ -148,6 +148,30 @@ final class PlayerUITests: XCTestCase {
     }
 
     @MainActor
+    func testALoopSavedAsASectionAppearsAboveTheWaveform() throws {
+        // Arrange: loop the opening second
+        let app = try launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(app.staticTexts["0:01"].waitForExistence(timeout: 5))
+        app.typeKey("]", modifierFlags: [])
+
+        // Act: save it as a section
+        app.typeKey("s", modifierFlags: [.command, .option])
+        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].waitForExistence(timeout: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Chorus")
+        app.sheets.buttons["Save"].click()
+
+        // Assert
+        let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
+            .firstMatch
+        XCTAssertTrue(chorus.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+    }
+
+    @MainActor
     func testASongWithoutStemsSaysWhyItCannotPlay() throws {
         // Arrange
         let app = try launch()
