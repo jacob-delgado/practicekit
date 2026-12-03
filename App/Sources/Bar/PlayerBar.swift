@@ -231,14 +231,24 @@ private struct SessionControls: View {
 private struct RigOn: View {
     let rig: PlayModel
     let showPlay: () -> Void
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         HStack(spacing: 4) {
+            Button("Previous Rig", systemImage: "chevron.left") { rig.step(by: -1) }
+                .labelStyle(.iconOnly)
+                .help("Previous rig (⌥⌘[)")
             Button(action: showPlay) {
                 Label(rig.title, systemImage: "guitars")
                     .lineLimit(1)
             }
             .help("The rig is on. Show Play.")
+            Button("Next Rig", systemImage: "chevron.right") { rig.step(by: 1) }
+                .labelStyle(.iconOnly)
+                .help("Next rig (⌥⌘])")
+            Button("Tuner", systemImage: "tuningfork") { openWindow(id: "tuner") }
+                .labelStyle(.iconOnly)
+                .help("Open the tuner (⇧⌘T)")
             Button("Stop Rig", systemImage: "stop.fill") { rig.toggle() }
                 .labelStyle(.iconOnly)
                 .help("Stop playing through the rig")
