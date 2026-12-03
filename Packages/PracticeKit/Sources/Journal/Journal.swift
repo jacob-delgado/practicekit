@@ -1,0 +1,103 @@
+import Foundation
+import SwiftData
+
+/// The journal's schema, versioned from the start so later changes migrate
+/// rather than lose a person's history.
+public enum JournalSchemaV1: VersionedSchema {
+    /// 1.0.0.
+    public static let versionIdentifier = Schema.Version(1, 0, 0)
+    /// Every model in this version.
+    public static var models: [any PersistentModel.Type] { [Person.self] }
+}
+
+/// How the journal's schema moves between versions.
+public enum JournalMigrationPlan: SchemaMigrationPlan {
+    /// Every version, oldest first.
+    public static var schemas: [any VersionedSchema.Type] { [JournalSchemaV1.self] }
+    /// The steps between them; none yet.
+    public static var stages: [MigrationStage] { [] }
+}
+
+/// The practice journal: who practices here and, as features land, what
+/// they did. Stored with SwiftData in the library folder, beside the songs it
+/// talks about.
+@MainActor
+public final class Journal {
+    /// Why the journal could not be used.
+    public enum Failure: Error, Equatable {
+        /// The last person cannot be removed: someone has to be practicing.
+        case lastPerson
+    }
+
+    /// The container, for views that query it directly.
+    public let container: ModelContainer
+    private var context: ModelContext { container.mainContext }
+
+    /// The journal stored at `url`, or kept in memory when `url` is nil.
+    public init(url: URL?) throws {
+        let schema = Schema(versionedSchema: JournalSchemaV1.self)
+        let configuration =
+            if let url {
+                ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            } else {
+                ModelConfiguration(
+                    schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+            }
+        if let url {
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        }
+        container = try ModelContainer(
+            for: schema, migrationPlan: JournalMigrationPlan.self, configurations: configuration)
+    }
+
+    /// Where a library keeps its journal: a hidden folder the song scanner
+    /// skips.
+    public static func url(inLibrary folder: URL) -> URL {
+        folder.appending(path: ".practicekit/journal.store")
+    }
+
+    /// Everyone, in the order they were added.
+    public func people() throws -> [Person] {
+        try context.fetch(FetchDescriptor<Person>(sortBy: [SortDescriptor(\.createdAt)]))
+    }
+
+    /// Adds a person, giving them the next avatar color.
+    @discardableResult
+    public func addPerson(named name: String, role: Person.Role) throws -> Person {
+        let count = try context.fetchCount(FetchDescriptor<Person>())
+        let person = Person(
+            name: name, role: role, color: Person.colors[count % Person.colors.count])
+        context.insert(person)
+        try context.save()
+        return person
+    }
+
+    /// The people, adding one called `name` first if there is nobody yet.
+    public func peopleAddingFirst(named name: String) throws -> [Person] {
+        let everyone = try people()
+        guard everyone.isEmpty else { return everyone }
+        return [try addPerson(named: name, role: .student)]
+    }
+
+    /// Removes a person and everything that is theirs. The last person stays.
+    public func remove(_ person: Person) throws {
+        guard try context.fetchCount(FetchDescriptor<Person>()) > 1 else {
+            throw Failure.lastPerson
+        }
+        context.delete(person)
+        try context.save()
+    }
+
+    /// Saves changes made to people directly (a rename).
+    public func save() throws {
+        try context.save()
+    }
+
+    /// The people whose journals `viewer` may read: a teacher reads every
+    /// student's; a student reads only their own.
+    public func readableJournals(for viewer: Person) throws -> [Person] {
+        guard viewer.role == .teacher else { return [viewer] }
+        return try people().filter { $0.role == .student || $0.id == viewer.id }
+    }
+}

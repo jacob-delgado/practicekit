@@ -20,6 +20,7 @@ are added as features land:
 | `Stretch` | time-stretch and pitch-shift (Signalsmith Stretch, MIT) | started |
 | `AudioEngine` | live playback of four sample-locked stems, loops, speed trainer | planned |
 | `Pipeline` | import (separate) and export (render practice mixes) | started |
+| `Journal` | the practice journal in SwiftData: people, and what they practiced | started |
 
 ## The library on disk
 
