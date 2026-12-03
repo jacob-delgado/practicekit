@@ -1,0 +1,127 @@
+import Foundation
+
+/// Whether a measure is getting better (docs/design.md, *Progress*): the
+/// last 7 days against the 30 before them, judged against the person's
+/// own normal ups and downs.
+public enum Trend: Equatable, Sendable {
+    /// More than twice the usual spread above what came before.
+    case clearlyBetter
+    /// More than the usual spread above.
+    case better
+    /// Within the usual ups and downs.
+    case aboutTheSame
+    /// More than the usual spread below: said plainly, not hidden.
+    case lower
+    /// Below the evidence floor: too few days to say.
+    case notEnoughYet
+
+    /// The fewest recent and earlier values a verdict needs.
+    public static let floor = (recent: 3, before: 5)
+
+    /// The verdict for `recent` values (the last 7 days) against `before`
+    /// (the 30 days before them); higher is better.
+    public static func compare(recent: [Double], before: [Double]) -> Trend {
+        guard recent.count >= floor.recent, before.count >= floor.before else {
+            return .notEnoughYet
+        }
+        let mean = before.reduce(0, +) / Double(before.count)
+        let variance =
+            before.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(before.count - 1)
+        // A spread of zero would make any change "clearly" so; 2% of the
+        // mean is the smallest ups and downs taken as normal.
+        let spread = max(variance.squareRoot(), abs(mean) * 0.02, 1e-9)
+        let change = (recent.reduce(0, +) / Double(recent.count) - mean) / spread
+        switch change {
+        case 2...: return .clearlyBetter
+        case 1..<2: return .better
+        case ..<(-1): return .lower
+        default: return .aboutTheSame
+        }
+    }
+}
+
+/// Days in a row by the method's rule: missing one day is fine, never miss
+/// twice.
+public enum Streak {
+    /// The current run of practice days ending today or yesterday (a run
+    /// survives one missed day), and the longest run ever; both count
+    /// practice days, not calendar days.
+    public static func days(
+        practiced: Set<Date>, today: Date, calendar: Calendar = .current
+    ) -> (current: Int, longest: Int) {
+        let days = practiced.map { calendar.startOfDay(for: $0) }.sorted()
+        guard let first = days.first else { return (0, 0) }
+        var runs: [(end: Date, count: Int)] = [(first, 1)]
+        for day in days.dropFirst() {
+            let gap =
+                calendar.dateComponents([.day], from: runs[runs.count - 1].end, to: day).day ?? 0
+            if gap <= 2 {
+                runs[runs.count - 1] = (day, runs[runs.count - 1].count + (gap > 0 ? 1 : 0))
+            } else {
+                runs.append((day, 1))
+            }
+        }
+        let longest = runs.map(\.count).max() ?? 0
+        guard let last = runs.last else { return (0, longest) }
+        let sinceLast =
+            calendar.dateComponents([.day], from: last.end, to: calendar.startOfDay(for: today)).day
+            ?? 0
+        return (sinceLast <= 2 ? last.count : 0, longest)
+    }
+}
+
+/// When practice goes best: each weekday and part of the day, the share of
+/// reps that were clean. A slot with no practice is nil (blank, not zero).
+public enum BestTimes {
+    /// Parts of the day, by the hour they start.
+    public enum PartOfDay: Int, CaseIterable, Sendable {
+        case morning = 5, afternoon = 12, evening = 17, lateNight = 22
+
+        /// The part of the day `hour` falls in.
+        public static func of(hour: Int) -> PartOfDay {
+            switch hour {
+            case 5..<12: .morning
+            case 12..<17: .afternoon
+            case 17..<22: .evening
+            default: .lateNight
+            }
+        }
+    }
+
+    /// One rep: when it was played and whether it was clean.
+    public struct Rep: Sendable {
+        /// When it was played.
+        public let at: Date
+        /// Whether it was clean.
+        public let isClean: Bool
+
+        /// A rep at `at`, clean or not.
+        public init(at: Date, isClean: Bool) {
+            self.at = at
+            self.isClean = isClean
+        }
+    }
+
+    /// The share of clean reps, 0 to 1, by weekday (1 is Sunday) and part
+    /// of the day; slots with no reps are absent.
+    public static func grid(
+        _ reps: [Rep], calendar: Calendar = .current
+    ) -> [Int: [PartOfDay: Double]] {
+        var counts: [Int: [PartOfDay: (clean: Int, all: Int)]] = [:]
+        for rep in reps {
+            let weekday = calendar.component(.weekday, from: rep.at)
+            let part = PartOfDay.of(hour: calendar.component(.hour, from: rep.at))
+            let old = counts[weekday, default: [:]][part, default: (0, 0)]
+            counts[weekday, default: [:]][part] = (old.clean + (rep.isClean ? 1 : 0), old.all + 1)
+        }
+        return counts.mapValues { slots in slots.mapValues { Double($0.clean) / Double($0.all) } }
+    }
+}
+
+extension StepPace {
+    /// How many steps went at each pace, from planned and actual seconds.
+    public static func counts(_ steps: [(planned: Double, actual: Double)]) -> [StepPace: Int] {
+        Dictionary(
+            steps.map { (of(planned: $0.planned, actual: $0.actual), 1) }, uniquingKeysWith: +)
+    }
+}
