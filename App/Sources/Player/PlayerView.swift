@@ -22,6 +22,11 @@ struct PlayerView: View {
 
     var body: some View {
         content
+            // No minimum size of its own: what fits inside (the status
+            // control's variants, wrapping text) must never change the size
+            // the split view gives the player, or the two resize each other
+            // until AppKit stops the app (seen on CI's 1024-point screen).
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .navigationTitle(model.song.name)
             .navigationSubtitle(subtitle)
             .toolbar { toolbar }

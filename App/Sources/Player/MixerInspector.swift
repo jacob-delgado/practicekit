@@ -18,6 +18,9 @@ struct MixerInspector: View {
             }
         }
         .formStyle(.grouped)
+        // Sized by its column, never by its rows, for the same reason as the
+        // player beside it.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
 }
 
