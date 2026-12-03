@@ -247,4 +247,26 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(suggested.firstMatch.waitForExistence(timeout: 30))
         XCTAssertGreaterThanOrEqual(suggested.count, 3)
     }
+
+    @MainActor
+    func testASongWithBeatsOffersAClickAndAKeyGuess() throws {
+        // Arrange: the long song, whose drums pulse at 120 BPM
+        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+
+        // Act
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+
+        // Assert: once the beats are found, a click to turn on; and a key
+        let click = app.checkBoxes["Click on the song's beats"]
+        XCTAssertTrue(click.waitForExistence(timeout: 30))
+        click.click()
+        XCTAssertEqual(click.value as? Int, 1)
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH 'Probably ' OR value BEGINSWITH 'Probably '")
+            ).firstMatch
+                .exists)
+        try app.auditAccessibility()
+    }
 }

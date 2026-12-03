@@ -62,7 +62,13 @@
                 for frame in 0..<Int(frames) {
                     let seconds = Double(frame) / sampleRate
                     let quiet = long && stem == "drums" && Int(seconds / 16) % 2 == 0
-                    let sample = Float((quiet ? 0.01 : 0.2) * sin(2 * .pi * frequency * seconds))
+                    // The drums pulse at 120 BPM (a tone that dies away on
+                    // each beat), so the beat tracker has beats to find.
+                    let pulse =
+                        stem == "drums"
+                        ? exp(-seconds.truncatingRemainder(dividingBy: 0.5) / 0.05) : 1
+                    let sample = Float(
+                        (quiet ? 0.01 : 0.2) * pulse * sin(2 * .pi * frequency * seconds))
                     data[0][frame] = sample
                     data[1][frame] = sample
                 }

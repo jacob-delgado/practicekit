@@ -95,6 +95,14 @@ struct PlayerView: View {
                             .font(.callout)
                             .lineLimit(2)
                     }
+                    if let key = model.keyGuess {
+                        Label(PlayerModel.describe(key), systemImage: "music.quarternote.3")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .help(
+                                "A guess from the song's sound: it can be wrong, most often naming the key a fifth away."
+                            )
+                    }
                 }
             }
             if !model.sections.all.isEmpty {
@@ -155,6 +163,14 @@ struct PlayerView: View {
                     }
                     .labelStyle(.iconOnly)
                     .disabled(model.keyShift == 12)
+                }
+            }
+            if model.hasBeats {
+                GridRow {
+                    Text("Click").fontWeight(.medium)
+                    Toggle("Click on the song's beats", isOn: $model.clickIsOn)
+                        .help(
+                            "A click that follows the band, even where it speeds up or slows down")
                 }
             }
             if !model.sections.all.isEmpty {
