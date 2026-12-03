@@ -73,7 +73,7 @@ final class SessionModel {
         now = date
         if stepRemaining <= 0, !chimed.contains(index), clock.state == .running {
             chimed.insert(index)
-            NSSound(named: "Glass")?.play()
+            if AppSettings.playsStepChime { NSSound(named: "Glass")?.play() }
         }
     }
 

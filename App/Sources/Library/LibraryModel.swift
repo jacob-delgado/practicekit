@@ -29,21 +29,27 @@ final class LibraryModel {
     func goBack() { history.goBack() }
     func goForward() { history.goForward() }
 
-    /// The user's library, ~/Music/PracticeKit, or a synthesized one under UI test.
-    init(
-        environment: [String: String] = ProcessInfo.processInfo.environment,
-        fileManager: FileManager = .default
-    ) {
+    /// The library chosen in Settings (by default ~/Music/PracticeKit), or a
+    /// synthesized one under UI test.
+    init() {
+        location = Self.currentLocation()
+    }
+
+    /// Where the library is: a synthesized one under UI test, else the folder
+    /// chosen in Settings, else ~/Music/PracticeKit.
+    static func currentLocation(fileManager: FileManager = .default) -> LibraryLocation {
         #if DEBUG
-            if let folder = UITestLibrary.make(from: environment) {
-                location = LibraryLocation(folder: folder)
-                return
-            }
+            if let folder = UITestLibrary.folder { return LibraryLocation(folder: folder) }
         #endif
+        if let chosen = UserDefaults.standard.string(forKey: AppSettings.libraryFolder),
+            !chosen.isEmpty
+        {
+            return LibraryLocation(folder: URL(filePath: chosen, directoryHint: .isDirectory))
+        }
         let music =
             fileManager.urls(for: .musicDirectory, in: .userDomainMask).first
             ?? fileManager.homeDirectoryForCurrentUser.appending(path: "Music")
-        location = LibraryLocation.standard(musicFolder: music)
+        return LibraryLocation.standard(musicFolder: music)
     }
 
     var selectedSong: Song? {
@@ -51,6 +57,7 @@ final class LibraryModel {
         return songs.first { $0.id == id }
     }
 
+    /// Reads the songs again, after an import or a deletion in Settings.
     func reload() {
         do {
             songs = try LibraryScanner.songs(in: location)
@@ -59,4 +66,10 @@ final class LibraryModel {
             loadError = "The library folder could not be read."
         }
     }
+}
+
+extension Notification.Name {
+    /// Songs were added to or deleted from the library outside the window
+    /// (Settings deleted stems), so its song list should be read again.
+    static let libraryChanged = Notification.Name("PracticeKitLibraryChanged")
 }

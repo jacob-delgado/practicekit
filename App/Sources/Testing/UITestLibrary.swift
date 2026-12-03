@@ -18,9 +18,11 @@
             ProcessInfo.processInfo.environment[variable] != nil
         }
 
-        /// Builds the requested library and returns its folder, or nil when not
-        /// under UI test.
-        static func make(from environment: [String: String]) -> URL? {
+        /// The requested library's folder, built once per launch so every
+        /// window and Settings see the same songs; nil when not under UI test.
+        static let folder: URL? = make(from: ProcessInfo.processInfo.environment)
+
+        private static func make(from environment: [String: String]) -> URL? {
             guard let spec = environment[variable] else { return nil }
             let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
             let folder = FileManager.default.temporaryDirectory

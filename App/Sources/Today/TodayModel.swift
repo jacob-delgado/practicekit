@@ -19,7 +19,8 @@ final class TodayModel {
     private(set) var goals: [Goal] = []
     private(set) var week: [Date] = []
     private(set) var practicedDays: Set<Date> = []
-    let rules = PracticeRules()
+    /// The method with the person's Settings applied (a break or not).
+    var rules: PracticeRules { AppSettings.rules }
     private let journal: Journal?
     private let calendar = Calendar.current
 

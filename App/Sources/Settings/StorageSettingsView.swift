@@ -1,0 +1,121 @@
+import AppKit
+import SwiftUI
+
+/// The library folder, keeping the Mac awake while importing, the space
+/// used, and a per-song list to delete stems or mixes.
+struct StorageSettingsView: View {
+    @State private var model = StorageModel(location: LibraryModel.currentLocation())
+    @AppStorage(ImportModel.Setting.keepAwake) private var keepAwake = true
+    @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
+    @State private var isChoosingFolder = false
+
+    var body: some View {
+        Form {
+            Section("Library") {
+                LabeledContent("Folder") {
+                    Text(model.location.folder.path(percentEncoded: false))
+                        .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                }
+                HStack {
+                    Spacer()
+                    Button("Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([model.location.folder])
+                    }
+                    Button("Choose…") { isChoosingFolder = true }
+                }
+                Toggle("Keep the Mac awake while importing", isOn: $keepAwake)
+            }
+            Section("Space Used") {
+                LabeledContent("Stems", value: Self.bytes(model.stemBytes))
+                LabeledContent("Practice mixes", value: Self.bytes(model.mixBytes))
+                LabeledContent("Separation model", value: Self.bytes(model.modelBytes))
+            }
+            Section {
+                if model.rows.isEmpty {
+                    Text("No songs yet.").foregroundStyle(.secondary)
+                }
+                ForEach(model.rows) { row in
+                    SongStorageRow(row: row) { model.pending = .init(row: row, part: $0) }
+                }
+            } header: {
+                Text("Songs")
+            } footer: {
+                Text(
+                    "Deleting stems keeps the song in your library, but it can't play until you import it again. Deleting mixes removes only files Export can make again."
+                )
+                .foregroundStyle(.secondary)
+            }
+            if let problem = model.problem {
+                Text(problem).foregroundStyle(.red)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 560, height: 520)
+        .task { await model.load() }
+        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
+            // The main window reopens its library when this changes.
+            if case .success(let folder) = result {
+                libraryFolder = folder.path(percentEncoded: false)
+            }
+        }
+        .confirmationDialog(
+            model.pending.map(Self.question) ?? "", isPresented: isConfirming,
+            presenting: model.pending
+        ) { deletion in
+            Button(deletion.part == .stems ? "Delete Stems" : "Delete Mixes", role: .destructive) {
+                model.delete(deletion)
+            }
+        } message: { deletion in
+            Text(Self.consequence(of: deletion))
+        }
+    }
+
+    private var isConfirming: Binding<Bool> {
+        Binding {
+            model.pending != nil
+        } set: {
+            if !$0 { model.pending = nil }
+        }
+    }
+
+    private static func question(_ deletion: StorageModel.Deletion) -> String {
+        "Delete the \(deletion.part == .stems ? "stems" : "practice mixes") of \(deletion.row.song.name)?"
+    }
+
+    private static func consequence(of deletion: StorageModel.Deletion) -> String {
+        switch deletion.part {
+        case .stems:
+            "This frees \(bytes(deletion.row.storage.stems)). The song stays in your library, but it can't play until you import it again."
+        case .mixes:
+            "This frees \(bytes(deletion.row.storage.mixes)). Export can make them again."
+        }
+    }
+
+    static func bytes(_ count: Int64) -> String {
+        count.formatted(.byteCount(style: .file))
+    }
+}
+
+/// One song: what its stems and mixes take, and buttons to delete them.
+private struct SongStorageRow: View {
+    let row: StorageModel.Row
+    let delete: (StorageModel.Deletion.Part) -> Void
+
+    var body: some View {
+        LabeledContent {
+            HStack {
+                Button("Delete Stems…") { delete(.stems) }
+                    .disabled(row.storage.stems == 0)
+                    .accessibilityLabel("Delete Stems of \(row.song.name)")
+                Button("Delete Mixes…") { delete(.mixes) }
+                    .disabled(row.storage.mixes == 0)
+                    .accessibilityLabel("Delete Mixes of \(row.song.name)")
+            }
+        } label: {
+            Text(row.song.name)
+            Text(
+                "Stems \(StorageSettingsView.bytes(row.storage.stems)), mixes \(StorageSettingsView.bytes(row.storage.mixes))"
+            )
+        }
+    }
+}

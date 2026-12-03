@@ -10,6 +10,8 @@ struct TodayView: View {
     let person: Person?
     let songs: [Song]
     let start: () -> Void
+    /// Read so the planned steps redraw when Settings turns the break on or off.
+    @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
     @State private var isPickingSong = false
     @State private var isAddingGoal = false
 
