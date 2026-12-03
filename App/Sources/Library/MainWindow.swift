@@ -128,6 +128,9 @@ struct MainWindow: View {
         }
         .navigationTitle("Library")
         .navigationSplitViewColumnWidth(min: 200, ideal: 240)
+        // Here, not around the whole window: wrapping the split view stops it
+        // from widening the window for the Inspector.
+        .windowFrameAutosave("PracticeKit Main Window")
     }
 
     private func songRow(_ song: Song) -> some View {
