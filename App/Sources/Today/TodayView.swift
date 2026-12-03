@@ -23,6 +23,7 @@ struct TodayView: View {
                 if model.isSongStuck { notMoving }
                 length
                 if !model.plan.isEmpty { plan }
+                fromReviewer
                 goals
                 week
                 Button("Start Session", action: start)
@@ -121,6 +122,35 @@ struct TodayView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Plan")
+    }
+
+    /// A reviewer's suggestions, each accepted or declined by the person.
+    @ViewBuilder
+    private var fromReviewer: some View {
+        if !model.suggestions.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("From your teacher").font(.headline)
+                ForEach(model.suggestions) { suggestion in
+                    HStack {
+                        Text(describe(suggestion)).fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Decline") { model.answer(suggestion, accept: false, for: person) }
+                            .accessibilityLabel("Decline: \(describe(suggestion))")
+                        Button("Accept") { model.answer(suggestion, accept: true, for: person) }
+                            .accessibilityLabel("Accept: \(describe(suggestion))")
+                    }
+                }
+            }
+        }
+    }
+
+    private func describe(_ suggestion: ReportSuggestion) -> String {
+        switch suggestion.kind {
+        case .goal:
+            "\(suggestion.author) suggests a goal: \(suggestion.text)"
+        case .status:
+            "\(suggestion.author) marks \(URL(filePath: suggestion.songPath).lastPathComponent) as \(SongProgress.Status(rawValue: suggestion.status).map(SongStatusModel.title) ?? suggestion.status)"
+        }
     }
 
     private var goals: some View {

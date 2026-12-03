@@ -26,6 +26,7 @@ struct JournalView: View {
                             day: day, songs: songs,
                             lesson: model.isLessonDay(day.day)
                                 ? .some(model.lessonFeeling(day.day, for: person)) : nil,
+                            comments: model.comments,
                             isExpanded: Binding(
                                 get: { model.expanded.contains(day.day) },
                                 set: { open in
@@ -162,6 +163,8 @@ private struct DayRow: View {
     /// On a lesson day, how the lesson went (nil inside when not rated);
     /// nil on other days.
     let lesson: PracticeSession.Feeling??
+    /// Reviewers' comments, by session.
+    let comments: [UUID: [ReportComment]]
     @Binding var isExpanded: Bool
 
     var body: some View {
@@ -169,6 +172,10 @@ private struct DayRow: View {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(day.sessions) { session in
                     SessionSummary(session: session, songName: songName(session.songPath))
+                    ForEach(comments[session.id] ?? []) { comment in
+                        Label("\(comment.author): \(comment.text)", systemImage: "text.bubble")
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .padding(.leading, 8)

@@ -12,6 +12,8 @@ final class JournalModel {
     private(set) var block: BlockPosition?
     /// The month's lesson days.
     private(set) var lessonDays: Set<Date> = []
+    /// Reviewers' comments, by the session they are about.
+    private(set) var comments: [UUID: [ReportComment]] = [:]
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal?
@@ -48,6 +50,9 @@ final class JournalModel {
         }
         days = (try? journal.days(for: person, in: interval)) ?? []
         lessonDays = (try? journal.lessonDays(for: person, in: interval)) ?? []
+        comments = Dictionary(
+            grouping: ((try? journal.comments(for: person)) ?? []).filter { $0.sessionID != nil },
+            by: { $0.sessionID ?? UUID() })
         block = try? journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
     }
 
