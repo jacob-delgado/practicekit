@@ -66,7 +66,9 @@ The root's binding references apply; these are the decisions already made:
 - Full keyboard access, VoiceOver and Reduce Motion work.
 - `app.auditAccessibility()` (in `App/UITests/AccessibilityAudit.swift`) runs
   Apple's audit and ignores only what the app cannot change: unlabeled
-  layout groups SwiftUI creates, slider thumbs, and contrast it cannot
+  layout groups SwiftUI creates, slider thumbs, the system field editor
+  behind a focused text field (a parent/child issue with no element), and
+  contrast it cannot
   measure (text scrolled out of the window, on the translucent sidebar where
   it depends on the window behind, or anywhere on a 1x screen like CI's,
   where small text antialiases to gray; run `just test-ui` on Retina to

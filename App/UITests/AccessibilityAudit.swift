@@ -19,6 +19,12 @@ extension XCUIApplication {
     /// - Any contrast issue on a 1x (non-Retina) screen, like CI's runner: small
     ///   black-on-white text antialiases to gray there and fails, so contrast is
     ///   enforced only when the suite runs on a Retina display.
+    /// - "Parent/Child mismatch" with *no element*: while a text field is
+    ///   being edited, AppKit's shared field editor (one system text view that
+    ///   edits whichever field has focus) sits outside the app's view
+    ///   hierarchy, and the audit cannot even name it. The Add a Person sheet
+    ///   showed it with its text field and not without one. An issue naming a
+    ///   real element is still a failure.
     @MainActor
     func auditAccessibility() throws {
         activate()
@@ -27,7 +33,7 @@ extension XCUIApplication {
         let sidebar = outlines.firstMatch.exists ? outlines.firstMatch.frame : .null
         let lowResolution = Self.screenScale() < 2
         try performAccessibilityAudit { issue in
-            guard let element = issue.element else { return false }
+            guard let element = issue.element else { return issue.auditType == .parentChild }
             switch issue.auditType {
             case .sufficientElementDescription:
                 switch element.elementType {
