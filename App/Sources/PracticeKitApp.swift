@@ -7,7 +7,7 @@ struct PracticeKitApp: App {
             MainWindow()
         }
         .commands {
-            ImportCommands()
+            LibraryCommands()
             PlaybackCommands()
         }
     }
