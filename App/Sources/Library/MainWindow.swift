@@ -48,6 +48,10 @@ struct MainWindow: View {
         } detail: {
             detail
         }
+        // The song's transport and the session's controls, on every screen.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            PlayerBar(player: player, session: session) { library.selection = .today }
+        }
         .frame(minWidth: 760, minHeight: 560)
         .focusedSceneValue(\.importer, imports)
         .focusedSceneValue(\.library, library)

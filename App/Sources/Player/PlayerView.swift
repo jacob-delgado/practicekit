@@ -172,15 +172,6 @@ struct PlayerView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            Button(
-                model.isPlaying ? "Pause" : "Play",
-                systemImage: model.isPlaying ? "pause.fill" : "play.fill"
-            ) {
-                model.togglePlay()
-            }
-            .disabled(model.phase != .ready)
-        }
         if let practice {
             ToolbarItem(placement: .primaryAction) {
                 Button("Practice This Song", systemImage: "checklist", action: practice)

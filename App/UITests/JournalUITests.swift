@@ -18,7 +18,7 @@ final class JournalUITests: XCTestCase {
         app.buttons["It was clean"].click()
         app.typeKey(.return, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
-        app.toolbars.buttons["Finish"].click()
+        app.buttons["Finish"].click()
         app.sheets.buttons["Good: the session"].click()
         app.sheets.textFields.firstMatch.click()
         app.typeText("Chorus change still slow")
@@ -72,8 +72,8 @@ final class JournalUITests: XCTestCase {
         app.sheets.buttons["Done"].click()
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.toolbars.buttons["Finish"].waitForExistence(timeout: 10))
-        app.toolbars.buttons["Finish"].click()
+        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10))
+        app.buttons["Finish"].click()
 
         // Assert: the session, the song and the lesson are each rated
         XCTAssertTrue(marked, "the day is marked a lesson day")

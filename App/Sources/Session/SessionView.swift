@@ -71,27 +71,18 @@ struct SessionView: View {
 
     @ToolbarContentBuilder
     private var controls: some ToolbarContent {
-        ToolbarItemGroup {
-            Button("Previous Step", systemImage: "backward.end") { model.previous() }
-                .disabled(!model.canGoBack)
-            Button(
-                model.clock.isPaused ? "Resume" : "Pause",
-                systemImage: model.clock.isPaused ? "play" : "pause"
-            ) {
-                model.togglePause()
-            }
-            Button("Next Step", systemImage: "forward.end") { model.next() }
-                .disabled(!model.canGoForward)
+        // Previous, Pause, Next and Finish are in the bar along the bottom
+        // of the window; Focus changes this view, so it stays here.
+        ToolbarItem {
             Button(model.isFocused ? "Leave Focus" : "Focus", systemImage: "scope") {
                 model.isFocused.toggle()
             }
-            Button("Finish", systemImage: "flag.checkered") { model.finish() }
         }
     }
 }
 
 /// The steps, with the session's time; the current step open with its coach.
-private struct StepsPanel: View {
+struct StepsPanel: View {
     let model: SessionModel
 
     var body: some View {
