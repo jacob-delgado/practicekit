@@ -147,6 +147,24 @@ private struct StepsPanel: View {
     }
 }
 
+/// A step's time left. Past its plan it keeps counting, below zero and in
+/// red ("−0:05"); the minus sign and VoiceOver's "over" say so without
+/// relying on the color.
+struct StepCountdown: View {
+    let remaining: Double
+
+    var body: some View {
+        let isOver = remaining < 0
+        Text((isOver ? "−" : "") + StepsPanel.clock(abs(remaining)))
+            .monospacedDigit()
+            .foregroundStyle(isOver ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+            .accessibilityLabel(
+                isOver
+                    ? "\(StepsPanel.spoken(-remaining)) over"
+                    : "\(StepsPanel.spoken(remaining)) left")
+    }
+}
+
 /// The open step: its countdown, instructions and coach.
 private struct CurrentStep: View {
     let model: SessionModel
@@ -156,16 +174,7 @@ private struct CurrentStep: View {
             HStack {
                 Text(model.step.title).font(.title3.bold())
                 Spacer()
-                let remaining = model.stepRemaining
-                Text(
-                    remaining >= 0
-                        ? StepsPanel.clock(remaining) : "+" + StepsPanel.clock(-remaining)
-                )
-                .monospacedDigit()
-                .accessibilityLabel(
-                    remaining >= 0
-                        ? "\(StepsPanel.spoken(remaining)) left"
-                        : "\(StepsPanel.spoken(-remaining)) over")
+                StepCountdown(remaining: model.stepRemaining)
             }
             if model.step.countsReps {
                 CoachView(model: model)
@@ -293,13 +302,8 @@ private struct FocusedStep: View {
     var body: some View {
         VStack(spacing: 12) {
             Text(model.step.title).font(.largeTitle.bold())
-            let remaining = model.stepRemaining
-            Text(remaining >= 0 ? StepsPanel.clock(remaining) : "+" + StepsPanel.clock(-remaining))
-                .font(.system(size: 64, weight: .light).monospacedDigit())
-                .accessibilityLabel(
-                    remaining >= 0
-                        ? "\(StepsPanel.spoken(remaining)) left"
-                        : "\(StepsPanel.spoken(-remaining)) over")
+            StepCountdown(remaining: model.stepRemaining)
+                .font(.system(size: 64, weight: .light))
             if model.step.countsReps {
                 CoachView(model: model)
                     .font(.title3)

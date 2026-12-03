@@ -68,7 +68,7 @@ final class SessionModel {
 
     /// Seconds left in the current step's plan (negative when over).
     var stepRemaining: Double {
-        let planned = Double(record.orderedSteps[index].plannedMinutes * 60)
+        let planned = Double(record.orderedSteps[index].plannedMinutes) * Self.secondsPerMinute
         return planned - stepSeconds(index)
     }
 
@@ -86,6 +86,19 @@ final class SessionModel {
             journal: journal, person: person, song: song, silent: Self.isSilent)
         chordSteps[song.id] = model
         return model
+    }
+
+    /// Seconds in a planned minute: 60, or fewer under UI test
+    /// (`PRACTICEKIT_UI_TEST_MINUTE`) so a test can see a step run over.
+    static var secondsPerMinute: Double {
+        #if DEBUG
+            if let seconds = ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MINUTE"]
+                .flatMap(Double.init)
+            {
+                return seconds
+            }
+        #endif
+        return 60
     }
 
     /// UI tests play no sound.
@@ -191,6 +204,9 @@ final class SessionModel {
         leaveStep()
         clock.end(at: now)
         try? journal.finish(record, at: now, pausedSeconds: clock.paused(at: now))
+        if let person = record.person {
+            try? journal.recordStepTimes(secondsInStep, of: record, for: person)
+        }
         wakeLock.hold(false)
     }
 
