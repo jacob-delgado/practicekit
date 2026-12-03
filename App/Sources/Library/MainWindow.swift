@@ -366,10 +366,17 @@ extension MainWindow {
                 message: "Drag songs into this window, or choose File > Import Songs…")
         } else if let song = library.selectedSong {
             if song.isPlayable {
-                PlayerView(song: song, guitarOff: playingAlong == song.id) {
-                    today.songPath = song.relativePath
-                    library.selection = .today
-                }
+                PlayerView(
+                    song: song, guitarOff: playingAlong == song.id,
+                    learn: { key in
+                        learn.choose(key)
+                        library.selection = .learn
+                    },
+                    practice: {
+                        today.songPath = song.relativePath
+                        library.selection = .today
+                    }
+                )
                 .id(song.id)
             } else {
                 EmptyStateView(
