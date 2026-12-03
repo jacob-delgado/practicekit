@@ -31,7 +31,7 @@ struct MainWindow: View {
             return true
         }
         .fileImporter(
-            isPresented: $imports.isChoosingFiles, allowedContentTypes: [.audio],
+            isPresented: $imports.isChoosingFiles, allowedContentTypes: [.audio, .movie],
             allowsMultipleSelection: true
         ) { result in
             if case .success(let files) = result { queue(files) }
