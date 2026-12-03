@@ -73,10 +73,22 @@ struct PracticeKitApp: App {
     /// A window's size the first time it opens: the size it was designed
     /// for, made smaller to fit a small screen. Later openings use the frame
     /// the person left it at.
+    /// Under UI test, the screen to size windows for, so a run on a big
+    /// display lays windows out as CI's 1024 by 768 does
+    /// (`PRACTICEKIT_UI_TEST_SCREEN=1024x743`, the menu bar left out).
+    private static var testScreen: CGSize? {
+        #if DEBUG
+            let parts = ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SCREEN"]?
+                .split(separator: "x").compactMap { Double($0) }
+            if let parts, parts.count == 2 { return CGSize(width: parts[0], height: parts[1]) }
+        #endif
+        return nil
+    }
+
     static func firstSize(
         _ width: Double, _ height: Double, on context: WindowPlacementContext
     ) -> CGSize {
-        let screen = context.defaultDisplay.visibleRect.size
+        let screen = testScreen ?? context.defaultDisplay.visibleRect.size
         return CGSize(
             width: min(width, screen.width * 0.9), height: min(height, screen.height * 0.9))
     }
