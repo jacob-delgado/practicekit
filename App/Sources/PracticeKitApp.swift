@@ -7,7 +7,9 @@ struct PracticeKitApp: App {
     var body: some Scene {
         WindowGroup {
             MainWindow()
+                .windowFrameAutosave("PracticeKit Main Window")
         }
+        .defaultSize(width: 1200, height: 800)
         .commands {
             LibraryCommands()
             PlaybackCommands()
@@ -16,6 +18,7 @@ struct PracticeKitApp: App {
         // In the Window menu, with Shift-Command-M; Space starts and stops it.
         Window("Metronome", id: "metronome") {
             MetronomeView(model: metronome)
+                .windowFrameAutosave("PracticeKit Metronome")
         }
         .keyboardShortcut("m", modifiers: [.command, .shift])
         .defaultSize(width: 560, height: 780)
