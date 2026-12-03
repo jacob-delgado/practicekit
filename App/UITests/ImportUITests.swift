@@ -87,4 +87,19 @@ final class ImportUITests: XCTestCase {
         XCTAssertTrue(againImported)
         XCTAssertTrue(app.staticTexts["Drop Songs Here"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testWhatAnalysisFoundIsShownWithTheSong() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
+        let queue = app.descendants(matching: .any)["Import Queue"]
+
+        // Act
+        XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
+
+        // Assert
+        let found = queue.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Found so far: '"))
+        XCTAssertTrue(found.firstMatch.waitForExistence(timeout: 5))
+    }
 }
