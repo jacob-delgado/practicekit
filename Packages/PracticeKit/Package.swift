@@ -6,11 +6,14 @@ let package = Package(
     name: "PracticeKit",
     platforms: [.macOS("27.0")],
     products: [
-        .library(name: "Library", targets: ["Library"])
+        .library(name: "Library", targets: ["Library"]),
+        .library(name: "Analysis", targets: ["Analysis"]),
     ],
     targets: [
         .target(name: "Library"),
         .testTarget(name: "LibraryTests", dependencies: ["Library"]),
+        .target(name: "Analysis"),
+        .testTarget(name: "AnalysisTests", dependencies: ["Analysis"]),
     ],
     swiftLanguageModes: [.v6]
 )
