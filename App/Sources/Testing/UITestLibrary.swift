@@ -30,7 +30,10 @@
                     path: "PracticeKitUITests-\(UUID().uuidString)", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             for song in names(parts.first) {
-                try? writeStems(in: folder.appending(path: "\(song)/stems"))
+                // A name ending in "Long" gets a 64-second song whose drums
+                // are quiet, then loud, every 16 seconds: parts to suggest.
+                try? writeStems(
+                    in: folder.appending(path: "\(song)/stems"), long: song.hasSuffix("Long"))
             }
             for song in names(parts.dropFirst().first) {
                 let mixes = folder.appending(path: "\(song)/mixes")
@@ -45,10 +48,10 @@
             (list ?? "").split(separator: ";").map(String.init)
         }
 
-        private static func writeStems(in folder: URL) throws {
+        private static func writeStems(in folder: URL, long: Bool = false) throws {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let sampleRate = 44_100.0
-            let frames = AVAudioFrameCount(4 * sampleRate)
+            let sampleRate = long ? 22_050.0 : 44_100.0
+            let frames = AVAudioFrameCount((long ? 64 : 4) * sampleRate)
             guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
                 let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
                 let data = buffer.floatChannelData
@@ -57,7 +60,9 @@
             for (index, stem) in ["drums", "bass", "other", "vocals"].enumerated() {
                 let frequency = 220.0 * Double(index + 1)
                 for frame in 0..<Int(frames) {
-                    let sample = Float(0.2 * sin(2 * .pi * frequency * Double(frame) / sampleRate))
+                    let seconds = Double(frame) / sampleRate
+                    let quiet = long && stem == "drums" && Int(seconds / 16) % 2 == 0
+                    let sample = Float((quiet ? 0.01 : 0.2) * sin(2 * .pi * frequency * seconds))
                     data[0][frame] = sample
                     data[1][frame] = sample
                 }
