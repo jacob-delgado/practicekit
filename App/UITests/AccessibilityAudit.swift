@@ -19,6 +19,7 @@ extension XCUIApplication {
     @MainActor
     func auditAccessibility() throws {
         activate()
+        waitForStillWindow()
         let window = windows.firstMatch.frame
         let sidebar = outlines.firstMatch.exists ? outlines.firstMatch.frame : .null
         try performAccessibilityAudit { issue in
@@ -35,6 +36,22 @@ extension XCUIApplication {
             default:
                 return false
             }
+        }
+    }
+
+    /// Waits (up to five seconds) until two screenshots of the window a
+    /// quarter-second apart match. The audit measures drawn pixels, and text
+    /// caught mid-animation (an Inspector sliding open) fails contrast on
+    /// slower machines like CI's.
+    @MainActor
+    private func waitForStillWindow() {
+        let window = windows.firstMatch
+        var previous = window.screenshot().pngRepresentation
+        for _ in 0..<20 {
+            Thread.sleep(forTimeInterval: 0.25)
+            let current = window.screenshot().pngRepresentation
+            if current == previous { return }
+            previous = current
         }
     }
 }
