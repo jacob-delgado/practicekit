@@ -7,7 +7,9 @@ pre-commit:
     - name: swift-format
       glob: "*.swift"
       exclude: ["spikes/**", "**/ThirdParty/**"]
-      run: swift format --in-place {staged_files}
+      # Format, then lint strictly as CI does: formatting cannot add a
+      # missing doc comment or move a long comment, which the lint wants.
+      run: swift format --in-place {staged_files} && swift format lint --strict {staged_files}
       stage_fixed: true
     - name: swiftlint
       glob: "*.swift"
