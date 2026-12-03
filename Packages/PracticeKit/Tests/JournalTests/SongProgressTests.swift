@@ -67,4 +67,18 @@ struct SongProgressTests {
         // Assert
         #expect(try journal.time(on: "Song A", for: sam).playingSeconds == 0)
     }
+
+    @Test func eachStatusSaysWhenItWasReached() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.workingOn, of: "Song A", for: sam, at: Self.start)
+
+        // Act: mastered ten days later
+        try journal.setStatus(.fullyLearned, of: "Song A", for: sam, at: Self.start + 864_000)
+        let since = try journal.statusDates(for: sam)
+
+        // Assert
+        #expect(since == ["Song A": Self.start + 864_000])
+    }
 }
