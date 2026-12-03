@@ -30,6 +30,11 @@ public final class PracticeRenderer {
     private var pendingInput = 0.0
     private var appliedSeek = 0
     private var appliedLoop: Range<Int>?
+    private var click: SongClick
+    /// The source ranges read this block and where each began in the block's
+    /// input, for placing the song's click; room for a loop wrapping twice.
+    private var reads = [(range: Range<Int>, offset: Int)](repeating: (0..<0, 0), count: 8)
+    private var readCount = 0
 
     /// The next source frame to be read.
     public var position: Int { transport.position }
@@ -65,6 +70,16 @@ public final class PracticeRenderer {
             return buffer
         }
         scratchPointers = scratch.map { UnsafePointer($0.baseAddress) }
+        click = SongClick(sampleRate: rate)
+    }
+
+    /// Whether the song's beats are in, for its click.
+    public var hasBeats: Bool { click.beats != nil }
+
+    /// Hands over the song's beats for its click; called on the render
+    /// thread with a list that is never replaced.
+    public func use(_ beats: BeatList) {
+        click.use(beats)
     }
 
     deinit {
@@ -87,6 +102,17 @@ public final class PracticeRenderer {
         stretcher.process(
             input: scratchPointers, inputFrames: inputFrames, output: outputPointers,
             outputFrames: frames)
+        if control.clickVolume > 0 {
+            let delay =
+                Int(Double(stretcher.inputLatency) / control.speed) + stretcher.outputLatency
+            for index in 0..<readCount {
+                click.schedule(
+                    source: reads[index].range, inputOffset: reads[index].offset,
+                    block: SongClick.Block(inputFrames: inputFrames, outputFrames: frames),
+                    delay: delay, beatsPerBar: control.beatsPerBar)
+            }
+            click.render(into: destination, frames: frames, volume: control.clickVolume)
+        }
         if transport.isAtEnd {
             halt = .endOfSong
         } else if let passes = control.stopAfterPasses, transport.loop != nil,
@@ -100,7 +126,12 @@ public final class PracticeRenderer {
     private func mixSource(frames: Int, settings: MixSettings) {
         for buffer in scratch { buffer[0..<frames].update(repeating: 0) }
         var written = 0
+        readCount = 0
         transport.advance(by: frames) { range in
+            if readCount < reads.count {
+                reads[readCount] = (range, written)
+                readCount += 1
+            }
             let destination = StereoDestination(
                 left: UnsafeMutableBufferPointer(
                     rebasing: scratch[0][written..<written + range.count]),
@@ -121,6 +152,7 @@ public final class PracticeRenderer {
             appliedSeek = seek.generation
             if (try? transport.seek(to: seek.frame)) != nil {
                 stretcher.reset()
+                click.reset()
                 halt = transport.isAtEnd ? .endOfSong : nil
             }
         }

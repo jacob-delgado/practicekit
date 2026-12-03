@@ -32,6 +32,11 @@ public struct PlaybackControl: Equatable, Sendable {
     public var seek: SeekRequest?
     /// Stop after the loop has played this many times; nil loops forever.
     public var stopAfterPasses: Int?
+    /// The song's own click, following its beats: 0 is off, 1 full.
+    public var clickVolume: Float = 0
+    /// Beats in a bar, for which click is accented; the first beat found is
+    /// taken as a bar's first.
+    public var beatsPerBar = 4
 
     /// Paused at normal speed and pitch, everything audible, no loop.
     public init() {}
