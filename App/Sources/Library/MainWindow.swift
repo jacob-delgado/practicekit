@@ -18,6 +18,7 @@ struct MainWindow: View {
     @State private var progress: ProgressModel
     @State private var learn: LearnModel
     @State private var play = PlayModel(offline: Self.isUITest)
+    @State private var playAlong = PlayAlongModel(offline: Self.isUITest)
     @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var reportSharing = ReportSharing()
@@ -320,7 +321,7 @@ extension MainWindow {
                     model: today, person: people.current, songs: library.songs, start: startSession)
             }
         } else if library.selection == .play {
-            PlayView(model: play, person: people.current)
+            PlayView(model: play, along: playAlong, person: people.current)
         } else if library.selection == .learn {
             LearnView(model: learn, person: people.current)
         } else if library.selection == .progress {

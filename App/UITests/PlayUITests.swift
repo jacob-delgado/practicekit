@@ -22,4 +22,29 @@ final class PlayUITests: XCTestCase {
         XCTAssertTrue(app.sliders["Gain"].exists, "each knob is a slider to VoiceOver")
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testADrumGroovePlaysAlongAndStopsWhenTheChoiceChanges() throws {
+        // Arrange: the smallest window, where the controls must still fit
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        let groove = app.radioButtons["Drum Groove"]
+        XCTAssertTrue(groove.waitForExistence(timeout: 5))
+        groove.click()
+
+        // Act
+        app.buttons["Start Drum Groove"].click()
+
+        // Assert: playing, then stopped by choosing something else
+        let stop = app.buttons["Stop Drum Groove"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(stop.frame))
+        try app.auditAccessibility()
+        app.radioButtons["Drone"].click()
+        let drone = app.buttons["Start Drone"]
+        XCTAssertTrue(drone.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(drone.frame))
+        try app.auditAccessibility()
+    }
 }
