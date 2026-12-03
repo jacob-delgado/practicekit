@@ -19,9 +19,13 @@ public enum JournalSchemaV1: VersionedSchema {
 /// How the journal's schema moves between versions.
 public enum JournalMigrationPlan: SchemaMigrationPlan {
     /// Every version, oldest first.
-    public static var schemas: [any VersionedSchema.Type] { [JournalSchemaV1.self] }
-    /// The steps between them; none yet.
-    public static var stages: [MigrationStage] { [] }
+    public static var schemas: [any VersionedSchema.Type] {
+        [JournalSchemaV1.self, JournalSchemaV2.self]
+    }
+    /// The steps between them: version 2 only adds a model.
+    public static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: JournalSchemaV1.self, toVersion: JournalSchemaV2.self)]
+    }
 }
 
 /// The practice journal: who practices here and, as features land, what
@@ -41,7 +45,7 @@ public final class Journal {
 
     /// The journal stored at `url`, or kept in memory when `url` is nil.
     public init(url: URL?) throws {
-        let schema = Schema(versionedSchema: JournalSchemaV1.self)
+        let schema = Schema(versionedSchema: JournalSchemaV2.self)
         let configuration =
             if let url {
                 ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
@@ -91,6 +95,7 @@ public final class Journal {
         guard try context.fetchCount(FetchDescriptor<Person>()) > 1 else {
             throw Failure.lastPerson
         }
+        try removeScaleProgress(of: person)
         context.delete(person)
         try context.save()
     }
