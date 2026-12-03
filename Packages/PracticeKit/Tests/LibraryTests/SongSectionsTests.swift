@@ -123,4 +123,23 @@ struct SongSectionsTests {
         #expect(older.all.first?.rigSlot == nil)
         #expect(older.rigSwitching == .bySection)
     }
+
+    @Test func theNextSectionToChangeTheRigIsFoundAhead() {
+        // Arrange: verse on A, chorus on B from 30 s
+        var verse = SongSection(name: "Verse", start: 0, end: 30)
+        verse.rigSlot = 0
+        var chorus = SongSection(name: "Chorus", start: 30, end: 60)
+        chorus.rigSlot = 1
+        let sections = SongSections([verse, chorus])
+
+        // Act
+        let soon = sections.nextRigChange(after: 22, within: 10, from: 0)
+        let tooFar = sections.nextRigChange(after: 10, within: 10, from: 0)
+        let sameRig = sections.nextRigChange(after: 22, within: 10, from: 1)
+
+        // Assert: the chorus, 8 s ahead; nothing 20 s ahead or on the same rig
+        #expect(soon?.name == "Chorus")
+        #expect(tooFar == nil)
+        #expect(sameRig == nil)
+    }
 }

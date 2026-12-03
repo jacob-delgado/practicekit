@@ -57,6 +57,21 @@ public struct SongSections: Equatable, Sendable, Codable {
         case savedRigSwitching = "rigSwitching"
     }
 
+    /// The next section starting after `seconds` and within `window` more
+    /// that switches the rig away from slot `current`, when rigs switch by
+    /// section: for "Chorus coming: B, Crunch".
+    public func nextRigChange(
+        after seconds: Double, within window: Double, from current: Int
+    )
+        -> SongSection?
+    {
+        guard rigSwitching == .bySection,
+            let next = all.first(where: { $0.start > seconds && $0.rigSlot != nil }),
+            next.start <= seconds + window, next.rigSlot != current
+        else { return nil }
+        return next
+    }
+
     /// The rig slot the section at `seconds` calls for, when rigs switch by
     /// section and it has one.
     public func rigSlot(at seconds: Double) -> Int? {

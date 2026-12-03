@@ -18,7 +18,7 @@ struct PlayerBar: View {
             Display(player: player, session: session)
                 .frame(minWidth: 0, maxWidth: .infinity)
             if rig.isPlaying {
-                RigOn(rig: rig, showPlay: showPlay)
+                RigOn(rig: rig, player: player, showPlay: showPlay)
             }
             SessionControls(session: session, startSession: startSession)
         }
@@ -230,11 +230,18 @@ private struct SessionControls: View {
 /// sounding on every screen until stopped.
 private struct RigOn: View {
     let rig: PlayModel
+    let player: PlayerModel?
     let showPlay: () -> Void
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         HStack(spacing: 4) {
+            // The guitar's level, read here while the rig is on, whatever
+            // the screen.
+            ProgressView(value: Double(rig.level))
+                .frame(width: 44)
+                .tint(rig.level > 0.9 ? .yellow : .green)
+                .accessibilityLabel("Guitar input level")
             Button("Previous Rig", systemImage: "chevron.left") { rig.step(by: -1) }
                 .labelStyle(.iconOnly)
                 .help("Previous rig (⌥⌘[)")
@@ -252,6 +259,23 @@ private struct RigOn: View {
             Button("Stop Rig", systemImage: "stop.fill") { rig.toggle() }
                 .labelStyle(.iconOnly)
                 .help("Stop playing through the rig")
+        }
+        .overlay(alignment: .top) {
+            if let next = player?.upcomingRig(current: rig.slot) {
+                Text(
+                    "\(next.section) coming: \(PlayModel.slotNames[next.slot]), \(rig.rigs[next.slot].name)"
+                )
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .offset(y: -14)
+                .fixedSize()
+            }
+        }
+        .task(id: rig.isPlaying) {
+            while rig.isPlaying, !Task.isCancelled {
+                rig.poll()
+                try? await Task.sleep(for: .milliseconds(50))
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Rig")

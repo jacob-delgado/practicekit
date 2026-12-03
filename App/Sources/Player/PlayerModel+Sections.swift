@@ -37,4 +37,15 @@ extension PlayerModel {
 
     /// The rig the section playing calls for, when rigs follow sections.
     var sectionRigSlot: Int? { sections.rigSlot(at: positionSeconds) }
+
+    /// The next section, starting within ten seconds of playing (at this
+    /// speed), that switches the rig away from `current`.
+    func upcomingRig(current: Int) -> (section: String, slot: Int)? {
+        guard isPlaying,
+            let next = sections.nextRigChange(
+                after: positionSeconds, within: 10 * max(speed, 0.1), from: current),
+            let slot = next.rigSlot
+        else { return nil }
+        return (next.name, slot)
+    }
 }
