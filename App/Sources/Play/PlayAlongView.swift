@@ -1,10 +1,16 @@
 import AudioEngine
+import Library
 import SwiftUI
 import Theory
 
 /// Play's "Play along with" row: the choice, then its own controls.
 struct PlayAlongView: View {
     @Bindable var model: PlayAlongModel
+    /// The songs that can play.
+    let songs: [Song]
+    /// Opens a song with its guitar part off, to play it yourself.
+    let playSong: (Song) -> Void
+    @State private var chosenSong: Song.ID?
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -32,6 +38,8 @@ struct PlayAlongView: View {
                 .pickerStyle(.segmented)
                 .fixedSize()
                 startButton
+            case .song:
+                songPicker
             case .groove:
                 Picker("Groove", selection: $model.grooveStyle) {
                     ForEach(DrumGroove.Style.allCases) { Text($0.rawValue).tag($0) }
@@ -53,6 +61,24 @@ struct PlayAlongView: View {
             }
         }
         .onDisappear { model.stop() }
+    }
+
+    /// The songs, and the one to play along with, guitar part off.
+    @ViewBuilder
+    private var songPicker: some View {
+        if songs.isEmpty {
+            Text("Import a song to play along with it.").foregroundStyle(.secondary)
+        } else {
+            List(songs, selection: $chosenSong) { song in
+                Text(song.name).tag(song.id)
+            }
+            .frame(maxWidth: 360, minHeight: 90, maxHeight: 140)
+            .accessibilityLabel("Songs to play along with")
+            Button("Play with the Guitar Part Off", systemImage: "play.fill") {
+                if let song = songs.first(where: { $0.id == chosenSong }) { playSong(song) }
+            }
+            .disabled(chosenSong == nil)
+        }
     }
 
     private var startButton: some View {

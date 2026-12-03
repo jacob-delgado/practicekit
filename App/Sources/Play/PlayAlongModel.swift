@@ -14,6 +14,7 @@ final class PlayAlongModel {
         case metronome = "Metronome"
         case drone = "Drone"
         case groove = "Drum Groove"
+        case song = "Song"
 
         var id: Self { self }
     }
@@ -62,7 +63,7 @@ final class PlayAlongModel {
     private func start() {
         let samples: [Float]
         switch choice {
-        case .nothing, .metronome: return
+        case .nothing, .metronome, .song: return
         case .drone:
             samples = Drone.samples(rootHertz: droneHertz, sampleRate: backing.rate)
         case .groove:

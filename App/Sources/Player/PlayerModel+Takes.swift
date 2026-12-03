@@ -61,6 +61,23 @@ extension PlayerModel {
         loadTakes()
     }
 
+    /// Mutes the guitar part (Guitar & Other) for this play only and plays,
+    /// for playing the part yourself through the rig.
+    func playWithGuitarOff() {
+        guard let player else { return }
+        var muted = mix
+        muted[.other].isMuted = true
+        player.mix = muted
+        guitarIsOff = true
+        if !isPlaying { togglePlay() }
+    }
+
+    /// Brings the guitar part back: the song's own mix.
+    func bringGuitarBack() {
+        player?.mix = mix
+        guitarIsOff = false
+    }
+
     /// "Take 2, from 0:12 at 75%".
     func describe(_ kept: TakeFiles.Kept, number: Int) -> String {
         let from = WaveformView.clock(

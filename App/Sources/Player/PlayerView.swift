@@ -17,11 +17,18 @@ struct PlayerView: View {
     /// The player for `song`. Outside a session, playing it is recorded as
     /// just playing and `practice` (when given) plans a session with it; in
     /// a session it is practice, recorded by the session.
-    init(song: Song, recordsPlaying: Bool = true, practice: (() -> Void)? = nil) {
+    init(
+        song: Song, recordsPlaying: Bool = true, guitarOff: Bool = false,
+        practice: (() -> Void)? = nil
+    ) {
         _model = State(initialValue: PlayerModel(song: song))
         self.recordsPlaying = recordsPlaying
+        self.guitarOff = guitarOff
         self.practice = practice
     }
+
+    /// Opened from Play to play along: the guitar part off once it loads.
+    private let guitarOff: Bool
 
     var body: some View {
         content
@@ -38,6 +45,9 @@ struct PlayerView: View {
                     .inspectorColumnWidth(min: 260, ideal: 300)
             }
             .focusedSceneValue(\.player, model)
+            .onChange(of: model.phase == .ready) { _, ready in
+                if ready, guitarOff { model.playWithGuitarOff() }
+            }
             .sheet(item: $renaming) { section in
                 SectionNameSheet(title: "Rename Section", initial: section.name) {
                     model.rename(section, to: $0)
@@ -130,6 +140,12 @@ struct PlayerView: View {
             }
             .monospacedDigit()
             controls
+            if model.guitarIsOff {
+                HStack {
+                    Label("The guitar part is off: play it yourself.", systemImage: "guitars")
+                    Button("Bring the Guitar Back") { model.bringGuitarBack() }
+                }
+            }
             TakesList(model: model)
         }
         .padding(24)
