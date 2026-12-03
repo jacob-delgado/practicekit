@@ -52,9 +52,17 @@ public struct SongImporter: Sendable {
         self.separator = separator
     }
 
-    /// Whether `file` is a kind of audio file the importer reads.
+    private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
+
+    /// Whether `file` is a kind of audio or video file the importer reads.
     public static func canImport(_ file: URL) -> Bool {
-        audioExtensions.contains(file.pathExtension.lowercased())
+        let fileExtension = file.pathExtension.lowercased()
+        return audioExtensions.contains(fileExtension) || videoExtensions.contains(fileExtension)
+    }
+
+    /// Whether `file` is a video, whose sound is what gets imported.
+    public static func isVideo(_ file: URL) -> Bool {
+        videoExtensions.contains(file.pathExtension.lowercased())
     }
 
     /// About how many bytes the stems of `file` will take: four stereo

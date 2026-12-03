@@ -90,6 +90,14 @@ struct Workspace {
         return file
     }
 
+    /// Writes the tone as the sound of a one-second movie named `name`.
+    func writeMovie(named name: String) async throws -> URL {
+        let wav = try writeSong(named: "\(UUID().uuidString).wav")
+        let file = url.appending(path: "Downloads/\(name)")
+        try await TestMovie.make(audioFrom: wav, at: file)
+        return file
+    }
+
     private static func item(
         _ identifier: AVMetadataIdentifier, _ value: any NSCopying & NSObjectProtocol
     ) -> AVMetadataItem {
