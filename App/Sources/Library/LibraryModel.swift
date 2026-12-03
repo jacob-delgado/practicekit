@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import Navigation
 import Observation
 
 /// What the sidebar can show in the detail area.
@@ -15,7 +16,16 @@ final class LibraryModel {
     let location: LibraryLocation
     private(set) var songs: [Song] = []
     private(set) var loadError: String?
-    var selection: SidebarItem?
+    private(set) var history = History<SidebarItem>()
+
+    /// The screen showing; choosing one is a visit Back can return from.
+    var selection: SidebarItem? {
+        get { history.current }
+        set { history.visit(newValue) }
+    }
+
+    func goBack() { history.goBack() }
+    func goForward() { history.goForward() }
 
     /// The user's library, ~/Music/PracticeKit, or a synthesized one under UI test.
     init(

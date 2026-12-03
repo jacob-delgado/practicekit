@@ -50,6 +50,8 @@ targets:
         product: Separation
       - package: PracticeKit
         product: Journal
+      - package: PracticeKit
+        product: Navigation
   PracticeKitUITests:
     type: bundle.ui-testing
     platform: macOS
