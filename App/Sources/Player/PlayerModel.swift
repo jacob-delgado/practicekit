@@ -143,10 +143,14 @@ final class PlayerModel {
         if let end = loop?.upperBound, end > positionSeconds { setLoop(positionSeconds...end) }
     }
 
+    /// Ends the loop where playback is and goes back to its start, so the
+    /// passage plays again at once (the end itself is outside the loop, and
+    /// playback would otherwise run on past it).
     func setLoopEnd() {
         let start = pendingLoopStart ?? loop?.lowerBound ?? 0
         guard positionSeconds > start else { return }
         setLoop(start...positionSeconds)
+        seek(toSeconds: start)
     }
 
     func setLoop(_ range: ClosedRange<Double>?) {
