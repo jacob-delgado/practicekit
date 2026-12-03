@@ -16,12 +16,16 @@ extension XCUIApplication {
     /// - Contrast inside the sidebar: its rows use the system's label colors on
     ///   the system's translucent sidebar material, so the measured contrast
     ///   depends on whichever window happens to be behind this one.
+    /// - Any contrast issue on a 1x (non-Retina) screen, like CI's runner: small
+    ///   black-on-white text antialiases to gray there and fails, so contrast is
+    ///   enforced only when the suite runs on a Retina display.
     @MainActor
     func auditAccessibility() throws {
         activate()
         waitForStillWindow()
         let window = windows.firstMatch.frame
         let sidebar = outlines.firstMatch.exists ? outlines.firstMatch.frame : .null
+        let lowResolution = Self.screenScale() < 2
         try performAccessibilityAudit { issue in
             guard let element = issue.element else { return false }
             switch issue.auditType {
@@ -32,11 +36,22 @@ extension XCUIApplication {
                 default: return false
                 }
             case .contrast:
-                return !window.contains(element.frame) || sidebar.contains(element.frame)
+                return lowResolution || !window.contains(element.frame)
+                    || sidebar.contains(element.frame)
             default:
                 return false
             }
         }
+    }
+
+    /// Pixels per point of the main screen: 1 on CI's runner, 2 on Retina.
+    @MainActor
+    private static func screenScale() -> Double {
+        let image = XCUIScreen.main.screenshot().image
+        guard let pixels = image.representations.first?.pixelsWide, image.size.width > 0 else {
+            return 1
+        }
+        return Double(pixels) / image.size.width
     }
 
     /// Waits (up to five seconds) until two screenshots of the window a
