@@ -253,6 +253,10 @@ Every suggestion the user takes is recorded.
   key, tuning, sections).
 - **Queue:** order, song, file, status (importing, waiting, audio from video,
   already in library and skipped), Stop / Remove / Import again.
+- **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
+  192 kbps, or a mono recording gets a note saying the instruments may
+  separate less cleanly, and imports anyway. 48 and 96 kHz files are fine:
+  the model runs at 44.1 kHz and the separator resamples.
 - *Keep this Mac awake while importing*, *Tell me when each song is ready*,
   where it is saved and how much space it will take.
 

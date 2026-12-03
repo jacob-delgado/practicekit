@@ -17,6 +17,8 @@ final class ImportModel {
 
     private(set) var queue = ImportQueue()
     private(set) var estimates: [ImportQueue.Item.ID: Int64] = [:]
+    /// Why a queued file may separate less cleanly, if it might.
+    private(set) var concerns: [ImportQueue.Item.ID: [SourceConcern]] = [:]
     var isChoosingFiles = false
     var isAskingToDownload = false
     let separation: SeparationModel
@@ -46,6 +48,11 @@ final class ImportModel {
         for item in queue.items where !before.contains(item.id) {
             if SongImporter.canImport(item.file) {
                 estimates[item.id] = SongImporter.estimatedStemBytes(for: item.file)
+                let id = item.id
+                Task {
+                    let found = await SourceQuality.concerns(about: item.file)
+                    if !found.isEmpty { concerns[id] = found }
+                }
             } else {
                 queue.update(item.id, to: .failed("PracticeKit can't import this kind of file."))
             }

@@ -35,14 +35,16 @@
             let folder = FileManager.default.temporaryDirectory
                 .appending(path: "PracticeKitUITestImports-\(UUID().uuidString)")
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            return spec.split(separator: ";").compactMap { name in
-                let file = folder.appending(path: "\(name).wav")
-                return (try? writeTone(to: file)) == nil ? nil : file
+            // "Name@22050" writes the tone at that sample rate.
+            return spec.split(separator: ";").compactMap { entry in
+                let parts = entry.split(separator: "@")
+                let rate = parts.count > 1 ? Double(parts[1]) ?? 44_100 : 44_100
+                let file = folder.appending(path: "\(parts[0]).wav")
+                return (try? writeTone(to: file, sampleRate: rate)) == nil ? nil : file
             }
         }
 
-        private static func writeTone(to file: URL) throws {
-            let sampleRate = 44_100.0
+        private static func writeTone(to file: URL, sampleRate: Double) throws {
             let frames = AVAudioFrameCount(2 * sampleRate)
             guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
                 let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),

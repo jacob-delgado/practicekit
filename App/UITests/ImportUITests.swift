@@ -56,4 +56,18 @@ final class ImportUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Drop Songs Here"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Choose Songs…"].exists)
     }
+
+    @MainActor
+    func testALowQualitySourceIsFlaggedAndStillImported() throws {
+        // Act
+        let app = FixtureLibrary(songs: [], imports: ["Lo-fi Demo@22050"]).launch()
+
+        // Assert
+        let queue = app.descendants(matching: .any)["Import Queue"]
+        XCTAssertTrue(queue.waitForExistence(timeout: 10))
+        let note = queue.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH %@", "Recorded at 22.05 kHz"))
+        XCTAssertTrue(note.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
+    }
 }
