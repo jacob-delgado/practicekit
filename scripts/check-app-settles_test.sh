@@ -21,6 +21,10 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"${quits}"
 chmod +x "${idle}" "${spin}" "${quits}"
 
 expect_exit pass "an app at rest" "${check}" "${idle}" 1
+# The hooks pass a path relative to the repository, as just's recipe does.
+# shellcheck disable=SC2016 # expanded by the inner bash, from its arguments
+expect_exit pass "an app named by a relative path" \
+  bash -c 'cd "$1" && "$2" idle 1' _ "${workdir}" "${check}"
 expect_exit fail "an app that keeps working" "${check}" "${spin}" 1
 expect_exit fail "an app that quits at launch" "${check}" "${quits}" 1
 expect_exit fail "no app" "${check}" "${workdir}/missing"
