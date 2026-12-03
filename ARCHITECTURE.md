@@ -38,6 +38,28 @@ Python script wrote, so an existing library opens as-is:
   info.json cached tempo and tuning
 ```
 
+## State machines
+
+Every mode is an `enum`, never inferred from Booleans and optionals
+(CLAUDE.md, *State machines are declared*), so a contradictory state cannot
+be written down and every `switch` is checked by the compiler. Where the
+rules matter they live in the package as value types with tests.
+
+| Machine | States | Where | Tested in |
+| --- | --- | --- | --- |
+| Playback halt | playing, `endOfSong`, `passesDone` | `PracticeRenderer.Halt` | `PracticeRendererTests` |
+| Loop marking ([ and ]) | `none`, `startMarked`, `looping` | `LoopMarker` (AudioEngine) | `LoopMarkerTests` |
+| Session clock | `running`, `paused(since:)`, `ended(at:)` | `SessionClock.State` (Practice) | `SessionClockTests` |
+| Planned length | `unchosen`, `preset`, `other` | `PlannedLength` (Practice) | `PlannedLengthTests` |
+| Rep coach | cold run awaited, counting, passed | `RepCoach` (Practice) | `RepCoachTests` |
+| Song status | want to learn, working on, able to play, mastered | `SongProgress.Status` (Journal) | `SongProgressTests` |
+| Import queue item | waiting, importing(stage), imported, already in library, stopped, failed | `ImportQueue.Status` (Pipeline) | `ImportQueueTests` |
+| Separation model | checking, missing, downloading, ready, failed | `SeparationModel.State` (app) | `ImportUITests` |
+| Export | choosing, exporting, finished, failed | `ExportModel.State` (app) | `ExportUITests` |
+| Player load | loading, ready, failed | `PlayerModel.Phase` (app) | `PlayerUITests` |
+| Tuner | idle, listening(reading), unavailable(reason) | `TunerModel.State` (app) | `TunerUITests` |
+| Metronome | stopped, running, unavailable(reason) | `MetronomeModel.State` (app) | `MetronomeUITests` |
+
 ## Decisions and their evidence
 
 - **Native Swift, not a web view**: playback, recording input, MIDI and a
