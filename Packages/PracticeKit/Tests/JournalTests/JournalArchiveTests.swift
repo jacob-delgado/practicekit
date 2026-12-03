@@ -1,0 +1,78 @@
+import Foundation
+import Journal
+import Testing
+
+@MainActor
+struct JournalArchiveTests {
+    private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
+
+    /// A journal with one of everything.
+    private static func fullJournal() throws -> Journal {
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song", steps: [("song", 10)], at: noon)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(clean: true, coldRun: true, tempoBPM: 80, in: step, at: noon + 30)
+        try journal.finish(session, at: noon + 600, pausedSeconds: 0)
+        try journal.rate(session, feeling: .happy, note: "Chorus is clean")
+        try journal.addGoal("Verse", kind: .text, source: .person, for: sam, on: noon)
+        try journal.setStatus(.workingOn, of: "Song", for: sam, at: noon)
+        try journal.recordPlay(of: "Song", for: sam, from: noon, seconds: 120)
+        try journal.pass("one", of: "9-minorPentatonic-1", allParts: ["one"], for: sam, at: noon)
+        try journal.recordChanges(20, of: "G→D", in: "Song", for: sam, at: noon)
+        try journal.setLessonDay(true, on: noon, for: sam)
+        try journal.recordHelpTaken("Slow down.", in: session, for: sam, at: noon)
+        try journal.rate(song: "Song", in: session, for: sam, feeling: .okay)
+        try journal.recordStepTimes([610], of: session, for: sam)
+        try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: noon)
+        return journal
+    }
+
+    private static func sorted(_ archive: JournalArchive) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(archive)
+    }
+
+    @Test func aBackupRestoredIntoAnEmptyJournalHoldsEverything() throws {
+        // Arrange
+        let original = try Self.fullJournal().archive()
+        let file = try JSONEncoder().encode(original)
+
+        // Act: through JSON, into a new journal
+        let decoded = try JSONDecoder().decode(JournalArchive.self, from: file)
+        let restored = try Journal(url: nil)
+        let added = try restored.restore(decoded)
+
+        // Assert: the same records, one of each kind
+        #expect(added == original.recordCount)
+        #expect(original.recordCount == 12)
+        #expect(try Self.sorted(restored.archive()) == Self.sorted(original))
+    }
+
+    @Test func restoringTwiceAddsNothing() throws {
+        // Arrange
+        let journal = try Self.fullJournal()
+        let archive = try journal.archive()
+
+        // Act
+        let added = try journal.restore(archive)
+
+        // Assert
+        #expect(added == 0)
+        #expect(try journal.archive().recordCount == archive.recordCount)
+    }
+
+    @Test func aBackupFromANewerAppIsRefused() throws {
+        // Arrange
+        var archive = JournalArchive()
+        archive.version = JournalArchive.currentVersion + 1
+
+        // Act & Assert
+        #expect(throws: Journal.RestoreFailure.newerVersion(archive.version)) {
+            try Journal(url: nil).restore(archive)
+        }
+    }
+}
