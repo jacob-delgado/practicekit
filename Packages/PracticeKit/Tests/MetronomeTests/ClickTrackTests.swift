@@ -50,6 +50,22 @@ struct ClickTrackTests {
         #expect(clicks.map(\.frame) == [0, 24_000, 48_000, 72_000, 96_000])
     }
 
+    @Test func tenMinutesAtAnUnevenTempoNeverDrift() {
+        // Arrange: at 97 BPM a beat is 29,690.72 frames, not a whole number
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 97
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 600)
+
+        // Assert: click n lands on n beats' worth of frames, rounded up
+        let framesPerBeat = Self.rate * 60 / 97
+        #expect(clicks.count == 970)
+        for (index, click) in clicks.enumerated() {
+            #expect(abs(Double(click.frame) - (Double(index) * framesPerBeat).rounded(.up)) <= 1)
+        }
+    }
+
     @Test func theFirstBeatIsAccented() {
         // Arrange
         let settings = MetronomeSettings()

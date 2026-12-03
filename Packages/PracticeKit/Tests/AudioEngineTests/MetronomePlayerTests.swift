@@ -45,4 +45,15 @@ struct MetronomePlayerTests {
         #expect(Self.onsets(samples) == 4)
         #expect(metronome.beat == 3)
     }
+
+    @Test func latencyIsOnlyReportedForADevice() throws {
+        // Arrange
+        let metronome = try MetronomePlayer(output: .offline)
+
+        // Act
+        let latency = metronome.outputLatency
+
+        // Assert
+        #expect(latency == nil)
+    }
 }
