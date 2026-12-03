@@ -58,4 +58,17 @@ struct SessionPlanTests {
         // Assert
         #expect(plan.isEmpty)
     }
+
+    @Test func withoutBreaksALongSessionIsOneStretch() {
+        // Arrange
+        var rules = PracticeRules()
+        rules.takesBreaks = false
+
+        // Act
+        let plan = SessionPlan.make(minutes: 45, rules: rules)
+
+        // Assert
+        #expect(!plan.contains { $0.kind == .rest })
+        #expect(plan.reduce(0) { $0 + $1.minutes } == 45)
+    }
 }
