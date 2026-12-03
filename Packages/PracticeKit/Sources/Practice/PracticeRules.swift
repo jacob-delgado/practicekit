@@ -20,6 +20,9 @@ public struct PracticeRules: Equatable, Sendable, Codable {
     public var minutesBeforeBreak = 25
     /// Minutes of the break, off the guitar.
     public var breakMinutes = 5
+    /// Whether a long session plans a break; the person can turn it off in
+    /// Settings.
+    public var takesBreaks = true
 
     /// The method's defaults.
     public init() {}

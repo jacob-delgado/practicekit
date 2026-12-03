@@ -59,6 +59,7 @@ public enum SessionPlan {
         case ...5: [PlannedStep(.oneItem, minutes: minutes)]
         case ...10: scale(short, to: minutes)
         case ...30: scale(full, to: minutes)
+        case _ where !rules.takesBreaks: scale(full, to: minutes)
         default:
             scale(firstHalf, to: 15) + [PlannedStep(.rest, minutes: rules.breakMinutes)]
                 + scale(secondHalf, to: minutes - 15 - rules.breakMinutes)
