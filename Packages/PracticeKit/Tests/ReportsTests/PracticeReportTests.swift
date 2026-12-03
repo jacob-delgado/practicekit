@@ -1,0 +1,127 @@
+import Foundation
+import Journal
+import Reports
+import Testing
+
+@MainActor
+struct PracticeReportTests {
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
+    private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
+    private static let week = DateInterval(start: monday - 86_400, duration: 8 * 86_400)
+
+    /// A journal with Sam's two sessions on Monday and Tuesday.
+    private static func journal() throws -> (Journal, Person) {
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for day in 0..<2 {
+            let start = monday + Double(day) * 86_400
+            let session = try journal.startSession(
+                for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
+                steps: [("song", 10)], at: start)
+            let step = try #require(session.orderedSteps.first)
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: nil, in: step, at: start + 60)
+            try journal.recordRep(
+                clean: false, coldRun: false, tempoBPM: nil, in: step, at: start + 90)
+            try journal.finish(session, at: start + 600, pausedSeconds: 0)
+            try journal.rate(
+                session, feeling: .happy, note: day == 0 ? "Chorus is clean" : "Rough day")
+        }
+        try journal.setStatus(.workingOn, of: "Green Day/Basket Case", for: sam, at: monday)
+        return (journal, sam)
+    }
+
+    @Test func aReportCarriesTheWeekBySongNameWithPrivateNotesLeftOut() throws {
+        // Arrange
+        let (journal, sam) = try Self.journal()
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "Report-\(UUID().uuidString).practicekit")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tuesday = Self.calendar.startOfDay(for: Self.monday + 86_400)
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: Self.week, privateDays: [tuesday], calendar: Self.calendar,
+            at: Self.monday)
+        try report.write(to: folder)
+        let read = try PracticeReport.read(from: folder)
+
+        // Assert
+        #expect(read == report)
+        #expect(read.sessions.count == 2)
+        #expect(read.sessions.allSatisfy { $0.song == "Basket Case" })
+        #expect(read.sessions.map(\.note) == ["Chorus is clean", ""])
+        #expect(read.sessions.first?.steps.first.map { ($0.clean, $0.missed) } ?? (0, 0) == (1, 1))
+        #expect(read.songs.map(\.song) == ["Basket Case"])
+        #expect(
+            FileManager.default.fileExists(
+                atPath: folder.appending(path: "recordings").path(percentEncoded: false)))
+    }
+
+    @Test func aReplyComesBackAsCommentsAndSuggestionsToAccept() throws {
+        // Arrange: a teacher replies with a comment, a goal and a mark
+        let (journal, sam) = try Self.journal()
+        let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+        var reply = report.reply(by: "Ms. Lee")
+        let session = try #require(report.sessions.first)
+        reply.comments = [.init(id: UUID(), sessionID: session.id, day: nil, text: "Nice and even")]
+        reply.suggestedGoals = [
+            .init(id: UUID(), day: Self.monday + 7 * 86_400, text: "Verse at 90 BPM")
+        ]
+        reply.marks = [.init(id: UUID(), song: "Basket Case", status: "ableToPlay")]
+
+        // Act: taken in twice
+        let added = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
+        let again = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
+        let pending = try journal.pendingSuggestions(for: sam)
+        for suggestion in pending { try journal.accept(suggestion, for: sam, at: Self.monday) }
+
+        // Assert
+        #expect(added == 3 && again == 0)
+        #expect(try journal.comments(for: sam).map(\.text) == ["Nice and even"])
+        #expect(pending.count == 2)
+        #expect(try journal.statuses(for: sam)["Green Day/Basket Case"] == .ableToPlay)
+        let goals = try journal.goals(for: sam, on: Self.monday + 7 * 86_400)
+        #expect(goals.map(\.text) == ["Verse at 90 BPM"])
+        #expect(goals.first?.source == .teacher)
+        #expect(try journal.pendingSuggestions(for: sam).isEmpty)
+    }
+
+    @Test func aDeclinedSuggestionChangesNothing() throws {
+        // Arrange
+        let (journal, sam) = try Self.journal()
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee")
+        reply.marks = [.init(id: UUID(), song: "Basket Case", status: "fullyLearned")]
+        try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
+
+        // Act
+        for suggestion in try journal.pendingSuggestions(for: sam) {
+            try journal.decline(suggestion)
+        }
+
+        // Assert
+        #expect(try journal.statuses(for: sam)["Green Day/Basket Case"] == .workingOn)
+        #expect(try journal.pendingSuggestions(for: sam).isEmpty)
+    }
+
+    @Test func aReportIsNotAReplyAndStrangersAreRefused() throws {
+        // Arrange
+        let (journal, sam) = try Self.journal()
+        let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+        let other = try Journal(url: nil)
+
+        // Act & Assert
+        #expect(throws: PracticeReport.ReplyFailure.notAReply) {
+            try report.takeIn(to: journal, songPaths: [])
+        }
+        #expect(throws: PracticeReport.ReplyFailure.unknownPerson) {
+            try report.reply(by: "Ms. Lee").takeIn(to: other, songPaths: [])
+        }
+    }
+}

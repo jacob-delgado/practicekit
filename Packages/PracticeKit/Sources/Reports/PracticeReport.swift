@@ -1,0 +1,183 @@
+import Foundation
+import Journal
+
+/// A practice report or a reply to one (docs/design.md, *Report file*): a
+/// `.practicekit` folder package holding `report.json` and `recordings/`.
+/// A report carries a person's practice over some days; songs go by name
+/// only, never audio. A reply carries a reviewer's comments, suggested
+/// goals and progress marks, pointing at the report's records by identity.
+public struct PracticeReport: Codable, Equatable, Sendable {
+    /// Report or reply.
+    public enum Kind: String, Codable, Sendable {
+        case report, reply
+    }
+
+    /// One session as shared.
+    public struct Session: Codable, Equatable, Sendable, Identifiable {
+        /// The session's identity in the person's journal.
+        public let id: UUID
+        /// When it started.
+        public let startedAt: Date
+        /// Minutes planned and practiced (pauses left out).
+        public let plannedMinutes: Int, practicedMinutes: Int
+        /// The song, by its name, if it had one.
+        public let song: String?
+        /// Its steps.
+        public let steps: [Step]
+        /// How it felt, and the person's note (empty if left out).
+        public let feeling: String?, note: String
+    }
+
+    /// One step of a shared session.
+    public struct Step: Codable, Equatable, Sendable {
+        /// What it was, minutes planned, and its clean and missed reps.
+        public let kind: String, plannedMinutes: Int, clean: Int, missed: Int
+    }
+
+    /// A lesson day in the report.
+    public struct Lesson: Codable, Equatable, Sendable {
+        /// The day, and how the lesson felt.
+        public let day: Date, feeling: String?
+    }
+
+    /// A song's status in the report, or one a reply suggests.
+    public struct SongStatus: Codable, Equatable, Sendable, Identifiable {
+        /// The mark's identity, for a reply.
+        public let id: UUID
+        /// The song by name, and its status.
+        public let song: String, status: String
+
+        /// `song` at `status`.
+        public init(id: UUID = UUID(), song: String, status: String) {
+            self.id = id
+            self.song = song
+            self.status = status
+        }
+    }
+
+    /// A reviewer's comment, on a session or on a day.
+    public struct Comment: Codable, Equatable, Sendable, Identifiable {
+        /// Its identity, so importing it twice keeps one.
+        public let id: UUID
+        /// The session it is about, or the day.
+        public let sessionID: UUID?, day: Date?
+        /// What it says.
+        public let text: String
+
+        /// A comment on `sessionID` or on `day`.
+        public init(id: UUID = UUID(), sessionID: UUID?, day: Date?, text: String) {
+            self.id = id
+            self.sessionID = sessionID
+            self.day = day
+            self.text = text
+        }
+    }
+
+    /// A goal a reviewer suggests.
+    public struct SuggestedGoal: Codable, Equatable, Sendable, Identifiable {
+        /// Its identity.
+        public let id: UUID
+        /// The day it is for, and what it is.
+        public let day: Date, text: String
+
+        /// `text` as a goal for `day`.
+        public init(id: UUID = UUID(), day: Date, text: String) {
+            self.id = id
+            self.day = day
+            self.text = text
+        }
+    }
+
+    /// This format's version; raised when a field changes meaning.
+    public static let currentVersion = 1
+    /// The package's extension.
+    public static let fileExtension = "practicekit"
+
+    /// The format's version.
+    public var version = currentVersion
+    /// Report or reply.
+    public var kind: Kind
+    /// The report's identity; a reply has its report's.
+    public var id: UUID
+    /// The person the report is about.
+    public var personID: UUID, personName: String
+    /// The days it covers.
+    public var from: Date, to: Date
+    /// When it was made.
+    public var createdAt: Date
+    /// The report's sessions, lesson days and song statuses.
+    public var sessions: [Session] = [], lessons: [Lesson] = [], songs: [SongStatus] = []
+    /// A reply's reviewer.
+    public var reviewer = ""
+    /// A reply's comments.
+    public var comments: [Comment] = []
+    /// A reply's suggested goals.
+    public var suggestedGoals: [SuggestedGoal] = []
+    /// A reply's progress marks: new statuses for songs.
+    public var marks: [SongStatus] = []
+
+    /// A report on `person` for `interval`. Notes are left out on the days
+    /// in `privateDays` (start of day).
+    @MainActor
+    public static func make(
+        from journal: Journal, for person: Person, in interval: DateInterval,
+        privateDays: Set<Date> = [],
+        calendar: Calendar = .current, at date: Date = .now
+    ) throws -> PracticeReport {
+        var report = PracticeReport(
+            kind: .report, id: UUID(), personID: person.id, personName: person.name,
+            from: interval.start,
+            to: interval.end, createdAt: date)
+        report.sessions = try journal.sessions(for: person, in: interval).map { session in
+            Session(
+                id: session.id, startedAt: session.startedAt,
+                plannedMinutes: session.plannedMinutes,
+                practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
+                song: session.songPath.map { URL(filePath: $0).lastPathComponent },
+                steps: session.orderedSteps.map { step in
+                    let reps = step.orderedReps.filter { !$0.isColdRun }
+                    return Step(
+                        kind: step.kind, plannedMinutes: step.plannedMinutes,
+                        clean: reps.filter(\.isClean).count,
+                        missed: reps.filter { !$0.isClean }.count)
+                },
+                feeling: session.feelingValue,
+                note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
+                    ? "" : session.note)
+        }
+        report.lessons = try journal.lessonDays(for: person, in: interval).sorted().map { day in
+            Lesson(
+                day: day,
+                feeling: try journal.lesson(on: day, for: person, calendar: calendar)?.feelingValue)
+        }
+        report.songs = try journal.statuses(for: person).map { path, status in
+            SongStatus(
+                id: UUID(), song: URL(filePath: path).lastPathComponent, status: status.rawValue)
+        }
+        .sorted { $0.song < $1.song }
+        return report
+    }
+
+    /// An empty reply to this report, by `reviewer`.
+    public func reply(by reviewer: String, at date: Date = .now) -> PracticeReport {
+        var reply = PracticeReport(
+            kind: .reply, id: id, personID: personID, personName: personName, from: from, to: to,
+            createdAt: date)
+        reply.reviewer = reviewer
+        return reply
+    }
+
+    /// Writes the package at `url`: `report.json` and an empty `recordings/`.
+    public func write(to url: URL) throws {
+        try FileManager.default.createDirectory(
+            at: url.appending(path: "recordings"), withIntermediateDirectories: true)
+        try FileCoding.encoder.encode(self).write(
+            to: url.appending(path: "report.json"), options: .atomic)
+    }
+
+    /// The report or reply in the package at `url`.
+    public static func read(from url: URL) throws -> PracticeReport {
+        return try FileCoding.decoder.decode(
+            PracticeReport.self, from: Data(contentsOf: url.appending(path: "report.json")))
+    }
+}
