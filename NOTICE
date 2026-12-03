@@ -16,6 +16,17 @@ the same change that vendors or bundles it.
   Runs the Demucs model on Core AI. A Swift package dependency, pinned
   exactly in Packages/PracticeKit/Package.swift.
 
+- LAME 3.100 (lame.sourceforge.io)
+  Copyright (c) 1999-2017 the LAME project. GNU Lesser General Public
+  License, version 2 or later (Packages/PracticeKit/ThirdParty/lame/COPYING).
+  MP3 encoding. Its encoder sources are vendored unchanged in
+  Packages/PracticeKit/ThirdParty/lame/ (pinned by SHA-256 in that folder's
+  README) and built as a separate dynamic library, libLAME.dylib, in the
+  app's Frameworks folder. You may replace that library with your own build
+  of LAME; PracticeKit finds LAME's functions at run time and links nothing
+  else from it. The complete source of PracticeKit and of this LAME is in
+  this repository.
+
 - Sparkle 2.10.1 (sparkle-project/Sparkle)
   Copyright (c) 2006-2013 Andy Matuschak and others; 2013-2026 Sparkle
   Project contributors. MIT License.
