@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The song's shape, with the loop and the play position drawn over it.
-/// Click to jump there; drag across a passage to loop it. VoiceOver adjusts it
-/// in five-second steps.
+/// Click to jump there; drag across a passage to loop it. Hovering shows the
+/// time under the pointer, and a drag shows the passage and its times as it
+/// is chosen. VoiceOver adjusts it in five-second steps.
 struct WaveformView: View {
     let peaks: [Float]
     let durationSeconds: Double
@@ -10,6 +11,8 @@ struct WaveformView: View {
     let loop: ClosedRange<Double>?
     let seek: (Double) -> Void
     let setLoop: (ClosedRange<Double>) -> Void
+    @State private var hoverX: CGFloat?
+    @State private var dragging: ClosedRange<Double>?
 
     var body: some View {
         GeometryReader { geometry in
@@ -17,9 +20,19 @@ struct WaveformView: View {
                 drawLoop(in: &context, size: size)
                 drawPeaks(in: &context, size: size)
                 drawPlayhead(in: &context, size: size)
+                drawPointer(in: &context, size: size)
             }
             .contentShape(Rectangle())
             .gesture(drag(width: geometry.size.width))
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let point): hoverX = point.x
+                case .ended: hoverX = nil
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                pointerLabel(width: geometry.size.width)
+            }
         }
         .frame(minHeight: 120)
         // To VoiceOver the waveform is a slider over the song's length, so it
@@ -44,9 +57,54 @@ struct WaveformView: View {
         return min(max(0, Double(x / width)), 1) * durationSeconds
     }
 
+    /// The time under the pointer, or the passage being dragged across.
+    @ViewBuilder
+    private func pointerLabel(width: CGFloat) -> some View {
+        let text: String? =
+            if let dragging {
+                "\(Self.clock(dragging.lowerBound))–\(Self.clock(dragging.upperBound))"
+            } else {
+                hoverX.map { Self.clock(seconds(atX: $0, width: width)) }
+            }
+        if let text,
+            let anchor = dragging.map({ x($0.lowerBound, CGSize(width: width, height: 0)) })
+                ?? hoverX
+        {
+            Text(text)
+                .font(.caption.monospacedDigit())
+                .padding(.horizontal, 4)
+                .background(.background.opacity(0.85), in: .rect(cornerRadius: 4))
+                .offset(x: min(max(anchor + 4, 0), max(width - 90, 0)), y: 2)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func drawPointer(in context: inout GraphicsContext, size: CGSize) {
+        if let dragging {
+            let rect = CGRect(
+                x: x(dragging.lowerBound, size), y: 0,
+                width: x(dragging.upperBound, size) - x(dragging.lowerBound, size),
+                height: size.height)
+            context.fill(Path(rect), with: .color(.accentColor.opacity(0.3)))
+        } else if let hoverX {
+            var line = Path()
+            line.move(to: CGPoint(x: hoverX, y: 0))
+            line.addLine(to: CGPoint(x: hoverX, y: size.height))
+            context.stroke(line, with: .color(.secondary), lineWidth: 1)
+        }
+    }
+
     private func drag(width: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                guard abs(value.translation.width) >= 4 else { return }
+                let start = seconds(atX: value.startLocation.x, width: width)
+                let end = seconds(atX: value.location.x, width: width)
+                dragging = min(start, end)...max(start, end)
+            }
             .onEnded { value in
+                dragging = nil
                 let start = seconds(atX: value.startLocation.x, width: width)
                 let end = seconds(atX: value.location.x, width: width)
                 if abs(value.translation.width) < 4 {
