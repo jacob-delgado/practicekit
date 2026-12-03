@@ -19,7 +19,7 @@ struct MainWindow: View {
     @State private var learn: LearnModel
     @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
-    @State private var isSharingReport = false
+    @State private var reportSharing = ReportSharing()
     /// Whether this window opens on the tuner: the first window of a launch,
     /// unless Settings turned it off.
     @State private var isTuningFirst: Bool
@@ -77,12 +77,12 @@ struct MainWindow: View {
             }
         }
         .focusedSceneValue(\.exporter, exports)
-        .sheet(isPresented: $isSharingReport) {
+        .sheet(isPresented: $reportSharing.isPresented) {
             if let journal, let person = people.current {
                 ShareReportSheet(journal: journal, person: person)
             }
         }
-        .focusedSceneValue(\.shareReport, journal == nil ? nil : { isSharingReport = true })
+        .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
         .sheet(isPresented: $people.isAdding) {
             PersonSheet(title: "Add a Person", action: "Add") { name, role in
                 people.add(name: name, role: role)
