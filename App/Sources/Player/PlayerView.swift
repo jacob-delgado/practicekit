@@ -41,6 +41,10 @@ struct PlayerView: View {
 
     private var ready: some View {
         VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 16) {
+                CoverArtView(url: model.song.coverArt, fallbackSymbol: "music.note", size: 72)
+                Text(model.song.name).font(.title.bold())
+            }
             WaveformView(
                 peaks: model.peaks, durationSeconds: model.durationSeconds,
                 positionSeconds: model.positionSeconds, loop: model.loop,
