@@ -10,6 +10,10 @@ struct FixtureLibrary {
     /// Whether the app opens on the tuner, as it does for people; most tests
     /// start past it.
     var opensOnTuner = false
+    /// The screen to lay windows out for. Windows open at 90% of it, and
+    /// never below the main window's minimum (760 by 560), so a small
+    /// screen gives the smallest window a 13-inch laptop could show.
+    var screen = "1024x743"
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -20,7 +24,7 @@ struct FixtureLibrary {
         app.launchArguments += ["-opensOnTuner", opensOnTuner ? "YES" : "NO"]
         // Lay windows out for CI's 1024 by 768 screen on any display, so a
         // layout that overflows there fails here too.
-        app.launchEnvironment["PRACTICEKIT_UI_TEST_SCREEN"] = "1024x743"
+        app.launchEnvironment["PRACTICEKIT_UI_TEST_SCREEN"] = screen
         app.launchEnvironment["PRACTICEKIT_UI_TEST_LIBRARY"] =
             songs.joined(separator: ";") + "|" + songsWithoutStems.joined(separator: ";")
         if !imports.isEmpty {

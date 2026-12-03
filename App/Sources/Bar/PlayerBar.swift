@@ -23,6 +23,7 @@ struct PlayerBar: View {
         .overlay(alignment: .top) { Divider() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Player and session")
+        .accessibilityIdentifier("PlayerBar")
     }
 }
 

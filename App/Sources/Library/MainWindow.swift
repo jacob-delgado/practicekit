@@ -43,13 +43,18 @@ struct MainWindow: View {
     }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columns) {
-            sidebar
-        } detail: {
-            detail
-        }
-        // The song's transport and the session's controls, on every screen.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // The song's transport and the session's controls, on every screen,
+        // below the columns rather than inset into them: the split view's
+        // columns ignore a safe-area inset, so each screen and the sidebar's
+        // foot were laid out under the bar.
+        VStack(spacing: 0) {
+            NavigationSplitView(columnVisibility: $columns) {
+                sidebar
+            } detail: {
+                detail
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("Detail")
+            }
             PlayerBar(player: player, session: session) { library.selection = .today }
         }
         .frame(minWidth: 760, minHeight: 560)

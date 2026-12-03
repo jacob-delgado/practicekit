@@ -30,9 +30,7 @@ struct ImportView: View {
     }
 
     private var header: some View {
-        HStack {
-            Text("Import Songs").font(.pageTitle)
-            Spacer()
+        PageHeader(title: "Import Songs") {
             if model.queue.items.contains(where: { $0.status.isSettled }) {
                 Button("Clear Finished") { model.clearFinished() }
             }
