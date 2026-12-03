@@ -1,0 +1,115 @@
+name: release-please
+
+# release-please reads the Conventional Commits on main, opens a pull request
+# that bumps the version and regenerates CHANGELOG.md, and, once the maintainer
+# merges that pull request, this workflow pushes the vX.Y.Z tag and dispatches
+# release.yml, which builds the app and publishes the release with its assets.
+#
+# The flow:
+#   1. Conventional Commits land on main (lefthook and CI enforce them).
+#   2. release-please opens or updates a release pull request.
+#   3. The maintainer merges it. Nothing is released until they do; Claude
+#      prepares release pull requests and never merges them (CLAUDE.md).
+#   4. scripts/release/push-release-tag.sh decides from the subject whether the
+#      commit is a release; if so, the gate runs, then the script checks the
+#      commit against the manifest and the release pull request's label, tags
+#      it, and dispatches release.yml.
+#
+# release-please does not create the release itself (skip-github-release in
+# release-please-config.json): GitHub treats a published release as immutable
+# for asset uploads, so a release created before the DMG exists could never
+# receive it. See scripts/release/push-release-tag.sh.
+#
+# ONE-TIME REPO SETUP: Settings → Actions → General → Workflow permissions →
+# "Allow GitHub Actions to create and approve pull requests".
+#
+# EVERY RELEASE PULL REQUEST is opened with GITHUB_TOKEN, so GitHub holds its
+# workflow runs until someone with write access chooses "Approve workflows to
+# run" on it.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # commit the release pull request
+      pull-requests: write # open the release pull request
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  gate:
+    needs: release-please
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      # fetch-depth: 0 because the tag script reads local history; no
+      # credential is kept, since nothing in this job pushes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The tag script alone says what a release commit is. The commit message
+      # reaches it as an environment variable, never through the run: line.
+      - name: Decide whether this is a release commit
+        id: release
+        env:
+          HEAD_COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: bash scripts/release/push-release-tag.sh decide
+
+      # Only a release commit needs the toolchain. No cache: a restored cache
+      # is outside state, and this gate decides whether a release ships.
+      - name: Set up Xcode and the toolchain for the gate
+        if: steps.release.outputs.version != ''
+        uses: ./.github/actions/setup-macos
+        with:
+          cache: "false"
+
+      # Gate before anything is tagged: a failure here means no tag and no
+      # release.
+      - name: Verify the gate before tagging
+        if: steps.release.outputs.version != ''
+        run: just check
+
+  tag:
+    needs: gate
+    if: needs.gate.outputs.version != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-${{ needs.gate.outputs.version }}
+      cancel-in-progress: false
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the tag
+      pull-requests: write # flip the release pull request's label
+      actions: write # dispatch release.yml after tagging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # GH_TOKEN reaches gh through the environment, and `gh auth setup-git`
+      # lets git use it for the tag push without writing it to a file.
+      - name: Push the tag for a merged release pull request
+        env:
+          HEAD_COMMIT_MSG: ${{ github.event.head_commit.message }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh auth setup-git
+          bash scripts/release/push-release-tag.sh
