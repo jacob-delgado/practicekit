@@ -1,5 +1,6 @@
 import Practice
 import SwiftUI
+import Theory
 
 /// The warm-up step's main view: today's exercise on the fretboard, what to
 /// do, and the least-pressure check it ends with.

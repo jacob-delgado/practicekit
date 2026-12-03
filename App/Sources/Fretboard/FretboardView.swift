@@ -1,11 +1,14 @@
 import Practice
 import SwiftUI
+import Theory
 
 /// A guitar neck seen from the player: high E at the top, frets left to
 /// right, with a dot for each fretted note and the finger number inside it.
 /// Used by the warm-up now and the scale step next.
 struct FretboardView: View {
     let notes: [FretNote]
+    /// More of the scale, drawn faded for reference.
+    var faded: [FretNote] = []
     /// The frets drawn; the first is the fret line left of the first space.
     var frets: ClosedRange<Int> = 3...9
     /// What VoiceOver reads for the whole board.
@@ -17,8 +20,11 @@ struct FretboardView: View {
         Canvas { context, size in
             let layout = Layout(size: size, frets: frets)
             drawNeck(in: &context, layout)
+            for note in faded where frets.contains(note.fret) {
+                drawNote(note, in: &context, layout, faded: true)
+            }
             for note in notes where frets.contains(note.fret) {
-                drawNote(note, in: &context, layout)
+                drawNote(note, in: &context, layout, faded: false)
             }
         }
         .frame(minHeight: 160, idealHeight: 200)
@@ -78,15 +84,29 @@ struct FretboardView: View {
         }
     }
 
-    private func drawNote(_ note: FretNote, in context: inout GraphicsContext, _ layout: Layout) {
-        let radius = min(layout.stringGap, layout.fretWidth) * 0.36
-        let center = CGPoint(x: layout.x(space: note.fret), y: layout.y(string: note.string))
+    private func drawNote(
+        _ note: FretNote, in context: inout GraphicsContext, _ layout: Layout, faded: Bool
+    ) {
+        let radius = min(layout.stringGap, layout.fretWidth) * (faded ? 0.24 : 0.36)
+        // An open string sits just left of the nut line.
+        let x =
+            note.fret == 0
+            ? layout.x(fretLine: frets.lowerBound) - radius - 4 : layout.x(space: note.fret)
+        let center = CGPoint(x: x, y: layout.y(string: note.string))
         let dot = CGRect(
             x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-        context.fill(Path(ellipseIn: dot), with: .color(.accentColor))
-        context.draw(
-            Text("\(note.finger)").font(.system(size: radius * 1.1, weight: .semibold))
-                .foregroundStyle(.white),
-            at: center)
+        let color: Color = note.isRoot ? .orange : .accentColor
+        if note.fret == 0 {
+            context.stroke(
+                Path(ellipseIn: dot), with: .color(color.opacity(faded ? 0.35 : 1)), lineWidth: 2)
+        } else {
+            context.fill(Path(ellipseIn: dot), with: .color(color.opacity(faded ? 0.25 : 1)))
+        }
+        if let finger = note.finger, !faded {
+            context.draw(
+                Text("\(finger)").font(.system(size: radius * 1.1, weight: .semibold))
+                    .foregroundStyle(.white),
+                at: center)
+        }
     }
 }

@@ -1,21 +1,5 @@
 import Foundation
-
-/// A finger on a fret: where the warm-up asks for it.
-public struct FretNote: Equatable, Sendable, Hashable {
-    /// The string, 1 (high E) to 6 (low E).
-    public let string: Int
-    /// The fret, 1 and up.
-    public let fret: Int
-    /// The fretting finger, 1 (index) to 4 (little).
-    public let finger: Int
-
-    /// Finger `finger` on fret `fret` of string `string`.
-    public init(string: Int, fret: Int, finger: Int) {
-        self.string = string
-        self.fret = fret
-        self.finger = finger
-    }
-}
+import Theory
 
 /// The warm-up's exercise for a day, from the weekly rotation
 /// (docs/design.md, *Guided step views*): the hands, not a scale, and never

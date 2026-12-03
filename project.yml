@@ -58,6 +58,8 @@ targets:
       - package: PracticeKit
         product: Metronome
       - package: PracticeKit
+        product: Theory
+      - package: PracticeKit
         product: Tuner
   PracticeKitUITests:
     type: bundle.ui-testing

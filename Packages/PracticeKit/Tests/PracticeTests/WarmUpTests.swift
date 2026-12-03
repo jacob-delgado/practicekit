@@ -1,6 +1,7 @@
 import Foundation
 import Practice
 import Testing
+import Theory
 
 struct WarmUpTests {
     private static var calendar: Calendar {
@@ -63,7 +64,7 @@ struct WarmUpTests {
 
         // Assert
         #expect(notes.count == 24)
-        #expect(notes.allSatisfy { $0.fret == 4 + $0.finger })
+        #expect(notes.allSatisfy { $0.fret == 4 + ($0.finger ?? 0) })
         #expect(notes.first == FretNote(string: 6, fret: 5, finger: 1))
     }
 

@@ -1,0 +1,120 @@
+/// Where on the neck a scale is played: the open position, or one of five
+/// positions up the neck.
+public enum ScalePosition: Hashable, Sendable {
+    /// Frets 0 to 3, with open strings.
+    case open
+    /// Positions 1 to 5. Position 1 starts on the root on the low E string;
+    /// each next one starts on the next note of the scale.
+    case number(Int)
+
+    /// "open position" or "position 2".
+    public var name: String {
+        switch self {
+        case .open: "open position"
+        case .number(let number): "position \(number)"
+        }
+    }
+}
+
+/// A standard-tuned guitar neck and where a scale's notes fall on it.
+public enum Fretboard {
+    /// The neck drawn for reference: frets 0 to 15. A position may reach a
+    /// fret or two past it.
+    public static let lastFret = 15
+
+    /// Each string's open note as a MIDI number, string 1 (high E) first.
+    static let openStrings = [64, 59, 55, 50, 45, 40]
+
+    /// The pitch class on `string` at `fret`.
+    public static func pitch(string: Int, fret: Int) -> PitchClass {
+        PitchClass(openStrings[string - 1] + fret)
+    }
+
+    /// The scale's notes in `position`, fingered, and the rest of its notes
+    /// on frets 0 to 15 for reference (shown faded).
+    public static func notes(
+        of scale: Scale, in position: ScalePosition
+    ) -> (inPosition: [FretNote], outside: [FretNote]) {
+        let fretted = Set(
+            position == .open ? openPosition(scale) : box(scale, number: position.number ?? 1))
+        let lowest = fretted.map(\.fret).filter { $0 > 0 }.min() ?? 1
+        let inPosition = fretted.map { note in
+            FretNote(
+                string: note.string, fret: note.fret,
+                finger: note.fret == 0 ? nil : min(max(note.fret - lowest + 1, 1), 4),
+                isRoot: pitch(string: note.string, fret: note.fret) == scale.key)
+        }
+        .sorted { $0.string != $1.string ? $0.string > $1.string : $0.fret < $1.fret }
+        let places = Set(fretted.map { [$0.string, $0.fret] })
+        let outside = (1...6).flatMap { string in
+            (0...lastFret).compactMap { fret -> FretNote? in
+                guard scale.contains(pitch(string: string, fret: fret)),
+                    !places.contains([string, fret])
+                else { return nil }
+                return FretNote(
+                    string: string, fret: fret, finger: nil,
+                    isRoot: pitch(string: string, fret: fret) == scale.key)
+            }
+        }
+        return (inPosition, outside)
+    }
+
+    /// Frets 0 to 3: every note of the scale there.
+    private static func openPosition(_ scale: Scale) -> [FretNote] {
+        (1...6).flatMap { string in
+            (0...3).filter { scale.contains(pitch(string: string, fret: $0)) }
+                .map { FretNote(string: string, fret: $0, finger: nil) }
+        }
+    }
+
+    /// Position `number`: from the scale's `number`th note on the low E
+    /// string, the next notes of the scale string by string, two per string
+    /// for a pentatonic (the five boxes) and three for a seven-note scale.
+    /// The blues is its minor pentatonic box with the flat fifth added.
+    private static func box(_ scale: Scale, number: Int) -> [FretNote] {
+        if scale.type == .blues {
+            let pentatonic = box(Scale(key: scale.key, type: .minorPentatonic), number: number)
+            let frets = pentatonic.map(\.fret)
+            let range = (frets.min() ?? 0)...((frets.max() ?? 0) + 1)
+            let blueNote = PitchClass(scale.key.value + 6)
+            let added = (1...6).flatMap { string in
+                range.filter { pitch(string: string, fret: $0) == blueNote }
+                    .map { FretNote(string: string, fret: $0, finger: nil) }
+            }
+            return pentatonic + added
+        }
+        let perString = scale.type.intervals.count == 5 ? 2 : 3
+        let degree = scale.pitchClasses[(number - 1) % scale.pitchClasses.count]
+        let start = PitchClass(degree.value - openStrings[5]).value
+        // The lowest octave the whole box fits in; a box starting at fret 10
+        // or 11 reaches past fret 15, as it does on any real neck.
+        let low = box(from: start, perString: perString, scale: scale)
+        return low.allSatisfy { $0.fret >= 0 }
+            ? low : box(from: start + 12, perString: perString, scale: scale)
+    }
+
+    private static func box(from start: Int, perString: Int, scale: Scale) -> [FretNote] {
+        var midi = openStrings[5] + start
+        var notes: [FretNote] = []
+        for string in (1...6).reversed() {
+            for _ in 0..<perString {
+                notes.append(
+                    FretNote(string: string, fret: midi - openStrings[string - 1], finger: nil))
+                midi = nextNote(of: scale, above: midi)
+            }
+        }
+        return notes
+    }
+
+    private static func nextNote(of scale: Scale, above midi: Int) -> Int {
+        var next = midi + 1
+        while !scale.contains(PitchClass(next)) { next += 1 }
+        return next
+    }
+}
+
+extension ScalePosition {
+    fileprivate var number: Int? {
+        if case .number(let number) = self { number } else { nil }
+    }
+}
