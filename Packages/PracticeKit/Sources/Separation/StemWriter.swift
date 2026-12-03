@@ -1,4 +1,3 @@
-import AVFoundation
 import Accelerate
 import Audio
 import Foundation
@@ -68,30 +67,13 @@ public enum StemWriter {
     private static func writeFLAC(
         _ audio: AudioSamples, scaledBy factor: Float, as stem: Stem, to url: URL
     ) throws {
-        // The bit depth travels in the format flags: the settings-dictionary
-        // keys alone make Core Audio write an empty, unreadable FLAC file.
-        var description = AudioStreamBasicDescription(
-            mSampleRate: audio.sampleRate, mFormatID: kAudioFormatFLAC,
-            mFormatFlags: kAppleLosslessFormatFlag_24BitSourceData, mBytesPerPacket: 0,
-            mFramesPerPacket: 4096, mBytesPerFrame: 0,
-            mChannelsPerFrame: UInt32(audio.channels.count), mBitsPerChannel: 0, mReserved: 0)
-        guard let format = AVAudioFormat(streamDescription: &description) else {
+        let scaled = AudioSamples(
+            channels: audio.channels.map { vDSP.multiply(factor, $0) }, sampleRate: audio.sampleRate
+        )
+        do {
+            try AudioFile.write(scaled, to: url, as: .flac)
+        } catch {
             throw Failure.unwritable(stem)
         }
-        let file = try AVAudioFile(
-            forWriting: url, settings: format.settings, commonFormat: .pcmFormatFloat32,
-            interleaved: false)
-        let frames = AVAudioFrameCount(audio.frameCount)
-        guard
-            let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames),
-            let data = buffer.floatChannelData
-        else { throw Failure.unwritable(stem) }
-        buffer.frameLength = frames
-        for (index, channel) in audio.channels.enumerated() {
-            var destination = UnsafeMutableBufferPointer(start: data[index], count: channel.count)
-            vDSP.multiply(factor, channel, result: &destination)
-        }
-        try file.write(from: buffer)
-        file.close()
     }
 }

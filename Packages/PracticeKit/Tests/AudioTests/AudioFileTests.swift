@@ -51,3 +51,46 @@ struct AudioFileTests {
         #expect(throws: (any Error).self) { try AudioFile.load(missing) }
     }
 }
+
+struct AudioFileWriteTests {
+    private static func tone(seconds: Double = 1) -> AudioSamples {
+        let wave = (0..<Int(44_100 * seconds)).map { index -> Float in
+            let phase = 2 * Float.pi * 440 * Float(index) / 44_100
+            return 0.5 * sin(phase)
+        }
+        return AudioSamples(channels: [wave, wave.map { -$0 }], sampleRate: 44_100)
+    }
+
+    @Test(arguments: [AudioFileFormat.flac, .alac, .wav])
+    func losslessFormatsReadBackWithin24BitPrecision(format: AudioFileFormat) throws {
+        // Arrange
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "AudioFileWriteTests-\(UUID().uuidString).\(format.fileExtension)")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let audio = Self.tone()
+
+        // Act
+        try AudioFile.write(audio, to: url, as: format)
+
+        // Assert
+        let back = try AudioFile.load(url)
+        #expect(back.frameCount == audio.frameCount)
+        #expect(zip(back.channels[1], audio.channels[1]).allSatisfy { abs($0 - $1) < 1e-6 })
+    }
+
+    @Test func aacKeepsTheLengthAndRoughlyTheLevel() throws {
+        // Arrange
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "AudioFileWriteTests-\(UUID().uuidString).m4a")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        // Act
+        try AudioFile.write(Self.tone(), to: url, as: .aac)
+
+        // Assert
+        let back = try AudioFile.load(url)
+        #expect(abs(back.frameCount - 44_100) < 2_048)
+        let peak = back.channels[0].map(abs).max() ?? 0
+        #expect(abs(peak - 0.5) < 0.05)
+    }
+}
