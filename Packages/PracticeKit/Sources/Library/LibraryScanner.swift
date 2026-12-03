@@ -12,6 +12,8 @@ public struct Song: Equatable, Sendable, Identifiable {
     public let stems: StemFiles?
     /// What analysis has learned about the song.
     public let info: SongInfo
+    /// The album or song artwork saved beside the song, if it had any.
+    public let coverArt: URL?
 
     /// The identity: the folder relative to the library root.
     public var id: String { relativePath }
@@ -67,6 +69,21 @@ public enum LibraryScanner {
             relativePath: relative,
             folder: folder,
             stems: StemFiles.find(in: folder.appending(path: "stems"), fileManager: fileManager),
-            info: SongInfo.load(from: folder.appending(path: "info.json")))
+            info: SongInfo.load(from: folder.appending(path: "info.json")),
+            coverArt: CoverArt.names.map { folder.appending(path: $0) }.first {
+                fileManager.fileExists(atPath: $0.path(percentEncoded: false))
+            })
+    }
+}
+
+/// Where a song's artwork is kept: `cover.jpg` or `cover.png` in its folder.
+public enum CoverArt {
+    /// The file names artwork is saved under, in the order they are looked for.
+    public static let names = ["cover.jpg", "cover.png"]
+
+    /// The file name for artwork `data`: PNG if it starts with PNG's
+    /// signature, JPEG otherwise (the format nearly all embedded art uses).
+    public static func fileName(for data: Data) -> String {
+        data.starts(with: [0x89, 0x50, 0x4E, 0x47]) ? "cover.png" : "cover.jpg"
     }
 }
