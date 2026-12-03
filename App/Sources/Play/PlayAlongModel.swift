@@ -13,7 +13,7 @@ final class PlayAlongModel {
         case nothing = "Nothing"
         case metronome = "Metronome"
         case drone = "Drone"
-        case groove = "Drum Groove"
+        case groove = "Groove"
         case song = "Song"
 
         var id: Self { self }

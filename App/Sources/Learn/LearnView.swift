@@ -13,27 +13,35 @@ struct LearnView: View {
     @State private var width: CGFloat = 0
     /// Wide enough for the circle, the key's text and the card side by side.
     private static let besideWidth: CGFloat = 280 + 24 + 220 + 24 + 280
+    /// Wide enough for the circle and the key's text side by side.
+    private static let pairWidth: CGFloat = 280 + 24 + 220
+
+    /// The outer layout (the pair, then the card) and the inner one (the
+    /// circle, then the key's text), each a row or a column by width.
+    private var layouts: (AnyLayout, AnyLayout) {
+        let row = AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+        let column = AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
+        if width >= Self.besideWidth { return (row, row) }
+        return (column, width >= Self.pairWidth ? row : column)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Theory and Cards").font(.pageTitle)
-                HStack(alignment: .top, spacing: 24) {
-                    CircleOfFifths(selected: model.key) { model.choose($0) }
-                        .frame(width: 280, height: 280)
-                    // The card beside the key on a wide window, under it on
-                    // a narrow one (a 13-inch laptop's window), so the key's
-                    // text never gets squeezed into a sliver.
-                    let layout =
-                        width >= Self.besideWidth
-                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
-                        : AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
-                    layout {
+                // Side by side on a wide window; the card under the circle
+                // and the key on a medium one; all three stacked on a 13-inch
+                // laptop's smallest window, so nothing is squeezed or cut off.
+                let (outer, inner) = layouts
+                outer {
+                    inner {
+                        CircleOfFifths(selected: model.key) { model.choose($0) }
+                            .frame(width: 280, height: 280)
                         KeyDetail(model: model)
                             .frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
-                        FlashCard(model: model)
-                            .frame(width: 280)
                     }
+                    FlashCard(model: model)
+                        .frame(width: 280)
                 }
                 HStack {
                     Text("\(model.key.name) on the neck").font(.headline)

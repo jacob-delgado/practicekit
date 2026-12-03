@@ -34,6 +34,24 @@ final class LayoutUITests: XCTestCase {
     }
 
     @MainActor
+    func testEveryScreenFitsTheSmallestWindowWithTheRigOn() throws {
+        // Arrange: the bar at its fullest, the rig's controls in it
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+        let play = app.outlines["Songs"].staticTexts["Play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        // The window settles at its minimum size before the click lands.
+        wait(
+            for: [expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: play)],
+            timeout: 5)
+        play.click()
+        app.buttons["Start Playing"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Rig"].waitForExistence(timeout: 5))
+
+        // Act & Assert
+        try checkEveryScreen(in: app)
+    }
+
+    @MainActor
     private func checkEveryScreen(in app: XCUIApplication) throws {
         let sidebar = app.outlines["Songs"]
         XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
@@ -47,6 +65,7 @@ final class LayoutUITests: XCTestCase {
             for: NSPredicate(format: "isHittable == true"), evaluatedWith: settings)
         wait(for: [uncovered], timeout: 5)
         XCTAssertLessThanOrEqual(settings.frame.maxY, bar.frame.minY + 1)
+        checkBar(bar, in: app.windows.firstMatch.frame)
         var previous: XCUIElement?
         for screen in Self.screens where sidebar.staticTexts[screen].exists {
             sidebar.staticTexts[screen].click()
@@ -63,6 +82,12 @@ final class LayoutUITests: XCTestCase {
             previous = Self.marker(in: detail)
             XCTAssertLessThanOrEqual(
                 detail.frame.maxY, bar.frame.minY + 1, "\(screen) is laid out under the player bar")
+            // The screen itself inside the window: a screen wider than the
+            // window pushes the whole split view, sidebar too, past its edge.
+            let window = app.windows.firstMatch.frame.insetBy(dx: -1, dy: 0)
+            XCTAssertTrue(
+                detail.frame.minX >= window.minX && detail.frame.maxX <= window.maxX,
+                "\(screen) is wider than the window (\(detail.frame) in \(window))")
             checkContents(of: detail, named: screen)
         }
     }
@@ -101,6 +126,21 @@ final class LayoutUITests: XCTestCase {
                     frame.height > 60 && frame.height > frame.width * 3,
                     "\(name) is squeezed into a narrow column (\(frame))")
             }
+        }
+    }
+
+    /// Nothing in the player bar past the window's left or right edge.
+    @MainActor
+    private func checkBar(_ bar: XCUIElement, in window: CGRect) {
+        guard let snapshot = try? bar.snapshot() else {
+            return XCTFail("the bar could not be read")
+        }
+        let edges = window.insetBy(dx: -1, dy: 0)
+        for element in Self.elements(in: snapshot) where element.frame.width > 0 {
+            XCTAssertTrue(
+                element.frame.minX >= edges.minX && element.frame.maxX <= edges.maxX,
+                "the bar's \(element.elementType) '\(element.label)' spills past the window (\(element.frame))"
+            )
         }
     }
 

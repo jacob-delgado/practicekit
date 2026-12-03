@@ -160,7 +160,8 @@ struct PlayView: View {
     }
 
     private var board: some View {
-        HStack(alignment: .bottom, spacing: 12) {
+        // Pedals wrap onto a second row on a small window.
+        FlowLayout(spacing: 12) {
             PedalView(
                 name: "GATE", finish: Self.finishes["GATE"] ?? (.gray, .gray),
                 isOn: $model.rig.gate.isOn,

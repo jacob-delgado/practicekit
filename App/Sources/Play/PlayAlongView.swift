@@ -15,10 +15,15 @@ struct PlayAlongView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            // The label above, and short choices: a segmented control makes
+            // every segment as wide as the widest, and five of "Drum Groove"
+            // beside a label didn't fit a 13-inch laptop's smallest window.
+            Text("Play along with").fontWeight(.medium)
             Picker("Play along with", selection: $model.choice) {
                 ForEach(PlayAlongModel.Choice.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
+            .labelsHidden()
             .fixedSize()
             // Segmented rather than pop-up pickers: every choice in view, and
             // the audit finds no action on a SwiftUI pop-up button.
