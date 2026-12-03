@@ -10,6 +10,7 @@ let package = Package(
         .library(name: "Library", targets: ["Library"]),
         .library(name: "Analysis", targets: ["Analysis"]),
         .library(name: "Stretch", targets: ["Stretch"]),
+        .library(name: "AudioEngine", targets: ["AudioEngine"]),
     ],
     targets: [
         .target(name: "Audio"),
@@ -32,6 +33,9 @@ let package = Package(
         ),
         .target(name: "Stretch", dependencies: ["Audio", "CSignalsmith"]),
         .testTarget(name: "StretchTests", dependencies: ["Stretch", "Audio"]),
+        .target(name: "AudioEngine", dependencies: ["Audio", "Library", "Stretch"]),
+        .testTarget(
+            name: "AudioEngineTests", dependencies: ["AudioEngine", "Audio", "Library"]),
     ],
     swiftLanguageModes: [.v6],
     cxxLanguageStandard: .cxx17
