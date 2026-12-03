@@ -145,4 +145,63 @@ final class SessionUITests: XCTestCase {
         // Act & Assert
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testPausingStopsTheSessionClockAndStepsMoveFromTheKeyboard() throws {
+        // Arrange
+        let app = launchToday()
+        choose("10 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.toolbars.buttons["Pause"].waitForExistence(timeout: 10))
+
+        // Act: pause, then go to the next step
+        app.toolbars.buttons["Pause"].click()
+        let paused = app.toolbars.buttons["Resume"].waitForExistence(timeout: 5)
+        app.typeKey(.rightArrow, modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(paused)
+        XCTAssertTrue(app.staticTexts["Hear it first"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testImStuckOffersHelpUntilItIsDismissed() throws {
+        // Arrange
+        let app = launchToday()
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        app.buttons["It was clean"].click()
+
+        // Act
+        app.buttons["I'm stuck"].click()
+        let helped = app.staticTexts["Stuck"].waitForExistence(timeout: 5)
+        app.buttons["Got it"].click()
+
+        // Assert
+        XCTAssertTrue(helped)
+        XCTAssertTrue(app.buttons["I'm stuck"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAGoalIsAddedCheckedOffAndRemoved() throws {
+        // Arrange
+        let app = launchToday()
+        app.buttons["Add a Goal…"].click()
+        XCTAssertTrue(app.popovers.textFields.firstMatch.waitForExistence(timeout: 5))
+        app.popovers.textFields.firstMatch.click()
+        app.typeText("Verse at 80 BPM")
+
+        // Act: add, check off, remove
+        app.popovers.buttons["Add"].click()
+        let goal = app.checkBoxes["Verse at 80 BPM"]
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+        goal.click()
+        let checked = (goal.value as? Int) == 1
+        app.buttons["Remove Verse at 80 BPM"].click()
+
+        // Assert
+        XCTAssertTrue(checked)
+        XCTAssertFalse(app.checkBoxes["Verse at 80 BPM"].waitForExistence(timeout: 2))
+    }
 }

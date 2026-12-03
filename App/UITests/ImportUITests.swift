@@ -70,4 +70,21 @@ final class ImportUITests: XCTestCase {
         XCTAssertTrue(note.firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
     }
+
+    @MainActor
+    func testAnImportedSongCanBeImportedAgainAndFinishedSongsCleared() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
+        let queue = app.descendants(matching: .any)["Import Queue"]
+        XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
+
+        // Act: import it again, then clear the finished songs
+        queue.buttons["Import Again"].click()
+        let againImported = queue.staticTexts["Imported"].waitForExistence(timeout: 30)
+        app.buttons["Clear Finished"].click()
+
+        // Assert
+        XCTAssertTrue(againImported)
+        XCTAssertTrue(app.staticTexts["Drop Songs Here"].waitForExistence(timeout: 5))
+    }
 }

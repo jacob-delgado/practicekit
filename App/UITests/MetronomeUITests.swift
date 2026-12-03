@@ -55,4 +55,28 @@ final class MetronomeUITests: XCTestCase {
         // Act & Assert
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testTapTempoNudgesAndBeatLightsSetTheRhythm() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+
+        // Act: tap four times about half a second apart, nudge up one, and
+        // silence the first beat
+        for _ in 0..<4 {
+            window.buttons["Tap Tempo"].click()
+            usleep(500_000)
+        }
+        let tapped =
+            window.staticTexts.matching(NSPredicate(format: "value ENDSWITH ' BPM'")).firstMatch
+            .value as? String
+        window.buttons["Faster"].click()
+        window.buttons["Beat 1: accent"].click()
+        window.buttons["Beat 1: normal"].click()
+
+        // Assert
+        XCTAssertNotEqual(tapped, "100 BPM", "tapping set a tempo")
+        XCTAssertTrue(window.buttons["Beat 1: silent"].exists)
+    }
 }
