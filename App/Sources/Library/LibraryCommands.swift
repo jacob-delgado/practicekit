@@ -9,8 +9,8 @@ extension FocusedValues {
     @Entry var exporter: ExportModel?
 }
 
-/// File → Import Songs… and Export Practice Mixes…, beside New (HIG: "The
-/// menu bar").
+/// File → Import Songs…, Export Practice Mixes…, Back Up Library… and
+/// Restore from Backup…, beside New (HIG: "The menu bar").
 struct LibraryCommands: Commands {
     @FocusedValue(\.importer) private var importer
     @FocusedValue(\.exporter) private var exporter
@@ -26,6 +26,9 @@ struct LibraryCommands: Commands {
             }
             .keyboardShortcut("e", modifiers: .command)
             .disabled(exporter == nil)
+            Divider()
+            Button("Back Up Library…") { BackupActions.backUp() }
+            Button("Restore from Backup…") { BackupActions.restore() }
         }
         CommandMenu("Go") {
             Button("Back") { library?.goBack() }
