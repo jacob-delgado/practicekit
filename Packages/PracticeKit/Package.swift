@@ -11,6 +11,7 @@ let package = Package(
         .library(name: "Analysis", targets: ["Analysis"]),
         .library(name: "Stretch", targets: ["Stretch"]),
         .library(name: "AudioEngine", targets: ["AudioEngine"]),
+        .library(name: "Separation", targets: ["Separation"]),
     ],
     targets: [
         .target(name: "Audio"),
@@ -37,6 +38,12 @@ let package = Package(
         .target(name: "AudioEngine", dependencies: ["Audio", "Library", "Stretch"]),
         .testTarget(
             name: "AudioEngineTests", dependencies: ["AudioEngine", "Audio", "Library"]),
+        .target(
+            name: "Separation",
+            dependencies: [
+                "Audio", "Library",
+            ]),
+        .testTarget(name: "SeparationTests", dependencies: ["Separation", "Audio", "Library"]),
     ],
     swiftLanguageModes: [.v6],
     cxxLanguageStandard: .cxx17

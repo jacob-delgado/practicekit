@@ -17,3 +17,6 @@ Models downloaded at run time (not part of the repository or the app bundle):
   Copyright (c) Meta Platforms, Inc. and affiliates. MIT License.
   S. Rouard, F. Massa, A. Defossez, "Hybrid Transformers for Music Source
   Separation", ICASSP 2023.
+  Downloaded once with the user's consent from huggingface.co at revision
+  fa4fdc9a42f22056055a046cf12c483f7558ca47, each file checked by SHA-256
+  (Packages/PracticeKit/Sources/Separation/ModelAsset.swift).

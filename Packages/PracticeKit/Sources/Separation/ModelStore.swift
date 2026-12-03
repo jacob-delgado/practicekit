@@ -1,0 +1,136 @@
+import CryptoKit
+import Foundation
+
+/// Installs models into a folder: downloads each file (resuming a partial one),
+/// checks its size and SHA-256, and only then makes the model available. A
+/// model that is present but unverified is never returned.
+public actor ModelStore {
+    /// Why a model could not be installed.
+    public enum Failure: Error, Equatable {
+        /// A downloaded file was not the published size.
+        case sizeMismatch(file: String, expected: Int64, actual: Int64)
+        /// A downloaded file's contents did not match the published checksum.
+        case checksumMismatch(file: String)
+    }
+
+    private let root: URL
+    private let transport: any DownloadTransport
+    private static let marker = ".verified"
+
+    /// A store keeping models under `root`, downloading with `transport`.
+    public init(root: URL, transport: any DownloadTransport = URLSessionTransport()) {
+        self.root = root
+        self.transport = transport
+    }
+
+    /// The standard store: `~/Library/Application Support/PracticeKit/Models`.
+    public static func standard(fileManager: FileManager = .default) throws -> ModelStore {
+        let support = try fileManager.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil,
+            create: true)
+        return ModelStore(root: support.appending(path: "PracticeKit/Models"))
+    }
+
+    /// The installed model's folder, or nil if it is missing or incomplete.
+    public func installedURL(for asset: ModelAsset) -> URL? {
+        let folder = root.appending(path: asset.name)
+        let complete =
+            exists(folder.appending(path: Self.marker))
+            && asset.files.allSatisfy { size(of: folder.appending(path: $0.path)) == $0.size }
+        return complete ? folder : nil
+    }
+
+    /// Installs `asset` if it is not already, reporting progress from 0 to 1,
+    /// and returns its folder.
+    public func install(
+        _ asset: ModelAsset, progress: @escaping @Sendable (Double) -> Void = { _ in }
+    ) async throws -> URL {
+        if let installed = installedURL(for: asset) {
+            progress(1)
+            return installed
+        }
+        let staging = root.appending(path: ".staging").appending(path: asset.name)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        var done: Int64 = 0
+        for file in asset.files {
+            try await fetch(file, of: asset, into: staging, done: done, progress: progress)
+            done += file.size
+        }
+        progress(1)
+        return try promote(asset, from: staging)
+    }
+
+    /// Deletes an installed model.
+    public func remove(_ asset: ModelAsset) throws {
+        let folder = root.appending(path: asset.name)
+        if exists(folder) { try FileManager.default.removeItem(at: folder) }
+    }
+
+    private func fetch(
+        _ file: ModelAsset.File, of asset: ModelAsset, into staging: URL, done: Int64,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws {
+        let destination = staging.appending(path: file.path)
+        try FileManager.default.createDirectory(
+            at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var start = size(of: destination) ?? 0
+        if start > file.size {
+            try FileManager.default.removeItem(at: destination)
+            start = 0
+        }
+        if start < file.size {
+            let total = Double(asset.totalSize)
+            let before = done + start
+            try await transport.download(
+                try asset.url(for: file), resumingAt: start, appendingTo: destination
+            ) { written in
+                progress(min(1, Double(before + written) / total))
+            }
+        }
+        try verify(file, at: destination)
+    }
+
+    private func verify(_ file: ModelAsset.File, at url: URL) throws {
+        let actual = size(of: url) ?? 0
+        guard actual == file.size else {
+            try FileManager.default.removeItem(at: url)
+            throw Failure.sizeMismatch(file: file.path, expected: file.size, actual: actual)
+        }
+        guard try Self.sha256(of: url) == file.sha256 else {
+            try FileManager.default.removeItem(at: url)
+            throw Failure.checksumMismatch(file: file.path)
+        }
+    }
+
+    private func promote(_ asset: ModelAsset, from staging: URL) throws -> URL {
+        FileManager.default.createFile(
+            atPath: staging.appending(path: Self.marker).path(percentEncoded: false),
+            contents: Data())
+        let folder = root.appending(path: asset.name)
+        if exists(folder) { try FileManager.default.removeItem(at: folder) }
+        try FileManager.default.moveItem(at: staging, to: folder)
+        return folder
+    }
+
+    private func exists(_ url: URL) -> Bool {
+        FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+    }
+
+    private func size(of url: URL) -> Int64? {
+        let attributes = try? FileManager.default.attributesOfItem(
+            atPath: url.path(percentEncoded: false))
+        return (attributes?[.size] as? NSNumber)?.int64Value
+    }
+
+    /// The SHA-256 of a file, read in 4 MB pieces so a large model does not
+    /// have to fit in memory.
+    static func sha256(of url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }  // reading is finished; nothing to lose
+        var hasher = SHA256()
+        while let data = try handle.read(upToCount: 4 << 20), !data.isEmpty {
+            hasher.update(data: data)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+}
