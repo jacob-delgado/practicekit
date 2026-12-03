@@ -63,14 +63,14 @@ struct PlayerView: View {
     private var controls: some View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
             GridRow {
-                Text("Speed")
+                Text("Speed").fontWeight(.medium)
                 Slider(value: $model.speed, in: 0.5...1.25, step: 0.05)
                     .accessibilityLabel("Speed")
                     .accessibilityValue("\(Int((model.speed * 100).rounded())) percent")
                 Text("\(Int((model.speed * 100).rounded()))%").monospacedDigit()
             }
             GridRow {
-                Text("Key")
+                Text("Key").fontWeight(.medium)
                 // Two labeled buttons rather than a Stepper: plainer for a beginner,
                 // and the Stepper's gray arrows fail the contrast audit.
                 HStack(spacing: 8) {
