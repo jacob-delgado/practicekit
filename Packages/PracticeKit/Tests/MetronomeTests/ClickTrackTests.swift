@@ -1,0 +1,159 @@
+import Metronome
+import Testing
+
+struct ClickTrackTests {
+    private static let rate = 48_000.0
+
+    /// Renders `seconds` and returns the frame each click starts on and its
+    /// peak level.
+    private static func clicks(
+        _ settings: MetronomeSettings, seconds: Double
+    ) -> [(frame: Int, peak: Float)] {
+        var track = ClickTrack(
+            settings: settings, sounds: ClickSounds(sampleRate: rate), sampleRate: rate)
+        var samples = [Float](repeating: 0, count: Int(seconds * rate))
+        samples.withUnsafeMutableBufferPointer { buffer in
+            // Render in uneven blocks, as the audio thread does.
+            var start = 0
+            var size = 300
+            while start < buffer.count {
+                let count = min(size, buffer.count - start)
+                track.render(
+                    into: UnsafeMutableBufferPointer(rebasing: buffer[start..<start + count]))
+                start += count
+                size = size == 300 ? 512 : 300
+            }
+        }
+        var found: [(Int, Float)] = []
+        var index = 0
+        while index < samples.count {
+            if samples[index] != 0, index == 0 || samples[index - 1] == 0 || found.isEmpty {
+                let window = samples[index..<min(samples.count, index + 1_000)]
+                found.append((index, window.map(abs).max() ?? 0))
+                index += 2_000
+            } else {
+                index += 1
+            }
+        }
+        return found
+    }
+
+    @Test func clicksFallExactlyOnTheBeat() {
+        // Arrange
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 120
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 2.1)
+
+        // Assert: every half second, to the sample
+        #expect(clicks.map(\.frame) == [0, 24_000, 48_000, 72_000, 96_000])
+    }
+
+    @Test func theFirstBeatIsAccented() {
+        // Arrange
+        let settings = MetronomeSettings()
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 2.5)
+
+        // Assert
+        #expect(clicks.count == 5)
+        #expect(clicks[0].peak > clicks[1].peak * 1.2)
+        #expect(abs(clicks[4].peak - clicks[0].peak) < 0.01)
+    }
+
+    @Test func twoAndFourOnlyLeavesOneAndThreeSilent() {
+        // Arrange
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 120
+        settings.twoAndFourOnly()
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 2.1)
+
+        // Assert
+        #expect(clicks.map(\.frame) == [24_000, 72_000])
+    }
+
+    @Test func eighthsAddSofterClicksBetweenBeats() {
+        // Arrange
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 60
+        settings.clicksPerBeat = 2
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 1.6)
+
+        // Assert
+        #expect(clicks.map(\.frame) == [0, 24_000, 48_000, 72_000])
+        #expect(clicks[1].peak < clicks[2].peak)
+    }
+
+    @Test func theGapClickLeavesBarsSilent() {
+        // Arrange: 2/4 at 240 BPM is a bar every half second
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(beats: 2, noteValue: 4)
+        settings.gapBarsOn = 1
+        settings.gapBarsOff = 1
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 1.9)
+
+        // Assert: bar 1 plays, bar 2 is silent, bar 3 plays
+        #expect(clicks.map(\.frame) == [0, 12_000, 48_000, 60_000])
+    }
+
+    @Test func theSpeedTrainerStepsUpToItsCap() {
+        // Arrange
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 100
+        settings.trainerStepBPM = 5
+        settings.trainerEveryBars = 2
+        settings.trainerCapBPM = 110
+
+        // Act
+        let tempos = (0..<8).map { settings.tempo(inBar: $0) }
+
+        // Assert
+        #expect(tempos == [100, 100, 105, 105, 110, 110, 110, 110])
+    }
+
+    @Test func tempoStaysWithinRange() {
+        // Arrange
+        var settings = MetronomeSettings()
+
+        // Act
+        settings.tempoBPM = 400
+
+        // Assert
+        #expect(settings.tempoBPM == 240)
+    }
+}
+
+struct TapTempoTests {
+    @Test func tapsHalfASecondApartAre120BPM() {
+        // Arrange
+        var tapper = TapTempo()
+
+        // Act
+        let tempos = [0.0, 0.5, 1.0, 1.5].map { tapper.tap(at: $0) }
+
+        // Assert
+        #expect(tempos == [nil, 120, 120, 120])
+    }
+
+    @Test func aLongPauseStartsOver() {
+        // Arrange
+        var tapper = TapTempo()
+        _ = tapper.tap(at: 0)
+        _ = tapper.tap(at: 1)
+
+        // Act
+        let afterPause = tapper.tap(at: 10)
+
+        // Assert
+        #expect(afterPause == nil)
+    }
+}

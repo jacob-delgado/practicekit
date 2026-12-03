@@ -23,6 +23,7 @@ are added as features land:
 | `Journal` | the practice journal in SwiftData: people, and what they practiced | started |
 | `Navigation` | Back and Forward through the screens of a window | started |
 | `Practice` | the method: its rules, session plans, the rep coach, the session clock | started |
+| `Metronome` | metronome settings, synthesized click sounds, sample-accurate click track, tap tempo | started |
 
 ## The library on disk
 
