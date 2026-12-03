@@ -20,6 +20,7 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Today").font(.largeTitle.bold())
                 songWidget
+                if model.isSongStuck { notMoving }
                 length
                 if !model.plan.isEmpty { plan }
                 goals
@@ -160,21 +161,43 @@ struct TodayView: View {
         }
     }
 
+    /// Five practice days without a pass: the method says drop back and
+    /// rebuild (docs/design.md, *Struggling help*).
+    private var notMoving: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Not moving yet", systemImage: "tortoise").font(.headline)
+            Text(
+                "\(model.rules.stuckDays) practice days on this song without \(model.rules.cleanToPass) clean in a row. Drop back and rebuild: slow down \(model.rules.tempoDown) BPM, loop a smaller part, and hear it first."
+            )
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.yellow.opacity(0.15), in: .rect(cornerRadius: 10))
+        .accessibilityElement(children: .combine)
+    }
+
     private var week: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("This week").font(.headline)
             HStack(spacing: 12) {
                 ForEach(model.week, id: \.self) { day in
                     let practiced = model.practicedDays.contains(day)
+                    let lesson = model.lessonDays.contains(day)
                     VStack(spacing: 4) {
                         Text(day.formatted(.dateTime.weekday(.narrow)))
                         Image(systemName: practiced ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(practiced ? .green : .secondary)
                             .accessibilityHidden(true)
+                        Image(systemName: "graduationcap.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.purple)
+                            .opacity(lesson ? 1 : 0)
+                            .accessibilityHidden(true)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(
-                        "\(day.formatted(.dateTime.weekday(.wide))): \(practiced ? "practiced" : "not practiced")"
+                        "\(day.formatted(.dateTime.weekday(.wide))): \(practiced ? "practiced" : "not practiced")\(lesson ? ", lesson day" : "")"
                     )
                     .accessibilityAddTraits(.isStaticText)
                 }

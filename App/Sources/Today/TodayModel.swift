@@ -14,7 +14,14 @@ final class TodayModel {
     /// The minutes planned, if chosen.
     var minutes: Int? { length.minutes }
     /// The song to work on, by its folder relative to the library.
-    var songPath: String?
+    var songPath: String? {
+        didSet { checkProgress() }
+    }
+    /// Whether the chosen song has gone its last practice days without a
+    /// pass, so Today suggests dropping back and rebuilding.
+    private(set) var isSongStuck = false
+    private(set) var lessonDays: Set<Date> = []
+    private var person: Person?
     var newGoal = ""
     private(set) var goals: [Goal] = []
     private(set) var week: [Date] = []
@@ -40,6 +47,34 @@ final class TodayModel {
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: now) else { return }
         week = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
         practicedDays = (try? journal.practiceDays(for: person, in: interval)) ?? []
+        lessonDays = (try? journal.lessonDays(for: person, in: interval)) ?? []
+        self.person = person
+        checkProgress(now: now)
+    }
+
+    /// Works out whether the chosen song is stuck: each recent practice day
+    /// with it, oldest first, and whether a song step passed that day.
+    private func checkProgress(now: Date = .now) {
+        guard let journal, let person, let songPath,
+            let start = calendar.date(byAdding: .day, value: -90, to: now),
+            let sessions = try? journal.sessions(
+                for: person, in: DateInterval(start: start, end: now))
+        else {
+            isSongStuck = false
+            return
+        }
+        let days = Dictionary(
+            grouping: sessions.filter { $0.songPath == songPath },
+            by: { calendar.startOfDay(for: $0.startedAt) })
+        let passedByDay = days.keys.sorted().map { day in
+            (days[day] ?? []).contains { session in
+                session.orderedSteps.contains { step in
+                    PracticeProgress.passed(
+                        step.orderedReps.filter { !$0.isColdRun }.map(\.isClean), rules: rules)
+                }
+            }
+        }
+        isSongStuck = PracticeProgress.isStuck(passedByDay: passedByDay, rules: rules)
     }
 
     func addGoal(for person: Person?) {
