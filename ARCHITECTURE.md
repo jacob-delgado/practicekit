@@ -13,8 +13,9 @@ are added as features land:
 
 | Module | Responsibility | Status |
 | --- | --- | --- |
+| `Audio` | shared audio values: `AudioBuffer`, `Semitones`, `Decibels` | started |
 | `Library` | where the song library lives and what is in it | started |
-| `Analysis` | tempo, tuning, loudness, waveform peaks (Accelerate) | planned |
+| `Analysis` | tempo, tuning, loudness, waveform peaks (Accelerate) | started |
 | `Separation` | Demucs `htdemucs_ft` on Core AI, model download and verification | planned |
 | `Stretch` | time-stretch and pitch-shift (Signalsmith Stretch, MIT) | planned |
 | `AudioEngine` | live playback of four sample-locked stems, loops, speed trainer | planned |

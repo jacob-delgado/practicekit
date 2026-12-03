@@ -1,4 +1,5 @@
 import Analysis
+import Audio
 import Foundation
 
 /// Synthesized test signals. Tests never read recorded music.

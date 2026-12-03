@@ -1,4 +1,5 @@
 import Analysis
+import Audio
 import Foundation
 
 /// Synthesized musical test signals: chords and click tracks with exactly

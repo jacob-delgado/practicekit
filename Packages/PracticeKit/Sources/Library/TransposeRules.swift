@@ -1,3 +1,4 @@
+import Audio
 import Foundation
 
 /// Per-song transposition from a `transpose.txt` file:

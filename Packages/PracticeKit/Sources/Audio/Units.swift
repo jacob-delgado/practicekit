@@ -1,3 +1,5 @@
+import Foundation
+
 /// A pitch interval in semitones (100 cents). Fractions are allowed: a tuning
 /// offset of `Semitones(0.17)` is 17 cents sharp.
 public struct Semitones: Hashable, Sendable, CustomStringConvertible {

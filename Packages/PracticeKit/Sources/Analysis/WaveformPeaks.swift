@@ -1,3 +1,5 @@
+import Audio
+
 /// The shape of a song for the waveform display: the largest absolute
 /// sample, across all channels, in each of a fixed number of time buckets.
 public struct WaveformPeaks: Equatable, Sendable {
