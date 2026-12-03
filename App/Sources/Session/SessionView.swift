@@ -211,7 +211,9 @@ private struct CoachView: View {
                     Button("I'm stuck") { model.askForHelp("stuck") }
                     Button("Feeling tense") { model.askForHelp("tense") }
                 }
-                .buttonStyle(.link)
+                // Borderless, not link: these are actions, and a link tells
+                // VoiceOver it goes somewhere.
+                .buttonStyle(.borderless)
             }
         }
     }
