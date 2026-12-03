@@ -50,6 +50,10 @@ struct PracticeKitApp: App {
             PlaybackCommands()
             SessionCommands()
         }
+        // A report opened for review, in its own window.
+        WindowGroup("Review", id: "review", for: URL.self) { $url in
+            if let url { ReviewView(url: url) }
+        }
         Settings {
             SettingsView(open: .current(), pedals: pedals)
                 .id(libraryFolder)

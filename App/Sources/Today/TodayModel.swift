@@ -21,6 +21,8 @@ final class TodayModel {
     /// pass, so Today suggests dropping back and rebuilding.
     private(set) var isSongStuck = false
     private(set) var lessonDays: Set<Date> = []
+    /// A reviewer's suggestions waiting for the person's answer.
+    private(set) var suggestions: [ReportSuggestion] = []
     private var person: Person?
     var newGoal = ""
     private(set) var goals: [Goal] = []
@@ -44,6 +46,7 @@ final class TodayModel {
     func refresh(for person: Person?, now: Date = .now) {
         guard let journal, let person else { return }
         goals = (try? journal.goals(for: person, on: now)) ?? []
+        suggestions = (try? journal.pendingSuggestions(for: person)) ?? []
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: now) else { return }
         week = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
         practicedDays = (try? journal.practiceDays(for: person, in: interval)) ?? []
@@ -75,6 +78,17 @@ final class TodayModel {
             }
         }
         isSongStuck = PracticeProgress.isStuck(passedByDay: passedByDay, rules: rules)
+    }
+
+    /// Accepts or declines a reviewer's suggestion.
+    func answer(_ suggestion: ReportSuggestion, accept: Bool, for person: Person?) {
+        guard let journal, let person else { return }
+        if accept {
+            try? journal.accept(suggestion, for: person)
+        } else {
+            try? journal.decline(suggestion)
+        }
+        refresh(for: person)
     }
 
     func addGoal(for person: Person?) {

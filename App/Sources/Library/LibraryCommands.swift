@@ -7,6 +7,8 @@ extension FocusedValues {
     @Entry var library: LibraryModel?
     /// The export sheet of the window in front, for the File menu.
     @Entry var exporter: ExportModel?
+    /// Opens the window in front's Share Practice Report sheet.
+    @Entry var shareReport: (() -> Void)?
 }
 
 /// File → Import Songs…, Export Practice Mixes…, Back Up Library… and
@@ -15,6 +17,8 @@ struct LibraryCommands: Commands {
     @FocusedValue(\.importer) private var importer
     @FocusedValue(\.exporter) private var exporter
     @FocusedValue(\.library) private var library
+    @FocusedValue(\.shareReport) private var shareReport
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
@@ -29,6 +33,12 @@ struct LibraryCommands: Commands {
             Divider()
             Button("Back Up Library…") { BackupActions.backUp() }
             Button("Restore from Backup…") { BackupActions.restore() }
+            Divider()
+            Button("Share Practice Report…") { shareReport?() }
+                .disabled(shareReport == nil)
+            Button("Open Report or Reply…") {
+                ReportFiles.open { openWindow(id: "review", value: $0) }
+            }
         }
         CommandMenu("Go") {
             Button("Back") { library?.goBack() }

@@ -1,0 +1,60 @@
+import AppKit
+import Foundation
+import Journal
+import Library
+import Observation
+import Reports
+import UniformTypeIdentifiers
+
+/// Opening a .practicekit file: a report opens for review in its own
+/// window; a reply is taken into the journal, its suggestions waiting on
+/// Today.
+@MainActor
+enum ReportFiles {
+    /// Asks for a report or reply and opens it.
+    static func open(reviewReport: (URL) -> Void) {
+        let panel = NSOpenPanel()
+        panel.title = "Open Report or Reply"
+        panel.canChooseDirectories = true
+        panel.treatsFilePackagesAsDirectories = false
+        panel.allowedContentTypes = [
+            UTType(filenameExtension: PracticeReport.fileExtension) ?? .folder
+        ]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        open(url, reviewReport: reviewReport)
+    }
+
+    static func open(_ url: URL, reviewReport: (URL) -> Void) {
+        guard let file = try? PracticeReport.read(from: url) else {
+            return alert("This isn't a PracticeKit report this version can read.")
+        }
+        switch file.kind {
+        case .report:
+            reviewReport(url)
+        case .reply:
+            let open = OpenLibrary.current()
+            guard let journal = open.journal else { return }
+            let paths = ((try? LibraryScanner.songs(in: open.location)) ?? []).map(\.relativePath)
+            do {
+                let added = try file.takeIn(to: journal, songPaths: paths)
+                NotificationCenter.default.post(name: .peopleChanged, object: nil)
+                alert(
+                    added == 0
+                        ? "This reply was already taken in."
+                        : "\(file.reviewer)'s reply is in: comments are in your journal, and suggestions wait on Today for you to accept or decline.",
+                    title: "Reply Received")
+            } catch PracticeReport.ReplyFailure.unknownPerson {
+                alert("This reply is for \(file.personName), who doesn't practice on this Mac.")
+            } catch {
+                alert("This reply could not be taken in.")
+            }
+        }
+    }
+
+    private static func alert(_ message: String, title: String = "Couldn't Open") {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.runModal()
+    }
+}
