@@ -14,9 +14,7 @@ struct PracticeProgressView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Progress").font(.pageTitle)
-                    Spacer()
+                PageHeader(title: "Progress") {
                     Picker("Range", selection: $model.range) {
                         ForEach(ProgressModel.Range.allCases) { Text($0.rawValue).tag($0) }
                     }
@@ -177,7 +175,10 @@ private struct Total: View {
             Text(value).font(.title.weight(.semibold)).monospacedDigit()
             Text(label).font(.caption).foregroundStyle(.secondary)
         }
+        // Read as "Sessions, 1": what it counts, then the count.
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
     }
 }
 
