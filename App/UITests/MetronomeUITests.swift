@@ -79,4 +79,19 @@ final class MetronomeUITests: XCTestCase {
         XCTAssertNotEqual(tapped, "100 BPM", "tapping set a tempo")
         XCTAssertTrue(window.buttons["Beat 1: silent"].exists)
     }
+
+    @MainActor
+    func testTheSpokenCountCanBeChosenAndPlayed() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+
+        // Act
+        window.radioButtons["Spoken"].click()
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(window.buttons["Stop"].waitForExistence(timeout: 5))
+        XCTAssertEqual(window.radioButtons["Spoken"].value as? Int, 1)
+    }
 }

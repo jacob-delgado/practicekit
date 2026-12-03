@@ -38,6 +38,7 @@ struct MetronomeView: View {
                     Text("Click").tag(ClickSound.click)
                     Text("Woodblock").tag(ClickSound.woodblock)
                     Text("Hi-hat").tag(ClickSound.hiHat)
+                    Text("Spoken").tag(ClickSound.spoken)
                 }
                 .pickerStyle(.segmented)
                 Picker("Count-in", selection: $model.settings.countInBars) {
