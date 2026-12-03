@@ -25,7 +25,7 @@ struct TodayView: View {
                 if !model.plan.isEmpty { plan }
                 fromReviewer
                 goals
-                week
+                WeekStrip(model: model)
                 Button("Start Session", action: start)
                     .keyboardShortcut(.defaultAction)
                     .controlSize(.large)
@@ -157,7 +157,11 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Today's goals").font(.headline)
             if model.goals.isEmpty {
-                Text("Suggested by PracticeKit: \(model.suggestedGoal).")
+                HStack {
+                    Text("Suggested by PracticeKit: \(model.suggestedGoal).")
+                    Button("Add It") { model.addSuggested(model.suggestedGoal, for: person) }
+                        .accessibilityLabel("Add the suggested goal: \(model.suggestedGoal)")
+                }
             }
             ForEach(model.goals) { goal in
                 HStack {
@@ -200,72 +204,15 @@ struct TodayView: View {
                 "\(model.rules.stuckDays) practice days on this song without \(model.rules.cleanToPass) clean in a row. Drop back and rebuild: slow down \(model.rules.tempoDown) BPM, loop a smaller part, and hear it first."
             )
             .fixedSize(horizontal: false, vertical: true)
+            if !model.goals.contains(where: { $0.text == model.rebuildGoal }) {
+                Button("Add as Today's Goal") { model.addSuggested(model.rebuildGoal, for: person) }
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.yellow.opacity(0.15), in: .rect(cornerRadius: 10))
-        .accessibilityElement(children: .combine)
-    }
-
-    private var week: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("This week").font(.headline)
-            HStack(spacing: 12) {
-                ForEach(model.week, id: \.self) { day in
-                    let kind = dayKind(day)
-                    let lesson = model.lessonDays.contains(day)
-                    VStack(spacing: 4) {
-                        Text(day.formatted(.dateTime.weekday(.narrow)))
-                        Image(systemName: kind.symbol)
-                            .foregroundStyle(kind.isPractice ? .green : .secondary)
-                            .accessibilityHidden(true)
-                        Image(systemName: "graduationcap.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.purple)
-                            .opacity(lesson ? 1 : 0)
-                            .accessibilityHidden(true)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(
-                        "\(day.formatted(.dateTime.weekday(.wide))): \(kind.description)\(lesson ? ", lesson day" : "")"
-                    )
-                    .accessibilityAddTraits(.isStaticText)
-                }
-            }
-            Text("\(model.practicedDays.count) of \(model.rules.weeklyDays) practice days")
-        }
-    }
-
-    /// A day of the week: a full or short practice day, a rest day (past,
-    /// with no practice), or one still to come.
-    private enum DayKind {
-        case full, short, rest, ahead
-
-        var symbol: String {
-            switch self {
-            case .full: "checkmark.circle.fill"
-            case .short: "circle.lefthalf.filled"
-            case .rest: "moon.zzz"
-            case .ahead: "circle"
-            }
-        }
-
-        var isPractice: Bool { self == .full || self == .short }
-
-        var description: String {
-            switch self {
-            case .full: "a full practice day"
-            case .short: "a short practice day"
-            case .rest: "a rest day"
-            case .ahead: "not yet"
-            }
-        }
-    }
-
-    private func dayKind(_ day: Date) -> DayKind {
-        if model.fullDays.contains(day) { return .full }
-        if model.practicedDays.contains(day) { return .short }
-        return day < model.today ? .rest : .ahead
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Not moving yet")
     }
 
     private func addGoal() {
