@@ -17,6 +17,11 @@ struct PlaybackCommands: Commands {
             Button(player?.isPlaying == true ? "Pause" : "Play") { player?.togglePlay() }
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(player == nil)
+            Button(player?.isRecording == true ? "Stop Recording" : "Record") {
+                player?.toggleRecording()
+            }
+            .keyboardShortcut("r", modifiers: [])
+            .disabled(player == nil)
             Divider()
             Button("Set Loop Start") { player?.setLoopStart() }
                 .keyboardShortcut("[", modifiers: [])

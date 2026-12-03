@@ -41,6 +41,14 @@ final class PlayerModel {
     var keyGuess: KeyEstimate?
     /// Whether the song's beats were found, so it can have a click.
     var hasBeats = false
+    /// The takes recorded along with this song, oldest first.
+    var takes: [TakeFiles.Kept] = []
+    /// Whether a take is being recorded.
+    var isRecording = false
+    /// Why recording could not start, to say so.
+    var recordingProblem: String?
+    /// The loop pass a recording started in: a take ends when the loop wraps.
+    var recordingPass: Int?
     /// The click on the song's own beats.
     var clickIsOn = false {
         didSet { player?.clickVolume = clickIsOn ? 0.8 : 0 }
@@ -167,6 +175,7 @@ final class PlayerModel {
             applyPitch()
             phase = .ready
             await suggestSections(from: decoded.stems)
+            loadTakes()
             await analyze(decoded.stems, into: player)
         } catch {
             phase = .failed("The stems could not be read.")
@@ -232,6 +241,7 @@ final class PlayerModel {
         advanceOfflinePlayback(player)
         positionSeconds = Double(player.position) / player.sampleRate
         loopPass = player.completedLoopPasses + 1
+        followRecording(player)
         if player.hasStoppedAfterPasses, isPlaying {
             isPlaying = false
             player.pause()
