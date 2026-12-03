@@ -15,6 +15,8 @@ derived_data := env("PRACTICEKIT_DERIVED_DATA", "tmp/DerivedData")
 # deliberately when real coverage has grown past it.
 coverage_min_lines := "80"
 coverage_min_regions := "70"
+# The app's own code (App/Sources), as the UI tests exercise it.
+app_coverage_min_lines := "80"
 xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data
 testshape := "swift run --quiet --package-path Tools/TestShape testshape"
 # Swift files the format, lint and test-shape gates read: tracked, and not
@@ -61,6 +63,8 @@ test-cover:
 # UI tests, including Apple's accessibility audit
 test-ui: gen
     {{ xcodebuild }} test -quiet
+    xcrun xccov view --report --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
+    scripts/check-app-coverage.sh tmp/app-coverage.json {{ app_coverage_min_lines }}
 
 # Every linter (each lint-* recipe)
 lint: lint-format lint-swiftlint lint-testshape lint-filelength lint-packagesize lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
