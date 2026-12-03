@@ -59,31 +59,16 @@ struct PlayerView: View {
     private var ready: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 16) {
-                CoverArtView(url: model.song.coverArt, fallbackSymbol: "music.note", size: 72)
+                CoverArtView(url: model.song.coverArt, fallbackSymbol: "music.note", size: 56)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(model.song.name).font(.title.bold())
                     if let songStatus {
-                        Picker(
-                            "Status",
-                            selection: Binding(
-                                get: { songStatus.status(of: model.song) },
-                                set: {
-                                    if let status = $0 { songStatus.set(status, for: model.song) }
-                                })
-                        ) {
-                            ForEach(SongProgress.Status.allCases, id: \.self) { status in
-                                Text(SongStatusModel.title(status)).tag(Optional(status))
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        // Not fixed in size: with the mixer open the player is
-                        // narrow, and a fixed control would push the mixer off
-                        // the window.
-                        .frame(maxWidth: 460)
+                        StatusControl(model: songStatus, song: model.song)
                     }
                     if let time {
                         Text(Self.describe(time))
+                            .font(.callout)
+                            .lineLimit(2)
                     }
                 }
             }
@@ -194,5 +179,42 @@ struct PlayerView: View {
             )
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// Where the person is with a song. The four choices side by side when there
+/// is room; otherwise the status and a Change button, so the player can get
+/// narrow enough to leave room for the mixer.
+private struct StatusControl: View {
+    let model: SongStatusModel
+    let song: Song
+    @State private var isChoosing = false
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            picker.pickerStyle(.segmented).fixedSize()
+            picker.pickerStyle(.segmented).controlSize(.small).fixedSize()
+            HStack {
+                Text(model.status(of: song).map(SongStatusModel.title) ?? "Not sorted yet")
+                Button("Change…") { isChoosing = true }
+                    .popover(isPresented: $isChoosing) {
+                        picker.pickerStyle(.radioGroup).padding(12)
+                    }
+            }
+        }
+    }
+
+    private var picker: some View {
+        Picker(
+            "Status",
+            selection: Binding(
+                get: { model.status(of: song) },
+                set: { if let status = $0 { model.set(status, for: song) } })
+        ) {
+            ForEach(SongProgress.Status.allCases, id: \.self) { status in
+                Text(SongStatusModel.title(status)).tag(Optional(status))
+            }
+        }
+        .labelsHidden()
     }
 }
