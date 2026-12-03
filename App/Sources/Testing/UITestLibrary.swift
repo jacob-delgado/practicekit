@@ -1,0 +1,68 @@
+#if DEBUG
+    import AVFoundation
+    import Foundation
+
+    /// A synthesized song library for UI tests, built by the app itself.
+    ///
+    /// The UI-test runner is sandboxed: anything it writes lives in its own
+    /// container, and the app reading another app's container triggers a
+    /// privacy prompt that blocks the window. So the runner only names the
+    /// songs, `PRACTICEKIT_UI_TEST_LIBRARY="Song A;Song B|Song C"` (playable
+    /// songs, then songs whose stems are missing), and the app writes short
+    /// tones (never recorded music) into its own temporary folder. In this mode
+    /// the player renders offline, so tests never need a sound device.
+    enum UITestLibrary {
+        static let variable = "PRACTICEKIT_UI_TEST_LIBRARY"
+
+        static var isActive: Bool {
+            ProcessInfo.processInfo.environment[variable] != nil
+        }
+
+        /// Builds the requested library and returns its folder, or nil when not
+        /// under UI test.
+        static func make(from environment: [String: String]) -> URL? {
+            guard let spec = environment[variable] else { return nil }
+            let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
+            let folder = FileManager.default.temporaryDirectory
+                .appending(
+                    path: "PracticeKitUITests-\(UUID().uuidString)", directoryHint: .isDirectory)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            for song in names(parts.first) {
+                try? writeStems(in: folder.appending(path: "\(song)/stems"))
+            }
+            for song in names(parts.dropFirst().first) {
+                let mixes = folder.appending(path: "\(song)/mixes")
+                try? FileManager.default.createDirectory(
+                    at: mixes, withIntermediateDirectories: true)
+                try? Data().write(to: mixes.appending(path: "\(song) - drums only.m4a"))
+            }
+            return folder
+        }
+
+        private static func names(_ list: Substring?) -> [String] {
+            (list ?? "").split(separator: ";").map(String.init)
+        }
+
+        private static func writeStems(in folder: URL) throws {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let sampleRate = 44_100.0
+            let frames = AVAudioFrameCount(4 * sampleRate)
+            guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
+                let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
+                let data = buffer.floatChannelData
+            else { throw CocoaError(.featureUnsupported) }
+            buffer.frameLength = frames
+            for (index, stem) in ["drums", "bass", "other", "vocals"].enumerated() {
+                let frequency = 220.0 * Double(index + 1)
+                for frame in 0..<Int(frames) {
+                    let sample = Float(0.2 * sin(2 * .pi * frequency * Double(frame) / sampleRate))
+                    data[0][frame] = sample
+                    data[1][frame] = sample
+                }
+                let file = try AVAudioFile(
+                    forWriting: folder.appending(path: "\(stem).wav"), settings: format.settings)
+                try file.write(from: buffer)
+            }
+        }
+    }
+#endif

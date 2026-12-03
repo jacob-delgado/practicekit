@@ -4,7 +4,10 @@ import SwiftUI
 struct PracticeKitApp: App {
     var body: some Scene {
         WindowGroup {
-            LibraryWindow()
+            MainWindow()
+        }
+        .commands {
+            PlaybackCommands()
         }
     }
 }

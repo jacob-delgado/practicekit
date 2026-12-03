@@ -38,6 +38,12 @@ targets:
     dependencies:
       - package: PracticeKit
         product: Library
+      - package: PracticeKit
+        product: Audio
+      - package: PracticeKit
+        product: Analysis
+      - package: PracticeKit
+        product: AudioEngine
   PracticeKitUITests:
     type: bundle.ui-testing
     platform: macOS

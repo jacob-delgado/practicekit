@@ -1,0 +1,43 @@
+import Foundation
+import Library
+import Observation
+
+/// The songs in the user's library and which one is selected.
+@MainActor
+@Observable
+final class LibraryModel {
+    let location: LibraryLocation
+    private(set) var songs: [Song] = []
+    private(set) var loadError: String?
+    var selection: Song.ID?
+
+    /// The user's library, ~/Music/PracticeKit, or a synthesized one under UI test.
+    init(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        fileManager: FileManager = .default
+    ) {
+        #if DEBUG
+            if let folder = UITestLibrary.make(from: environment) {
+                location = LibraryLocation(folder: folder)
+                return
+            }
+        #endif
+        let music =
+            fileManager.urls(for: .musicDirectory, in: .userDomainMask).first
+            ?? fileManager.homeDirectoryForCurrentUser.appending(path: "Music")
+        location = LibraryLocation.standard(musicFolder: music)
+    }
+
+    var selectedSong: Song? {
+        songs.first { $0.id == selection }
+    }
+
+    func reload() {
+        do {
+            songs = try LibraryScanner.songs(in: location)
+            loadError = nil
+        } catch {
+            loadError = "The library folder could not be read."
+        }
+    }
+}

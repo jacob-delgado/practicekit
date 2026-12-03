@@ -1,0 +1,147 @@
+import Analysis
+import Audio
+import AudioEngine
+import Foundation
+import Library
+import Observation
+
+/// One open song: its player, its controls and what the views show.
+@MainActor
+@Observable
+final class PlayerModel {
+    enum Phase: Equatable {
+        case loading
+        case ready
+        case failed(String)
+    }
+
+    let song: Song
+    private(set) var phase = Phase.loading
+    private(set) var peaks: [Float] = []
+    private(set) var durationSeconds = 0.0
+    private(set) var positionSeconds = 0.0
+    private(set) var isPlaying = false
+    private(set) var loop: ClosedRange<Double>?
+    private var pendingLoopStart: Double?
+    private var player: PracticePlayer?
+
+    /// 1 is as recorded.
+    var speed = 1.0 {
+        didSet { player?.speed = speed }
+    }
+
+    /// The user's key change in semitones; tuning correction is added on top.
+    var keyShift = 0 {
+        didSet { applyPitch() }
+    }
+
+    /// Whether a recording that is off A440 is pulled back to it.
+    var correctsTuning = true {
+        didSet { applyPitch() }
+    }
+
+    /// The stems' fader strips.
+    var mix = MixSettings() {
+        didSet { player?.mix = mix }
+    }
+
+    init(song: Song) {
+        self.song = song
+        mix.storedGain = song.stems?.storedGain ?? Decibels(0)
+    }
+
+    /// Decodes the stems (off the main actor) and starts the player.
+    func load() async {
+        guard let stems = song.stems else {
+            phase = .failed("This song's stems were deleted.")
+            return
+        }
+        do {
+            let decoded = try await Task.detached(priority: .userInitiated) {
+                try Self.decode(stems)
+            }.value
+            let player = try PracticePlayer(stems: decoded.stems, output: Self.output)
+            player.mix = mix
+            self.player = player
+            peaks = decoded.peaks
+            durationSeconds = decoded.durationSeconds
+            applyPitch()
+            phase = .ready
+        } catch {
+            phase = .failed("The stems could not be read.")
+        }
+    }
+
+    func togglePlay() {
+        guard let player else { return }
+        isPlaying.toggle()
+        if isPlaying { player.play() } else { player.pause() }
+    }
+
+    func seek(toSeconds seconds: Double) {
+        let clamped = min(max(0, seconds), durationSeconds)
+        player?.seek(toSeconds: clamped)
+        positionSeconds = clamped
+    }
+
+    func setLoopStart() {
+        pendingLoopStart = positionSeconds
+        if let end = loop?.upperBound, end > positionSeconds { setLoop(positionSeconds...end) }
+    }
+
+    func setLoopEnd() {
+        let start = pendingLoopStart ?? loop?.lowerBound ?? 0
+        guard positionSeconds > start else { return }
+        setLoop(start...positionSeconds)
+    }
+
+    func setLoop(_ range: ClosedRange<Double>?) {
+        loop = range
+        guard let player else { return }
+        player.loop = range.map {
+            Int($0.lowerBound * player.sampleRate)..<Int($0.upperBound * player.sampleRate)
+        }
+    }
+
+    func changeSpeed(by step: Double) {
+        speed = min(max(speed + step, 0.5), 1.25)
+    }
+
+    /// Reads the play position from the audio thread; the view calls it on
+    /// every display frame while playing.
+    func refreshPosition() {
+        guard let player else { return }
+        positionSeconds = Double(player.position) / player.sampleRate
+    }
+
+    private func applyPitch() {
+        let correction = correctsTuning ? -(song.info.tuningOffset?.value ?? 0) : 0
+        player?.transpose = Semitones(Double(keyShift) + correction)
+    }
+
+    /// Speakers, except under UI test, where the player renders offline so
+    /// tests never need a sound device.
+    private static var output: PracticePlayer.Output {
+        #if DEBUG
+            if UITestLibrary.isActive { return .offline }
+        #endif
+        return .speakers
+    }
+
+    private struct Decoded: Sendable {
+        let stems: [Stem: AudioSamples]
+        let peaks: [Float]
+        let durationSeconds: Double
+    }
+
+    nonisolated private static func decode(_ files: StemFiles) throws -> Decoded {
+        var stems: [Stem: AudioSamples] = [:]
+        for stem in Stem.allCases { stems[stem] = try AudioFile.load(files.url(for: stem)) }
+        let all = AudioSamples(
+            channels: Stem.allCases.flatMap { stems[$0]?.channels ?? [] },
+            sampleRate: stems[.drums]?.sampleRate ?? 44_100)
+        return Decoded(
+            stems: stems, peaks: WaveformPeaks(of: all, buckets: 800).values,
+            durationSeconds: Double(all.frameCount) / all.sampleRate)
+    }
+}
