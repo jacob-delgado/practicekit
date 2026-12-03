@@ -70,9 +70,6 @@ struct PracticeKitApp: App {
         #endif
     }
 
-    /// A window's size the first time it opens: the size it was designed
-    /// for, made smaller to fit a small screen. Later openings use the frame
-    /// the person left it at.
     /// Under UI test, the screen to size windows for, so a run on a big
     /// display lays windows out as CI's 1024 by 768 does
     /// (`PRACTICEKIT_UI_TEST_SCREEN=1024x743`, the menu bar left out).
@@ -85,6 +82,9 @@ struct PracticeKitApp: App {
         return nil
     }
 
+    /// A window's size the first time it opens: the size it was designed
+    /// for, made smaller to fit a small screen. Later openings use the frame
+    /// the person left it at.
     static func firstSize(
         _ width: Double, _ height: Double, on context: WindowPlacementContext
     ) -> CGSize {
