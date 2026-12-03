@@ -159,7 +159,7 @@ private final class RenderShared: @unchecked Sendable {
                     right: UnsafeMutableBufferPointer(start: right, count: frames)))
             position.store(renderer.position, ordering: .relaxed)
             passes.store(renderer.completedLoopPasses, ordering: .relaxed)
-            stoppedAfterPasses.store(renderer.hasStoppedAfterPasses, ordering: .relaxed)
+            stoppedAfterPasses.store(renderer.halt == .passesDone, ordering: .relaxed)
             return noErr
         }
     }

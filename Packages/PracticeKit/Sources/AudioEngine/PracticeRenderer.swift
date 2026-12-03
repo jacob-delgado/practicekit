@@ -35,12 +35,19 @@ public final class PracticeRenderer {
     public var position: Int { transport.position }
     /// Times playback has wrapped around the loop.
     public var completedLoopPasses: Int { transport.completedLoopPasses }
-    /// Whether playback stopped because the loop played the chosen number of
-    /// times; cleared by a new loop, a seek, or a new number of passes.
-    public private(set) var hasStoppedAfterPasses = false
+    /// Why playback stopped by itself, while it stays stopped.
+    public enum Halt: Equatable, Sendable {
+        /// It ran off the end of the song; a seek starts it again.
+        case endOfSong
+        /// The loop played the chosen number of times; a new loop, a seek
+        /// or a new number of passes starts it again.
+        case passesDone
+    }
+
+    /// Why playback stopped by itself, or nil while it can play. One value,
+    /// so it is never at the song's end and done with its passes at once.
+    public private(set) var halt: Halt?
     private var appliedStopAfter: Int?
-    /// Whether playback ran off the end of the song.
-    public private(set) var hasReachedEnd = false
 
     /// A renderer over the four stems, which must match in length and rate.
     public init(stems: [Stem: AudioSamples]) throws(Failure) {
@@ -69,7 +76,7 @@ public final class PracticeRenderer {
         destination.left.update(repeating: 0)
         destination.right.update(repeating: 0)
         apply(control)
-        guard control.isPlaying, !hasReachedEnd, !hasStoppedAfterPasses else { return }
+        guard control.isPlaying, halt == nil else { return }
         let frames = min(destination.left.count, destination.right.count, Self.maximumBlockFrames)
         pendingInput += Double(frames) * control.speed
         let inputFrames = Int(pendingInput)
@@ -80,11 +87,12 @@ public final class PracticeRenderer {
         stretcher.process(
             input: scratchPointers, inputFrames: inputFrames, output: outputPointers,
             outputFrames: frames)
-        if transport.isAtEnd { hasReachedEnd = true }
-        if let passes = control.stopAfterPasses, transport.loop != nil,
+        if transport.isAtEnd {
+            halt = .endOfSong
+        } else if let passes = control.stopAfterPasses, transport.loop != nil,
             transport.completedLoopPasses >= passes
         {
-            hasStoppedAfterPasses = true
+            halt = .passesDone
         }
     }
 
@@ -113,17 +121,16 @@ public final class PracticeRenderer {
             appliedSeek = seek.generation
             if (try? transport.seek(to: seek.frame)) != nil {
                 stretcher.reset()
-                hasReachedEnd = transport.isAtEnd
-                hasStoppedAfterPasses = false
+                halt = transport.isAtEnd ? .endOfSong : nil
             }
         }
         if control.stopAfterPasses != appliedStopAfter {
             appliedStopAfter = control.stopAfterPasses
-            hasStoppedAfterPasses = false
+            if halt == .passesDone { halt = nil }
         }
         if control.loop != appliedLoop {
             appliedLoop = control.loop
-            hasStoppedAfterPasses = false
+            if halt == .passesDone { halt = nil }
             if let loop = control.loop {
                 try? transport.setLoop(loop)
             } else {
