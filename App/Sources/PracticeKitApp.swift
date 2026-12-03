@@ -10,7 +10,7 @@ struct PracticeKitApp: App {
                 .windowFrameAutosave("PracticeKit Main Window")
         }
         .defaultWindowPlacement { _, context in
-            WindowPlacement(size: Self.firstSize(1200, 800, on: context))
+            Self.firstPlacement(1200, 800, on: context)
         }
         .commands {
             LibraryCommands()
@@ -24,7 +24,7 @@ struct PracticeKitApp: App {
         }
         .keyboardShortcut("m", modifiers: [.command, .shift])
         .defaultWindowPlacement { _, context in
-            WindowPlacement(size: Self.firstSize(560, 780, on: context))
+            Self.firstPlacement(560, 780, on: context)
         }
     }
 
@@ -40,6 +40,18 @@ struct PracticeKitApp: App {
     /// A window's size the first time it opens: the size it was designed
     /// for, made smaller to fit a small screen. Later openings use the frame
     /// the person left it at.
+    /// Under UI test, the system's own default placement: CI's virtual
+    /// display reports a larger visible area than it shows, so a computed
+    /// size lands part of the window off-screen there. UI tests check
+    /// behavior, not the first-launch size.
+    static func firstPlacement(
+        _ width: Double, _ height: Double, on context: WindowPlacementContext
+    )
+        -> WindowPlacement
+    {
+        isUITest ? WindowPlacement() : WindowPlacement(size: firstSize(width, height, on: context))
+    }
+
     static func firstSize(
         _ width: Double, _ height: Double, on context: WindowPlacementContext
     ) -> CGSize {
