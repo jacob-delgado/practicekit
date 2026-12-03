@@ -94,6 +94,33 @@ final class PlayerUITests: XCTestCase {
     }
 
     @MainActor
+    func testASongReopensWithItsMixAndSpeed() throws {
+        // Arrange: mute the guitar and slow Song A down
+        let app = try launch()
+        let sidebar = app.outlines["Songs"]
+        sidebar.staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Show Mixer"].click()
+        let mute = app.switches["Mute Guitar & Other"]
+        XCTAssertTrue(mute.waitForExistence(timeout: 5))
+        mute.click()
+        app.typeKey("-", modifierFlags: [])
+        sleep(1)
+
+        // Act: open another song, then come back
+        sidebar.staticTexts["Song B"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        sidebar.staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+
+        // Assert
+        if !app.switches["Mute Guitar & Other"].exists { app.buttons["Show Mixer"].click() }
+        XCTAssertTrue(app.switches["Mute Guitar & Other"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.switches["Mute Guitar & Other"].value as? Int, 1)
+        XCTAssertTrue(app.staticTexts["95%"].exists)
+    }
+
+    @MainActor
     func testASongWithoutStemsSaysWhyItCannotPlay() throws {
         // Arrange
         let app = try launch()

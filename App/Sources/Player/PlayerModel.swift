@@ -36,27 +36,63 @@ final class PlayerModel {
 
     /// 1 is as recorded.
     var speed = 1.0 {
-        didSet { player?.speed = speed }
+        didSet {
+            player?.speed = speed
+            saveSettings()
+        }
     }
 
     /// The user's key change in semitones; tuning correction is added on top.
     var keyShift = 0 {
-        didSet { applyPitch() }
+        didSet {
+            applyPitch()
+            saveSettings()
+        }
     }
 
     /// Whether a recording that is off A440 is pulled back to it.
     var correctsTuning = true {
-        didSet { applyPitch() }
+        didSet {
+            applyPitch()
+            saveSettings()
+        }
     }
 
     /// The stems' fader strips.
     var mix = MixSettings() {
-        didSet { player?.mix = mix }
+        didSet {
+            player?.mix = mix
+            saveSettings()
+        }
     }
+    @ObservationIgnored private var pendingSave: Task<Void, Never>?
 
+    /// The player for `song`, set up as the person last left it (#29).
     init(song: Song) {
         self.song = song
-        mix.storedGain = song.stems?.storedGain ?? Decibels(0)
+        var stored = MixSettings()
+        stored.storedGain = song.stems?.storedGain ?? Decibels(0)
+        let saved = SongSettings.load(from: song.folder)
+        mix = saved.apply(to: stored)
+        speed = saved.speed
+        keyShift = saved.keyShift
+        correctsTuning = saved.correctsTuning
+    }
+
+    /// Saves the setup half a second after the last change, so dragging a
+    /// fader writes once, not on every step.
+    private func saveSettings() {
+        pendingSave?.cancel()
+        let settings = SongSettings(
+            mix: mix, speed: speed, keyShift: keyShift, correctsTuning: correctsTuning)
+        let folder = song.folder
+        pendingSave = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            // A setup that cannot be saved is only not remembered; playing is
+            // unaffected, so there is nothing to show.
+            try? settings.save(to: folder)
+        }
     }
 
     /// Decodes the stems (off the main actor) and starts the player.
@@ -71,6 +107,7 @@ final class PlayerModel {
             }.value
             let player = try PracticePlayer(stems: decoded.stems, output: Self.output)
             player.mix = mix
+            player.speed = speed
             self.player = player
             peaks = decoded.peaks
             durationSeconds = decoded.durationSeconds
