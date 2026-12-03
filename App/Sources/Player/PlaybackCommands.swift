@@ -12,8 +12,11 @@ struct PlaybackCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Playback") {
+            // Disabled with no song open, so Space reaches the metronome's
+            // Start in its own window.
             Button(player?.isPlaying == true ? "Pause" : "Play") { player?.togglePlay() }
                 .keyboardShortcut(.space, modifiers: [])
+                .disabled(player == nil)
             Divider()
             Button("Set Loop Start") { player?.setLoopStart() }
                 .keyboardShortcut("[", modifiers: [])
