@@ -18,7 +18,9 @@ if [[ $# -lt 1 || $# -gt 3 || ! -x "$1" ]]; then
   sed -n '3,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
 fi
-readonly app="$1" seconds="${2:-8}" ceiling="${3:-30}"
+# Absolute, since the app is started from a scratch folder below.
+app="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+readonly app seconds="${2:-8}" ceiling="${3:-30}"
 
 workdir="$(mktemp -d)"
 trap 'kill "${pid:-}" 2>/dev/null || true; rm -rf "${workdir}"' EXIT
