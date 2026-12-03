@@ -10,6 +10,7 @@ public enum ChordQuality: String, CaseIterable, Sendable, Codable {
     case sus2
     case sus4
     case power = "5"
+    case diminished = "dim"
 }
 
 /// A chord by name: a root and a quality, like "F♯m7".
@@ -57,6 +58,7 @@ public struct Chord: Hashable, Sendable, Codable {
         case .sus2: [0, 2, 7]
         case .sus4: [0, 5, 7]
         case .power: [0, 7]
+        case .diminished: [0, 3, 6]
         }
     }
 
