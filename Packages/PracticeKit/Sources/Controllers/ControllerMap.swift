@@ -56,6 +56,7 @@ public struct MIDITrigger: Hashable, Codable, Sendable {
 public enum ControlAction: String, CaseIterable, Codable, Sendable {
     case playPause, markLoopStart, markLoopEnd, previousSection, nextSection, slower, faster
     case clean, miss, previousStep, nextStep
+    case previousRig, nextRig, rigA, rigB, rigC, rigD, tuner
 
     /// The name shown in Settings.
     public var title: String {
@@ -71,6 +72,24 @@ public enum ControlAction: String, CaseIterable, Codable, Sendable {
         case .miss: "It wasn't"
         case .previousStep: "Previous step"
         case .nextStep: "Next step"
+        case .previousRig: "Previous rig"
+        case .nextRig: "Next rig"
+        case .rigA: "Rig A"
+        case .rigB: "Rig B"
+        case .rigC: "Rig C"
+        case .rigD: "Rig D"
+        case .tuner: "Tuner"
+        }
+    }
+
+    /// The rig slot (0 for A to 3 for D) the action chooses, if it chooses one.
+    public var rigSlot: Int? {
+        switch self {
+        case .rigA: 0
+        case .rigB: 1
+        case .rigC: 2
+        case .rigD: 3
+        default: nil
         }
     }
 }
