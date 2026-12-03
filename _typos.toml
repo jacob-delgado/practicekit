@@ -10,6 +10,7 @@ extend-ignore-re = [
 # Proper nouns and API names that typos would otherwise "fix".
 Defossez = "Defossez"
 caf = "caf"           # Core Audio Format file extension
+CLAME = "CLAME"       # the C module wrapping LAME
 
 [files]
 extend-exclude = [

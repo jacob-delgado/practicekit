@@ -23,6 +23,9 @@ let package = Package(
         .library(name: "Controllers", targets: ["Controllers"]),
         .library(name: "Reports", targets: ["Reports"]),
         .library(name: "Updates", targets: ["Updates"]),
+        // LAME (LGPL) as its own dynamic library, embedded in the app and
+        // loaded at run time, so it stays a separate, replaceable library.
+        .library(name: "LAME", type: .dynamic, targets: ["CLAME"]),
     ],
     dependencies: [
         // Demucs on Core AI (MIT). Exact pin; approved 2026-12-02 (see NOTICE).
@@ -67,7 +70,10 @@ let package = Package(
         .target(
             name: "Pipeline",
             dependencies: ["Audio", "Library", "Analysis", "Separation", "Stretch"]),
-        .testTarget(name: "PipelineTests", dependencies: ["Pipeline", "Audio", "Library"]),
+        // The tests link LAME's code, so MP3Encoder finds it as it finds the
+        // app's embedded libLAME.
+        .testTarget(
+            name: "PipelineTests", dependencies: ["Pipeline", "Audio", "Library", "CLAME"]),
         .target(name: "Journal"),
         .testTarget(name: "JournalTests", dependencies: ["Journal"]),
         .target(name: "Navigation"),
@@ -87,6 +93,28 @@ let package = Package(
         .target(name: "Reports", dependencies: ["Journal"]),
         .testTarget(name: "ReportsTests", dependencies: ["Reports", "Journal"]),
         .target(name: "Updates", dependencies: [.product(name: "Sparkle", package: "Sparkle")]),
+        // LAME 3.100's encoder, verbatim (ThirdParty/README.md); its
+        // configuration is Config/lame/config.h. Nothing links it: the
+        // LAME product above is loaded at run time by Pipeline's MP3Encoder.
+        .target(
+            name: "CLAME",
+            path: "ThirdParty/lame",
+            // The SSE quantizer is x86 only; its header is still included.
+            exclude: [
+                "COPYING", "LICENSE", "README", "libmp3lame/vector/xmm_quantize_sub.c",
+                "libmp3lame/vector/Makefile.am", "libmp3lame/vector/Makefile.in",
+                "libmp3lame/vector/lame_intrin.h",
+            ],
+            sources: ["libmp3lame"],
+            publicHeadersPath: "include",
+            cSettings: [
+                .define("HAVE_CONFIG_H"),
+                .headerSearchPath("../../Config/lame"),
+                .headerSearchPath("libmp3lame"),
+                // Not our code, so not in coverage; instrumenting it also
+                // left the library unlinkable without the profiling runtime.
+                .unsafeFlags(["-fno-profile-instr-generate", "-fno-coverage-mapping"]),
+            ]),
         .testTarget(name: "UpdatesTests", dependencies: ["Updates"]),
     ],
     swiftLanguageModes: [.v6],
