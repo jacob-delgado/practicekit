@@ -11,6 +11,7 @@ extend-ignore-re = [
 Defossez = "Defossez"
 caf = "caf"           # Core Audio Format file extension
 CLAME = "CLAME"       # the C module wrapping LAME
+intoto = "intoto"     # in-toto, the provenance attestation format (.intoto.jsonl)
 
 [files]
 extend-exclude = [
