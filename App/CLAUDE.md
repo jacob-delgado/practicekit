@@ -63,8 +63,10 @@ The root's binding references apply; these are the decisions already made:
 - `app.auditAccessibility()` (in `App/UITests/AccessibilityAudit.swift`) runs
   Apple's audit and ignores only what the app cannot change: unlabeled
   layout groups SwiftUI creates, slider thumbs, and contrast it cannot
-  measure (text scrolled out of the window, or on the translucent sidebar,
-  where it depends on the window behind). Each exception says why in that
+  measure (text scrolled out of the window, on the translucent sidebar where
+  it depends on the window behind, or anywhere on a 1x screen like CI's,
+  where small text antialiases to gray; run `just test-ui` on Retina to
+  check contrast). Each exception says why in that
   file. Never widen the filter to make a test pass; fix the view.
 
 ## UI tests
