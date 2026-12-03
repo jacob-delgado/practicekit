@@ -128,4 +128,45 @@ final class PlayUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Play"].click()
         XCTAssertTrue(app.buttons["Start Playing"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testASectionWithARigSwitchesTheLiveRig() throws {
+        // Arrange: the rig on, and Song A's opening saved as a section
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        app.buttons["Start Playing"].click()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
+            ).firstMatch.waitForExistence(timeout: 5))
+        app.typeKey("]", modifierFlags: [])
+        app.typeKey("s", modifierFlags: [.command, .option])
+        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Chorus")
+        app.sheets.buttons["Save"].click()
+        app.typeKey(" ", modifierFlags: [])
+        let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
+            .firstMatch
+        XCTAssertTrue(chorus.waitForExistence(timeout: 5))
+
+        // Act: give the section Rig B from its menu
+        chorus.rightClick()
+        // The context menu, not the menu bar's Rig menu with the same items.
+        let menu = app.windows.firstMatch.menus.firstMatch
+        menu.menuItems["Rig"].hover()
+        menu.menuItems["Rig B"].click()
+
+        // Assert: the section says so, and the live rig followed it
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label ENDSWITH 'rig B'")).firstMatch
+                .waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Rig B: Crunch"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.radioButtons["By Section"].exists)
+    }
 }

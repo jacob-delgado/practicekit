@@ -157,6 +157,19 @@ struct PlayerView: View {
                     .disabled(model.keyShift == 12)
                 }
             }
+            if !model.sections.all.isEmpty {
+                GridRow {
+                    Text("Rig changes").fontWeight(.medium)
+                    Picker("Rig changes", selection: $model.rigSwitching) {
+                        Text("By Section").tag(SongSections.RigSwitching.bySection)
+                        Text("With My Pedal").tag(SongSections.RigSwitching.withPedal)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help("Give a section a rig from its menu above the waveform")
+                }
+            }
         }
     }
 
