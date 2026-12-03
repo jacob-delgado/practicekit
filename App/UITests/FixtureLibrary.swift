@@ -7,6 +7,9 @@ struct FixtureLibrary {
     var songsWithoutStems: [String] = []
     /// Songs the app writes and queues for import at launch.
     var imports: [String] = []
+    /// Whether the app opens on the tuner, as it does for people; most tests
+    /// start past it.
+    var opensOnTuner = false
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -15,6 +18,7 @@ struct FixtureLibrary {
         // Never restore windows saved by an earlier test's launch: the harness
         // kills the app, and macOS may then restore it with no window at all.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+        app.launchArguments += ["-opensOnTuner", opensOnTuner ? "YES" : "NO"]
         // Lay windows out for CI's 1024 by 768 screen on any display, so a
         // layout that overflows there fails here too.
         app.launchEnvironment["PRACTICEKIT_UI_TEST_SCREEN"] = "1024x743"

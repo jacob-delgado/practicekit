@@ -25,6 +25,7 @@ struct GeneralSettingsView: View {
     @AppStorage(AppSettings.appearance) private var appearance = Appearance.system
     @AppStorage(AppSettings.stepChime) private var playsStepChime = true
     @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
+    @AppStorage(AppSettings.opensOnTuner) private var opensOnTuner = true
 
     var body: some View {
         Form {
@@ -33,6 +34,7 @@ struct GeneralSettingsView: View {
             }
             .pickerStyle(.radioGroup)
             .onChange(of: appearance) { _, new in new.apply() }
+            Toggle("Open on the tuner", isOn: $opensOnTuner)
             Toggle("Chime when a step's time is up", isOn: $playsStepChime)
             Toggle(isOn: $plansBreaks) {
                 Text("Plan a break in long sessions")

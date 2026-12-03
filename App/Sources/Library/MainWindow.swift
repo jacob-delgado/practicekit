@@ -16,10 +16,18 @@ struct MainWindow: View {
     @State private var journalScreen: JournalModel
     @State private var songStatus: SongStatusModel
     @State private var columns = NavigationSplitViewVisibility.all
+    /// Whether this window opens on the tuner: the first window of a launch,
+    /// unless Settings turned it off.
+    @State private var isTuningFirst: Bool
+    @MainActor private static var tunedThisLaunch = false
+    @Environment(TunerModel.self) private var tuner: TunerModel?
     private let journal: Journal?
     @FocusedValue(\.player) private var player
 
     init(open: OpenLibrary) {
+        _isTuningFirst = State(
+            initialValue: AppSettings.opensOnTunerAtLaunch && !Self.tunedThisLaunch)
+        Self.tunedThisLaunch = true
         let library = LibraryModel(location: open.location)
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
@@ -169,7 +177,9 @@ struct MainWindow: View {
 
     @ViewBuilder
     private var detail: some View {
-        if library.selection == .today {
+        if isTuningFirst, let tuner {
+            LaunchTunerView(model: tuner) { isTuningFirst = false }
+        } else if library.selection == .today {
             if let session {
                 SessionView(
                     model: session,

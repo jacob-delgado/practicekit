@@ -10,10 +10,13 @@ enum AppSettings {
     static let stepChime = "playsStepChime"
     /// Whether a long session plans a break.
     static let breakReminder = "plansBreaks"
+    /// Whether the first window opens on the tuner.
+    static let opensOnTuner = "opensOnTuner"
     /// The library folder's path; empty for ~/Music/PracticeKit.
     static let libraryFolder = "libraryFolder"
 
     static var playsStepChime: Bool { flag(stepChime) }
+    static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }
 
     /// The method's rules with the person's choices applied.
     static var rules: PracticeRules {
@@ -24,7 +27,8 @@ enum AppSettings {
 
     /// A Boolean setting that is on until turned off.
     private static func flag(_ key: String) -> Bool {
-        UserDefaults.standard.object(forKey: key) as? Bool ?? true
+        // bool(forKey:) also reads a launch argument's YES or NO.
+        UserDefaults.standard.object(forKey: key) == nil || UserDefaults.standard.bool(forKey: key)
     }
 }
 
