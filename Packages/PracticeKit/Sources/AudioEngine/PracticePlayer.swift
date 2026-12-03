@@ -88,6 +88,25 @@ public final class PracticePlayer {
         set { control.loop = newValue }
     }
 
+    /// Hands the song's beats to the audio thread for its click. Kept for
+    /// the player's life and never replaced, so the audio thread only takes
+    /// a reference and never frees anything.
+    public func use(_ beats: BeatList) {
+        shared.beats.withLock { if $0 == nil { $0 = beats } }
+    }
+
+    /// The song's click: 0 is off.
+    public var clickVolume: Float {
+        get { control.clickVolume }
+        set { control.clickVolume = newValue }
+    }
+
+    /// Beats in a bar, for the click's accent.
+    public var beatsPerBar: Int {
+        get { control.beatsPerBar }
+        set { control.beatsPerBar = newValue }
+    }
+
     /// Starts playing.
     public func play() {
         control.isPlaying = true
@@ -133,6 +152,8 @@ public final class PracticePlayer {
 /// `lastControl`), which is why the `@unchecked Sendable` is sound.
 private final class RenderShared: @unchecked Sendable {
     let control = Mutex(PlaybackControl())
+    /// Set once from the main actor; read by reference on the audio thread.
+    let beats = Mutex<BeatList?>(nil)
     let position = Atomic<Int>(0)
     let passes = Atomic<Int>(0)
     let stoppedAfterPasses = Atomic<Bool>(false)
@@ -151,6 +172,9 @@ private final class RenderShared: @unchecked Sendable {
                 let right = buffers[1].mData?.assumingMemoryBound(to: Float.self)
             else { return kAudioUnitErr_InvalidParameter }
             if let latest = control.withLockIfAvailable({ $0 }) { lastControl = latest }
+            if !renderer.hasBeats, let list = beats.withLockIfAvailable({ $0 }).flatMap({ $0 }) {
+                renderer.use(list)
+            }
             let frames = Int(frameCount)
             renderer.render(
                 lastControl,

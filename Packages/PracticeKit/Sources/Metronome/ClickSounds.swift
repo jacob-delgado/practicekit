@@ -26,6 +26,13 @@ public final class ClickSounds: Sendable {
 
     func voices(for sound: ClickSound) -> Voices? { voices[sound] }
 
+    /// The samples of one click of `sound`, accented or not, for other
+    /// players (the song's own beat-locked click).
+    public func samples(of sound: ClickSound, accented: Bool) -> [Float] {
+        guard let voices = voices[sound] else { return [] }
+        return accented ? voices.accent : voices.normal
+    }
+
     private static func make(
         _ sound: ClickSound, pitch: Double, level: Float, rate: Double
     ) -> [Float] {
