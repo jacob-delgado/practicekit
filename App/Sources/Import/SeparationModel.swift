@@ -1,0 +1,105 @@
+import Audio
+import Foundation
+import Library
+import Observation
+import Pipeline
+import Separation
+
+/// The separation model: whether it is installed, downloading it once the
+/// person agrees, and loading it for imports.
+@MainActor
+@Observable
+final class SeparationModel {
+    enum State: Equatable {
+        case checking
+        case missing
+        case downloading(Double)
+        case ready(URL)
+        case failed(String)
+    }
+
+    private(set) var state: State = .checking
+    private let store: ModelStore?
+    private let asset: ModelAsset
+    private let makeSeparator: @Sendable (URL) async throws -> any StemSeparating
+    private var separator: (any StemSeparating)?
+
+    init(
+        store: ModelStore? = try? ModelStore.standard(), asset: ModelAsset = .htdemucsFT,
+        makeSeparator: @escaping @Sendable (URL) async throws -> any StemSeparating = {
+            try await StemSeparator(model: $0)
+        }
+    ) {
+        self.store = store
+        self.asset = asset
+        self.makeSeparator = makeSeparator
+    }
+
+    /// The download size, for the consent question.
+    var downloadSize: String {
+        asset.totalSize.formatted(.byteCount(style: .file))
+    }
+
+    var isReady: Bool {
+        if case .ready = state { true } else { false }
+    }
+
+    /// Finds out whether the model is installed.
+    func refresh() async {
+        guard let store else {
+            state = .failed("PracticeKit could not find its Application Support folder.")
+            return
+        }
+        state = await store.installedURL(for: asset).map(State.ready) ?? .missing
+    }
+
+    /// Downloads and verifies the model.
+    func download() async {
+        guard let store else { return }
+        state = .downloading(0)
+        do {
+            let folder = try await store.install(asset) { fraction in
+                Task { @MainActor [weak self] in self?.showDownload(fraction) }
+            }
+            state = .ready(folder)
+        } catch {
+            state = .failed(
+                "The model could not be downloaded. Check your internet connection, then download it again."
+            )
+        }
+    }
+
+    /// The loaded separator, loading the model the first time.
+    func loadedSeparator() async throws -> any StemSeparating {
+        if let separator { return separator }
+        guard case .ready(let folder) = state else { throw StemSeparator.Failure.modelUnavailable }
+        let loaded = try await makeSeparator(folder)
+        separator = loaded
+        return loaded
+    }
+
+    /// Forgets a model that would not load, so the next import downloads it
+    /// again.
+    func discardDamagedModel() async {
+        separator = nil
+        try? await store?.remove(asset)  // a model that cannot be removed is downloaded over
+        state = .missing
+    }
+
+    private func showDownload(_ fraction: Double) {
+        if case .downloading = state { state = .downloading(fraction) }
+    }
+}
+
+/// Hands the importer the separator only when a song reaches separation, so
+/// the model loads once, on first use.
+struct LoadOnFirstUseSeparator: StemSeparating {
+    let model: SeparationModel
+
+    func separate(
+        _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [Stem: AudioSamples] {
+        let separator = try await model.loadedSeparator()
+        return try await separator.separate(audio, progress: progress)
+    }
+}

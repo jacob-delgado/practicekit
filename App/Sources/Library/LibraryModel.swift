@@ -2,6 +2,12 @@ import Foundation
 import Library
 import Observation
 
+/// What the sidebar can show in the detail area.
+enum SidebarItem: Hashable {
+    case importSongs
+    case song(Song.ID)
+}
+
 /// The songs in the user's library and which one is selected.
 @MainActor
 @Observable
@@ -9,7 +15,7 @@ final class LibraryModel {
     let location: LibraryLocation
     private(set) var songs: [Song] = []
     private(set) var loadError: String?
-    var selection: Song.ID?
+    var selection: SidebarItem?
 
     /// The user's library, ~/Music/PracticeKit, or a synthesized one under UI test.
     init(
@@ -29,7 +35,8 @@ final class LibraryModel {
     }
 
     var selectedSong: Song? {
-        songs.first { $0.id == selection }
+        guard case .song(let id) = selection else { return nil }
+        return songs.first { $0.id == id }
     }
 
     func reload() {

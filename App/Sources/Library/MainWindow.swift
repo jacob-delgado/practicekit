@@ -1,11 +1,22 @@
 import Library
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// The main window: the library in the sidebar, the selected song's player
-/// in the detail area (HIG: "Sidebars").
+/// The main window: Import and the library in the sidebar, the selected
+/// song's player or the Import screen in the detail area (HIG: "Sidebars").
+/// Songs dropped anywhere on the window are queued for import.
 struct MainWindow: View {
-    @State private var library = LibraryModel()
+    @State private var library: LibraryModel
+    @State private var imports: ImportModel
     @FocusedValue(\.player) private var player
+
+    init() {
+        let library = LibraryModel()
+        _library = State(initialValue: library)
+        _imports = State(
+            initialValue: ImportModel(library: library.location, separation: Self.separationModel())
+        )
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -14,16 +25,46 @@ struct MainWindow: View {
             detail
         }
         .frame(minWidth: 760, minHeight: 480)
-        .task { library.reload() }
+        .focusedSceneValue(\.importer, imports)
+        .dropDestination(for: URL.self) { files, _ in
+            queue(files)
+            return true
+        }
+        .fileImporter(
+            isPresented: $imports.isChoosingFiles, allowedContentTypes: [.audio],
+            allowsMultipleSelection: true
+        ) { result in
+            if case .success(let files) = result { queue(files) }
+        }
+        .alert("Download the separation model?", isPresented: $imports.isAskingToDownload) {
+            Button("Download") { imports.downloadModel() }
+            Button("Not Now", role: .cancel) {}
+        } message: {
+            Text(
+                "PracticeKit separates each song into its instruments with a model it downloads once "
+                    + "(\(imports.separation.downloadSize)) from Hugging Face. Songs wait in the queue until it is ready."
+            )
+        }
+        .task { await prepare() }
     }
 
     private var sidebar: some View {
-        List(library.songs, selection: $library.selection) { song in
-            // No color override: forcing a text color defeats the system's
-            // selected-row style (dark text on blue fails contrast). The icon
-            // marks a song whose stems are missing.
-            Label(song.name, systemImage: song.isPlayable ? "music.note" : "music.note.slash")
-                .help(song.isPlayable ? "" : "Stems not found")
+        List(selection: $library.selection) {
+            Label("Import", systemImage: "square.and.arrow.down")
+                .badge(imports.queue.items.filter { !$0.status.isSettled }.count)
+                .tag(SidebarItem.importSongs)
+            Section("Songs") {
+                ForEach(library.songs) { song in
+                    // No color override: forcing a text color defeats the system's
+                    // selected-row style (dark text on blue fails contrast). The icon
+                    // marks a song whose stems are missing.
+                    Label(
+                        song.name, systemImage: song.isPlayable ? "music.note" : "music.note.slash"
+                    )
+                    .help(song.isPlayable ? "" : "Stems not found")
+                    .tag(SidebarItem.song(song.id))
+                }
+            }
         }
         .accessibilityIdentifier("Songs")
         .accessibilityLabel("Songs")
@@ -40,10 +81,12 @@ struct MainWindow: View {
 
     @ViewBuilder
     private var detail: some View {
-        if library.songs.isEmpty {
+        if library.selection == .importSongs {
+            ImportView(model: imports)
+        } else if library.songs.isEmpty {
             EmptyStateView(
                 title: "No Songs Yet", symbol: "music.note.list",
-                message: "Songs you add to your library appear here.")
+                message: "Drag songs into this window, or choose File > Import Songs…")
         } else if let song = library.selectedSong {
             if song.isPlayable {
                 PlayerView(song: song).id(song.id)
@@ -57,6 +100,32 @@ struct MainWindow: View {
                 title: "Choose a Song", symbol: "music.note",
                 message: "Pick a song from the sidebar to practice with it.")
         }
+    }
+
+    private func queue(_ files: [URL]) {
+        imports.add(files)
+        library.selection = .importSongs
+    }
+
+    private func prepare() async {
+        library.reload()
+        imports.onImported = { [library] in library.reload() }
+        #if DEBUG
+            if UITestLibrary.isActive {
+                await imports.separation.download()
+                let files = UITestImport.files(from: ProcessInfo.processInfo.environment)
+                if !files.isEmpty { queue(files) }
+                return
+            }
+        #endif
+        await imports.separation.refresh()
+    }
+
+    private static func separationModel() -> SeparationModel {
+        #if DEBUG
+            if UITestLibrary.isActive { return UITestImport.separationModel() }
+        #endif
+        return SeparationModel()
     }
 }
 

@@ -1,0 +1,194 @@
+import Foundation
+import Library
+import Observation
+import Pipeline
+import Separation
+
+/// The import queue for one window: adds dropped or chosen songs, imports
+/// them one at a time, and keeps the Mac awake and the person informed while
+/// it does.
+@MainActor
+@Observable
+final class ImportModel {
+    enum Setting {
+        static let keepAwake = "importKeepsMacAwake"
+        static let notify = "importNotifiesWhenReady"
+    }
+
+    private(set) var queue = ImportQueue()
+    private(set) var estimates: [ImportQueue.Item.ID: Int64] = [:]
+    var isChoosingFiles = false
+    var isAskingToDownload = false
+    let separation: SeparationModel
+    var onImported: () -> Void = {}
+
+    private let library: LibraryLocation
+    private let importer: SongImporter
+    private let notifier = ReadyNotifier()
+    private var runner: Task<Void, Never>?
+    private var current: (id: ImportQueue.Item.ID, work: Task<URL, any Error>)?
+
+    init(library: LibraryLocation, separation: SeparationModel) {
+        self.library = library
+        self.separation = separation
+        importer = SongImporter(
+            library: library, separator: LoadOnFirstUseSeparator(model: separation))
+    }
+
+    /// Whether any song is waiting or importing.
+    var isBusy: Bool { queue.items.contains { !$0.status.isSettled } }
+
+    /// Queues `files` and starts importing. Files that are not audio are
+    /// listed as failed so the person sees why nothing happened.
+    func add(_ files: [URL]) {
+        let before = Set(queue.items.map(\.id))
+        queue.add(files) { importer.isImported($0) }
+        for item in queue.items where !before.contains(item.id) {
+            if SongImporter.canImport(item.file) {
+                estimates[item.id] = SongImporter.estimatedStemBytes(for: item.file)
+            } else {
+                queue.update(item.id, to: .failed("PracticeKit can't import this kind of file."))
+            }
+        }
+        start()
+    }
+
+    /// Imports whatever is waiting, asking to download the model first if
+    /// it is missing.
+    func start() {
+        guard queue.next != nil else { return }
+        switch separation.state {
+        case .ready: run()
+        case .missing, .failed: isAskingToDownload = true
+        case .checking, .downloading: break
+        }
+    }
+
+    func downloadModel() {
+        Task {
+            await separation.download()
+            if separation.isReady { run() }
+        }
+    }
+
+    /// Stops the song `id`: the one importing now is cancelled; a waiting one
+    /// is skipped.
+    func stop(_ id: ImportQueue.Item.ID) {
+        if current?.id == id {
+            current?.work.cancel()
+        } else {
+            queue.update(id, to: .stopped)
+        }
+    }
+
+    func remove(_ id: ImportQueue.Item.ID) {
+        guard current?.id != id else { return }
+        queue.remove(id)
+        estimates[id] = nil
+    }
+
+    func importAgain(_ id: ImportQueue.Item.ID) {
+        queue.importAgain(id)
+        start()
+    }
+
+    func clearFinished() {
+        queue.clearSettled()
+    }
+
+    func requestNotificationPermission() {
+        Task { await notifier.requestPermission() }
+    }
+
+    /// Where songs are saved, the space the waiting songs need, and the
+    /// space free.
+    var spaceSummary: String {
+        let needed = queue.items.filter { !$0.status.isSettled }.compactMap { estimates[$0.id] }
+            .reduce(0, +)
+        var parts = ["Songs are saved in \(library.folder.path(percentEncoded: false))."]
+        if needed > 0 {
+            parts.append("These songs need about \(needed.formatted(.byteCount(style: .file))).")
+        }
+        if let free = freeSpace() {
+            parts.append("\(free.formatted(.byteCount(style: .file))) is available.")
+        }
+        return parts.joined(separator: " ")
+    }
+
+    private func freeSpace() -> Int64? {
+        var folder = library.folder
+        while !FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)),
+            folder.pathComponents.count > 1
+        {
+            folder.deleteLastPathComponent()
+        }
+        let values = try? folder.resourceValues(forKeys: [
+            .volumeAvailableCapacityForImportantUsageKey
+        ])
+        return values?.volumeAvailableCapacityForImportantUsage
+    }
+
+    private func run() {
+        guard runner == nil else { return }
+        runner = Task {
+            let activity =
+                UserDefaults.standard.object(forKey: Setting.keepAwake) as? Bool ?? true
+                ? ProcessInfo.processInfo.beginActivity(
+                    options: [.userInitiated, .idleSystemSleepDisabled], reason: "Importing songs")
+                : nil
+            while let item = queue.next {
+                await importSong(item)
+            }
+            if let activity { ProcessInfo.processInfo.endActivity(activity) }
+            runner = nil
+        }
+    }
+
+    private func importSong(_ item: ImportQueue.Item) async {
+        let id = item.id
+        queue.update(id, to: .importing(.reading))
+        let work = Task { [importer] in
+            try await importer.importSong(from: item.file) { stage in
+                Task { @MainActor [weak self] in self?.show(stage, for: id) }
+            }
+        }
+        current = (id, work)
+        do {
+            _ = try await work.value
+            queue.update(id, to: .imported)
+            onImported()
+            if UserDefaults.standard.bool(forKey: Setting.notify) {
+                await notifier.announce(item.file.deletingPathExtension().lastPathComponent)
+            }
+        } catch is CancellationError {
+            queue.update(id, to: .stopped)
+        } catch StemSeparator.Failure.modelUnavailable {
+            await separation.discardDamagedModel()
+            queue.update(
+                id,
+                to: .failed(
+                    "The separation model could not be loaded. Import again to download it again."))
+        } catch {
+            queue.update(id, to: .failed(Self.explain(error)))
+        }
+        current = nil
+    }
+
+    private func show(_ stage: ImportStage, for id: ImportQueue.Item.ID) {
+        guard current?.id == id,
+            case .importing = queue.items.first(where: { $0.id == id })?.status
+        else { return }
+        queue.update(id, to: .importing(stage))
+    }
+
+    private static func explain(_ error: any Error) -> String {
+        switch error {
+        case SongImporter.Failure.unreadable:
+            "This file isn't audio PracticeKit can read."
+        case StemSeparator.Failure.emptyAudio:
+            "This file has no sound in it."
+        default:
+            "Something went wrong while importing. Import it again to retry."
+        }
+    }
+}
