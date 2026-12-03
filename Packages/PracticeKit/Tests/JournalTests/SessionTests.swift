@@ -130,4 +130,56 @@ struct SessionTests {
         #expect(try context.fetchCount(FetchDescriptor<SessionStep>()) == 0)
         #expect(try journal.people().map(\.id) == [alex.id])
     }
+
+    @Test func aStepKeepsItsFirstStartAndLastLeave() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try #require(try Self.start(journal, sam, at: Self.monday).orderedSteps.first)
+
+        // Act: enter, leave, come back, leave again
+        try journal.enter(step, at: Self.monday + 10)
+        try journal.leave(step, at: Self.monday + 60)
+        try journal.enter(step, at: Self.monday + 100)
+        try journal.leave(step, at: Self.monday + 150)
+
+        // Assert
+        #expect(step.startedAt == Self.monday + 10)
+        #expect(step.endedAt == Self.monday + 150)
+    }
+
+    @Test func aSessionIsRatedWithAFeelingAndANote() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.start(journal, sam, at: Self.monday)
+
+        // Act
+        try journal.rate(session, feeling: .happy, note: "Chorus change is clean now")
+
+        // Assert
+        #expect(session.feeling == .happy)
+        #expect(session.note == "Chorus change is clean now")
+    }
+
+    @Test func goalsAreCheckedOffAndRemoved() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let keep = try journal.addGoal(
+            "Verse", kind: .text, source: .person, for: sam, on: Self.monday,
+            calendar: Self.calendar)
+        let drop = try journal.addGoal(
+            "Solo", kind: .text, source: .person, for: sam, on: Self.monday, calendar: Self.calendar
+        )
+
+        // Act
+        try journal.setDone(keep, true)
+        try journal.remove(drop)
+
+        // Assert
+        let left = try journal.goals(for: sam, on: Self.monday, calendar: Self.calendar)
+        #expect(left.map(\.text) == ["Verse"])
+        #expect(left.first?.isDone == true)
+    }
 }
