@@ -1,0 +1,118 @@
+import Foundation
+import SwiftData
+
+/// One guided practice session: what was planned, when it ran, and how it
+/// felt. Totals (time, streaks) are computed from its steps and reps.
+@Model
+public final class PracticeSession {
+    /// How a session, a song or a lesson felt.
+    public enum Feeling: String, CaseIterable, Sendable {
+        case sad, okay, happy
+    }
+
+    /// The identity, also sent in reports so a session imported twice is
+    /// stored once.
+    public var id = UUID()
+    /// Who practiced.
+    public var person: Person?
+    /// The minutes the person said they would practice.
+    public var plannedMinutes = 0
+    /// The song worked on, by its folder relative to the library.
+    public var songPath: String?
+    /// When the session started.
+    public var startedAt = Date.now
+    /// When it was finished or stopped; nil while it runs.
+    public var endedAt: Date?
+    /// Seconds spent paused.
+    public var pausedSeconds = 0.0
+    /// How it felt, as a ``Feeling`` raw value.
+    public var feelingValue: String?
+    /// The person's note.
+    public var note = ""
+    /// Its steps, in order.
+    @Relationship(deleteRule: .cascade, inverse: \SessionStep.session)
+    public var steps: [SessionStep]? = []
+
+    /// A session for `person` of `plannedMinutes` on `songPath`.
+    public init(person: Person, plannedMinutes: Int, songPath: String?, startedAt: Date) {
+        self.person = person
+        self.plannedMinutes = plannedMinutes
+        self.songPath = songPath
+        self.startedAt = startedAt
+    }
+
+    /// How it felt.
+    public var feeling: Feeling? {
+        get { feelingValue.flatMap(Feeling.init) }
+        set { feelingValue = newValue?.rawValue }
+    }
+
+    /// The steps in their order.
+    public var orderedSteps: [SessionStep] {
+        (steps ?? []).sorted { $0.order < $1.order }
+    }
+
+    /// Seconds practiced, without pauses, once finished.
+    public var practicedSeconds: Double? {
+        endedAt.map { max(0, $0.timeIntervalSince(startedAt) - pausedSeconds) }
+    }
+}
+
+/// One step of a session and what happened in it.
+@Model
+public final class SessionStep {
+    /// The identity.
+    public var id = UUID()
+    /// The session it belongs to.
+    public var session: PracticeSession?
+    /// Its place in the session, from 0.
+    public var order = 0
+    /// What it is, as a `StepKind` raw value.
+    public var kind = ""
+    /// The minutes planned for it.
+    public var plannedMinutes = 0
+    /// When it was first started, if it was.
+    public var startedAt: Date?
+    /// When it was last left.
+    public var endedAt: Date?
+    /// Every rep played in it.
+    @Relationship(deleteRule: .cascade, inverse: \RepRecord.step)
+    public var reps: [RepRecord]? = []
+
+    /// Step `order` of `kind` with `plannedMinutes`.
+    public init(order: Int, kind: String, plannedMinutes: Int) {
+        self.order = order
+        self.kind = kind
+        self.plannedMinutes = plannedMinutes
+    }
+
+    /// The reps in the order they were played.
+    public var orderedReps: [RepRecord] {
+        (reps ?? []).sorted { $0.playedAt < $1.playedAt }
+    }
+}
+
+/// One try at an item: clean or not, and whether it was the cold run.
+@Model
+public final class RepRecord {
+    /// The identity.
+    public var id = UUID()
+    /// The step it was played in.
+    public var step: SessionStep?
+    /// Whether it was clean.
+    public var isClean = false
+    /// Whether it was the first, unwarmed try.
+    public var isColdRun = false
+    /// The tempo it was played at, if known.
+    public var tempoBPM: Int?
+    /// When it was played.
+    public var playedAt = Date.now
+
+    /// A rep played at `playedAt`.
+    public init(isClean: Bool, isColdRun: Bool, tempoBPM: Int?, playedAt: Date) {
+        self.isClean = isClean
+        self.isColdRun = isColdRun
+        self.tempoBPM = tempoBPM
+        self.playedAt = playedAt
+    }
+}

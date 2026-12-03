@@ -29,6 +29,12 @@ public final class Person {
     public var color = "blue"
     /// When the person was added.
     public var createdAt = Date.now
+    /// Their sessions; removed with them.
+    @Relationship(deleteRule: .cascade, inverse: \PracticeSession.person)
+    public var sessions: [PracticeSession]? = []
+    /// Their goals; removed with them.
+    @Relationship(deleteRule: .cascade, inverse: \Goal.person)
+    public var goals: [Goal]? = []
 
     /// A person called `name` in `role`.
     public init(name: String, role: Role, color: String) {

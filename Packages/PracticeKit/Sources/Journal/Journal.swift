@@ -7,7 +7,9 @@ public enum JournalSchemaV1: VersionedSchema {
     /// 1.0.0.
     public static let versionIdentifier = Schema.Version(1, 0, 0)
     /// Every model in this version.
-    public static var models: [any PersistentModel.Type] { [Person.self] }
+    public static var models: [any PersistentModel.Type] {
+        [Person.self, PracticeSession.self, SessionStep.self, RepRecord.self, Goal.self]
+    }
 }
 
 /// How the journal's schema moves between versions.
@@ -31,7 +33,7 @@ public final class Journal {
 
     /// The container, for views that query it directly.
     public let container: ModelContainer
-    private var context: ModelContext { container.mainContext }
+    var context: ModelContext { container.mainContext }
 
     /// The journal stored at `url`, or kept in memory when `url` is nil.
     public init(url: URL?) throws {
