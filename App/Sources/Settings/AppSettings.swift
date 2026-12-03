@@ -14,6 +14,8 @@ enum AppSettings {
     static let opensOnTuner = "opensOnTuner"
     /// The library folder's path; empty for ~/Music/PracticeKit.
     static let libraryFolder = "libraryFolder"
+    /// The input to record from: 0 for input 1 of the Mac's sound input.
+    static let recordingInput = "recordingInput"
 
     static var playsStepChime: Bool { flag(stepChime) }
     static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }

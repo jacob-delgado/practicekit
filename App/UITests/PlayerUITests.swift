@@ -269,4 +269,29 @@ final class PlayerUITests: XCTestCase {
                 .exists)
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testRecordingKeepsATakeThatCanBeMutedAndDeleted() throws {
+        // Arrange
+        let app = try launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+
+        // Act: R records (and plays) for a couple of seconds, R again stops
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        sleep(2)
+        app.typeKey("r", modifierFlags: [])
+
+        // Assert: one take, heard; then muted, then deleted
+        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
+            .firstMatch
+        XCTAssertTrue(take.waitForExistence(timeout: 5))
+        XCTAssertEqual(take.value as? Int, 1)
+        take.click()
+        XCTAssertEqual(take.value as? Int, 0)
+        try app.auditAccessibility()
+        app.buttons["Delete Take 1"].click()
+        XCTAssertFalse(take.waitForExistence(timeout: 2))
+    }
 }

@@ -130,6 +130,7 @@ struct PlayerView: View {
             }
             .monospacedDigit()
             controls
+            TakesList(model: model)
         }
         .padding(24)
     }
@@ -164,6 +165,17 @@ struct PlayerView: View {
                     .labelStyle(.iconOnly)
                     .disabled(model.keyShift == 12)
                 }
+            }
+            GridRow {
+                Text("Record").fontWeight(.medium)
+                Button(
+                    model.isRecording ? "Stop Recording" : "Record",
+                    systemImage: model.isRecording ? "stop.circle.fill" : "record.circle"
+                ) {
+                    model.toggleRecording()
+                }
+                .tint(.red)
+                .help("Record yourself playing along (R)")
             }
             if model.hasBeats {
                 GridRow {
@@ -292,5 +304,37 @@ private struct StatusControl: View {
             }
         }
         .labelsHidden()
+    }
+}
+
+/// The takes recorded along with the song: each heard or not, or deleted.
+/// A take plays at the speed it was recorded at.
+private struct TakesList: View {
+    let model: PlayerModel
+
+    var body: some View {
+        if let problem = model.recordingProblem {
+            Text(problem).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+        }
+        if !model.takes.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(Array(model.takes.enumerated()), id: \.element.take.id) { index, kept in
+                    HStack {
+                        Toggle(
+                            model.describe(kept, number: index + 1),
+                            isOn: Binding(
+                                get: { kept.isHeard },
+                                set: { model.setHeard($0, take: kept.take.id) }))
+                        Button("Delete Take \(index + 1)", systemImage: "trash") {
+                            model.deleteTake(kept.take.id)
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                    }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Takes")
+        }
     }
 }

@@ -30,6 +30,7 @@ struct GeneralSettingsView: View {
     @AppStorage(AppSettings.stepChime) private var playsStepChime = true
     @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
     @AppStorage(AppSettings.opensOnTuner) private var opensOnTuner = true
+    @AppStorage(AppSettings.recordingInput) private var recordingInput = 0
 
     var body: some View {
         Form {
@@ -39,6 +40,15 @@ struct GeneralSettingsView: View {
             .pickerStyle(.radioGroup)
             .onChange(of: appearance) { _, new in new.apply() }
             Toggle("Open on the tuner", isOn: $opensOnTuner)
+            Picker("Record from", selection: $recordingInput) {
+                Text("Input 1").tag(0)
+                Text("Input 2").tag(1)
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .help(
+                "The input your guitar is plugged into, on the sound input chosen in System Settings"
+            )
             Toggle("Chime when a step's time is up", isOn: $playsStepChime)
             Toggle(isOn: $plansBreaks) {
                 Text("Plan a break in long sessions")

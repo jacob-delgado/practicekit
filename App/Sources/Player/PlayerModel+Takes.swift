@@ -1,0 +1,71 @@
+import AudioEngine
+import Foundation
+
+/// Recording the person playing along with the song, and the takes kept
+/// beside it (#5).
+extension PlayerModel {
+    /// Starts recording (and playing, if paused) or stops and keeps the take.
+    func toggleRecording() {
+        guard let player else { return }
+        if isRecording {
+            finishRecording(player)
+            return
+        }
+        do {
+            try player.startRecording(
+                channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
+            isRecording = true
+            recordingProblem = nil
+            recordingPass = player.completedLoopPasses
+            if !isPlaying { togglePlay() }
+        } catch {
+            recordingProblem =
+                "Nothing to record from. Plug in your audio interface or choose an input in System Settings > Sound."
+        }
+    }
+
+    /// Plays take `id` along with the song, or not.
+    func setHeard(_ heard: Bool, take id: UUID) {
+        try? TakeFiles.setHeard(heard, for: id, in: song.folder)
+        loadTakes()
+    }
+
+    /// Deletes take `id`.
+    func deleteTake(_ id: UUID) {
+        try? TakeFiles.delete(id, in: song.folder)
+        loadTakes()
+    }
+
+    /// Reads the song's takes and plays the heard ones along.
+    func loadTakes() {
+        guard let player else { return }
+        takes = TakeFiles.load(from: song.folder, sampleRate: player.sampleRate)
+        player.use(TakeList(takes.filter(\.isHeard).map(\.take)))
+    }
+
+    /// While recording, moves the input off its thread; a recording ends
+    /// when the loop wraps (the take answers one pass) or playback stops.
+    func followRecording(_ player: PracticePlayer) {
+        guard isRecording else { return }
+        player.drainRecording()
+        if player.completedLoopPasses != recordingPass || !isPlaying {
+            finishRecording(player)
+        }
+    }
+
+    private func finishRecording(_ player: PracticePlayer) {
+        isRecording = false
+        recordingPass = nil
+        guard let take = player.stopRecording() else { return }
+        try? TakeFiles.save(take, in: song.folder, sampleRate: player.sampleRate)
+        loadTakes()
+    }
+
+    /// "Take 2, from 0:12 at 75%".
+    func describe(_ kept: TakeFiles.Kept, number: Int) -> String {
+        let from = WaveformView.clock(
+            Double(kept.take.sourceStart) / max(1, player?.sampleRate ?? 1))
+        let speed = Int((kept.take.speed * 100).rounded())
+        return "Take \(number), from \(from)" + (speed == 100 ? "" : " at \(speed)%")
+    }
+}
