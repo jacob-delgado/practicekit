@@ -1,5 +1,13 @@
 # PracticeKit
 
+[![CI](https://github.com/jacob-delgado/practicekit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jacob-delgado/practicekit/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/jacob-delgado/practicekit/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/jacob-delgado/practicekit/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jacob-delgado/practicekit/badge)](https://scorecard.dev/viewer/?uri=github.com/jacob-delgado/practicekit)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![macOS 27](https://img.shields.io/badge/macOS-27-black?logo=apple)](#requirements)
+[![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)](https://www.swift.org)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196)](https://www.conventionalcommits.org)
+
 A Mac app for practicing guitar along with the songs you love. PracticeKit
 splits a song into drums, bass, vocals and the rest, then lets you play along
 with any mix of them: mute the guitar and take its place, slow a hard part down
