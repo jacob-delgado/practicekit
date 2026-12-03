@@ -19,7 +19,7 @@ are added as features land:
 | `Separation` | Demucs `htdemucs_ft` on Core AI, model download and verification, writing stems | started |
 | `Stretch` | time-stretch and pitch-shift (Signalsmith Stretch, MIT) | started |
 | `AudioEngine` | live playback of four sample-locked stems, loops, speed trainer | planned |
-| `Pipeline` | import (separate) and export (render practice mixes) | planned |
+| `Pipeline` | import (separate) and export (render practice mixes) | started |
 
 ## The library on disk
 

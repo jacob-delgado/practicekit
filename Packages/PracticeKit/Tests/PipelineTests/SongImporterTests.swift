@@ -1,0 +1,119 @@
+import Foundation
+import Library
+import Pipeline
+import Synchronization
+import Testing
+
+struct SongImporterTests {
+    @Test func importingWritesStemsAndInfoWhereTheLibraryFindsThem() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Practice Song.wav")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+
+        // Act
+        let folder = try await importer.importSong(from: source)
+
+        // Assert
+        let songs = try LibraryScanner.songs(in: workspace.library)
+        #expect(songs.map(\.name) == ["Practice Song"])
+        #expect(songs.first?.isPlayable == true)
+        #expect(songs.first?.folder.standardizedFileURL == folder.standardizedFileURL)
+        #expect(songs.first?.info.tempoBPM != nil)
+    }
+
+    @Test func importingReportsEachStageInOrder() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let stages = Mutex<[ImportStage]>([])
+
+        // Act
+        _ = try await importer.importSong(from: source) { stage in
+            stages.withLock { $0.append(stage) }
+        }
+
+        // Assert
+        #expect(
+            stages.withLock { $0 } == [
+                .reading, .separating(0), .separating(0.5), .separating(1), .analyzing, .saving,
+            ])
+    }
+
+    @Test func aSongWithStemsIsAlreadyImported() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let before = importer.isImported(source)
+
+        // Act
+        _ = try await importer.importSong(from: source)
+
+        // Assert
+        #expect(!before)
+        #expect(importer.isImported(source))
+    }
+
+    @Test func aFileThatIsNotAudioIsUnreadable() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = workspace.url.appending(path: "notes.m4a")
+        try Data("not audio".utf8).write(to: source)
+        let separator = FakeSeparator()
+        let importer = SongImporter(library: workspace.library, separator: separator)
+
+        // Act & Assert
+        await #expect(throws: SongImporter.Failure.unreadable) {
+            _ = try await importer.importSong(from: source)
+        }
+        #expect(separator.callCount == 0)
+    }
+
+    @Test func aFailedSeparationLeavesNoSongBehind() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(
+            library: workspace.library,
+            separator: FakeSeparator(failing: CocoaError(.featureUnsupported)))
+
+        // Act
+        await #expect(throws: CocoaError.self) {
+            _ = try await importer.importSong(from: source)
+        }
+
+        // Assert
+        #expect(try LibraryScanner.songs(in: workspace.library).isEmpty)
+    }
+
+    @Test(arguments: ["Song.m4a", "Song.MP3", "Song.wav", "Song.flac", "Song.aiff", "Song.aif"])
+    func audioFilesCanBeImported(name: String) {
+        // Arrange
+        let file = URL(fileURLWithPath: "/tmp/\(name)")
+
+        // Act
+        let accepted = SongImporter.canImport(file)
+
+        // Assert
+        #expect(accepted)
+    }
+
+    @Test(arguments: ["Notes.txt", "Cover.jpg", "Song"])
+    func otherFilesCannot(name: String) {
+        // Arrange
+        let file = URL(fileURLWithPath: "/tmp/\(name)")
+
+        // Act
+        let accepted = SongImporter.canImport(file)
+
+        // Assert
+        #expect(!accepted)
+    }
+}
