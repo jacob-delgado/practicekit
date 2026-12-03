@@ -1,6 +1,6 @@
 ---
 paths:
-  - "Taskfile.yml"
+  - "justfile"
   - "mise.toml"
   - "mise.lock"
   - "lefthook.yml"
@@ -22,13 +22,15 @@ paths:
   moves with it: its major version tracks the Swift toolchain (604 = Swift
   6.4).
 - **`project.yml` is the Xcode project.** Never commit or hand-edit
-  `PracticeKit.xcodeproj`; change `project.yml` and run `task gen`. Info.plist
+  `PracticeKit.xcodeproj`; change `project.yml` and run `just gen`. Info.plist
   keys are `INFOPLIST_KEY_*` build settings, not a plist file.
-- **Taskfile task names match the other repos** (`setup`, `test`,
-  `test:cover`, `lint:*`, `fmt`, `check`). A new gate becomes a `lint:*`
-  task, joins `lint`'s `deps`, and runs in lefthook if it is fast enough for a
-  commit, otherwise pre-push.
+- **`just` is the command runner.** Recipe names mirror the other repos'
+  go-task names with `-` for `:` (`setup`, `test`, `test-cover`, `lint-*`,
+  `fmt`, `check`), since `just` cannot use colons. A new gate becomes a
+  `lint-*` recipe, joins `lint`'s dependencies, and runs in lefthook if it is
+  fast enough for a commit, otherwise pre-push. `just lint-just` checks the
+  justfile's own formatting.
 - **lefthook and CI run the same checks**, so a hook bypass only defers a
   failure. A hook gets a glob so it runs only on relevant staged files.
-- **Coverage floors** (`COVERAGE_MIN_*` in `Taskfile.yml`) are regression
+- **Coverage floors** (`coverage_min_*` in `justfile`) are regression
   guards; raise one deliberately, never automatically.

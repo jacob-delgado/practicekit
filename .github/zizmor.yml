@@ -3,7 +3,7 @@
 rules:
   # self-repository flags every `uses: ./.github/actions/setup-macos` and
   # suggests the `uses: $/...` self-repository syntax. actionlint cannot parse
-  # that syntax yet, so following the advice breaks `lint:actions` in the other
+  # that syntax yet, so following the advice breaks `lint-actions` in the other
   # direction. Remove once actionlint ships support:
   # https://github.com/rhysd/actionlint/issues/711
   self-repository:

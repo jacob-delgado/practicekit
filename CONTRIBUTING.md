@@ -15,27 +15,27 @@
 3. **Hooks and the Xcode project.**
 
    ```sh
-   task setup
+   just setup
    ```
 
-   `task setup` installs the git hooks and generates `PracticeKit.xcodeproj`
+   `just setup` installs the git hooks and generates `PracticeKit.xcodeproj`
    from `project.yml`. The project file is generated, never edited or
-   committed: change `project.yml` and run `task gen`.
+   committed: change `project.yml` and run `just gen`.
 
 ## Day to day
 
 | Command | Does |
 | --- | --- |
-| `task --list` | every task, with descriptions |
-| `task run` | build and open the app |
-| `task test` | unit tests (Swift Testing) and the gate scripts' tests |
-| `task test:cover` | unit tests with the coverage floors |
-| `task test:ui` | UI tests, including Apple's accessibility audit |
-| `task lint` | every linter |
-| `task fmt` | format everything in place |
-| `task check` | the full gate CI runs (UI tests separately) |
+| `just` | every recipe, with descriptions |
+| `just run` | build and open the app |
+| `just test` | unit tests (Swift Testing) and the gate scripts' tests |
+| `just test-cover` | unit tests with the coverage floors |
+| `just test-ui` | UI tests, including Apple's accessibility audit |
+| `just lint` | every linter |
+| `just fmt` | format everything in place |
+| `just check` | the full gate CI runs (UI tests separately) |
 
-Run `task check`, and `task test:ui` for a change a user can see, before
+Run `just check`, and `just test-ui` for a change a user can see, before
 opening a pull request.
 
 ## Code
@@ -55,10 +55,10 @@ opening a pull request.
   feature, a test of the behavior a user relies on.
 - Test the public interface only. `@testable import` is refused by lint.
 - Mark every test's parts with `// Arrange`, `// Act` and `// Assert` comments;
-  `task lint:testshape` checks them. Use `// Act & Assert` when the call sits
+  `just lint-testshape` checks them. Use `// Act & Assert` when the call sits
   inside its check, and labeled steps (`// Act: open the inspector`) for a
   flow whose intermediate states matter.
-- Coverage floors live in `Taskfile.yml`. They guard against regressions; they
+- Coverage floors live in `justfile`. They guard against regressions; they
   are not targets.
 
 ## Commit messages

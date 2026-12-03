@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-macos
-      - run: task lint
+      - run: just lint
 
   test:
     name: Unit tests and coverage
@@ -34,10 +34,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-macos
         with:
-          install_args: task jq
-      - run: task test:cover
+          install_args: just jq
+      - run: just test-cover
       - run: swift test --package-path Tools/TestShape --quiet
-      - run: task test:scripts
+      - run: just test-scripts
 
   ui-test:
     name: UI tests and accessibility audit
@@ -49,8 +49,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-macos
         with:
-          install_args: task xcodegen jq
-      - run: task test:ui
+          install_args: just xcodegen jq
+      - run: just test-ui
       # xcodebuild -quiet hides why a UI test failed; print each failure and
       # keep the result bundle (screenshots, the audit's element) for a week.
       - name: Show UI test failures
@@ -77,8 +77,8 @@ jobs:
       - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
           version: 2026.10.8
-          install_args: task gitleaks
-      - run: task secrets:history
+          install_args: just gitleaks
+      - run: just secrets-history
 
   commit-lint:
     name: Commit messages

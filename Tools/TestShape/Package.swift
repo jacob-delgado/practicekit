@@ -1,5 +1,5 @@
 // swift-tools-version: 6.2
-// The Arrange-Act-Assert check behind `task lint:testshape` (a development tool,
+// The Arrange-Act-Assert check behind `just lint-testshape` (a development tool,
 // never shipped in the app).
 
 import PackageDescription

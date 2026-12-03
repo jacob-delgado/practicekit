@@ -1,4 +1,4 @@
-# Git hooks. `task setup` installs them. The same checks run in CI, so a
+# Git hooks. `just setup` installs them. The same checks run in CI, so a
 # bypass (LEFTHOOK=0) cannot land what CI would refuse; it only defers the
 # failure. Bypass only in a genuine emergency (CLAUDE.md, Working agreement).
 pre-commit:
@@ -48,7 +48,7 @@ pre-commit:
 pre-push:
   jobs:
     - name: unit-tests
-      run: task test
+      run: just test
     - name: file-length
       run: scripts/check-file-length.sh
     - name: package-size
