@@ -1,7 +1,18 @@
 import AppKit
 import Journal
+import Observation
 import Reports
 import SwiftUI
+
+/// Whether the window's Share Practice Report sheet is open: one object
+/// per window, published to the File menu. (A closure published instead
+/// changed on every redraw, so the menu and the window redrew each other
+/// without end.)
+@MainActor
+@Observable
+final class ReportSharing {
+    var isPresented = false
+}
 
 /// File → Share Practice Report…: which days, and which days' notes to keep
 /// private, then a .practicekit file to send by AirDrop, Messages or Mail.
