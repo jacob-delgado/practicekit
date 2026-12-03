@@ -51,4 +51,36 @@ final class TunerUITests: XCTestCase {
         // Assert: on to the next step
         XCTAssertTrue(app.staticTexts["Hear it first"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testTheAppOpensOnTheTunerAndReturnStartsPractice() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.opensOnTuner = true
+        let app = library.launch()
+        XCTAssertTrue(app.staticTexts["Tune Up"].waitForExistence(timeout: 10))
+        try app.auditAccessibility()
+
+        // Act
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testEscapeSkipsTheLaunchTuner() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.opensOnTuner = true
+        let app = library.launch()
+        XCTAssertTrue(app.staticTexts["Tune Up"].waitForExistence(timeout: 10))
+
+        // Act
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert
+        XCTAssertFalse(app.staticTexts["Tune Up"].waitForExistence(timeout: 2))
+    }
 }
