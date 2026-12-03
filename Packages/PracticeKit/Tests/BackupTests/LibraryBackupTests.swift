@@ -121,4 +121,43 @@ struct LibraryBackupTests {
             try LibraryBackup.folder(for: "Albums/Song B", in: LibraryLocation(folder: root))
                 .lastPathComponent == "Song B")
     }
+
+    @Test func aBackupCarriesEachPersonsRigs() throws {
+        // Arrange
+        let root = Self.folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let file = root.appending(path: "backup.\(LibraryBackup.fileExtension)")
+        let rigs = ["rigs-1234": #"[{"name":"Clean"}]"#]
+
+        // Act
+        try LibraryBackup(
+            library: LibraryLocation(folder: root), journal: try Journal(url: nil), rigs: rigs
+        ).write(to: file)
+        let read = try LibraryBackup.read(from: file)
+
+        // Assert
+        #expect(read.rigs == rigs)
+    }
+
+    @Test func aBackupFromBeforeRigsStillOpens() throws {
+        // Arrange: a backup written without the rigs field
+        let root = Self.folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let file = root.appending(path: "old.\(LibraryBackup.fileExtension)")
+        let backup = try LibraryBackup(
+            library: LibraryLocation(folder: root), journal: try Journal(url: nil))
+        try backup.write(to: file)
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        json["rigs"] = nil
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
+
+        // Act
+        let read = try LibraryBackup.read(from: file)
+
+        // Assert
+        #expect(read.rigs.isEmpty)
+    }
 }

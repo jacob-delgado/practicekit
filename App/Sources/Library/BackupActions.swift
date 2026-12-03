@@ -1,4 +1,5 @@
 import AppKit
+import AudioEngine
 import Backup
 import Library
 import UniformTypeIdentifiers
@@ -16,10 +17,11 @@ enum BackupActions {
         panel.nameFieldStringValue =
             "PracticeKit Backup \(Date.now.formatted(.iso8601.year().month().day())).\(LibraryBackup.fileExtension)"
         panel.message =
-            "Songs' info, practice setups, sections and chords, and your whole journal. Not the stems."
+            "Songs' info, practice setups, sections and chords, your whole journal, and everyone's rigs. Not the stems."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try LibraryBackup(library: open.location, journal: journal).write(to: url)
+            try LibraryBackup(library: open.location, journal: journal, rigs: RigStore().saved())
+                .write(to: url)
         } catch {
             report("The backup could not be saved there. Choose another place and try again.")
         }
@@ -36,12 +38,13 @@ enum BackupActions {
         panel.message = "Adds what the backup has that this Mac doesn't. Nothing here is replaced."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let summary = try LibraryBackup.read(from: url).restore(
-                into: open.location, journal: journal)
+            let backup = try LibraryBackup.read(from: url)
+            let summary = try backup.restore(into: open.location, journal: journal)
+            let rigs = RigStore().restore(backup.rigs)
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
             NotificationCenter.default.post(name: .peopleChanged, object: nil)
             report(
-                "Restored \(summary.records) journal records and \(summary.songFiles) song files. Songs without stems can play again once you import them.",
+                "Restored \(summary.records) journal records, \(summary.songFiles) song files and \(rigs) people's rigs. Songs without stems can play again once you import them.",
                 title: "Backup Restored")
         } catch {
             report("This file isn't a PracticeKit backup this version can read.")

@@ -3,7 +3,8 @@ import Journal
 import Library
 
 /// One file that holds what a person has made with their library: each
-/// song's info, practice setup, sections and chords, and the whole journal.
+/// song's info, practice setup, sections and chords, the whole journal, and
+/// each person's rigs.
 /// The stems are not in it (they can be separated again from the songs); it
 /// is for moving to a new Mac or recovering after a bad update.
 public struct LibraryBackup: Codable, Sendable {
@@ -48,11 +49,28 @@ public struct LibraryBackup: Codable, Sendable {
     public let songs: [SongFiles]
     /// The journal.
     public let journal: JournalArchive
+    /// Each person's rigs as the app saves them (its settings key, then the
+    /// rigs' JSON), kept as text so a backup needs no audio code. Empty in a
+    /// backup made before rigs were carried.
+    public var rigs: [String: String] {
+        get { savedRigs ?? [:] }
+        set { savedRigs = newValue }
+    }
+    private var savedRigs: [String: String]?
 
-    /// A backup of the songs in `library` and of `journal`.
+    private enum CodingKeys: String, CodingKey {
+        case version, createdAt, songs, journal
+        case savedRigs = "rigs"
+    }
+
+    /// A backup of the songs in `library`, of `journal`, and of `rigs`.
     @MainActor
-    public init(library: LibraryLocation, journal: Journal, at date: Date = .now) throws {
+    public init(
+        library: LibraryLocation, journal: Journal, rigs: [String: String] = [:],
+        at date: Date = .now
+    ) throws {
         createdAt = date
+        savedRigs = rigs
         songs = try LibraryScanner.songs(in: library).compactMap { song in
             let files = Self.songFileNames.reduce(into: [String: String]()) { files, name in
                 if let text = try? String(
