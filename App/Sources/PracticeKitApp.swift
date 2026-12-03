@@ -48,6 +48,7 @@ struct PracticeKitApp: App {
         .commands {
             LibraryCommands()
             PlaybackCommands()
+            RigCommands()
             SessionCommands()
         }
         // A report opened for review, in its own window.

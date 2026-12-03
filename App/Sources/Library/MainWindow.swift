@@ -27,6 +27,7 @@ struct MainWindow: View {
     @State private var isTuningFirst: Bool
     @MainActor private static var tunedThisLaunch = false
     @Environment(TunerModel.self) private var tuner: TunerModel?
+    @Environment(\.openWindow) private var openWindow
     private let journal: Journal?
     @FocusedValue(\.player) private var player
 
@@ -68,6 +69,9 @@ struct MainWindow: View {
         }
         .frame(minWidth: 760, minHeight: 560)
         .focusedSceneValue(\.importer, imports)
+        // An object, never a closure: a closure is new on every redraw and
+        // would redraw the menu bar and the window without end.
+        .focusedSceneValue(\.rigs, play)
         .focusedSceneValue(\.library, library)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
@@ -282,7 +286,11 @@ extension MainWindow {
         case .miss: session?.record(.miss)
         case .previousStep: session?.previous()
         case .nextStep: session?.next()
-        default: performOnSong(action)
+        case .previousRig: play.step(by: -1)
+        case .nextRig: play.step(by: 1)
+        case .tuner: openWindow(id: "tuner")
+        default:
+            if let slot = action.rigSlot { play.slot = slot } else { performOnSong(action) }
         }
     }
 
