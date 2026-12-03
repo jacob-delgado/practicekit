@@ -76,5 +76,10 @@ schemes:
       targets:
         PracticeKit: all
     test:
+      # Coverage of the app's own code while the UI tests drive it; read by
+      # scripts/app-coverage.sh (the package has its own, from swift test).
+      gatherCoverageData: true
+      coverageTargets:
+        - PracticeKit
       targets:
         - PracticeKitUITests
