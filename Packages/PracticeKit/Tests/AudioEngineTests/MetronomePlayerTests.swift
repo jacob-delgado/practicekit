@@ -56,4 +56,38 @@ struct MetronomePlayerTests {
         // Assert
         #expect(latency == nil)
     }
+
+    @Test func aTempoChangeWhileRunningTakesEffectWithoutRestarting() throws {
+        // Arrange: 60 BPM, one beat in the first second
+        let metronome = try MetronomePlayer(output: .offline)
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 60
+        metronome.settings = settings
+        metronome.start()
+        let first = try metronome.renderOffline(frames: 48_000)
+
+        // Act: twice as fast for the next two seconds
+        settings.tempoBPM = 120
+        metronome.settings = settings
+        let next = try metronome.renderOffline(frames: 96_000)
+
+        // Assert
+        #expect(Self.onsets(first) == 1)
+        #expect(Self.onsets(next) == 4)
+    }
+
+    @Test func stoppingFallsSilent() throws {
+        // Arrange
+        let metronome = try MetronomePlayer(output: .offline)
+        metronome.start()
+        _ = try metronome.renderOffline(frames: 4_800)
+
+        // Act
+        metronome.stop()
+        let after = try metronome.renderOffline(frames: 48_000)
+
+        // Assert
+        #expect(after.allSatisfy { $0 == 0 })
+        #expect(!metronome.isRunning && metronome.beat == nil)
+    }
 }
