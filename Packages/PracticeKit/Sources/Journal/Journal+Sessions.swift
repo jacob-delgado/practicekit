@@ -72,12 +72,16 @@ extension Journal {
         return try context.fetch(descriptor).filter { $0.person?.id == personID }
     }
 
-    /// The days in `interval` on which `person` finished a session, each at
-    /// the start of its day. A short session still counts.
+    /// The days in `interval` on which `person` finished a session or played
+    /// and counted it as practice, each at the start of its day. A short
+    /// session still counts.
     public func practiceDays(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> Set<Date> {
-        Set(try sessions(for: person, in: interval).map { calendar.startOfDay(for: $0.startedAt) })
+        let starts =
+            try sessions(for: person, in: interval).map(\.startedAt)
+            + countedPlays(for: person, in: interval).map(\.startedAt)
+        return Set(starts.map { calendar.startOfDay(for: $0) })
     }
 }
 
