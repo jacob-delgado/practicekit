@@ -80,6 +80,13 @@ struct PlayerView: View {
                 Text(WaveformView.clock(model.positionSeconds))
                 Spacer()
                 if model.loop != nil {
+                    Text("Pass \(model.loopPass)").monospacedDigit()
+                    Picker("Stop after", selection: $model.stopAfterPasses) {
+                        Text("Never").tag(Int?.none)
+                        ForEach([3, 5, 10], id: \.self) { Text("\($0) passes").tag(Int?.some($0)) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
                     Button("Clear Loop") { model.setLoop(nil) }
                 }
                 Spacer()

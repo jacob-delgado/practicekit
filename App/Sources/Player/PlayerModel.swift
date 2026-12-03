@@ -20,6 +20,8 @@ final class PlayerModel {
     private(set) var peaks: [Float] = []
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0
+    /// The loop pass playing now, from 1.
+    private(set) var loopPass = 1
     private(set) var isPlaying = false {
         didSet {
             wakeLock.hold(isPlaying)
@@ -66,6 +68,7 @@ final class PlayerModel {
         }
     }
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    @ObservationIgnored private var lastOfflineRender: Date?
 
     /// The player for `song`, set up as the person last left it (#29).
     init(song: Song) {
@@ -169,7 +172,32 @@ final class PlayerModel {
     /// every display frame while playing.
     func refreshPosition() {
         guard let player else { return }
+        advanceOfflinePlayback(player)
         positionSeconds = Double(player.position) / player.sampleRate
+        loopPass = player.completedLoopPasses + 1
+        if player.hasStoppedAfterPasses, isPlaying {
+            isPlaying = false
+            player.pause()
+        }
+    }
+
+    /// Under UI test the player renders offline, with no sound device to pull
+    /// audio through it; while playing, render as much as has elapsed so the
+    /// position moves as it would on speakers.
+    private func advanceOfflinePlayback(_ player: PracticePlayer) {
+        guard Self.output == .offline else { return }
+        let now = Date.now
+        defer { lastOfflineRender = now }
+        guard isPlaying, let last = lastOfflineRender else { return }
+        let frames = Int(now.timeIntervalSince(last) * player.sampleRate)
+        // Rendering offline cannot fail in a way the test should not see; a
+        // failure simply leaves the position where it was.
+        if frames > 0 { _ = try? player.renderOffline(frames: frames) }
+    }
+
+    /// Stop after the loop plays this many times; nil loops forever.
+    var stopAfterPasses: Int? {
+        didSet { player?.stopAfterPasses = stopAfterPasses }
     }
 
     private func applyPitch() {
