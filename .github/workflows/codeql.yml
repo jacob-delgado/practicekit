@@ -39,9 +39,16 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.language == 'swift' && 'manual' || 'none' }}
           queries: security-extended
+      # CodeQL's build tracer cannot spawn the sandbox SwiftPM loads package
+      # manifests in ("Bad CPU type in executable"), so resolution fails before
+      # anything compiles. The sandbox protects a developer's machine from a
+      # hostile manifest; this runner is discarded after the job.
       - name: Build
         if: matrix.language == 'swift'
-        run: task build
+        run: |
+          defaults write com.apple.dt.Xcode IDEPackageSupportDisableManifestSandbox -bool YES
+          defaults write com.apple.dt.Xcode IDEPackageSupportDisablePluginExecutionSandbox -bool YES
+          task build
       - uses: github/codeql-action/analyze@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
         with:
           category: /language:${{ matrix.language }}
