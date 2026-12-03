@@ -54,16 +54,22 @@ public struct Transport: Equatable, Sendable {
     /// position. Fewer frames come back at the end of the song.
     public mutating func advance(by frames: Int) -> [Range<Int>] {
         var reads: [Range<Int>] = []
+        advance(by: frames) { reads.append($0) }
+        return reads
+    }
+
+    /// Like ``advance(by:)``, handing each range to `read` instead of
+    /// collecting them, so the render thread allocates nothing.
+    public mutating func advance(by frames: Int, read: (Range<Int>) -> Void) {
         var remaining = frames
         while remaining > 0, !isAtEnd {
             let end = segmentEnd()
             let count = min(remaining, end - position)
-            reads.append(position..<(position + count))
+            read(position..<(position + count))
             position += count
             remaining -= count
             wrapIfAtLoopEnd()
         }
-        return reads
     }
 
     /// Where the current stretch stops: the loop's end while inside the loop,
