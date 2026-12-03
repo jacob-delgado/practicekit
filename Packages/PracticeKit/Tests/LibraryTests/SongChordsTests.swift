@@ -78,4 +78,21 @@ struct SongChordsTests {
         // Act & Assert
         #expect(SongChords.load(from: folder.url).progression.isEmpty)
     }
+
+    @Test func replacingTheProgressionKeepsShapesOfChordsStillInIt() throws {
+        // Arrange
+        var chords = SongChords()
+        let chordF = try Self.chord("F")
+        let chordC = try Self.chord("C")
+        chords.setProgression([chordF, chordC])
+        chords.choose("barre-E", for: chordF)
+        chords.choose("capo-3-A", for: chordC)
+
+        // Act
+        chords.setProgression([chordF, try Self.chord("G")])
+
+        // Assert
+        #expect(chords.chosen == ["F": "barre-E"])
+        #expect(chords.progression.map(\.symbol) == ["F", "G"])
+    }
 }

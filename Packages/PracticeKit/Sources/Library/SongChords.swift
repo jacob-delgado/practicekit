@@ -33,6 +33,13 @@ public struct SongChords: Equatable, Sendable, Codable {
         if !progression.contains(chord) { chosen[chord.symbol] = nil }
     }
 
+    /// Replaces the progression; chords still in it keep their shapes.
+    public mutating func setProgression(_ chords: [Chord]) {
+        progression = chords
+        let symbols = Set(chords.map(\.symbol))
+        chosen = chosen.filter { symbols.contains($0.key) }
+    }
+
     /// Plays `chord` with the way named `voicingID`.
     public mutating func choose(_ voicingID: String, for chord: Chord) {
         chosen[chord.symbol] = voicingID
