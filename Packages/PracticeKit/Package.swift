@@ -13,6 +13,10 @@ let package = Package(
         .library(name: "AudioEngine", targets: ["AudioEngine"]),
         .library(name: "Separation", targets: ["Separation"]),
     ],
+    dependencies: [
+        // Demucs on Core AI (MIT). Exact pin; approved 2026-12-02 (see NOTICE).
+        .package(url: "https://github.com/arraypress/swift-vocal-isolation.git", exact: "1.3.1")
+    ],
     targets: [
         .target(name: "Audio"),
         .testTarget(name: "AudioTests", dependencies: ["Audio"]),
@@ -42,6 +46,7 @@ let package = Package(
             name: "Separation",
             dependencies: [
                 "Audio", "Library",
+                .product(name: "VocalIsolation", package: "swift-vocal-isolation"),
             ]),
         .testTarget(name: "SeparationTests", dependencies: ["Separation", "Audio", "Library"]),
     ],
