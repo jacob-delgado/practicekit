@@ -75,4 +75,22 @@ struct UniversalPacketTests {
         #expect(MIDIListener.bytes(ofUniversalPacket: [0x4090_3C00, 0xFFFF_0000]) == nil)
         #expect(MIDIListener.bytes(ofUniversalPacket: []) == nil)
     }
+
+    @Test func rigActionsNameTheirSlotsAToD() {
+        // Act
+        let slots = [ControlAction.rigA, .rigB, .rigC, .rigD].map(\.rigSlot)
+
+        // Assert: slots 0 to 3; other actions choose no rig
+        #expect(slots == [0, 1, 2, 3])
+        #expect(ControlAction.nextRig.rigSlot == nil)
+        #expect(ControlAction.playPause.rigSlot == nil)
+    }
+
+    @Test func everyActionHasItsOwnTitle() {
+        // Act
+        let titles = ControlAction.allCases.map(\.title)
+
+        // Assert
+        #expect(Set(titles).count == titles.count)
+    }
 }
