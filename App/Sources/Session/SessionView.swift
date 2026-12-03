@@ -50,6 +50,8 @@ struct SessionView: View {
             PlayerView(song: song, recordsPlaying: false).id(song.id)
         } else if model.step == .tune, let tuner {
             TunerView(model: tuner, ownTuner: model.next)
+        } else if model.step == .warmUp {
+            WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
         } else {
             VStack(spacing: 12) {
                 Text(model.step.title).font(.largeTitle.bold())
