@@ -45,4 +45,31 @@ struct SessionClockTests {
         // Assert
         #expect(clock.elapsed(at: start + 100) == 70)
     }
+
+    @Test func anEndedClockStandsStillAndCannotBeResumed() {
+        // Arrange
+        var clock = SessionClock(startedAt: start)
+        clock.end(at: start + 300)
+
+        // Act
+        clock.resume(at: start + 400)
+        clock.pause(at: start + 500)
+
+        // Assert
+        #expect(clock.isEnded)
+        #expect(clock.elapsed(at: start + 900) == 300)
+    }
+
+    @Test func endingWhilePausedLeavesThePauseOut() {
+        // Arrange: 100 s practiced, then paused for 50 s
+        var clock = SessionClock(startedAt: start)
+        clock.pause(at: start + 100)
+
+        // Act
+        clock.end(at: start + 150)
+
+        // Assert
+        #expect(clock.elapsed(at: start + 999) == 100)
+        #expect(clock.paused(at: start + 999) == 50)
+    }
 }
