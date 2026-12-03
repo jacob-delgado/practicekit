@@ -22,7 +22,6 @@ final class SessionModel {
     private(set) var secondsInStep: [Double]
     private(set) var now: Date
     private(set) var help: Help?
-    private(set) var isEnded = false
     private var enteredStepAt: Date
     private var chimed: Set<Int> = []
     private let journal: Journal
@@ -66,13 +65,13 @@ final class SessionModel {
 
     func stepSeconds(_ step: Int) -> Double {
         secondsInStep[step]
-            + (step == index && !clock.isPaused ? now.timeIntervalSince(enteredStepAt) : 0)
+            + (step == index && clock.state == .running ? now.timeIntervalSince(enteredStepAt) : 0)
     }
 
     /// Advances the clocks to `date`, chiming once when a step's time is up.
     func tick(_ date: Date = .now) {
         now = date
-        if stepRemaining <= 0, !chimed.contains(index), !clock.isPaused {
+        if stepRemaining <= 0, !chimed.contains(index), clock.state == .running {
             chimed.insert(index)
             NSSound(named: "Glass")?.play()
         }
@@ -80,7 +79,7 @@ final class SessionModel {
 
     /// Records a rep in the current step.
     func record(_ rep: Rep) {
-        guard step.countsReps, !clock.isPaused else { return }
+        guard step.countsReps, clock.state == .running else { return }
         let wasCold = coaches[index].awaitsColdRun
         coaches[index].record(rep)
         try? journal.recordRep(
@@ -125,7 +124,11 @@ final class SessionModel {
     func next() { go(to: index + 1) }
     func previous() { go(to: index - 1) }
 
+    /// Whether the session has ended; the summary is showing.
+    var isEnded: Bool { clock.isEnded }
+
     func togglePause() {
+        guard !clock.isEnded else { return }
         if clock.isPaused {
             clock.resume(at: .now)
             enteredStepAt = .now
@@ -139,11 +142,11 @@ final class SessionModel {
 
     /// Ends the session; the summary asks how it felt.
     func finish() {
-        guard !isEnded else { return }
+        guard !clock.isEnded else { return }
         now = .now
         leaveStep()
+        clock.end(at: now)
         try? journal.finish(record, at: now, pausedSeconds: clock.paused(at: now))
-        isEnded = true
         wakeLock.hold(false)
     }
 
@@ -156,7 +159,7 @@ final class SessionModel {
     var bestStreak: Int { coaches.map(\.bestStreak).max() ?? 0 }
 
     private func leaveStep() {
-        if !clock.isPaused { secondsInStep[index] += now.timeIntervalSince(enteredStepAt) }
+        if clock.state == .running { secondsInStep[index] += now.timeIntervalSince(enteredStepAt) }
         try? journal.leave(record.orderedSteps[index], at: now)
     }
 

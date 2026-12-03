@@ -11,9 +11,23 @@ final class MetronomeModel {
     var settings = MetronomeSettings() {
         didSet { player?.settings = settings }
     }
-    private(set) var isRunning = false
+    /// Stopped, clicking, or unable to play and why. One value, so it is
+    /// never running without a sound device.
+    enum State: Equatable {
+        case stopped
+        case running
+        case unavailable(String)
+    }
+
+    private(set) var state = State.stopped
     private(set) var beat: Int?
-    private(set) var problem: String?
+
+    var isRunning: Bool { state == .running }
+
+    /// Why the metronome cannot play, if it cannot.
+    var problem: String? {
+        if case .unavailable(let problem) = state { problem } else { nil }
+    }
     private let player: MetronomePlayer?
     private var tapper = TapTempo()
 
@@ -22,8 +36,9 @@ final class MetronomeModel {
             player = try MetronomePlayer(output: offline ? .offline : .speakers)
         } catch {
             player = nil
-            problem =
+            state = .unavailable(
                 "The metronome could not reach your speakers or headphones. Check Sound settings, then try again."
+            )
         }
     }
 
@@ -32,8 +47,16 @@ final class MetronomeModel {
 
     func toggle() {
         guard let player else { return }
-        if isRunning { player.stop() } else { player.start() }
-        isRunning = player.isRunning
+        switch state {
+        case .running:
+            player.stop()
+            state = .stopped
+        case .stopped:
+            player.start()
+            state = .running
+        case .unavailable:
+            break
+        }
     }
 
     func tap() {

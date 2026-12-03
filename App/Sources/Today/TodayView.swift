@@ -78,27 +78,28 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("How long do you plan to practice?").font(.headline)
             HStack {
-                ForEach(TodayModel.lengths, id: \.self) { minutes in
+                ForEach(PlannedLength.presets, id: \.self) { minutes in
                     Toggle(
                         "\(minutes) min",
                         isOn: Binding(
-                            get: { model.minutes == minutes && !model.choosesOtherLength },
-                            set: {
-                                if $0 { model.choosesOtherLength = false; model.minutes = minutes }
-                            })
+                            get: { model.length == .preset(minutes) },
+                            set: { if $0 { model.length = .preset(minutes) } })
                     )
                     .toggleStyle(.button)
                 }
-                Toggle("Other", isOn: $model.choosesOtherLength)
-                    .toggleStyle(.button)
-                    .onChange(of: model.choosesOtherLength) { _, other in
-                        if other { model.minutes = model.minutes ?? 25 }
-                    }
+                Toggle(
+                    "Other",
+                    isOn: Binding(
+                        get: { model.length.isOther },
+                        set: { if $0 { model.length.chooseOther() } })
+                )
+                .toggleStyle(.button)
             }
-            if model.choosesOtherLength, let minutes = model.minutes {
+            if case .other(let minutes) = model.length {
                 Stepper(
                     "\(minutes) minutes",
-                    value: Binding(get: { minutes }, set: { model.minutes = $0 }), in: 1...180)
+                    value: Binding(get: { minutes }, set: { model.length.setOther($0) }),
+                    in: PlannedLength.otherRange)
             }
             Text("The plan is an intention: going over or under is fine.")
         }
