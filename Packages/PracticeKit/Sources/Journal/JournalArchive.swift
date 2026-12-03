@@ -1,0 +1,230 @@
+import Foundation
+import SwiftData
+
+/// Everything in a journal as plain values, for a backup file: people and
+/// all they did. Versioned, so a later app can read an older backup.
+public struct JournalArchive: Codable, Equatable, Sendable {
+    /// This format's version; raised when a field changes meaning.
+    public static let currentVersion = 1
+
+    /// A person.
+    public struct PersonRecord: Codable, Equatable, Sendable {
+        let id: UUID, name: String, role: String, color: String, createdAt: Date
+    }
+
+    /// One rep.
+    public struct RepRecordValue: Codable, Equatable, Sendable {
+        let id: UUID, isClean: Bool, isColdRun: Bool, tempoBPM: Int?, playedAt: Date
+    }
+
+    /// One step of a session, with its reps.
+    public struct StepRecord: Codable, Equatable, Sendable {
+        let id: UUID, order: Int, kind: String, plannedMinutes: Int, startedAt: Date?,
+            endedAt: Date?
+        let reps: [RepRecordValue]
+    }
+
+    /// A session, with its steps.
+    public struct SessionRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID?, plannedMinutes: Int, songPath: String?, startedAt: Date
+        let endedAt: Date?, pausedSeconds: Double, feeling: String?, note: String
+        let steps: [StepRecord]
+    }
+
+    /// A goal.
+    public struct GoalRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID?, day: Date, kind: String, text: String, source: String
+        let isDone: Bool, createdAt: Date
+    }
+
+    /// Where a person is with a song.
+    public struct SongProgressRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID?, songPath: String, status: String, canPlaySince: Date?
+        let changedAt: Date
+    }
+
+    /// Time just playing a song.
+    public struct PlayTimeRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID?, songPath: String, startedAt: Date, seconds: Double
+        let countsAsPractice: Bool
+    }
+
+    /// Progress on a scale.
+    public struct ScaleRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, scaleID: String, partsPassed: [String], passedAt: Date?
+        let reviewedAt: Date?
+    }
+
+    /// A minute of chord changes.
+    public struct DrillRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, songPath: String, change: String, count: Int, at: Date
+    }
+
+    /// A lesson day.
+    public struct LessonRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, day: Date, feeling: String?, note: String
+    }
+
+    /// A coach suggestion taken.
+    public struct HelpRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, sessionID: UUID, suggestion: String, at: Date
+    }
+
+    /// How a song felt in a session.
+    public struct SongRatingRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, sessionID: UUID, songPath: String, feeling: String
+    }
+
+    /// A step's planned and actual time.
+    public struct StepTimeRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, sessionID: UUID, order: Int, kind: String
+        let plannedSeconds: Double, actualSeconds: Double
+    }
+
+    /// A flash card's box and last review.
+    public struct CardRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, cardID: String, box: Int, reviewedAt: Date, wasRight: Bool
+        let reviews: Int
+    }
+
+    /// An empty archive of the current version.
+    public init() {}
+
+    /// The format's version.
+    public var version = currentVersion
+    /// The people.
+    public var people: [PersonRecord] = []
+    /// Their sessions.
+    public var sessions: [SessionRecord] = []
+    /// Their goals.
+    public var goals: [GoalRecord] = []
+    /// Where each is with each song.
+    public var songProgress: [SongProgressRecord] = []
+    /// Their time just playing.
+    public var playTimes: [PlayTimeRecord] = []
+    /// Their scale progress.
+    public var scales: [ScaleRecord] = []
+    /// Their chord change minutes.
+    public var drills: [DrillRecord] = []
+    /// Their lesson days.
+    public var lessons: [LessonRecord] = []
+    /// The coach suggestions they took.
+    public var help: [HelpRecord] = []
+    /// How songs felt in sessions.
+    public var songRatings: [SongRatingRecord] = []
+    /// Steps' planned and actual times.
+    public var stepTimes: [StepTimeRecord] = []
+    /// Their flash cards.
+    public var cards: [CardRecord] = []
+
+    /// How many records of each kind, for a summary.
+    public var recordCount: Int {
+        people.count + sessions.count + goals.count + songProgress.count + playTimes.count
+            + scales.count + drills.count + lessons.count + help.count + songRatings.count
+            + stepTimes.count + cards.count
+    }
+}
+
+extension Journal {
+    /// Everything in the journal, as plain values.
+    public func archive() throws -> JournalArchive {
+        func all<T: PersistentModel>(_ type: T.Type) throws -> [T] {
+            try context.fetch(FetchDescriptor<T>())
+        }
+        var archive = JournalArchive()
+        archive.people = try all(Person.self).map {
+            .init(
+                id: $0.id, name: $0.name, role: $0.roleValue, color: $0.color,
+                createdAt: $0.createdAt)
+        }
+        archive.sessions = try all(PracticeSession.self).map { session in
+            .init(
+                id: session.id, personID: session.person?.id,
+                plannedMinutes: session.plannedMinutes,
+                songPath: session.songPath, startedAt: session.startedAt, endedAt: session.endedAt,
+                pausedSeconds: session.pausedSeconds, feeling: session.feelingValue,
+                note: session.note,
+                steps: session.orderedSteps.map { step in
+                    .init(
+                        id: step.id, order: step.order, kind: step.kind,
+                        plannedMinutes: step.plannedMinutes,
+                        startedAt: step.startedAt, endedAt: step.endedAt,
+                        reps: step.orderedReps.map {
+                            .init(
+                                id: $0.id, isClean: $0.isClean, isColdRun: $0.isColdRun,
+                                tempoBPM: $0.tempoBPM,
+                                playedAt: $0.playedAt)
+                        })
+                })
+        }
+        try archiveRest(into: &archive)
+        return archive
+    }
+
+    /// Goals, songs and the records that name their person by ID.
+    private func archiveRest(into archive: inout JournalArchive) throws {
+        func all<T: PersistentModel>(_ type: T.Type) throws -> [T] {
+            try context.fetch(FetchDescriptor<T>())
+        }
+        archive.goals = try all(Goal.self).map {
+            .init(
+                id: $0.id, personID: $0.person?.id, day: $0.day, kind: $0.kindValue, text: $0.text,
+                source: $0.sourceValue, isDone: $0.isDone, createdAt: $0.createdAt)
+        }
+        archive.songProgress = try all(SongProgress.self).map {
+            .init(
+                id: $0.id, personID: $0.person?.id, songPath: $0.songPath, status: $0.statusValue,
+                canPlaySince: $0.canPlaySince, changedAt: $0.changedAt)
+        }
+        archive.playTimes = try all(PlayTime.self).map {
+            .init(
+                id: $0.id, personID: $0.person?.id, songPath: $0.songPath, startedAt: $0.startedAt,
+                seconds: $0.seconds, countsAsPractice: $0.countsAsPractice)
+        }
+        try archiveSkills(into: &archive)
+    }
+
+    /// The records that name their person by ID.
+    private func archiveSkills(into archive: inout JournalArchive) throws {
+        func all<T: PersistentModel>(_ type: T.Type) throws -> [T] {
+            try context.fetch(FetchDescriptor<T>())
+        }
+        archive.scales = try all(ScaleProgress.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, scaleID: $0.scaleID, partsPassed: $0.partsPassed,
+                passedAt: $0.passedAt, reviewedAt: $0.reviewedAt)
+        }
+        archive.drills = try all(ChangeDrill.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, songPath: $0.songPath, change: $0.change,
+                count: $0.count, at: $0.at)
+        }
+        archive.lessons = try all(LessonDay.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, day: $0.day, feeling: $0.feelingValue,
+                note: $0.note)
+        }
+        archive.help = try all(HelpTaken.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, sessionID: $0.sessionID,
+                suggestion: $0.suggestion, at: $0.at)
+        }
+        archive.songRatings = try all(SongRating.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, sessionID: $0.sessionID, songPath: $0.songPath,
+                feeling: $0.feelingValue)
+        }
+        archive.stepTimes = try all(StepTime.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, sessionID: $0.sessionID, order: $0.order,
+                kind: $0.kind,
+                plannedSeconds: $0.plannedSeconds, actualSeconds: $0.actualSeconds)
+        }
+        archive.cards = try all(CardReview.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, cardID: $0.cardID, box: $0.box,
+                reviewedAt: $0.reviewedAt,
+                wasRight: $0.wasRight, reviews: $0.reviews)
+        }
+    }
+}

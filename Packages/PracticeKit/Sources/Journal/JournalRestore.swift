@@ -1,0 +1,206 @@
+import Foundation
+import SwiftData
+
+extension Journal {
+    /// Why a backup could not be restored.
+    public enum RestoreFailure: Error, Equatable {
+        /// It was made by a newer PracticeKit than this one.
+        case newerVersion(Int)
+    }
+
+    /// Adds what `archive` holds and this journal does not: records are
+    /// matched by identity, so restoring the same backup twice, or onto the
+    /// journal it came from, adds nothing. Returns how many records were added.
+    @discardableResult
+    public func restore(_ archive: JournalArchive) throws -> Int {
+        guard archive.version <= JournalArchive.currentVersion else {
+            throw RestoreFailure.newerVersion(archive.version)
+        }
+        func ids<T: PersistentModel>(_ type: T.Type, _ id: (T) -> UUID) throws -> Set<UUID> {
+            Set(try context.fetch(FetchDescriptor<T>()).map(id))
+        }
+        var people = Dictionary(
+            try context.fetch(FetchDescriptor<Person>()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first })
+        var added = 0
+        for record in archive.people where people[record.id] == nil {
+            let person = Person(name: record.name, role: .student, color: record.color)
+            person.id = record.id
+            person.roleValue = record.role
+            person.createdAt = record.createdAt
+            context.insert(person)
+            people[record.id] = person
+            added += 1
+        }
+        added += try restoreSessions(
+            archive.sessions, people: people, existing: ids(PracticeSession.self, \.id))
+        let goalIDs = try ids(Goal.self, \.id)
+        for record in archive.goals where !goalIDs.contains(record.id) {
+            guard let person = record.personID.flatMap({ people[$0] }) else { continue }
+            let goal = Goal(
+                person: person, day: record.day, kind: Goal.Kind(rawValue: record.kind) ?? .text,
+                text: record.text,
+                source: Goal.Source(rawValue: record.source) ?? .person)
+            goal.id = record.id
+            goal.isDone = record.isDone
+            goal.createdAt = record.createdAt
+            context.insert(goal)
+            added += 1
+        }
+        added += try restoreSongs(archive, people: people)
+        added += try restoreSkills(archive)
+        try context.save()
+        return added
+    }
+
+    private func restoreSessions(
+        _ records: [JournalArchive.SessionRecord], people: [UUID: Person], existing: Set<UUID>
+    ) throws -> Int {
+        var added = 0
+        for record in records where !existing.contains(record.id) {
+            guard let person = record.personID.flatMap({ people[$0] }) else { continue }
+            let session = PracticeSession(
+                person: person, plannedMinutes: record.plannedMinutes, songPath: record.songPath,
+                startedAt: record.startedAt)
+            session.id = record.id
+            session.endedAt = record.endedAt
+            session.pausedSeconds = record.pausedSeconds
+            session.feelingValue = record.feeling
+            session.note = record.note
+            context.insert(session)
+            for stepRecord in record.steps {
+                let step = SessionStep(
+                    order: stepRecord.order, kind: stepRecord.kind,
+                    plannedMinutes: stepRecord.plannedMinutes)
+                step.id = stepRecord.id
+                step.startedAt = stepRecord.startedAt
+                step.endedAt = stepRecord.endedAt
+                step.session = session
+                context.insert(step)
+                for repRecord in stepRecord.reps {
+                    let rep = RepRecord(
+                        isClean: repRecord.isClean, isColdRun: repRecord.isColdRun,
+                        tempoBPM: repRecord.tempoBPM,
+                        playedAt: repRecord.playedAt)
+                    rep.id = repRecord.id
+                    rep.step = step
+                    context.insert(rep)
+                }
+            }
+            added += 1
+        }
+        return added
+    }
+
+    private func restoreSongs(_ archive: JournalArchive, people: [UUID: Person]) throws -> Int {
+        var added = 0
+        let progressIDs = Set(try context.fetch(FetchDescriptor<SongProgress>()).map(\.id))
+        for record in archive.songProgress where !progressIDs.contains(record.id) {
+            guard let person = record.personID.flatMap({ people[$0] }) else { continue }
+            let progress = SongProgress(
+                person: person, songPath: record.songPath,
+                status: SongProgress.Status(rawValue: record.status) ?? .wantToLearn,
+                at: record.changedAt)
+            progress.id = record.id
+            progress.canPlaySince = record.canPlaySince
+            context.insert(progress)
+            added += 1
+        }
+        let playIDs = Set(try context.fetch(FetchDescriptor<PlayTime>()).map(\.id))
+        for record in archive.playTimes where !playIDs.contains(record.id) {
+            guard let person = record.personID.flatMap({ people[$0] }) else { continue }
+            let play = PlayTime(
+                person: person, songPath: record.songPath, startedAt: record.startedAt,
+                seconds: record.seconds)
+            play.id = record.id
+            play.countsAsPractice = record.countsAsPractice
+            context.insert(play)
+            added += 1
+        }
+        return added
+    }
+
+    /// The records that name their person by ID.
+    private func restoreSkills(_ archive: JournalArchive) throws -> Int {
+        var added = 0
+        func insert<T: PersistentModel, R>(
+            _ records: [R], _ type: T.Type, id: (R) -> UUID, existing: (T) -> UUID, make: (R) -> T
+        ) throws {
+            let known = Set(try context.fetch(FetchDescriptor<T>()).map(existing))
+            for record in records where !known.contains(id(record)) {
+                context.insert(make(record))
+                added += 1
+            }
+        }
+        try insert(archive.scales, ScaleProgress.self, id: \.id, existing: \.id) { record in
+            let scale = ScaleProgress(personID: record.personID, scaleID: record.scaleID)
+            scale.id = record.id
+            scale.partsPassed = record.partsPassed
+            scale.passedAt = record.passedAt
+            scale.reviewedAt = record.reviewedAt
+            return scale
+        }
+        try insert(archive.drills, ChangeDrill.self, id: \.id, existing: \.id) { record in
+            let drill = ChangeDrill(
+                personID: record.personID, songPath: record.songPath, change: record.change,
+                count: record.count,
+                at: record.at)
+            drill.id = record.id
+            return drill
+        }
+        try insert(archive.lessons, LessonDay.self, id: \.id, existing: \.id) { record in
+            let lesson = LessonDay(personID: record.personID, day: record.day)
+            lesson.id = record.id
+            lesson.feelingValue = record.feeling
+            lesson.note = record.note
+            return lesson
+        }
+        return added + (try restoreRecords(archive))
+    }
+
+    /// Help taken, song ratings, step times and flash cards.
+    private func restoreRecords(_ archive: JournalArchive) throws -> Int {
+        var added = 0
+        func insert<T: PersistentModel, R>(
+            _ records: [R], _ type: T.Type, id: (R) -> UUID, existing: (T) -> UUID, make: (R) -> T
+        ) throws {
+            let known = Set(try context.fetch(FetchDescriptor<T>()).map(existing))
+            for record in records where !known.contains(id(record)) {
+                context.insert(make(record))
+                added += 1
+            }
+        }
+        try insert(archive.help, HelpTaken.self, id: \.id, existing: \.id) { record in
+            let help = HelpTaken(
+                personID: record.personID, sessionID: record.sessionID,
+                suggestion: record.suggestion, at: record.at)
+            help.id = record.id
+            return help
+        }
+        try insert(archive.songRatings, SongRating.self, id: \.id, existing: \.id) { record in
+            let rating = SongRating(
+                personID: record.personID, sessionID: record.sessionID, songPath: record.songPath,
+                feeling: PracticeSession.Feeling(rawValue: record.feeling) ?? .okay)
+            rating.id = record.id
+            return rating
+        }
+        try insert(archive.stepTimes, StepTime.self, id: \.id, existing: \.id) { record in
+            let time = StepTime(
+                personID: record.personID, sessionID: record.sessionID, order: record.order,
+                kind: record.kind,
+                plannedSeconds: record.plannedSeconds, actualSeconds: record.actualSeconds)
+            time.id = record.id
+            return time
+        }
+        try insert(archive.cards, CardReview.self, id: \.id, existing: \.id) { record in
+            let card = CardReview(
+                personID: record.personID, cardID: record.cardID, box: record.box,
+                at: record.reviewedAt,
+                wasRight: record.wasRight)
+            card.id = record.id
+            card.reviews = record.reviews
+            return card
+        }
+        return added
+    }
+}
