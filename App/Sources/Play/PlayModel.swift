@@ -26,7 +26,7 @@ final class PlayModel {
     }
     private(set) var level: Float = 0
     @ObservationIgnored private let player = RigPlayer()
-    @ObservationIgnored private var personKey = ""
+    @ObservationIgnored private let store = RigStore()
     @ObservationIgnored private let journal: Journal?
     @ObservationIgnored private var person: Person?
     @ObservationIgnored private var playingSince: Date?
@@ -63,10 +63,7 @@ final class PlayModel {
     /// Loads `person`'s rigs.
     func load(for person: Person?) {
         self.person = person
-        personKey = "rigs-\(person?.id.uuidString ?? "anyone")"
-        rigs =
-            UserDefaults.standard.data(forKey: personKey)
-            .flatMap { try? JSONDecoder().decode([Rig].self, from: $0) } ?? Rig.starters
+        rigs = store.rigs(for: person?.id)
         player.rig = rigs[slot]
     }
 
@@ -142,6 +139,6 @@ final class PlayModel {
     }
 
     private func save() {
-        UserDefaults.standard.set(try? JSONEncoder().encode(rigs), forKey: personKey)
+        store.save(rigs, for: person?.id)
     }
 }
