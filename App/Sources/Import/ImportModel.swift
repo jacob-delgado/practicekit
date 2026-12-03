@@ -19,6 +19,8 @@ final class ImportModel {
     private(set) var estimates: [ImportQueue.Item.ID: Int64] = [:]
     /// Why a queued file may separate less cleanly, if it might.
     private(set) var concerns: [ImportQueue.Item.ID: [SourceConcern]] = [:]
+    /// What analysis found about a song, shown while its instruments separate.
+    private(set) var found: [ImportQueue.Item.ID: SongInfo] = [:]
     var isChoosingFiles = false
     var isAskingToDownload = false
     let separation: SeparationModel
@@ -92,6 +94,7 @@ final class ImportModel {
         guard current?.id != id else { return }
         queue.remove(id)
         estimates[id] = nil
+        found[id] = nil
     }
 
     func importAgain(_ id: ImportQueue.Item.ID) {
@@ -155,9 +158,14 @@ final class ImportModel {
         let id = item.id
         queue.update(id, to: .importing(.reading))
         let work = Task { [importer] in
-            try await importer.importSong(from: item.file) { stage in
-                Task { @MainActor [weak self] in self?.show(stage, for: id) }
-            }
+            try await importer.importSong(
+                from: item.file,
+                stage: { stage in
+                    Task { @MainActor [weak self] in self?.show(stage, for: id) }
+                },
+                found: { info in
+                    Task { @MainActor [weak self] in self?.found[id] = info }
+                })
         }
         current = (id, work)
         do {

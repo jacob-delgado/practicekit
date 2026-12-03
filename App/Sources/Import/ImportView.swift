@@ -1,3 +1,4 @@
+import Library
 import Pipeline
 import SwiftUI
 
@@ -43,7 +44,7 @@ struct ImportView: View {
         List(model.queue.items) { item in
             ImportRow(
                 item: item, estimate: model.estimates[item.id],
-                concerns: model.concerns[item.id] ?? [],
+                concerns: model.concerns[item.id] ?? [], found: model.found[item.id],
                 stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                 importAgain: { model.importAgain(item.id) })
         }
@@ -105,6 +106,7 @@ private struct ImportRow: View {
     let item: ImportQueue.Item
     let estimate: Int64?
     let concerns: [SourceConcern]
+    let found: SongInfo?
     let stop: () -> Void
     let remove: () -> Void
     let importAgain: () -> Void
@@ -117,6 +119,9 @@ private struct ImportRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.file.deletingPathExtension().lastPathComponent).fontWeight(.medium)
                 Text(statusText)
+                if let foundText {
+                    Text(foundText).foregroundStyle(.secondary)
+                }
                 ForEach(concerns, id: \.explanation) { concern in
                     // Only the symbol is orange: orange text fails contrast.
                     Label {
@@ -154,6 +159,22 @@ private struct ImportRow: View {
         } else {
             Button("Stop", action: stop)
         }
+    }
+
+    /// Found so far: the tempo and tuning, known in seconds while the
+    /// instruments take minutes to separate.
+    private var foundText: String? {
+        guard let found, !item.status.isSettled || item.status == .imported else { return nil }
+        var parts: [String] = []
+        if let tempo = found.tempoBPM { parts.append("\(Int(tempo.rounded())) BPM") }
+        if let offset = found.tuningOffset {
+            let cents = Int((offset.value * 100).rounded())
+            parts.append(
+                abs(cents) < 5
+                    ? "in standard tuning"
+                    : "tuned \(abs(cents)) cents \(cents > 0 ? "sharp" : "flat")")
+        }
+        return parts.isEmpty ? nil : "Found so far: " + parts.joined(separator: ", ")
     }
 
     private var symbol: String {
