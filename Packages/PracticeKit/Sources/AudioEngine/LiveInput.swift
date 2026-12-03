@@ -91,21 +91,65 @@ public final class ReferenceTone {
         player.play()
     }
 
+    /// Strums the strings at `hertz`, lowest first, a little apart, as a
+    /// chord: for hearing a chord shape or a change.
+    public func strum(hertz: [Double]) {
+        guard !isSilent, let format, !hertz.isEmpty else { return }
+        let samples = Self.strum(hertz: hertz, sampleRate: format.sampleRate)
+        guard let buffer = Self.buffer(samples, format: format) else { return }
+        if !engine.isRunning { try? engine.start() }
+        player.stop()
+        player.scheduleBuffer(buffer)
+        player.play()
+    }
+
+    /// The samples of a strum: each string plucked `spread` seconds after the
+    /// one before, mixed and kept within -1 to 1.
+    public nonisolated static func strum(
+        hertz: [Double], sampleRate: Double, spread: Double = 0.025, seconds: Double = 2
+    ) -> [Float] {
+        let offset = Int(sampleRate * spread)
+        var mix = [Float](repeating: 0, count: Int(sampleRate * seconds) + offset * hertz.count)
+        for (index, pitch) in hertz.enumerated() {
+            for (frame, sample) in pluck(hertz: pitch, sampleRate: sampleRate, seconds: seconds)
+                .enumerated()
+            {
+                mix[index * offset + frame] += sample
+            }
+        }
+        let peak = mix.map(abs).max() ?? 0
+        return peak > 0.9 ? mix.map { $0 * 0.9 / peak } : mix
+    }
+
     private static func pluck(hertz: Double, format: AVAudioFormat) -> AVAudioPCMBuffer? {
-        let frames = AVAudioFrameCount(format.sampleRate * 2)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
-            let data = buffer.floatChannelData?[0]
-        else { return nil }
-        buffer.frameLength = frames
-        let period = max(2, Int((format.sampleRate / hertz).rounded()))
+        buffer(pluck(hertz: hertz, sampleRate: format.sampleRate, seconds: 2), format: format)
+    }
+
+    private nonisolated static func pluck(
+        hertz: Double, sampleRate: Double, seconds: Double
+    ) -> [Float] {
+        let frames = Int(sampleRate * seconds)
+        let period = max(2, Int((sampleRate / hertz).rounded()))
         var ring = (0..<period).map { _ in Float.random(in: -0.5...0.5) }
-        for frame in 0..<Int(frames) {
+        var samples = [Float](repeating: 0, count: frames)
+        for frame in 0..<frames {
             let index = frame % period
             let next = ring[(index + 1) % period]
             let sample = ring[index]
-            data[frame] = sample
+            samples[frame] = sample
             ring[index] = 0.996 * 0.5 * (sample + next)
         }
+        return samples
+    }
+
+    private static func buffer(_ samples: [Float], format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        guard
+            let buffer = AVAudioPCMBuffer(
+                pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
+            let data = buffer.floatChannelData?[0]
+        else { return nil }
+        buffer.frameLength = AVAudioFrameCount(samples.count)
+        for (frame, sample) in samples.enumerated() { data[frame] = sample }
         return buffer
     }
 }
