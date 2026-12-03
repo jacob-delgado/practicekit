@@ -5,6 +5,7 @@ import Observation
 
 /// What the sidebar can show in the detail area.
 enum SidebarItem: Hashable {
+    case play
     case today
     case progress
     case journal

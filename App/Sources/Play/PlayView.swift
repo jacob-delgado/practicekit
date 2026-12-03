@@ -1,0 +1,150 @@
+import AudioEngine
+import Journal
+import SwiftUI
+
+/// Play: the guitar through the rig, drawn as hardware (docs/design.md,
+/// *Play*): the pedalboard, the amp over its cabinet, rigs A to D, and
+/// where the sound comes from. Free play is playing, not practice.
+struct PlayView: View {
+    @Bindable var model: PlayModel
+    let person: Person?
+    @AppStorage("rigControlsAsSliders") private var asSlider = false
+
+    private static let finishes: [String: (Color, Color)] = [
+        "GATE": (
+            Color(red: 0.36, green: 0.42, blue: 0.49), Color(red: 0.24, green: 0.29, blue: 0.35)
+        ),
+        "DRIVE": (
+            Color(red: 0.24, green: 0.56, blue: 0.35), Color(red: 0.14, green: 0.38, blue: 0.23)
+        ),
+        "ECHO": (
+            Color(red: 0.24, green: 0.41, blue: 0.69), Color(red: 0.14, green: 0.27, blue: 0.49)
+        ),
+        "ROOM": (
+            Color(red: 0.46, green: 0.33, blue: 0.66), Color(red: 0.31, green: 0.20, blue: 0.47)
+        ),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                PageHeader(title: "Play") {
+                    Picker("Rig", selection: $model.slot) {
+                        ForEach(0..<4, id: \.self) { slot in
+                            Text("\(PlayModel.slotNames[slot]): \(model.rigs[slot].name)").tag(slot)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                controls
+                board.disabled(model.passesThrough).opacity(model.passesThrough ? 0.45 : 1)
+                AmpView(rig: $model.rig)
+                    .frame(maxWidth: 480)
+                    .disabled(model.passesThrough)
+                    .opacity(model.passesThrough ? 0.45 : 1)
+                HStack(spacing: 18) {
+                    Picker("Cabinet", selection: $model.rig.cabinet) {
+                        Text("Open 1×12").tag(Rig.Cabinet.open1x12)
+                        Text("Closed 4×12").tag(Rig.Cabinet.closed4x12)
+                        Text("No Cabinet").tag(Rig.Cabinet.direct)
+                    }
+                    .pickerStyle(.radioGroup)
+                    Knob(label: "Guitar Volume", value: $model.rig.guitarVolume)
+                }
+                Text("Playing here counts as playing, not practice.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(24)
+        }
+        .onAppear { model.load(for: person) }
+        .onDisappear { model.stop() }
+        .task(id: model.isPlaying) {
+            while model.isPlaying, !Task.isCancelled {
+                model.poll()
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
+
+    /// Two rows, so they fit a 13-inch laptop's window: playing and the
+    /// level, then where the sound comes from.
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 16) {
+                playButton
+                ProgressView(value: Double(model.level))
+                    .frame(width: 120)
+                    .tint(model.level > 0.9 ? .yellow : .green)
+                    .accessibilityLabel("Guitar input level")
+                notice
+            }
+            HStack(spacing: 24) {
+                Picker("Sound comes from", selection: $model.passesThrough) {
+                    Text("PracticeKit's Rig").tag(false)
+                    Text("My Pedal's Sound").tag(true)
+                }
+                .pickerStyle(.radioGroup)
+                .horizontalRadioGroupLayout()
+                .fixedSize()
+                Toggle("Sliders", isOn: $asSlider)
+            }
+        }
+    }
+
+    private var playButton: some View {
+        Button(
+            model.isPlaying ? "Stop Playing" : "Start Playing",
+            systemImage: model.isPlaying ? "stop.fill" : "guitars"
+        ) {
+            model.toggle()
+        }
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut(.space, modifiers: [])
+    }
+
+    @ViewBuilder
+    private var notice: some View {
+        if case .unavailable(let problem) = model.state {
+            Text(problem).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+        } else if model.needsHeadphones {
+            Label(
+                "Use headphones: the Mac's microphone would hear its own speakers.",
+                systemImage: "headphones"
+            )
+            .font(.caption)
+        }
+    }
+
+    private var board: some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            PedalView(
+                name: "GATE", finish: Self.finishes["GATE"] ?? (.gray, .gray),
+                isOn: $model.rig.gate.isOn,
+                knobs: [("Threshold", $model.rig.gate.threshold)])
+            PedalView(
+                name: "DRIVE", finish: Self.finishes["DRIVE"] ?? (.gray, .gray),
+                isOn: $model.rig.drive.isOn,
+                knobs: [
+                    ("Drive", $model.rig.drive.drive), ("Tone", $model.rig.drive.tone),
+                    ("Level", $model.rig.drive.level),
+                ])
+            PedalView(
+                name: "ECHO", finish: Self.finishes["ECHO"] ?? (.gray, .gray),
+                isOn: $model.rig.echo.isOn,
+                knobs: [
+                    ("Time", $model.rig.echo.time), ("Repeats", $model.rig.echo.feedback),
+                    ("Mix", $model.rig.echo.mix),
+                ])
+            PedalView(
+                name: "ROOM", finish: Self.finishes["ROOM"] ?? (.gray, .gray),
+                isOn: $model.rig.room.isOn,
+                knobs: [("Size", $model.rig.room.size), ("Mix", $model.rig.room.mix)])
+        }
+        .padding(14)
+        .background(Color(white: 0.2), in: .rect(cornerRadius: 12))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Pedalboard")
+    }
+}
