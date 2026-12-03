@@ -1,0 +1,36 @@
+import Audio
+
+/// A request to jump to a frame. The renderer applies each generation once, so
+/// the same control can be handed to it on every block.
+public struct SeekRequest: Equatable, Sendable {
+    /// The frame to jump to.
+    public let frame: Int
+    /// Increases with every new request.
+    public let generation: Int
+
+    /// A request to jump to `frame`, numbered `generation`.
+    public init(frame: Int, generation: Int) {
+        self.frame = frame
+        self.generation = generation
+    }
+}
+
+/// Everything the user controls, as one value the main thread publishes and
+/// the render thread reads at the start of each block.
+public struct PlaybackControl: Equatable, Sendable {
+    /// Whether audio plays.
+    public var isPlaying = false
+    /// 1 is as recorded; 0.5 is half speed. Pitch does not follow.
+    public var speed = 1.0
+    /// Pitch shift, including any tuning correction.
+    public var transpose = Semitones(0)
+    /// The stems' fader strips.
+    public var mix = MixSettings()
+    /// The looped range in frames, if any.
+    public var loop: Range<Int>?
+    /// The latest jump request, if any.
+    public var seek: SeekRequest?
+
+    /// Paused at normal speed and pitch, everything audible, no loop.
+    public init() {}
+}
