@@ -22,6 +22,7 @@ are added as features land:
 | `Pipeline` | import (separate) and export (render practice mixes) | started |
 | `Journal` | the practice journal in SwiftData: people, and what they practiced | started |
 | `Navigation` | Back and Forward through the screens of a window | started |
+| `Practice` | the method: its rules, session plans, the rep coach, the session clock | started |
 
 ## The library on disk
 
