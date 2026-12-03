@@ -45,6 +45,7 @@ struct ImportView: View {
             ImportRow(
                 item: item, estimate: model.estimates[item.id],
                 concerns: model.concerns[item.id] ?? [], found: model.found[item.id],
+                preview: item.status == .imported ? model.imported[item.id] : nil,
                 stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                 importAgain: { model.importAgain(item.id) })
         }
@@ -107,6 +108,7 @@ private struct ImportRow: View {
     let estimate: Int64?
     let concerns: [SourceConcern]
     let found: SongInfo?
+    let preview: StemPreviewModel?
     let stop: () -> Void
     let remove: () -> Void
     let importAgain: () -> Void
@@ -129,6 +131,12 @@ private struct ImportRow: View {
                     } icon: {
                         Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
                     }
+                }
+                if let preview {
+                    StemPreviewView(
+                        model: preview, song: item.file.deletingPathExtension().lastPathComponent
+                    )
+                    .padding(.top, 4)
                 }
             }
             Spacer()

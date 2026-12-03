@@ -102,4 +102,23 @@ final class ImportUITests: XCTestCase {
             NSPredicate(format: "value BEGINSWITH 'Found so far: '"))
         XCTAssertTrue(found.firstMatch.waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testAnImportedSongsInstrumentsCanBeHeardOneByOne() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
+        let listen = app.buttons["Listen to Drums of New Song"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 30))
+
+        // Act
+        listen.click()
+
+        // Assert
+        XCTAssertTrue(app.buttons["Stop Drums"].waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "stem-preview"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try app.auditAccessibility()
+    }
 }

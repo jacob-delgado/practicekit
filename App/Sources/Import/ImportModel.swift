@@ -21,6 +21,8 @@ final class ImportModel {
     private(set) var concerns: [ImportQueue.Item.ID: [SourceConcern]] = [:]
     /// What analysis found about a song, shown while its instruments separate.
     private(set) var found: [ImportQueue.Item.ID: SongInfo] = [:]
+    /// Each imported song's folder, for hearing its instruments.
+    private(set) var imported: [ImportQueue.Item.ID: StemPreviewModel] = [:]
     var isChoosingFiles = false
     var isAskingToDownload = false
     let separation: SeparationModel
@@ -95,6 +97,8 @@ final class ImportModel {
         queue.remove(id)
         estimates[id] = nil
         found[id] = nil
+        imported[id]?.stop()
+        imported[id] = nil
     }
 
     func importAgain(_ id: ImportQueue.Item.ID) {
@@ -169,7 +173,7 @@ final class ImportModel {
         }
         current = (id, work)
         do {
-            _ = try await work.value
+            imported[id] = StemPreviewModel(folder: try await work.value)
             queue.update(id, to: .imported)
             onImported()
             if UserDefaults.standard.bool(forKey: Setting.notify) {
