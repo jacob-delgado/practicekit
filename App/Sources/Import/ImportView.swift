@@ -43,6 +43,7 @@ struct ImportView: View {
         List(model.queue.items) { item in
             ImportRow(
                 item: item, estimate: model.estimates[item.id],
+                concerns: model.concerns[item.id] ?? [],
                 stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                 importAgain: { model.importAgain(item.id) })
         }
@@ -103,6 +104,7 @@ private struct ModelStatusView: View {
 private struct ImportRow: View {
     let item: ImportQueue.Item
     let estimate: Int64?
+    let concerns: [SourceConcern]
     let stop: () -> Void
     let remove: () -> Void
     let importAgain: () -> Void
@@ -115,6 +117,14 @@ private struct ImportRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.file.deletingPathExtension().lastPathComponent).fontWeight(.medium)
                 Text(statusText)
+                ForEach(concerns, id: \.explanation) { concern in
+                    // Only the symbol is orange: orange text fails contrast.
+                    Label {
+                        Text(concern.explanation)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                    }
+                }
             }
             Spacer()
             if case .importing(let stage) = item.status {
