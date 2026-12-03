@@ -173,6 +173,10 @@ final class PlayerUITests: XCTestCase {
         let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
             .firstMatch
         XCTAssertTrue(chorus.waitForExistence(timeout: 5))
+        // Pause first: while the loop plays the clock and playhead change
+        // every frame, and the audit can time out waiting for them to settle.
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
 
