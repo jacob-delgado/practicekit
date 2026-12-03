@@ -7,7 +7,6 @@ struct PracticeKitApp: App {
     var body: some Scene {
         WindowGroup {
             MainWindow()
-                .windowFrameAutosave("PracticeKit Main Window")
         }
         .defaultWindowPlacement { _, context in
             Self.firstPlacement(1200, 800, on: context)
@@ -40,11 +39,9 @@ struct PracticeKitApp: App {
     /// A window's size the first time it opens: the size it was designed
     /// for, made smaller to fit a small screen. Later openings use the frame
     /// the person left it at.
-    /// Under UI test, the 900 by 532 the system chose before windows had a
-    /// designed size (smaller windows keep theirs): CI's virtual display
-    /// reports a larger visible area than it shows, so a size computed from
-    /// it lands part of the window off-screen. UI tests check behavior, not
-    /// the first-launch size.
+    /// Under UI test, a fixed 900 by 532 (smaller windows keep theirs), so
+    /// the tests see the same window on every screen, CI's included; on a
+    /// Mac, the designed size fitted to the screen.
     static func firstPlacement(
         _ width: Double, _ height: Double, on context: WindowPlacementContext
     )
