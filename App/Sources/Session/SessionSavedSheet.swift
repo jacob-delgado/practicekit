@@ -83,7 +83,7 @@ struct FaceButton: View {
     }
 }
 
-private struct Face: View {
+struct Face: View {
     let feeling: PracticeSession.Feeling
 
     var body: some View {

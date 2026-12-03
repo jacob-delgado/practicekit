@@ -13,6 +13,7 @@ struct MainWindow: View {
     @State private var people: PeopleModel
     @State private var today: TodayModel
     @State private var session: SessionModel?
+    @State private var journalScreen: JournalModel
     private let journal: Journal?
     @FocusedValue(\.player) private var player
 
@@ -24,6 +25,7 @@ struct MainWindow: View {
         self.journal = journal
         _people = State(initialValue: PeopleModel(journal: journal))
         _today = State(initialValue: TodayModel(journal: journal))
+        _journalScreen = State(initialValue: JournalModel(journal: journal))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )
@@ -84,6 +86,8 @@ struct MainWindow: View {
             Section("Practice") {
                 Label("Today", systemImage: "sun.max")
                     .tag(SidebarItem.today)
+                Label("Journal", systemImage: "book.closed")
+                    .tag(SidebarItem.journal)
             }
             Section("Library") {
                 Label("Import", systemImage: "square.and.arrow.down")
@@ -139,6 +143,8 @@ struct MainWindow: View {
                 TodayView(
                     model: today, person: people.current, songs: library.songs, start: startSession)
             }
+        } else if library.selection == .journal {
+            JournalView(model: journalScreen, person: people.current, songs: library.songs)
         } else if library.selection == .importSongs {
             ImportView(model: imports)
         } else if library.songs.isEmpty {
