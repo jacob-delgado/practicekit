@@ -76,6 +76,10 @@ struct MainWindow: View {
         // would redraw the menu bar and the window without end.
         .focusedSceneValue(\.rigs, play)
         .onChange(of: session == nil) { _, ended in play.sessionChanged(running: !ended) }
+        // A song whose sections have rigs switches the live rig as it plays.
+        .onChange(of: player?.sectionRigSlot) { _, slot in
+            if let slot, play.isPlaying { play.slot = slot }
+        }
         .focusedSceneValue(\.library, library)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {

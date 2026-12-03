@@ -276,25 +276,8 @@ final class PlayerModel {
         }
     }
 
-    func rename(_ section: SongSection, to name: String) {
-        var renamed = section
-        renamed.name = name
-        renamed.isConfirmed = true
-        changeSections { $0.update(renamed) }
-    }
-
-    /// The person says a suggested section is right.
-    func confirm(_ section: SongSection) {
-        var confirmed = section
-        confirmed.isConfirmed = true
-        changeSections { $0.update(confirmed) }
-    }
-
-    func remove(_ section: SongSection) {
-        changeSections { $0.remove(section.id) }
-    }
-
-    private func changeSections(_ change: (inout SongSections) -> Void) {
+    /// Changes the sections and saves them beside the song.
+    func changeSections(_ change: (inout SongSections) -> Void) {
         change(&sections)
         // A section that cannot be saved is only not remembered; there is
         // nothing to show while practicing.

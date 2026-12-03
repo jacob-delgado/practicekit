@@ -28,7 +28,7 @@ struct SectionStrip: View {
         return Button {
             model.jump(to: section)
         } label: {
-            Text(section.isConfirmed ? section.name : section.name + "?")
+            Text(Self.title(of: section))
                 .font(.callout.weight(isPlaying ? .semibold : .regular))
                 .lineLimit(1)
                 .padding(.horizontal, 6)
@@ -50,6 +50,7 @@ struct SectionStrip: View {
         .accessibilityLabel(
             "\(section.name)\(section.isConfirmed ? "" : ", suggested"), "
                 + "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
+                + (section.rigSlot.map { ", rig \(PlayModel.slotNames[$0])" } ?? "")
         )
         .contextMenu {
             Button("Loop \(section.name)") { model.loop(section) }
@@ -57,9 +58,28 @@ struct SectionStrip: View {
                 Button("Looks Right") { model.confirm(section) }
             }
             Button("Rename…") { renaming = section }
+            Picker("Rig", selection: rigBinding(section)) {
+                Text("Whatever Is On").tag(Int?.none)
+                ForEach(0..<4, id: \.self) { slot in
+                    Text("Rig \(PlayModel.slotNames[slot])").tag(Int?.some(slot))
+                }
+            }
             Divider()
             Button("Remove Section", role: .destructive) { model.remove(section) }
         }
+    }
+}
+
+extension SectionStrip {
+    /// "Verse", "Chorus?" while suggested, and its rig's letter when it has
+    /// one: "Verse (B)".
+    static func title(of section: SongSection) -> String {
+        (section.isConfirmed ? section.name : section.name + "?")
+            + (section.rigSlot.map { " (\(PlayModel.slotNames[$0]))" } ?? "")
+    }
+
+    private func rigBinding(_ section: SongSection) -> Binding<Int?> {
+        Binding(get: { section.rigSlot }, set: { model.setRig($0, for: section) })
     }
 }
 
