@@ -1,0 +1,42 @@
+import SwiftUI
+
+/// The Settings window (⌘,), one tab per kind of setting (HIG: "Settings").
+struct SettingsView: View {
+    var body: some View {
+        TabView {
+            Tab("General", systemImage: "gearshape") {
+                GeneralSettingsView()
+            }
+            Tab("Library", systemImage: "externaldrive") {
+                StorageSettingsView()
+            }
+        }
+        .scenePadding()
+    }
+}
+
+/// Appearance, the step chime and the break reminder.
+struct GeneralSettingsView: View {
+    @AppStorage(AppSettings.appearance) private var appearance = Appearance.system
+    @AppStorage(AppSettings.stepChime) private var playsStepChime = true
+    @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
+
+    var body: some View {
+        Form {
+            Picker("Appearance", selection: $appearance) {
+                ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.radioGroup)
+            .onChange(of: appearance) { _, new in new.apply() }
+            Toggle("Chime when a step's time is up", isOn: $playsStepChime)
+            Toggle(isOn: $plansBreaks) {
+                Text("Plan a break in long sessions")
+                Text(
+                    "Sessions over 30 minutes take five minutes off the guitar after the first fifteen."
+                )
+            }
+        }
+        .frame(width: 460)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}

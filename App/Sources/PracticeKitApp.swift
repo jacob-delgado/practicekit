@@ -5,26 +5,36 @@ import SwiftUI
 struct PracticeKitApp: App {
     @State private var metronome = MetronomeModel(offline: Self.isUITest)
     @State private var tuner = TunerModel(source: Self.tunerInput(), silentReference: Self.isUITest)
+    @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
 
     init() {
         if Self.isUITest { Self.forgetSavedLayouts() }
     }
 
-    /// Under UI test, every launch starts from the same layout: SwiftUI saves
-    /// column widths and window frames in the app's preferences, and a width
-    /// one test left behind would otherwise change the next test's window.
+    /// Under UI test, every launch starts from the same layout and settings:
+    /// SwiftUI saves column widths and window frames in the app's
+    /// preferences, and a width one test left behind would otherwise change
+    /// the next test's window.
     private static func forgetSavedLayouts() {
         let defaults = UserDefaults.standard
         for key in defaults.dictionaryRepresentation().keys
         where key.hasPrefix("NSSplitView Subview Frames") || key.hasPrefix("NSWindow Frame") {
             defaults.removeObject(forKey: key)
         }
+        // Settings a test changed would change the next test's app too.
+        for key in [AppSettings.appearance, AppSettings.stepChime, AppSettings.breakReminder] {
+            defaults.removeObject(forKey: key)
+        }
     }
 
     var body: some Scene {
         WindowGroup {
+            // A new library folder chosen in Settings gives the window new
+            // models: its songs, journal and imports belong to the library.
             MainWindow()
+                .id(libraryFolder)
                 .environment(tuner)
+                .onAppear { Appearance.saved.apply() }
         }
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))
@@ -33,6 +43,9 @@ struct PracticeKitApp: App {
             LibraryCommands()
             PlaybackCommands()
             SessionCommands()
+        }
+        Settings {
+            SettingsView()
         }
         // In the Window menu, with Shift-Command-M; Space starts and stops it.
         Window("Metronome", id: "metronome") {

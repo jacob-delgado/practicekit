@@ -62,6 +62,9 @@ struct MainWindow: View {
                 model: exports, selected: library.selectedSong.flatMap { $0.isPlayable ? $0 : nil },
                 songs: library.songs)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
+            library.reload()
+        }
         .dropDestination(for: URL.self) { files, _ in
             queue(files)
             return true
