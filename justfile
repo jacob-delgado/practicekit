@@ -61,7 +61,7 @@ test: test-scripts
 
 # Tests of the gate scripts
 test-scripts:
-    for test in scripts/*_test.sh; do bash "${test}"; done
+    for test in scripts/*_test.sh scripts/release/*_test.sh; do bash "${test}"; done
 
 # Package unit tests with the coverage floors
 test-cover:
