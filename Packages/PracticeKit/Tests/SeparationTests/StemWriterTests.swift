@@ -1,0 +1,85 @@
+import Audio
+import Foundation
+import Library
+import Separation
+import Testing
+
+struct StemWriterTests {
+    private static func sine(peak: Float, frames: Int = 44_100) -> AudioSamples {
+        let wave = (0..<frames).map { peak * sin(Float($0) * 2 * .pi * 440 / 44_100) }
+        return AudioSamples(channels: [wave, wave], sampleRate: 44_100)
+    }
+
+    private static func stems(loudest peak: Float) -> [Stem: AudioSamples] {
+        [
+            .drums: sine(peak: 0.3), .bass: sine(peak: 0.3), .other: sine(peak: peak),
+            .vocals: sine(peak: 0.2),
+        ]
+    }
+
+    private static func makeFolder() -> URL {
+        FileManager.default.temporaryDirectory.appending(
+            path: "StemWriterTests-\(UUID().uuidString)/stems")
+    }
+
+    @Test func loudStemsAreScaledToHalfADecibelBelowFullScaleAndReadBackAsWritten() throws {
+        // Arrange
+        let folder = Self.makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        let stems = Self.stems(loudest: 1.5)
+
+        // Act
+        let gain = try StemWriter.write(stems, to: folder)
+
+        // Assert
+        let found = try #require(StemFiles.find(in: folder))
+        #expect(found.storedGain == gain)
+        #expect(gain.value < -4 && gain.value > -4.1)
+        let other = try AudioFile.load(found.url(for: .other))
+        let restored = (other.channels[0].map(abs).max() ?? 0) * Float(pow(10, -gain.value / 20))
+        #expect(abs(restored - 1.5) < 0.001)
+    }
+
+    @Test func quietStemsAreStoredUnscaled() throws {
+        // Arrange
+        let folder = Self.makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+
+        // Act
+        let gain = try StemWriter.write(Self.stems(loudest: 0.5), to: folder)
+
+        // Assert
+        #expect(gain == Decibels(0))
+        #expect(try #require(StemFiles.find(in: folder)).storedGain == Decibels(0))
+    }
+
+    @Test func noPartFilesAreLeftBehind() throws {
+        // Arrange
+        let folder = Self.makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+
+        // Act
+        try StemWriter.write(Self.stems(loudest: 0.5), to: folder)
+
+        // Assert
+        let names = try FileManager.default.contentsOfDirectory(
+            atPath: folder.path(percentEncoded: false))
+        #expect(
+            names.sorted() == [
+                "bass.flac", "drums.flac", "headroom.json", "other.flac", "vocals.flac",
+            ])
+    }
+
+    @Test func aMissingStemIsRefused() throws {
+        // Arrange
+        let folder = Self.makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        var stems = Self.stems(loudest: 0.5)
+        stems[.vocals] = nil
+
+        // Act & Assert
+        #expect(throws: StemWriter.Failure.missingStem(.vocals)) {
+            try StemWriter.write(stems, to: folder)
+        }
+    }
+}
