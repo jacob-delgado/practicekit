@@ -47,6 +47,9 @@ public struct Chord: Hashable, Sendable, Codable {
         root.name(flats: [10, 3, 8, 1].contains(root.value)) + quality.rawValue
     }
 
+    /// Semitones above the root, lowest first.
+    public var intervalsFromRoot: [Int] { intervals.sorted() }
+
     /// Semitones above the root.
     var intervals: Set<Int> {
         switch quality {

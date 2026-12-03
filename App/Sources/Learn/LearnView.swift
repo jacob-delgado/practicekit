@@ -1,0 +1,218 @@
+import Journal
+import Practice
+import SwiftUI
+import Theory
+
+/// Theory and cards: the circle of fifths and the chosen key beside it, the
+/// key on the fretboard, a flash card, and the lessons, on one page.
+struct LearnView: View {
+    @Bindable var model: LearnModel
+    let person: Person?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Theory and Cards").font(.pageTitle)
+                HStack(alignment: .top, spacing: 24) {
+                    CircleOfFifths(selected: model.key) { model.choose($0) }
+                        .frame(width: 280, height: 280)
+                    KeyDetail(model: model)
+                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    FlashCard(model: model)
+                        .frame(width: 280)
+                }
+                HStack {
+                    Text("\(model.key.name) on the neck").font(.headline)
+                    Spacer()
+                    Picker("Show", selection: $model.mode) {
+                        ForEach(LearnModel.Mode.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                FretboardView(
+                    notes: model.boardNotes, frets: 0...12,
+                    summary:
+                        "Fretboard: the notes of \(model.key.name), frets 0 to 12; click a note to hear it",
+                    labels: model.boardLabels, play: { model.play(note: $0) })
+                Lessons(model: model)
+            }
+            .padding(24)
+        }
+        .task(id: person?.id) { model.refresh(for: person) }
+    }
+}
+
+/// Twelve major keys round the outside, their relative minors inside; each
+/// is a button that chooses the key and plays its chord.
+private struct CircleOfFifths: View {
+    let selected: Key
+    let choose: (Key) -> Void
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = min(geometry.size.width, geometry.size.height)
+            let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            ZStack {
+                Circle().strokeBorder(.quaternary, lineWidth: 1)
+                Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.2)
+                ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, key in
+                    let angle = Angle.degrees(Double(index) * 30 - 90)
+                    keyButton(key, label: key.tonicName, minor: false)
+                        .position(point(center, radius: size * 0.41, angle))
+                    keyButton(key, label: key.relativeMinorName + "m", minor: true)
+                        .position(point(center, radius: size * 0.25, angle))
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Circle of fifths")
+    }
+
+    private func point(_ center: CGPoint, radius: CGFloat, _ angle: Angle) -> CGPoint {
+        CGPoint(
+            x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
+    }
+
+    private func keyButton(_ key: Key, label: String, minor: Bool) -> some View {
+        let isSelected = key == selected
+        return Button {
+            choose(key)
+        } label: {
+            Text(label)
+                .font(minor ? .caption.weight(.medium) : .callout.weight(.semibold))
+                .frame(width: minor ? 34 : 40, height: minor ? 26 : 32)
+                .background(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            minor ? "\(key.relativeMinorName) minor, relative of \(key.name)" : key.name
+        )
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// The chosen key: its signature, relative minor, neighbors and chords.
+private struct KeyDetail: View {
+    let model: LearnModel
+
+    var body: some View {
+        let key = model.key
+        VStack(alignment: .leading, spacing: 12) {
+            Text(key.name).font(.system(.title, design: .serif, weight: .bold))
+            Text(
+                "\(signature(key)). Relative minor \(key.relativeMinorName) minor. Neighbors \(key.neighbors.subdominant.name) and \(key.neighbors.dominant.name)."
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            Text("Its chords").font(.headline)
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(minimum: 44)), count: 4), spacing: 8
+            ) {
+                ForEach(Array(key.chords.enumerated()), id: \.offset) { index, chord in
+                    Button {
+                        model.play(chord: chord)
+                    } label: {
+                        VStack(spacing: 0) {
+                            Text(Key.numerals[index]).font(.caption).foregroundStyle(.secondary)
+                            Text(key.symbol(chord)).fontWeight(.semibold)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .accessibilityLabel("\(Key.numerals[index]): \(key.symbol(chord))")
+                }
+            }
+            HStack {
+                Button("Play the Scale") { model.playScale() }
+                Button("Play I, IV, V, I") { model.playCadence() }
+            }
+        }
+    }
+
+    private func signature(_ key: Key) -> String {
+        let count = abs(key.accidentals)
+        if count == 0 { return "No sharps or flats" }
+        return "\(count) \(key.usesFlats ? "flat" : "sharp")\(count == 1 ? "" : "s")"
+    }
+}
+
+/// One flash card: question, Play the Sound, then the answer and whether
+/// you knew it. Return shows the answer and then means I Knew It; Delete
+/// means Not Yet.
+private struct FlashCard: View {
+    @Bindable var model: LearnModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Deck", selection: $model.deck) {
+                ForEach(LearnModel.Deck.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            if let card = model.currentCard {
+                Text("\(card.deck.rawValue), box \(model.box(of: card))")
+                    .font(.caption).foregroundStyle(.secondary)
+                Text(card.prompt).font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
+                if model.isShowingAnswer {
+                    Text(card.answer).font(.title2.weight(.bold))
+                    HStack {
+                        Button("Not Yet") { model.answer(knewIt: false) }
+                            .keyboardShortcut(.delete, modifiers: [])
+                        Button("I Knew It") { model.answer(knewIt: true) }
+                            .keyboardShortcut(.defaultAction)
+                    }
+                } else {
+                    Button("Show Answer") { model.showAnswer() }
+                        .keyboardShortcut(.defaultAction)
+                }
+            } else {
+                Text(
+                    model.deck == .due
+                        ? "Nothing is due. Choose This Key or Fretboard to learn new cards."
+                        : "No cards here yet."
+                )
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Flash card")
+    }
+}
+
+/// The lessons as a strip, and the chosen lesson's text.
+private struct Lessons: View {
+    @Bindable var model: LearnModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Lessons").font(.headline)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(Array(LearnModel.lessons.enumerated()), id: \.offset) { index, lesson in
+                        Button {
+                            model.lesson = index
+                        } label: {
+                            Text("\(index + 1). \(lesson.title)")
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(
+                                    index == model.lesson
+                                        ? AnyShapeStyle(.tint.opacity(0.2)) : AnyShapeStyle(.clear),
+                                    in: .rect(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(index == model.lesson ? .isSelected : [])
+                    }
+                }
+            }
+            Text(LearnModel.lessons[model.lesson].text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
