@@ -226,4 +226,34 @@ final class SessionUITests: XCTestCase {
         add(screenshot)
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testTheScaleStepShowsTheFirstScaleAndItsGatePasses() throws {
+        // Arrange
+        let app = launchToday()
+        choose("15 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.toolbars.buttons["Pause"].waitForExistence(timeout: 10))
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "scale"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try app.auditAccessibility()
+
+        // Act: pass the three parts of the gate
+        for label in [
+            "Mark passed: Up and down, one note per click at 80 BPM",
+            "Mark passed: Up and down, two notes per click at 60 BPM",
+            "Mark passed: Once more with your eyes closed, relaxed and even",
+        ] {
+            app.buttons[label].click()
+        }
+
+        // Assert
+        let passed = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'"))
+        XCTAssertTrue(passed.firstMatch.waitForExistence(timeout: 5))
+    }
 }
