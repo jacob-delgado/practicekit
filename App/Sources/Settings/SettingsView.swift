@@ -4,11 +4,12 @@ import SwiftUI
 struct SettingsView: View {
     let open: OpenLibrary
     let pedals: PedalsModel
+    let updates: AppUpdates
 
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
-                GeneralSettingsView()
+                GeneralSettingsView(updates: updates)
             }
             Tab("Library", systemImage: "externaldrive") {
                 StorageSettingsView(location: open.location)
@@ -26,6 +27,7 @@ struct SettingsView: View {
 
 /// Appearance, the step chime and the break reminder.
 struct GeneralSettingsView: View {
+    @Bindable var updates: AppUpdates
     @AppStorage(AppSettings.appearance) private var appearance = Appearance.system
     @AppStorage(AppSettings.stepChime) private var playsStepChime = true
     @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
@@ -40,6 +42,9 @@ struct GeneralSettingsView: View {
             .pickerStyle(.radioGroup)
             .onChange(of: appearance) { _, new in new.apply() }
             Toggle("Open on the tuner", isOn: $opensOnTuner)
+            if updates.isAvailable {
+                Toggle("Check for updates automatically", isOn: $updates.automaticChecks)
+            }
             Picker("Record from", selection: $recordingInput) {
                 Text("Input 1").tag(0)
                 Text("Input 2").tag(1)

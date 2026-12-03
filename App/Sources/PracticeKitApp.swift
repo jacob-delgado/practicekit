@@ -7,6 +7,7 @@ struct PracticeKitApp: App {
     @State private var tuner = TunerModel(source: Self.tunerInput(), silentReference: Self.isUITest)
     @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
     @State private var pedals = PedalsModel()
+    @State private var updates = AppUpdates(enabled: !Self.isUITest)
 
     init() {
         if Self.isUITest { Self.forgetSavedLayouts() }
@@ -46,6 +47,7 @@ struct PracticeKitApp: App {
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))
         }
         .commands {
+            UpdateCommands(updates: updates)
             LibraryCommands()
             PlaybackCommands()
             RigCommands()
@@ -56,7 +58,7 @@ struct PracticeKitApp: App {
             if let url { ReviewView(url: url) }
         }
         Settings {
-            SettingsView(open: .current(), pedals: pedals)
+            SettingsView(open: .current(), pedals: pedals, updates: updates)
                 .id(libraryFolder)
         }
         // In the Window menu, with Shift-Command-M; Space starts and stops it.

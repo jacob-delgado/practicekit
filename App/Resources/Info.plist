@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sparkle's keys, merged into the generated Info.plist. The public
+	     EdDSA key comes from the SPARKLE_PUBLIC_KEY build setting, which the
+	     release workflow fills from the maintainer's secret; a build without
+	     it has updates turned off. -->
+	<key>SUFeedURL</key>
+	<string>https://jacob-delgado.github.io/practicekit/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>$(SPARKLE_PUBLIC_KEY)</string>
+	<key>SUEnableInstallerLauncherService</key>
+	<false/>
+</dict>
+</plist>

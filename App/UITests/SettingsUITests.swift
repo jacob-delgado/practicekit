@@ -160,4 +160,18 @@ final class SettingsUITests: XCTestCase {
         let settings = app.windows["com_apple_SwiftUI_Settings_window"]
         settings.buttons[XCUIIdentifierCloseWindow].click()
     }
+
+    @MainActor
+    func testCheckForUpdatesIsInTheAppMenuAndOffWithoutTheSigningKey() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+
+        // Act
+        let item = app.menuBars.menuItems["Check for Updates…"]
+
+        // Assert: where Mac apps keep it; a test build has no key, so it is off
+        XCTAssertTrue(item.exists)
+        XCTAssertFalse(item.isEnabled)
+    }
 }
