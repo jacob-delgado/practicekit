@@ -54,6 +54,8 @@ targets:
         product: Navigation
       - package: PracticeKit
         product: Practice
+      - package: PracticeKit
+        product: Metronome
   PracticeKitUITests:
     type: bundle.ui-testing
     platform: macOS
