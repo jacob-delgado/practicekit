@@ -152,11 +152,13 @@ struct Face: View {
         .accessibilityHidden(true)
     }
 
+    /// The approved design's feeling colors (docs/design.md), each with its
+    /// dark-mode shade, from the asset catalog.
     private var color: Color {
         switch feeling {
-        case .sad: .red
-        case .okay: .yellow
-        case .happy: .green
+        case .sad: Color("FeelingSad")
+        case .okay: Color("FeelingOK")
+        case .happy: Color("FeelingHappy")
         }
     }
 }
