@@ -58,4 +58,39 @@ struct SongSettingsTests {
         #expect(loaded == SongSettings())
         #expect(loaded.speed == 1 && loaded.keyShift == 0 && loaded.correctsTuning)
     }
+
+    @Test func theClickKeepsItsVolumeAndTimeSignature() throws {
+        // Arrange: a song in 3/4 with the click at half volume
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let saved = SongSettings(
+            mix: MixSettings(), speed: 1, keyShift: 0, correctsTuning: true, clickVolume: 0.5,
+            beatsPerBar: 3)
+
+        // Act
+        try saved.save(to: song)
+        let loaded = SongSettings.load(from: song)
+
+        // Assert
+        #expect(loaded.clickVolume == 0.5)
+        #expect(loaded.beatsPerBar == 3)
+    }
+
+    @Test func aFileFromBeforeTheClickKeepsEverythingElse() throws {
+        // Arrange: practice.json as an earlier version wrote it
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let older = #"{"correctsTuning":false,"keyShift":-2,"speed":0.75,"strips":{}}"#
+        try Data(older.utf8).write(to: SongSettings.url(in: song))
+
+        // Act
+        let loaded = SongSettings.load(from: song)
+
+        // Assert: its speed and key are kept, not lost to the defaults
+        #expect(loaded.speed == 0.75)
+        #expect(loaded.keyShift == -2)
+        #expect(!loaded.correctsTuning)
+        #expect(loaded.clickVolume == 0)
+        #expect(loaded.beatsPerBar == 4)
+    }
 }

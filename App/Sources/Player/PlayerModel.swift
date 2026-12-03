@@ -49,9 +49,19 @@ final class PlayerModel {
     var recordingProblem: String?
     /// The loop pass a recording started in: a take ends when the loop wraps.
     var recordingPass: Int?
-    /// The click on the song's own beats.
-    var clickIsOn = false {
-        didSet { player?.clickVolume = clickIsOn ? 0.8 : 0 }
+    /// The click on the song's own beats: 0 is off.
+    var clickVolume: Float = 0 {
+        didSet {
+            player?.clickVolume = clickVolume
+            saveSettings()
+        }
+    }
+    /// Beats in a bar, so the click accents the first.
+    var beatsPerBar = 4 {
+        didSet {
+            player?.beatsPerBar = beatsPerBar
+            saveSettings()
+        }
     }
 
     /// 1 is as recorded.
@@ -93,7 +103,7 @@ final class PlayerModel {
     var isNamingLoop = false
     /// The song's named parts, kept beside it.
     private(set) var sections = SongSections()
-    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    @ObservationIgnored var pendingSave: Task<Void, Never>?
     @ObservationIgnored private var lastOfflineRender: Date?
 
     /// The player for `song`, set up as the person last left it (#29).
@@ -107,34 +117,8 @@ final class PlayerModel {
         speed = saved.speed
         keyShift = saved.keyShift
         correctsTuning = saved.correctsTuning
-    }
-
-    /// Saves the setup half a second after the last change, so dragging a
-    /// fader writes once, not on every step.
-    private func saveSettings() {
-        pendingSave?.cancel()
-        let settings = SongSettings(
-            mix: mix, speed: speed, keyShift: keyShift, correctsTuning: correctsTuning)
-        let folder = song.folder
-        pendingSave = Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled else { return }
-            // A setup that cannot be saved is only not remembered; playing is
-            // unaffected, so there is nothing to show.
-            try? settings.save(to: folder)
-        }
-    }
-
-    /// Saves a change still waiting for its half second, now: the person is
-    /// leaving the song and may come straight back to it.
-    func saveNow() {
-        guard pendingSave != nil else { return }
-        pendingSave?.cancel()
-        pendingSave = nil
-        try? SongSettings(
-            mix: mix, speed: speed, keyShift: keyShift, correctsTuning: correctsTuning
-        )
-        .save(to: song.folder)
+        clickVolume = saved.clickVolume
+        beatsPerBar = saved.beatsPerBar
     }
 
     /// A song that has never had sections gets suggested ones, unconfirmed
@@ -173,6 +157,8 @@ final class PlayerModel {
             let player = try PracticePlayer(stems: decoded.stems, output: Self.output)
             player.mix = mix
             player.speed = speed
+            player.clickVolume = clickVolume
+            player.beatsPerBar = beatsPerBar
             self.player = player
             peaks = decoded.peaks
             durationSeconds = decoded.durationSeconds
