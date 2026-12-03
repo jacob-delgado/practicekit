@@ -34,6 +34,9 @@ extension XCUIApplication {
         let lowResolution = Self.screenScale() < 2
         try performAccessibilityAudit { issue in
             guard let element = issue.element else { return issue.auditType == .parentChild }
+            // A tooltip the pointer left showing (it stays where the last test
+            // put it) is the system's, and its text is the control's help.
+            if element.elementType == .helpTag { return true }
             switch issue.auditType {
             case .sufficientElementDescription:
                 switch element.elementType {
