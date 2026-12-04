@@ -15,7 +15,7 @@ final class LearnModel {
     enum Mode: String, CaseIterable, Identifiable {
         case notes = "Notes"
         case degrees = "Degrees"
-        case chordTones = "Chord Tones"
+        case chordTones = "I Chord Tones"
         var id: Self { self }
     }
 
@@ -48,7 +48,7 @@ final class LearnModel {
         Lesson(
             title: "Each step clockwise adds a sharp",
             text:
-                "Count five letter names up from C to reach G: G major is C major with F raised to F♯. Choose C, G, D and A on the circle and watch each new sharp appear on the neck below."
+                "Count five letter names starting on C (C D E F G) to reach G: G major is C major with F raised to F♯. Choose C, G, D and A on the circle and watch each new sharp appear on the neck below. After F♯'s six sharps the circle carries on in flats: D♭ major has five flats, the same notes as C♯ major's seven sharps."
         ),
         Lesson(
             title: "Flat keys go the other way",
