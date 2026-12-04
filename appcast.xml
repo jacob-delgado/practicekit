@@ -1,7 +1,16 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
         <title>PracticeKit</title>
+        <item>
+            <title>Version 0.1.2</title>
+            <pubDate>Fri, 04 Dec 2026 18:06:35 +0000</pubDate>
+            <sparkle:version>0.1.2</sparkle:version>
+            <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <sparkle:releaseNotesLink>https://github.com/jacob-delgado/practicekit/releases/tag/v0.1.2</sparkle:releaseNotesLink>
+            <enclosure url="https://github.com/jacob-delgado/practicekit/releases/download/v0.1.2/PracticeKit-0.1.2.zip" sparkle:edSignature="mA1tgmzSOT24Hn23KlIZUkSU1bO055OoCHwt91LQ3+jiocX/vl35vK35KBGtiwFxothrfqTQRViW9nSwUhXgBw==" length="5937212" type="application/octet-stream"></enclosure>
+        </item>
         <item>
             <title>Version 0.1.1</title>
             <pubDate>Fri, 04 Dec 2026 09:50:00 +0000</pubDate>
