@@ -80,6 +80,9 @@ with types `feat fix chore docs refactor test perf build ci revert style`.
 - The body explains why, wrapped at 72 characters.
 - One logical change per commit; a pull request may hold several.
 - A breaking change puts `!` in the subject and a `BREAKING CHANGE:` footer.
+- Name issues in the pull request, not the commit message. release-please
+  lists every issue a commit mentions as "closes" in its release pull
+  request, so merging a release closes them all, finished or not.
 
 The commit-msg hook and CI both run `scripts/check-commit-message.sh`.
 
