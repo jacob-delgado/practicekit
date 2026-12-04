@@ -12,11 +12,19 @@ struct JournalView: View {
     let songs: [Song]
 
     var body: some View {
+        ScrollViewReader { scroller in
+            journal(scroller)
+        }
+        .navigationTitle("Journal")
+        .task(id: person?.id) { model.refresh(for: person) }
+    }
+
+    private func journal(_ scroller: ScrollViewProxy) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Journal").font(.pageTitle)
                 Text(blockText)
-                calendar
+                calendar(scroller)
                 daysHeader
                 if model.days.isEmpty {
                     Text("No practice this month yet. Sessions you finish appear here.")
@@ -35,15 +43,15 @@ struct JournalView: View {
                                     } else {
                                         model.expanded.remove(day.day)
                                     }
-                                }))
+                                })
+                        )
+                        .id(day.day)
                     }
                 }
             }
             .padding(24)
             .frame(maxWidth: 680, alignment: .leading)
         }
-        .navigationTitle("Journal")
-        .task(id: person?.id) { model.refresh(for: person) }
     }
 
     private var blockText: String {
@@ -53,7 +61,7 @@ struct JournalView: View {
         return "Week \(block.week) of \(model.rules.blockWeeks), block \(block.block)"
     }
 
-    private var calendar: some View {
+    private func calendar(_ scroller: ScrollViewProxy) -> some View {
         VStack(spacing: 8) {
             HStack {
                 Button("Previous Month", systemImage: "chevron.left") {
@@ -76,10 +84,14 @@ struct JournalView: View {
                 }
                 ForEach(Array(model.grid.enumerated()), id: \.offset) { _, date in
                     if let date {
-                        DayCell(date: date, day: model.day(date), isLesson: model.isLessonDay(date))
-                        {
-                            model.toggleLesson(date, for: person)
-                        }
+                        DayCell(
+                            date: date, day: model.day(date), isLesson: model.isLessonDay(date),
+                            open: {
+                                // A day with practice opens, below.
+                                model.expanded.insert(date)
+                                withAnimation { scroller.scrollTo(date, anchor: .top) }
+                            },
+                            toggleLesson: { model.toggleLesson(date, for: person) })
                     } else {
                         Color.clear.frame(height: 36).accessibilityHidden(true)
                     }
@@ -87,7 +99,7 @@ struct JournalView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
-            Text("Click a day to mark it as a lesson day.")
+            Text("Click a day to open it. Right-click a day to mark it as a lesson day.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)
@@ -113,10 +125,13 @@ private struct DayCell: View {
     let date: Date
     let day: JournalDay?
     let isLesson: Bool
+    let open: () -> Void
     let toggleLesson: () -> Void
 
     var body: some View {
-        Button(action: toggleLesson) {
+        Button {
+            if day != nil { open() }
+        } label: {
             VStack(spacing: 2) {
                 Text(date.formatted(.dateTime.day()))
                 HStack(spacing: 2) {
@@ -136,7 +151,12 @@ private struct DayCell: View {
         .accessibilityLabel(
             "\(date.formatted(.dateTime.month(.wide).day())): \(meaning)\(isLesson ? ", lesson day" : "")"
         )
-        .accessibilityHint(isLesson ? "Unmarks the lesson day" : "Marks a lesson day")
+        .accessibilityHint(day == nil ? "" : "Opens the day")
+        .contextMenu {
+            Button(isLesson ? "Not a Lesson Day" : "Mark as Lesson Day", action: toggleLesson)
+        }
+        .accessibilityAction(
+            named: isLesson ? "Not a Lesson Day" : "Mark as Lesson Day", toggleLesson)
     }
 
     private var symbol: String {

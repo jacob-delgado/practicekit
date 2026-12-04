@@ -62,7 +62,8 @@ final class JournalUITests: XCTestCase {
         let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(today):"))
             .firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
-        cell.click()
+        cell.rightClick()
+        app.menuItems["Mark as Lesson Day"].click()
         let marked = cell.label.hasSuffix("lesson day")
 
         // Act: practice Song A, then finish
@@ -83,5 +84,32 @@ final class JournalUITests: XCTestCase {
         app.sheets.buttons["Good: the lesson"].click()
         app.sheets.buttons["OK: Song A"].click()
         app.sheets.buttons["Done"].click()
+    }
+
+    @MainActor
+    func testClickingADayWithPracticeOpensIt() throws {
+        // Arrange: one finished session today, its day collapsed
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10))
+        app.buttons["Finish"].click()
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        let today = Date.now.formatted(.dateTime.month(.wide).day())
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(today):"))
+            .firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        if app.buttons["Collapse All"].exists { app.buttons["Collapse All"].click() }
+
+        // Act
+        cell.click()
+
+        // Assert: the day opens, and clicking did not mark a lesson
+        let opened = app.disclosureTriangles.matching(NSPredicate(format: "value == 1")).firstMatch
+        XCTAssertTrue(opened.waitForExistence(timeout: 5))
+        XCTAssertFalse(cell.label.hasSuffix("lesson day"))
     }
 }
