@@ -40,6 +40,16 @@ final class JournalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["One item: 1 clean, 1 missed"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["“Chorus change still slow”"].exists)
         XCTAssertTrue(app.staticTexts["Week 1 of 12, block 1"].exists)
+        // The day's row says practiced against planned, and how it felt
+        let row = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "label ENDSWITH 'of 5 min, 1 clean, 1 missed' OR value ENDSWITH 'of 5 min, 1 clean, 1 missed'"
+            ))
+        XCTAssertTrue(row.firstMatch.exists)
+        let felt = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Felt good.' OR value BEGINSWITH 'Felt good.'"))
+        XCTAssertTrue(felt.firstMatch.exists)
     }
 
     @MainActor
