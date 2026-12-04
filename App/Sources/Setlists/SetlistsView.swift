@@ -1,0 +1,182 @@
+import Journal
+import Library
+import SwiftUI
+
+/// Library → Setlists: the person's setlists and the songs in each, in
+/// order, to play through one after another.
+struct SetlistsView: View {
+    @Bindable var model: SetlistsModel
+    let person: Person?
+    let songs: [Song]
+    let play: (Setlist) -> Void
+    @State private var naming: NamingSheet?
+
+    /// Naming a new setlist, or renaming one.
+    private enum NamingSheet: Identifiable {
+        case new
+        case rename(Setlist)
+        var id: String {
+            if case .rename(let setlist) = self { return setlist.id.uuidString }
+            return "new"
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            list.frame(width: 220)
+            Divider()
+            detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .task(id: person?.id) { model.refresh(for: person) }
+        .sheet(item: $naming) { sheet in
+            switch sheet {
+            case .new:
+                SectionNameSheet(title: "New Setlist", initial: "") { model.add(named: $0) }
+            case .rename(let setlist):
+                SectionNameSheet(title: "Rename Setlist", initial: setlist.name) {
+                    model.rename(setlist, to: $0)
+                }
+            }
+        }
+    }
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Setlists").font(.pageTitle).padding([.top, .horizontal], 16)
+            List(model.setlists, selection: $model.selectedID) { setlist in
+                Text(setlist.name).tag(setlist.id)
+                    .contextMenu {
+                        Button("Rename…") { naming = .rename(setlist) }
+                        Button("Delete", role: .destructive) { model.remove(setlist) }
+                    }
+            }
+            .accessibilityLabel("Your saved sets")
+            Button("New Setlist…", systemImage: "plus") { naming = .new }
+                .keyboardShortcut("n", modifiers: [.command, .option])
+                .padding([.horizontal, .bottom], 16)
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        if let setlist = model.selected {
+            SetlistDetail(
+                model: model, setlist: setlist, songs: songs, play: { play(setlist) },
+                rename: { naming = .rename(setlist) })
+        } else {
+            EmptyStateView(
+                title: "No Setlists Yet", symbol: "music.note.list",
+                message:
+                    "A setlist plays songs one after another, each with its own mix and speed. Choose New Setlist to make one."
+            )
+        }
+    }
+}
+
+/// One setlist's songs in order, with Play Setlist and Add Songs.
+private struct SetlistDetail: View {
+    let model: SetlistsModel
+    let setlist: Setlist
+    let songs: [Song]
+    let play: () -> Void
+    let rename: () -> Void
+    @State private var adding = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(setlist.name).font(.title2.weight(.semibold))
+                Spacer()
+                Button("Rename…", action: rename)
+                Button("Add Songs…", systemImage: "plus") { adding = true }
+                Button("Play Setlist", systemImage: "play.fill", action: play)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(playable.isEmpty)
+            }
+            if setlist.songPaths.isEmpty {
+                Text("No songs yet. Choose Add Songs, or right-click a song in the sidebar.")
+                    .foregroundStyle(.secondary)
+            }
+            List {
+                ForEach(Array(setlist.songPaths.enumerated()), id: \.offset) { index, path in
+                    row(index: index, path: path)
+                }
+                .onMove { model.move(in: setlist, from: $0, to: $1) }
+            }
+            .accessibilityLabel("Songs in \(setlist.name)")
+        }
+        .padding(16)
+        .sheet(isPresented: $adding) {
+            AddSongsSheet(songs: songs.filter(\.isPlayable)) { model.append($0, to: setlist) }
+        }
+    }
+
+    private var playable: [Song] {
+        setlist.songPaths.compactMap { path in
+            songs.first { $0.relativePath == path && $0.isPlayable }
+        }
+    }
+
+    private func row(index: Int, path: String) -> some View {
+        let song = songs.first { $0.relativePath == path }
+        return HStack {
+            Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(width: 24)
+            Text(song?.name ?? "Missing: \(path)")
+                .foregroundStyle(song?.isPlayable == true ? .primary : .secondary)
+            Spacer()
+        }
+        .contextMenu {
+            Button("Move Up") { model.move(in: setlist, at: index, by: -1) }
+            Button("Move Down") { model.move(in: setlist, at: index, by: 1) }
+            Button("Remove from Setlist", role: .destructive) {
+                model.removeSong(at: index, from: setlist)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: "Move Up") { model.move(in: setlist, at: index, by: -1) }
+        .accessibilityAction(named: "Move Down") { model.move(in: setlist, at: index, by: 1) }
+        .accessibilityAction(named: "Remove from Setlist") {
+            model.removeSong(at: index, from: setlist)
+        }
+    }
+}
+
+/// Choosing songs to add, in the order they are ticked.
+private struct AddSongsSheet: View {
+    let songs: [Song]
+    let add: ([Song]) -> Void
+    @State private var chosen: [Song.ID] = []
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Add Songs").font(.headline)
+            List(songs) { song in
+                Toggle(
+                    song.name,
+                    isOn: Binding(
+                        get: { chosen.contains(song.id) },
+                        set: { on in
+                            if on {
+                                chosen.append(song.id)
+                            } else {
+                                chosen.removeAll { $0 == song.id }
+                            }
+                        }))
+            }
+            .frame(minHeight: 240)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Add") {
+                    add(chosen.compactMap { id in songs.first { $0.id == id } })
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(chosen.isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
+    }
+}

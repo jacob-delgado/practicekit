@@ -1,0 +1,102 @@
+import XCTest
+
+/// Library → Setlists: songs to play one after another.
+final class SetlistUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func openSetlists() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Setlists"].click()
+        XCTAssertTrue(app.buttons["New Setlist…"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    /// Makes a setlist called `name` with `songs`, in that order.
+    @MainActor
+    private func makeSetlist(_ app: XCUIApplication, _ name: String, songs: [String]) {
+        app.buttons["New Setlist…"].click()
+        let field = app.sheets.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        field.typeText(name)
+        app.typeKey(.return, modifierFlags: [])
+        app.buttons["Add Songs…"].click()
+        for song in songs {
+            let tick = app.sheets.checkBoxes[song]
+            XCTAssertTrue(tick.waitForExistence(timeout: 5))
+            tick.click()
+        }
+        app.sheets.buttons["Add"].click()
+    }
+
+    @MainActor
+    private func text(_ app: XCUIApplication, containing words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+        ).firstMatch
+    }
+
+    @MainActor
+    func testASetlistKeepsItsSongsInOrder() throws {
+        // Arrange
+        let app = openSetlists()
+
+        // Act
+        makeSetlist(app, "Friday", songs: ["Song B", "Song A"])
+
+        // Assert: B first, as added
+        let first = text(app, containing: "1, Song B")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "2, Song A").exists)
+    }
+
+    @MainActor
+    func testASongCanStartASetlistFromItsMenu() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let song = app.outlines["Songs"].staticTexts["Song A"]
+        XCTAssertTrue(song.waitForExistence(timeout: 10))
+
+        // Act
+        song.rightClick()
+        app.menuItems["Add to Setlist"].hover()
+        app.menuItems["New Setlist with This Song"].click()
+
+        // Assert
+        XCTAssertTrue(text(app, containing: "1, Song A").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testPlayingASetlistMovesOnToTheNextSong() throws {
+        // Arrange: two four-second songs
+        let app = openSetlists()
+        makeSetlist(app, "Friday", songs: ["Song A", "Song B"])
+        XCTAssertTrue(text(app, containing: "2, Song B").waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Play Setlist"].click()
+
+        // Assert: Song A plays, then counts down to Song B, which plays
+        XCTAssertTrue(text(app, containing: "Setlist Friday: 1 of 2").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10), "Song A starts")
+        XCTAssertTrue(text(app, containing: "Song B starts in").waitForExistence(timeout: 15))
+        app.buttons["Play Next Now"].click()
+        XCTAssertTrue(text(app, containing: "Setlist Friday: 2 of 2").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testSetlistsPassTheAccessibilityAudit() throws {
+        // Arrange
+        let app = openSetlists()
+        makeSetlist(app, "Friday", songs: ["Song A"])
+        XCTAssertTrue(text(app, containing: "1, Song A").waitForExistence(timeout: 5))
+
+        // Act & Assert
+        try app.auditAccessibility()
+    }
+}

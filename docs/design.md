@@ -57,6 +57,7 @@ disagree, fix one of them in the same change.
 | Practice | Journal | Calendar, lesson days, 12-week block, collapsible days |
 | Library | Songs | Songs by group, song player |
 | Library | Import | Add songs; queue and progress |
+| Library | Setlists | A person's lists of songs to play one after another |
 | Learn | Theory and cards | Circle of fifths, fretboard, lessons, flash cards |
 | Learn | Daily Quiz | Ten questions once a day that adapt to the student; streaks and ratings |
 | (bottom) | Settings… | Opens the Settings window (⌘,) |
@@ -310,6 +311,16 @@ One page with no scrolling:
   box 3 weekly; right moves up, wrong goes back to box 1.
 - **Lessons** as a strip with the current lesson's text; lessons point at the
   circle, the fretboard or the songs.
+
+### Setlists
+
+A person's ordered lists of songs (#8). *New Setlist…* names one; *Add
+Songs…* or a song's *Add to Setlist* menu fills it; songs can be dragged
+into order or moved with the context menu (and VoiceOver actions).
+*Play Setlist* opens each song with its own mix, speed and key and plays
+it; when it ends, the next opens after a four-second countdown (Play skips
+it). Going anywhere else ends the run. Each song's time is kept as playing
+time, as playing it from the library is.
 
 ### Daily Quiz
 
