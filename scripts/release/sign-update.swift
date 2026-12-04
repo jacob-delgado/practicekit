@@ -9,6 +9,10 @@
 // The private key is what Sparkle 2's `generate_keys -x` exports: the base64
 // of a 32-byte Ed25519 seed. It is read from standard input, never from an
 // argument, so it stays out of the process list and the run's log.
+//
+// With SPARKLE_PUBLIC_KEY set (the public key built into the app), the
+// private key must be its pair: an update signed by any other key would be
+// refused by every installed copy, silently, after it was published.
 import CryptoKit
 import Foundation
 
@@ -33,6 +37,13 @@ guard let archive = FileManager.default.contents(atPath: path) else {
 }
 do {
     let key = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
+    let expected = (ProcessInfo.processInfo.environment["SPARKLE_PUBLIC_KEY"] ?? "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    if !expected.isEmpty, key.publicKey.rawRepresentation.base64EncodedString() != expected {
+        fail(
+            "the private key is not SPARKLE_PUBLIC_KEY's pair; installed apps would refuse this update"
+        )
+    }
     let signature = try key.signature(for: archive).base64EncodedString()
     print("sparkle:edSignature=\"\(signature)\" length=\"\(archive.count)\"")
 } catch {

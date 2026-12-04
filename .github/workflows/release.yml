@@ -189,6 +189,9 @@ jobs:
         id: signature
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          # The key built into the app; signing refuses a private key that
+          # isn't its pair, before anything is published
+          SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
