@@ -156,4 +156,23 @@ final class ProgressUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 review in all"].exists)
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testASongsStatusIsChartedByStage() throws {
+        // Arrange: Song A set to Working On
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let sidebar = app.outlines["Songs"]
+        XCTAssertTrue(sidebar.staticTexts["Song A"].waitForExistence(timeout: 10))
+        sidebar.staticTexts["Song A"].rightClick()
+        app.menuItems["Working On"].click()
+
+        // Act
+        sidebar.staticTexts["Progress"].click()
+
+        // Assert: charted at its stage
+        let chart = app.descendants(matching: .any)["Chart: Songs and scales by stage"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 10))
+        XCTAssertTrue(chart.descendants(matching: .any)["Working On"].exists)
+        try app.auditAccessibility()
+    }
 }
