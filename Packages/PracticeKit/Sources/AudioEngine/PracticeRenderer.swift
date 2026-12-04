@@ -28,7 +28,8 @@ public final class PracticeRenderer {
     private var scratchPointers: [UnsafePointer<Float>?]
     private var outputPointers: [UnsafeMutablePointer<Float>?] = [nil, nil]
     private var pendingInput = 0.0
-    private var appliedSeek = 0
+    /// The generation of the latest seek taken up.
+    public private(set) var appliedSeekGeneration = 0
     private var appliedLoop: Range<Int>?
     private var click: SongClick
     private var voice = TakeVoice()
@@ -188,8 +189,8 @@ public final class PracticeRenderer {
 
     /// Applies what changed since the last block: a new seek, loop or pitch.
     private func apply(_ control: PlaybackControl) {
-        if let seek = control.seek, seek.generation != appliedSeek {
-            appliedSeek = seek.generation
+        if let seek = control.seek, seek.generation != appliedSeekGeneration {
+            appliedSeekGeneration = seek.generation
             if (try? transport.seek(to: seek.frame)) != nil {
                 stretcher.reset()
                 click.reset()
