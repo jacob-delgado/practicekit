@@ -124,4 +124,50 @@ struct PracticeReportTests {
             try report.reply(by: "Ms. Lee").takeIn(to: other, songPaths: [])
         }
     }
+
+    @Test func aReportCarriesTheTakesItIsGivenAsRecordings() throws {
+        // Arrange: a take's file, and a report that lists it
+        let (journal, sam) = try Self.journal()
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "ReportTakes-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let take = folder.appending(path: "take.flac")
+        try Data("a take".utf8).write(to: take)
+        var report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+        let recording = PracticeReport.Recording(
+            song: "Song A", recordedAt: Self.week.start + 3_600, speed: 0.75)
+        report.recordings = [recording]
+
+        // Act
+        let package = folder.appending(path: "Sam.practicekit")
+        try report.write(to: package, recordings: [recording.id: take])
+        let read = try PracticeReport.read(from: package)
+
+        // Assert: listed, and its file inside the package under its own name
+        #expect(read.recordings == [recording])
+        #expect(
+            try Data(contentsOf: PracticeReport.file(of: recording, in: package))
+                == Data("a take".utf8))
+    }
+
+    @Test func aReportFromBeforeRecordingsStillOpens() throws {
+        // Arrange: report.json without the recordings field
+        let (journal, sam) = try Self.journal()
+        let package = FileManager.default.temporaryDirectory.appending(
+            path: "OldReport-\(UUID().uuidString).practicekit")
+        defer { try? FileManager.default.removeItem(at: package) }
+        try PracticeReport.make(from: journal, for: sam, in: Self.week).write(to: package)
+        let file = package.appending(path: "report.json")
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        json["recordings"] = nil
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
+
+        // Act
+        let read = try PracticeReport.read(from: package)
+
+        // Assert
+        #expect(read.recordings.isEmpty)
+    }
 }
