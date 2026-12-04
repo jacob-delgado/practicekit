@@ -156,4 +156,22 @@ final class JournalUITests: XCTestCase {
                 .matching(NSPredicate(format: "label == %@ OR value == %@", line, line))
                 .firstMatch.waitForExistence(timeout: 5), line)
     }
+
+    @MainActor
+    func testTheBlockShowsThisWeeksPractice() throws {
+        // Arrange & Act: a short session today
+        let app = practiceThenOpenJournal()
+
+        // Assert: week 1 of 12 is this week, with one short day
+        let block = app.descendants(matching: .any)["Block"]
+        XCTAssertTrue(block.waitForExistence(timeout: 5))
+        let week = { (text: String) in
+            block.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", text, text)
+            ).firstMatch
+        }
+        XCTAssertTrue(week("Week 1, this week: 0 full days, 1 short day").exists)
+        XCTAssertTrue(week("Week 12: 0 full days, 0 short days").exists)
+        try app.auditAccessibility()
+    }
 }

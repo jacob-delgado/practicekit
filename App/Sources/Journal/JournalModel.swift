@@ -10,6 +10,8 @@ final class JournalModel {
     private(set) var month: Date
     private(set) var days: [JournalDay] = []
     private(set) var block: BlockPosition?
+    /// Every week of the current block.
+    private(set) var blockWeeks: [BlockWeek] = []
     /// The month's lesson days.
     private(set) var lessonDays: Set<Date> = []
     /// Reviewers' comments, by the session they are about.
@@ -60,6 +62,10 @@ final class JournalModel {
             if !episodes.isEmpty { help[session.id] = episodes }
         }
         block = try? journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
+        blockWeeks =
+            (try? journal.blockWeeks(
+                for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays))
+            ?? []
     }
 
     func showMonth(_ offset: Int, for person: Person?) {
