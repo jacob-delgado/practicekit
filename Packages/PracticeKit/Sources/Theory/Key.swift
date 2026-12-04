@@ -3,22 +3,61 @@
 public struct Key: Hashable, Sendable {
     /// The tonic.
     public let tonic: PitchClass
+    /// The tonic as written when it isn't the circle's usual spelling: G♭
+    /// for the key the circle writes F♯.
+    let spelling: String?
 
-    /// The major key on `tonic`.
+    /// The major key on `tonic`, spelled as the circle writes it: D♭, not
+    /// C♯; F♯, not G♭.
     public init(_ tonic: PitchClass) {
         self.tonic = tonic
+        spelling = nil
+    }
+
+    /// The major key whose tonic is written `name`: "G♭" is G♭ major, the
+    /// same notes as F♯ major written with six flats.
+    public init?(named name: String) {
+        guard let tonic = PitchClass(name: name) else { return nil }
+        self.tonic = tonic
+        spelling = name == Key(tonic).tonicName ? nil : name
     }
 
     /// The circle of fifths, clockwise from C: each key a fifth above the one
     /// before.
     public static let circle: [Key] = (0..<12).map { Key(PitchClass($0 * 7)) }
 
-    /// Sharps (positive) or flats (negative) in the key signature, spelled
-    /// the usual way: G has one sharp, F one flat, F♯ six sharps, D♭ five
+    /// Every major key with a key signature: the circle's twelve, then the
+    /// three written either way, G♭ (beside F♯), C♯ (beside D♭) and C♭
+    /// (beside B).
+    public static let all: [Key] = circle + ["G♭", "C♯", "C♭"].compactMap(Key.init(named:))
+
+    /// The same notes written the other way, where both are real keys:
+    /// F♯ and G♭, D♭ and C♯, B and C♭.
+    public var enharmonic: Key? {
+        let pairs = [("F♯", "G♭"), ("D♭", "C♯"), ("B", "C♭")]
+        for (one, other) in pairs {
+            if tonicName == one { return Key(named: other) }
+            if tonicName == other { return Key(named: one) }
+        }
+        return nil
+    }
+
+    /// Sharps (positive) or flats (negative) in the key signature, counted
+    /// in its scale: G has one sharp, F one flat, F♯ six sharps, G♭ six
     /// flats.
     public var accidentals: Int {
-        let steps = (Self.circle.firstIndex(of: self) ?? 0)
-        return steps <= 6 ? steps : steps - 12
+        spelledScale.reduce(0) { count, note in
+            count
+                + note.reduce(0) { total, mark in
+                    switch mark {
+                    case "♯": total + 1
+                    case "𝄪": total + 2
+                    case "♭": total - 1
+                    case "𝄫": total - 2
+                    default: total
+                    }
+                }
+        }
     }
 
     /// Whether the key is written with flats.
@@ -33,9 +72,15 @@ public struct Key: Hashable, Sendable {
     /// The relative minor's tonic as the key writes it (D♯ in F♯ major).
     public var relativeMinorName: String { spelledScale[5] }
 
-    /// The keys beside it on the circle: a fifth below (IV) and above (V).
+    /// The keys a fifth below (IV) and above (V), spelled by letter: F♯'s
+    /// dominant is C♯ major, though the circle writes those notes D♭.
     public var neighbors: (subdominant: Key, dominant: Key) {
-        (Key(PitchClass(tonic.value + 5)), Key(PitchClass(tonic.value + 7)))
+        func key(_ steps: Int, _ semitones: Int) -> Key {
+            let name = Spelling.name(
+                PitchClass(tonic.value + semitones), stepsAbove: tonicName, steps: steps)
+            return Key(named: name) ?? Key(PitchClass(tonic.value + semitones))
+        }
+        return (key(3, 5), key(4, 7))
     }
 
     /// The seven chords built on the scale: I ii iii IV V vi vii°.
