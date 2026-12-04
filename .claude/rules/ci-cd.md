@@ -16,7 +16,15 @@ paths:
   the script (zizmor checks).
 - **`ci-gate` is the one required check.** A new job in `ci.yml` goes in its
   `needs:`; a job may be skipped only if `ci-gate` says so by name
-  (`commit-lint` is pull-request-only).
+  (`commit-lint` is pull-request-only; the macOS `test` and `ui-test` only
+  when `scope` decides a light run).
+- **Stacks run the macOS jobs at their ends.** `scope` runs them in full on
+  `main`, on a pull request onto `main` (a stack's bottom) and on one labeled
+  `full-ci` (its top, which holds every commit). Label a stack's top PR
+  `full-ci` after `gh stack submit`; the PRs between run the Linux checks.
+- **CodeQL's Swift scan runs on `main` and weekly** for now, not on pull
+  requests (a full macOS build each). Move it back to pull requests once the
+  planned work is done.
 - **macOS jobs run on the `xcode-27` runner** (macOS 27; `macos-latest` is
   still macOS 26 with Xcode 26) and use `.github/actions/setup-macos`, which
   selects the Xcode `.xcode-version` pins and then installs mise tools; pass
