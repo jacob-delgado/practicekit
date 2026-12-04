@@ -13,6 +13,7 @@ struct BestTempoChart: View {
     let songs: [Song]
     /// Reads the model again after another song is chosen.
     let refresh: () -> Void
+    @State private var hovered: Date?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -39,8 +40,20 @@ struct BestTempoChart: View {
                                 Text("Full speed").font(.caption).foregroundStyle(.secondary)
                             }
                     }
+                    if let point = model.bestTempos.first(where: { $0.day == hovered }) {
+                        RuleMark(x: .value("Day", point.day, unit: .day))
+                            .foregroundStyle(.secondary.opacity(0.5))
+                            // A chart mark keeps its label but not a value
+                            .accessibilityLabel("Pointed at \(Self.describe(point))")
+                            .annotation(
+                                position: .top, overflowResolution: .init(x: .fit, y: .disabled)
+                            ) {
+                                HoverNote(text: Self.describe(point))
+                            }
+                    }
                 }
                 .chartYAxisLabel("BPM")
+                .dayHover(model.bestTempos.map(\.day), selected: $hovered)
                 .frame(height: 160)
             } values: {
                 ForEach(model.bestTempos, id: \.day) { point in
@@ -51,6 +64,11 @@ struct BestTempoChart: View {
                 if let fullSpeed { LabeledContent("Full speed", value: "\(fullSpeed) BPM") }
             }
         }
+    }
+
+    /// "Dec 3: 92 BPM".
+    private static func describe(_ point: DayTempo) -> String {
+        "\(point.day.formatted(.dateTime.month().day())): \(point.bpm) BPM"
     }
 
     private var title: String {

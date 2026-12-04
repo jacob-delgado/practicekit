@@ -28,26 +28,7 @@ struct PracticeProgressView: View {
                 gettingBetter
                 totals
                 BestTempoChart(model: model, songs: songs) { model.refresh(for: person) }
-                ChartCard(title: "Minutes a day", isEmpty: model.minutesByDay.isEmpty) {
-                    Chart(model.minutesByDay) { day in
-                        BarMark(
-                            x: .value("Day", day.day, unit: .day),
-                            y: .value("Practiced", day.practiced))
-                        PointMark(
-                            x: .value("Day", day.day, unit: .day), y: .value("Planned", day.planned)
-                        )
-                        .symbol(.circle)
-                        .foregroundStyle(.secondary)
-                    }
-                } values: {
-                    ForEach(model.minutesByDay) { day in
-                        LabeledContent(
-                            day.day.formatted(.dateTime.month().day()),
-                            value:
-                                "\(Int(day.practiced.rounded())) of \(Int(day.planned)) min planned"
-                        )
-                    }
-                }
+                MinutesChart(days: model.minutesByDay)
                 ChartCard(title: "Clean reps by session", isEmpty: model.cleanBySession.count < 2) {
                     Chart(model.cleanBySession) { session in
                         LineMark(

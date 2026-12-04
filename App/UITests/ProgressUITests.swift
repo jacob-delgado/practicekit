@@ -175,4 +175,28 @@ final class ProgressUITests: XCTestCase {
         XCTAssertTrue(chart.descendants(matching: .any)["Working On"].exists)
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testPointingAtADaySaysItsMinutes() throws {
+        // Arrange: one short session today, then Progress
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10))
+        app.buttons["Finish"].click()
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        let chart = app.descendants(matching: .any)["Chart: Minutes a day"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 10))
+
+        // Act
+        chart.hover()
+
+        // Assert: today marked, with its minutes against the plan
+        let note =
+            "Pointed at \(Date.now.formatted(.dateTime.month().day())): 0 of 5 min planned"
+        XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
+    }
 }
