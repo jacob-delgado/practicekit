@@ -89,6 +89,8 @@ final class ProgressModel {
     private(set) var changeDays: [ChangeDay] = []
     /// Where the person's flash cards are now.
     private(set) var cards = CardTally(boxes: [], reviews: 0)
+    /// How many scales of the scale path are at each stage.
+    private(set) var scaleStages: [Stage] = []
     private let journal: Journal?
     private let calendar = Calendar.current
 
@@ -120,6 +122,7 @@ final class ProgressModel {
             return count > 0 ? (status, count) : nil
         }
         refreshTempo(sessions, for: person, in: DateInterval(start: start, end: now))
+        scaleStages = Self.scaleStages(((try? journal.scaleProgress(for: person)) ?? [:]))
         cards = Self.cardTally(Array(((try? journal.cardReviews(for: person)) ?? [:]).values))
         changeDays = Self.changeDays(
             (try? journal.changeHistory(for: person, in: DateInterval(start: start, end: now)))
