@@ -122,10 +122,12 @@ public enum Cards {
         ]
         return Key.circle.flatMap { key in
             kinds.map { quality, deck in
-                let symbol = key.tonicName + quality.rawValue
+                // Spelled as charts write it (C♯m, not D♭m); the id stays
+                // the key's, so reviews from before carry over.
+                let chord = Chord(root: key.tonic, quality: quality)
                 return card(
-                    deck, symbol, "Which notes are in \(symbol)?",
-                    Spelling.chord(root: key.tonicName, quality: quality).joined(separator: " "),
+                    deck, key.tonicName + quality.rawValue, "Which notes are in \(chord.symbol)?",
+                    Spelling.chord(root: chord.rootName, quality: quality).joined(separator: " "),
                     .chord(triad(key.tonic, quality: quality)))
             }
         }
@@ -142,7 +144,7 @@ public enum Cards {
         let sizes = (1...12).map { size in
             card(
                 .intervalSizes, "\(size)",
-                "How many semitones are in a \(intervalNames[size - 1])?",
+                "How many semitones are in \(article(intervalNames[size - 1])) \(intervalNames[size - 1])?",
                 "\(size)", .melody([60, 60 + size]))
         }
         return byEar + sizes
@@ -170,6 +172,11 @@ public enum Cards {
                     .chord(triad(key.neighbors.subdominant.tonic, quality: .major))),
             ]
         }
+    }
+
+    /// "an" before a vowel sound ("an octave"), otherwise "a".
+    private static func article(_ word: String) -> String {
+        "ao".contains(word.prefix(1)) ? "an" : "a"
     }
 
     /// A key's name, with the circle's spelling of the same notes when it

@@ -203,8 +203,8 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which notes are in Em? | E G B |
 | Which notes are in Bm? | B D F♯ |
 | Which notes are in F♯m? | F♯ A C♯ |
-| Which notes are in D♭m? | D♭ F♭ A♭ |
-| Which notes are in A♭m? | A♭ C♭ E♭ |
+| Which notes are in C♯m? | C♯ E G♯ |
+| Which notes are in G♯m? | G♯ B D♯ |
 | Which notes are in E♭m? | E♭ G♭ B♭ |
 | Which notes are in B♭m? | B♭ D♭ F |
 | Which notes are in Fm? | F A♭ C |
@@ -253,7 +253,7 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | How many semitones are in a major sixth? | 9 |
 | How many semitones are in a minor seventh? | 10 |
 | How many semitones are in a major seventh? | 11 |
-| How many semitones are in a octave? | 12 |
+| How many semitones are in an octave? | 12 |
 
 ## Major scales (15)
 
