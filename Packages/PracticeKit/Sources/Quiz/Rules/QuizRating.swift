@@ -1,0 +1,140 @@
+import Foundation
+
+/// How a question went.
+public enum QuizOutcome: String, Hashable, Sendable, Codable {
+    case right
+    case wrong
+    /// The quiz ended before it was answered; it counts as wrong in the
+    /// score but doesn't move the rating.
+    case unanswered
+}
+
+/// One question as the journal keeps it: when, which, at what rank, and
+/// how it went.
+public struct QuizAnswerRecord: Hashable, Sendable {
+    /// The quiz's day (its start).
+    public let day: Date
+    /// Its place in the day's quiz, from 0.
+    public let order: Int
+    /// The question's ``QuizQuestion/id``.
+    public let questionID: String
+    /// Its topic.
+    public let topic: QuizTopic
+    /// Its rank.
+    public let rank: QuizRank
+    /// Right, wrong or unanswered.
+    public let outcome: QuizOutcome
+    /// How long it took, in seconds.
+    public let seconds: Double
+
+    /// A record of one question.
+    public init(
+        day: Date, order: Int, questionID: String, topic: QuizTopic, rank: QuizRank,
+        outcome: QuizOutcome, seconds: Double
+    ) {
+        self.day = day
+        self.order = order
+        self.questionID = questionID
+        self.topic = topic
+        self.rank = rank
+        self.outcome = outcome
+        self.seconds = seconds
+    }
+}
+
+/// A student's Elo rating in one topic, as on the GRE: a right answer
+/// raises it, more for a hard question; a miss lowers it, more for an easy
+/// one; and the next question is picked near it.
+public struct QuizStanding: Hashable, Sendable {
+    /// Where everyone starts: the middle of Beginner.
+    public static let start = QuizStanding(rating: 800, answered: 0, best: .beginner)
+
+    /// The rating.
+    public private(set) var rating: Double
+    /// Questions answered in the topic so far.
+    public private(set) var answered: Int
+    /// The highest rank the rating has reached.
+    public private(set) var best: QuizRank
+
+    /// A standing; mostly for tests.
+    public init(rating: Double, answered: Int, best: QuizRank) {
+        self.rating = rating
+        self.answered = answered
+        self.best = best
+    }
+
+    /// A question's fixed rating: Beginner 800 up to Expert 1600.
+    public static func rating(of rank: QuizRank) -> Double { Double(600 + 200 * rank.rawValue) }
+
+    /// The rank a rating falls in: Beginner below 900, then a band every
+    /// 200 points, Expert from 1500.
+    public static func band(_ rating: Double) -> QuizRank {
+        switch rating {
+        case ..<900: .beginner
+        case ..<1100: .novice
+        case ..<1300: .intermediate
+        case ..<1500: .advanced
+        default: .expert
+        }
+    }
+
+    /// The rank shown: the rating's band, but never more than one rank
+    /// below the best reached, so a bad day can't undo weeks of work.
+    public var rank: QuizRank {
+        let floor = QuizRank(rawValue: best.rawValue - 1) ?? .beginner
+        return max(Self.band(rating), floor)
+    }
+
+    /// The chance of answering a question of `rank` right, as Elo expects.
+    public func expected(at rank: QuizRank) -> Double {
+        1 / (1 + pow(10, (Self.rating(of: rank) - rating) / 400))
+    }
+
+    /// The standing after answering a question of `rank`. It moves faster
+    /// over a topic's first 20 answers, while it is still finding its level.
+    public func answering(_ rank: QuizRank, right: Bool) -> QuizStanding {
+        let factor: Double = answered < 20 ? 48 : 32
+        let next = rating + factor * ((right ? 1 : 0) - expected(at: rank))
+        return QuizStanding(
+            rating: next, answered: answered + 1, best: max(best, Self.band(next)))
+    }
+
+    /// The rank whose questions sit nearest the rating: what to ask next.
+    public var nextRank: QuizRank {
+        QuizRank.allCases.min {
+            abs(Self.rating(of: $0) - rating) < abs(Self.rating(of: $1) - rating)
+        } ?? .beginner
+    }
+}
+
+/// Standings derived from the journal's answers, never stored.
+public enum QuizRating {
+    /// Each topic's standing after `history`, answered questions only, in
+    /// the order they were asked.
+    public static func standings(from history: [QuizAnswerRecord]) -> [QuizTopic: QuizStanding] {
+        var standings = Dictionary(
+            uniqueKeysWithValues: QuizTopic.allCases.map { ($0, QuizStanding.start) })
+        for record in history.sorted(by: asked) {
+            guard record.outcome != .unanswered else { continue }
+            standings[record.topic] = standings[record.topic]?.answering(
+                record.rank, right: record.outcome == .right)
+        }
+        return standings
+    }
+
+    /// Each quiz day with every topic's rating at its end: for charting.
+    public static func history(
+        from records: [QuizAnswerRecord]
+    ) -> [(day: Date, ratings: [QuizTopic: Double])] {
+        let days = Set(records.map(\.day)).sorted()
+        return days.map { day in
+            let upTo = records.filter { $0.day <= day }
+            return (day, standings(from: upTo).mapValues(\.rating))
+        }
+    }
+
+    /// The order questions were asked in: by day, then place.
+    static func asked(_ first: QuizAnswerRecord, _ second: QuizAnswerRecord) -> Bool {
+        (first.day, first.order) < (second.day, second.order)
+    }
+}
