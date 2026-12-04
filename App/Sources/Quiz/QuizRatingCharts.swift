@@ -1,0 +1,94 @@
+import Charts
+import Quiz
+import SwiftUI
+
+/// Each topic's rating over time, one small line chart a topic, with faint
+/// lines where the ranks begin. Shown after each quiz and in Progress.
+struct QuizRatingCharts: View {
+    let points: [RatingPoint]
+    let standings: [QuizTopic: QuizStanding]
+    /// Today's change in each topic, shown after a quiz.
+    var changes: [QuizTopic: Int] = [:]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 16)], spacing: 16) {
+            ForEach(QuizTopic.allCases, id: \.self) { topic in
+                TopicRatingChart(
+                    topic: topic, points: points.filter { $0.topic == topic },
+                    standing: standings[topic] ?? .start, change: changes[topic])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Rating in each topic")
+    }
+}
+
+private struct TopicRatingChart: View {
+    let topic: QuizTopic
+    let points: [RatingPoint]
+    let standing: QuizStanding
+    let change: Int?
+
+    /// Where each rank above Beginner begins.
+    private static let bands: [(QuizRank, Double)] = [
+        (.novice, 900), (.intermediate, 1_100), (.advanced, 1_300), (.expert, 1_500),
+    ]
+
+    private var domain: ClosedRange<Double> {
+        let ratings = points.map(\.rating) + [standing.rating]
+        let low = min(ratings.min() ?? 800, 700)
+        let high = max(ratings.max() ?? 800, 1_000)
+        return (low / 100).rounded(.down) * 100...(high / 100).rounded(.up) * 100
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(topic.title).font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text(standing.rank.title).foregroundStyle(.secondary)
+                if let change, change != 0 {
+                    Text(change > 0 ? "+\(change)" : "\(change)")
+                        .monospacedDigit()
+                        .foregroundStyle(change > 0 ? .green : .secondary)
+                }
+            }
+            Chart {
+                ForEach(Self.bands.filter { domain.contains($0.1) }, id: \.1) { band in
+                    RuleMark(y: .value("Rank begins", band.1))
+                        .foregroundStyle(.secondary.opacity(0.3))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .annotation(position: .top, alignment: .leading, spacing: 0) {
+                            Text(band.0.title).font(.caption2).foregroundStyle(.secondary)
+                        }
+                }
+                ForEach(points) { point in
+                    LineMark(
+                        x: .value("Day", point.day, unit: .day), y: .value("Rating", point.rating)
+                    )
+                    .lineStyle(StrokeStyle(lineWidth: 2))
+                    .interpolationMethod(.monotone)
+                    PointMark(
+                        x: .value("Day", point.day, unit: .day), y: .value("Rating", point.rating)
+                    )
+                    .symbolSize(30)
+                }
+            }
+            .chartYScale(domain: domain)
+            .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) }
+            .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) }
+            .frame(height: 130)
+            .accessibilityIdentifier("Chart: \(topic.title) rating")
+            .accessibilityLabel("\(topic.title) rating over time")
+            .accessibilityValue(summary)
+        }
+    }
+
+    private var summary: String {
+        var text = "\(standing.rank.title), \(Int(standing.rating.rounded()))"
+        if let change, change != 0 {
+            text += change > 0 ? ", up \(change) today" : ", down \(-change) today"
+        }
+        return text
+    }
+}

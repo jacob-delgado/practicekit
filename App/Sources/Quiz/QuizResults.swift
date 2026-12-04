@@ -1,0 +1,150 @@
+import Charts
+import Quiz
+import SwiftUI
+
+/// After today's quiz: the score, points, time and streak, each topic's
+/// rating and today's change, the last 30 days, and every question with
+/// its answer and why.
+struct QuizResults: View {
+    let model: QuizModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Summary(model: model)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Your rating in each topic").font(.title3.weight(.semibold))
+                Text("It rises with right answers, more for hard ones, and falls with misses.")
+                    .foregroundStyle(.secondary)
+                QuizRatingCharts(
+                    points: model.ratingDays(), standings: model.standings,
+                    changes: Dictionary(
+                        uniqueKeysWithValues: QuizTopic.allCases.map { ($0, model.change(in: $0)) })
+                )
+            }
+            LastThirtyDays(days: model.recentDays())
+            QuestionList(asked: model.asked)
+        }
+    }
+}
+
+private struct Summary: View {
+    let model: QuizModel
+
+    var body: some View {
+        let streak = model.streak()
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(model.score) of \(QuizPlanner.length) right")
+                .font(.system(size: 40, weight: .bold, design: .rounded))
+                .accessibilityAddTraits(.isHeader)
+            Text("\(model.points) points in \(Self.duration(model.seconds))")
+                .font(.title3)
+            Text(
+                "A right answer earns 10 points at Beginner up to 50 at Expert; answering within 10 seconds adds half again, within 20 a quarter. Taking your time never costs anything."
+            )
+            .font(.callout).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 16) {
+                Label("\(streak.current) days in a row", systemImage: "flame")
+                Text("Longest \(streak.longest)").foregroundStyle(.secondary)
+                if streak.perfect > 0 {
+                    Label("\(streak.perfect) perfect 10s", systemImage: "star")
+                }
+            }
+            Text("Come back tomorrow for the next one.").foregroundStyle(.secondary)
+        }
+    }
+
+    static func duration(_ seconds: Double) -> String {
+        Duration.seconds(seconds.rounded()).formatted(
+            .units(allowed: [.minutes, .seconds], width: .wide))
+    }
+}
+
+/// Score, points and time for each of the last 30 days.
+private struct LastThirtyDays: View {
+    let days: [QuizScoring.Day]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Last 30 days").font(.title3.weight(.semibold))
+            bars("Score", value: \.score, unit: "right", domain: 0...10)
+            bars("Points", value: \.points, unit: "points", domain: nil)
+            ChartCard(title: "Time", isEmpty: days.isEmpty) {
+                Chart(days, id: \.day) { day in
+                    BarMark(
+                        x: .value("Day", day.day, unit: .day),
+                        y: .value("Minutes", day.seconds / 60))
+                }
+                .chartYAxisLabel("Minutes")
+            } values: {
+                ForEach(days, id: \.day) { day in
+                    Text(
+                        "\(day.day.formatted(date: .abbreviated, time: .omitted)): \(Summary.duration(day.seconds))"
+                    )
+                }
+            }
+        }
+    }
+
+    private func bars(
+        _ title: String, value: KeyPath<QuizScoring.Day, Int>, unit: String,
+        domain: ClosedRange<Int>?
+    ) -> some View {
+        ChartCard(title: title, isEmpty: days.isEmpty) {
+            Chart(days, id: \.day) { day in
+                BarMark(
+                    x: .value("Day", day.day, unit: .day), y: .value(title, day[keyPath: value]))
+            }
+            .chartYScale(
+                domain: domain.map { Double($0.lowerBound)...Double($0.upperBound) }
+                    ?? 0...Double(max(days.map { $0[keyPath: value] }.max() ?? 1, 1)))
+        } values: {
+            ForEach(days, id: \.day) { day in
+                Text(
+                    "\(day.day.formatted(date: .abbreviated, time: .omitted)): \(day[keyPath: value]) \(unit)"
+                )
+            }
+        }
+    }
+}
+
+/// Every question today: the right answer, yours, and why.
+private struct QuestionList: View {
+    let asked: [QuizModel.Asked]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Today's questions").font(.title3.weight(.semibold))
+            ForEach(asked) { question in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Image(
+                            systemName: question.outcome == .right
+                                ? "checkmark.circle.fill" : "xmark.circle"
+                        )
+                        .foregroundStyle(question.outcome == .right ? .green : .red)
+                        .accessibilityHidden(true)
+                        Text(question.item.question.prompt).fontWeight(.semibold)
+                        Spacer()
+                        RankBadge(rank: question.item.question.rank)
+                    }
+                    Text(answerLine(question)).foregroundStyle(.secondary)
+                    Text(question.item.question.explanation).font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func answerLine(_ question: QuizModel.Asked) -> String {
+        let right = question.item.question.answer
+        switch question.outcome {
+        case .right: return "Right: \(right)"
+        case .wrong:
+            let yours = question.choice.map { question.item.choices[$0] } ?? ""
+            return "You said \(yours); it's \(right)"
+        default: return "Not reached; it's \(right)"
+        }
+    }
+}

@@ -1,0 +1,104 @@
+import XCTest
+
+/// Learn → Daily Quiz: ten questions once a day.
+final class QuizUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func openQuiz() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Daily Quiz"].click()
+        XCTAssertTrue(app.buttons["Start Today's Quiz"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    /// A choice that is not the right one.
+    @MainActor
+    private func wrongChoice(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'quiz-choice-'")).firstMatch
+    }
+
+    @MainActor
+    func testAMissShowsTheAnswerAndWhy() throws {
+        // Arrange
+        let app = openQuiz()
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(wrongChoice(app).waitForExistence(timeout: 5))
+
+        // Act
+        wrongChoice(app).click()
+
+        // Assert: the answer, why, and on to the next by Return
+        let missed = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Not quite' OR value BEGINSWITH 'Not quite'"))
+        XCTAssertTrue(missed.firstMatch.waitForExistence(timeout: 5))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "value == 'Question 2 of 10' OR label == 'Question 2 of 10'")
+            )
+            .firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTenRightAnswersEndInTheResultsAndTheDayIsDone() throws {
+        // Arrange
+        let app = openQuiz()
+        app.buttons["Start Today's Quiz"].click()
+
+        // Act: answer each right, then Return for the next
+        for _ in 0..<10 {
+            let right = app.buttons["quiz-right-choice"]
+            XCTAssertTrue(right.waitForExistence(timeout: 5))
+            right.click()
+            app.typeKey(.return, modifierFlags: [])
+        }
+
+        // Assert: the results, and no second go today
+        XCTAssertTrue(app.staticTexts["10 of 10 right"].waitForExistence(timeout: 5))
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+        app.outlines["Songs"].staticTexts["Daily Quiz"].click()
+        XCTAssertTrue(app.staticTexts["10 of 10 right"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
+    }
+
+    @MainActor
+    func testLeavingMidQuizEndsItForTheDay() throws {
+        // Arrange: one question answered
+        let app = openQuiz()
+        app.buttons["Start Today's Quiz"].click()
+        let right = app.buttons["quiz-right-choice"]
+        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        right.click()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+        app.outlines["Songs"].staticTexts["Daily Quiz"].click()
+
+        // Assert: scored out of ten, the rest not reached, no Start
+        XCTAssertTrue(app.staticTexts["1 of 10 right"].waitForExistence(timeout: 5))
+        let notReached = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS 'Not reached' OR value CONTAINS 'Not reached'"))
+        XCTAssertTrue(notReached.firstMatch.exists)
+        XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
+    }
+
+    @MainActor
+    func testTheQuizPassesTheAccessibilityAudit() throws {
+        // Arrange
+        let app = openQuiz()
+
+        // Act & Assert: the start, a question, then the results
+        try app.auditAccessibility()
+        app.buttons["Start Today's Quiz"].click()
+        XCTAssertTrue(app.buttons["quiz-right-choice"].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+        app.outlines["Songs"].staticTexts["Daily Quiz"].click()
+        XCTAssertTrue(app.staticTexts["0 of 10 right"].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+    }
+}
