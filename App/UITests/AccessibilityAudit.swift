@@ -22,6 +22,10 @@ extension XCUIApplication {
     /// - Any contrast issue on a 1x (non-Retina) screen, like CI's runner: small
     ///   black-on-white text antialiases to gray there and fails, so contrast is
     ///   enforced only when the suite runs on a Retina display.
+    /// - "Unknown role" on a Swift Charts data point (inside an element
+    ///   identified "Chart: …"): Apple's chart marks have no role the audit
+    ///   knows, though VoiceOver reads them and plays the chart's audio
+    ///   graph; each chart also lists its values as text.
     /// - "Parent/Child mismatch" with *no element*: while a text field is
     ///   being edited, AppKit's shared field editor (one system text view that
     ///   edits whichever field has focus) sits outside the app's view
@@ -36,12 +40,20 @@ extension XCUIApplication {
         let sidebar = outlines.firstMatch.exists ? outlines.firstMatch.frame : .null
         let sheet = sheets.firstMatch.exists ? sheets.firstMatch : nil
         let lowResolution = Self.screenScale() < 2
+        let charts = descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'Chart: '"))
+            .allElementsBoundByIndex.map(\.frame)
         try performAccessibilityAudit { issue in
             guard let element = issue.element else { return issue.auditType == .parentChild }
             if let sheet, !Self.element(element, isIn: sheet) { return true }
             // A tooltip the pointer left showing (it stays where the last test
             // put it) is the system's, and its text is the control's help.
             if element.elementType == .helpTag { return true }
+            if issue.compactDescription == "Unknown role",
+                charts.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(element.frame) })
+            {
+                return true
+            }
             switch issue.auditType {
             case .sufficientElementDescription:
                 switch element.elementType {

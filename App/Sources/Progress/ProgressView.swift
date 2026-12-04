@@ -77,6 +77,7 @@ struct PracticeProgressView: View {
                         LabeledContent(Self.name(pace), value: "\(model.paces[pace] ?? 0) steps")
                     }
                 }
+                FeelingsChart(weeks: model.feelingsByWeek)
                 BestTimesChart(slots: model.bestTimes)
                 noticed
             }
@@ -199,6 +200,8 @@ struct ChartCard<ChartContent: View, Values: View>: View {
                 Text("Nothing to show yet.").foregroundStyle(.secondary)
             } else {
                 chart.frame(minHeight: 160)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("Chart: \(title)")
                 DisclosureGroup("Values", isExpanded: $showsValues) {
                     VStack(alignment: .leading, spacing: 4) { values }
                 }
