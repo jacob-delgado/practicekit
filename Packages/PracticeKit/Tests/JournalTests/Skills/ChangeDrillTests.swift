@@ -74,4 +74,28 @@ struct ChangeDrillTests {
         #expect(try journal.scaleProgress(for: sam).count == 1)
         #expect(try journal.changeScores(in: "Song", for: sam)["C→G"]?.best == 12)
     }
+
+    @Test func eachChangeShowsItsMinutesOverTimeAcrossSongs() throws {
+        // Arrange: G→D in two songs, C→G once, and Alex's minute
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let noon = Date(timeIntervalSince1970: 1_796_040_000)
+        try journal.recordChanges(20, of: "G→D", in: "Song A", for: sam, at: noon)
+        try journal.recordChanges(31, of: "G→D", in: "Song B", for: sam, at: noon + 86_400)
+        try journal.recordChanges(15, of: "C→G", in: "Song A", for: sam, at: noon + 60)
+        try journal.recordChanges(40, of: "G→D", in: "Song A", for: alex, at: noon)
+
+        // Act
+        let history = try journal.changeHistory(
+            for: sam, in: DateInterval(start: noon - 1, duration: 7 * 86_400))
+
+        // Assert: Sam's alone, oldest first
+        #expect(
+            history == [
+                ChangeMinute(change: "G→D", count: 20, at: noon),
+                ChangeMinute(change: "C→G", count: 15, at: noon + 60),
+                ChangeMinute(change: "G→D", count: 31, at: noon + 86_400),
+            ])
+    }
 }
