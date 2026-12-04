@@ -137,9 +137,20 @@ jobs:
           done <<< "${shas}"
           exit "${failed}"
 
+  # The release's SBOM job, run as a release would run it, so a broken
+  # release step shows here rather than in a release.
+  sbom:
+    name: Release SBOM
+    permissions:
+      contents: read
+    uses: ./.github/workflows/sbom.yml
+    with:
+      tag: v0.0.0-ci
+      upload: false
+
   ci-gate:
     name: ci-gate
-    needs: [scope, test, ui-test, secrets, commit-lint]
+    needs: [scope, test, ui-test, secrets, commit-lint, sbom]
     # always(), so the gate reports a verdict even when a dependency fails; a
     # skipped required check never goes green.
     if: always()
