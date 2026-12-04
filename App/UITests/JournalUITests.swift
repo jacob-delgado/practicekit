@@ -122,4 +122,38 @@ final class JournalUITests: XCTestCase {
         XCTAssertTrue(opened.waitForExistence(timeout: 5))
         XCTAssertFalse(cell.label.hasSuffix("lesson day"))
     }
+
+    @MainActor
+    func testWhyTheCoachOfferedHelpIsKeptWithWhatWasTried() throws {
+        // Arrange: three misses bring help; one suggestion is tried
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["It wasn't"].waitForExistence(timeout: 10))
+        app.buttons["It wasn't"].click()  // the cold run
+        for _ in 0..<3 { app.typeKey(.delete, modifierFlags: []) }
+        XCTAssertTrue(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 5))
+        let tryThis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Try: '"))
+            .firstMatch
+        let suggestion = String(tryThis.label.dropFirst("Try: ".count))
+        tryThis.click()
+        app.buttons["Got it"].click()
+        app.buttons["Finish"].click()
+        app.sheets.buttons["OK: the session"].click()
+        app.sheets.buttons["Done"].click()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(app.staticTexts["Days"].waitForExistence(timeout: 10))
+        app.buttons["Expand All"].click()
+
+        // Assert
+        let line = "Help: Three misses in a row. Tried: \(suggestion)"
+        XCTAssertTrue(
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label == %@ OR value == %@", line, line))
+                .firstMatch.waitForExistence(timeout: 5), line)
+    }
 }

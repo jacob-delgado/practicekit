@@ -14,6 +14,8 @@ final class JournalModel {
     private(set) var lessonDays: Set<Date> = []
     /// Reviewers' comments, by the session they are about.
     private(set) var comments: [UUID: [ReportComment]] = [:]
+    /// Each time the coach offered help, by session.
+    private(set) var help: [UUID: [HelpEpisode]] = [:]
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal?
@@ -53,6 +55,10 @@ final class JournalModel {
         comments = Dictionary(
             grouping: ((try? journal.comments(for: person)) ?? []).filter { $0.sessionID != nil },
             by: { $0.sessionID ?? UUID() })
+        help = days.flatMap(\.sessions).reduce(into: [:]) { help, session in
+            let episodes = (try? journal.help(in: session)) ?? []
+            if !episodes.isEmpty { help[session.id] = episodes }
+        }
         block = try? journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
     }
 
