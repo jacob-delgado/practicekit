@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Library
 import Observation
 import Practice
 
@@ -17,6 +18,9 @@ final class TodayModel {
     var songPath: String? {
         didSet { checkProgress() }
     }
+    /// The section of that song to work on, if one was chosen: the session
+    /// opens with it looped.
+    var section: SongSection?
     /// Whether the chosen song has gone its last practice days without a
     /// pass, so Today suggests dropping back and rebuilding.
     private(set) var isSongStuck = false

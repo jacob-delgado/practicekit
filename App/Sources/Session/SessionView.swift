@@ -7,6 +7,8 @@ import SwiftUI
 struct SessionView: View {
     @Bindable var model: SessionModel
     let song: Song?
+    /// The part of the song chosen on Today, looped when its player opens.
+    var section: SongSection?
     let close: () -> Void
     @Environment(TunerModel.self) private var tuner: TunerModel?
 
@@ -47,7 +49,7 @@ struct SessionView: View {
     @ViewBuilder
     private var main: some View {
         if model.step.showsSong, let song, song.isPlayable {
-            PlayerView(song: song, recordsPlaying: false).id(song.id)
+            PlayerView(song: song, recordsPlaying: false, loop: section?.range).id(song.id)
         } else if model.step == .tune, let tuner {
             TunerView(model: tuner, ownTuner: model.next)
         } else if model.step == .chordChanges, let song, let chords = model.chords(for: song) {
