@@ -17,6 +17,7 @@ struct MainWindow: View {
     @State private var journalScreen: JournalModel
     @State private var progress: ProgressModel
     @State private var learn: LearnModel
+    @State private var quiz: QuizModel
     @State private var play: PlayModel
     @State private var playAlong = PlayAlongModel(offline: Self.isUITest)
     /// The song opened from Play to play along with, guitar part off.
@@ -47,6 +48,7 @@ struct MainWindow: View {
         _journalScreen = State(initialValue: JournalModel(journal: journal))
         _progress = State(initialValue: ProgressModel(journal: journal))
         _learn = State(initialValue: LearnModel(journal: journal, silent: Self.isUITest))
+        _quiz = State(initialValue: QuizModel(journal: journal, silent: Self.isUITest))
         _play = State(initialValue: PlayModel(journal: journal, offline: Self.isUITest))
         _songStatus = State(initialValue: SongStatusModel(journal: journal))
         _imports = State(
@@ -179,6 +181,8 @@ struct MainWindow: View {
             Section("Learn") {
                 Label("Theory and Cards", systemImage: "books.vertical")
                     .tag(SidebarItem.learn)
+                Label("Daily Quiz", systemImage: "checklist")
+                    .tag(SidebarItem.quiz)
             }
             ForEach(songStatus.groups(of: library.songs), id: \.title) { group in
                 Section(group.title) {
@@ -351,6 +355,8 @@ extension MainWindow {
             LearnView(
                 model: learn, person: people.current, songs: library.songs.filter(\.isPlayable),
                 openSong: { library.selection = .song($0.id) })
+        } else if library.selection == .quiz {
+            QuizView(model: quiz, person: people.current)
         } else if library.selection == .progress {
             PracticeProgressView(model: progress, person: people.current, songs: library.songs)
         } else if library.selection == .journal {
