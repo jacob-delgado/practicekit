@@ -84,19 +84,10 @@ struct PlayView: View {
                     .frame(width: 120)
                     .tint(model.level > 0.9 ? .yellow : .green)
                     .accessibilityLabel("Guitar input level")
-                notice
-            }
-            HStack(spacing: 24) {
-                Picker("Sound comes from", selection: $model.passesThrough) {
-                    Text("PracticeKit's Rig").tag(false)
-                    Text("My Pedal's Sound").tag(true)
-                }
-                .pickerStyle(.radioGroup)
-                .horizontalRadioGroupLayout()
-                .fixedSize()
-                Toggle("Sliders", isOn: $asSlider)
                 // The same assignments as Settings › Pedals, here where the
-                // pedals are played.
+                // pedals are played. In this row, not the next: beside
+                // "Sound comes from" and Sliders it made Play wider than the
+                // smallest window on a 1x screen.
                 if let pedals {
                     Button("Pedals…") { showsPedals = true }
                         .sheet(isPresented: $showsPedals) {
@@ -115,6 +106,17 @@ struct PlayView: View {
                             .onDisappear { pedals.cancelLearning() }
                         }
                 }
+                notice
+            }
+            HStack(spacing: 24) {
+                Picker("Sound comes from", selection: $model.passesThrough) {
+                    Text("PracticeKit's Rig").tag(false)
+                    Text("My Pedal's Sound").tag(true)
+                }
+                .pickerStyle(.radioGroup)
+                .horizontalRadioGroupLayout()
+                .fixedSize()
+                Toggle("Sliders", isOn: $asSlider)
             }
         }
     }
