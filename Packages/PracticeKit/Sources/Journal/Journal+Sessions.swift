@@ -72,6 +72,26 @@ extension Journal {
         return try context.fetch(descriptor).filter { $0.person?.id == personID }
     }
 
+    /// The fastest clean rep on `songPath` each day in `interval`, oldest
+    /// first, for charting best clean tempo. Reps without a tempo give no
+    /// point: blank, never zero.
+    public func bestCleanTempos(
+        on songPath: String, for person: Person, in interval: DateInterval,
+        calendar: Calendar = .current
+    ) throws -> [DayTempo] {
+        let reps = try sessions(for: person, in: interval)
+            .filter { $0.songPath == songPath }
+            .flatMap(\.orderedSteps).flatMap(\.orderedReps)
+            .filter(\.isClean)
+        var best: [Date: Int] = [:]
+        for rep in reps {
+            guard let bpm = rep.tempoBPM else { continue }
+            let day = calendar.startOfDay(for: rep.playedAt)
+            best[day] = max(best[day] ?? bpm, bpm)
+        }
+        return best.sorted { $0.key < $1.key }.map { DayTempo(day: $0.key, bpm: $0.value) }
+    }
+
     /// The days in `interval` on which `person` finished a session or played
     /// and counted it as practice, each at the start of its day. A short
     /// session still counts.
@@ -121,5 +141,19 @@ extension Journal {
     public func remove(_ goal: Goal) throws {
         context.delete(goal)
         try context.save()
+    }
+}
+
+/// A day's best clean tempo.
+public struct DayTempo: Equatable, Sendable {
+    /// The start of the day.
+    public let day: Date
+    /// Beats per minute.
+    public let bpm: Int
+
+    /// `bpm` on `day`.
+    public init(day: Date, bpm: Int) {
+        self.day = day
+        self.bpm = bpm
     }
 }
