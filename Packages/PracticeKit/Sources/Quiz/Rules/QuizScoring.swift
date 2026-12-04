@@ -1,0 +1,85 @@
+import Foundation
+
+/// Points and streaks. Time only ever adds a bonus; slow is never punished.
+public enum QuizScoring {
+    /// A right answer's points: 10 for Beginner up to 50 for Expert, plus
+    /// half again within 10 seconds or a quarter within 20. Wrong or
+    /// unanswered is 0, never less.
+    public static func points(rank: QuizRank, outcome: QuizOutcome, seconds: Double) -> Int {
+        guard outcome == .right else { return 0 }
+        let base = Double(10 * rank.rawValue)
+        let bonus = seconds <= 10 ? 0.5 : seconds <= 20 ? 0.25 : 0
+        return Int((base * (1 + bonus)).rounded())
+    }
+
+    /// One day's quiz in sum.
+    public struct Day: Hashable, Sendable {
+        /// The day.
+        public let day: Date
+        /// Right answers, out of 10.
+        public let score: Int
+        /// Points, bonus included.
+        public let points: Int
+        /// Time spent answering, in seconds.
+        public let seconds: Double
+
+        /// A day's sum.
+        public init(day: Date, score: Int, points: Int, seconds: Double) {
+            self.day = day
+            self.score = score
+            self.points = points
+            self.seconds = seconds
+        }
+    }
+
+    /// Each quiz day's score, points and time, oldest first.
+    public static func days(from records: [QuizAnswerRecord]) -> [Day] {
+        Dictionary(grouping: records, by: \.day).map { day, answers in
+            Day(
+                day: day, score: answers.filter { $0.outcome == .right }.count,
+                points: answers.reduce(0) {
+                    $0 + points(rank: $1.rank, outcome: $1.outcome, seconds: $1.seconds)
+                },
+                seconds: answers.reduce(0) { $0 + $1.seconds })
+        }
+        .sorted { $0.day < $1.day }
+    }
+
+    /// Days in a row the quiz was taken, at any score.
+    public struct Streak: Hashable, Sendable {
+        /// The run up to today, alive until a whole day is missed: not
+        /// having taken today's quiz yet keeps yesterday's run.
+        public let current: Int
+        /// The longest run ever.
+        public let longest: Int
+        /// Days that scored 10 out of 10.
+        public let perfect: Int
+    }
+
+    /// The streak of `days` as of `today`.
+    public static func streak(
+        _ days: [Day], today: Date, calendar: Calendar = .current
+    ) -> Streak {
+        let taken = Set(days.map { calendar.startOfDay(for: $0.day) })
+        let sorted = taken.sorted()
+        var longest = 0
+        var run = 0
+        var previous: Date?
+        for day in sorted {
+            let follows = previous.map { calendar.date(byAdding: .day, value: 1, to: $0) == day }
+            run = follows == true ? run + 1 : 1
+            longest = max(longest, run)
+            previous = day
+        }
+        let start = calendar.startOfDay(for: today)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: start) ?? start
+        var current = 0
+        var cursor = taken.contains(start) ? start : yesterday
+        while taken.contains(cursor) {
+            current += 1
+            cursor = calendar.date(byAdding: .day, value: -1, to: cursor) ?? cursor
+        }
+        return Streak(
+            current: current, longest: longest, perfect: days.filter { $0.score == 10 }.count)
+    }
+}
