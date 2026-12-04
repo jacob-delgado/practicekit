@@ -33,6 +33,14 @@ expect fail "an empty message" ""
 expect fail "a subject over 72 characters" "feat: $(printf 'x%.0s' {1..70})"
 expect pass "a subject at exactly 72 characters" "feat: $(printf 'x%.0s' {1..66})"
 expect fail "a subject ending in a period" "fix: redact the token."
+
+# CONTRIBUTING.md: issues are named in the pull request, not the commit,
+# since release-please lists every one a commit mentions as "closes".
+expect fail "an issue named in the body" "feat: goals with a target
+
+Refs #48"
+expect fail "an issue in brackets" "fix: keep the take (#125)"
+expect pass "a note name is not an issue" "feat(theory): add C#4 and F#m to the cards"
 # A refusal names the page the rule it holds is written on.
 printf '%s\n' "fix: redact the token." >"${workdir}/period"
 expect_output fail "a period's refusal names where the rule is written" \

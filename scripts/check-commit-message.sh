@@ -134,6 +134,15 @@ if grep -q 'BEGIN_NESTED_COMMIT' <<<"${body}"; then
     "  Split the change into real commits instead."
 fi
 
+# An issue number (#48, but not a note name such as C#4): release-please
+# lists every issue a commit mentions as "closes" in the release pull
+# request, so merging a release would close it, finished or not.
+if grep -qE '(^|[^A-Za-z0-9_])#[0-9]+' <<<"${message}"; then
+  refuse "The message names an issue (#N), which CONTRIBUTING.md keeps to the pull request: ${subject}" \
+    "  release-please lists every issue a commit mentions as \"closes\" in the release pull" \
+    "  request, so merging a release closes it. Name it in the pull request instead."
+fi
+
 if grep -qE "${breaking_subject_pattern}" <<<"${subject}"; then
   exit 0
 fi
