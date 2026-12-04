@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.1.2](https://github.com/jacob-delgado/practicekit/compare/v0.1.1...v0.1.2) (2026-12-04)
+
+
+### Features
+
+* **app:** an app icon: a practice book with a guitar rising out of it ([ece05e0](https://github.com/jacob-delgado/practicekit/commit/ece05e026f6464af874f672570137ff5196ed9c9))
+* **controllers:** know which device sent a press, and say so ([2e95095](https://github.com/jacob-delgado/practicekit/commit/2e95095eada14d78c3629223d882f78b9a5329a3))
+* **controllers:** page-turner keys as pedal triggers ([576b671](https://github.com/jacob-delgado/practicekit/commit/576b671cf9658561bfbaa5817bab0decb9ac5a83))
+* **journal:** a goal's target: the tempo, streak or minutes to reach ([5695e8e](https://github.com/jacob-delgado/practicekit/commit/5695e8e9cd2ff8d6c036febe68eca11b690c309e)), closes [#48](https://github.com/jacob-delgado/practicekit/issues/48)
+* **pedals:** learn page turners' keys, per person, from Play too ([67e31bf](https://github.com/jacob-delgado/practicekit/commit/67e31bf9eea4aea7867858981858dcedf81b7c25))
+* **practice:** a tempo that hasn't improved in five practice days ([381d7e5](https://github.com/jacob-delgado/practicekit/commit/381d7e5d26ab0ae86dfb9ad7ce3a0171a334adcc)), closes [#48](https://github.com/jacob-delgado/practicekit/issues/48)
+* **practice:** whether a day's practice met a goal's number ([974820a](https://github.com/jacob-delgado/practicekit/commit/974820a105e0632f11e59d9c91257df545597be5)), closes [#48](https://github.com/jacob-delgado/practicekit/issues/48)
+* **reports:** share a report through AirDrop, Mail and the share menu ([ef6649b](https://github.com/jacob-delgado/practicekit/commit/ef6649bfc4138ff94fd6f399cb3183fde4594533))
+* **today:** "Not moving yet" when the song's tempo stops improving ([04bfb46](https://github.com/jacob-delgado/practicekit/commit/04bfb46137e0b3d98e9222052ec0d05f3f65adf9)), closes [#48](https://github.com/jacob-delgado/practicekit/issues/48)
+* **today:** choose a part of a song as today's work ([6f8c401](https://github.com/jacob-delgado/practicekit/commit/6f8c401ea30416dda7b2ad00f95103c930fafb05)), closes [#48](https://github.com/jacob-delgado/practicekit/issues/48)
+* **today:** tempo, streak and minutes goals that check themselves off ([78cb121](https://github.com/jacob-delgado/practicekit/commit/78cb1218fe4bbff73d0a8dc2f2ff539ee1115a3a)), closes [#48](https://github.com/jacob-delgado/practicekit/issues/48)
+
+
+### Bug Fixes
+
+* **play:** Pedals… beside the level meter, so Play fits a small window ([f406958](https://github.com/jacob-delgado/practicekit/commit/f406958a4ca2ed2cca8f76daa7798ecca1fe0114))
+* **ui-tests:** sweep earlier launches' libraries, and check none pile up ([582bcba](https://github.com/jacob-delgado/practicekit/commit/582bcba2d19e3e4e6225877c61ec64a53f7d0aca))
+
+
+### Documentation
+
+* name issues in pull requests, not commit messages ([fdc00c6](https://github.com/jacob-delgado/practicekit/commit/fdc00c654ab2b9aeb79e06086ca6c50928e605d3))
+* **release:** how to allow the first launch, on every release page ([4a1d66b](https://github.com/jacob-delgado/practicekit/commit/4a1d66b0a8f67be8c8469723277d98bd1d55dc27))
+
+
+### Build & Packaging
+
+* **hooks:** refuse issue numbers in commit messages ([f06f452](https://github.com/jacob-delgado/practicekit/commit/f06f452edbce4f49bba768d1f77b25482e93335b))
+* **icon:** render the app icon's SVG into every size macOS needs ([150dd59](https://github.com/jacob-delgado/practicekit/commit/150dd59b4152821aa8d27386889bf72c11d53490))
+
+
+### CI
+
+* give the UI tests the time the suite now takes ([e04fdf9](https://github.com/jacob-delgado/practicekit/commit/e04fdf9095fc73700225ab43ad54459fb708ccf7))
+
+
+### Tests
+
+* **reports:** don't count on the sheet outliving Escape ([30745a4](https://github.com/jacob-delgado/practicekit/commit/30745a44a2eae56fea3000449171a5559bf1a9b4))
+
 ## [0.1.1](https://github.com/jacob-delgado/practicekit/compare/v0.1.0...v0.1.1) (2026-12-04)
 
 
