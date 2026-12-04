@@ -177,6 +177,13 @@ extension Journal {
             help.id = record.id
             return help
         }
+        try insert(archive.helpShown, HelpShown.self, id: \.id, existing: \.id) { record in
+            let shown = HelpShown(
+                personID: record.personID, sessionID: record.sessionID, reason: record.reason,
+                at: record.at)
+            shown.id = record.id
+            return shown
+        }
         try insert(archive.songRatings, SongRating.self, id: \.id, existing: \.id) { record in
             let rating = SongRating(
                 personID: record.personID, sessionID: record.sessionID, songPath: record.songPath,

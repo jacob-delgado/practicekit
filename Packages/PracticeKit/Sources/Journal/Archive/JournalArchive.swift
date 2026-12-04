@@ -70,6 +70,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, sessionID: UUID, suggestion: String, at: Date
     }
 
+    /// A time help appeared, and why.
+    public struct HelpShownRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, sessionID: UUID, reason: String, at: Date
+    }
+
     /// How a song felt in a session.
     public struct SongRatingRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, sessionID: UUID, songPath: String, feeling: String
@@ -89,6 +94,12 @@ public struct JournalArchive: Codable, Equatable, Sendable {
 
     /// An empty archive of the current version.
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case version, people, sessions, goals, songProgress, playTimes, scales, drills, lessons
+        case help, songRatings, stepTimes, cards
+        case savedHelpShown = "helpShown"
+    }
 
     /// The format's version.
     public var version = currentVersion
@@ -110,6 +121,12 @@ public struct JournalArchive: Codable, Equatable, Sendable {
     public var lessons: [LessonRecord] = []
     /// The coach suggestions they took.
     public var help: [HelpRecord] = []
+    /// Why help appeared. Empty in a backup made before it was kept.
+    public var helpShown: [HelpShownRecord] {
+        get { savedHelpShown ?? [] }
+        set { savedHelpShown = newValue }
+    }
+    private var savedHelpShown: [HelpShownRecord]?
     /// How songs felt in sessions.
     public var songRatings: [SongRatingRecord] = []
     /// Steps' planned and actual times.
@@ -120,7 +137,8 @@ public struct JournalArchive: Codable, Equatable, Sendable {
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
         people.count + sessions.count + goals.count + songProgress.count + playTimes.count
-            + scales.count + drills.count + lessons.count + help.count + songRatings.count
+            + scales.count + drills.count + lessons.count + help.count + helpShown.count
+            + songRatings.count
             + stepTimes.count + cards.count
     }
 }
@@ -208,6 +226,11 @@ extension Journal {
             .init(
                 id: $0.id, personID: $0.personID, sessionID: $0.sessionID,
                 suggestion: $0.suggestion, at: $0.at)
+        }
+        archive.helpShown = try all(HelpShown.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, sessionID: $0.sessionID, reason: $0.reason,
+                at: $0.at)
         }
         archive.songRatings = try all(SongRating.self).map {
             .init(
