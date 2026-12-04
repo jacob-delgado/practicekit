@@ -159,8 +159,11 @@ final class JournalUITests: XCTestCase {
 
     @MainActor
     func testTheBlockShowsThisWeeksPractice() throws {
-        // Arrange & Act: a short session today
+        // Arrange: a short session today
         let app = practiceThenOpenJournal()
+
+        // Act: to the top of the journal, where the block is
+        app.typeKey(.home, modifierFlags: [])
 
         // Assert: week 1 of 12 is this week, with one short day
         let block = app.descendants(matching: .any)["Block"]
