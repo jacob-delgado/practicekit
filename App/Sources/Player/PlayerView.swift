@@ -150,7 +150,11 @@ struct PlayerView: View {
             HStack {
                 Text(WaveformView.clock(model.positionSeconds))
                 Spacer()
-                if model.loop != nil {
+                if let loop = model.loop {
+                    Text(
+                        "Loop \(WaveformView.preciseClock(loop.lowerBound))–\(WaveformView.preciseClock(loop.upperBound))"
+                    )
+                    .monospacedDigit()
                     Text("Pass \(model.loopPass)").monospacedDigit()
                     Picker("Stop after", selection: $model.stopAfterPasses) {
                         Text("Never").tag(Int?.none)

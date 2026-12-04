@@ -306,4 +306,41 @@ final class PlayerUITests: XCTestCase {
         app.buttons["Delete Take 1"].click()
         XCTAssertFalse(take.waitForExistence(timeout: 2))
     }
+
+    @MainActor
+    func testALoopsEndMovesABeatAtATimeByKey() throws {
+        // Arrange: Song 120 (a beat is half a second), a loop ended a moment
+        // in, then paused
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.outlines["Songs"].staticTexts["Song 120"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
+        app.typeKey("]", modifierFlags: [])
+        app.typeKey(" ", modifierFlags: [])
+        let label = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Loop ' OR value BEGINSWITH 'Loop '")
+        ).firstMatch
+        XCTAssertTrue(label.waitForExistence(timeout: 5))
+        let before = Self.loopEnd(of: label)
+
+        // Act: Option-Shift-Right, the end a beat later
+        app.typeKey(.rightArrow, modifierFlags: [.option, .shift])
+
+        // Assert
+        let moved = expectation(
+            for: NSPredicate { _, _ in abs(Self.loopEnd(of: label) - before - 0.5) < 0.05 },
+            evaluatedWith: label)
+        wait(for: [moved], timeout: 5)
+    }
+
+    /// The end of the loop a "Loop 0:00.0–0:01.2" label shows, in seconds.
+    private static func loopEnd(of label: XCUIElement) -> Double {
+        let text = (label.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? label.label
+        guard let end = text.split(separator: "–").last else { return -1 }
+        let parts = end.split(separator: ":")
+        guard parts.count == 2, let minutes = Double(parts[0]), let seconds = Double(parts[1])
+        else { return -1 }
+        return minutes * 60 + seconds
+    }
 }
