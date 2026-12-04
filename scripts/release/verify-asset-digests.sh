@@ -27,6 +27,8 @@
 # not, 2 on a usage error or a malformed manifest: an empty one, a line that
 # is not a digest and a bare name, or a name listed twice.
 
+# Arrays that may be empty are expanded as ${A[@]+"${A[@]}"}: macOS's bash
+# 3.2 (CI's) treats an empty "${A[@]}" as unbound under set -u.
 # contains and is_listed only return a status and rely on nothing set -e would
 # catch, so calling them as conditions (which suspends set -e) is safe.
 # shellcheck disable=SC2310
@@ -57,7 +59,7 @@ contains() { # <needle> <haystack...>
 }
 
 is_listed() { # <name>
-  contains "$1" "${NAMES[@]}"
+  contains "$1" ${NAMES[@]+"${NAMES[@]}"}
 }
 
 read_manifest() { # <manifest>
@@ -77,7 +79,7 @@ read_manifest() { # <manifest>
 
 check_expected_are_bare_names() {
   local name
-  for name in "${EXPECTED[@]}"; do
+  for name in ${EXPECTED[@]+"${EXPECTED[@]}"}; do
     [[ ${name} =~ ^[^/[:space:]]+$ ]] \
       || usage_error "NAME is not a bare file name: ${name}"
   done
@@ -86,11 +88,11 @@ check_expected_are_bare_names() {
 check_manifest_names() {
   [[ "${#EXPECTED[@]}" -gt 0 ]] || return 0
   local name
-  for name in "${EXPECTED[@]}"; do
+  for name in ${EXPECTED[@]+"${EXPECTED[@]}"}; do
     is_listed "${name}" || problem "the manifest does not list ${name}"
   done
-  for name in "${NAMES[@]}"; do
-    contains "${name}" "${EXPECTED[@]}" \
+  for name in ${NAMES[@]+"${NAMES[@]}"}; do
+    contains "${name}" ${EXPECTED[@]+"${EXPECTED[@]}"} \
       || problem "the manifest lists ${name}, which its producer does not hand off"
   done
 }

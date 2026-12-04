@@ -61,7 +61,9 @@ test: test-scripts
 
 # Tests of the gate scripts
 test-scripts:
-    for test in scripts/*_test.sh scripts/release/*_test.sh; do bash "${test}"; done
+    # With macOS's own bash first, as on CI: Homebrew's newer bash forgives
+    # what bash 3.2 does not (an empty array under set -u).
+    for test in scripts/*_test.sh scripts/release/*_test.sh; do PATH="/bin:${PATH}" /bin/bash "${test}"; done
 
 # Package unit tests with the coverage floors
 test-cover:
