@@ -1,3 +1,4 @@
+import AudioEngine
 import SwiftUI
 
 extension FocusedValues {
@@ -11,6 +12,11 @@ struct PlaybackCommands: Commands {
     @FocusedValue(\.player) private var player
     @AppStorage(PlayerModel.LoopSetting.leadIn) private var leadIn = false
     @AppStorage(PlayerModel.LoopSetting.rest) private var rest = 0.0
+
+    /// The register heard on its own in the window in front.
+    private var focus: Binding<FocusBand?> {
+        Binding(get: { player?.focus }, set: { player?.focus = $0 })
+    }
 
     var body: some Commands {
         CommandMenu("Playback") {
@@ -84,6 +90,22 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut(.downArrow, modifiers: .option)
             Button("Key Up") { player.map { $0.keyShift = min($0.keyShift + 1, 12) } }
                 .keyboardShortcut(.upArrow, modifiers: .option)
+            Divider()
+            Menu("Hear Only") {
+                Picker("Hear Only", selection: focus) {
+                    Text("Whole Song").tag(FocusBand?.none)
+                        .keyboardShortcut("0", modifiers: [.command, .control])
+                    ForEach(Array(FocusBand.allCases.enumerated()), id: \.element) { index, band in
+                        Text(band.title).tag(FocusBand?.some(band))
+                            .keyboardShortcut(
+                                KeyEquivalent(Character("\(index + 1)")),
+                                modifiers: [.command, .control])
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+            .disabled(player == nil)
         }
     }
 }

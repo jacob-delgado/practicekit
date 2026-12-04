@@ -107,6 +107,12 @@ public final class PracticePlayer {
         set { control.loopRest = newValue }
     }
 
+    /// The register to hear on its own, or nil for the whole song.
+    public var focus: FocusBand? {
+        get { control.focus }
+        set { control.focus = newValue }
+    }
+
     /// Hands the song's beats to the audio thread for its click. Kept for
     /// the player's life and never replaced, so the audio thread only takes
     /// a reference and never frees anything.

@@ -113,6 +113,10 @@ final class PlayerModel {
     /// Whether the guitar part is muted for playing along, this time only:
     /// the song's saved mix is unchanged, and any mixer change brings it back.
     var guitarIsOff = false
+    /// The register heard on its own, this time only; nil is the whole song.
+    var focus: FocusBand? {
+        didSet { player?.focus = focus }
+    }
     /// Whether the Save Loop as Section sheet is open.
     var isNamingLoop = false
     /// The song's named parts, kept beside it.
@@ -174,6 +178,7 @@ final class PlayerModel {
             player.clickVolume = clickVolume
             player.volume = songVolume
             player.beatsPerBar = beatsPerBar
+            player.focus = focus
             self.player = player
             peaks = decoded.peaks
             durationSeconds = decoded.durationSeconds

@@ -94,6 +94,24 @@ final class PlayerUITests: XCTestCase {
     }
 
     @MainActor
+    func testHearOnlyTheBassByKeyAndTheMixerSaysSo() throws {
+        // Arrange
+        let app = try launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+
+        // Act
+        app.typeKey("1", modifierFlags: [.command, .control])
+
+        // Assert
+        app.buttons["Show Mixer"].click()
+        let names = ["Whole Song", "Bass", "Low Mids", "High Mids", "Highs"]
+        let hear = app.popUpButtons.matching(NSPredicate(format: "value IN %@", names)).firstMatch
+        XCTAssertTrue(hear.waitForExistence(timeout: 5))
+        XCTAssertEqual(hear.value as? String, "Bass")
+    }
+
+    @MainActor
     func testASongReopensWithItsMixAndSpeed() throws {
         // Arrange: mute the guitar and slow Song A down
         let app = try launch()
