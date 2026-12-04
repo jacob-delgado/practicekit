@@ -111,6 +111,21 @@ extension Journal {
         ).map { ChangeMinute(change: $0.change, count: $0.count, at: $0.at) }
     }
 
+    /// Renames every drilled change `rename` answers differently for, so
+    /// minutes recorded under an older spelling ("A♭m→E") join the new one
+    /// ("G♯m→E"). Saves only when something changed.
+    public func renameChanges(_ rename: (String) -> String) throws {
+        var changed = false
+        for drill in try context.fetch(FetchDescriptor<ChangeDrill>()) {
+            let name = rename(drill.change)
+            if name != drill.change {
+                drill.change = name
+                changed = true
+            }
+        }
+        if changed { try context.save() }
+    }
+
     /// Removes `person`'s change drills, with the person.
     func removeChangeDrills(of person: Person) throws {
         let id = person.id

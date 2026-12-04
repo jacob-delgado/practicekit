@@ -24,6 +24,21 @@ struct ChangeDrillTests {
         )
     }
 
+    @Test func renamingAChangeKeepsItsMinutes() throws {
+        // Arrange: drilled under an older name
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.recordChanges(24, of: "A♭m→E", in: "Song", for: sam, at: Self.monday)
+
+        // Act
+        try journal.renameChanges { $0 == "A♭m→E" ? "G♯m→E" : $0 }
+
+        // Assert
+        let scores = try journal.changeScores(in: "Song", for: sam)
+        #expect(scores["G♯m→E"] == ChangeScore(last: 24, best: 24))
+        #expect(scores["A♭m→E"] == nil)
+    }
+
     @Test func scoresBelongToOneSongAndOnePerson() throws {
         // Arrange
         let journal = try Journal(url: nil)

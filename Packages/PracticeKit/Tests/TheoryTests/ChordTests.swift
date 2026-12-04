@@ -20,6 +20,16 @@ struct ChordTests {
         #expect(Chord(symbol: symbol) == nil)
     }
 
+    @Test(arguments: [
+        (8, ChordQuality.minor, "G♯m"), (1, .minor, "C♯m"), (3, .minor, "E♭m"),
+        (10, .minor7, "B♭m7"), (6, .minor, "F♯m"), (8, .major, "A♭"), (1, .dominant7, "D♭7"),
+        (6, .major, "F♯"), (1, .diminished, "C♯dim"), (10, .diminished, "A♯dim"),
+    ])
+    func rootsAreSpelledAsChartsWriteThem(root: Int, quality: ChordQuality, symbol: String) {
+        // Act & Assert
+        #expect(Chord(root: PitchClass(root), quality: quality).symbol == symbol)
+    }
+
     @Test func aMinorHasItsThreeNotes() throws {
         // Arrange
         let chord = try #require(Chord(symbol: "Am"))

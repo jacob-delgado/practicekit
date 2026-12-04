@@ -70,6 +70,22 @@ struct SongChordsTests {
         #expect(text.contains("B♭maj7"))
     }
 
+    @Test func aShapeChosenUnderAnOlderSpellingIsStillChosen() throws {
+        // Arrange: saved when G♯ minor was written A♭m
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let json = #"{"chosen":{"A♭m":"barre-E"},"progression":["E","A♭m"]}"#
+        try Data(json.utf8).write(to: folder.url.appending(path: "chords.json"))
+
+        // Act
+        let loaded = SongChords.load(from: folder.url)
+
+        // Assert
+        let chord = try Self.chord("G♯m")
+        #expect(loaded.progression.last == chord)
+        #expect(loaded.voicing(for: chord)?.id == "barre-E")
+    }
+
     @Test func aSongWithoutChordsHasNone() throws {
         // Arrange
         let folder = try TemporaryFolder()

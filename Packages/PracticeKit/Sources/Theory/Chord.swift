@@ -42,9 +42,21 @@ public struct Chord: Hashable, Sendable, Codable {
         self.init(root: root, quality: quality)
     }
 
-    /// "F♯m7", with flats for B♭, E♭, A♭ and D♭ and a sharp for F♯.
-    public var symbol: String {
-        root.name(flats: [10, 3, 8, 1].contains(root.value)) + quality.rawValue
+    /// "F♯m7": the root as chord charts usually write it, then the quality.
+    public var symbol: String { rootName + quality.rawValue }
+
+    /// The root as chord charts usually write it. Major chords take D♭,
+    /// E♭, A♭ and B♭ but F♯; minor chords take C♯, F♯ and G♯ (the iii and
+    /// vi of A, D and E) but E♭ and B♭; diminished chords, nearly always a
+    /// sharp key's vii°, take sharps.
+    public var rootName: String {
+        let flats: Set<Int> =
+            switch quality {
+            case .minor, .minor7: [3, 10]
+            case .diminished: []
+            default: [1, 3, 8, 10]
+            }
+        return root.name(flats: flats.contains(root.value))
     }
 
     /// Semitones above the root, lowest first.

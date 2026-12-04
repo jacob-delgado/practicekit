@@ -74,9 +74,14 @@ public enum ScaleType: String, CaseIterable, Sendable, Codable {
         }
     }
 
-    /// Whether names in this scale read better with flats (minor keys and
-    /// the blues are usually spelled that way on F, B♭ and E♭).
-    var prefersFlats: Bool { self != .major && self != .majorPentatonic }
+    /// Whether the scale is built on a minor third: minor keys spell their
+    /// tonics differently from major ones.
+    var isMinor: Bool { self != .major && self != .majorPentatonic }
+
+    /// The black-key roots spelled with a flat, as the keys are usually
+    /// written: D♭, E♭, A♭ and B♭ major (F♯, not G♭); but E♭ and B♭ minor
+    /// beside C♯, F♯ and G♯ minor, the keys with fewer accidentals.
+    var flatRoots: Set<Int> { isMinor ? [3, 10] : [1, 3, 8, 10] }
 }
 
 /// A scale: a key and a type.
@@ -104,9 +109,6 @@ public struct Scale: Hashable, Sendable {
 
     /// "A minor pentatonic".
     public var name: String {
-        let flats =
-            [5, 10, 3, 8, 1].contains(key.value) && type.prefersFlats
-            || [10, 3, 8, 1, 6].contains(key.value) && !type.prefersFlats
-        return "\(key.name(flats: flats)) \(type.name)"
+        "\(key.name(flats: type.flatRoots.contains(key.value))) \(type.name)"
     }
 }

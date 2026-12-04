@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Library
+import Practice
 
 /// The library the app has open and its journal: one for every window and
 /// Settings, so a person added in Settings is the same record the window's
@@ -15,6 +16,8 @@ final class OpenLibrary {
     private init(location: LibraryLocation) {
         self.location = location
         journal = try? Journal(url: Journal.url(inLibrary: location.folder))
+        // Chord changes drilled before chords were respelled keep counting.
+        try? journal?.renameChanges(ChordChange.respelled)
     }
 
     /// The library chosen now, opened once and reused until the folder
