@@ -83,6 +83,7 @@ struct PracticeProgressView: View {
                 }
                 FeelingsChart(weeks: model.feelingsByWeek)
                 ChangesChart(days: model.changeDays)
+                CardsChart(tally: model.cards)
                 BestTimesChart(slots: model.bestTimes)
                 noticed
             }
@@ -121,6 +122,7 @@ struct PracticeProgressView: View {
                     label: "Days in a row (longest \(model.streak.longest))")
                 Total(value: "\(model.sessionCount)", label: "Sessions")
                 Total(value: "\(model.lessons)", label: "Lessons")
+                Total(value: "\(model.cards.learned)", label: "Cards learned")
             }
             if !model.songsByStatus.isEmpty {
                 GridRow {
