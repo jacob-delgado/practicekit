@@ -154,6 +154,19 @@ extension Journal {
         ).map(\.suggestion)
     }
 
+    /// The suggestions `person` took in `interval`, oldest first, each with
+    /// when: for seeing what changed after one.
+    public func helpTaken(for person: Person, in interval: DateInterval) throws -> [TakenHelp] {
+        let id = person.id
+        let start = interval.start
+        let end = interval.end
+        return try context.fetch(
+            FetchDescriptor<HelpTaken>(
+                predicate: #Predicate { $0.personID == id && $0.at >= start && $0.at < end },
+                sortBy: [SortDescriptor(\.at)])
+        ).map { TakenHelp(suggestion: $0.suggestion, at: $0.at) }
+    }
+
     /// Rates how `songPath` felt in `session`, replacing an earlier rating.
     public func rate(
         song songPath: String, in session: PracticeSession, for person: Person,
@@ -188,5 +201,19 @@ extension Journal {
         try context.delete(model: HelpTaken.self, where: #Predicate { $0.personID == id })
         try context.delete(model: HelpShown.self, where: #Predicate { $0.personID == id })
         try context.delete(model: SongRating.self, where: #Predicate { $0.personID == id })
+    }
+}
+
+/// A suggestion taken, and when.
+public struct TakenHelp: Equatable, Sendable {
+    /// The suggestion, as shown.
+    public let suggestion: String
+    /// When it was taken.
+    public let at: Date
+
+    /// `suggestion` taken at `date`.
+    public init(suggestion: String, at date: Date) {
+        self.suggestion = suggestion
+        at = date
     }
 }

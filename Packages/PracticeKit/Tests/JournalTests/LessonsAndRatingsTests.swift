@@ -70,6 +70,30 @@ struct LessonsAndRatingsTests {
             try journal.helpTaken(in: session) == ["Slow down 10 BPM.", "Make the loop smaller."])
     }
 
+    @Test func helpTakenIsListedWithWhenForAPersonsDays() throws {
+        // Arrange: Sam takes two suggestions; Alex one
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let session = try Self.session(journal, sam)
+        try journal.recordHelpTaken(
+            "Slow down 10 BPM.", in: session, for: sam, at: Self.tuesdayNoon)
+        try journal.recordHelpTaken("Breathe.", in: session, for: sam, at: Self.tuesdayNoon + 60)
+        try journal.recordHelpTaken(
+            "Slow down.", in: try Self.session(journal, alex), for: alex, at: Self.tuesdayNoon)
+
+        // Act
+        let taken = try journal.helpTaken(
+            for: sam, in: DateInterval(start: Self.tuesdayNoon - 1, duration: 3_600))
+
+        // Assert: Sam's, oldest first, each with its time
+        #expect(
+            taken == [
+                TakenHelp(suggestion: "Slow down 10 BPM.", at: Self.tuesdayNoon),
+                TakenHelp(suggestion: "Breathe.", at: Self.tuesdayNoon + 60),
+            ])
+    }
+
     @Test func aSongsRatingInASessionCanBeChanged() throws {
         // Arrange
         let journal = try Journal(url: nil)
