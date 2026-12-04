@@ -78,6 +78,12 @@ final class ProgressModel {
     }
     private(set) var feelingsByWeek: [WeekFeeling] = []
     private(set) var findings: [String] = []
+    /// The songs with a clean tempo in the range, by path, most recent first.
+    private(set) var tempoSongs: [String] = []
+    /// The song whose best clean tempo is charted; the most recent by default.
+    var tempoSong: String?
+    /// That song's best clean tempo each day.
+    private(set) var bestTempos: [DayTempo] = []
     private let journal: Journal?
     private let calendar = Calendar.current
 
@@ -108,6 +114,7 @@ final class ProgressModel {
             let count = statuses.values.filter { $0 == status }.count
             return count > 0 ? (status, count) : nil
         }
+        refreshTempo(sessions, for: person, in: DateInterval(start: start, end: now))
         minutesByDay = days.map { day in
             DayMinutes(
                 day: day.day, practiced: day.practicedSeconds / 60,
@@ -237,6 +244,31 @@ final class ProgressModel {
         case .afternoon: "afternoons"
         case .evening: "evenings"
         case .lateNight: "late nights"
+        }
+    }
+
+    /// The songs with a tempo, and the chosen one's best clean tempo a day.
+    private func refreshTempo(
+        _ sessions: [PracticeSession], for person: Person, in interval: DateInterval
+    ) {
+        guard let journal else { return }
+        tempoSongs = Self.songsWithTempo(sessions)
+        if tempoSong.map(tempoSongs.contains) != true { tempoSong = tempoSongs.first }
+        bestTempos =
+            tempoSong.flatMap {
+                try? journal.bestCleanTempos(on: $0, for: person, in: interval, calendar: calendar)
+            } ?? []
+    }
+
+    /// The songs with a clean rep at a known tempo, most recently played first.
+    private static func songsWithTempo(_ sessions: [PracticeSession]) -> [String] {
+        var seen: Set<String> = []
+        return sessions.reversed().compactMap { session in
+            guard let path = session.songPath, !seen.contains(path),
+                reps(in: session).contains(where: { $0.isClean && $0.tempoBPM != nil })
+            else { return nil }
+            seen.insert(path)
+            return path
         }
     }
 }

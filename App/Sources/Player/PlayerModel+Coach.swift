@@ -2,6 +2,11 @@ import Foundation
 
 /// What the coach's help does to the song when the person takes it (#50).
 extension PlayerModel {
+    /// The song's tempo at the current speed, when its tempo is known.
+    var playingTempoBPM: Int? {
+        song.info.tempoBPM.map { Int(($0 * speed).rounded()) }
+    }
+
     func apply(_ action: SessionModel.Suggestion.Action) {
         let tempo = song.info.tempoBPM ?? 0
         switch action {

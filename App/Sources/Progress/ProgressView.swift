@@ -1,5 +1,6 @@
 import Charts
 import Journal
+import Library
 import Practice
 import SwiftUI
 
@@ -10,6 +11,8 @@ import SwiftUI
 struct PracticeProgressView: View {
     @Bindable var model: ProgressModel
     let person: Person?
+    /// The library's songs, for the tempo chart's names and full speeds.
+    var songs: [Song] = []
 
     var body: some View {
         ScrollView {
@@ -24,6 +27,7 @@ struct PracticeProgressView: View {
                 }
                 gettingBetter
                 totals
+                BestTempoChart(model: model, songs: songs) { model.refresh(for: person) }
                 ChartCard(title: "Minutes a day", isEmpty: model.minutesByDay.isEmpty) {
                     Chart(model.minutesByDay) { day in
                         BarMark(

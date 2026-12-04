@@ -82,6 +82,8 @@ struct MainWindow: View {
         .onChange(of: library.selection) { _, selection in
             if let song = playingAlong, selection != .song(song) { playingAlong = nil }
         }
+        // A session's reps keep the tempo its song is playing at.
+        .onChange(of: sessionTempo, initial: true) { _, tempo in session?.songTempoBPM = tempo }
         // A song whose sections have rigs switches the live rig as it plays.
         .onChange(of: player?.sectionRigSlot) { _, slot in
             if let slot, play.isPlaying { play.slot = slot }
@@ -239,19 +241,6 @@ struct MainWindow: View {
         }
     }
 
-    private func startSession() {
-        guard let journal, let person = people.current, let minutes = today.minutes else { return }
-        session = try? SessionModel(
-            journal: journal, person: person, minutes: minutes, songPath: today.songPath,
-            plan: today.plan, rules: today.rules)
-    }
-
-    private func endSession() {
-        session = nil
-        today.length = .unchosen
-        today.refresh(for: people.current)
-    }
-
     private func queue(_ files: [URL]) {
         imports.add(files)
         library.selection = .importSongs
@@ -357,7 +346,7 @@ extension MainWindow {
                 model: learn, person: people.current, songs: library.songs.filter(\.isPlayable),
                 openSong: { library.selection = .song($0.id) })
         } else if library.selection == .progress {
-            PracticeProgressView(model: progress, person: people.current)
+            PracticeProgressView(model: progress, person: people.current, songs: library.songs)
         } else if library.selection == .journal {
             JournalView(model: journalScreen, person: people.current, songs: library.songs)
         } else if library.selection == .importSongs {
@@ -390,5 +379,31 @@ extension MainWindow {
                 title: "Choose a Song", symbol: "music.note",
                 message: "Pick a song from the sidebar to practice with it.")
         }
+    }
+}
+
+/// Starting and ending a guided session.
+extension MainWindow {
+    fileprivate func startSession() {
+        guard let journal, let person = people.current, let minutes = today.minutes else { return }
+        session = try? SessionModel(
+            journal: journal, person: person, minutes: minutes, songPath: today.songPath,
+            plan: today.plan, rules: today.rules)
+        session?.songTempoBPM = sessionTempo
+    }
+
+    /// The session's song's tempo as it plays; nil when the player shows
+    /// another song or none.
+    fileprivate var sessionTempo: Int? {
+        guard let session, let player, player.song.relativePath == session.songPath else {
+            return nil
+        }
+        return player.playingTempoBPM
+    }
+
+    fileprivate func endSession() {
+        session = nil
+        today.length = .unchosen
+        today.refresh(for: people.current)
     }
 }

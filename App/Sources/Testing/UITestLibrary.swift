@@ -1,5 +1,6 @@
 #if DEBUG
     import AVFoundation
+    import Library
     import Foundation
 
     /// A synthesized song library for UI tests, built by the app itself.
@@ -34,6 +35,12 @@
                 // are quiet, then loud, every 16 seconds: parts to suggest.
                 try? writeStems(
                     in: folder.appending(path: "\(song)/stems"), long: song.hasSuffix("Long"))
+                // A name ending in "120" has its tempo found already: the
+                // drums' 120 BPM, as an import would have saved it.
+                if song.hasSuffix("120") {
+                    try? SongInfo(tempoBPM: 120).save(
+                        to: folder.appending(path: "\(song)/info.json"))
+                }
             }
             for song in names(parts.dropFirst().first) {
                 let mixes = folder.appending(path: "\(song)/mixes")

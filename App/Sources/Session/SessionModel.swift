@@ -151,13 +151,21 @@ final class SessionModel {
         }
     }
 
+    /// The session's song as it plays, in beats per minute (its tempo at
+    /// the player's speed); nil when it isn't the song showing. Kept with
+    /// each rep, for best clean tempo.
+    var songTempoBPM: Int?
+
+    /// The session's song, by its path in the library.
+    var songPath: String? { record.songPath }
+
     /// Records a rep in the current step.
     func record(_ rep: Rep) {
         guard step.countsReps, clock.state == .running else { return }
         let wasCold = coaches[index].awaitsColdRun
         coaches[index].record(rep)
         try? journal.recordRep(
-            clean: rep == .clean, coldRun: wasCold, tempoBPM: nil,
+            clean: rep == .clean, coldRun: wasCold, tempoBPM: songTempoBPM,
             in: record.orderedSteps[index], at: .now)
         if coaches[index].needsHelp {
             help = Help(title: "Three misses in a row", suggestions: struggling)

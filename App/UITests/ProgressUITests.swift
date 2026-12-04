@@ -68,4 +68,33 @@ final class ProgressUITests: XCTestCase {
         XCTAssertTrue(good.firstMatch.waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testACleanRepOnASongChartsItsTempo() throws {
+        // Arrange: a session on Song 120 (its tempo known: 120 BPM), one
+        // clean rep at full speed
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.buttons["Song to work on today: none chosen"].click()
+        app.sheets.staticTexts["Song 120"].click()
+        app.sheets.buttons["Done"].click()
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        app.buttons["It was clean"].click()
+        app.buttons["Finish"].click()
+        app.sheets.buttons["Good: the session"].click()
+        app.sheets.buttons["Done"].click()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Progress"].click()
+
+        // Assert: charted at 120, with full speed as the goal
+        XCTAssertTrue(
+            app.staticTexts["Best clean tempo: Song 120"].waitForExistence(timeout: 10))
+        let chart = app.descendants(matching: .any)["Chart: Best clean tempo: Song 120"]
+        XCTAssertTrue(chart.exists)
+        try app.auditAccessibility()
+    }
 }
