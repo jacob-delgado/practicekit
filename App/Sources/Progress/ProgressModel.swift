@@ -68,6 +68,15 @@ final class ProgressModel {
     private(set) var cleanBySession: [SessionClean] = []
     private(set) var paces: [StepPace: Int] = [:]
     private(set) var bestTimes: [BestSlot] = []
+
+    /// How many sessions each week felt bad, OK and good.
+    struct WeekFeeling: Identifiable {
+        let week: Date
+        let feeling: PracticeSession.Feeling
+        let sessions: Int
+        var id: String { "\(week.timeIntervalSince1970)-\(feeling.rawValue)" }
+    }
+    private(set) var feelingsByWeek: [WeekFeeling] = []
     private(set) var findings: [String] = []
     private let journal: Journal?
     private let calendar = Calendar.current
@@ -85,6 +94,7 @@ final class ProgressModel {
             ?? .distantPast
         let days = (try? journal.days(for: person, in: DateInterval(start: start, end: now))) ?? []
         let sessions = days.flatMap(\.sessions)
+        feelingsByWeek = Self.feelings(of: sessions, calendar: calendar)
         minutesPracticed = Int((days.map(\.practicedSeconds).reduce(0, +) / 60).rounded())
         sessionCount = sessions.count
         streak = Streak.days(
@@ -202,6 +212,23 @@ final class ProgressModel {
             )
         }
         return found
+    }
+
+    /// Rated sessions counted by week and feeling, weeks oldest first.
+    static func feelings(of sessions: [PracticeSession], calendar: Calendar) -> [WeekFeeling] {
+        let rated = sessions.compactMap { session -> (Date, PracticeSession.Feeling)? in
+            guard let feeling = session.feeling,
+                let week = calendar.dateInterval(of: .weekOfYear, for: session.startedAt)?.start
+            else { return nil }
+            return (week, feeling)
+        }
+        let counts = Dictionary(grouping: rated) {
+            "\($0.0.timeIntervalSince1970)-\($0.1.rawValue)"
+        }
+        return counts.values.compactMap { group in
+            group.first.map { WeekFeeling(week: $0.0, feeling: $0.1, sessions: group.count) }
+        }
+        .sorted { ($0.week, $0.feeling.rawValue) < ($1.week, $1.feeling.rawValue) }
     }
 
     static func name(_ part: BestTimes.PartOfDay) -> String {
