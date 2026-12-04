@@ -80,4 +80,40 @@ final class GoalsUITests: XCTestCase {
         XCTAssertTrue(app.checkBoxes[suggestion].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["suggested by PracticeKit"].exists)
     }
+
+    @MainActor
+    func testATempoGoalChecksItselfOffWhenMet() throws {
+        // Arrange: Song 120 (120 BPM) chosen, and a goal of clean at 100 BPM
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.buttons["Song to work on today: none chosen"].click()
+        app.sheets.staticTexts["Song 120"].click()
+        app.sheets.buttons["Done"].click()
+        app.buttons["Add a Goal…"].click()
+        XCTAssertTrue(app.popovers.radioButtons["Tempo"].waitForExistence(timeout: 5))
+        app.popovers.radioButtons["Tempo"].click()
+        let target = app.popovers.textFields["Clean at … BPM"]
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        target.doubleClick()
+        app.typeText("100")
+        app.popovers.buttons["Add"].click()
+        let goal = app.checkBoxes["Clean at 100 BPM"]
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+        XCTAssertEqual(goal.value as? Int, 0)
+
+        // Act: a session with one clean rep at the song's 120 BPM
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        app.buttons["It was clean"].click()
+        app.buttons["Finish"].click()
+        app.sheets.buttons["Done"].click()
+
+        // Assert: met, so checked off, with today's best beside it
+        XCTAssertTrue(goal.waitForExistence(timeout: 10))
+        XCTAssertEqual(goal.value as? Int, 1)
+        XCTAssertTrue(app.staticTexts["best today: 120 BPM"].exists)
+        try app.auditAccessibility()
+    }
 }

@@ -170,6 +170,9 @@ struct TodayView: View {
                         isOn: Binding(
                             get: { goal.isDone }, set: { _ in model.toggle(goal, for: person) }))
                     Text(Self.source(goal.source))
+                    if let progress = model.progress(of: goal) {
+                        Text(progress).foregroundStyle(.secondary).monospacedDigit()
+                    }
                     Spacer()
                     Button("Remove", systemImage: "minus.circle") {
                         model.remove(goal, for: person)
@@ -183,14 +186,7 @@ struct TodayView: View {
             // there takes focus and with it Space and Return.
             Button("Add a Goal…") { isAddingGoal = true }
                 .popover(isPresented: $isAddingGoal, arrowEdge: .bottom) {
-                    HStack {
-                        TextField("Goal", text: $model.newGoal, prompt: Text("Verse at 80 BPM"))
-                            .frame(width: 240)
-                            .onSubmit(addGoal)
-                        Button("Add", action: addGoal)
-                            .disabled(model.newGoal.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                    .padding(12)
+                    GoalEntry(model: model, add: addGoal)
                 }
         }
     }
@@ -201,7 +197,10 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Not moving yet", systemImage: "tortoise").font(.headline)
             Text(
-                "\(model.rules.stuckDays) practice days on this song without \(model.rules.cleanToPass) clean in a row. Drop back and rebuild: slow down \(model.rules.tempoDown) BPM, loop a smaller part, and hear it first."
+                (model.isStuckByTempo
+                    ? "\(model.rules.stuckDays) practice days on this song without a faster clean tempo."
+                    : "\(model.rules.stuckDays) practice days on this song without \(model.rules.cleanToPass) clean in a row.")
+                    + " Drop back and rebuild: slow down \(model.rules.tempoDown) BPM, loop a smaller part, and hear it first."
             )
             .fixedSize(horizontal: false, vertical: true)
             if !model.goals.contains(where: { $0.text == model.rebuildGoal }) {
