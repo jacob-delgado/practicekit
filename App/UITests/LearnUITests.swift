@@ -28,6 +28,25 @@ final class LearnUITests: XCTestCase {
     }
 
     @MainActor
+    func testFSharpIsAlsoGFlatAndItsFifthIsCSharp() throws {
+        // Arrange
+        let app = openLearn()
+        let fSharp = app.buttons["F♯ major, also written G♭ major"]
+        XCTAssertTrue(fSharp.waitForExistence(timeout: 5))
+
+        // Act
+        fSharp.click()
+
+        // Assert: a fifth above F♯ is C♯, which the circle writes as D♭
+        let neighbors = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "value CONTAINS 'C♯ major (the same notes as D♭ major)' OR label CONTAINS 'C♯ major (the same notes as D♭ major)'"
+            ))
+        XCTAssertTrue(neighbors.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAFlashCardIsAnsweredFromTheKeyboard() throws {
         // Arrange
         let app = openLearn()

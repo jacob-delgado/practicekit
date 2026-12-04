@@ -104,10 +104,15 @@ private struct CircleOfFifths: View {
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.2)
                 ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, key in
                     let angle = Angle.degrees(Double(index) * 30 - 90)
-                    keyButton(key, label: key.tonicName, minor: false)
-                        .position(point(center, radius: size * 0.41, angle))
-                    keyButton(key, label: key.relativeMinorName + "m", minor: true)
-                        .position(point(center, radius: size * 0.25, angle))
+                    keyButton(
+                        key, label: key.tonicName, also: key.enharmonic?.tonicName, minor: false
+                    )
+                    .position(point(center, radius: size * 0.41, angle))
+                    keyButton(
+                        key, label: key.relativeMinorName + "m",
+                        also: key.enharmonic.map { $0.relativeMinorName + "m" }, minor: true
+                    )
+                    .position(point(center, radius: size * 0.25, angle))
                 }
             }
         }
@@ -120,21 +125,35 @@ private struct CircleOfFifths: View {
             x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
     }
 
-    private func keyButton(_ key: Key, label: String, minor: Bool) -> some View {
+    /// A key on the circle; where the same notes are also written the other
+    /// way (F♯ and G♭), that spelling sits small beneath it.
+    private func keyButton(_ key: Key, label: String, also: String?, minor: Bool) -> some View {
         let isSelected = key == selected
         return Button {
             choose(key)
         } label: {
-            Text(label)
-                .font(minor ? .caption.weight(.medium) : .callout.weight(.semibold))
-                .frame(width: minor ? 34 : 40, height: minor ? 26 : 32)
-                .background(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
-                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                .contentShape(.capsule)
+            VStack(spacing: -2) {
+                Text(label)
+                    .font(minor ? .caption.weight(.medium) : .callout.weight(.semibold))
+                if let also {
+                    Text(also).font(.system(size: minor ? 8 : 9, weight: .medium))
+                        .foregroundStyle(
+                            isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                }
+            }
+            .frame(
+                width: minor ? 34 : 40, height: also == nil ? (minor ? 26 : 32) : (minor ? 30 : 38)
+            )
+            .background(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
+            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            minor ? "\(key.relativeMinorName) minor, relative of \(key.name)" : key.name
+            minor
+                ? "\(key.relativeMinorName) minor, relative of \(key.name)"
+                    + (also.map { ", also written \($0.dropLast()) minor" } ?? "")
+                : key.name + (also.map { ", also written \($0) major" } ?? "")
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -152,7 +171,7 @@ private struct KeyDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(key.name).font(.system(.title, design: .serif, weight: .bold))
             Text(
-                "\(signature(key)). Relative minor \(key.relativeMinorName) minor. Neighbors \(key.neighbors.subdominant.name) and \(key.neighbors.dominant.name)."
+                "\(signature(key)). Relative minor \(key.relativeMinorName) minor. Neighbors \(named(key.neighbors.subdominant)) and \(named(key.neighbors.dominant))."
             )
             .fixedSize(horizontal: false, vertical: true)
             if !songs.isEmpty {
@@ -186,6 +205,13 @@ private struct KeyDetail: View {
                 Button("Play I, IV, V, I") { model.playCadence() }
             }
         }
+    }
+
+    /// A neighbor's name, with the circle's spelling when it's written the
+    /// other way: "C♯ major (the same notes as D♭ major)".
+    private func named(_ key: Key) -> String {
+        let circle = Key(key.tonic)
+        return circle == key ? key.name : "\(key.name) (the same notes as \(circle.name))"
     }
 
     private func signature(_ key: Key) -> String {
