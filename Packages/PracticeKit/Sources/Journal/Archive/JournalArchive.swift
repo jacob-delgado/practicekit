@@ -105,6 +105,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let rank: Int, outcome: String, choice: String, seconds: Double
     }
 
+    /// A setlist: its songs in order.
+    public struct SetlistRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, name: String, songPaths: [String], createdAt: Date
+    }
+
     /// An empty archive of the current version.
     public init() {}
 
@@ -114,6 +119,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedHelpShown = "helpShown"
         case savedQuizDays = "quizDays"
         case savedQuizAnswers = "quizAnswers"
+        case savedSetlists = "setlists"
     }
 
     /// The format's version.
@@ -160,6 +166,12 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedQuizAnswers = newValue }
     }
     private var savedQuizAnswers: [QuizAnswerRecord]?
+    /// Their setlists. Empty in a backup made before setlists.
+    public var setlists: [SetlistRecord] {
+        get { savedSetlists ?? [] }
+        set { savedSetlists = newValue }
+    }
+    private var savedSetlists: [SetlistRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
@@ -167,6 +179,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + scales.count + drills.count + lessons.count + help.count + helpShown.count
             + songRatings.count
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
+            + setlists.count
     }
 }
 
@@ -283,7 +296,7 @@ extension Journal {
         try archiveQuizzes(into: &archive)
     }
 
-    /// The Daily Quiz's days and answers.
+    /// The Daily Quiz's days and answers, and setlists.
     private func archiveQuizzes(into archive: inout JournalArchive) throws {
         func all<T: PersistentModel>(_ type: T.Type) throws -> [T] {
             try context.fetch(FetchDescriptor<T>())
@@ -298,6 +311,11 @@ extension Journal {
                 id: $0.id, personID: $0.personID, day: $0.day, order: $0.order,
                 questionID: $0.questionID, topic: $0.topic, rank: $0.rank, outcome: $0.outcome,
                 choice: $0.choice, seconds: $0.seconds)
+        }
+        archive.setlists = try all(Setlist.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, name: $0.name, songPaths: $0.songPaths,
+                createdAt: $0.createdAt)
         }
     }
 }

@@ -35,6 +35,8 @@ struct JournalArchiveTests {
                     seconds: 9))
             try journal.endQuiz(quiz, early: false, at: noon + 60)
         }
+        try journal.setSongs(
+            ["Song", "Song"], of: try journal.addSetlist(named: "Gig", for: sam, at: noon))
         return journal
     }
 
@@ -57,7 +59,7 @@ struct JournalArchiveTests {
 
         // Assert: the same records, one of each kind
         #expect(added == original.recordCount)
-        #expect(original.recordCount == 15)
+        #expect(original.recordCount == 16)
         #expect(try Self.sorted(restored.archive()) == Self.sorted(original))
     }
 
