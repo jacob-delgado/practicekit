@@ -85,6 +85,21 @@ jobs:
             MARKETING_VERSION="${version}" CURRENT_PROJECT_VERSION="${version}" \
             SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY}" build
 
+      # The About box and Sparkle read these: both must be the tag's version.
+      - name: Check the app's version is the tag's
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          plist="build/Build/Products/Release/PracticeKit.app/Contents/Info.plist"
+          short="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${plist}")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${plist}")"
+          if [[ "${short}" != "${TAG#v}" || "${build}" != "${TAG#v}" ]]; then
+            echo "::error::The app says ${short} (${build}), not ${TAG#v}."
+            exit 1
+          fi
+          echo "PracticeKit ${short} (${build})"
+
       # Signed ad hoc for now; Developer ID signing and notarization come with
       # #14, in place of this comment.
       - name: Package the disk image and the update
