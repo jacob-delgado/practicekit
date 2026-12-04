@@ -20,12 +20,23 @@ final class TodayModel {
     /// Whether the chosen song has gone its last practice days without a
     /// pass, so Today suggests dropping back and rebuilding.
     private(set) var isSongStuck = false
+    /// Whether that was by its tempo (not faster in its last practice days)
+    /// rather than by passes.
+    private(set) var isStuckByTempo = false
     private(set) var lessonDays: Set<Date> = []
     /// A reviewer's suggestions waiting for the person's answer.
     private(set) var suggestions: [ReportSuggestion] = []
     private var person: Person?
     var newGoal = ""
+    /// The kind of goal being added, and its number for a tempo, streak or
+    /// minutes goal.
+    var newGoalKind = Goal.Kind.text
+    var newGoalTarget = 0
     private(set) var goals: [Goal] = []
+    /// The targets of today's goals that have one, by goal.
+    var targets: [UUID: Int] = [:]
+    /// Today's practice, as the goals measure it.
+    var todayTotals = PracticeProgress.DayTotals(reps: [], minutes: 0)
     private(set) var week: [Date] = []
     private(set) var practicedDays: Set<Date> = []
     /// The practiced days that were full (ten minutes or more); the rest of
@@ -52,6 +63,7 @@ final class TodayModel {
     func refresh(for person: Person?, now: Date = .now) {
         guard let journal, let person else { return }
         goals = (try? journal.goals(for: person, on: now)) ?? []
+        checkGoals(of: person, journal: journal, now: now)
         suggestions = (try? journal.pendingSuggestions(for: person)) ?? []
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: now) else { return }
         week = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
@@ -93,7 +105,9 @@ final class TodayModel {
                 }
             }
         }
-        switch PracticeProgress.tempo(bestByDay: bestByDay, rules: rules) {
+        let verdict = PracticeProgress.tempo(bestByDay: bestByDay, rules: rules)
+        isStuckByTempo = verdict == .notMoving
+        switch verdict {
         case .notMoving: isSongStuck = true
         case .moving: isSongStuck = false
         case .unknown:
@@ -113,10 +127,12 @@ final class TodayModel {
     }
 
     func addGoal(for person: Person?) {
-        let text = newGoal.trimmingCharacters(in: .whitespaces)
-        guard let journal, let person, !text.isEmpty else { return }
-        try? journal.addGoal(text, kind: .text, source: .person, for: person, on: .now)
+        guard let journal, let person, let text = newGoalText else { return }
+        let target = newGoalKind == .text ? nil : newGoalTarget
+        try? journal.addGoal(
+            text, kind: newGoalKind, target: target, source: .person, for: person, on: .now)
         newGoal = ""
+        newGoalTarget = 0
         refresh(for: person)
     }
 
