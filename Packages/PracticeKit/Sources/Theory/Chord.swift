@@ -11,6 +11,10 @@ public enum ChordQuality: String, CaseIterable, Sendable, Codable {
     case sus4
     case power = "5"
     case diminished = "dim"
+    /// Half-diminished: the seventh chord on a major key's seventh degree.
+    case minor7Flat5 = "m7♭5"
+    case sixth = "6"
+    case add9
 }
 
 /// A chord by name: a root and a quality, like "F♯m7".
@@ -27,7 +31,8 @@ public struct Chord: Hashable, Sendable, Codable {
     }
 
     /// The chord a symbol names: a letter, an optional ♯ or ♭ (or # and b),
-    /// and a quality ("", "m", "7", "m7", "maj7", "sus2", "sus4", "5").
+    /// and a quality ("", "m", "7", "m7", "maj7", "sus2", "sus4", "5", "dim",
+    /// "m7♭5" or "m7b5", "6", "add9").
     public init?(symbol: String) {
         let text = symbol.trimmingCharacters(in: .whitespaces)
         guard let letter = text.first, letter.isLetter else { return nil }
@@ -37,7 +42,8 @@ public struct Chord: Hashable, Sendable, Codable {
             name.append(accidental)
             rest = rest.dropFirst()
         }
-        guard let root = PitchClass(name: name), let quality = ChordQuality(rawValue: String(rest))
+        let suffix = String(rest).replacingOccurrences(of: "b5", with: "♭5")
+        guard let root = PitchClass(name: name), let quality = ChordQuality(rawValue: suffix)
         else { return nil }
         self.init(root: root, quality: quality)
     }
@@ -47,13 +53,13 @@ public struct Chord: Hashable, Sendable, Codable {
 
     /// The root as chord charts usually write it. Major chords take D♭,
     /// E♭, A♭ and B♭ but F♯; minor chords take C♯, F♯ and G♯ (the iii and
-    /// vi of A, D and E) but E♭ and B♭; diminished chords, nearly always a
-    /// sharp key's vii°, take sharps.
+    /// vi of A, D and E) but E♭ and B♭; diminished and half-diminished
+    /// chords, nearly always a sharp key's vii, take sharps.
     public var rootName: String {
         let flats: Set<Int> =
             switch quality {
             case .minor, .minor7: [3, 10]
-            case .diminished: []
+            case .diminished, .minor7Flat5: []
             default: [1, 3, 8, 10]
             }
         return root.name(flats: flats.contains(root.value))
@@ -74,6 +80,10 @@ public struct Chord: Hashable, Sendable, Codable {
         case .sus4: [0, 5, 7]
         case .power: [0, 7]
         case .diminished: [0, 3, 6]
+        case .minor7Flat5: [0, 3, 6, 10]
+        case .sixth: [0, 4, 7, 9]
+        // The ninth is an octave above the second; as a pitch class, 2.
+        case .add9: [0, 2, 4, 7]
         }
     }
 

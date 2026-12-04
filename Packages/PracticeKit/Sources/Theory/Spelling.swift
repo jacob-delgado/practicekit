@@ -28,12 +28,13 @@ public enum Spelling {
         return letters[letter] + accidental
     }
 
-    /// The notes of `quality` on the root named `root`, by letter: a third is
-    /// two letters up, a fifth four, a seventh six.
+    /// The notes of `quality` on the root named `root`, by letter: a second
+    /// (or ninth) is one letter up, a third two, a fourth three, a fifth
+    /// four, a sixth five, a seventh six.
     public static func chord(root: String, quality: ChordQuality) -> [String] {
         guard let pitch = PitchClass(name: root) else { return [] }
         let chord = Chord(root: pitch, quality: quality)
-        let steps: [Int: Int] = [0: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 10: 6, 11: 6]
+        let steps: [Int: Int] = [0: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 9: 5, 10: 6, 11: 6]
         return chord.intervals.sorted().map { interval in
             name(PitchClass(pitch.value + interval), stepsAbove: root, steps: steps[interval] ?? 0)
         }
