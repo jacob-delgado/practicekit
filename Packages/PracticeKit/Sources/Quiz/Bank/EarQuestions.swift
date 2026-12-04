@@ -1,0 +1,174 @@
+import Theory
+
+/// Ear training, all by relative pitch: every sound starts on a root the
+/// app picks afresh, so perfect pitch is never needed or helped.
+///
+/// - Beginner: up or down, same or different, major or minor chord.
+/// - Novice: melodic seconds, thirds, fourths, fifths and octaves; major
+///   or minor scale.
+/// - Intermediate: every melodic interval up; major, minor or dominant 7
+///   chord; degrees 1, 3 and 5 in a major key; four scale types.
+/// - Advanced: intervals played together; seventh, diminished and sus
+///   chords; every degree in a major key.
+/// - Expert: intervals going down; half-diminished and sixth chords;
+///   degrees in a minor key.
+extension QuizBank {
+    static var earQuestions: [QuizQuestion] {
+        directions + sameOrDifferent + majorOrMinor + intervalsUp + scaleMoods + chordQualities
+            + degrees + scaleTypes + intervalsTogether + intervalsDown
+    }
+
+    /// What each interval sounds and looks like, to help hear it next time.
+    static func intervalCue(_ semitones: Int) -> String {
+        [
+            "the same note", "one fret: the smallest step, tense",
+            "two frets: the first step of a major scale",
+            "three frets: the darker third of a minor chord",
+            "four frets: the bright third of a major chord",
+            "five frets, or the next string at the same fret (not G to B): open and settled",
+            "six frets, half an octave: restless, it wants to move",
+            "seven frets: the root and fifth of a power chord", "eight frets: bittersweet, wide",
+            "nine frets: warm and wide", "ten frets: the 7 in a dominant 7 chord",
+            "eleven frets: one fret short of the octave, it leans up",
+            "twelve frets: the same note, higher",
+        ][semitones]
+    }
+
+    private static func intervalExplanation(_ semitones: Int, _ how: String) -> String {
+        "\(intervalName(semitones)) \(how): \(semitones) semitone\(semitones == 1 ? "" : "s"), \(intervalCue(semitones))."
+    }
+
+    private static var directions: [QuizQuestion] {
+        [2, 4, 5, 7].flatMap { size in
+            [true, false].map { up in
+                QuizQuestion(
+                    id: "ear.direction.\(up ? "up" : "down").\(size)", topic: .earTraining,
+                    rank: .beginner,
+                    statement: "The second note is higher than the first.",
+                    presentation: .sound(.melody([0, up ? size : -size])), isTrue: up,
+                    explanation: "The second note went \(up ? "up" : "down") \(size) semitones.")
+            }
+        }
+    }
+
+    private static var sameOrDifferent: [QuizQuestion] {
+        [0, 1, 2].map { size in
+            QuizQuestion(
+                id: "ear.same.\(size)", topic: .earTraining, rank: .beginner,
+                statement: "The two notes are the same.", presentation: .sound(.melody([0, size])),
+                isTrue: size == 0,
+                explanation: size == 0
+                    ? "Both notes were the same pitch."
+                    : "The second note was \(size) semitone\(size == 1 ? "" : "s") higher.")
+        }
+    }
+
+    private static var majorOrMinor: [QuizQuestion] {
+        [("major", true), ("major", false), ("minor", true), ("minor", false)].map { word, isTrue in
+            let major = (word == "major") == isTrue
+            return QuizQuestion(
+                id: "ear.majorMinor.\(word).\(isTrue)", topic: .earTraining, rank: .beginner,
+                statement: "This chord is \(word).",
+                presentation: .sound(.strum(major ? [0, 4, 7] : [0, 3, 7])), isTrue: isTrue,
+                explanation: major
+                    ? "It was major: its third is 4 semitones above the root, which sounds bright."
+                    : "It was minor: its third is 3 semitones above the root, which sounds darker.")
+        }
+    }
+
+    /// How an interval question plays its two notes.
+    private struct Playing {
+        let kind: String
+        let sound: QuizSound
+        let how: String
+    }
+
+    private static func intervalQuestion(
+        _ size: Int, rank: QuizRank, playing: Playing, pool: [Int]
+    ) -> QuizQuestion {
+        let (kind, sound, how) = (playing.kind, playing.sound, playing.how)
+        let answer = intervalName(size)
+        let near = pool.sorted { abs($0 - size) < abs($1 - size) }.map(intervalName)
+        return QuizQuestion(
+            id: "ear.\(kind).\(size)", topic: .earTraining, rank: rank,
+            prompt: "Which interval do you hear?", presentation: .sound(sound), answer: answer,
+            others: others(answer, from: near), explanation: intervalExplanation(size, how),
+            cardID: kind == "up" ? "intervalsByEar-\(size)-57" : nil)
+    }
+
+    private static var intervalsUp: [QuizQuestion] {
+        let first = [2, 4, 5, 7, 12]
+        return (1...12).map { size in
+            intervalQuestion(
+                size, rank: first.contains(size) ? .novice : .intermediate,
+                playing: Playing(kind: "up", sound: .melody([0, size]), how: "going up"),
+                pool: first.contains(size) ? first : Array(1...12))
+        }
+    }
+
+    private static var intervalsTogether: [QuizQuestion] {
+        (1...12).map { size in
+            intervalQuestion(
+                size, rank: .advanced,
+                playing: Playing(
+                    kind: "together", sound: .together([0, size]), how: "played together"),
+                pool: Array(1...12))
+        }
+    }
+
+    private static var intervalsDown: [QuizQuestion] {
+        (1...12).map { size in
+            intervalQuestion(
+                size, rank: .expert,
+                playing: Playing(kind: "down", sound: .melody([size, 0]), how: "going down"),
+                pool: Array(1...12))
+        }
+    }
+
+    private static let majorScale = [0, 2, 4, 5, 7, 9, 11, 12]
+    private static let minorScale = [0, 2, 3, 5, 7, 8, 10, 12]
+
+    private static var scaleMoods: [QuizQuestion] {
+        [("major", true), ("major", false), ("minor", true), ("minor", false)].map { word, isTrue in
+            let major = (word == "major") == isTrue
+            return QuizQuestion(
+                id: "ear.scaleMood.\(word).\(isTrue)", topic: .earTraining, rank: .novice,
+                statement: "This scale is \(word).",
+                presentation: .sound(.melody(major ? majorScale : minorScale)), isTrue: isTrue,
+                explanation: major
+                    ? "It was the major scale: its third note is 4 semitones up, bright like a major chord."
+                    : "It was the natural minor scale: its third note is only 3 semitones up, darker."
+            )
+        }
+    }
+
+    /// A scale to name by ear, and what gives it away.
+    private struct HeardScale {
+        let name: String
+        let notes: [Int]
+        let sound: String
+    }
+
+    private static var scaleTypes: [QuizQuestion] {
+        let scales = [
+            HeardScale(
+                name: "Major", notes: majorScale, sound: "seven notes, with a bright major third"),
+            HeardScale(
+                name: "Natural minor", notes: minorScale,
+                sound: "seven notes, with a darker minor third"),
+            HeardScale(
+                name: "Major pentatonic", notes: [0, 2, 4, 7, 9, 12],
+                sound: "five notes, no half steps: open and sunny"),
+            HeardScale(
+                name: "Minor pentatonic", notes: [0, 3, 5, 7, 10, 12],
+                sound: "five notes with a minor third: the rock and blues box"),
+        ]
+        return scales.enumerated().map { index, scale in
+            QuizQuestion(
+                id: "ear.scaleType.\(index)", topic: .earTraining, rank: .intermediate,
+                prompt: "Which scale do you hear?", presentation: .sound(.melody(scale.notes)),
+                answer: scale.name, others: scales.map(\.name).filter { $0 != scale.name },
+                explanation: "It was the \(scale.name.lowercased()) scale: \(scale.sound).")
+        }
+    }
+}
