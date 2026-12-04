@@ -201,22 +201,43 @@ private struct DayRow: View {
             .padding(.leading, 8)
             .padding(.top, 6)
         } label: {
-            HStack {
-                Text(day.day.formatted(.dateTime.weekday(.wide).month().day())).fontWeight(.medium)
-                if let lesson {
-                    Label(
-                        lesson.map { "Lesson: \(FaceButton.word($0))" } ?? "Lesson",
-                        systemImage: "graduationcap.fill")
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(day.day.formatted(.dateTime.weekday(.wide).month().day()))
+                        .fontWeight(.medium)
+                    if let lesson {
+                        Label(
+                            lesson.map { "Lesson: \(FaceButton.word($0))" } ?? "Lesson",
+                            systemImage: "graduationcap.fill")
+                    }
+                    Spacer()
+                    Text(summary).monospacedDigit()
                 }
-                Spacer()
-                Text(summary).monospacedDigit()
+                // The day at a glance, without opening it (docs/design.md,
+                // *Journal*): how it felt and what was played.
+                if let details {
+                    Text(details).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
         }
     }
 
+    /// "22 of 30 min, 14 clean, 3 missed": practiced against planned.
     private var summary: String {
         let minutes = Int((day.practicedSeconds / 60).rounded())
-        return "\(minutes) min, \(day.cleanReps) clean, \(day.missedReps) missed"
+        let planned = day.sessions.map(\.plannedMinutes).reduce(0, +)
+        let time = planned > 0 ? "\(minutes) of \(planned) min" : "\(minutes) min"
+        return "\(time), \(day.cleanReps) clean, \(day.missedReps) missed"
+    }
+
+    /// "Felt good. Song A, Song B": the day's last rating and its songs.
+    private var details: String? {
+        let feeling = day.sessions.compactMap(\.feeling).last.map {
+            "Felt \(FaceButton.word($0).lowercased())."
+        }
+        let names = Array(Set(day.sessions.compactMap { songName($0.songPath) })).sorted()
+        let parts = [feeling, names.isEmpty ? nil : names.joined(separator: ", ")].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
     private func songName(_ path: String?) -> String? {
