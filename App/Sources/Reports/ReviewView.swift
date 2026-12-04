@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import Journal
 import Reports
@@ -16,6 +17,8 @@ struct ReviewView: View {
     @State private var goalDay = Date.now
     @State private var marks: [String: String] = [:]
     @AppStorage("reviewerName") private var reviewer = ""
+    @State private var player: AVAudioPlayer?
+    @State private var playing: UUID?
 
     var body: some View {
         Group {
@@ -38,12 +41,47 @@ struct ReviewView: View {
         Form {
             header(report)
             sessions(report)
+            if !report.recordings.isEmpty { recordings(report) }
             suggestGoal
             marks(report)
             sendSection(report)
         }
         .formStyle(.grouped)
         .navigationTitle("Review: \(report.personName)")
+    }
+
+    /// The person's takes, each to play; heard here, never imported.
+    private func recordings(_ report: PracticeReport) -> some View {
+        Section("Recordings") {
+            ForEach(report.recordings) { recording in
+                HStack {
+                    Text(
+                        "\(recording.song), \(recording.recordedAt.formatted(date: .abbreviated, time: .shortened))"
+                            + (recording.speed == 1
+                                ? "" : " at \(Int((recording.speed * 100).rounded()))%"))
+                    Spacer()
+                    Button(
+                        playing == recording.id ? "Stop" : "Play",
+                        systemImage: playing == recording.id ? "stop.fill" : "play.fill"
+                    ) {
+                        toggle(recording)
+                    }
+                    .accessibilityLabel(
+                        "\(playing == recording.id ? "Stop" : "Play") \(recording.song) take")
+                }
+            }
+        }
+    }
+
+    private func toggle(_ recording: PracticeReport.Recording) {
+        if playing == recording.id {
+            player?.stop()
+            playing = nil
+            return
+        }
+        player = try? AVAudioPlayer(contentsOf: PracticeReport.file(of: recording, in: url))
+        player?.play()
+        playing = player == nil ? nil : recording.id
     }
 
     private func header(_ report: PracticeReport) -> some View {

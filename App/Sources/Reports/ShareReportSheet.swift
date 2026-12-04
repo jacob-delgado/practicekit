@@ -1,5 +1,7 @@
 import AppKit
+import AudioEngine
 import Journal
+import Library
 import Observation
 import Reports
 import SwiftUI
@@ -26,9 +28,14 @@ struct ShareReportSheet: View {
 
     let journal: Journal
     let person: Person
+    /// The library's songs, whose takes can go along.
+    var songs: [Song] = []
     @Environment(\.dismiss) private var dismiss
     @State private var range = Range.week
     @State private var privateDays: Set<Date> = []
+    /// Whether the person's takes from these days go along; their own
+    /// audio, so a choice they can see.
+    @State private var includesRecordings = true
     @State private var problem: String?
 
     var body: some View {
@@ -36,7 +43,7 @@ struct ShareReportSheet: View {
             Text("Share Practice Report")
                 .font(.system(.title2, design: .serif, weight: .bold))
             Text(
-                "Your sessions, steps and song statuses for these days. Songs go by name; no audio is sent."
+                "Your sessions, steps and song statuses for these days. Songs go by name; their audio is never sent."
             )
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -59,6 +66,12 @@ struct ShareReportSheet: View {
                                 }
                             }))
                 }
+            }
+            let takes = takesInRange
+            if !takes.isEmpty {
+                Toggle(
+                    "Include my recordings (\(takes.count) \(takes.count == 1 ? "take" : "takes"))",
+                    isOn: $includesRecordings)
             }
             if let problem { Text(problem).foregroundStyle(.red) }
             HStack {
@@ -98,15 +111,34 @@ struct ShareReportSheet: View {
         .sorted()
     }
 
+    /// The takes recorded in these days, with their songs.
+    private var takesInRange: [(recording: PracticeReport.Recording, file: URL)] {
+        songs.flatMap { song in
+            TakeFiles.list(in: song.folder).filter { interval.contains($0.recordedAt) }.map {
+                (
+                    PracticeReport.Recording(
+                        id: $0.id, song: song.name, recordedAt: $0.recordedAt, speed: $0.speed),
+                    $0.file
+                )
+            }
+        }
+        .sorted { $0.recording.recordedAt < $1.recording.recordedAt }
+    }
+
     private func save() {
         do {
-            let report = try PracticeReport.make(
+            var report = try PracticeReport.make(
                 from: journal, for: person, in: interval, privateDays: privateDays)
+            let takes = includesRecordings ? takesInRange : []
+            report.recordings = takes.map(\.recording)
             let panel = NSSavePanel()
             panel.nameFieldStringValue =
                 "\(person.name) \(Date.now.formatted(.iso8601.year().month().day())).\(PracticeReport.fileExtension)"
             guard panel.runModal() == .OK, let url = panel.url else { return }
-            try report.write(to: url)
+            try report.write(
+                to: url,
+                recordings: Dictionary(
+                    uniqueKeysWithValues: takes.map { ($0.recording.id, $0.file) }))
             dismiss()
         } catch {
             problem = "The report could not be saved. Choose another place and try again."
