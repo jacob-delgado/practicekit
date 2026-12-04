@@ -24,9 +24,12 @@ public enum StemWriter {
 
     /// Writes `stems` into `folder` and returns the gain applied. Files are
     /// written beside their final names and moved into place last, so a
-    /// half-written set never looks complete.
+    /// half-written set never looks complete. `written` hears each stem
+    /// as its file is done, for an import to show them appearing.
     @discardableResult
-    public static func write(_ stems: [Stem: AudioSamples], to folder: URL) throws -> Decibels {
+    public static func write(
+        _ stems: [Stem: AudioSamples], to folder: URL, written: (Stem) -> Void = { _ in }
+    ) throws -> Decibels {
         let ordered = try Stem.allCases.map { stem in
             guard let audio = stems[stem] else { throw Failure.missingStem(stem) }
             return (stem, audio)
@@ -36,6 +39,7 @@ public enum StemWriter {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (stem, audio) in ordered {
             try writeFLAC(audio, scaledBy: factor, as: stem, to: partURL(stem, in: folder))
+            written(stem)
         }
         let headroom = try JSONSerialization.data(withJSONObject: ["gain_db": gain.value])
         try headroom.write(to: folder.appending(path: "headroom.json"), options: .atomic)

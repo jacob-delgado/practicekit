@@ -94,7 +94,8 @@ public struct SongImporter: Sendable {
     /// stops before anything is written.
     public func importSong(
         from file: URL, stage: @escaping @Sendable (ImportStage) -> Void = { _ in },
-        found: @escaping @Sendable (SongInfo) -> Void = { _ in }
+        found: @escaping @Sendable (SongInfo) -> Void = { _ in },
+        stemSaved: @escaping @Sendable (Stem) -> Void = { _ in }
     ) async throws -> URL {
         stage(.reading)
         let audio = try read(file)
@@ -110,7 +111,7 @@ public struct SongImporter: Sendable {
         let stems = try await separator.separate(audio) { stage(.separating($0)) }
         try Task.checkCancellation()
         stage(.saving)
-        return try save(stems, info: info, artwork: tags.artwork, for: file)
+        return try save(stems, info: info, artwork: tags.artwork, for: file, stemSaved: stemSaved)
     }
 
     private func read(_ file: URL) throws -> AudioSamples {
@@ -122,12 +123,13 @@ public struct SongImporter: Sendable {
     }
 
     private func save(
-        _ stems: [Stem: AudioSamples], info: SongInfo, artwork: Data?, for file: URL
+        _ stems: [Stem: AudioSamples], info: SongInfo, artwork: Data?, for file: URL,
+        stemSaved: (Stem) -> Void
     ) throws -> URL {
         let fileManager = FileManager.default
         let staging = library.folder.appending(path: ".importing/\(UUID().uuidString)")
         defer { try? fileManager.removeItem(at: staging) }  // gone either way; nothing to report
-        try StemWriter.write(stems, to: staging.appending(path: "stems"))
+        try StemWriter.write(stems, to: staging.appending(path: "stems"), written: stemSaved)
         let song = destination(for: file)
         try fileManager.createDirectory(at: song, withIntermediateDirectories: true)
         let stemsFolder = song.appending(path: "stems")
