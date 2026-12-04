@@ -25,7 +25,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [swift, actions]
+        # For now the Swift scan runs on main and weekly, not on each pull
+        # request: it is a full macOS build per pull request, and a stack's
+        # pull requests queued for the five macOS runners. The maintainer
+        # wants it back on pull requests once the planned work is done.
+        language: >-
+          ${{ github.event_name == 'pull_request'
+          && fromJSON('["actions"]')
+          || fromJSON('["swift", "actions"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
