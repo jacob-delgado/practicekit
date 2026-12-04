@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import Observation
 import Practice
+import Quiz
 import SwiftData
 
 /// The Progress screen's numbers for one person (docs/design.md,
@@ -89,6 +90,10 @@ final class ProgressModel {
     private(set) var changeDays: [ChangeDay] = []
     /// Where the person's flash cards are now.
     private(set) var cards = CardTally(boxes: [], reviews: 0)
+    /// Each topic's Daily Quiz rating at the end of each quiz day in range.
+    private(set) var quizRatings: [RatingPoint] = []
+    /// Each topic's Daily Quiz rating now.
+    private(set) var quizStandings: [QuizTopic: QuizStanding] = [:]
     /// How many scales of the scale path are at each stage.
     private(set) var scaleStages: [Stage] = []
     let journal: Journal?
@@ -120,6 +125,9 @@ final class ProgressModel {
         refreshTempo(sessions, for: person, in: span)
         scaleStages = Self.scaleStages(((try? journal.scaleProgress(for: person)) ?? [:]))
         cards = Self.cardTally(Array(((try? journal.cardReviews(for: person)) ?? [:]).values))
+        let quiz = QuizRecords.all(in: journal, for: person)
+        quizRatings = QuizRecords.ratingPoints(quiz, from: start)
+        quizStandings = QuizRating.standings(from: quiz)
         changeDays = Self.changeDays(
             (try? journal.changeHistory(for: person, in: span)) ?? [], calendar: calendar)
         minutesByDay = days.map { day in
