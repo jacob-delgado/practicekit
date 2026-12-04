@@ -181,11 +181,12 @@ extension Journal {
             }, uniquingKeysWith: { _, last in last })
     }
 
-    /// Removes `person`'s lesson days, help taken and song ratings.
+    /// Removes `person`'s lesson days, help shown and taken, and song ratings.
     func removeLessonsAndRatings(of person: Person) throws {
         let id = person.id
         try context.delete(model: LessonDay.self, where: #Predicate { $0.personID == id })
         try context.delete(model: HelpTaken.self, where: #Predicate { $0.personID == id })
+        try context.delete(model: HelpShown.self, where: #Predicate { $0.personID == id })
         try context.delete(model: SongRating.self, where: #Predicate { $0.personID == id })
     }
 }

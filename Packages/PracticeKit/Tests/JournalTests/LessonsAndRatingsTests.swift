@@ -92,6 +92,7 @@ struct LessonsAndRatingsTests {
         let session = try Self.session(journal, sam)
         try journal.setLessonDay(true, on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
         try journal.recordHelpTaken("Slow down.", in: session, for: sam, at: Self.tuesdayNoon)
+        try journal.recordHelpShown("Stuck", in: session, for: sam, at: Self.tuesdayNoon)
         try journal.rate(song: "Song", in: session, for: sam, feeling: .okay)
 
         // Act
@@ -101,6 +102,7 @@ struct LessonsAndRatingsTests {
         let context = journal.container.mainContext
         #expect(try context.fetchCount(FetchDescriptor<LessonDay>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<HelpTaken>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<HelpShown>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<SongRating>()) == 0)
     }
 

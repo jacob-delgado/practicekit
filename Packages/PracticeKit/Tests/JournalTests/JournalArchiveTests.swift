@@ -22,6 +22,7 @@ struct JournalArchiveTests {
         try journal.pass("one", of: "9-minorPentatonic-1", allParts: ["one"], for: sam, at: noon)
         try journal.recordChanges(20, of: "G→D", in: "Song", for: sam, at: noon)
         try journal.setLessonDay(true, on: noon, for: sam)
+        try journal.recordHelpShown("Stuck", in: session, for: sam, at: noon)
         try journal.recordHelpTaken("Slow down.", in: session, for: sam, at: noon)
         try journal.rate(song: "Song", in: session, for: sam, feeling: .okay)
         try journal.recordStepTimes([610], of: session, for: sam)
@@ -48,7 +49,7 @@ struct JournalArchiveTests {
 
         // Assert: the same records, one of each kind
         #expect(added == original.recordCount)
-        #expect(original.recordCount == 12)
+        #expect(original.recordCount == 13)
         #expect(try Self.sorted(restored.archive()) == Self.sorted(original))
     }
 
