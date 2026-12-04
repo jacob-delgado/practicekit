@@ -53,8 +53,24 @@ no_archive() {
   swift "${script}" <<<"${private_key}"
 }
 
+# With SPARKLE_PUBLIC_KEY set, the private key must be its pair: an update
+# signed by another key would be refused by every installed app.
+matching_public_key() {
+  SPARKLE_PUBLIC_KEY="${public_key}" swift "${script}" "${workdir}/update.zip" \
+    <<<"${private_key}" >/dev/null
+}
+
+other_public_key() {
+  local other
+  other="$(swift "${workdir}/keys.swift" | sed -n 2p)"
+  SPARKLE_PUBLIC_KEY="${other}" swift "${script}" "${workdir}/update.zip" \
+    <<<"${private_key}" >/dev/null
+}
+
 expect_exit pass "a signature that verifies, with the archive's length" signed
 expect_exit fail "a key that is not a 32-byte seed" wrong_key
 expect_exit fail "no archive" no_archive
+expect_exit pass "a private key that is the public key's pair" matching_public_key
+expect_exit fail "a private key that is not the public key's pair" other_public_key
 
 finish_tests
