@@ -41,6 +41,8 @@ public struct PlaybackControl: Equatable, Sendable {
     /// Beats in a bar, for which click is accented; the first beat found is
     /// taken as a bar's first.
     public var beatsPerBar = 4
+    /// The register to hear on its own, or nil for the whole song.
+    public var focus: FocusBand?
 
     /// Paused at normal speed and pitch, everything audible, no loop.
     public init() {}
