@@ -35,6 +35,8 @@ public struct JournalArchive: Codable, Equatable, Sendable {
     public struct GoalRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID?, day: Date, kind: String, text: String, source: String
         let isDone: Bool, createdAt: Date
+        /// The goal's number, if it has one; absent in older backups.
+        var target: Int?
     }
 
     /// Where a person is with a song.
@@ -184,10 +186,14 @@ extension Journal {
         func all<T: PersistentModel>(_ type: T.Type) throws -> [T] {
             try context.fetch(FetchDescriptor<T>())
         }
+        let targets = try all(GoalTarget.self).reduce(into: [UUID: Int]()) {
+            $0[$1.goalID] = $1.value
+        }
         archive.goals = try all(Goal.self).map {
             .init(
                 id: $0.id, personID: $0.person?.id, day: $0.day, kind: $0.kindValue, text: $0.text,
-                source: $0.sourceValue, isDone: $0.isDone, createdAt: $0.createdAt)
+                source: $0.sourceValue, isDone: $0.isDone, createdAt: $0.createdAt,
+                target: targets[$0.id])
         }
         archive.songProgress = try all(SongProgress.self).map {
             .init(
