@@ -1,0 +1,92 @@
+/// The tunings a song can be recorded in.
+public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
+    case standard
+    case halfStepDown
+    case wholeStepDown
+    case cSharpStandard
+    case dropD
+    case dropCSharp
+    case dropC
+    case openG
+    case openD
+    case dadgad
+
+    /// How the tuning is named on screen.
+    public var name: String {
+        switch self {
+        case .standard: "Standard"
+        case .halfStepDown: "E♭ standard (half step down)"
+        case .wholeStepDown: "D standard (whole step down)"
+        case .cSharpStandard: "C♯ standard"
+        case .dropD: "Drop D"
+        case .dropCSharp: "Drop C♯"
+        case .dropC: "Drop C"
+        case .openG: "Open G"
+        case .openD: "Open D"
+        case .dadgad: "DADGAD"
+        }
+    }
+
+    /// Each string's note as a MIDI number, low string first.
+    public var midi: [Int] {
+        switch self {
+        case .standard: [40, 45, 50, 55, 59, 64]
+        case .halfStepDown: [39, 44, 49, 54, 58, 63]
+        case .wholeStepDown: [38, 43, 48, 53, 57, 62]
+        case .cSharpStandard: [37, 42, 47, 52, 56, 61]
+        case .dropD: [38, 45, 50, 55, 59, 64]
+        case .dropCSharp: [37, 44, 49, 54, 58, 63]
+        case .dropC: [36, 43, 48, 53, 57, 62]
+        case .openG: [38, 43, 50, 55, 59, 62]
+        case .openD: [38, 45, 50, 54, 57, 62]
+        case .dadgad: [38, 45, 50, 55, 57, 62]
+        }
+    }
+
+    /// Each string's note name, low string first, flats for the down
+    /// tunings as they are written ("E♭ A♭ D♭ G♭ B♭ E♭").
+    public var stringNames: [String] {
+        let flats = self == .halfStepDown
+        return midi.map { PitchClass($0).name(flats: flats) }
+    }
+
+    /// Semitones the whole guitar sits below standard when every string
+    /// moves together, so that shifting the song makes standard tuning
+    /// match; nil for drop and open tunings, which only retuning matches.
+    public var offsetFromStandard: Int? {
+        switch self {
+        case .standard: 0
+        case .halfStepDown: -1
+        case .wholeStepDown: -2
+        case .cSharpStandard: -3
+        default: nil
+        }
+    }
+}
+
+/// Which capo fret makes a key easiest to play in open shapes.
+public enum Capo {
+    /// Open-shape keys, easiest first: G, D and C have the most open chords.
+    private static let openMajors: [Int] = [7, 2, 0, 9, 4]  // G D C A E
+    private static let openMinors: [Int] = [4, 9, 2]  // Em Am Dm
+
+    /// The capo fret (0 to 7) and shapes that make a song in `tonic` (major
+    /// or minor) easiest: none when its own key is open already; otherwise
+    /// the easiest shapes, weighed against how high the capo sits. A song
+    /// in B♭ plays as G shapes with capo 3. Nil when no fret to 7 helps.
+    public static func easiest(
+        tonic: PitchClass, isMinor: Bool
+    ) -> (fret: Int, shapes: PitchClass)? {
+        let open = isMinor ? openMinors : openMajors
+        if open.contains(tonic.value) { return (0, tonic) }
+        // Each fret giving open shapes, costed by how hard the shapes are
+        // plus how high the capo sits.
+        let frets = (1...7).filter { open.contains(PitchClass(tonic.value - $0).value) }
+        func cost(_ fret: Int) -> Int {
+            (open.firstIndex(of: PitchClass(tonic.value - fret).value) ?? 0) + fret
+        }
+        return frets.min { (cost($0), $0) < (cost($1), $1) }.map {
+            ($0, PitchClass(tonic.value - $0))
+        }
+    }
+}
