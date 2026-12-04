@@ -52,6 +52,28 @@ public struct MIDITrigger: Hashable, Codable, Sendable {
     }
 }
 
+/// A key a page-turner pedal sends (they type keys, such as Page Down or
+/// an arrow), by its key code. The name is how it read when learned, for
+/// Settings; two triggers with the same key code are the same key.
+public struct KeyTrigger: Hashable, Codable, Sendable {
+    /// The hardware key code.
+    public let keyCode: UInt16
+    /// How it reads in Settings: "Page Down".
+    public let name: String
+
+    /// The key with `keyCode`, called `name`.
+    public init(keyCode: UInt16, name: String) {
+        self.keyCode = keyCode
+        self.name = name
+    }
+
+    /// The same key, whatever it was called.
+    public static func == (lhs: KeyTrigger, rhs: KeyTrigger) -> Bool { lhs.keyCode == rhs.keyCode }
+
+    /// Hashes the key code alone, as equality compares it.
+    public func hash(into hasher: inout Hasher) { hasher.combine(keyCode) }
+}
+
 /// What a pedal or controller can do.
 public enum ControlAction: String, CaseIterable, Codable, Sendable {
     case playPause, markLoopStart, markLoopEnd, previousSection, nextSection, slower, faster
@@ -97,25 +119,52 @@ public enum ControlAction: String, CaseIterable, Codable, Sendable {
 /// Which trigger does what: built by pressing a pedal and choosing an
 /// action, kept in the app's settings.
 public struct ControllerMap: Codable, Equatable, Sendable {
-    /// Each trigger's action.
+    /// Each MIDI trigger's action.
     public private(set) var actions: [MIDITrigger: ControlAction] = [:]
+    /// Each page-turner key's action.
+    public private(set) var keys: [KeyTrigger: ControlAction] = [:]
 
     /// No pedals mapped.
     public init() {}
 
+    private enum CodingKeys: String, CodingKey { case actions, keys }
+
+    /// A saved map; one saved before keys could be learned has none.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        actions = try container.decode([MIDITrigger: ControlAction].self, forKey: .actions)
+        keys = try container.decodeIfPresent([KeyTrigger: ControlAction].self, forKey: .keys) ?? [:]
+    }
+
     /// What `trigger` does, if anything.
     public func action(for trigger: MIDITrigger) -> ControlAction? { actions[trigger] }
 
+    /// What `key` does, if anything.
+    public func action(for key: KeyTrigger) -> ControlAction? { keys[key] }
+
     /// Makes `trigger` do `action`; a trigger does one thing, and an action
-    /// answers to one trigger, so an earlier trigger for it is unmapped.
+    /// answers to one trigger, MIDI or key, so an earlier one is unmapped.
     public mutating func map(_ trigger: MIDITrigger, to action: ControlAction) {
-        actions = actions.filter { $0.value != action }
+        unmap(action)
         actions[trigger] = action
+    }
+
+    /// Makes `key` do `action`, unmapping what `action` answered to before.
+    public mutating func map(_ key: KeyTrigger, to action: ControlAction) {
+        unmap(action)
+        keys[key] = action
     }
 
     /// Stops `action` from answering to any trigger.
     public mutating func unmap(_ action: ControlAction) {
         actions = actions.filter { $0.value != action }
+        keys = keys.filter { $0.value != action }
+    }
+
+    /// What `action` answers to, as it reads in Settings: "CC 64, channel
+    /// 1" or "Page Down"; nil when nothing does.
+    public func assignment(for action: ControlAction) -> String? {
+        trigger(for: action)?.name ?? keys.first { $0.value == action }?.key.name
     }
 
     /// The trigger mapped to `action`, if any.

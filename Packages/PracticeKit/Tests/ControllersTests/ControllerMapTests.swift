@@ -62,6 +62,61 @@ struct ControllerMapTests {
     }
 }
 
+struct KeyTriggerTests {
+    private static let pageDown = KeyTrigger(keyCode: 121, name: "Page Down")
+
+    @Test func aPageTurnersKeyCanDoAnAction() {
+        // Arrange
+        var map = ControllerMap()
+
+        // Act
+        map.map(Self.pageDown, to: .nextStep)
+
+        // Assert
+        #expect(map.action(for: Self.pageDown) == .nextStep)
+        #expect(map.assignment(for: .nextStep) == "Page Down")
+    }
+
+    @Test func anActionAnswersToAKeyOrAMIDIPressNotBoth() {
+        // Arrange
+        var map = ControllerMap()
+        let footswitch = MIDITrigger(kind: .controlChange, channel: 1, number: 64)
+        map.map(footswitch, to: .playPause)
+
+        // Act: the key takes play/pause from the footswitch, then back
+        map.map(Self.pageDown, to: .playPause)
+        let byKey =
+            map.action(for: footswitch) == nil && map.action(for: Self.pageDown) == .playPause
+        map.map(footswitch, to: .playPause)
+
+        // Assert
+        #expect(byKey)
+        #expect(map.action(for: Self.pageDown) == nil)
+        #expect(map.assignment(for: .playPause) == "CC 64, channel 1")
+    }
+
+    @Test func aKeyIsTheSameKeyWhateverItWasCalled() {
+        // Act & Assert: a key is its key code
+        #expect(
+            KeyTrigger(keyCode: 121, name: "Page Down") == KeyTrigger(keyCode: 121, name: "PgDn"))
+    }
+
+    @Test func keysSurviveBeingSavedAndOldMapsStillRead() throws {
+        // Arrange
+        var map = ControllerMap()
+        map.map(Self.pageDown, to: .nextStep)
+        let old = Data(#"{"actions":[]}"#.utf8)
+
+        // Act
+        let saved = try JSONDecoder().decode(ControllerMap.self, from: JSONEncoder().encode(map))
+        let fromBefore = try JSONDecoder().decode(ControllerMap.self, from: old)
+
+        // Assert
+        #expect(saved.assignment(for: .nextStep) == "Page Down")
+        #expect(fromBefore == ControllerMap())
+    }
+}
+
 struct UniversalPacketTests {
     @Test func aMIDIOnePacketGivesItsBytes() {
         // Act & Assert: type 2, group 0, CC 64 on channel 1 at 127
