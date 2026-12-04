@@ -58,6 +58,7 @@ disagree, fix one of them in the same change.
 | Library | Songs | Songs by group, song player |
 | Library | Import | Add songs; queue and progress |
 | Learn | Theory and cards | Circle of fifths, fretboard, lessons, flash cards |
+| Learn | Daily Quiz | Ten questions once a day that adapt to the student; streaks and ratings |
 | (bottom) | Settings… | Opens the Settings window (⌘,) |
 
 Icons follow the Listening Room style (SF Symbols in the app).
@@ -309,6 +310,41 @@ One page with no scrolling:
   box 3 weekly; right moves up, wrong goes back to box 1.
 - **Lessons** as a strip with the current lesson's text; lessons point at the
   circle, the fretboard or the songs.
+
+### Daily Quiz
+
+Ten questions a day, once a day, drilling what Theory and cards teaches
+(`docs/quiz-bank.md` lists the bank; decisions of 2026-12-04):
+
+- **Topics and ranks:** Fretboard, Keys & Scales, Circle of Fifths, Chords
+  and Ear Training, each at Beginner, Novice, Intermediate, Advanced or
+  Expert. Every question shows its rank and topic.
+- **Adapting, like the GRE:** each topic has an Elo rating (start 800;
+  questions rated 800 to 1600 by rank; K 48 for a topic's first 20 answers,
+  then 32). Each question is chosen when it is reached, near the rating as
+  today's answers have moved it, so it gets harder after a right answer and
+  easier after a miss. The shown rank is the rating's band (Novice from
+  900, then every 200), never more than one below the best reached.
+- **The day's ten:** every topic once near its rating, two more for the
+  topics doing worst lately, and three reviews of earlier misses and
+  long-unseen questions. At most three never-seen questions a day while
+  familiar ones wait; flash cards learned to box 2 count as seen, and a
+  quiz answer moves its flash card's box.
+- **Answers:** True/False or four choices (three wrong ones drawn from each
+  question's plausible pool); keys 1 to 4, or T and F; Return for next;
+  Space replays a sound. Straight after each answer: right, or the answer
+  and why.
+- **Once a day:** Start uses up the day. Leaving the row, the window or the
+  app, switching person or the Mac sleeping ends the quiz; questions not
+  reached count as wrong in the score, but don't move the rating.
+- **Time:** hidden while answering; never punished. A right answer earns
+  10 × rank (Beginner 10 to Expert 50), plus half again within 10 seconds
+  or a quarter within 20.
+- **Results:** score out of 10, points, time, streak (days in a row taken,
+  longest, perfect 10s), each topic's rating chart with today's change, the
+  last 30 days' score, points and time, and every question with its answer
+  and why. Progress shows the rating charts too; the Journal shows each
+  day's quiz.
 
 ### Reports
 
