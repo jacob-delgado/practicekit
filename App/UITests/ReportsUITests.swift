@@ -129,7 +129,10 @@ final class ReportsUITests: XCTestCase {
             menu.waitForExistence(timeout: 10),
             app.descendants(matching: .any).allElementsBoundByIndex.prefix(40)
                 .map { "\($0.elementType.rawValue):\($0.label)" }.joined(separator: "; "))
+        // Escape closes the menu, and on some Macs the sheet behind it too
         app.typeKey(.escape, modifierFlags: [])
-        app.sheets.buttons["Cancel"].click()
+        if app.sheets.buttons["Cancel"].waitForExistence(timeout: 2) {
+            app.sheets.buttons["Cancel"].click()
+        }
     }
 }
