@@ -94,6 +94,17 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let reviews: Int
     }
 
+    /// A day's Daily Quiz.
+    public struct QuizDayRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, day: Date, startedAt: Date, endedAt: Date?, endedEarly: Bool
+    }
+
+    /// One question of a Daily Quiz.
+    public struct QuizAnswerRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, day: Date, order: Int, questionID: String, topic: String
+        let rank: Int, outcome: String, choice: String, seconds: Double
+    }
+
     /// An empty archive of the current version.
     public init() {}
 
@@ -101,6 +112,8 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case version, people, sessions, goals, songProgress, playTimes, scales, drills, lessons
         case help, songRatings, stepTimes, cards
         case savedHelpShown = "helpShown"
+        case savedQuizDays = "quizDays"
+        case savedQuizAnswers = "quizAnswers"
     }
 
     /// The format's version.
@@ -135,13 +148,25 @@ public struct JournalArchive: Codable, Equatable, Sendable {
     public var stepTimes: [StepTimeRecord] = []
     /// Their flash cards.
     public var cards: [CardRecord] = []
+    /// Their Daily Quiz days. Empty in a backup made before the quiz.
+    public var quizDays: [QuizDayRecord] {
+        get { savedQuizDays ?? [] }
+        set { savedQuizDays = newValue }
+    }
+    private var savedQuizDays: [QuizDayRecord]?
+    /// Their Daily Quiz answers. Empty in a backup made before the quiz.
+    public var quizAnswers: [QuizAnswerRecord] {
+        get { savedQuizAnswers ?? [] }
+        set { savedQuizAnswers = newValue }
+    }
+    private var savedQuizAnswers: [QuizAnswerRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
         people.count + sessions.count + goals.count + songProgress.count + playTimes.count
             + scales.count + drills.count + lessons.count + help.count + helpShown.count
             + songRatings.count
-            + stepTimes.count + cards.count
+            + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
     }
 }
 
@@ -254,6 +279,25 @@ extension Journal {
                 id: $0.id, personID: $0.personID, cardID: $0.cardID, box: $0.box,
                 reviewedAt: $0.reviewedAt,
                 wasRight: $0.wasRight, reviews: $0.reviews)
+        }
+        try archiveQuizzes(into: &archive)
+    }
+
+    /// The Daily Quiz's days and answers.
+    private func archiveQuizzes(into archive: inout JournalArchive) throws {
+        func all<T: PersistentModel>(_ type: T.Type) throws -> [T] {
+            try context.fetch(FetchDescriptor<T>())
+        }
+        archive.quizDays = try all(QuizDay.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, day: $0.day, startedAt: $0.startedAt,
+                endedAt: $0.endedAt, endedEarly: $0.endedEarly)
+        }
+        archive.quizAnswers = try all(QuizAnswer.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, day: $0.day, order: $0.order,
+                questionID: $0.questionID, topic: $0.topic, rank: $0.rank, outcome: $0.outcome,
+                choice: $0.choice, seconds: $0.seconds)
         }
     }
 }

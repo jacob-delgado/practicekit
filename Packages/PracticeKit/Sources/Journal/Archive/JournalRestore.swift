@@ -161,7 +161,8 @@ extension Journal {
         return added + (try restoreRecords(archive))
     }
 
-    /// Help taken, song ratings, step times and flash cards.
+    /// Help taken, song ratings, step times and flash cards, then the
+    /// Daily Quiz.
     private func restoreRecords(_ archive: JournalArchive) throws -> Int {
         var added = 0
         func insert<T: PersistentModel, R>(
@@ -210,6 +211,37 @@ extension Journal {
             card.id = record.id
             card.reviews = record.reviews
             return card
+        }
+        return added + (try restoreQuizzes(archive))
+    }
+
+    /// The Daily Quiz's days and answers.
+    private func restoreQuizzes(_ archive: JournalArchive) throws -> Int {
+        var added = 0
+        func insert<T: PersistentModel, R>(
+            _ records: [R], _ type: T.Type, id: (R) -> UUID, existing: (T) -> UUID, make: (R) -> T
+        ) throws {
+            let known = Set(try context.fetch(FetchDescriptor<T>()).map(existing))
+            for record in records where !known.contains(id(record)) {
+                context.insert(make(record))
+                added += 1
+            }
+        }
+        try insert(archive.quizDays, QuizDay.self, id: \.id, existing: \.id) { record in
+            let quiz = QuizDay(
+                personID: record.personID, day: record.day, startedAt: record.startedAt)
+            quiz.id = record.id
+            quiz.endedAt = record.endedAt
+            quiz.endedEarly = record.endedEarly
+            return quiz
+        }
+        try insert(archive.quizAnswers, QuizAnswer.self, id: \.id, existing: \.id) { record in
+            let answer = QuizAnswer(
+                personID: record.personID, day: record.day, order: record.order,
+                questionID: record.questionID, topic: record.topic, rank: record.rank,
+                outcome: record.outcome, choice: record.choice, seconds: record.seconds)
+            answer.id = record.id
+            return answer
         }
         return added
     }
