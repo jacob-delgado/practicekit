@@ -211,6 +211,26 @@ public enum Noticed {
             "In the week after a lesson, \(afterShare)% of your reps are clean, against \(beforeShare)% in the week before (from \(after.count) and \(before.count) reps)."
     }
 
+    /// How long before and after slowing down counts as "just".
+    public static let slowDownWindow: TimeInterval = 10 * 60
+
+    /// The minutes after each time the person slowed down against the
+    /// minutes just before.
+    public static func slowingDown(_ reps: [Rep], slowDowns: [Date]) -> String? {
+        let warm = reps.filter { !$0.isColdRun }
+        var before: [Rep] = []
+        var after: [Rep] = []
+        for slowed in slowDowns {
+            before += warm.filter { $0.at >= slowed - slowDownWindow && $0.at < slowed }
+            after += warm.filter { $0.at >= slowed && $0.at < slowed + slowDownWindow }
+        }
+        guard let (afterShare, beforeShare) = compare(after, before, floor: repFloor) else {
+            return nil
+        }
+        return
+            "After slowing down, \(afterShare)% of your reps were clean, against \(beforeShare)% in the minutes before (from \(after.count) and \(before.count) reps)."
+    }
+
     /// Both sides' clean shares in whole percent, when each has `floor` reps
     /// and they differ by at least ``gap`` points.
     private static func compare(_ first: [Rep], _ second: [Rep], floor: Int) -> (Int, Int)? {
