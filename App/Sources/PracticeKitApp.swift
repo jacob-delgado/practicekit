@@ -36,6 +36,7 @@ struct PracticeKitApp: App {
             MainWindow(open: .current())
                 .id(libraryFolder)
                 .environment(tuner)
+                .environment(pedals)
                 .onAppear {
                     Appearance.saved.apply()
                     // Mapped pedals work from launch; with none, MIDI waits

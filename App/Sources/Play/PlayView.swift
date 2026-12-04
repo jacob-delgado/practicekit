@@ -17,6 +17,8 @@ struct PlayView: View {
     /// Goes to Today to start a session.
     let startSession: () -> Void
     @AppStorage("rigControlsAsSliders") private var asSlider = false
+    @Environment(PedalsModel.self) private var pedals: PedalsModel?
+    @State private var showsPedals = false
 
     private static let finishes: [String: (Color, Color)] = [
         "GATE": (
@@ -93,6 +95,26 @@ struct PlayView: View {
                 .horizontalRadioGroupLayout()
                 .fixedSize()
                 Toggle("Sliders", isOn: $asSlider)
+                // The same assignments as Settings › Pedals, here where the
+                // pedals are played.
+                if let pedals {
+                    Button("Pedals…") { showsPedals = true }
+                        .sheet(isPresented: $showsPedals) {
+                            VStack(spacing: 0) {
+                                Form { PedalAssignments(model: pedals) }
+                                    .formStyle(.grouped)
+                                HStack {
+                                    Spacer()
+                                    Button("Done") { showsPedals = false }
+                                        .keyboardShortcut(.defaultAction)
+                                }
+                                .padding(16)
+                            }
+                            .frame(width: 560, height: 560)
+                            .onAppear { pedals.start() }
+                            .onDisappear { pedals.cancelLearning() }
+                        }
+                }
             }
         }
     }
