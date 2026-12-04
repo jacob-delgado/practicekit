@@ -92,6 +92,24 @@ struct PracticeReportTests {
         #expect(try journal.pendingSuggestions(for: sam).isEmpty)
     }
 
+    @Test func aCommentOnADayComesBackOnThatDay() throws {
+        // Arrange: a reviewer comments on Monday as a whole
+        let (journal, sam) = try Self.journal()
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee")
+        reply.comments = [
+            .init(sessionID: nil, day: Self.monday, text: "At 0:42 in the take: lovely tone")
+        ]
+
+        // Act
+        try reply.takeIn(to: journal, songPaths: [])
+
+        // Assert: on the day, about no one session
+        let comment = try #require(try journal.comments(for: sam).first)
+        #expect(comment.day == Self.monday && comment.sessionID == nil)
+        #expect(comment.text == "At 0:42 in the take: lovely tone")
+    }
+
     @Test func aDeclinedSuggestionChangesNothing() throws {
         // Arrange
         let (journal, sam) = try Self.journal()
