@@ -24,7 +24,10 @@ struct PracticeKitApp: App {
             defaults.removeObject(forKey: key)
         }
         // Settings a test changed would change the next test's app too.
-        for key in [AppSettings.appearance, AppSettings.stepChime, AppSettings.breakReminder] {
+        for key in [
+            AppSettings.appearance, AppSettings.stepChime, AppSettings.breakReminder,
+            PlayerModel.LoopSetting.leadIn, PlayerModel.LoopSetting.rest,
+        ] {
             defaults.removeObject(forKey: key)
         }
     }

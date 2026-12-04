@@ -9,6 +9,8 @@ extension FocusedValues {
 /// "The menu bar"); page-turner pedals send these same keys.
 struct PlaybackCommands: Commands {
     @FocusedValue(\.player) private var player
+    @AppStorage(PlayerModel.LoopSetting.leadIn) private var leadIn = false
+    @AppStorage(PlayerModel.LoopSetting.rest) private var rest = 0.0
 
     var body: some Commands {
         CommandMenu("Playback") {
@@ -43,6 +45,21 @@ struct PlaybackCommands: Commands {
             Button("Loop End Later") { player?.nudgeLoop(.end, later: true) }
                 .keyboardShortcut(.rightArrow, modifiers: [.option, .shift])
                 .disabled(player?.loop == nil)
+            Toggle("Start Loop a Bar Early", isOn: $leadIn)
+            Picker(
+                "Rest Between Passes",
+                selection: Binding(
+                    get: { rest },
+                    set: {
+                        rest = $0
+                        player?.applyLoopRest()
+                    })
+            ) {
+                Text("None").tag(0.0)
+                Text("1 Second").tag(1.0)
+                Text("2 Seconds").tag(2.0)
+                Text("4 Seconds").tag(4.0)
+            }
             Button("Save Loop as Section…") { player?.isNamingLoop = true }
                 .keyboardShortcut("s", modifiers: [.command, .option])
                 .disabled(player?.loop == nil)

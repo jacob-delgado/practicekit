@@ -1,7 +1,7 @@
 import XCTest
 
 /// The A-B loop: passes and stopping after some, saving it as a section,
-/// and nudging its edges by key.
+/// nudging its edges by key, and starting a bar early.
 final class LoopUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -112,5 +112,40 @@ final class LoopUITests: XCTestCase {
         guard parts.count == 2, let minutes = Double(parts[0]), let seconds = Double(parts[1])
         else { return -1 }
         return minutes * 60 + seconds
+    }
+
+    @MainActor
+    func testALoopCanStartABarEarly() throws {
+        // Arrange: Song 120 (a bar is two seconds), looping from about 0:02,
+        // paused in the loop, with Start Loop a Bar Early on
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.outlines["Songs"].staticTexts["Song 120"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        let clock = { (text: String) in
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", text, text)
+            ).firstMatch
+        }
+        XCTAssertTrue(clock("0:02").waitForExistence(timeout: 10))
+        app.typeKey("[", modifierFlags: [])
+        XCTAssertTrue(clock("0:03").waitForExistence(timeout: 5))
+        app.typeKey("]", modifierFlags: [])
+        app.typeKey(" ", modifierFlags: [])
+        app.menuBars.menuBarItems["Playback"].click()
+        app.menuItems["Start Loop a Bar Early"].click()
+        // The loop starts between 0:02 and 0:03, so a bar earlier reads 0:00
+        // or 0:01; without the lead-in the clock stays at 0:02 or later.
+        let early = ["0:00", "0:01"]
+        let beforeTheLoop = app.staticTexts.matching(
+            NSPredicate(format: "label IN %@ OR value IN %@", early, early)
+        ).firstMatch
+        XCTAssertFalse(beforeTheLoop.exists)
+
+        // Act
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: playback begins a bar before the loop
+        XCTAssertTrue(beforeTheLoop.waitForExistence(timeout: 3))
     }
 }
