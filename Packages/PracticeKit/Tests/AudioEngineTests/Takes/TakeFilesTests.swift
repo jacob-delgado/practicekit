@@ -61,4 +61,20 @@ struct TakeFilesTests {
         // Act & Assert
         #expect(TakeFiles.load(from: song, sampleRate: 44_100).isEmpty)
     }
+
+    @Test func takesAreListedWithoutReadingTheirSound() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 0.5)
+        try TakeFiles.save(take, in: song, sampleRate: 44_100)
+
+        // Act
+        let listed = try #require(TakeFiles.list(in: song).first)
+
+        // Assert: its identity, speed, and a file that exists
+        #expect(listed.id == take.id)
+        #expect(listed.speed == 0.5)
+        #expect(FileManager.default.fileExists(atPath: listed.file.path(percentEncoded: false)))
+    }
 }

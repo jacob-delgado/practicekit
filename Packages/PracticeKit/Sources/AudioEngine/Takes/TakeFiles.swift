@@ -37,6 +37,27 @@ public enum TakeFiles {
         }
     }
 
+    /// A take as listed, without reading its sound: for sharing it.
+    public struct Listed: Sendable {
+        /// The take's identity.
+        public let id: UUID
+        /// When it was recorded.
+        public let recordedAt: Date
+        /// The song's speed while recording.
+        public let speed: Double
+        /// Its sound file.
+        public let file: URL
+    }
+
+    /// The song's takes, oldest first, without reading their sound.
+    public static func list(in songFolder: URL) -> [Listed] {
+        entries(in: songFolder).map { entry in
+            Listed(
+                id: entry.id, recordedAt: entry.recordedAt, speed: entry.speed,
+                file: sound(of: entry.id, in: songFolder))
+        }
+    }
+
     /// Saves `take` (at `sampleRate`), heard, after the song's other takes.
     public static func save(_ take: Take, in songFolder: URL, sampleRate: Double) throws {
         try FileManager.default.createDirectory(
