@@ -18,6 +18,24 @@ struct ScaleTests {
         #expect(Scale(key: PitchClass(6), type: .minorPentatonic).name == "F♯ minor pentatonic")
     }
 
+    @Test(arguments: [
+        ("E♯", 5), ("B♯", 0), ("C♭", 11), ("F♭", 4), ("F𝄪", 7), ("B𝄫", 9), ("Bb", 10),
+        ("C#", 1),
+    ])
+    func everySpellingOfANoteIsRead(name: String, value: Int) throws {
+        // Act
+        let pitch = try #require(PitchClass(name: name))
+
+        // Assert
+        #expect(pitch.value == value)
+    }
+
+    @Test(arguments: ["H", "", "Cx", "c"])
+    func whatIsNotANoteIsRefused(name: String) {
+        // Act & Assert
+        #expect(PitchClass(name: name) == nil)
+    }
+
     @Test func pitchClassesWrapAroundTheOctave() throws {
         // Act & Assert
         #expect(PitchClass(-1) == PitchClass(name: "B"))

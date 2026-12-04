@@ -22,16 +22,22 @@ public struct PitchClass: Hashable, Sendable, Comparable {
         (flats ? Self.flatNames : Self.sharpNames)[value]
     }
 
-    /// The pitch class named `name` ("A", "C♯", "B♭", or with # and b).
+    /// The pitch class named `name`: a letter and any sharps or flats ("A",
+    /// "C♯", "B♭", "E♯", "C♭", "F𝄪", or with # and b).
     public init?(name: String) {
-        let spelled = name.replacingOccurrences(of: "#", with: "♯").replacingOccurrences(
-            of: "b", with: "♭", options: .anchored,
-            range: name.index(after: name.startIndex)..<name.endIndex)
-        guard
-            let index = Self.sharpNames.firstIndex(of: spelled)
-                ?? Self.flatNames.firstIndex(of: spelled)
-        else { return nil }
-        self.init(index)
+        let naturals: [Character: Int] = ["C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11]
+        guard let letter = name.first, let natural = naturals[letter] else { return nil }
+        var offset = 0
+        for accidental in name.dropFirst() {
+            switch accidental {
+            case "♯", "#": offset += 1
+            case "♭", "b": offset -= 1
+            case "𝄪": offset += 2
+            case "𝄫": offset -= 2
+            default: return nil
+            }
+        }
+        self.init(natural + offset)
     }
 
     /// Ordered from C up to B.
