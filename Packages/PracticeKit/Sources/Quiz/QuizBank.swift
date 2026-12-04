@@ -37,13 +37,13 @@ public enum QuizBank {
         return names.indices.contains(semitones) ? names[semitones] : "\(semitones) semitones"
     }
 
-    /// Up to three entries of `pool` that differ from `answer` and each
+    /// Up to `count` entries of `pool` that differ from `answer` and each
     /// other, in the pool's order: the wrong choices.
-    static func others(_ answer: String, from pool: [String]) -> [String] {
+    static func others(_ answer: String, from pool: [String], count: Int = 3) -> [String] {
         var picked: [String] = []
         for candidate in pool where candidate != answer && !picked.contains(candidate) {
             picked.append(candidate)
-            if picked.count == 3 { break }
+            if picked.count == count { break }
         }
         return picked
     }

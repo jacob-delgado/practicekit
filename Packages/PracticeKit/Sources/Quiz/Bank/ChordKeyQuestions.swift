@@ -19,7 +19,7 @@ extension QuizBank {
             return QuizQuestion(
                 id: "chords.spell.\(symbol)", topic: .chords, rank: rank,
                 prompt: chord.quality == .major
-                    ? "Which notes are in a \(symbol) major chord?"
+                    ? "Which notes are in \(article(symbol)) \(symbol) major chord?"
                     : "Which notes are in \(symbol)?",
                 answer: answer, others: others(answer, from: pool),
                 explanation:
@@ -37,24 +37,17 @@ extension QuizBank {
         return "\(deck)-\(key.tonicName)\(chord.quality.rawValue)"
     }
 
-    /// Spellings a student might give: the third, the fifth or the seventh
-    /// a half step out, or the third replaced by a fourth.
+    /// Spellings a student might give: the same root with a near quality
+    /// of the same size, so neither the letters nor the count give it away.
     private static func noteVariants(of chord: Chord) -> [String] {
-        let swaps: [(ChordQuality, ChordQuality)] = [
-            (.major, .minor), (.minor, .major), (.major, .sus4), (.minor, .diminished),
-            (.dominant7, .major7), (.dominant7, .minor7), (.major7, .dominant7),
-            (.minor7, .dominant7),
-            (.minor7, .minor7Flat5), (.minor7Flat5, .minor7), (.diminished, .minor),
-            (.major, .sus2),
-            (.sixth, .major7), (.sixth, .dominant7), (.add9, .sus2), (.add9, .major7),
-            (.diminished, .minor7Flat5), (.major7, .major), (.minor7Flat5, .diminished),
+        let near: [ChordQuality: [ChordQuality]] = [
+            .major: [.minor, .sus4, .sus2], .minor: [.major, .diminished, .sus4],
+            .diminished: [.minor, .major, .sus4], .dominant7: [.major7, .minor7, .sixth],
+            .major7: [.dominant7, .sixth, .minor7], .minor7: [.dominant7, .minor7Flat5, .major7],
+            .minor7Flat5: [.minor7, .dominant7, .major7], .sixth: [.major7, .dominant7, .add9],
+            .add9: [.sixth, .major7, .dominant7],
         ]
-        let qualities = swaps.filter { $0.0 == chord.quality }.map(\.1)
-        let sameRoot = qualities.map { spelled(Chord(root: chord.root, quality: $0)) }
-        let shifted = spelled(Chord(root: PitchClass(chord.root.value + 1), quality: chord.quality))
-        let flatRoot = spelled(
-            Chord(root: PitchClass(chord.root.value - 1), quality: chord.quality))
-        return sameRoot + [shifted, flatRoot]
+        return (near[chord.quality] ?? []).map { spelled(Chord(root: chord.root, quality: $0)) }
     }
 
     /// "What are I, IV and V in A major?" for the guitar's own keys.
@@ -78,6 +71,11 @@ extension QuizBank {
                     "Build a triad on the 1st, 4th and 5th notes of \(key.name) (\(key.spelledScale.joined(separator: " "))): all three are major, \(answer).",
                 cardID: "primaryChords-\(key.name)-0")
         }
+    }
+
+    /// "an" before a letter name said with a vowel sound (A, E, F), else "a".
+    static func article(_ name: String) -> String {
+        ["A", "E", "F"].contains(name.prefix(1)) ? "an" : "a"
     }
 
     /// Every key's triads by numeral.

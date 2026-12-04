@@ -98,7 +98,8 @@ public struct QuizQuestion: Hashable, Sendable, Identifiable {
     public let prompt: String
     /// What goes with the prompt.
     public let presentation: Presentation
-    /// The choices, the right one first; the quiz shuffles them.
+    /// The right answer first, then every plausible wrong one (three or
+    /// more); the quiz draws three of them and shuffles.
     public let choices: [String]
     /// Why the right answer is right, shown after answering.
     public let explanation: String
@@ -108,7 +109,8 @@ public struct QuizQuestion: Hashable, Sendable, Identifiable {
     /// The right answer.
     public var answer: String { choices[0] }
 
-    /// A multiple-choice question: `answer` and three wrong `others`.
+    /// A multiple-choice question: `answer` and at least three wrong
+    /// `others`.
     public init(
         id: String, topic: QuizTopic, rank: QuizRank, prompt: String,
         presentation: Presentation = .text, answer: String, others: [String],

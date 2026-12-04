@@ -63,11 +63,13 @@ extension QuizBank {
     private static var relativeMinors: [QuizQuestion] {
         Key.all.map { key in
             let minor = key.relativeMinorName
-            let pool = [
-                "\(key.tonicName) minor", "\(key.neighbors.dominant.relativeMinorName) minor",
-                "\(key.neighbors.subdominant.relativeMinorName) minor",
-                "\(key.spelledScale[2]) minor",
-            ]
+            let pool = realMinors(
+                [
+                    "\(key.tonicName) minor", "\(key.neighbors.dominant.relativeMinorName) minor",
+                    "\(key.neighbors.subdominant.relativeMinorName) minor",
+                    "\(key.spelledScale[2]) minor",
+                    "\(key.spelledScale[1]) minor",
+                ] + nearestMinors(to: key))
             let rank: QuizRank =
                 ["C", "G", "F"].contains(key.tonicName) ? .beginner : circleRank(key)
             return QuizQuestion(
@@ -105,6 +107,21 @@ extension QuizBank {
         }
     }
 
+    /// Every real minor key, nearest to `key` on the circle first.
+    static func nearestMinors(to key: Key) -> [String] {
+        Key.all.sorted {
+            abs($0.accidentals - key.accidentals) < abs($1.accidentals - key.accidentals)
+        }
+        .map { "\($0.relativeMinorName) minor" }
+    }
+
+    /// Those of `names` ("E♯ minor") that are real minor keys, the relative
+    /// minor of one of the fifteen major keys.
+    static func realMinors(_ names: [String]) -> [String] {
+        let real = Set(Key.all.map { "\($0.relativeMinorName) minor" })
+        return names.filter(real.contains)
+    }
+
     /// The major key whose relative minor is `minor`: up a minor third.
     static func relativeMajor(ofMinor minor: String) -> String {
         let pitch = PitchClass((PitchClass(name: minor)?.value ?? 0) + 3)
@@ -114,10 +131,10 @@ extension QuizBank {
     private static var relativeMajors: [QuizQuestion] {
         Key.all.map { key in
             let minor = key.relativeMinorName
-            let pool = [
-                "\(minor) major", key.neighbors.dominant.name, key.neighbors.subdominant.name,
-                Key(PitchClass(key.tonic.value - 1)).name,
-            ]
+            let pool = realKeys(
+                [Key(named: minor), key.neighbors.dominant, key.neighbors.subdominant].compactMap(
+                    \.self)
+                    + [Key(PitchClass(key.tonic.value - 1)), Key(PitchClass(key.tonic.value + 2))])
             return QuizQuestion(
                 id: "circle.relativeMajor.\(minor)", topic: .circleOfFifths,
                 rank: abs(key.accidentals) <= 4 ? .intermediate : .advanced,
@@ -161,7 +178,13 @@ extension QuizBank {
         Key.circle.enumerated().map { index, key in
             let related = closelyRelated(to: key)
             let answer = related[index % related.count]
-            let far = [2, 3, 4, 5].map { Key(PitchClass(key.tonic.value + 7 * $0)).name }
+            // Two to five steps away, on the key's own side of the circle
+            // where it can, so the spelling gives nothing away.
+            let side = key.accidentals >= 0 ? 1 : -1
+            let far = [2, 3, 4, 5].flatMap { [side * $0, -side * $0] }
+                .map { Key(PitchClass(key.tonic.value + 7 * $0)) }
+                .filter { $0.accidentals * side >= 0 }
+                .map(\.name)
             return QuizQuestion(
                 id: "circle.closelyRelated.\(key.tonicName)", topic: .circleOfFifths,
                 rank: .advanced,
@@ -218,6 +241,17 @@ extension QuizBank {
         }
     }
 
+    /// The roots `steps` fifths up from `key`, spelled on its side of the
+    /// circle, the last also named as `target` writes it if that differs.
+    private static func fifths(from key: Key, steps: Int, to target: Key) -> String {
+        let names = (1...steps).map {
+            PitchClass(key.tonic.value + 7 * $0).name(flats: key.accidentals < 0)
+        }
+        let last = names.last ?? ""
+        let suffix = last == target.tonicName ? "" : " (the same as \(target.tonicName))"
+        return names.joined(separator: ", ") + suffix
+    }
+
     private static var stepsApart: [QuizQuestion] {
         Key.circle.enumerated().map { index, key in
             let steps = [2, 3, 4, 5, 6][index % 5]
@@ -227,12 +261,17 @@ extension QuizBank {
                 id: "circle.steps.\(key.tonicName).\(other.tonicName)", topic: .circleOfFifths,
                 rank: .expert,
                 prompt:
-                    "How many steps apart are \(key.name) and \(other.name) on the circle of fifths?",
+                    "What is the fewest steps between \(key.name) and \(other.name) on the circle of fifths?",
                 answer: answer,
                 others: others(
-                    answer, from: ["\(steps - 1)", "\(steps + 1)", "\(steps + 2)", "1"]),
+                    answer,
+                    // The fewest steps is never more than 6.
+                    from: [steps - 1, steps + 1, steps - 2, steps + 2, 1, 6].filter {
+                        (1...6).contains($0)
+                    }
+                    .map(String.init)),
                 explanation:
-                    "Count fifths clockwise from \(key.tonicName): \((1...steps).map { Key(PitchClass(key.tonic.value + 7 * $0)).tonicName }.joined(separator: ", ")). That's \(steps) steps; going the other way round would take \(12 - steps)."
+                    "Count fifths clockwise from \(key.tonicName): \(fifths(from: key, steps: steps, to: other)). That's \(steps) steps; going the other way round would take \(12 - steps)."
             )
         }
     }

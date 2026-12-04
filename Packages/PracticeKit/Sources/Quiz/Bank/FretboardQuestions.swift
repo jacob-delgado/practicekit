@@ -8,8 +8,8 @@ import Theory
 /// - Intermediate: every note to fret 12, sharps and flats included;
 ///   octave and fifth shapes.
 /// - Advanced: thirds, fourths, fifths and octaves between strings to fret
-///   12, the G–B offset included.
-/// - Expert: every note from fret 13 to 20; every interval to fret 20.
+///   12, the G–B offset included; every note from fret 13 to 20.
+/// - Expert: every interval, to fret 20.
 extension QuizBank {
     static var fretboardQuestions: [QuizQuestion] {
         notes + octaveShapes + fifthShapes + intervalShapes
@@ -21,7 +21,7 @@ extension QuizBank {
         case ...5 where natural && string >= 5: .beginner
         case ...7 where natural: .novice
         case ...12: .intermediate
-        case ...ChordLibrary.lastFret: .expert
+        case ...ChordLibrary.lastFret: .advanced
         default: nil
         }
     }
@@ -46,7 +46,7 @@ extension QuizBank {
                     id: "fretboard.note.\(string)-\(fret)", topic: .fretboard, rank: rank,
                     prompt: prompt,
                     presentation: .fretboard([FretNote(string: string, fret: fret, finger: nil)]),
-                    answer: answer, others: others(answer, from: rotated(pool, by: fret)),
+                    answer: answer, others: others(answer, from: rotated(pool, by: fret), count: 5),
                     explanation: walk(string: string, fret: fret),
                     cardID: natural && fret <= 11 ? "fretboard-\(string)-\(fret)" : nil)
             }
@@ -91,19 +91,35 @@ extension QuizBank {
         ]
     }
 
-    /// Why two dots make the interval they do.
+    /// Why two dots make the interval they do, the upper note spelled by
+    /// the interval (G up to E♭ is a minor sixth; D♯ would make it a fifth).
     static func intervalExplanation(_ low: (Int, Int), _ high: (Int, Int)) -> String {
         let semitones =
             Fretboard.midi(string: high.0, fret: high.1)
             - Fretboard.midi(string: low.0, fret: low.1)
-        let lowName = noteName(Fretboard.pitch(string: low.0, fret: low.1))
-        let highName = noteName(Fretboard.pitch(string: high.0, fret: high.1))
+        let (lowName, highName) = spelledPair(
+            Fretboard.pitch(string: low.0, fret: low.1), up: semitones)
         let gb =
             low.0 >= 3 && high.0 <= 2
             ? " Crossing from the G string to the B string moves a shape up a fret: those two strings are a major third apart, not a fourth."
             : ""
+        let unit = semitones == 1 ? "semitone" : "semitones"
         return
-            "\(lowName) (\(stringPhrase(low.0)), fret \(low.1)) up to \(highName) (\(stringPhrase(high.0)), fret \(high.1)) is \(semitones) semitones: \(intervalName(semitones).lowercased()).\(gb)"
+            "\(lowName) (\(stringPhrase(low.0)), fret \(low.1)) up to \(highName) (\(stringPhrase(high.0)), fret \(high.1)) is \(semitones) \(unit): \(intervalName(semitones).lowercased()).\(gb)"
+    }
+
+    /// A note and the note `semitones` above it, spelled so the letters
+    /// make the interval: sharps for the lower note unless that needs a
+    /// double sharp above.
+    static func spelledPair(_ low: PitchClass, up semitones: Int) -> (String, String) {
+        let letters = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 0, 1, 1][min(max(semitones, 0), 14)]
+        let high = PitchClass(low.value + semitones)
+        for flats in [false, true] {
+            let lowName = low.name(flats: flats)
+            let highName = Spelling.name(high, stepsAbove: lowName, steps: letters)
+            if !highName.contains("𝄪") && !highName.contains("𝄫") { return (lowName, highName) }
+        }
+        return (low.name(), high.name())
     }
 
     /// The fret on `upper` that is `semitones` above `fret` on `lower`.
@@ -171,12 +187,14 @@ extension QuizBank {
                             return nil
                         }
                         let answer = intervalName(size)
-                        let pool = rotated(semitones + common, by: size).map(intervalName)
+                        // Nearby intervals first; the quiz draws three of them.
+                        let pool = (rank == .advanced ? common + [2, 6] : Array(1...12))
+                            .sorted { abs($0 - size) < abs($1 - size) }.map(intervalName)
                         return QuizQuestion(
                             id: "fretboard.interval.\(lower)-\(base).\(upper)-\(top)",
                             topic: .fretboard, rank: rank, prompt: "What interval is this?",
                             presentation: .fretboard(pair((lower, base), (upper, top))),
-                            answer: answer, others: others(answer, from: pool),
+                            answer: answer, others: others(answer, from: pool, count: 6),
                             explanation: intervalExplanation((lower, base), (upper, top)))
                     }
                 }
