@@ -66,4 +66,36 @@ final class ReportsUITests: XCTestCase {
         try app.auditAccessibility()
         app.sheets.buttons["Cancel"].click()
     }
+
+    @MainActor
+    func testAReviewerSeesTheSessionsAndHearsTheTakes() throws {
+        // Arrange: a session finished and a take of Song A recorded today
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10))
+        app.buttons["Finish"].click()
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        sleep(2)
+        app.typeKey("r", modifierFlags: [])
+
+        // Act: this week's report, opened for review
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+
+        // Assert: the session, and the take to play
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        XCTAssertTrue(review.waitForExistence(timeout: 10))
+        XCTAssertTrue(review.buttons["Play Song A take"].waitForExistence(timeout: 5))
+        review.buttons["Play Song A take"].click()
+        XCTAssertTrue(review.buttons["Stop Song A take"].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+    }
 }
