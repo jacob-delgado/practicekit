@@ -2,7 +2,7 @@ import Testing
 import Theory
 
 struct ChordTests {
-    @Test(arguments: ["C", "Am", "F#m7", "Bbmaj7", "Dsus2", "E5", "G7"])
+    @Test(arguments: ["C", "Am", "F#m7", "Bbmaj7", "Dsus2", "E5", "G7", "Bm7♭5", "C6", "Gadd9"])
     func symbolsReadAndWriteBack(symbol: String) throws {
         // Act
         let chord = try #require(Chord(symbol: symbol))
@@ -28,6 +28,29 @@ struct ChordTests {
     func rootsAreSpelledAsChartsWriteThem(root: Int, quality: ChordQuality, symbol: String) {
         // Act & Assert
         #expect(Chord(root: PitchClass(root), quality: quality).symbol == symbol)
+    }
+
+    @Test func halfDiminishedReadsWrittenWithAPlainB() throws {
+        // Act
+        let chord = try #require(Chord(symbol: "Bm7b5"))
+
+        // Assert
+        #expect(chord.symbol == "Bm7♭5")
+    }
+
+    @Test(arguments: [
+        ("B", ChordQuality.minor7Flat5, ["B", "D", "F", "A"]),
+        ("C", .sixth, ["C", "E", "G", "A"]),
+        ("C", .add9, ["C", "D", "E", "G"]),
+        ("F♯", .minor7Flat5, ["F♯", "A", "C", "E"]),
+        ("E♭", .sixth, ["E♭", "G", "B♭", "C"]),
+    ])
+    func newQualitiesAreSpelledByLetter(root: String, quality: ChordQuality, notes: [String]) {
+        // Act
+        let spelled = Spelling.chord(root: root, quality: quality)
+
+        // Assert
+        #expect(spelled == notes)
     }
 
     @Test func aMinorHasItsThreeNotes() throws {
