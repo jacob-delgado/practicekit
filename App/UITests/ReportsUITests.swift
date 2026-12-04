@@ -47,4 +47,23 @@ final class ReportsUITests: XCTestCase {
         XCTAssertEqual(include.value as? Int, 1)
         app.sheets.buttons["Cancel"].click()
     }
+
+    @MainActor
+    func testAReportCanCoverDaysThePersonChooses() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+        XCTAssertTrue(app.sheets.radioButtons["Days I Choose"].waitForExistence(timeout: 5))
+
+        // Act
+        app.sheets.radioButtons["Days I Choose"].click()
+
+        // Assert: the first and last day to choose
+        XCTAssertTrue(app.sheets.datePickers["From"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.datePickers["To"].exists)
+        try app.auditAccessibility()
+        app.sheets.buttons["Cancel"].click()
+    }
 }
