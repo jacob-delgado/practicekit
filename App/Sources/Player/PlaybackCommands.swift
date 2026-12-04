@@ -29,6 +29,20 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("]", modifiers: [])
             Button("Clear Loop") { player?.setLoop(nil) }
                 .keyboardShortcut("\\", modifiers: [])
+            // A beat (or a quarter second) at a time: setting an edge exactly
+            // is easier by key than by dragging.
+            Button("Loop Start Earlier") { player?.nudgeLoop(.start, later: false) }
+                .keyboardShortcut(.leftArrow, modifiers: .option)
+                .disabled(player?.loop == nil)
+            Button("Loop Start Later") { player?.nudgeLoop(.start, later: true) }
+                .keyboardShortcut(.rightArrow, modifiers: .option)
+                .disabled(player?.loop == nil)
+            Button("Loop End Earlier") { player?.nudgeLoop(.end, later: false) }
+                .keyboardShortcut(.leftArrow, modifiers: [.option, .shift])
+                .disabled(player?.loop == nil)
+            Button("Loop End Later") { player?.nudgeLoop(.end, later: true) }
+                .keyboardShortcut(.rightArrow, modifiers: [.option, .shift])
+                .disabled(player?.loop == nil)
             Button("Save Loop as Section…") { player?.isNamingLoop = true }
                 .keyboardShortcut("s", modifiers: [.command, .option])
                 .disabled(player?.loop == nil)

@@ -47,6 +47,12 @@ struct WaveformView: View {
         }
     }
 
+    /// "0:04.5": to the tenth, for loop edges moved a beat at a time.
+    static func preciseClock(_ seconds: Double) -> String {
+        let tenths = Int((seconds * 10).rounded())
+        return "\(tenths / 600):" + String(format: "%02d.%d", tenths / 10 % 60, tenths % 10)
+    }
+
     static func clock(_ seconds: Double) -> String {
         let whole = Int(seconds.rounded(.down))
         return "\(whole / 60):" + String(format: "%02d", whole % 60)

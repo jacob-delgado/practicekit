@@ -33,7 +33,8 @@ final class PlayerModel {
     @ObservationIgnored private var playingSince: Date?
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Playing a song to practice with")
     /// Nothing, a marked start, or a loop (`LoopMarker`).
-    private(set) var loopMarker = LoopMarker.none
+    /// Set through the loop functions in PlayerModel+Loop.swift.
+    var loopMarker = LoopMarker.none
     /// The looped range, if looping.
     var loop: ClosedRange<Double>? { loopMarker.range }
     var player: PracticePlayer?
@@ -203,34 +204,6 @@ final class PlayerModel {
         let clamped = min(max(0, seconds), durationSeconds)
         player?.seek(toSeconds: clamped)
         positionSeconds = clamped
-    }
-
-    func setLoopStart() {
-        loopMarker.markStart(at: positionSeconds)
-        applyLoop()
-    }
-
-    /// Ends the loop where playback is and goes back to its start, so the
-    /// passage plays again at once (the end itself is outside the loop, and
-    /// playback would otherwise run on past it).
-    func setLoopEnd() {
-        guard let start = loopMarker.markEnd(at: positionSeconds) else { return }
-        applyLoop()
-        seek(toSeconds: start)
-    }
-
-    func setLoop(_ range: ClosedRange<Double>?) {
-        loopMarker.set(range)
-        applyLoop()
-    }
-
-    /// Hands the loop to the audio thread, in frames.
-    private func applyLoop() {
-        let range = loop
-        guard let player else { return }
-        player.loop = range.map {
-            Int($0.lowerBound * player.sampleRate)..<Int($0.upperBound * player.sampleRate)
-        }
     }
 
     func changeSpeed(by step: Double) {
