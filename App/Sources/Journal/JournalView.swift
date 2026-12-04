@@ -1,6 +1,7 @@
 import Journal
 import Library
 import Practice
+import Quiz
 import SwiftUI
 
 /// The journal: the 12-week block, a month calendar with practice marks, and
@@ -31,28 +32,32 @@ struct JournalView: View {
                     }
                 }
                 daysHeader
-                if model.days.isEmpty {
+                if model.entryDates.isEmpty {
                     Text("No practice this month yet. Sessions you finish appear here.")
                 } else {
-                    ForEach(model.days) { day in
-                        DayRow(
-                            day: day, songs: songs,
-                            lesson: model.isLessonDay(day.day)
-                                ? .some(model.lessonFeeling(day.day, for: person)) : nil,
-                            comments: model.comments,
-                            dayComments: model.dayComments[day.day] ?? [],
-                            help: model.help,
-                            isExpanded: Binding(
-                                get: { model.expanded.contains(day.day) },
-                                set: { open in
-                                    if open {
-                                        model.expanded.insert(day.day)
-                                    } else {
-                                        model.expanded.remove(day.day)
-                                    }
-                                })
-                        )
-                        .id(day.day)
+                    ForEach(model.entryDates, id: \.self) { date in
+                        if let day = model.day(date) {
+                            DayRow(
+                                day: day, songs: songs,
+                                lesson: model.isLessonDay(day.day)
+                                    ? .some(model.lessonFeeling(day.day, for: person)) : nil,
+                                comments: model.comments,
+                                dayComments: model.dayComments[day.day] ?? [],
+                                help: model.help, quiz: model.quiz(date),
+                                isExpanded: Binding(
+                                    get: { model.expanded.contains(day.day) },
+                                    set: { open in
+                                        if open {
+                                            model.expanded.insert(day.day)
+                                        } else {
+                                            model.expanded.remove(day.day)
+                                        }
+                                    })
+                            )
+                            .id(date)
+                        } else if let quiz = model.quiz(date) {
+                            QuizDayRow(quiz: quiz).id(date)
+                        }
                     }
                 }
             }
@@ -93,6 +98,7 @@ struct JournalView: View {
                     if let date {
                         DayCell(
                             date: date, day: model.day(date), isLesson: model.isLessonDay(date),
+                            quizTaken: model.quiz(date) != nil,
                             open: {
                                 // A day with practice opens, below.
                                 model.expanded.insert(date)
@@ -132,12 +138,13 @@ private struct DayCell: View {
     let date: Date
     let day: JournalDay?
     let isLesson: Bool
+    let quizTaken: Bool
     let open: () -> Void
     let toggleLesson: () -> Void
 
     var body: some View {
         Button {
-            if day != nil { open() }
+            if day != nil || quizTaken { open() }
         } label: {
             VStack(spacing: 2) {
                 Text(date.formatted(.dateTime.day()))
@@ -148,6 +155,9 @@ private struct DayCell: View {
                     if isLesson {
                         Image(systemName: "graduationcap.fill").foregroundStyle(.purple)
                     }
+                    if quizTaken {
+                        Image(systemName: "checklist").foregroundStyle(.tint)
+                    }
                 }
                 .font(.caption2)
             }
@@ -156,9 +166,9 @@ private struct DayCell: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            "\(date.formatted(.dateTime.month(.wide).day())): \(meaning)\(isLesson ? ", lesson day" : "")"
+            "\(date.formatted(.dateTime.month(.wide).day())): \(meaning)\(isLesson ? ", lesson day" : "")\(quizTaken ? ", daily quiz" : "")"
         )
-        .accessibilityHint(day == nil ? "" : "Opens the day")
+        .accessibilityHint(day == nil && !quizTaken ? "" : "Opens the day")
         .contextMenu {
             Button(isLesson ? "Not a Lesson Day" : "Mark as Lesson Day", action: toggleLesson)
         }
@@ -196,6 +206,8 @@ private struct DayRow: View {
     let dayComments: [ReportComment]
     /// When the coach offered help, by session.
     let help: [UUID: [HelpEpisode]]
+    /// The day's Daily Quiz, if taken.
+    let quiz: QuizScoring.Day?
     @Binding var isExpanded: Bool
 
     var body: some View {
@@ -238,6 +250,10 @@ private struct DayRow: View {
                 // *Journal*): how it felt and what was played.
                 if let details {
                     Text(details).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                if let quiz {
+                    Label(QuizDayRow.text(quiz), systemImage: "checklist")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -309,5 +325,26 @@ private struct SessionSummary: View {
         let minutes = Int(((session.practicedSeconds ?? 0) / 60).rounded())
         let song = songName.map { " on \($0)" } ?? ""
         return "\(time): \(minutes) of \(session.plannedMinutes) min planned\(song)"
+    }
+}
+
+/// A day with a Daily Quiz but no practice.
+private struct QuizDayRow: View {
+    let quiz: QuizScoring.Day
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(quiz.day.formatted(.dateTime.weekday(.wide).month().day())).fontWeight(.medium)
+            Label(Self.text(quiz), systemImage: "checklist")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(.leading, 20)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Daily Quiz: 8 of 10 right, 260 points, 3 min".
+    static func text(_ quiz: QuizScoring.Day) -> String {
+        let minutes = max(1, Int((quiz.seconds / 60).rounded()))
+        return "Daily Quiz: \(quiz.score) of 10 right, \(quiz.points) points, \(minutes) min"
     }
 }
