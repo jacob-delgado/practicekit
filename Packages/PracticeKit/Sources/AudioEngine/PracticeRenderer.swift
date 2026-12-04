@@ -163,23 +163,27 @@ public final class PracticeRenderer {
         for buffer in scratch { buffer[0..<frames].update(repeating: 0) }
         var written = 0
         readCount = 0
-        transport.advance(by: frames) { range in
-            if readCount < reads.count {
-                reads[readCount] = (range, written)
-                readCount += 1
-            }
-            let destination = StereoDestination(
-                left: UnsafeMutableBufferPointer(
-                    rebasing: scratch[0][written..<written + range.count]),
-                right: UnsafeMutableBufferPointer(
-                    rebasing: scratch[1][written..<written + range.count]))
-            for stem in Stem.allCases {
-                StemMixer.accumulate(
-                    bank.source(stem, range), into: destination,
-                    gain: settings.effectiveGain(of: stem), placement: settings[stem].placement)
-            }
-            written += range.count
-        }
+        transport.advance(
+            by: frames,
+            read: { range in
+                if readCount < reads.count {
+                    reads[readCount] = (range, written)
+                    readCount += 1
+                }
+                let destination = StereoDestination(
+                    left: UnsafeMutableBufferPointer(
+                        rebasing: scratch[0][written..<written + range.count]),
+                    right: UnsafeMutableBufferPointer(
+                        rebasing: scratch[1][written..<written + range.count]))
+                for stem in Stem.allCases {
+                    StemMixer.accumulate(
+                        bank.source(stem, range), into: destination,
+                        gain: settings.effectiveGain(of: stem), placement: settings[stem].placement)
+                }
+                written += range.count
+            },
+            // A rest between passes is silence: the scratch is already zeroed.
+            rest: { written += $0 })
     }
 
     /// Applies what changed since the last block: a new seek, loop or pitch.
@@ -197,6 +201,7 @@ public final class PracticeRenderer {
             appliedStopAfter = control.stopAfterPasses
             if halt == .passesDone { halt = nil }
         }
+        transport.restBetweenPasses = control.loopRest
         if control.loop != appliedLoop {
             appliedLoop = control.loop
             if halt == .passesDone { halt = nil }
