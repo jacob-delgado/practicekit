@@ -34,6 +34,22 @@ struct PracticePlayerTests {
         #expect(player.position == 8_192)
     }
 
+    @Test func playingToTheEndSaysSoUntilASeek() throws {
+        // Arrange: the two-second song, played past its end
+        let player = try player()
+        player.play()
+        _ = try player.renderOffline(frames: 2 * 44_100 + 4_096)
+        let ended = player.hasReachedEnd
+
+        // Act
+        player.seek(toSeconds: 0)
+        _ = try player.renderOffline(frames: 1_024)
+
+        // Assert
+        #expect(ended)
+        #expect(!player.hasReachedEnd)
+    }
+
     @Test func pausingStopsTheSoundAndThePosition() throws {
         // Arrange
         let player = try player()

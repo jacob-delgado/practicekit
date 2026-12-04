@@ -71,6 +71,9 @@ public final class PracticePlayer {
     /// times.
     public var hasStoppedAfterPasses: Bool { shared.stoppedAfterPasses.load(ordering: .relaxed) }
 
+    /// Whether playback ran off the end of the song; a seek starts it again.
+    public var hasReachedEnd: Bool { shared.reachedEnd.load(ordering: .relaxed) }
+
     /// Stop after the loop plays this many times; nil loops forever.
     public var stopAfterPasses: Int? {
         get { control.stopAfterPasses }
@@ -239,7 +242,7 @@ public final class PracticePlayer {
 
 /// What the main actor and the audio thread share. Everything here is either
 /// synchronized (`control`, `position`, `appliedSeek`, `passes`,
-/// `stoppedAfterPasses`) or touched only by the audio thread after
+/// `stoppedAfterPasses`, `reachedEnd`) or touched only by the audio thread after
 /// initialization (`renderer`, `lastControl`), which is why the
 /// `@unchecked Sendable` is sound.
 private final class RenderShared: @unchecked Sendable {
@@ -256,6 +259,7 @@ private final class RenderShared: @unchecked Sendable {
     let appliedSeek = Atomic<Int>(0)
     let passes = Atomic<Int>(0)
     let stoppedAfterPasses = Atomic<Bool>(false)
+    let reachedEnd = Atomic<Bool>(false)
     private let renderer: PracticeRenderer
     private var lastControl = PlaybackControl()
 
@@ -301,6 +305,7 @@ private final class RenderShared: @unchecked Sendable {
             publishAnchor(at: timestamp.pointee)
             passes.store(renderer.completedLoopPasses, ordering: .relaxed)
             stoppedAfterPasses.store(renderer.halt == .passesDone, ordering: .relaxed)
+            reachedEnd.store(renderer.halt == .endOfSong, ordering: .relaxed)
             return noErr
         }
     }
