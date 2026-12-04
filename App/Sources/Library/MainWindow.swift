@@ -100,7 +100,7 @@ struct MainWindow: View {
         .focusedSceneValue(\.exporter, exports)
         .sheet(isPresented: $reportSharing.isPresented) {
             if let journal, let person = people.current {
-                ShareReportSheet(journal: journal, person: person)
+                ShareReportSheet(journal: journal, person: person, songs: library.songs)
             }
         }
         .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)

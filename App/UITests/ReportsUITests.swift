@@ -22,4 +22,29 @@ final class ReportsUITests: XCTestCase {
         app.sheets.buttons["Cancel"].click()
         XCTAssertTrue(app.menuBars.menuBarItems["File"].exists)
     }
+
+    @MainActor
+    func testARecordedTakeCanGoAlongWithTheReport() throws {
+        // Arrange: a take of Song A, recorded today
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        sleep(2)
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(
+            app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
+                .firstMatch.waitForExistence(timeout: 5))
+
+        // Act
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+
+        // Assert: the take is offered, on, as the person's own choice
+        let include = app.sheets.checkBoxes["Include my recordings (1 take)"]
+        XCTAssertTrue(include.waitForExistence(timeout: 5))
+        XCTAssertEqual(include.value as? Int, 1)
+        app.sheets.buttons["Cancel"].click()
+    }
 }
