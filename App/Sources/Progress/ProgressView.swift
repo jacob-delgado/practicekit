@@ -82,6 +82,7 @@ struct PracticeProgressView: View {
                     }
                 }
                 FeelingsChart(weeks: model.feelingsByWeek)
+                ChangesChart(days: model.changeDays)
                 BestTimesChart(slots: model.bestTimes)
                 noticed
             }
