@@ -21,6 +21,8 @@ final class ImportModel {
     private(set) var concerns: [ImportQueue.Item.ID: [SourceConcern]] = [:]
     /// What analysis found about a song, shown while its instruments separate.
     private(set) var found: [ImportQueue.Item.ID: SongInfo] = [:]
+    /// The stems saved so far, while a song is being saved.
+    private(set) var savedStems: [ImportQueue.Item.ID: [Stem]] = [:]
     /// Each imported song's folder, for hearing its instruments.
     private(set) var imported: [ImportQueue.Item.ID: StemPreviewModel] = [:]
     var isChoosingFiles = false
@@ -97,6 +99,7 @@ final class ImportModel {
         queue.remove(id)
         estimates[id] = nil
         found[id] = nil
+        savedStems[id] = nil
         imported[id]?.stop()
         imported[id] = nil
     }
@@ -160,6 +163,7 @@ final class ImportModel {
 
     private func importSong(_ item: ImportQueue.Item) async {
         let id = item.id
+        savedStems[id] = nil
         queue.update(id, to: .importing(.reading))
         let work = Task { [importer] in
             try await importer.importSong(
@@ -169,6 +173,10 @@ final class ImportModel {
                 },
                 found: { info in
                     Task { @MainActor [weak self] in self?.found[id] = info }
+                },
+                stemSaved: { stem in
+                    Task { @MainActor [weak self] in self?.savedStems[id, default: []].append(stem)
+                    }
                 })
         }
         current = (id, work)

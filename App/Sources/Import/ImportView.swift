@@ -43,6 +43,7 @@ struct ImportView: View {
             ImportRow(
                 item: item, estimate: model.estimates[item.id],
                 concerns: model.concerns[item.id] ?? [], found: model.found[item.id],
+                savedStems: model.savedStems[item.id] ?? [],
                 preview: item.status == .imported ? model.imported[item.id] : nil,
                 stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                 importAgain: { model.importAgain(item.id) })
@@ -106,6 +107,8 @@ private struct ImportRow: View {
     let estimate: Int64?
     let concerns: [SourceConcern]
     let found: SongInfo?
+    /// The stems saved so far, each appearing as its file is written.
+    var savedStems: [Stem] = []
     let preview: StemPreviewModel?
     let stop: () -> Void
     let remove: () -> Void
@@ -152,6 +155,9 @@ private struct ImportRow: View {
     private func progress(_ stage: ImportStage) -> some View {
         if case .separating(let fraction) = stage {
             ProgressView(value: fraction).accessibilityLabel("Separating")
+        } else if stage == .saving {
+            ProgressView(value: Double(savedStems.count), total: Double(Stem.allCases.count))
+                .accessibilityLabel(statusText)
         } else {
             ProgressView().controlSize(.small).accessibilityLabel(statusText)
         }
@@ -204,7 +210,10 @@ private struct ImportRow: View {
         case .importing(.separating(let fraction)):
             "Separating the instruments… \(fraction.formatted(.percent.precision(.fractionLength(0))))"
         case .importing(.analyzing): "Finding the tempo and tuning…"
-        case .importing(.saving): "Saving to your library…"
+        case .importing(.saving):
+            savedStems.isEmpty
+                ? "Saving to your library…"
+                : "Saving to your library… \(savedStems.map { $0.rawValue.capitalized }.formatted(.list(type: .and)))"
         case .imported: "Imported"
         case .alreadyInLibrary: "Already in your library"
         case .stopped: "Stopped"
