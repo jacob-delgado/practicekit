@@ -120,15 +120,26 @@ extension Journal {
     /// Adds a goal for `person` on the day containing `date`.
     @discardableResult
     public func addGoal(
-        _ text: String, kind: Goal.Kind, source: Goal.Source, for person: Person, on date: Date,
-        calendar: Calendar = .current
+        _ text: String, kind: Goal.Kind, target: Int? = nil, source: Goal.Source,
+        for person: Person, on date: Date, calendar: Calendar = .current
     ) throws -> Goal {
         let goal = Goal(
             person: person, day: calendar.startOfDay(for: date), kind: kind, text: text,
             source: source)
         context.insert(goal)
+        if let target {
+            context.insert(GoalTarget(goalID: goal.id, personID: person.id, value: target))
+        }
         try context.save()
         return goal
+    }
+
+    /// The targets of `goals` that have one, by goal identity.
+    public func targets(of goals: [Goal]) throws -> [UUID: Int] {
+        let ids = Set(goals.map(\.id))
+        return try context.fetch(FetchDescriptor<GoalTarget>())
+            .filter { ids.contains($0.goalID) }
+            .reduce(into: [:]) { $0[$1.goalID] = $1.value }
     }
 
     /// Marks `goal` met or not.
@@ -137,8 +148,10 @@ extension Journal {
         try context.save()
     }
 
-    /// Removes `goal`.
+    /// Removes `goal`, and its target.
     public func remove(_ goal: Goal) throws {
+        let id = goal.id
+        try context.delete(model: GoalTarget.self, where: #Predicate { $0.goalID == id })
         context.delete(goal)
         try context.save()
     }

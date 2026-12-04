@@ -51,3 +51,34 @@ public final class Goal {
     /// Who set it.
     public var source: Source { Source(rawValue: sourceValue) ?? .person }
 }
+
+/// A goal's number: the tempo to play clean at, the clean reps in a row,
+/// or the minutes to practice (docs/design.md, *Data model*: a goal's
+/// target). Kept beside the goal by its identity, so adding it changed no
+/// earlier model and older journals migrate as they are.
+@Model
+public final class GoalTarget {
+    /// The goal's identity: a ``Goal/id``.
+    public var goalID = UUID()
+    /// Whose goal: a ``Person/id``.
+    public var personID = UUID()
+    /// The number.
+    public var value = 0
+
+    /// `value` for the goal `goalID` of `personID`.
+    public init(goalID: UUID, personID: UUID, value: Int) {
+        self.goalID = goalID
+        self.personID = personID
+        self.value = value
+    }
+}
+
+/// Version 9 adds ``GoalTarget``.
+public enum JournalSchemaV9: VersionedSchema {
+    /// 9.0.0.
+    public static let versionIdentifier = Schema.Version(9, 0, 0)
+    /// Every model in this version.
+    public static var models: [any PersistentModel.Type] {
+        JournalSchemaV8.models + [GoalTarget.self]
+    }
+}
