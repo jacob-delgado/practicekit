@@ -1,11 +1,26 @@
 import Foundation
 
-/// A guitar string in standard tuning.
+/// A guitar string and the note it is tuned to.
 public struct GuitarString: Equatable, Sendable {
     /// The name shown (the high E is lowercase, as guitarists write it).
     public let name: String
     /// Its pitch at A = 440 Hz.
     public let hertz: Double
+
+    /// A string tuned to `hertz`, shown as `name`.
+    public init(name: String, hertz: Double) {
+        self.name = name
+        self.hertz = hertz
+    }
+
+    /// The strings of a tuning given as MIDI notes and names, low first;
+    /// the top string's name is lowercase, as guitarists write it.
+    public static func tuning(midi: [Int], names: [String]) -> [GuitarString] {
+        zip(midi, names).enumerated().map { index, string in
+            let name = index == midi.count - 1 ? string.1.lowercased() : string.1
+            return GuitarString(name: name, hertz: 440 * pow(2, Double(string.0 - 69) / 12))
+        }
+    }
 
     /// Standard tuning, low to high.
     public static let standard = [
@@ -30,8 +45,10 @@ public struct TunerReading: Equatable, Sendable {
     /// The string being tuned: the one nearest in pitch.
     public let string: GuitarString
 
-    /// The reading for `hertz` with A at `reference` Hz.
-    public init(hertz: Double, reference: Double = 440) {
+    /// The reading for `hertz` with A at `reference` Hz, nearest of `strings`.
+    public init(
+        hertz: Double, reference: Double = 440, strings: [GuitarString] = GuitarString.standard
+    ) {
         let semitones = 12 * log2(hertz / reference)
         let nearest = semitones.rounded()
         let midi = Int(nearest) + 69
@@ -39,7 +56,7 @@ public struct TunerReading: Equatable, Sendable {
         octave = midi / 12 - 1
         cents = (semitones - nearest) * 100
         string =
-            GuitarString.standard.min { abs(log2(hertz / $0.hertz)) < abs(log2(hertz / $1.hertz)) }
+            strings.min { abs(log2(hertz / $0.hertz)) < abs(log2(hertz / $1.hertz)) }
             ?? GuitarString.standard[0]
     }
 
