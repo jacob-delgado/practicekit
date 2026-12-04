@@ -40,6 +40,7 @@ struct JournalView: View {
                             lesson: model.isLessonDay(day.day)
                                 ? .some(model.lessonFeeling(day.day, for: person)) : nil,
                             comments: model.comments,
+                            dayComments: model.dayComments[day.day] ?? [],
                             help: model.help,
                             isExpanded: Binding(
                                 get: { model.expanded.contains(day.day) },
@@ -191,6 +192,8 @@ private struct DayRow: View {
     let lesson: PracticeSession.Feeling??
     /// Reviewers' comments, by session.
     let comments: [UUID: [ReportComment]]
+    /// Reviewers' comments on the day as a whole.
+    let dayComments: [ReportComment]
     /// When the coach offered help, by session.
     let help: [UUID: [HelpEpisode]]
     @Binding var isExpanded: Bool
@@ -208,6 +211,12 @@ private struct DayRow: View {
                         Label("\(comment.author): \(comment.text)", systemImage: "text.bubble")
                             .foregroundStyle(.secondary)
                     }
+                }
+                ForEach(dayComments) { comment in
+                    Label(
+                        "\(comment.author) on the day: \(comment.text)", systemImage: "text.bubble"
+                    )
+                    .foregroundStyle(.secondary)
                 }
             }
             .padding(.leading, 8)
