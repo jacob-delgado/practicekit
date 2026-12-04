@@ -183,6 +183,21 @@ struct PracticeRendererTests {
         #expect(peak == 0)
     }
 
+    @Test func focusingOnTheHighsTakesAwayALowTone() throws {
+        // Arrange: the song is a 440 Hz tone at half scale.
+        let renderer = try renderer()
+        var control = PlaybackControl()
+        control.isPlaying = true
+        control.focus = .highs
+
+        // Act: past the tone's sudden start, which has highs of its own.
+        render(renderer, control, blocks: 20)
+        let peak = render(renderer, control, blocks: 20)
+
+        // Assert
+        #expect(peak < 0.01)
+    }
+
     @Test func aSeekRequestMovesThePositionOnce() throws {
         // Arrange
         let renderer = try renderer()

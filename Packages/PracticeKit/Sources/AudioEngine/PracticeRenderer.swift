@@ -33,6 +33,7 @@ public final class PracticeRenderer {
     private var appliedLoop: Range<Int>?
     private var click: SongClick
     private var voice = TakeVoice()
+    private var focus: BandFocus
     /// The source ranges read this block and where each began in the block's
     /// input, for placing the song's click; room for a loop wrapping twice.
     private var reads = [(range: Range<Int>, offset: Int)](repeating: (0..<0, 0), count: 8)
@@ -77,6 +78,7 @@ public final class PracticeRenderer {
         }
         scratchPointers = scratch.map { UnsafePointer($0.baseAddress) }
         click = SongClick(sampleRate: rate)
+        focus = BandFocus(sampleRate: rate)
     }
 
     /// Whether the song's beats are in, for its click.
@@ -115,6 +117,9 @@ public final class PracticeRenderer {
         stretcher.process(
             input: scratchPointers, inputFrames: inputFrames, output: outputPointers,
             outputFrames: frames)
+        // After the stretcher, so the band is what is heard, whatever the
+        // key; before the click and takes, which stay whole.
+        focus.process(destination, frames: frames, band: control.focus)
         mixAlong(control, inputFrames: inputFrames, into: destination, frames: frames)
         if transport.isAtEnd {
             halt = .endOfSong
