@@ -92,7 +92,7 @@ final class ProgressModel {
     /// How many scales of the scale path are at each stage.
     private(set) var scaleStages: [Stage] = []
     private let journal: Journal?
-    private let calendar = Calendar.current
+    let calendar = Calendar.current
 
     init(journal: Journal?) {
         self.journal = journal
@@ -113,9 +113,9 @@ final class ProgressModel {
         streak = Streak.days(
             practiced: (try? journal.practiceDays(for: person, in: all)) ?? [], today: now,
             calendar: calendar)
-        lessons =
-            ((try? journal.lessonDays(for: person, in: DateInterval(start: start, end: now))) ?? [])
-            .count
+        let lessonDays =
+            (try? journal.lessonDays(for: person, in: DateInterval(start: start, end: now))) ?? []
+        lessons = lessonDays.count
         let statuses = (try? journal.statuses(for: person)) ?? [:]
         songsByStatus = SongProgress.Status.allCases.compactMap { status in
             let count = statuses.values.filter { $0 == status }.count
@@ -148,10 +148,11 @@ final class ProgressModel {
             slots.map { BestSlot(weekday: weekday, part: $0.key, share: $0.value) }
         }
         measures = measuresOfGettingBetter(for: person, now: now)
-        findings = noticed(times: times)
+        findings =
+            noticed(times: times) + noticed(sessions: sessions, lessonDays: Array(lessonDays))
     }
 
-    private static func reps(in session: PracticeSession) -> [RepRecord] {
+    static func reps(in session: PracticeSession) -> [RepRecord] {
         session.orderedSteps.flatMap(\.orderedReps)
     }
 
