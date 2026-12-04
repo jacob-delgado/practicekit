@@ -37,6 +37,13 @@
                     in: folder.appending(path: "\(song)/stems"), long: song.hasSuffix("Long"))
                 // A name ending in "120" has its tempo found already: the
                 // drums' 120 BPM, as an import would have saved it.
+                // A name ending in "Parts" has a verse and a chorus marked
+                if song.hasSuffix("Parts") {
+                    try? SongSections([
+                        SongSection(name: "Verse", start: 0, end: 2),
+                        SongSection(name: "Chorus", start: 2, end: 4),
+                    ]).save(to: folder.appending(path: song))
+                }
                 if song.hasSuffix("120") {
                     try? SongInfo(tempoBPM: 120).save(
                         to: folder.appending(path: "\(song)/info.json"))

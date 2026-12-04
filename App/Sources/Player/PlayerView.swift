@@ -20,11 +20,13 @@ struct PlayerView: View {
     /// a session it is practice, recorded by the session.
     init(
         song: Song, recordsPlaying: Bool = true, guitarOff: Bool = false,
+        loop: ClosedRange<Double>? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         _model = State(initialValue: PlayerModel(song: song))
         self.recordsPlaying = recordsPlaying
         self.guitarOff = guitarOff
+        startLoop = loop
         self.learn = learn
         self.practice = practice
     }
@@ -34,6 +36,8 @@ struct PlayerView: View {
 
     /// Opened from Play to play along: the guitar part off once it loads.
     private let guitarOff: Bool
+    /// A section to loop once the song loads: today's chosen part.
+    private let startLoop: ClosedRange<Double>?
 
     var body: some View {
         content
@@ -52,6 +56,7 @@ struct PlayerView: View {
             .focusedSceneValue(\.player, model)
             .onChange(of: model.phase == .ready) { _, ready in
                 if ready, guitarOff { model.playWithGuitarOff() }
+                if ready, let startLoop { model.setLoop(startLoop) }
             }
             .sheet(item: $renaming) { section in
                 SectionNameSheet(title: "Rename Section", initial: section.name) {

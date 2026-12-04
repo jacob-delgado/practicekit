@@ -116,4 +116,26 @@ final class GoalsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["best today: 120 BPM"].exists)
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testAPartOfASongCanBeTodaysWorkAndOpensLooped() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.buttons["Song to work on today: none chosen"].click()
+        let chorus = app.sheets.staticTexts["Song Parts, Chorus"]
+        XCTAssertTrue(chorus.waitForExistence(timeout: 5))
+
+        // Act: the chorus, then a session
+        chorus.click()
+        app.sheets.buttons["Done"].click()
+        XCTAssertTrue(app.buttons["Song to work on today: Song Parts, Chorus"].exists)
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+
+        // Assert: the song opens with the chorus looped
+        XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 15))
+        try app.auditAccessibility()
+    }
 }

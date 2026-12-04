@@ -332,7 +332,7 @@ extension MainWindow {
                 SessionView(
                     model: session,
                     song: library.songs.first { $0.relativePath == session.record.songPath },
-                    close: endSession)
+                    section: today.section, close: endSession)
             } else {
                 TodayView(
                     model: today, person: people.current, songs: library.songs, start: startSession)

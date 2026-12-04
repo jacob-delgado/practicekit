@@ -46,7 +46,8 @@ struct TodayView: View {
         }
         .task(id: person?.id) { model.refresh(for: person) }
         .sheet(isPresented: $isPickingSong) {
-            SongPickerSheet(songs: songs.filter(\.isPlayable), selection: $model.songPath)
+            SongPickerSheet(
+                songs: songs.filter(\.isPlayable), path: $model.songPath, section: $model.section)
         }
     }
 
@@ -61,7 +62,7 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Song to work on today").font(.headline)
                     Text(
-                        chosenSong?.name
+                        chosenName
                             ?? (songs.isEmpty ? "Import a song to practice with" : "Choose a song"))
                 }
                 Spacer()
@@ -74,8 +75,14 @@ struct TodayView: View {
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
         .disabled(songs.isEmpty)
         .accessibilityLabel(
-            "Song to work on today: \(chosenSong?.name ?? (songs.isEmpty ? "import a song to practice with" : "none chosen"))"
+            "Song to work on today: \(chosenName ?? (songs.isEmpty ? "import a song to practice with" : "none chosen"))"
         )
+    }
+
+    /// "Song A" or "Song A, Chorus".
+    private var chosenName: String? {
+        guard let name = chosenSong?.name else { return nil }
+        return model.section.map { "\(name), \($0.name)" } ?? name
     }
 
     private var length: some View {
@@ -228,22 +235,40 @@ struct TodayView: View {
     }
 }
 
-/// Every playable song, to choose the one to work on today.
+/// Every playable song and its sections, to choose what to work on today:
+/// a whole song, or one part of it (docs/design.md, *Today*: "a picker of
+/// songs and parts").
 struct SongPickerSheet: View {
     let songs: [Song]
-    @Binding var selection: String?
+    @Binding var path: String?
+    @Binding var section: SongSection?
     @Environment(\.dismiss) private var dismiss
+    @State private var sections: [Song.ID: [SongSection]] = [:]
+
+    /// A row: a song, or one of its sections.
+    private struct Choice: Hashable {
+        let path: String
+        let sectionID: UUID?
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose a Song").font(.title2.bold())
-            List(songs, selection: $selection) { song in
-                Label {
-                    Text(song.name)
-                } icon: {
-                    CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
+            Text("Choose a Song or a Part").font(.title2.bold())
+            List(selection: choice) {
+                ForEach(songs) { song in
+                    Label {
+                        Text(song.name)
+                    } icon: {
+                        CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
+                    }
+                    .tag(Choice(path: song.relativePath, sectionID: nil))
+                    ForEach(sections[song.id] ?? []) { part in
+                        Text(part.name)
+                            .padding(.leading, 26)
+                            .accessibilityLabel("\(song.name), \(part.name)")
+                            .tag(Choice(path: song.relativePath, sectionID: part.id))
+                    }
                 }
-                .tag(Optional(song.relativePath))
             }
             .frame(minHeight: 240)
             .accessibilityLabel("Songs to choose from")
@@ -255,5 +280,20 @@ struct SongPickerSheet: View {
         }
         .padding(20)
         .frame(width: 420)
+        .task {
+            sections = songs.reduce(into: [:]) { sections, song in
+                sections[song.id] = SongSections.load(from: song.folder).all.filter(\.isConfirmed)
+            }
+        }
+    }
+
+    private var choice: Binding<Choice?> {
+        Binding {
+            path.map { Choice(path: $0, sectionID: section?.id) }
+        } set: { choice in
+            path = choice?.path
+            let parts = songs.first { $0.relativePath == choice?.path }.flatMap { sections[$0.id] }
+            section = parts?.first { $0.id == choice?.sectionID }
+        }
     }
 }
