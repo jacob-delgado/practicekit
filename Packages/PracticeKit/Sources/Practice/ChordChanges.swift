@@ -15,6 +15,15 @@ public struct ChordChange: Hashable, Sendable {
 
     /// "G→D": the name its drills are recorded under.
     public var id: String { "\(from.symbol)→\(to.symbol)" }
+
+    /// `id` spelled as ``Chord/symbol`` spells chords now: drills recorded
+    /// as "A♭m→E" are G♯m to E. An id that isn't two chords stays as it is.
+    public static func respelled(_ id: String) -> String {
+        let parts = id.components(separatedBy: "→")
+        guard parts.count == 2, let from = Chord(symbol: parts[0]), let to = Chord(symbol: parts[1])
+        else { return id }
+        return ChordChange(from: from, to: to).id
+    }
 }
 
 /// A change of the song with how often it comes and the person's best

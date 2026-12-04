@@ -36,6 +36,19 @@ struct ScaleTests {
         #expect(PitchClass(name: name) == nil)
     }
 
+    @Test(arguments: [
+        (1, ScaleType.naturalMinor, "C♯ natural minor"),
+        (8, .minorPentatonic, "G♯ minor pentatonic"),
+        (6, .major, "F♯ major"),
+        (1, .major, "D♭ major"),
+        (3, .blues, "E♭ blues"),
+        (10, .naturalMinor, "B♭ natural minor"),
+    ])
+    func scalesAreNamedAsTheKeysAreWritten(root: Int, type: ScaleType, name: String) {
+        // Act & Assert
+        #expect(Scale(key: PitchClass(root), type: type).name == name)
+    }
+
     @Test func pitchClassesWrapAroundTheOctave() throws {
         // Act & Assert
         #expect(PitchClass(-1) == PitchClass(name: "B"))
