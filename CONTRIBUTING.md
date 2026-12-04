@@ -90,6 +90,13 @@ no direct pushes. Name the branch for its main commit type (`feat/<slug>`,
 `fix/<slug>`, `docs/<slug>`), keep it rebased on `main`, and expect it to be
 merged by rebase, so every commit lands as written.
 
+In a stack of pull requests, the macOS jobs (lint, unit and UI tests) run on
+the bottom one, which targets `main`, and on the top one once it is labeled
+`full-ci`: the top holds every commit in the stack. The ones between run the
+quick Linux checks only. GitHub gives a public repository five macOS runners
+at once, and running every job on every pull request queued a 13-PR stack
+for hours.
+
 ## Dependencies
 
 A new dependency, Swift package or vendored code alike, needs approval in the

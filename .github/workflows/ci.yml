@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # labeled: adding full-ci to a stack's top pull request runs it in full
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
@@ -13,34 +15,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
-    name: Lint
+  # Which pull requests run the macOS jobs. A stack's pull requests each
+  # hold every commit below them, so running all of them on every one queued
+  # about 52 macOS jobs for a 13-PR stack against five macOS runners at once.
+  # In full: main, a pull request onto main (a stack's bottom), and one
+  # labeled full-ci (its top, which holds every commit). The pull requests
+  # between run only the Linux checks; every commit still passed the local
+  # pre-commit checks, and every push the unit tests.
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      full: ${{ steps.decide.outputs.full }}
+    steps:
+      - name: Decide whether the macOS jobs run
+        id: decide
+        env:
+          FULL: >-
+            ${{ github.event_name != 'pull_request'
+            || github.event.pull_request.base.ref == 'main'
+            || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+        run: |
+          echo "full=${FULL}" >> "${GITHUB_OUTPUT}"
+          echo "Full macOS CI: ${FULL}"
+
+  # Lint rides with the unit tests: one macOS runner set up instead of two.
+  test:
+    name: Lint, unit tests and coverage
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-macos
       - run: just lint
-
-  test:
-    name: Unit tests and coverage
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-macos
-        with:
-          install_args: just jq
       - run: just test-cover
       - run: swift test --package-path Tools/TestShape --quiet
       - run: just test-scripts
 
   ui-test:
     name: UI tests and accessibility audit
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -119,7 +139,7 @@ jobs:
 
   ci-gate:
     name: ci-gate
-    needs: [lint, test, ui-test, secrets, commit-lint]
+    needs: [scope, test, ui-test, secrets, commit-lint]
     # always(), so the gate reports a verdict even when a dependency fails; a
     # skipped required check never goes green.
     if: always()
@@ -132,12 +152,17 @@ jobs:
         run: |
           set -euo pipefail
           echo "${RESULTS}" | jq -r 'to_entries[] | "  \(.key): \(.value.result)"'
-          # `skipped` passes for commit-lint alone, which is pull-request-only
-          # by design; a skip anywhere else is a mistyped `if:` and fails.
+          # `skipped` passes for commit-lint, which is pull-request-only by
+          # design, and for the macOS jobs only when Scope decided a light run
+          # (a pull request in the middle of a stack). A skip anywhere else is
+          # a mistyped `if:` and fails.
           if echo "${RESULTS}" | jq -e '
-            to_entries
+            (.scope.outputs.full == "false") as $light
+            | to_entries
             | map(select(.value.result != "success"
-                and (.key != "commit-lint" or .value.result != "skipped")))
+                and (.value.result != "skipped"
+                  or (.key != "commit-lint"
+                    and ((.key != "test" and .key != "ui-test") or ($light | not))))))
             | length > 0' >/dev/null; then
             echo "::error::A required job did not succeed; see the list above."
             exit 1
