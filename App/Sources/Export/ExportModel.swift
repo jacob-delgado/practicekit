@@ -46,16 +46,18 @@ final class ExportModel {
 
     func start(selected: Song?, all songs: [Song]) {
         let targets = scope == .song ? [selected].compactMap { $0 } : songs.filter(\.isPlayable)
-        let rules =
-            (try? TransposeRules.load(from: library.folder.appending(path: "transpose.txt")))
         let base = options()
         state = .exporting(song: targets.first?.name ?? "", done: 0, total: 0)
         work = Task {
             var made = 0
             for song in targets {
                 var options = base
-                options.transpose =
-                    rules?.semitones(for: song.relativePath, default: Semitones(0)) ?? Semitones(0)
+                // A song recorded down-tuned or with a capo exports in
+                // standard tuning (transpose.txt is read once, into its tuning).
+                let tuning = SongTuning.resolve(
+                    songFolder: song.folder, relativePath: song.relativePath,
+                    libraryFolder: library.folder)
+                options.transpose = Semitones(Double(tuning.standardShift() ?? 0))
                 let name = song.name
                 do {
                     made += try await SongExporter(options: options).export(song) { done, total in
