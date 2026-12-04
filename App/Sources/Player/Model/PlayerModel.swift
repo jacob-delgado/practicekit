@@ -30,6 +30,10 @@ final class PlayerModel {
     }
     /// Told how long each stretch of playing lasted, to record it.
     @ObservationIgnored var onPlayed: ((Date, Double) -> Void)?
+    /// Told when playback runs off the end of the song.
+    @ObservationIgnored var onFinished: (() -> Void)?
+    /// What Play does instead, while a setlist waits to open its next song.
+    @ObservationIgnored var playInstead: (() -> Void)?
     @ObservationIgnored private var playingSince: Date?
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Playing a song to practice with")
     /// Nothing, a marked start, or a loop (`LoopMarker`).
@@ -201,7 +205,13 @@ final class PlayerModel {
     }
 
     func togglePlay() {
+        if let playInstead {
+            playInstead()
+            return
+        }
         guard let player else { return }
+        // Played to the end: Play starts the song again.
+        if !isPlaying, player.hasReachedEnd { seek(toSeconds: 0) }
         isPlaying.toggle()
         if isPlaying { leadIntoLoop() }
         if isPlaying { player.play() } else { player.pause() }
@@ -215,39 +225,6 @@ final class PlayerModel {
 
     func changeSpeed(by step: Double) {
         speed = min(max(speed + step, 0.5), 1.25)
-    }
-
-    /// Reads the play position from the audio thread; the view calls it on
-    /// every display frame while playing.
-    func refreshPosition() {
-        guard let player else { return }
-        advanceOfflinePlayback(player)
-        positionSeconds = Double(player.position) / player.sampleRate
-        loopPass = player.completedLoopPasses + 1
-        followRecording(player)
-        if player.hasStoppedAfterPasses, isPlaying {
-            isPlaying = false
-            player.pause()
-        }
-    }
-
-    /// Under UI test the player renders offline, with no sound device to pull
-    /// audio through it; while playing, render as much as has elapsed so the
-    /// position moves as it would on speakers.
-    private func advanceOfflinePlayback(_ player: PracticePlayer) {
-        guard Self.output == .offline else { return }
-        // Time spent paused is not played: the clock starts again on resume.
-        guard isPlaying else {
-            lastOfflineRender = nil
-            return
-        }
-        let now = Date.now
-        defer { lastOfflineRender = now }
-        guard let last = lastOfflineRender else { return }
-        let frames = Int(now.timeIntervalSince(last) * player.sampleRate)
-        // Rendering offline cannot fail in a way the test should not see; a
-        // failure simply leaves the position where it was.
-        if frames > 0 { _ = try? player.renderOffline(frames: frames) }
     }
 
     /// The section playing now, if any.
@@ -325,5 +302,46 @@ final class PlayerModel {
         return Decoded(
             stems: stems, peaks: WaveformPeaks(of: all, buckets: 800).values,
             durationSeconds: Double(all.frameCount) / all.sampleRate)
+    }
+}
+
+/// Following playback as it goes.
+extension PlayerModel {
+    /// Reads the play position from the audio thread; the view calls it on
+    /// every display frame while playing.
+    func refreshPosition() {
+        guard let player else { return }
+        advanceOfflinePlayback(player)
+        positionSeconds = Double(player.position) / player.sampleRate
+        loopPass = player.completedLoopPasses + 1
+        followRecording(player)
+        if player.hasStoppedAfterPasses, isPlaying {
+            isPlaying = false
+            player.pause()
+        }
+        if player.hasReachedEnd, isPlaying {
+            isPlaying = false
+            player.pause()
+            onFinished?()
+        }
+    }
+
+    /// Under UI test the player renders offline, with no sound device to pull
+    /// audio through it; while playing, render as much as has elapsed so the
+    /// position moves as it would on speakers.
+    private func advanceOfflinePlayback(_ player: PracticePlayer) {
+        guard Self.output == .offline else { return }
+        // Time spent paused is not played: the clock starts again on resume.
+        guard isPlaying else {
+            lastOfflineRender = nil
+            return
+        }
+        let now = Date.now
+        defer { lastOfflineRender = now }
+        guard let last = lastOfflineRender else { return }
+        let frames = Int(now.timeIntervalSince(last) * player.sampleRate)
+        // Rendering offline cannot fail in a way the test should not see; a
+        // failure simply leaves the position where it was.
+        if frames > 0 { _ = try? player.renderOffline(frames: frames) }
     }
 }
