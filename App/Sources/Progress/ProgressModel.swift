@@ -87,6 +87,8 @@ final class ProgressModel {
     /// The most-drilled changes' best minute each day, at most four
     /// changes, so each line stays tellable apart.
     private(set) var changeDays: [ChangeDay] = []
+    /// Where the person's flash cards are now.
+    private(set) var cards = CardTally(boxes: [], reviews: 0)
     private let journal: Journal?
     private let calendar = Calendar.current
 
@@ -118,6 +120,7 @@ final class ProgressModel {
             return count > 0 ? (status, count) : nil
         }
         refreshTempo(sessions, for: person, in: DateInterval(start: start, end: now))
+        cards = Self.cardTally(Array(((try? journal.cardReviews(for: person)) ?? [:]).values))
         changeDays = Self.changeDays(
             (try? journal.changeHistory(for: person, in: DateInterval(start: start, end: now)))
                 ?? [], calendar: calendar)

@@ -133,4 +133,27 @@ final class ProgressUITests: XCTestCase {
                 .waitForExistence(timeout: 10))
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testAKnownFlashCardMovesUpABox() throws {
+        // Arrange: one fretboard card known in Theory and Cards
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+        app.radioButtons["Fretboard"].click()
+        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 10))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.buttons["I Knew It"].waitForExistence(timeout: 5))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+
+        // Act
+        app.outlines["Songs"].staticTexts["Progress"].click()
+
+        // Assert: charted, the card now in the every-3-days box
+        let chart = app.descendants(matching: .any)["Chart: Flash cards"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 10))
+        XCTAssertTrue(chart.descendants(matching: .any)["Every 3 days"].exists)
+        XCTAssertTrue(app.staticTexts["1 review in all"].exists)
+        try app.auditAccessibility()
+    }
 }
