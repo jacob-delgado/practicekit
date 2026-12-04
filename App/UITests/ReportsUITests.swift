@@ -97,5 +97,17 @@ final class ReportsUITests: XCTestCase {
         review.buttons["Play Song A take"].click()
         XCTAssertTrue(review.buttons["Stop Song A take"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
+
+        // Act: a comment on the moment playing
+        review.buttons["Comment on This Moment"].click()
+
+        // Assert: it starts today's comment, at the take's time
+        let today = Date.now.formatted(.dateTime.weekday(.wide).month().day())
+        let field = review.textFields["Comment on \(today)"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            (field.value as? String)?.hasPrefix("At 0:0") == true,
+            "\(field.value ?? "nil")")
+        XCTAssertTrue((field.value as? String)?.contains("in the Song A take: ") == true)
     }
 }

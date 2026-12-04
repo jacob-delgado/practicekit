@@ -13,6 +13,9 @@ struct ReviewView: View {
     @State private var report: PracticeReport?
     @State private var reply: PracticeReport?
     @State private var comments: [UUID: String] = [:]
+    /// Comments on whole days, by the start of the day; a comment on a
+    /// moment in a take goes on its day.
+    @State private var dayComments: [Date: String] = [:]
     @State private var goalText = ""
     @State private var goalDay = Date.now
     @State private var marks: [String: String] = [:]
@@ -68,9 +71,25 @@ struct ReviewView: View {
                     }
                     .accessibilityLabel(
                         "\(playing == recording.id ? "Stop" : "Play") \(recording.song) take")
+                    if playing == recording.id {
+                        Button("Comment on This Moment", systemImage: "text.bubble") {
+                            commentOnMoment(of: recording)
+                        }
+                    }
                 }
             }
         }
+    }
+
+    /// Starts a comment on where the take is playing, on the take's day:
+    /// "At 0:42 in the Song A take: ".
+    private func commentOnMoment(of recording: PracticeReport.Recording) {
+        let seconds = Int(player?.currentTime ?? 0)
+        let moment =
+            "At \(seconds / 60):\(String(format: "%02d", seconds % 60)) in the \(recording.song) take: "
+        let day = Calendar.current.startOfDay(for: recording.recordedAt)
+        let earlier = dayComments[day, default: ""]
+        dayComments[day] = earlier.isEmpty ? moment : earlier + "\n" + moment
     }
 
     private func toggle(_ recording: PracticeReport.Recording) {
@@ -103,17 +122,30 @@ struct ReviewView: View {
             if report.sessions.isEmpty {
                 Text("No sessions in these days.").foregroundStyle(.secondary)
             }
-            ForEach(report.sessions) { session in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(heading(session)).fontWeight(.medium)
-                    if !session.note.isEmpty {
-                        Text("“\(session.note)”").foregroundStyle(.secondary)
+            ForEach(Self.days(of: report), id: \.self) { day in
+                ForEach(sessions(of: report, on: day)) { session in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(heading(session)).fontWeight(.medium)
+                        if !session.note.isEmpty {
+                            Text("“\(session.note)”").foregroundStyle(.secondary)
+                        }
+                        TextField(
+                            "Comment", text: binding(session.id),
+                            prompt: Text("A comment on this session"),
+                            axis: .vertical
+                        )
+                        // A grouped form shows no title for these, so name
+                        // them for VoiceOver
+                        .accessibilityLabel("Comment on \(heading(session))")
                     }
-                    TextField(
-                        "Comment", text: binding(session.id),
-                        prompt: Text("A comment on this session"),
-                        axis: .vertical)
                 }
+                TextField(
+                    "Comment on \(day.formatted(.dateTime.weekday(.wide).month().day()))",
+                    text: dayBinding(day), prompt: Text("A comment on the whole day"),
+                    axis: .vertical
+                )
+                .accessibilityLabel(
+                    "Comment on \(day.formatted(.dateTime.weekday(.wide).month().day()))")
             }
         }
     }
@@ -168,6 +200,30 @@ struct ReviewView: View {
             "\(session.startedAt.formatted(.dateTime.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(session.song.map { ", \($0)" } ?? ""), \(reps.0) clean, \(reps.1) missed"
     }
 
+    private func sessions(
+        of report: PracticeReport, on day: Date
+    ) -> [PracticeReport.Session] {
+        report.sessions.filter { Calendar.current.isDate($0.startedAt, inSameDayAs: day) }
+    }
+
+    /// The days with a session or a take, oldest first.
+    private static func days(of report: PracticeReport) -> [Date] {
+        let calendar = Calendar.current
+        return Set(
+            report.sessions.map { calendar.startOfDay(for: $0.startedAt) }
+                + report.recordings.map { calendar.startOfDay(for: $0.recordedAt) }
+        )
+        .sorted()
+    }
+
+    private func dayBinding(_ day: Date) -> Binding<String> {
+        Binding {
+            dayComments[day] ?? ""
+        } set: {
+            dayComments[day] = $0
+        }
+    }
+
     private func binding(_ id: UUID) -> Binding<String> {
         Binding {
             comments[id] ?? ""
@@ -187,8 +243,12 @@ struct ReviewView: View {
     private func send(_ report: PracticeReport) {
         guard var reply else { return }
         reply.reviewer = reviewer
-        reply.comments = comments.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
+        reply.comments =
+            comments.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
             .map { .init(sessionID: $0.key, day: nil, text: $0.value) }
+            + dayComments.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
+            .sorted { $0.key < $1.key }
+            .map { .init(sessionID: nil, day: $0.key, text: $0.value) }
         reply.marks = report.songs.compactMap { song in
             guard let status = marks[song.song], status != song.status else { return nil }
             return .init(song: song.song, status: status)
