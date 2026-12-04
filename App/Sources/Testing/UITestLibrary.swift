@@ -1,5 +1,6 @@
 #if DEBUG
     import AVFoundation
+    import AppKit
     import Library
     import Foundation
 
@@ -25,6 +26,7 @@
 
         private static func make(from environment: [String: String]) -> URL? {
             guard let spec = environment[variable] else { return nil }
+            sweepEarlierLaunches()
             let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
             let folder = FileManager.default.temporaryDirectory
                 .appending(
@@ -56,6 +58,32 @@
                 try? Data().write(to: mixes.appending(path: "\(song) - drums only.m4a"))
             }
             return folder
+        }
+
+        /// What every UI-test launch writes to the temporary folder: its
+        /// library, imports, model and review reports.
+        private static let prefixes = ["PracticeKitUITest", "UITestReview-"]
+
+        /// Removes what earlier launches left in the temporary folder. Each
+        /// launch wrote a library of about 45 MB and nothing removed it, so
+        /// a day of UI tests filled the disk (3,439 of them, 2026-12-04).
+        /// Only items from before this launch go, so this launch's own are
+        /// never touched; scripts/check-ui-test-leftovers.sh checks it after
+        /// every UI test run.
+        static func sweepEarlierLaunches(now: Date = .now) {
+            let launched = NSRunningApplication.current.launchDate ?? now
+            let manager = FileManager.default
+            let temporary = manager.temporaryDirectory
+            let items =
+                (try? manager.contentsOfDirectory(
+                    at: temporary, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            for item in items
+            where prefixes.contains(where: { item.lastPathComponent.hasPrefix($0) }) {
+                let modified =
+                    (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?
+                    .contentModificationDate ?? now
+                if modified < launched { try? manager.removeItem(at: item) }
+            }
         }
 
         private static func names(_ list: Substring?) -> [String] {
