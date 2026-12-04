@@ -55,6 +55,20 @@ struct PitchDetectorTests {
 }
 
 struct TunerReadingTests {
+    @Test func aDropDLowStringIsReadAsD() {
+        // Arrange: Drop D's strings, low first
+        let dropD = GuitarString.tuning(
+            midi: [38, 45, 50, 55, 59, 64], names: ["D", "A", "D", "G", "B", "E"])
+
+        // Act: the low D, 73.42 Hz
+        let reading = TunerReading(hertz: 73.42, strings: dropD)
+
+        // Assert
+        #expect(reading.string.name == "D")
+        #expect(abs(reading.string.hertz - 73.42) < 0.01)
+        #expect(dropD.last?.name == "e")
+    }
+
     @Test func aIsA4AndInTune() {
         // Act
         let reading = TunerReading(hertz: 440)
