@@ -29,6 +29,23 @@ public final class ChangeDrill {
     }
 }
 
+/// One timed minute of a chord change: how many changes, and when.
+public struct ChangeMinute: Equatable, Sendable {
+    /// The change, such as "G→D".
+    public let change: String
+    /// Changes made in the minute.
+    public let count: Int
+    /// When.
+    public let at: Date
+
+    /// A minute of `count` changes of `change` at `date`.
+    public init(change: String, count: Int, at date: Date) {
+        self.change = change
+        self.count = count
+        at = date
+    }
+}
+
 /// A change's last and best minute.
 public struct ChangeScore: Equatable, Sendable {
     /// The most recent minute's count.
@@ -77,6 +94,21 @@ extension Journal {
             guard let last = minutes.last else { return nil }
             return ChangeScore(last: last.count, best: minutes.map(\.count).max() ?? last.count)
         }
+    }
+
+    /// `person`'s timed minutes in `interval`, every song, oldest first: for
+    /// charting each change's changes per minute over time.
+    public func changeHistory(
+        for person: Person, in interval: DateInterval
+    ) throws -> [ChangeMinute] {
+        let id = person.id
+        let start = interval.start
+        let end = interval.end
+        return try context.fetch(
+            FetchDescriptor<ChangeDrill>(
+                predicate: #Predicate { $0.personID == id && $0.at >= start && $0.at < end },
+                sortBy: [SortDescriptor(\.at)])
+        ).map { ChangeMinute(change: $0.change, count: $0.count, at: $0.at) }
     }
 
     /// Removes `person`'s change drills, with the person.
