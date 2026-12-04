@@ -129,3 +129,82 @@ struct PaceCountTests {
         #expect(counts == [.onTime: 2, .over: 1, .early: 1])
     }
 }
+
+struct NoticedTests {
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+
+    /// `count` reps at `hour` on `day` (days after Monday), the first
+    /// `clean` of them clean.
+    private static func reps(
+        _ count: Int, clean: Int, day: Int = 0, hour: Int = 18, cold: Bool = false
+    ) -> [Noticed.Rep] {
+        (0..<count).map { index in
+            Noticed.Rep(
+                at: monday + Double(day) * 86_400 + Double(hour) * 3_600 + Double(index),
+                isClean: index < clean, isColdRun: cold)
+        }
+    }
+
+    @Test func lateNightsAreNoticedWhenTheyGoWorse() {
+        // Arrange: 20 late reps, 10 clean; 40 evening reps, 32 clean
+        let reps = Self.reps(20, clean: 10, hour: 23) + Self.reps(40, clean: 32, hour: 18)
+
+        // Act
+        let finding = Noticed.lateNights(reps, calendar: Self.calendar)
+
+        // Assert: the shares, and what they are built from
+        #expect(
+            finding
+                == "Late at night, 50% of your reps are clean, against 80% the rest of the day (from 20 late reps and 40 others)."
+        )
+    }
+
+    @Test func aSmallDifferenceOrTooFewRepsSaysNothing() {
+        // Arrange: close shares; then too few late reps
+        let close = Self.reps(20, clean: 15, hour: 23) + Self.reps(40, clean: 32, hour: 18)
+        let few = Self.reps(5, clean: 0, hour: 23) + Self.reps(40, clean: 32, hour: 18)
+
+        // Act & Assert
+        #expect(Noticed.lateNights(close, calendar: Self.calendar) == nil)
+        #expect(Noticed.lateNights(few, calendar: Self.calendar) == nil)
+    }
+
+    @Test func coldRunsAfterDaysOffAreComparedWithCloseTogether() {
+        // Arrange: practice on days 0, 1, 2 (a day or less off), then days
+        // 5, 8, 11 (two or more off); each day 3 cold runs
+        let close = [0, 1, 2].flatMap { Self.reps(3, clean: 3, day: $0, cold: true) }
+        let apart = [5, 8, 11].flatMap { Self.reps(3, clean: 1, day: $0, cold: true) }
+
+        // Act
+        let finding = Noticed.breaks(close + apart, calendar: Self.calendar)
+
+        // Assert: day 0 has no day before it, so it doesn't count
+        #expect(
+            finding
+                == "After two or more days off, 33% of your cold runs are clean, against 100% after a day or less (from 9 and 6 cold runs)."
+        )
+    }
+
+    @Test func theWeekAfterALessonIsComparedWithTheWeekBefore() {
+        // Arrange: a lesson on day 7; 20 reps before it, 10 clean; 20 after,
+        // 18 clean
+        let before = Self.reps(20, clean: 10, day: 3)
+        let after = Self.reps(20, clean: 18, day: 9)
+
+        // Act
+        let finding = Noticed.lessons(
+            before + after, lessonDays: [Self.monday + 7 * 86_400], calendar: Self.calendar)
+
+        // Assert
+        #expect(
+            finding
+                == "In the week after a lesson, 90% of your reps are clean, against 50% in the week before (from 20 and 20 reps)."
+        )
+    }
+}

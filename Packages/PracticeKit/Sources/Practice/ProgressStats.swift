@@ -125,3 +125,100 @@ extension StepPace {
             steps.map { (of(planned: $0.planned, actual: $0.actual), 1) }, uniquingKeysWith: +)
     }
 }
+
+/// Plain findings for Progress's "What we noticed" (docs/design.md,
+/// *Progress*): each compares the share of clean reps two ways and says so
+/// only when both sides have enough reps and the gap is worth saying, with
+/// what it is built from.
+public enum Noticed {
+    /// Fewest reps on each side before a comparison is said.
+    public static let repFloor = 20
+    /// Fewest cold runs on each side: there is one a song step, so fewer.
+    public static let coldRunFloor = 6
+    /// Smallest gap in clean share worth saying, in percentage points.
+    public static let gap = 10
+
+    /// One rep: when, whether clean, and whether it was the cold run.
+    public struct Rep: Sendable {
+        /// When it was played.
+        public let at: Date
+        /// Whether it was clean.
+        public let isClean: Bool
+        /// Whether it was the step's first try, before warming up.
+        public let isColdRun: Bool
+
+        /// A rep at `at`.
+        public init(at: Date, isClean: Bool, isColdRun: Bool) {
+            self.at = at
+            self.isClean = isClean
+            self.isColdRun = isColdRun
+        }
+    }
+
+    /// Late at night (10 PM to 5 AM) against the rest of the day.
+    public static func lateNights(_ reps: [Rep], calendar: Calendar = .current) -> String? {
+        let warm = reps.filter { !$0.isColdRun }
+        let late = warm.filter {
+            BestTimes.PartOfDay.of(hour: calendar.component(.hour, from: $0.at)) == .lateNight
+        }
+        let rest = warm.filter {
+            BestTimes.PartOfDay.of(hour: calendar.component(.hour, from: $0.at)) != .lateNight
+        }
+        guard let (lateShare, restShare) = compare(late, rest, floor: repFloor) else { return nil }
+        return
+            "Late at night, \(lateShare)% of your reps are clean, against \(restShare)% the rest of the day (from \(late.count) late reps and \(rest.count) others)."
+    }
+
+    /// Cold runs after two or more days off against after a day or less.
+    /// A practice day is one with any rep; the first has no break to measure.
+    public static func breaks(_ reps: [Rep], calendar: Calendar = .current) -> String? {
+        let days = Set(reps.map { calendar.startOfDay(for: $0.at) }).sorted()
+        var daysSince: [Date: Int] = [:]
+        for (earlier, day) in zip(days, days.dropFirst()) {
+            daysSince[day] = calendar.dateComponents([.day], from: earlier, to: day).day
+        }
+        let cold = reps.filter(\.isColdRun)
+        let apart = cold.filter { (daysSince[calendar.startOfDay(for: $0.at)] ?? 0) >= 3 }
+        let close = cold.filter {
+            (1...2).contains(daysSince[calendar.startOfDay(for: $0.at)] ?? 0)
+        }
+        guard let (apartShare, closeShare) = compare(apart, close, floor: coldRunFloor) else {
+            return nil
+        }
+        return
+            "After two or more days off, \(apartShare)% of your cold runs are clean, against \(closeShare)% after a day or less (from \(apart.count) and \(close.count) cold runs)."
+    }
+
+    /// The week after each lesson day against the week before it.
+    public static func lessons(
+        _ reps: [Rep], lessonDays: [Date], calendar: Calendar = .current
+    ) -> String? {
+        let warm = reps.filter { !$0.isColdRun }
+        var before: [Rep] = []
+        var after: [Rep] = []
+        for lesson in lessonDays.map(calendar.startOfDay) {
+            guard let weekBefore = calendar.date(byAdding: .day, value: -7, to: lesson),
+                let dayAfter = calendar.date(byAdding: .day, value: 1, to: lesson),
+                let weekAfter = calendar.date(byAdding: .day, value: 8, to: lesson)
+            else { continue }
+            before += warm.filter { $0.at >= weekBefore && $0.at < lesson }
+            after += warm.filter { $0.at >= dayAfter && $0.at < weekAfter }
+        }
+        guard let (afterShare, beforeShare) = compare(after, before, floor: repFloor) else {
+            return nil
+        }
+        return
+            "In the week after a lesson, \(afterShare)% of your reps are clean, against \(beforeShare)% in the week before (from \(after.count) and \(before.count) reps)."
+    }
+
+    /// Both sides' clean shares in whole percent, when each has `floor` reps
+    /// and they differ by at least ``gap`` points.
+    private static func compare(_ first: [Rep], _ second: [Rep], floor: Int) -> (Int, Int)? {
+        guard first.count >= floor, second.count >= floor else { return nil }
+        let share = { (reps: [Rep]) in
+            Int((Double(reps.filter(\.isClean).count) / Double(reps.count) * 100).rounded())
+        }
+        let (one, two) = (share(first), share(second))
+        return abs(one - two) >= gap ? (one, two) : nil
+    }
+}
