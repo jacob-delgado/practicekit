@@ -11,6 +11,9 @@ public final class MIDIListener {
     private let sources = Mutex<[String]>([])
     /// Called with each press.
     public var onPress: (MIDITrigger) -> Void = { _ in }
+    /// When each source (by name) last sent a press; a source that has sent
+    /// nothing, such as a pedal not in MIDI mode, is absent.
+    public private(set) var lastPress: [String: Date] = [:]
 
     /// A listener; nothing is heard until ``start()``.
     public init() {}
@@ -31,10 +34,18 @@ public final class MIDIListener {
         guard status == noErr else { return false }
         let created = MIDIInputPortCreateWithProtocol(
             client, "PracticeKit input" as CFString, ._1_0, &port
-        ) { [weak self] events, _ in
+        ) { [weak self] events, source in
             let presses = Self.presses(in: events)
             guard !presses.isEmpty else { return }
-            Task { @MainActor in presses.forEach { self?.onPress($0) } }
+            // Each source was connected with its index (plus one) as its
+            // reference, so a press says where it came from.
+            let index = source.map { Int(bitPattern: $0) - 1 }
+            Task { @MainActor in
+                if let self, let index, index >= 0, index < self.sourceNames.count {
+                    self.lastPress[self.sourceNames[index]] = .now
+                }
+                presses.forEach { self?.onPress($0) }
+            }
         }
         guard created == noErr else { return false }
         connectAll()
@@ -45,7 +56,7 @@ public final class MIDIListener {
         var names: [String] = []
         for index in 0..<MIDIGetNumberOfSources() {
             let source = MIDIGetSource(index)
-            MIDIPortConnectSource(port, source, nil)
+            MIDIPortConnectSource(port, source, UnsafeMutableRawPointer(bitPattern: index + 1))
             var name: Unmanaged<CFString>?
             if MIDIObjectGetStringProperty(source, kMIDIPropertyDisplayName, &name) == noErr,
                 let name
@@ -83,5 +94,18 @@ public final class MIDIListener {
         case 0xC0, 0xD0: return [status, first]
         default: return [status, first, second]
         }
+    }
+}
+
+/// How a MIDI device's activity reads in Settings, so a pedal that sends
+/// nothing (one not set to send MIDI) is plain to see.
+public enum DeviceStatus {
+    /// "nothing received yet", "pressed just now" or "last pressed 2 min
+    /// ago", from when it last sent a press.
+    public static func text(lastPress: Date?, now: Date = .now) -> String {
+        guard let lastPress else { return "nothing received yet" }
+        let seconds = now.timeIntervalSince(lastPress)
+        if seconds < 60 { return "pressed just now" }
+        return "last pressed \(Int(seconds / 60)) min ago"
     }
 }
