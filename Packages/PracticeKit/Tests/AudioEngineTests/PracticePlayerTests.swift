@@ -62,6 +62,20 @@ struct PracticePlayerTests {
         #expect(player.position == 44_100 + 1_024)
     }
 
+    @Test func aSeekWhilePausedShowsAtOnce() throws {
+        // Arrange: paused a little way in, so no block takes the seek up.
+        let player = try player()
+        player.play()
+        _ = try player.renderOffline(frames: 4_096)
+        player.pause()
+
+        // Act
+        player.seek(toSeconds: 1)
+
+        // Assert
+        #expect(player.position == 44_100)
+    }
+
     @Test func theSpeedSetsHowFastTheSongAdvances() throws {
         // Arrange
         let player = try player()

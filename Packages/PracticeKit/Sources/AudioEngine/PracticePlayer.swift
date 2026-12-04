@@ -53,8 +53,16 @@ public final class PracticePlayer {
         try engine.start()
     }
 
-    /// The next frame to be played.
-    public var position: Int { shared.position.load(ordering: .relaxed) }
+    /// The next frame to be played: a seek's frame from the moment it is
+    /// asked for, though the audio thread takes it up a block later.
+    public var position: Int {
+        if let seek = control.seek,
+            shared.appliedSeek.load(ordering: .acquiring) < seek.generation
+        {
+            return seek.frame
+        }
+        return shared.position.load(ordering: .relaxed)
+    }
 
     /// How many times the loop has played through.
     public var completedLoopPasses: Int { shared.passes.load(ordering: .relaxed) }
@@ -218,9 +226,10 @@ public final class PracticePlayer {
 }
 
 /// What the main actor and the audio thread share. Everything here is either
-/// synchronized (`control`, `position`, `passes`, `stoppedAfterPasses`) or
-/// touched only by the audio thread after initialization (`renderer`,
-/// `lastControl`), which is why the `@unchecked Sendable` is sound.
+/// synchronized (`control`, `position`, `appliedSeek`, `passes`,
+/// `stoppedAfterPasses`) or touched only by the audio thread after
+/// initialization (`renderer`, `lastControl`), which is why the
+/// `@unchecked Sendable` is sound.
 private final class RenderShared: @unchecked Sendable {
     let control = Mutex(PlaybackControl())
     /// Set once from the main actor; read by reference on the audio thread.
@@ -231,6 +240,8 @@ private final class RenderShared: @unchecked Sendable {
     let anchor = Mutex<TakeAnchor?>(nil)
     private var usedTakes: TakeList?
     let position = Atomic<Int>(0)
+    /// The latest seek generation the renderer has taken up.
+    let appliedSeek = Atomic<Int>(0)
     let passes = Atomic<Int>(0)
     let stoppedAfterPasses = Atomic<Bool>(false)
     private let renderer: PracticeRenderer
@@ -274,6 +285,7 @@ private final class RenderShared: @unchecked Sendable {
                     left: UnsafeMutableBufferPointer(start: left, count: frames),
                     right: UnsafeMutableBufferPointer(start: right, count: frames)))
             position.store(renderer.position, ordering: .relaxed)
+            appliedSeek.store(renderer.appliedSeekGeneration, ordering: .releasing)
             publishAnchor(at: timestamp.pointee)
             passes.store(renderer.completedLoopPasses, ordering: .relaxed)
             stoppedAfterPasses.store(renderer.halt == .passesDone, ordering: .relaxed)
