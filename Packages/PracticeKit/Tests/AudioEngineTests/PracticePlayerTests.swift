@@ -41,9 +41,8 @@ struct PracticePlayerTests {
         _ = try player.renderOffline(frames: 2 * 44_100 + 4_096)
         let ended = player.hasReachedEnd
 
-        // Act
+        // Act: before the audio thread takes the seek up
         player.seek(toSeconds: 0)
-        _ = try player.renderOffline(frames: 1_024)
 
         // Assert
         #expect(ended)

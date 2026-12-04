@@ -71,8 +71,16 @@ public final class PracticePlayer {
     /// times.
     public var hasStoppedAfterPasses: Bool { shared.stoppedAfterPasses.load(ordering: .relaxed) }
 
-    /// Whether playback ran off the end of the song; a seek starts it again.
-    public var hasReachedEnd: Bool { shared.reachedEnd.load(ordering: .relaxed) }
+    /// Whether playback ran off the end of the song; a seek starts it again,
+    /// so a seek the audio thread hasn't taken up yet already clears it.
+    public var hasReachedEnd: Bool {
+        if let seek = control.seek,
+            shared.appliedSeek.load(ordering: .acquiring) < seek.generation
+        {
+            return false
+        }
+        return shared.reachedEnd.load(ordering: .relaxed)
+    }
 
     /// Stop after the loop plays this many times; nil loops forever.
     public var stopAfterPasses: Int? {
