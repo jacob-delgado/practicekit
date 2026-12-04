@@ -77,6 +77,7 @@ struct PracticeProgressView: View {
                         LabeledContent(Self.name(pace), value: "\(model.paces[pace] ?? 0) steps")
                     }
                 }
+                BestTimesChart(slots: model.bestTimes)
                 noticed
             }
             .padding(24)
@@ -184,7 +185,7 @@ private struct Total: View {
 
 /// A chart with its title, or a line saying there is nothing yet, and its
 /// values as a list for anyone who would rather read them.
-private struct ChartCard<ChartContent: View, Values: View>: View {
+struct ChartCard<ChartContent: View, Values: View>: View {
     let title: String
     let isEmpty: Bool
     @ViewBuilder let chart: ChartContent
