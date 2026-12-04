@@ -24,7 +24,12 @@ struct PlayAlongView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .fixedSize()
+            // Not fixed at its natural width: five segments as wide as
+            // "Metronome" left 3 points to spare in the smallest window at 2x
+            // and ran 7 past it at 1x. A modest ideal width keeps it from
+            // setting the window's minimum; at the smallest it gives up a few
+            // points instead.
+            .frame(minWidth: 320, idealWidth: 400, maxWidth: 480, alignment: .leading)
             // Segmented rather than pop-up pickers: every choice in view, and
             // the audit finds no action on a SwiftUI pop-up button.
             switch model.choice {

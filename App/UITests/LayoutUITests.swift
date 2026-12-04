@@ -87,7 +87,8 @@ final class LayoutUITests: XCTestCase {
             let window = app.windows.firstMatch.frame.insetBy(dx: -1, dy: 0)
             XCTAssertTrue(
                 detail.frame.minX >= window.minX && detail.frame.maxX <= window.maxX,
-                "\(screen) is wider than the window (\(detail.frame) in \(window))")
+                "\(screen) is wider than the window (\(detail.frame) in \(window)); widest: "
+                    + Self.widest(in: detail))
             checkContents(of: detail, named: screen)
         }
     }
@@ -148,5 +149,16 @@ final class LayoutUITests: XCTestCase {
     private static func elements(in snapshot: any XCUIElementSnapshot) -> [any XCUIElementSnapshot]
     {
         snapshot.children.flatMap { [$0] + elements(in: $0) }
+    }
+
+    /// The widest few elements on a screen, to name what holds it open
+    /// when it doesn't fit (a CI run at 1x keeps no screenshots of this).
+    private static func widest(in screen: XCUIElement) -> String {
+        screen.descendants(matching: .any).allElementsBoundByIndex
+            .filter { $0.frame.width > 200 }
+            .sorted { $0.frame.width > $1.frame.width }
+            .prefix(4)
+            .map { "\($0.label.isEmpty ? $0.identifier : $0.label) \(Int($0.frame.width))" }
+            .joined(separator: ", ")
     }
 }
