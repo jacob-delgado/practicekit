@@ -44,4 +44,28 @@ public enum LoopMarker: Equatable, Sendable {
     public mutating func set(_ range: ClosedRange<Double>?) {
         self = range.map(LoopMarker.looping) ?? .none
     }
+
+    /// A loop's two edges.
+    public enum Edge: Sendable {
+        case start, end
+    }
+
+    /// The shortest loop a nudge leaves, in seconds.
+    public static let shortest = 0.1
+
+    /// Moves `edge` of the loop by `seconds` (earlier when negative), kept
+    /// inside a song `songLength` long and never shorter than ``shortest``.
+    /// Nothing happens without a loop.
+    public mutating func nudge(_ edge: Edge, by seconds: Double, songLength: Double) {
+        guard let range else { return }
+        switch edge {
+        case .start:
+            let start = min(max(0, range.lowerBound + seconds), range.upperBound - Self.shortest)
+            self = .looping(max(0, start)...range.upperBound)
+        case .end:
+            let end = max(
+                min(songLength, range.upperBound + seconds), range.lowerBound + Self.shortest)
+            self = .looping(range.lowerBound...end)
+        }
+    }
 }

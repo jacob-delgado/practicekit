@@ -71,4 +71,44 @@ struct LoopMarkerTests {
         // Assert
         #expect(marker.range == 10...30)
     }
+
+    @Test func aLoopsEdgesMoveByTheStep() {
+        // Arrange: looping 4 to 8 seconds of a 60-second song
+        var marker = LoopMarker.none
+        marker.set(4...8)
+
+        // Act: start half a second earlier, end half a second later
+        marker.nudge(.start, by: -0.5, songLength: 60)
+        marker.nudge(.end, by: 0.5, songLength: 60)
+
+        // Assert
+        #expect(marker.range == 3.5...8.5)
+    }
+
+    @Test func aNudgedLoopStaysInTheSongAndOpen() {
+        // Arrange
+        var marker = LoopMarker.none
+        marker.set(0.2...59.8)
+
+        // Act: past both ends, then the end onto the start
+        marker.nudge(.start, by: -1, songLength: 60)
+        marker.nudge(.end, by: 1, songLength: 60)
+        let inSong = marker.range
+        marker.nudge(.end, by: -100, songLength: 60)
+
+        // Assert: never before 0 or past 60, and never shorter than 0.1 s
+        #expect(inSong == 0...60)
+        #expect(marker.range == 0...0.1)
+    }
+
+    @Test func nudgingWithoutALoopDoesNothing() {
+        // Arrange
+        var marker = LoopMarker.startMarked(5)
+
+        // Act
+        marker.nudge(.start, by: 1, songLength: 60)
+
+        // Assert
+        #expect(marker == .startMarked(5))
+    }
 }
