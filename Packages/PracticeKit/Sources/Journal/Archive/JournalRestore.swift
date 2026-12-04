@@ -215,7 +215,7 @@ extension Journal {
         return added + (try restoreQuizzes(archive))
     }
 
-    /// The Daily Quiz's days and answers.
+    /// The Daily Quiz's days and answers, and setlists.
     private func restoreQuizzes(_ archive: JournalArchive) throws -> Int {
         var added = 0
         func insert<T: PersistentModel, R>(
@@ -242,6 +242,13 @@ extension Journal {
                 outcome: record.outcome, choice: record.choice, seconds: record.seconds)
             answer.id = record.id
             return answer
+        }
+        try insert(archive.setlists, Setlist.self, id: \.id, existing: \.id) { record in
+            let setlist = Setlist(
+                personID: record.personID, name: record.name, at: record.createdAt)
+            setlist.id = record.id
+            setlist.songPaths = record.songPaths
+            return setlist
         }
         return added
     }
