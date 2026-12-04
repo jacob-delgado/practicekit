@@ -4,7 +4,8 @@ import Journal
 /// A practice report or a reply to one (docs/design.md, *Report file*): a
 /// `.practicekit` folder package holding `report.json` and `recordings/`.
 /// A report carries a person's practice over some days; songs go by name
-/// only, never audio. A reply carries a reviewer's comments, suggested
+/// only, never their audio, though the person's own takes can go along in
+/// `recordings/`. A reply carries a reviewer's comments, suggested
 /// goals and progress marks, pointing at the report's records by identity.
 public struct PracticeReport: Codable, Equatable, Sendable {
     /// Report or reply.
@@ -115,6 +116,40 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public var suggestedGoals: [SuggestedGoal] = []
     /// A reply's progress marks: new statuses for songs.
     public var marks: [SongStatus] = []
+    /// The person's takes that go along, their files in `recordings/`.
+    /// Empty in a report made before recordings were carried.
+    public var recordings: [Recording] {
+        get { savedRecordings ?? [] }
+        set { savedRecordings = newValue }
+    }
+    private var savedRecordings: [Recording]?
+
+    /// One take of the person playing along, shared with the report.
+    public struct Recording: Codable, Equatable, Sendable, Identifiable {
+        /// The take's identity, which also names its file, so a report from
+        /// anywhere can never point outside its own package.
+        public let id: UUID
+        /// The song it was played along with, by name.
+        public let song: String
+        /// When it was recorded.
+        public let recordedAt: Date
+        /// The song's speed while recording; 1 is as recorded.
+        public let speed: Double
+
+        /// A recording of `song` from `recordedAt`, played at `speed`.
+        public init(id: UUID = UUID(), song: String, recordedAt: Date, speed: Double) {
+            self.id = id
+            self.song = song
+            self.recordedAt = recordedAt
+            self.speed = speed
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case version, kind, id, personID, personName, from, to, createdAt
+        case sessions, lessons, songs, reviewer, comments, suggestedGoals, marks
+        case savedRecordings = "recordings"
+    }
 
     /// A report on `person` for `interval`. Notes are left out on the days
     /// in `privateDays` (start of day).
@@ -167,10 +202,23 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         return reply
     }
 
-    /// Writes the package at `url`: `report.json` and an empty `recordings/`.
-    public func write(to url: URL) throws {
+    /// The file of `recording` in the package at `package`, named by its
+    /// identity alone.
+    public static func file(of recording: Recording, in package: URL) -> URL {
+        package.appending(path: "recordings/\(recording.id.uuidString).flac")
+    }
+
+    /// Writes the package at `url`: `report.json`, and in `recordings/` a copy
+    /// of each listed recording's file from `files` (by its identity).
+    public func write(to url: URL, recordings files: [UUID: URL] = [:]) throws {
         try FileManager.default.createDirectory(
             at: url.appending(path: "recordings"), withIntermediateDirectories: true)
+        for recording in recordings {
+            guard let source = files[recording.id] else { continue }
+            let destination = Self.file(of: recording, in: url)
+            try? FileManager.default.removeItem(at: destination)
+            try FileManager.default.copyItem(at: source, to: destination)
+        }
         try FileCoding.encoder.encode(self).write(
             to: url.appending(path: "report.json"), options: .atomic)
     }
