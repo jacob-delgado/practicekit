@@ -35,6 +35,7 @@ struct JournalView: View {
                             lesson: model.isLessonDay(day.day)
                                 ? .some(model.lessonFeeling(day.day, for: person)) : nil,
                             comments: model.comments,
+                            help: model.help,
                             isExpanded: Binding(
                                 get: { model.expanded.contains(day.day) },
                                 set: { open in
@@ -185,6 +186,8 @@ private struct DayRow: View {
     let lesson: PracticeSession.Feeling??
     /// Reviewers' comments, by session.
     let comments: [UUID: [ReportComment]]
+    /// When the coach offered help, by session.
+    let help: [UUID: [HelpEpisode]]
     @Binding var isExpanded: Bool
 
     var body: some View {
@@ -192,6 +195,10 @@ private struct DayRow: View {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(day.sessions) { session in
                     SessionSummary(session: session, songName: songName(session.songPath))
+                    ForEach(Array((help[session.id] ?? []).enumerated()), id: \.offset) { item in
+                        Label(Self.describe(item.element), systemImage: "lifepreserver")
+                            .foregroundStyle(.secondary)
+                    }
                     ForEach(comments[session.id] ?? []) { comment in
                         Label("\(comment.author): \(comment.text)", systemImage: "text.bubble")
                             .foregroundStyle(.secondary)
@@ -238,6 +245,14 @@ private struct DayRow: View {
         let names = Array(Set(day.sessions.compactMap { songName($0.songPath) })).sorted()
         let parts = [feeling, names.isEmpty ? nil : names.joined(separator: ", ")].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    /// "Help: Three misses in a row. Tried: Slow down 10 BPM."
+    private static func describe(_ episode: HelpEpisode) -> String {
+        let tried =
+            episode.taken.isEmpty
+            ? " Nothing tried." : " Tried: \(episode.taken.joined(separator: " "))"
+        return "Help: \(episode.reason).\(tried)"
     }
 
     private func songName(_ path: String?) -> String? {

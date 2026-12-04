@@ -37,7 +37,16 @@ final class SessionModel {
     private(set) var clock: SessionClock
     private(set) var secondsInStep: [Double]
     private(set) var now: Date
-    private(set) var help: Help?
+    /// The help showing. Each time it appears, why is recorded
+    /// (docs/design.md, *Coach per step*).
+    private(set) var help: Help? {
+        didSet {
+            guard let help, help.title != oldValue?.title, let person = record.person else {
+                return
+            }
+            try? journal.recordHelpShown(help.title, in: record, for: person, at: .now)
+        }
+    }
     /// Today's goals met and set, for the summary; nil on a day with none.
     var goalsToday: (met: Int, total: Int)? {
         guard let person = record.person,
