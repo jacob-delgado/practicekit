@@ -18,4 +18,34 @@ public enum PracticeProgress {
     {
         passedByDay.count >= rules.stuckDays && !passedByDay.suffix(rules.stuckDays).contains(true)
     }
+
+    /// What an item's tempo says about it.
+    public enum TempoVerdict: Equatable, Sendable {
+        /// Its best clean tempo went up within `rules.stuckDays` days.
+        case moving
+        /// It hasn't for `rules.stuckDays` practice days or more.
+        case notMoving
+        /// No day has a tempo, so the pass rule decides instead.
+        case unknown
+    }
+
+    /// An item's progress by its tempo (docs/design.md, *Today*: "a tempo
+    /// has not improved for 5 practice days"). `bestByDay` is each practice
+    /// day's best clean tempo, oldest first, nil on a day without one.
+    public static func tempo(
+        bestByDay: [Int?], rules: PracticeRules = PracticeRules()
+    ) -> TempoVerdict {
+        guard bestByDay.contains(where: { $0 != nil }) else { return .unknown }
+        var best = Int.min
+        var daysSince = 0
+        for tempo in bestByDay {
+            if let tempo, tempo > best {
+                best = tempo
+                daysSince = 0
+            } else {
+                daysSince += 1
+            }
+        }
+        return daysSince >= rules.stuckDays ? .notMoving : .moving
+    }
 }
