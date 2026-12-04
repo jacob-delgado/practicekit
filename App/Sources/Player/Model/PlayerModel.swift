@@ -81,6 +81,7 @@ final class PlayerModel {
     var speed = 1.0 {
         didSet {
             player?.speed = speed
+            applyLoopRest()  // the rest is in seconds of real time
             saveSettings()
         }
     }
@@ -197,6 +198,7 @@ final class PlayerModel {
     func togglePlay() {
         guard let player else { return }
         isPlaying.toggle()
+        if isPlaying { leadIntoLoop() }
         if isPlaying { player.play() } else { player.pause() }
     }
 

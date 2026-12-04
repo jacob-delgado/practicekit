@@ -35,8 +35,41 @@ extension PlayerModel {
     private func applyLoop() {
         let range = loop
         guard let player else { return }
+        applyLoopRest()
         player.loop = range.map {
             Int($0.lowerBound * player.sampleRate)..<Int($0.upperBound * player.sampleRate)
         }
+    }
+
+    /// Settings for every song's loop, in the Playback menu.
+    enum LoopSetting {
+        /// Whether Play at a loop's start begins a bar before it.
+        static let leadIn = "loopLeadInBar"
+        /// Seconds of rest after each pass of the loop.
+        static let rest = "loopRestSeconds"
+    }
+
+    /// A bar of the song: from its tempo and time signature, or two seconds
+    /// when the tempo isn't known.
+    var barSeconds: Double {
+        song.info.tempoBPM.map { 60 / $0 * Double(beatsPerBar) } ?? 2
+    }
+
+    /// With the lead-in on, Play from anywhere in the loop starts the loop
+    /// again a bar early, so the person can come in on time. Play from
+    /// outside the loop starts where they chose.
+    func leadIntoLoop() {
+        guard UserDefaults.standard.bool(forKey: LoopSetting.leadIn), let loop,
+            loop.contains(positionSeconds)
+        else { return }
+        seek(toSeconds: max(0, loop.lowerBound - barSeconds))
+    }
+
+    /// Hands the rest between passes to the audio thread: seconds of real
+    /// time, so in song frames at the current speed.
+    func applyLoopRest() {
+        guard let player else { return }
+        let seconds = UserDefaults.standard.double(forKey: LoopSetting.rest)
+        player.loopRest = Int(seconds * player.sampleRate * speed)
     }
 }

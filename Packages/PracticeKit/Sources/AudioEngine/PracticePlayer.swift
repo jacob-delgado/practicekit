@@ -101,6 +101,12 @@ public final class PracticePlayer {
         set { control.loop = newValue }
     }
 
+    /// Frames of rest after each pass of the loop.
+    public var loopRest: Int {
+        get { control.loopRest }
+        set { control.loopRest = newValue }
+    }
+
     /// Hands the song's beats to the audio thread for its click. Kept for
     /// the player's life and never replaced, so the audio thread only takes
     /// a reference and never frees anything.
