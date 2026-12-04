@@ -19,21 +19,23 @@ extension QuizBank {
 
     private static let firstChords = ["C", "G", "D", "A", "E", "Am", "Em", "Dm"]
 
-    /// The rank a voicing's "What chord is this?" belongs to.
+    /// The rank a voicing's "What chord is this?" belongs to: by what the
+    /// chord is, not how far up the neck it sits.
     static func rank(of entry: ChordVoicing) -> QuizRank {
         if entry.shape == .open {
             if firstChords.contains(entry.name) { return .beginner }
             let late: Set<ChordQuality> = [.sixth, .add9]
             return entry.bass != nil || late.contains(entry.chord.quality) ? .expert : .novice
         }
-        if entry.highestFret > 12 || entry.shape == .cShape || entry.shape == .dShape {
-            return .expert
-        }
-        switch entry.chord.quality {
-        case .major, .minor, .diminished, .power: return .intermediate
-        case .sixth, .add9: return .expert
-        default: return .advanced
-        }
+        if entry.shape == .cShape || entry.shape == .dShape { return .expert }
+        let byQuality: QuizRank =
+            switch entry.chord.quality {
+            case .major, .minor, .diminished, .power: .intermediate
+            case .sixth, .add9: .expert
+            default: .advanced
+            }
+        // Past the 12th fret a shape is harder to read, though no harder a chord.
+        return entry.highestFret > 12 ? max(byQuality, .advanced) : byQuality
     }
 
     /// Pitch classes a chord name stands for, its slash bass included.
@@ -43,28 +45,30 @@ extension QuizBank {
         return notes
     }
 
-    /// Plausible wrong names: the same root with a near quality, the root a
-    /// fret either side, and the root a fourth away (an E-shape read as an
+    /// Plausible wrong names: the same root with a near quality (spelled on
+    /// the same root name, so spelling gives nothing away), the root a fret
+    /// either side, and the root a fourth away (an E-shape read as an
     /// A-shape). Never a name for the same notes.
-    static func wrongNames(for chord: Chord, bass: PitchClass? = nil) -> [String] {
+    static func wrongNames(for chord: Chord) -> [String] {
         let near: [ChordQuality: [ChordQuality]] = [
-            .major: [.minor, .dominant7], .minor: [.major, .minor7],
-            .dominant7: [.major7, .minor7],
-            .minor7: [.dominant7, .minor], .major7: [.dominant7, .major],
-            .minor7Flat5: [.minor7, .diminished],
-            .diminished: [.minor, .minor7Flat5], .sus2: [.sus4, .major], .sus4: [.sus2, .major],
-            .power: [.major, .minor], .sixth: [.major7, .dominant7], .add9: [.major, .sus2],
+            .major: [.minor, .dominant7, .sus4], .minor: [.major, .minor7, .diminished],
+            .dominant7: [.major7, .minor7, .major], .minor7: [.dominant7, .minor, .minor7Flat5],
+            .major7: [.dominant7, .major, .minor7],
+            .minor7Flat5: [.minor7, .diminished, .dominant7],
+            .diminished: [.minor, .minor7Flat5, .major], .sus2: [.sus4, .major, .minor],
+            .sus4: [.sus2, .major, .dominant7], .power: [.major, .minor, .sus4],
+            .sixth: [.major7, .dominant7, .major], .add9: [.major, .sus2, .major7],
         ]
-        let qualities = (near[chord.quality] ?? [.major]).map {
-            Chord(root: chord.root, quality: $0)
-        }
-        let roots = [1, -1, 5].map {
-            Chord(root: PitchClass(chord.root.value + $0), quality: chord.quality)
-        }
-        let right = sound(chord, bass: bass)
-        return [qualities[0], roots[0], qualities[1], roots[2], roots[1]]
+        let right = sound(chord)
+        let sameRoot = (near[chord.quality] ?? [.major])
+            .filter { sound(Chord(root: chord.root, quality: $0)) != right }
+            .map { chord.rootName + $0.rawValue }
+        let roots = [1, -1, 5]
+            .map { Chord(root: PitchClass(chord.root.value + $0), quality: chord.quality) }
             .filter { sound($0) != right }
             .map(\.symbol)
+        return [sameRoot.first, roots.first, sameRoot.dropFirst().first, roots.last]
+            .compactMap(\.self) + sameRoot.dropFirst(2) + roots.dropFirst().dropLast()
     }
 
     private static func dots(_ voicing: Voicing) -> [FretNote] {
@@ -87,7 +91,7 @@ extension QuizBank {
                 id: "chords.shape.\(entry.id)", topic: .chords, rank: rank(of: entry),
                 prompt: "What chord is this?",
                 presentation: asDots ? .fretboard(dots(entry.voicing)) : .chordDiagram(entry),
-                answer: entry.name, others: others(entry.name, from: wrong),
+                answer: entry.name, others: others(entry.name, from: wrong, count: 5),
                 explanation: "Reading \(shownAs) low string to high: \(soundingNames(entry)). "
                     + chordReason(entry))
         }
@@ -107,12 +111,32 @@ extension QuizBank {
 
     private static func chordReason(_ entry: ChordVoicing) -> String {
         let notes = spelled(entry.chord)
+        let sounding = Set(entry.midiNotes.map { $0 % 12 })
+        let fifth = (entry.chord.root.value + 7) % 12
+        let dropped =
+            entry.chord.intervalsFromRoot.contains(7) && !sounding.contains(fifth)
+            ? " The 5th is left out, as guitarists usually do in this chord." : ""
         guard let bass = entry.bass else {
             return
                 "Those are the notes of \(entry.name) (\(notes)), with \(entry.chord.rootName) lowest."
+                + dropped + otherName(entry.chord)
         }
         return
             "Those are the notes of \(entry.chord.symbol) (\(notes)), with \(noteName(bass)) in the bass: \(entry.name)."
+    }
+
+    /// Where the same notes make another chord with a different note
+    /// lowest: C6 and Am7, Fsus2 and Csus4.
+    static func otherName(_ chord: Chord) -> String {
+        let other: Chord? =
+            switch chord.quality {
+            case .sixth: Chord(root: PitchClass(chord.root.value + 9), quality: .minor7)
+            case .sus2: Chord(root: PitchClass(chord.root.value + 7), quality: .sus4)
+            case .sus4: Chord(root: PitchClass(chord.root.value + 5), quality: .sus2)
+            default: nil
+            }
+        guard let other else { return "" }
+        return " The same notes make \(other.symbol) when \(other.rootName) is lowest."
     }
 
     private static func slashWrongNames(_ entry: ChordVoicing) -> [String] {
@@ -120,20 +144,25 @@ extension QuizBank {
             + [entry.chord.symbol]
     }
 
-    /// "Which chord has the notes …?", once for each chord name.
+    /// "Which chord has the notes …?", once for each chord name, at the
+    /// rank of its easiest shape.
     private static var namedFromNotes: [QuizQuestion] {
-        var seen = Set<String>()
-        return ChordLibrary.all.compactMap { entry -> QuizQuestion? in
-            guard entry.bass == nil, entry.chord.quality != .power, seen.insert(entry.name).inserted
-            else { return nil }
+        var ranks: [String: QuizRank] = [:]
+        var order: [ChordVoicing] = []
+        for entry in ChordLibrary.all where entry.bass == nil && entry.chord.quality != .power {
+            if ranks[entry.name] == nil { order.append(entry) }
+            ranks[entry.name] = min(ranks[entry.name] ?? .expert, rank(of: entry))
+        }
+        return order.map { entry in
             let notes = spelled(entry.chord)
             return QuizQuestion(
-                id: "chords.notes.\(entry.name)", topic: .chords, rank: rank(of: entry),
+                id: "chords.notes.\(entry.name)", topic: .chords,
+                rank: ranks[entry.name] ?? .expert,
                 prompt: "Which chord has the notes \(notes)?", answer: entry.name,
-                others: others(entry.name, from: wrongNames(for: entry.chord)),
+                others: others(entry.name, from: wrongNames(for: entry.chord), count: 5),
                 explanation:
                     "\(notes) is \(entry.name): \(qualityRecipe(entry.chord.quality)) above \(entry.chord.rootName)."
-            )
+                    + otherName(entry.chord))
         }
     }
 

@@ -68,13 +68,16 @@ extension QuizBank {
     private static let minorDegrees = [0, 2, 3, 5, 7, 8, 10]
 
     /// What a degree feels like after the cadence.
-    private static func feel(_ degree: Int) -> String {
-        [
-            "home: it sounds finished", "a step above home, it wants to fall back",
+    private static func feel(_ degree: Int, minor: Bool) -> String {
+        if minor && degree == 6 {
+            return "the minor key's own seventh, a whole step below home: relaxed, it tends to fall"
+        }
+        return [
+            "it sounds finished", "a step above home, it wants to fall back",
             "the third: it makes the key sound major or minor",
             "the fourth: it leans down to the third",
             "the fifth: stable, but it wants to go home", "the sixth: it leans down to the fifth",
-            "the seventh: it pulls hard up to home",
+            "the seventh, a half step below home: it pulls hard up to home",
         ][degree]
     }
 
@@ -96,7 +99,7 @@ extension QuizBank {
         let key = minor ? "minor" : "major"
         let note =
             minor && degree == 6
-            ? " (The cadence's V chord raises this note; the scale's own 7th is the one played here.)"
+            ? " The cadence's V chord used the raised seventh, a half step higher; this is the scale's own."
             : ""
         return QuizQuestion(
             id: "ear.degree.\(key).\(degree + 1)", topic: .earTraining, rank: rank,
@@ -104,8 +107,8 @@ extension QuizBank {
             presentation: .sound(.cadenceThenNote(minor: minor, note: semitones)),
             answer: answer, others: others(answer, from: pool),
             explanation: (degree == 0
-                ? "It was degree 1, the key's home note: \(feel(degree))."
-                : "It was degree \(degree + 1), \(semitones) semitones above the key's home note: \(feel(degree)).")
+                ? "It was degree 1, the key's home note: \(feel(degree, minor: minor))."
+                : "It was degree \(degree + 1), \(semitones) semitones above the key's home note: \(feel(degree, minor: minor)).")
                 + note)
     }
 }

@@ -24,19 +24,24 @@ extension QuizBank {
         }
     }
 
-    /// `notes` with the note at each of `degrees` raised or lowered a half
-    /// step on the same letter: a scale a student might misremember.
-    static func misspelled(_ notes: [String], at degrees: [Int]) -> [String] {
-        degrees.map { degree in
+    /// `notes` with one degree moved a half step on its own letter, for
+    /// each (degree, shift): the nearby scales a student might give.
+    /// A major scale's are Mixolydian (♭7), Lydian (♯4) and a minor third;
+    /// a natural minor's are harmonic minor (♯7), Dorian (♯6) and a major
+    /// third.
+    static func misspelled(_ notes: [String], moving changes: [(Int, Int)]) -> [String] {
+        changes.map { degree, shift in
             var changed = notes
             let note = notes[degree]
             let pitch = PitchClass(name: note) ?? PitchClass(0)
-            let shift = note.contains("♯") ? -1 : note.contains("♭") ? 1 : (degree == 3 ? 1 : -1)
             changed[degree] = Spelling.name(
                 PitchClass(pitch.value + shift), stepsAbove: note, steps: 0)
             return changed.joined(separator: " ")
         }
     }
+
+    static let majorNearby = [(6, -1), (3, 1), (2, -1)]
+    static let minorNearby = [(6, 1), (5, 1), (2, 1)]
 
     private static var scaleNotes: [QuizQuestion] {
         Key.all.map { key in
@@ -48,7 +53,7 @@ extension QuizBank {
             return QuizQuestion(
                 id: "keys.scale.\(key.tonicName)", topic: .keysAndScales, rank: rank,
                 prompt: "Which notes are in the \(key.name) scale?", answer: answer,
-                others: misspelled(notes, at: [6, 3, 2]),
+                others: misspelled(notes, moving: majorNearby),
                 explanation:
                     "\(key.name) has \(signatureText(key)), so its notes are \(answer). Each letter appears once.",
                 cardID: "majorScales-\(key.name)")
@@ -141,7 +146,7 @@ extension QuizBank {
             return QuizQuestion(
                 id: "keys.minorScale.\(minor[0])", topic: .keysAndScales, rank: rank,
                 prompt: "Which notes are in \(minor[0]) natural minor?", answer: answer,
-                others: misspelled(minor, at: [6, 2, 5]),
+                others: misspelled(minor, moving: minorNearby),
                 explanation:
                     "\(minor[0]) minor is the relative minor of \(key.name): the same notes, \(answer), starting on \(key.name)'s 6th note."
             )
@@ -215,7 +220,8 @@ extension QuizBank {
             .map(\.name)
             return QuizQuestion(
                 id: "keys.enharmonic.\(key.tonicName)", topic: .keysAndScales, rank: .expert,
-                prompt: "Which key has the same notes as \(key.name), written the other way?",
+                prompt:
+                    "Which key has the same notes as \(key.name), spelled with \(key.usesFlats ? "sharps" : "flats") instead?",
                 answer: other.name, others: others(other.name, from: pool),
                 explanation:
                     "\(key.name) (\(signatureText(key))) and \(other.name) (\(signatureText(other))) sound the same; only the spelling differs: \(key.spelledScale.joined(separator: " ")) and \(other.spelledScale.joined(separator: " "))."
@@ -257,11 +263,10 @@ extension QuizBank {
             (1...6).map { degree in
                 let note = key.spelledScale[degree]
                 let own = Key(named: note) ?? key
-                let pool = [
+                let pool = realKeys([
                     key.neighbors.dominant, key.neighbors.subdominant, own, own.neighbors.dominant,
                     own.neighbors.subdominant,
-                ]
-                .map(\.name)
+                ])
                 return QuizQuestion(
                     id: "keys.mode.\(note).\(modeNames[degree])", topic: .keysAndScales,
                     rank: .expert,
@@ -272,6 +277,12 @@ extension QuizBank {
                 )
             }
         }
+    }
+
+    /// The names of those of `keys` that are real keys (no more than seven
+    /// sharps or flats): wrong choices nobody could rule out on sight.
+    static func realKeys(_ keys: [Key]) -> [String] {
+        keys.filter { abs($0.accidentals) <= 7 }.map(\.name)
     }
 
     /// "2nd", "3rd", "7th".

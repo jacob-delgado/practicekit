@@ -18,24 +18,43 @@ extension QuizBank {
             + degrees + scaleTypes + intervalsTogether + intervalsDown
     }
 
-    /// What each interval sounds and looks like, to help hear it next time.
-    static func intervalCue(_ semitones: Int) -> String {
-        [
-            "the same note", "one fret: the smallest step, tense",
-            "two frets: the first step of a major scale",
-            "three frets: the darker third of a minor chord",
-            "four frets: the bright third of a major chord",
-            "five frets, or the next string at the same fret (not G to B): open and settled",
-            "six frets, half an octave: restless, it wants to move",
-            "seven frets: the root and fifth of a power chord", "eight frets: bittersweet, wide",
-            "nine frets: warm and wide", "ten frets: the 7 in a dominant 7 chord",
-            "eleven frets: one fret short of the octave, it leans up",
-            "twelve frets: the same note, higher",
-        ][semitones]
-    }
+    /// What each interval sounds like going up, to help hear it next time.
+    static let risingCues = [
+        "the same note", "the smallest step, tense",
+        "a whole step, like the first two notes of a major scale",
+        "the darker third of a minor chord", "the bright third of a major chord",
+        "open and settled",
+        "half an octave: restless, it wants to move", "the root and fifth of a power chord",
+        "bittersweet, wide", "warm and wide", "the 7 in a dominant 7 chord, bluesy",
+        "one fret short of the octave: it leans up", "the same note, higher",
+    ]
+
+    /// Going down.
+    static let fallingCues = [
+        "the same note", "the smallest step down, like a sigh", "a whole step down",
+        "a gentle, dark drop", "a bright drop, like the top of a major chord falling to its root",
+        "settled, like a fifth turned upside down", "half an octave down: unsettled",
+        "a strong drop to the note below, like a bass line going home", "a wide, sad drop",
+        "a wide drop", "a big drop, nearly an octave", "nearly an octave down",
+        "the same note, lower",
+    ]
+
+    /// Played together.
+    static let togetherCues = [
+        "the same note", "the two notes rub and buzz", "a soft rub", "sweet and dark",
+        "sweet and bright",
+        "hollow, a little unsettled", "harsh: the two notes clash",
+        "hollow and strong, a power chord",
+        "sweet but dark", "warm and sweet", "rich but unresolved, as in a 7 chord",
+        "sharp, nearly clashing", "the two notes blend into one, an octave apart",
+    ]
 
     private static func intervalExplanation(_ semitones: Int, _ how: String) -> String {
-        "\(intervalName(semitones)) \(how): \(semitones) semitone\(semitones == 1 ? "" : "s"), \(intervalCue(semitones))."
+        let cues =
+            how == "going down" ? fallingCues : how == "played together" ? togetherCues : risingCues
+        let plural = semitones == 1 ? "" : "s"
+        return
+            "\(intervalName(semitones)) \(how): \(semitones) semitone\(plural) (\(semitones) fret\(plural)), \(cues[semitones])."
     }
 
     private static var directions: [QuizQuestion] {
@@ -88,11 +107,13 @@ extension QuizBank {
     ) -> QuizQuestion {
         let (kind, sound, how) = (playing.kind, playing.sound, playing.how)
         let answer = intervalName(size)
+        // Nearby intervals first; the quiz draws three of them.
         let near = pool.sorted { abs($0 - size) < abs($1 - size) }.map(intervalName)
         return QuizQuestion(
             id: "ear.\(kind).\(size)", topic: .earTraining, rank: rank,
             prompt: "Which interval do you hear?", presentation: .sound(sound), answer: answer,
-            others: others(answer, from: near), explanation: intervalExplanation(size, how),
+            others: others(answer, from: near, count: 6),
+            explanation: intervalExplanation(size, how),
             cardID: kind == "up" ? "intervalsByEar-\(size)-57" : nil)
     }
 

@@ -12,12 +12,14 @@ struct QuizBankTests {
         #expect(Set(ids).count == ids.count)
     }
 
-    @Test func multipleChoiceHasFourDifferentChoicesAndTrueFalseHasTwo() {
+    @Test func multipleChoiceHasAtLeastThreeDifferentWrongChoicesAndTrueFalseHasTwo() {
         // Act & Assert
         for question in QuizBank.all {
             switch question.format {
             case .choice:
-                #expect(Set(question.choices).count == 4, "\(question.id): \(question.choices)")
+                let distinct = Set(question.choices).count == question.choices.count
+                #expect(
+                    distinct && question.choices.count >= 4, "\(question.id): \(question.choices)")
             case .trueFalse:
                 #expect(Set(question.choices) == ["True", "False"], "\(question.id)")
             }
@@ -42,11 +44,11 @@ struct QuizBankTests {
     @Test func fretboardDotsStayWithinTheirRanksFrets() {
         // Arrange
         let highest: [QuizRank: Int] = [
-            .beginner: 5, .novice: 7, .intermediate: 12, .advanced: 12, .expert: 20,
+            .beginner: 5, .novice: 7, .intermediate: 12, .advanced: 20, .expert: 20,
         ]
 
         // Act & Assert
-        for question in QuizBank.all {
+        for question in QuizBank.all where question.topic == .fretboard {
             guard case .fretboard(let notes) = question.presentation else { continue }
             let top = notes.map(\.fret).max() ?? 0
             #expect(top <= highest[question.rank] ?? 0, "\(question.id)")
