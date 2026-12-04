@@ -48,4 +48,64 @@ public enum PracticeProgress {
         }
         return daysSince >= rules.stuckDays ? .notMoving : .moving
     }
+
+    /// One rep, as goals measure it.
+    public struct Rep: Sendable {
+        /// Whether it was clean.
+        public let isClean: Bool
+        /// Whether it was the step's first try, before warming up.
+        public let isColdRun: Bool
+        /// The tempo it was played at, if known.
+        public let tempoBPM: Int?
+
+        /// A rep, clean or not, cold or not, at `tempoBPM`.
+        public init(isClean: Bool, isColdRun: Bool, tempoBPM: Int?) {
+            self.isClean = isClean
+            self.isColdRun = isColdRun
+            self.tempoBPM = tempoBPM
+        }
+    }
+
+    /// What a goal with a number measures.
+    public enum Measure: Sendable {
+        /// The fastest clean rep, in BPM.
+        case tempo
+        /// The most clean reps in a row, after the cold run.
+        case streak
+        /// Minutes practiced.
+        case minutes
+    }
+
+    /// A day's practice, as its goals measure it (docs/design.md, *Today*:
+    /// tempo, clean streak, time goals).
+    public struct DayTotals: Sendable {
+        /// The fastest clean rep with a tempo, if any.
+        public let bestCleanTempo: Int?
+        /// The most clean reps in a row, cold runs left out.
+        public let longestCleanRun: Int
+        /// Minutes practiced.
+        public let minutes: Int
+
+        /// The totals of `reps`, in the order played, and `minutes`.
+        public init(reps: [Rep], minutes: Int) {
+            bestCleanTempo = reps.filter(\.isClean).compactMap(\.tempoBPM).max()
+            var run = 0
+            var longest = 0
+            for rep in reps where !rep.isColdRun {
+                run = rep.isClean ? run + 1 : 0
+                longest = max(longest, run)
+            }
+            longestCleanRun = longest
+            self.minutes = minutes
+        }
+
+        /// Whether the day reached `target` by `measure`.
+        public func isMet(_ measure: Measure, target: Int) -> Bool {
+            switch measure {
+            case .tempo: (bestCleanTempo ?? 0) >= target
+            case .streak: longestCleanRun >= target
+            case .minutes: minutes >= target
+            }
+        }
+    }
 }
