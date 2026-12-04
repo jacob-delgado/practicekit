@@ -73,5 +73,9 @@ final class LearnUITests: XCTestCase {
         // Assert: its relative major, C, chosen on the circle
         XCTAssertTrue(app.staticTexts["Theory and Cards"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["C major on the neck"].waitForExistence(timeout: 5))
+        // And the song is listed under its key, a link back to it
+        XCTAssertTrue(app.staticTexts["Your songs in this key"].waitForExistence(timeout: 5))
+        app.links["Song Long"].click()
+        XCTAssertTrue(app.links["Learn This Key"].waitForExistence(timeout: 30))
     }
 }

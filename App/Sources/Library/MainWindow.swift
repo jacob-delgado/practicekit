@@ -353,7 +353,9 @@ extension MainWindow {
                 },
                 startSession: { library.selection = .today })
         } else if library.selection == .learn {
-            LearnView(model: learn, person: people.current)
+            LearnView(
+                model: learn, person: people.current, songs: library.songs.filter(\.isPlayable),
+                openSong: { library.selection = .song($0.id) })
         } else if library.selection == .progress {
             PracticeProgressView(model: progress, person: people.current)
         } else if library.selection == .journal {

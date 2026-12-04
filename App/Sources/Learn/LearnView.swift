@@ -1,4 +1,5 @@
 import Journal
+import Library
 import Practice
 import SwiftUI
 import Theory
@@ -8,6 +9,12 @@ import Theory
 struct LearnView: View {
     @Bindable var model: LearnModel
     let person: Person?
+    /// The library's songs, for "Your songs in this key".
+    var songs: [Song] = []
+    /// Opens a song.
+    var openSong: (Song) -> Void = { _ in }
+    /// Each song's key, read from beside it once per visit.
+    @State private var keys: [Song.ID: SongKey] = [:]
 
     /// The page's width, which decides where the card goes.
     @State private var width: CGFloat = 0
@@ -37,8 +44,14 @@ struct LearnView: View {
                     inner {
                         CircleOfFifths(selected: model.key) { model.choose($0) }
                             .frame(width: 280, height: 280)
-                        KeyDetail(model: model)
-                            .frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
+                        KeyDetail(
+                            model: model,
+                            songs: songs.filter {
+                                keys[$0.id]?.circleTonic == model.key.tonic.value
+                            },
+                            openSong: openSong
+                        )
+                        .frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
                     }
                     FlashCard(model: model)
                         .frame(width: 280)
@@ -68,6 +81,11 @@ struct LearnView: View {
             }
         }
         .task(id: person?.id) { model.refresh(for: person) }
+        .task(id: songs.map(\.id)) {
+            keys = songs.reduce(into: [:]) { keys, song in
+                keys[song.id] = SongKey.load(from: song.folder)
+            }
+        }
     }
 }
 
@@ -125,6 +143,9 @@ private struct CircleOfFifths: View {
 /// The chosen key: its signature, relative minor, neighbors and chords.
 private struct KeyDetail: View {
     let model: LearnModel
+    /// The person's songs whose key guess is this key or its relative minor.
+    let songs: [Song]
+    let openSong: (Song) -> Void
 
     var body: some View {
         let key = model.key
@@ -134,6 +155,13 @@ private struct KeyDetail: View {
                 "\(signature(key)). Relative minor \(key.relativeMinorName) minor. Neighbors \(key.neighbors.subdominant.name) and \(key.neighbors.dominant.name)."
             )
             .fixedSize(horizontal: false, vertical: true)
+            if !songs.isEmpty {
+                Text("Your songs in this key").font(.headline)
+                ForEach(songs) { song in
+                    Button(song.name) { openSong(song) }
+                        .buttonStyle(.link)
+                }
+            }
             Text("Its chords").font(.headline)
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(minimum: 44)), count: 4), spacing: 8
