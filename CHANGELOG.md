@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.1.1](https://github.com/jacob-delgado/practicekit/compare/v0.1.0...v0.1.1) (2026-12-04)
+
+
+### Features
+
+* **journal:** a reviewer's comment on a day, under that day ([7ac5e94](https://github.com/jacob-delgado/practicekit/commit/7ac5e9400f0add64a479f06bb9493dd7ffad45bc)), closes [#125](https://github.com/jacob-delgado/practicekit/issues/125)
+* **journal:** the suggestions a person took, with when ([c4b1b9e](https://github.com/jacob-delgado/practicekit/commit/c4b1b9e2b7f254497078a8c6173cd986b2876186)), closes [#62](https://github.com/jacob-delgado/practicekit/issues/62)
+* **practice:** what we noticed about late nights, breaks and lessons ([133c508](https://github.com/jacob-delgado/practicekit/commit/133c5080f8d23681f2e65a1a589717c2001f0403)), closes [#62](https://github.com/jacob-delgado/practicekit/issues/62)
+* **practice:** what we noticed after slowing down ([3030b36](https://github.com/jacob-delgado/practicekit/commit/3030b360b893a5c53fd564fd50d62b2d17234e66)), closes [#62](https://github.com/jacob-delgado/practicekit/issues/62)
+* **progress:** flash cards by box, and cards learned ([1758ea9](https://github.com/jacob-delgado/practicekit/commit/1758ea9058f5a06e3b64277e45b77875f5f5cdbf)), closes [#62](https://github.com/jacob-delgado/practicekit/issues/62)
+* **progress:** late nights, breaks and lessons in What we noticed ([e63225c](https://github.com/jacob-delgado/practicekit/commit/e63225c90903a6ccce40c6b7511c541c89285b2b)), closes [#62](https://github.com/jacob-delgado/practicekit/issues/62)
+* **progress:** point at a day to see its numbers ([22a6d08](https://github.com/jacob-delgado/practicekit/commit/22a6d082325392eabfd6f5df706faf039087869e)), closes [#62](https://github.com/jacob-delgado/practicekit/issues/62)
+* **progress:** songs and scales by stage ([54e67f3](https://github.com/jacob-delgado/practicekit/commit/54e67f30a1f6bc530e58f60c7dc977f52c8ef430)), closes [#62](https://github.com/jacob-delgado/practicekit/issues/62)
+* **progress:** what changed after slowing down, in What we noticed ([effb2d6](https://github.com/jacob-delgado/practicekit/commit/effb2d64b0ccb655e9ae880964ce173c4956d0a0)), closes [#62](https://github.com/jacob-delgado/practicekit/issues/62)
+* **reports:** a report over days the person chooses ([f3a4c4e](https://github.com/jacob-delgado/practicekit/commit/f3a4c4e1a09073000989234ad266e06959856326)), closes [#125](https://github.com/jacob-delgado/practicekit/issues/125)
+* **reports:** comment on a day, or on a moment in a take ([15bdd81](https://github.com/jacob-delgado/practicekit/commit/15bdd8183b4aa241723cd8d405e8a1e53eeee8e2)), closes [#125](https://github.com/jacob-delgado/practicekit/issues/125)
+
+
+### Bug Fixes
+
+* **release:** make the SBOM's folder, and run the SBOM job in CI ([7478bde](https://github.com/jacob-delgado/practicekit/commit/7478bde049e1ab66cd6b415c02950fd53fd3148c))
+* **release:** refuse to sign with a key that isn't the app's pair ([f3a2875](https://github.com/jacob-delgado/practicekit/commit/f3a2875a662f092fe23e8f9abcdfbfb98e4a9b26))
+
+
+### Refactors
+
+* **progress:** keep the chart views together in Progress/Charts ([a8db7a3](https://github.com/jacob-delgado/practicekit/commit/a8db7a3b61244ffb5efabefa14070aebc47cdca5))
+* **progress:** the hover helper and minutes chart with the charts ([ff974b8](https://github.com/jacob-delgado/practicekit/commit/ff974b8cad79af9ba7c09d4dc945a87518e14761))
+
+
+### Build & Packaging
+
+* **hooks:** check the app's UI tests' shape at commit too ([d83fee8](https://github.com/jacob-delgado/practicekit/commit/d83fee8aa1d49156e4ffe71bbc05ab33bc559130))
+
+
+### Tests
+
+* **reports:** a reviewer's comment on a day comes back on that day ([7028c15](https://github.com/jacob-delgado/practicekit/commit/7028c15e5952948f9fe20b89fd11beaa56b62a01)), closes [#125](https://github.com/jacob-delgado/practicekit/issues/125)
+* **reports:** open the review window under UI test, and test it ([b8741ea](https://github.com/jacob-delgado/practicekit/commit/b8741ea13d230a8b853b8190f7fe2807ad1b0788)), closes [#125](https://github.com/jacob-delgado/practicekit/issues/125)
+
 ## 0.1.0 (2026-12-04)
 
 
