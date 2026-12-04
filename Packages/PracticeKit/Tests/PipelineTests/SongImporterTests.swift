@@ -43,6 +43,25 @@ struct SongImporterTests {
             ])
     }
 
+    @Test func eachStemIsReportedAsItIsSaved() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let saved = Mutex<[Stem]>([])
+
+        // Act
+        _ = try await importer.importSong(
+            from: source,
+            stemSaved: { stem in
+                saved.withLock { $0.append(stem) }
+            })
+
+        // Assert: every stem, in the library's order
+        #expect(saved.withLock { $0 } == Stem.allCases)
+    }
+
     @Test func theTempoIsFoundBeforeSeparationStarts() async throws {
         // Arrange
         let workspace = try Workspace()
