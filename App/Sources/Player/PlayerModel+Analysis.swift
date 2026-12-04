@@ -19,6 +19,8 @@ extension PlayerModel {
             return (rhythm.flatMap(BeatTracker.track), mixed.flatMap(KeyFinder.estimate))
         }.value
         keyGuess = key
+        // Kept beside the song, so Theory and Cards can list songs by key.
+        if let key { try? SongKey(tonic: key.tonic, isMinor: key.isMinor).save(to: song.folder) }
         guard let grid, let rate = stems[.drums]?.sampleRate ?? stems[.other]?.sampleRate,
             grid.beats.count > 1
         else { return }
