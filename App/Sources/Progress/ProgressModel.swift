@@ -91,7 +91,7 @@ final class ProgressModel {
     private(set) var cards = CardTally(boxes: [], reviews: 0)
     /// How many scales of the scale path are at each stage.
     private(set) var scaleStages: [Stage] = []
-    private let journal: Journal?
+    let journal: Journal?
     let calendar = Calendar.current
 
     init(journal: Journal?) {
@@ -105,7 +105,8 @@ final class ProgressModel {
         let start =
             range.days.flatMap { calendar.date(byAdding: .day, value: -$0, to: now) }
             ?? .distantPast
-        let days = (try? journal.days(for: person, in: DateInterval(start: start, end: now))) ?? []
+        let span = DateInterval(start: start, end: now)
+        let days = (try? journal.days(for: person, in: span)) ?? []
         let sessions = days.flatMap(\.sessions)
         feelingsByWeek = Self.feelings(of: sessions, calendar: calendar)
         minutesPracticed = Int((days.map(\.practicedSeconds).reduce(0, +) / 60).rounded())
@@ -113,20 +114,14 @@ final class ProgressModel {
         streak = Streak.days(
             practiced: (try? journal.practiceDays(for: person, in: all)) ?? [], today: now,
             calendar: calendar)
-        let lessonDays =
-            (try? journal.lessonDays(for: person, in: DateInterval(start: start, end: now))) ?? []
+        let lessonDays = (try? journal.lessonDays(for: person, in: span)) ?? []
         lessons = lessonDays.count
-        let statuses = (try? journal.statuses(for: person)) ?? [:]
-        songsByStatus = SongProgress.Status.allCases.compactMap { status in
-            let count = statuses.values.filter { $0 == status }.count
-            return count > 0 ? (status, count) : nil
-        }
-        refreshTempo(sessions, for: person, in: DateInterval(start: start, end: now))
+        songsByStatus = Self.byStatus((try? journal.statuses(for: person)) ?? [:])
+        refreshTempo(sessions, for: person, in: span)
         scaleStages = Self.scaleStages(((try? journal.scaleProgress(for: person)) ?? [:]))
         cards = Self.cardTally(Array(((try? journal.cardReviews(for: person)) ?? [:]).values))
         changeDays = Self.changeDays(
-            (try? journal.changeHistory(for: person, in: DateInterval(start: start, end: now)))
-                ?? [], calendar: calendar)
+            (try? journal.changeHistory(for: person, in: span)) ?? [], calendar: calendar)
         minutesByDay = days.map { day in
             DayMinutes(
                 day: day.day, practiced: day.practicedSeconds / 60,
@@ -149,7 +144,18 @@ final class ProgressModel {
         }
         measures = measuresOfGettingBetter(for: person, now: now)
         findings =
-            noticed(times: times) + noticed(sessions: sessions, lessonDays: Array(lessonDays))
+            noticed(times: times)
+            + noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span)
+    }
+
+    /// How many songs have each status, statuses with none left out.
+    private static func byStatus(
+        _ statuses: [String: SongProgress.Status]
+    ) -> [(SongProgress.Status, Int)] {
+        SongProgress.Status.allCases.compactMap { status in
+            let count = statuses.values.filter { $0 == status }.count
+            return count > 0 ? (status, count) : nil
+        }
     }
 
     static func reps(in session: PracticeSession) -> [RepRecord] {
