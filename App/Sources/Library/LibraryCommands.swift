@@ -39,6 +39,11 @@ struct LibraryCommands: Commands {
             Button("Open Report or Reply…") {
                 ReportFiles.open { openWindow(id: "review", value: $0) }
             }
+            #if DEBUG
+                if UITestLibrary.isActive {
+                    Button("Review This Week’s Report") { reportSharing?.reviewsThisWeek = true }
+                }
+            #endif
         }
         CommandMenu("Go") {
             Button("Back") { library?.goBack() }

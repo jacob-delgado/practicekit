@@ -106,6 +106,11 @@ struct MainWindow: View {
             }
         }
         .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
+        .modifier(
+            ReviewsThisWeek(
+                sharing: reportSharing, journal: journal, person: people.current,
+                songs: library.songs)
+        )
         .sheet(isPresented: $people.isAdding) {
             PersonSheet(title: "Add a Person", action: "Add") { name, role in
                 people.add(name: name, role: role)

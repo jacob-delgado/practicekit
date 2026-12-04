@@ -14,6 +14,9 @@ import SwiftUI
 @Observable
 final class ReportSharing {
     var isPresented = false
+    /// UI tests only: write this week's report and open it for review,
+    /// since a test can't drive the file panel that opens one.
+    var reviewsThisWeek = false
 }
 
 /// File → Share Practice Report…: which days, and which days' notes to keep
@@ -137,7 +140,54 @@ struct ShareReportSheet: View {
     }
 
     /// The takes recorded in these days, with their songs.
-    private var takesInRange: [(recording: PracticeReport.Recording, file: URL)] {
+    private var takesInRange: [ReportDraft.Take] {
+        ReportDraft.takes(of: songs, in: interval)
+    }
+
+    private func save() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue =
+            "\(person.name) \(Date.now.formatted(.iso8601.year().month().day())).\(PracticeReport.fileExtension)"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try ReportDraft(
+                journal: journal, person: person, songs: songs, interval: interval,
+                privateDays: privateDays, includesRecordings: includesRecordings
+            ).write(to: url)
+            dismiss()
+        } catch {
+            problem = "The report could not be saved. Choose another place and try again."
+        }
+    }
+}
+
+/// A report to write: whose, which days, which notes kept private, and
+/// whether the person's takes go along.
+struct ReportDraft {
+    /// One take as shared, and its file.
+    typealias Take = (recording: PracticeReport.Recording, file: URL)
+
+    let journal: Journal
+    let person: Person
+    let songs: [Song]
+    let interval: DateInterval
+    var privateDays: Set<Date> = []
+    var includesRecordings = true
+
+    /// Writes the report package at `url`, its takes in `recordings/`.
+    @MainActor
+    func write(to url: URL) throws {
+        var report = try PracticeReport.make(
+            from: journal, for: person, in: interval, privateDays: privateDays)
+        let takes = includesRecordings ? Self.takes(of: songs, in: interval) : []
+        report.recordings = takes.map(\.recording)
+        try report.write(
+            to: url,
+            recordings: Dictionary(uniqueKeysWithValues: takes.map { ($0.recording.id, $0.file) }))
+    }
+
+    /// The takes of `songs` recorded in `interval`, oldest first.
+    static func takes(of songs: [Song], in interval: DateInterval) -> [Take] {
         songs.flatMap { song in
             TakeFiles.list(in: song.folder).filter { interval.contains($0.recordedAt) }.map {
                 (
@@ -148,25 +198,5 @@ struct ShareReportSheet: View {
             }
         }
         .sorted { $0.recording.recordedAt < $1.recording.recordedAt }
-    }
-
-    private func save() {
-        do {
-            var report = try PracticeReport.make(
-                from: journal, for: person, in: interval, privateDays: privateDays)
-            let takes = includesRecordings ? takesInRange : []
-            report.recordings = takes.map(\.recording)
-            let panel = NSSavePanel()
-            panel.nameFieldStringValue =
-                "\(person.name) \(Date.now.formatted(.iso8601.year().month().day())).\(PracticeReport.fileExtension)"
-            guard panel.runModal() == .OK, let url = panel.url else { return }
-            try report.write(
-                to: url,
-                recordings: Dictionary(
-                    uniqueKeysWithValues: takes.map { ($0.recording.id, $0.file) }))
-            dismiss()
-        } catch {
-            problem = "The report could not be saved. Choose another place and try again."
-        }
     }
 }
