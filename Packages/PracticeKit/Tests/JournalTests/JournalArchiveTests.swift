@@ -27,6 +27,14 @@ struct JournalArchiveTests {
         try journal.rate(song: "Song", in: session, for: sam, feeling: .okay)
         try journal.recordStepTimes([610], of: session, for: sam)
         try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: noon)
+        if let quiz = try journal.startQuiz(for: sam, at: noon) {
+            try journal.record(
+                QuizAnswer(
+                    personID: sam.id, day: quiz.day, order: 0, questionID: "keys.scale.G",
+                    topic: "keysAndScales", rank: 1, outcome: "right", choice: "G A B C D E F♯",
+                    seconds: 9))
+            try journal.endQuiz(quiz, early: false, at: noon + 60)
+        }
         return journal
     }
 
@@ -49,7 +57,7 @@ struct JournalArchiveTests {
 
         // Assert: the same records, one of each kind
         #expect(added == original.recordCount)
-        #expect(original.recordCount == 13)
+        #expect(original.recordCount == 15)
         #expect(try Self.sorted(restored.archive()) == Self.sorted(original))
     }
 
