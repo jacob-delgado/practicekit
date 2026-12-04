@@ -79,7 +79,13 @@ final class TodayModel {
         let days = Dictionary(
             grouping: sessions.filter { $0.songPath == songPath },
             by: { calendar.startOfDay(for: $0.startedAt) })
-        let passedByDay = days.keys.sorted().map { day in
+        let order = days.keys.sorted()
+        // The design's rule is by tempo; with no tempo recorded, by passes
+        let bestByDay = order.map { day in
+            (days[day] ?? []).flatMap(\.orderedSteps).flatMap(\.orderedReps)
+                .filter(\.isClean).compactMap(\.tempoBPM).max()
+        }
+        let passedByDay = order.map { day in
             (days[day] ?? []).contains { session in
                 session.orderedSteps.contains { step in
                     PracticeProgress.passed(
@@ -87,7 +93,12 @@ final class TodayModel {
                 }
             }
         }
-        isSongStuck = PracticeProgress.isStuck(passedByDay: passedByDay, rules: rules)
+        switch PracticeProgress.tempo(bestByDay: bestByDay, rules: rules) {
+        case .notMoving: isSongStuck = true
+        case .moving: isSongStuck = false
+        case .unknown:
+            isSongStuck = PracticeProgress.isStuck(passedByDay: passedByDay, rules: rules)
+        }
     }
 
     /// Accepts or declines a reviewer's suggestion.
