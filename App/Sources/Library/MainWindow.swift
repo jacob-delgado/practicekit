@@ -106,6 +106,7 @@ struct MainWindow: View {
             }
         }
         .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
+        .modifier(FollowsPerson(person: people.current?.id))
         .modifier(
             ReviewsThisWeek(
                 sharing: reportSharing, journal: journal, person: people.current,
@@ -410,5 +411,15 @@ extension MainWindow {
         session = nil
         today.length = .unchosen
         today.refresh(for: people.current)
+    }
+}
+
+/// Keeps the pedals on the person practicing: each person has their own.
+private struct FollowsPerson: ViewModifier {
+    let person: UUID?
+    @Environment(PedalsModel.self) private var pedals: PedalsModel?
+
+    func body(content: Content) -> some View {
+        content.onChange(of: person, initial: true) { _, person in pedals?.use(person: person) }
     }
 }

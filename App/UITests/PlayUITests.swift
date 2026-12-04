@@ -197,4 +197,52 @@ final class PlayUITests: XCTestCase {
         app.buttons["Bring the Guitar Back"].click()
         XCTAssertFalse(off.waitForExistence(timeout: 2))
     }
+
+    @MainActor
+    func testAPageTurnersKeyCanBeAssignedOnPlay() throws {
+        // Arrange: Play's pedals, assigning the next step
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.buttons["Pedals…"].waitForExistence(timeout: 5))
+        app.buttons["Pedals…"].click()
+        let assign = app.sheets.buttons["Assign a pedal to Next step"]
+        XCTAssertTrue(assign.waitForExistence(timeout: 5))
+        assign.click()
+        XCTAssertTrue(app.sheets.staticTexts["Press the pedal…"].waitForExistence(timeout: 5))
+
+        // Act: the page turner sends Page Down
+        app.typeKey(.pageDown, modifierFlags: [])
+
+        // Assert: learned as that key
+        XCTAssertTrue(app.sheets.staticTexts["Page Down"].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+        app.sheets.buttons["Clear the pedal for Next step"].click()
+        app.sheets.buttons["Done"].click()
+    }
+
+    @MainActor
+    func testAssigningAPedalThatSendsNothingSaysSo() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.buttons["Pedals…"].waitForExistence(timeout: 5))
+        app.buttons["Pedals…"].click()
+        let assign = app.sheets.buttons["Assign a pedal to Play or pause"]
+        XCTAssertTrue(assign.waitForExistence(timeout: 5))
+
+        // Act: Assign…, and no pedal pressed (two seconds under test)
+        assign.click()
+
+        // Assert: it stops waiting and says why
+        let problem = app.sheets.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "label BEGINSWITH 'Nothing came from a pedal' OR value BEGINSWITH 'Nothing came from a pedal'"
+            ))
+        XCTAssertTrue(problem.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(assign.exists)
+        app.sheets.buttons["Done"].click()
+    }
 }
