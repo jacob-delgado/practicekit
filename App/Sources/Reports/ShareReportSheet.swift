@@ -23,6 +23,7 @@ struct ShareReportSheet: View {
         case week = "This Week"
         case sinceLesson = "Since the Last Lesson"
         case month = "30 Days"
+        case chosen = "Days I Choose"
         var id: Self { self }
     }
 
@@ -32,6 +33,9 @@ struct ShareReportSheet: View {
     var songs: [Song] = []
     @Environment(\.dismiss) private var dismiss
     @State private var range = Range.week
+    /// The first and last days of a range the person chooses.
+    @State private var from = Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now
+    @State private var to = Date.now
     @State private var privateDays: Set<Date> = []
     /// Whether the person's takes from these days go along; their own
     /// audio, so a choice they can see.
@@ -51,6 +55,20 @@ struct ShareReportSheet: View {
                 ForEach(Range.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.radioGroup)
+            if range == .chosen {
+                HStack(spacing: 16) {
+                    // The Mac shows a date picker's title beside it without
+                    // naming the picker; VoiceOver needs the name on it.
+                    DatePicker("From", selection: $from, in: ...to, displayedComponents: .date)
+                        .accessibilityLabel("From")
+                    DatePicker(
+                        "To", selection: $to, in: from...Date.now, displayedComponents: .date
+                    )
+                    .accessibilityLabel("To")
+                }
+                .fixedSize()
+                .padding(.leading, 20)
+            }
             if !daysWithNotes.isEmpty {
                 Text("Notes to share").font(.headline)
                 ForEach(daysWithNotes, id: \.self) { day in
@@ -89,8 +107,15 @@ struct ShareReportSheet: View {
     private var interval: DateInterval {
         let calendar = Calendar.current
         let end = Date.now
+        if range == .chosen {
+            // Whole days, from the start of the first to the end of the last
+            let start = calendar.startOfDay(for: from)
+            let last = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: to))
+            return DateInterval(start: start, end: max(start, min(last ?? end, end)))
+        }
         let start: Date =
             switch range {
+            case .chosen: end
             case .week: calendar.dateInterval(of: .weekOfYear, for: end)?.start ?? end
             case .month: calendar.date(byAdding: .day, value: -30, to: end) ?? end
             case .sinceLesson:
