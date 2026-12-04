@@ -229,9 +229,14 @@ final class PlayerModel {
     /// position moves as it would on speakers.
     private func advanceOfflinePlayback(_ player: PracticePlayer) {
         guard Self.output == .offline else { return }
+        // Time spent paused is not played: the clock starts again on resume.
+        guard isPlaying else {
+            lastOfflineRender = nil
+            return
+        }
         let now = Date.now
         defer { lastOfflineRender = now }
-        guard isPlaying, let last = lastOfflineRender else { return }
+        guard let last = lastOfflineRender else { return }
         let frames = Int(now.timeIntervalSince(last) * player.sampleRate)
         // Rendering offline cannot fail in a way the test should not see; a
         // failure simply leaves the position where it was.
