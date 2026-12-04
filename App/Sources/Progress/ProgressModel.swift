@@ -84,6 +84,9 @@ final class ProgressModel {
     var tempoSong: String?
     /// That song's best clean tempo each day.
     private(set) var bestTempos: [DayTempo] = []
+    /// The most-drilled changes' best minute each day, at most four
+    /// changes, so each line stays tellable apart.
+    private(set) var changeDays: [ChangeDay] = []
     private let journal: Journal?
     private let calendar = Calendar.current
 
@@ -115,6 +118,9 @@ final class ProgressModel {
             return count > 0 ? (status, count) : nil
         }
         refreshTempo(sessions, for: person, in: DateInterval(start: start, end: now))
+        changeDays = Self.changeDays(
+            (try? journal.changeHistory(for: person, in: DateInterval(start: start, end: now)))
+                ?? [], calendar: calendar)
         minutesByDay = days.map { day in
             DayMinutes(
                 day: day.day, practiced: day.practicedSeconds / 60,

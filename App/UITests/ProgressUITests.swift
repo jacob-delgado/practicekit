@@ -97,4 +97,40 @@ final class ProgressUITests: XCTestCase {
         XCTAssertTrue(chart.exists)
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testATimedMinuteOfChangesIsCharted() throws {
+        // Arrange: a session on Song A at its chord changes step, G to D
+        // drilled for a minute (two seconds under test) with 1 clean change
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.buttons["Song to work on today: none chosen"].click()
+        app.sheets.staticTexts["Song A"].click()
+        app.sheets.buttons["Done"].click()
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
+        for _ in 0..<5 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
+        app.buttons["Add Chords…"].click()
+        app.popovers.textFields.firstMatch.click()
+        app.typeText("G D Em C\r")
+        app.radioButtons["2. Practice Changes"].click()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'G to D'")).firstMatch.click()
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(
+            app.staticTexts["Time. How many clean changes?"].waitForExistence(timeout: 10))
+        app.incrementArrows.firstMatch.click()
+        app.buttons["Save"].click()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Progress"].click()
+
+        // Assert: the line, and its value to read
+        XCTAssertTrue(
+            app.descendants(matching: .any)["Chart: Chord changes per minute"]
+                .waitForExistence(timeout: 10))
+        try app.auditAccessibility()
+    }
 }
