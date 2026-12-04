@@ -44,6 +44,8 @@ struct ShareReportSheet: View {
     /// audio, so a choice they can see.
     @State private var includesRecordings = true
     @State private var problem: String?
+    /// The Share button's view, for the share picker to point at.
+    @State private var shareAnchor: NSView?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -99,6 +101,10 @@ struct ShareReportSheet: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
+                // AirDrop sends the report's package as it is and Mail zips
+                // it; services that can't take a folder aren't offered.
+                Button("Share…") { share() }
+                    .background(ShareAnchor(view: $shareAnchor))
                 Button("Save Report…") { save() }
                     .keyboardShortcut(.defaultAction)
             }
@@ -144,10 +150,35 @@ struct ShareReportSheet: View {
         ReportDraft.takes(of: songs, in: interval)
     }
 
+    /// The file name a report is saved or shared under.
+    private var fileName: String {
+        "\(person.name) \(Date.now.formatted(.iso8601.year().month().day())).\(PracticeReport.fileExtension)"
+    }
+
+    /// Writes the report to a temporary folder and offers it to AirDrop,
+    /// Mail and the other share services.
+    private func share() {
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "Shared Reports/\(UUID().uuidString)")
+        let url = folder.appending(path: fileName)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try ReportDraft(
+                journal: journal, person: person, songs: songs, interval: interval,
+                privateDays: privateDays, includesRecordings: includesRecordings
+            ).write(to: url)
+        } catch {
+            problem = "The report could not be made. Try again."
+            return
+        }
+        guard let shareAnchor else { return }
+        NSSharingServicePicker(items: [url])
+            .show(relativeTo: shareAnchor.bounds, of: shareAnchor, preferredEdge: .minY)
+    }
+
     private func save() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue =
-            "\(person.name) \(Date.now.formatted(.iso8601.year().month().day())).\(PracticeReport.fileExtension)"
+        panel.nameFieldStringValue = fileName
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try ReportDraft(
@@ -199,4 +230,18 @@ struct ReportDraft {
         }
         .sorted { $0.recording.recordedAt < $1.recording.recordedAt }
     }
+}
+
+/// Hands back the AppKit view behind a SwiftUI control, so an AppKit
+/// popover (the share picker) can point at it.
+private struct ShareAnchor: NSViewRepresentable {
+    @Binding var view: NSView?
+
+    func makeNSView(context: Context) -> NSView {
+        let anchor = NSView()
+        DispatchQueue.main.async { view = anchor }
+        return anchor
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
 }

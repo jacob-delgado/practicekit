@@ -110,4 +110,26 @@ final class ReportsUITests: XCTestCase {
             "\(field.value ?? "nil")")
         XCTAssertTrue((field.value as? String)?.contains("in the Song A take: ") == true)
     }
+
+    @MainActor
+    func testAReportCanBeSharedThroughTheShareMenu() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+        XCTAssertTrue(app.sheets.buttons["Share…"].waitForExistence(timeout: 5))
+
+        // Act
+        app.sheets.buttons["Share…"].click()
+
+        // Assert: the system's share menu opens on the report
+        let menu = app.menus.firstMatch
+        XCTAssertTrue(
+            menu.waitForExistence(timeout: 10),
+            app.descendants(matching: .any).allElementsBoundByIndex.prefix(40)
+                .map { "\($0.elementType.rawValue):\($0.label)" }.joined(separator: "; "))
+        app.typeKey(.escape, modifierFlags: [])
+        app.sheets.buttons["Cancel"].click()
+    }
 }
