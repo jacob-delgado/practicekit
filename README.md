@@ -61,16 +61,19 @@ your practice, keeps a journal of it, and shows whether you are getting better.
 
 A Mac with Apple silicon, running the latest macOS (macOS 27).
 
-## Installing (once the first release is out)
+## Installing
 
-1. Download `PracticeKit.dmg` from the
+1. Download the disk image (`PracticeKit-<version>.dmg`) from the
    [latest release](https://github.com/jacob-delgado/practicekit/releases/latest).
 2. Open it and drag PracticeKit to your Applications folder.
 3. The first time only: PracticeKit is not yet signed with an Apple Developer
-   ID, so macOS will refuse to open it. Open it once, then go to
-   **System Settings → Privacy & Security**, scroll to **Security**, click
-   **Open Anyway** and confirm. After that it opens normally, and updates
-   install themselves.
+   ID, so macOS will refuse to open it. Allow it once, either way:
+   - Open it and choose **Done** in the warning. Then go to
+     **System Settings → Privacy & Security**, scroll to **Security**, click
+     **Open Anyway** and confirm with your password.
+   - Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/PracticeKit.app`
+
+   After that it opens normally, and updates install themselves.
 
 ## Contributing
 
