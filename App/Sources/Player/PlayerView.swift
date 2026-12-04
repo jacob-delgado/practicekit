@@ -49,6 +49,7 @@ struct PlayerView: View {
             .navigationTitle(model.song.name)
             .navigationSubtitle(subtitle)
             .toolbar { toolbar }
+            .modifier(SetlistPlayback(model: model))
             .inspector(isPresented: $showsMixer) {
                 MixerInspector(model: model)
                     .inspectorColumnWidth(min: 260, ideal: 300)

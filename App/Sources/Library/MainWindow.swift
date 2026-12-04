@@ -18,6 +18,9 @@ struct MainWindow: View {
     @State private var progress: ProgressModel
     @State private var learn: LearnModel
     @State private var quiz: QuizModel
+    @State private var setlists: SetlistsModel
+    /// The setlist being played through, if any.
+    @State private var setlistRun: SetlistRun?
     @State private var play: PlayModel
     @State private var playAlong = PlayAlongModel(offline: Self.isUITest)
     /// The song opened from Play to play along with, guitar part off.
@@ -49,6 +52,7 @@ struct MainWindow: View {
         _progress = State(initialValue: ProgressModel(journal: journal))
         _learn = State(initialValue: LearnModel(journal: journal, silent: Self.isUITest))
         _quiz = State(initialValue: QuizModel(journal: journal, silent: Self.isUITest))
+        _setlists = State(initialValue: SetlistsModel(journal: journal))
         _play = State(initialValue: PlayModel(journal: journal, offline: Self.isUITest))
         _songStatus = State(initialValue: SongStatusModel(journal: journal))
         _imports = State(
@@ -84,6 +88,11 @@ struct MainWindow: View {
         .onChange(of: library.selection) { _, selection in
             if let song = playingAlong, selection != .song(song) { playingAlong = nil }
         }
+        .modifier(
+            FollowsSetlists(
+                selection: library.selection, person: people.current, setlists: setlists,
+                run: $setlistRun)
+        )
         // A session's reps keep the tempo its song is playing at.
         .onChange(of: sessionTempo, initial: true) { _, tempo in session?.songTempoBPM = tempo }
         // A song whose sections have rigs switches the live rig as it plays.
@@ -177,6 +186,8 @@ struct MainWindow: View {
                 Label("Import", systemImage: "square.and.arrow.down")
                     .badge(imports.queue.items.filter { !$0.status.isSettled }.count)
                     .tag(SidebarItem.importSongs)
+                Label("Setlists", systemImage: "music.note.list")
+                    .tag(SidebarItem.setlists)
             }
             Section("Learn") {
                 Label("Theory and Cards", systemImage: "books.vertical")
@@ -223,34 +234,6 @@ struct MainWindow: View {
 
     }
 
-    private func songRow(_ song: Song) -> some View {
-        // No color override: forcing a text color defeats the system's
-        // selected-row style (dark text on blue fails contrast). The icon is
-        // the song's artwork, or marks a song whose stems are missing.
-        Label {
-            Text(song.name)
-        } icon: {
-            CoverArtView(
-                url: song.isPlayable ? song.coverArt : nil,
-                fallbackSymbol: song.isPlayable ? "music.note" : "music.note.slash", size: 18)
-        }
-        .help(song.isPlayable ? "" : "Stems not found")
-        .tag(SidebarItem.song(song.id))
-        .contextMenu {
-            ForEach(SongProgress.Status.allCases, id: \.self) { status in
-                Button {
-                    songStatus.set(status, for: song)
-                } label: {
-                    if songStatus.status(of: song) == status {
-                        Label(SongStatusModel.title(status), systemImage: "checkmark")
-                    } else {
-                        Text(SongStatusModel.title(status))
-                    }
-                }
-            }
-        }
-    }
-
     private func queue(_ files: [URL]) {
         imports.add(files)
         library.selection = .importSongs
@@ -292,6 +275,58 @@ struct MainWindow: View {
 }
 
 extension MainWindow {
+    /// Plays `setlist` through from its first song.
+    private func playThrough(_ setlist: Setlist) {
+        let songs = setlist.songPaths.compactMap { path in
+            library.songs.first { $0.relativePath == path && $0.isPlayable }
+        }
+        let run = SetlistRun(name: setlist.name, songs: songs) { song in
+            library.selection = .song(song.id)
+        }
+        setlistRun = run
+        run.start()
+    }
+
+    private func songRow(_ song: Song) -> some View {
+        // No color override: forcing a text color defeats the system's
+        // selected-row style (dark text on blue fails contrast). The icon is
+        // the song's artwork, or marks a song whose stems are missing.
+        Label {
+            Text(song.name)
+        } icon: {
+            CoverArtView(
+                url: song.isPlayable ? song.coverArt : nil,
+                fallbackSymbol: song.isPlayable ? "music.note" : "music.note.slash", size: 18)
+        }
+        .help(song.isPlayable ? "" : "Stems not found")
+        .tag(SidebarItem.song(song.id))
+        .contextMenu {
+            Menu("Add to Setlist") {
+                ForEach(setlists.setlists) { setlist in
+                    Button(setlist.name) { setlists.append([song], to: setlist) }
+                }
+                if !setlists.setlists.isEmpty { Divider() }
+                Button("New Setlist with This Song") {
+                    setlists.add(named: "New Setlist", songs: [song])
+                    library.selection = .setlists
+                }
+            }
+            .disabled(!song.isPlayable)
+            Divider()
+            ForEach(SongProgress.Status.allCases, id: \.self) { status in
+                Button {
+                    songStatus.set(status, for: song)
+                } label: {
+                    if songStatus.status(of: song) == status {
+                        Label(SongStatusModel.title(status), systemImage: "checkmark")
+                    } else {
+                        Text(SongStatusModel.title(status))
+                    }
+                }
+            }
+        }
+    }
+
     /// Does what a pedal asked, on the song and session in this window.
     func perform(_ action: ControlAction) {
         switch action {
@@ -355,6 +390,10 @@ extension MainWindow {
             LearnView(
                 model: learn, person: people.current, songs: library.songs.filter(\.isPlayable),
                 openSong: { library.selection = .song($0.id) })
+        } else if library.selection == .setlists {
+            SetlistsView(
+                model: setlists, person: people.current, songs: library.songs,
+                play: { playThrough($0) })
         } else if library.selection == .quiz {
             QuizView(model: quiz, person: people.current)
         } else if library.selection == .progress {
@@ -380,6 +419,7 @@ extension MainWindow {
                         library.selection = .today
                     }
                 )
+                .environment(setlistRun?.current?.id == song.id ? setlistRun : nil)
                 .id(song.id)
             } else {
                 EmptyStateView(
@@ -421,6 +461,26 @@ extension MainWindow {
 }
 
 /// Keeps the pedals on the person practicing: each person has their own.
+/// Setlists follow the person, and a run through one ends when the window
+/// goes anywhere but the song it is playing.
+private struct FollowsSetlists: ViewModifier {
+    let selection: SidebarItem?
+    let person: Person?
+    let setlists: SetlistsModel
+    @Binding var run: SetlistRun?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: selection) { _, selection in
+                if let current = run, selection != current.current.map({ .song($0.id) }) {
+                    current.stop()
+                    run = nil
+                }
+            }
+            .onChange(of: person?.id, initial: true) { setlists.refresh(for: person) }
+    }
+}
+
 private struct FollowsPerson: ViewModifier {
     let person: UUID?
     @Environment(PedalsModel.self) private var pedals: PedalsModel?
