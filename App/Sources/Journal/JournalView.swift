@@ -23,8 +23,13 @@ struct JournalView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Journal").font(.pageTitle)
-                Text(blockText)
                 calendar(scroller)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(blockText).font(.headline)
+                    if !model.blockWeeks.isEmpty {
+                        BlockView(weeks: model.blockWeeks, current: model.block?.week)
+                    }
+                }
                 daysHeader
                 if model.days.isEmpty {
                     Text("No practice this month yet. Sessions you finish appear here.")
