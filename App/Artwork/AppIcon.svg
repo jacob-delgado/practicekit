@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- PracticeKit's icon: an open practice book, its pages ruled as staves
+       with a few notes written in, a guitar neck rising out of it, and a
+       ribbon bookmark ending in a guitar pick. Dark purple into black, on
+       the macOS icon grid (an 824-point rounded square centered on 1024). -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#3B1466"/>
+      <stop offset="0.55" stop-color="#1C0833"/>
+      <stop offset="1" stop-color="#050208"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.55" cy="0.3" r="0.45">
+      <stop offset="0" stop-color="#8B4DFF" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#8B4DFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pageLeft" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#B9A6DD"/>
+      <stop offset="0.25" stop-color="#E4DAF7"/>
+      <stop offset="1" stop-color="#F3EEFC"/>
+    </linearGradient>
+    <linearGradient id="pageRight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B9A6DD"/>
+      <stop offset="0.25" stop-color="#E4DAF7"/>
+      <stop offset="1" stop-color="#F3EEFC"/>
+    </linearGradient>
+    <linearGradient id="fretboard" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1A0830"/>
+      <stop offset="0.5" stop-color="#2E1050"/>
+      <stop offset="1" stop-color="#1A0830"/>
+    </linearGradient>
+    <linearGradient id="headstock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D8B8FF"/>
+      <stop offset="1" stop-color="#9045F5"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7A2FE0"/>
+      <stop offset="1" stop-color="#5A17B8"/>
+    </linearGradient>
+    <linearGradient id="pick" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#C38BFF"/>
+      <stop offset="1" stop-color="#7A2FE0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="neckShadow" x="-60%" y="-40%" width="220%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="aura" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+
+  <!-- The tile -->
+  <g filter="url(#shadow)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#ground)"/>
+  </g>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#glow)"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="none"
+          stroke="#B88CFF" stroke-opacity="0.18" stroke-width="4"/>
+  </g>
+
+  <!-- The guitar neck, rising out of the book and leaning right -->
+  <g transform="translate(0 160) rotate(15 512 600) translate(512 600) scale(1.12) translate(-512 -600)"
+     filter="url(#neckShadow)">
+    <!-- headstock, with its tuning pegs -->
+    <g filter="url(#aura)">
+      <path d="M480 196 L466 96 Q470 70 498 64 L548 56 Q566 56 566 78 L546 196 Z"
+            fill="url(#headstock)"/>
+      <g fill="#F3EEFC">
+        <circle cx="458" cy="110" r="11"/><circle cx="462" cy="140" r="11"/>
+        <circle cx="466" cy="170" r="11"/><circle cx="574" cy="100" r="11"/>
+        <circle cx="568" cy="132" r="11"/><circle cx="562" cy="164" r="11"/>
+      </g>
+    </g>
+    <!-- fretboard -->
+    <rect x="477" y="190" width="70" height="262" rx="4" fill="url(#fretboard)"
+          stroke="#9B6BEB" stroke-opacity="0.5" stroke-width="3"/>
+    <!-- nut -->
+    <rect x="475" y="184" width="74" height="10" rx="3" fill="#F3EEFC"/>
+    <!-- frets, closer together towards the body -->
+    <g stroke="#CDB8F5" stroke-width="4">
+      <line x1="477" y1="244" x2="547" y2="244"/><line x1="477" y1="295" x2="547" y2="295"/>
+      <line x1="477" y1="342" x2="547" y2="342"/><line x1="477" y1="386" x2="547" y2="386"/>
+      <line x1="477" y1="427" x2="547" y2="427"/>
+    </g>
+    <!-- inlay dots at the 3rd, 5th and 7th frets -->
+    <g fill="#E2C9FF">
+      <circle cx="512" cy="364" r="8"/>
+    </g>
+    <!-- six strings, heavier to the bass side -->
+    <g stroke="#F3EEFC" stroke-opacity="0.85">
+      <line x1="486" y1="190" x2="486" y2="452" stroke-width="3.6"/>
+      <line x1="496.5" y1="190" x2="496.5" y2="452" stroke-width="3.2"/>
+      <line x1="507" y1="190" x2="507" y2="452" stroke-width="2.8"/>
+      <line x1="517.5" y1="190" x2="517.5" y2="452" stroke-width="2.4"/>
+      <line x1="528" y1="190" x2="528" y2="452" stroke-width="2"/>
+      <line x1="538.5" y1="190" x2="538.5" y2="452" stroke-width="1.6"/>
+    </g>
+  </g>
+
+  <!-- The open book, in front of the neck's foot -->
+  <g filter="url(#soft)">
+    <path d="M232 668 Q372 622 512 664 Q652 622 792 668 L792 690 Q652 646 512 688 Q372 646 232 690 Z"
+          fill="#12051F"/>
+    <path d="M240 452 Q376 408 506 450 L506 664 Q376 622 240 664 Z" fill="url(#pageLeft)"/>
+    <path d="M518 450 Q648 408 784 452 L784 664 Q648 622 518 664 Z" fill="url(#pageRight)"/>
+    <path d="M506 450 Q512 453 518 450 L518 664 Q512 668 506 664 Z" fill="#8E74BF"/>
+  </g>
+
+  <!-- Staves on the pages -->
+  <g fill="none" stroke="#6E4FA6" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round">
+    <path d="M276 498 Q378 468 478 496"/><path d="M276 524 Q378 494 478 522"/>
+    <path d="M276 550 Q378 520 478 548"/><path d="M276 576 Q378 546 478 574"/>
+    <path d="M276 602 Q378 572 478 600"/>
+    <path d="M546 496 Q646 468 748 498"/><path d="M546 522 Q646 494 748 524"/>
+    <path d="M546 548 Q646 520 748 550"/><path d="M546 574 Q646 546 748 576"/>
+    <path d="M546 600 Q646 572 748 602"/>
+  </g>
+  <!-- A few notes written on them -->
+  <g fill="#3B1466">
+    <ellipse cx="320" cy="566" rx="13" ry="10" transform="rotate(-20 320 566)"/>
+    <rect x="330" y="514" width="4.5" height="52" rx="2"/>
+    <ellipse cx="380" cy="532" rx="13" ry="10" transform="rotate(-20 380 532)"/>
+    <rect x="390" y="480" width="4.5" height="52" rx="2"/>
+    <ellipse cx="440" cy="548" rx="13" ry="10" transform="rotate(-20 440 548)"/>
+    <rect x="450" y="496" width="4.5" height="52" rx="2"/>
+    <ellipse cx="640" cy="528" rx="13" ry="10" transform="rotate(-20 640 528)"/>
+    <rect x="650" y="476" width="4.5" height="52" rx="2"/>
+    <ellipse cx="704" cy="556" rx="13" ry="10" transform="rotate(-20 704 556)"/>
+    <rect x="714" y="504" width="4.5" height="52" rx="2"/>
+  </g>
+
+  <!-- The ribbon bookmark, ending in a guitar pick -->
+  <g filter="url(#soft)">
+    <path d="M362 656 L362 742 L392 742 L392 650 Z" fill="url(#ribbon)"/>
+    <path d="M330 752 C330 734 352 726 377 726 C402 726 424 734 424 752
+             C424 788 396 826 377 842 C358 826 330 788 330 752 Z" fill="url(#pick)"/>
+    <path d="M346 754 C348 742 360 738 377 738" fill="none" stroke="#F3EEFC"
+          stroke-opacity="0.5" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>
