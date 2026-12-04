@@ -13,6 +13,21 @@ struct MixerInspector: View {
                     StemStrip(name: stem.displayName, settings: $model.mix[stem])
                 }
             }
+            Section {
+                Picker("Range", selection: $model.focus) {
+                    Text("Whole Song").tag(FocusBand?.none)
+                    ForEach(FocusBand.allCases, id: \.self) { band in
+                        Text(band.title).tag(FocusBand?.some(band))
+                    }
+                }
+                .accessibilityLabel("Hear only")
+            } header: {
+                Text("Hear Only")
+            } footer: {
+                Text(
+                    model.focus.map(\.frequencies)
+                        ?? "Filter the song to one register to pick out a part.")
+            }
             Section("Tuning") {
                 Toggle("Match standard tuning (A440)", isOn: $model.correctsTuning)
             }
@@ -56,5 +71,25 @@ extension Stem {
         case .other: "Guitar & Other"
         case .vocals: "Vocals"
         }
+    }
+}
+
+extension FocusBand {
+    /// How the band reads in the mixer and the Playback menu.
+    var title: String {
+        switch self {
+        case .bass: "Bass"
+        case .lowMids: "Low Mids"
+        case .highMids: "High Mids"
+        case .highs: "Highs"
+        }
+    }
+
+    /// The band's frequencies, as the mixer explains it: "40 Hz to 250 Hz".
+    var frequencies: String {
+        func hertz(_ value: Double) -> String {
+            value >= 1_000 ? "\((value / 1_000).formatted()) kHz" : "\(Int(value)) Hz"
+        }
+        return "\(hertz(range.lowerBound)) to \(hertz(range.upperBound))"
     }
 }
