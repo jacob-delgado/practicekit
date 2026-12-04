@@ -207,4 +207,26 @@ struct NoticedTests {
                 == "In the week after a lesson, 90% of your reps are clean, against 50% in the week before (from 20 and 20 reps)."
         )
     }
+
+    @Test func slowingDownIsComparedWithTheMinutesJustBefore() {
+        // Arrange: slowing down at 6:30 PM; 20 reps in the ten minutes
+        // before, 6 clean; 20 in the ten after, 16 clean; one an hour later
+        let slowed = Self.monday + 18.5 * 3_600
+        let before = (0..<20).map {
+            Noticed.Rep(at: slowed - 590 + Double($0) * 20, isClean: $0 < 6, isColdRun: false)
+        }
+        let after = (0..<20).map {
+            Noticed.Rep(at: slowed + 10 + Double($0) * 20, isClean: $0 < 16, isColdRun: false)
+        }
+        let later = [Noticed.Rep(at: slowed + 3_600, isClean: false, isColdRun: false)]
+
+        // Act
+        let finding = Noticed.slowingDown(before + after + later, slowDowns: [slowed])
+
+        // Assert
+        #expect(
+            finding
+                == "After slowing down, 80% of your reps were clean, against 30% in the minutes before (from 20 and 20 reps)."
+        )
+    }
 }
