@@ -52,6 +52,50 @@ struct ChordShapesTests {
         #expect(ways.map(\.difficulty) == ways.map(\.difficulty).sorted())
     }
 
+    @Test func noWayPutsAFingerOnAnOpenString() {
+        // Arrange
+        let chords = (0..<12).flatMap { root in
+            ChordQuality.allCases.map { Chord(root: PitchClass(root), quality: $0) }
+        }
+
+        // Act
+        let ways = chords.flatMap(ChordShapes.ways(toPlay:))
+
+        // Assert
+        for way in ways {
+            for (fret, finger) in zip(way.frets, way.fingers) where fret == nil || fret == 0 {
+                #expect(finger == nil, "\(way.id) \(way.chart)")
+            }
+        }
+    }
+
+    @Test(arguments: [("E5", "022xxx", [nil, 1, 2]), ("A5", "x022xx", [nil, nil, 1, 2])])
+    func openPowerChordsAreFingeredOneAndTwo(
+        symbol: String, chart: String, fingers: [Int?]
+    )
+        throws
+    {
+        // Arrange
+        let chord = try #require(Chord(symbol: symbol))
+
+        // Act
+        let open = ChordShapes.ways(toPlay: chord).first { $0.chart == chart }
+
+        // Assert
+        #expect(open?.fingers.prefix(fingers.count).elementsEqual(fingers) == true)
+    }
+
+    @Test func aPowerChordCanHaveItsRootOnTheAString() throws {
+        // Arrange
+        let chord = try #require(Chord(symbol: "D5"))
+
+        // Act
+        let charts = ChordShapes.ways(toPlay: chord).map(\.chart)
+
+        // Assert: x577xx as well as 10-12-12 on the low E
+        #expect(charts.contains("x577xx"))
+    }
+
     @Test func fMajorOffersEasierWaysThanTheFullBarre() throws {
         // Act
         let chord = try #require(Chord(symbol: "F"))

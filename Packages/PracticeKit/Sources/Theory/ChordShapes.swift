@@ -93,7 +93,9 @@ public enum ChordShapes {
     ) -> Voicing {
         Voicing(
             kind: kind, frets: shape.frets.map { $0 < 0 ? nil : $0 },
-            fingers: shape.fingers.map { $0 <= 0 ? nil : $0 }, id: id, note: note)
+            // An open string has no finger, whatever the moved shape says.
+            fingers: zip(shape.frets, shape.fingers).map { $0 <= 0 || $1 <= 0 ? nil : $1 },
+            id: id, note: note)
     }
 
     private static func chord(_ name: String) -> Chord {
@@ -208,21 +210,43 @@ public enum ChordShapes {
         ]
     }
 
-    /// Root and fifth on the low E or A string (and the octave).
+    /// Root, fifth and octave with the root on the low E string, and on
+    /// the A string.
     private static func power(_ chord: Chord) -> [Voicing] {
         guard chord.quality == .power || chord.quality == .major || chord.quality == .minor else {
             return []
         }
-        // E5 is played on the open low E string.
-        let root = chord.root.value == 4 ? 0 : fret(of: chord.root, onStringTuned: 40)
-        let low: Shape = ([0, 2, 2, -1, -1, -1], [1, 3, 4, 0, 0, 0])
-        let shape = (offsets(low.frets, at: root), low.fingers)
-        let note =
-            chord.quality == .power
-            ? "Power chord at fret \(root): root, fifth and octave."
-            : "Power chord at fret \(root): root and fifth, for rock rhythm when the full chord is too much."
-        var power = voicing(.power, shape, id: "power", note: note)
-        power.isSubstitute = chord.quality != .power
-        return [power]
+        return PowerString.both.map { string in
+            let isOpen = PitchClass(string.open).value == chord.root.value
+            let root = isOpen ? 0 : fret(of: chord.root, onStringTuned: string.open)
+            let shape = (offsets(string.frets, at: root), isOpen ? string.atNut : string.moved)
+            let place = isOpen ? "the open string" : "fret \(root)"
+            let note =
+                chord.quality == .power
+                ? "Power chord at \(place): root, fifth and octave."
+                : "Power chord at \(place): root and fifth, for rock rhythm when the full chord is too much."
+            var power = voicing(.power, shape, id: string.id, note: note)
+            power.isSubstitute = chord.quality != .power
+            return power
+        }
     }
+}
+
+/// A power chord's shape with its root on one string: its fingers up the
+/// neck, and with the root open (E5 and A5, fingered 1 and 2).
+private struct PowerString {
+    let open: Int
+    let frets: [Int]
+    let moved: [Int]
+    let atNut: [Int]
+    let id: String
+
+    static let both = [
+        PowerString(
+            open: 40, frets: [0, 2, 2, -1, -1, -1], moved: [1, 3, 4, 0, 0, 0],
+            atNut: [0, 1, 2, 0, 0, 0], id: "power"),
+        PowerString(
+            open: 45, frets: [-1, 0, 2, 2, -1, -1], moved: [0, 1, 3, 4, 0, 0],
+            atNut: [0, 0, 1, 2, 0, 0], id: "power-A"),
+    ]
 }
