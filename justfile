@@ -37,9 +37,12 @@ cloc:
 setup: gen
     lefthook install
 
+# No --use-cache: the cache missed a new source file after switching
+# branches, and regenerating takes about a second.
+
 # Generate PracticeKit.xcodeproj from project.yml
 gen:
-    xcodegen generate --quiet --use-cache
+    xcodegen generate --quiet
 
 # Build the app
 build: gen
