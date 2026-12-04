@@ -80,6 +80,7 @@ test-ui: check-launch
     {{ xcodebuild }} test -quiet
     xcrun xccov view --report --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
     scripts/check-app-coverage.sh tmp/app-coverage.json {{ app_coverage_min_lines }}
+    scripts/check-ui-test-leftovers.sh
 
 # Every linter (each lint-* recipe)
 lint: lint-format lint-swiftlint lint-testshape lint-filelength lint-packagesize lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
