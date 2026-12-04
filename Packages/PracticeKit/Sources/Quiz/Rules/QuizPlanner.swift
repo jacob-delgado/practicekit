@@ -10,6 +10,14 @@ public struct QuizItem: Hashable, Sendable {
     public let answerIndex: Int
     /// Whether it reviews older material rather than adapting to the rating.
     public let isReview: Bool
+
+    /// A question with its choices in order.
+    public init(question: QuizQuestion, choices: [String], answerIndex: Int, isReview: Bool) {
+        self.question = question
+        self.choices = choices
+        self.answerIndex = answerIndex
+        self.isReview = isReview
+    }
 }
 
 /// One of the day's ten: its topic, and whether it reviews.
