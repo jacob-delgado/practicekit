@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import Observation
 import Practice
+import Quiz
 
 /// The journal screen: a month of practice and the days in it.
 @MainActor
@@ -9,6 +10,8 @@ import Practice
 final class JournalModel {
     private(set) var month: Date
     private(set) var days: [JournalDay] = []
+    /// The month's Daily Quiz days, by day.
+    private(set) var quizzes: [Date: QuizScoring.Day] = [:]
     private(set) var block: BlockPosition?
     /// Every week of the current block.
     private(set) var blockWeeks: [BlockWeek] = []
@@ -44,6 +47,14 @@ final class JournalModel {
         return Array(symbols[first...] + symbols[..<first])
     }
 
+    /// Every day with practice or a quiz, newest first.
+    var entryDates: [Date] {
+        Set(days.map { calendar.startOfDay(for: $0.day) } + quizzes.keys).sorted(by: >)
+    }
+
+    /// The quiz taken on `date`'s day, if any.
+    func quiz(_ date: Date) -> QuizScoring.Day? { quizzes[calendar.startOfDay(for: date)] }
+
     func day(_ date: Date) -> JournalDay? {
         days.first { calendar.isDate($0.day, inSameDayAs: date) }
     }
@@ -55,6 +66,11 @@ final class JournalModel {
             return
         }
         days = (try? journal.days(for: person, in: interval)) ?? []
+        quizzes = Dictionary(
+            QuizScoring.days(from: QuizRecords.all(in: journal, for: person))
+                .filter { interval.contains($0.day) }
+                .map { (calendar.startOfDay(for: $0.day), $0) },
+            uniquingKeysWith: { first, _ in first })
         lessonDays = (try? journal.lessonDays(for: person, in: interval)) ?? []
         let received = (try? journal.comments(for: person)) ?? []
         comments = Dictionary(
