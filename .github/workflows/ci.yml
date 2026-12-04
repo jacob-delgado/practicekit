@@ -62,7 +62,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.full == 'true'
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,9 +72,10 @@ jobs:
           install_args: just xcodegen jq
       # A step limit under the job's, so a run that takes too long fails
       # this step and the steps below still print and keep the results; a
-      # job cancelled at its own limit left nothing to read.
+      # job cancelled at its own limit left nothing to read. The suite of
+      # about 110 tests takes 27 to 36 minutes on a hosted runner.
       - run: just test-ui
-        timeout-minutes: 35
+        timeout-minutes: 55
       # xcodebuild -quiet hides why a UI test failed; print each failure and
       # keep the result bundle (screenshots, the audit's element) for a week.
       - name: Show UI test failures
