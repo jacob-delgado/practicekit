@@ -10,7 +10,7 @@ struct CardsTests {
         // Assert
         #expect(Set(cards.map(\.id)).count == cards.count)
         #expect(Set(cards.map(\.deck)) == Set(Card.Deck.allCases))
-        #expect(cards.count == 234)
+        #expect(cards.count == 243)
     }
 
     @Test func everyCardHasAPromptAnAnswerAndASound() {

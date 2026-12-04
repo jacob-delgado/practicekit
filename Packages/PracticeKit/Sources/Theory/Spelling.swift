@@ -41,8 +41,11 @@ public enum Spelling {
 }
 
 extension Key {
-    /// The tonic's name as the key is written: F♯ in F♯ major, D♭ in D♭.
-    public var tonicName: String { tonic.name(flats: usesFlats) }
+    /// The tonic's name as the key is written: F♯ in F♯ major, D♭ in D♭,
+    /// G♭ in G♭.
+    public var tonicName: String {
+        spelling ?? tonic.name(flats: [1, 3, 5, 8, 10].contains(tonic.value))
+    }
 
     /// The seven notes of the scale, spelled by letter.
     public var spelledScale: [String] {

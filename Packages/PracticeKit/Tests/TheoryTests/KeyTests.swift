@@ -23,6 +23,45 @@ struct KeyTests {
         #expect(try Self.key(tonic).accidentals == accidentals)
     }
 
+    @Test(arguments: [("G♭", -6), ("C♯", 7), ("C♭", -7)])
+    func keysWrittenTheOtherWayHaveTheirOwnSignatures(tonic: String, accidentals: Int) throws {
+        // Act
+        let key = try #require(Key(named: tonic))
+
+        // Assert
+        #expect(key.accidentals == accidentals)
+        #expect(key.name == "\(tonic) major")
+    }
+
+    @Test func thereAreFifteenMajorKeySignatures() {
+        // Act & Assert
+        #expect(Set(Key.all.map(\.accidentals)) == Set(-7...7))
+    }
+
+    @Test(arguments: [("F♯", "B major", "C♯ major"), ("D♭", "G♭ major", "A♭ major")])
+    func neighborsAcrossTheEnharmonicSeamAreSpelledByLetter(
+        tonic: String, below: String, above: String
+    ) throws {
+        // Arrange
+        let key = try Self.key(tonic)
+
+        // Act
+        let neighbors = key.neighbors
+
+        // Assert
+        #expect(neighbors.subdominant.name == below)
+        #expect(neighbors.dominant.name == above)
+    }
+
+    @Test(arguments: [("F♯", "G♭"), ("D♭", "C♯"), ("B", "C♭"), ("G♭", "F♯")])
+    func keysWrittenEitherWayKnowTheirOtherName(tonic: String, other: String) throws {
+        // Act
+        let key = try #require(Key(named: tonic))
+
+        // Assert
+        #expect(key.enharmonic?.tonicName == other)
+    }
+
     @Test func gMajorHasItsSevenChordsAndRelativeMinor() throws {
         // Arrange
         let key = try Self.key("G")

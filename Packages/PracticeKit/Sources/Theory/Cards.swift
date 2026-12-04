@@ -77,7 +77,7 @@ public enum Cards {
     private static func tonic(_ key: Key) -> Int { 60 + key.tonic.value }
 
     private static var keySignatures: [Card] {
-        Key.circle.map { key in
+        Key.all.map { key in
             let count = abs(key.accidentals)
             let names = (key.usesFlats ? flatOrder : sharpOrder).prefix(count).joined(
                 separator: ", ")
@@ -92,7 +92,7 @@ public enum Cards {
     }
 
     private static var relativeMinors: [Card] {
-        Key.circle.map { key in
+        Key.all.map { key in
             let minor = key.relativeMinorName
             return card(
                 .relativeMinors, key.name, "What is the relative minor of \(key.name)?",
@@ -149,7 +149,7 @@ public enum Cards {
     }
 
     private static var scales: [Card] {
-        Key.circle.map { key in
+        Key.all.map { key in
             let notes = key.spelledScale
             return card(
                 .majorScales, key.name, "Which notes are in the \(key.name) scale?",
@@ -162,14 +162,21 @@ public enum Cards {
             [
                 card(
                     .circle, "\(key.name)-up", "Which key is a fifth above \(key.name)?",
-                    key.neighbors.dominant.name,
+                    named(key.neighbors.dominant),
                     .chord(triad(key.neighbors.dominant.tonic, quality: .major))),
                 card(
                     .circle, "\(key.name)-down", "Which key is a fifth below \(key.name)?",
-                    key.neighbors.subdominant.name,
+                    named(key.neighbors.subdominant),
                     .chord(triad(key.neighbors.subdominant.tonic, quality: .major))),
             ]
         }
+    }
+
+    /// A key's name, with the circle's spelling of the same notes when it
+    /// is written the other way: "C♯ major (the same notes as D♭ major)".
+    private static func named(_ key: Key) -> String {
+        let circle = Key(key.tonic)
+        return circle == key ? key.name : "\(key.name) (the same notes as \(circle.name))"
     }
 
     private static func majorScale(_ key: Key) -> [Int] {
