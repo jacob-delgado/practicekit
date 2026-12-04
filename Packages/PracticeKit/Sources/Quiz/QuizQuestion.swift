@@ -1,0 +1,144 @@
+import Theory
+
+/// The five things the Daily Quiz asks about; each has its own rank.
+public enum QuizTopic: String, CaseIterable, Sendable, Codable, Comparable {
+    case fretboard
+    case keysAndScales
+    case circleOfFifths
+    case chords
+    case earTraining
+
+    /// How the topic reads on screen.
+    public var title: String {
+        switch self {
+        case .fretboard: "Fretboard"
+        case .keysAndScales: "Keys & Scales"
+        case .circleOfFifths: "Circle of Fifths"
+        case .chords: "Chords"
+        case .earTraining: "Ear Training"
+        }
+    }
+
+    /// In the order the quiz lists topics.
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        allCases.firstIndex(of: lhs) ?? 0 < allCases.firstIndex(of: rhs) ?? 0
+    }
+}
+
+/// How hard a question is, and how far a student has come in a topic.
+public enum QuizRank: Int, CaseIterable, Sendable, Codable, Comparable {
+    case beginner = 1
+    case novice
+    case intermediate
+    case advanced
+    case expert
+
+    /// How the rank reads on screen.
+    public var title: String {
+        switch self {
+        case .beginner: "Beginner"
+        case .novice: "Novice"
+        case .intermediate: "Intermediate"
+        case .advanced: "Advanced"
+        case .expert: "Expert"
+        }
+    }
+
+    /// The rank above, or nil at Expert.
+    public var next: QuizRank? { QuizRank(rawValue: rawValue + 1) }
+
+    /// Easier ranks first.
+    public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
+}
+
+/// What an ear-training question plays. Notes are semitones above a root
+/// the app picks afresh each time, so knowing absolute pitch never helps.
+public enum QuizSound: Hashable, Sendable {
+    /// Notes one after another.
+    case melody([Int])
+    /// Notes at the same moment.
+    case together([Int])
+    /// A chord, strummed.
+    case strum([Int])
+    /// The key's I, IV, V, I (major) or i, iv, V, i (minor), then one note.
+    case cadenceThenNote(minor: Bool, note: Int)
+}
+
+/// One question of the Daily Quiz, with its right answer and why.
+public struct QuizQuestion: Hashable, Sendable, Identifiable {
+    /// How the question is answered.
+    public enum Format: Hashable, Sendable {
+        /// True or False.
+        case trueFalse
+        /// One of several choices.
+        case choice
+    }
+
+    /// What is shown or played with the prompt.
+    public enum Presentation: Hashable, Sendable {
+        /// The prompt alone.
+        case text
+        /// A chord box.
+        case chordDiagram(ChordVoicing)
+        /// Dots on the neck.
+        case fretboard([FretNote])
+        /// Something to hear.
+        case sound(QuizSound)
+    }
+
+    /// Stable as long as the question is: its history is kept under it.
+    public let id: String
+    /// What it is about.
+    public let topic: QuizTopic
+    /// How hard it is.
+    public let rank: QuizRank
+    /// True/False or multiple choice.
+    public let format: Format
+    /// The question.
+    public let prompt: String
+    /// What goes with the prompt.
+    public let presentation: Presentation
+    /// The choices, the right one first; the quiz shuffles them.
+    public let choices: [String]
+    /// Why the right answer is right, shown after answering.
+    public let explanation: String
+    /// The flash card that asks the same thing, if any.
+    public let cardID: String?
+
+    /// The right answer.
+    public var answer: String { choices[0] }
+
+    /// A multiple-choice question: `answer` and three wrong `others`.
+    public init(
+        id: String, topic: QuizTopic, rank: QuizRank, prompt: String,
+        presentation: Presentation = .text, answer: String, others: [String],
+        explanation: String, cardID: String? = nil
+    ) {
+        self.id = id
+        self.topic = topic
+        self.rank = rank
+        format = .choice
+        self.prompt = prompt
+        self.presentation = presentation
+        choices = [answer] + others
+        self.explanation = explanation
+        self.cardID = cardID
+    }
+
+    /// A True/False question: `statement` is `isTrue`.
+    public init(
+        id: String, topic: QuizTopic, rank: QuizRank, statement: String,
+        presentation: Presentation = .text, isTrue: Bool, explanation: String,
+        cardID: String? = nil
+    ) {
+        self.id = id
+        self.topic = topic
+        self.rank = rank
+        format = .trueFalse
+        prompt = statement
+        self.presentation = presentation
+        choices = isTrue ? ["True", "False"] : ["False", "True"]
+        self.explanation = explanation
+        self.cardID = cardID
+    }
+}
