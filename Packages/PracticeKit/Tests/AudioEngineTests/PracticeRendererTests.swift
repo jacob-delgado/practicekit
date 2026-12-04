@@ -100,6 +100,39 @@ struct PracticeRendererTests {
         #expect(renderer.position < 2_048)
     }
 
+    @Test func aRestBetweenPassesTakesItsTimeInSilence() throws {
+        // Arrange: a 512-frame loop with a second's rest after each pass
+        let renderer = try renderer()
+        var control = PlaybackControl()
+        control.isPlaying = true
+        control.loop = 0..<512
+        control.loopRest = 44_100
+
+        // Act: the pass, which leaves the stretcher about ten blocks late,
+        // then 40 blocks well inside the rest
+        render(renderer, control, blocks: 20)
+        let peakResting = render(renderer, control, blocks: 40)
+        // Assert: silent while resting (below -120 dB; the stretcher settles
+        // to about -190 dB), and only the one pass so far
+        #expect(peakResting < 1e-6)
+        #expect(renderer.completedLoopPasses == 1)
+    }
+
+    @Test func aRestSlowsThePassesToTheirTimePlusTheRest() throws {
+        // Arrange: a 2048-frame loop with a 2048-frame rest
+        let renderer = try renderer()
+        var control = PlaybackControl()
+        control.isPlaying = true
+        control.loop = 0..<2_048
+        control.loopRest = 2_048
+
+        // Act: 20 blocks of 512, two and a half rounds of loop and rest
+        render(renderer, control, blocks: 20)
+
+        // Assert: three passes, against five without the rest
+        #expect(renderer.completedLoopPasses == 3)
+    }
+
     @Test func aLoopStopsAfterTheChosenNumberOfPasses() throws {
         // Arrange: a 2048-frame loop, to stop after 3 passes
         let renderer = try renderer()

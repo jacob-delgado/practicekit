@@ -30,6 +30,8 @@ public struct PlaybackControl: Equatable, Sendable {
     public var loop: Range<Int>?
     /// The latest jump request, if any.
     public var seek: SeekRequest?
+    /// Frames of rest after each pass of the loop, before it plays again.
+    public var loopRest = 0
     /// Stop after the loop has played this many times; nil loops forever.
     public var stopAfterPasses: Int?
     /// The song's own click, following its beats: 0 is off, 1 full.

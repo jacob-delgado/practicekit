@@ -98,4 +98,50 @@ struct TransportTests {
         // Act & Assert
         #expect(throws: Transport.Failure.emptySong) { try Transport(length: 0) }
     }
+
+    @Test func aRestBetweenRepeatsComesAfterEachPass() throws {
+        // Arrange: loop 10..<20 with a 5-frame rest, at frame 10
+        var transport = try Transport(length: 100)
+        try transport.setLoop(10..<20)
+        transport.restBetweenPasses = 5
+        try transport.seek(to: 10)
+        var reads: [Range<Int>] = []
+        var rests: [Int] = []
+
+        // Act: a block of 32 frames: 10 played, 5 rest, 10 played, 5 rest, 2
+        transport.advance(by: 32, read: { reads.append($0) }, rest: { rests.append($0) })
+
+        // Assert
+        #expect(reads == [10..<20, 10..<20, 10..<12])
+        #expect(rests == [5, 5])
+        #expect(transport.completedLoopPasses == 2)
+    }
+
+    @Test func aRestSplitAcrossBlocksResumesWhereItLeftOff() throws {
+        // Arrange: loop 0..<4 with a 6-frame rest
+        var transport = try Transport(length: 10)
+        try transport.setLoop(0..<4)
+        transport.restBetweenPasses = 6
+        var rests: [Int] = []
+
+        // Act: 7 frames (4 played, 3 rest), then 5 (3 rest, 2 played)
+        transport.advance(by: 7, read: { _ in }, rest: { rests.append($0) })
+        let reads = transport.advance(by: 5)
+
+        // Assert: the rest finishes before the loop plays on
+        #expect(rests == [3])
+        #expect(reads == [0..<2])
+    }
+
+    @Test func withoutARestTheLoopWrapsStraightBack() throws {
+        // Arrange
+        var transport = try Transport(length: 100)
+        try transport.setLoop(0..<10)
+
+        // Act
+        let reads = transport.advance(by: 15)
+
+        // Assert
+        #expect(reads == [0..<10, 0..<5])
+    }
 }
