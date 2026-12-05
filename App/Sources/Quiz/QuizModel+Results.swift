@@ -19,20 +19,16 @@ extension QuizModel {
     /// Time spent answering today.
     var seconds: Double { asked.reduce(0) { $0 + $1.seconds } }
 
-    /// Days in a row the quiz was taken.
-    func streak(now: Date = .now) -> QuizScoring.Streak {
-        QuizScoring.streak(QuizScoring.days(from: history), today: now, calendar: calendar)
-    }
-
-    /// Each quiz day's score, points and time over the last 30 days.
-    func recentDays(now: Date = .now) -> [QuizScoring.Day] {
-        let start = thirtyDaysBefore(now)
-        return QuizScoring.days(from: history).filter { $0.day >= start }
-    }
-
-    /// Each topic's rating at the end of each quiz day of the last 30.
-    func ratingDays(now: Date = .now) -> [RatingPoint] {
-        QuizRecords.ratingPoints(history, from: thirtyDaysBefore(now))
+    /// Works out the streak, the last 30 days and the rating charts from
+    /// the answers, once each time they change.
+    func summarize(now: Date = .now) {
+        let start =
+            calendar.date(byAdding: .day, value: -29, to: calendar.startOfDay(for: now)) ?? now
+        let days = QuizScoring.days(from: history)
+        summary = QuizSummary(
+            streak: QuizScoring.streak(days, today: now, calendar: calendar),
+            recentDays: days.filter { $0.day >= start },
+            ratingPoints: QuizRecords.ratingPoints(history, from: start))
     }
 
     /// How far today's quiz moved `topic`'s rating.
@@ -41,10 +37,13 @@ extension QuizModel {
         let before = startingStandings[topic]?.rating ?? 800
         return Int((now - before).rounded())
     }
+}
 
-    private func thirtyDaysBefore(_ now: Date) -> Date {
-        calendar.date(byAdding: .day, value: -29, to: calendar.startOfDay(for: now)) ?? now
-    }
+/// The streak, the last 30 days and the rating charts, worked out once.
+struct QuizSummary {
+    var streak = QuizScoring.Streak(current: 0, longest: 0, perfect: 0)
+    var recentDays: [QuizScoring.Day] = []
+    var ratingPoints: [RatingPoint] = []
 }
 
 /// One topic's rating at the end of one day, for the charts.

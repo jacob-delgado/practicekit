@@ -25,7 +25,10 @@ struct QuizView: View {
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .task(id: person?.id) {
+        // Before the first frame, not after it as a task would: otherwise the
+        // Start screen shows for a moment before today's results replace it.
+        .onAppear { model.refresh(for: person) }
+        .onChange(of: person?.id) {
             model.leave()
             model.refresh(for: person)
         }
@@ -62,7 +65,7 @@ private struct QuizStart: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             TopicRanks(standings: model.standings)
-            let streak = model.streak()
+            let streak = model.summary.streak
             if streak.current > 0 {
                 Label("\(streak.current) days in a row", systemImage: "flame")
             }
