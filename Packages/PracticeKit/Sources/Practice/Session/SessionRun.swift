@@ -130,14 +130,19 @@ public struct SessionRun: Equatable, Sendable {
         Double(step.minutes) * minuteLength - seconds(inStep: index, at: now)
     }
 
+    /// Less time than this in a step is passing through it, not practicing
+    /// it: five seconds of a real minute.
+    private var passingThrough: TimeInterval { minuteLength / 12 }
+
     /// Each step's time once ended, for pacing: nil for a step never entered,
     /// or the one cut short by a stop or an interruption.
     public var pacedSeconds: [Double?] {
         guard case .ended(let ending, _) = state else { return [] }
         return accrued.indices.map { step in
-            // Only a step with time in it is paced: one passed through, or
+            // Only a step with time in it is paced: one passed through (two
+            // quick presses of Next leave it a fraction of a second), or
             // visited only while paused, has none to judge.
-            guard entered.contains(step), accrued[step] > 0 else { return nil }
+            guard entered.contains(step), accrued[step] >= passingThrough else { return nil }
             if step == index, ending != .finished { return nil }
             return accrued[step]
         }

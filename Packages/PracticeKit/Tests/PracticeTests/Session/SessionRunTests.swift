@@ -293,6 +293,23 @@ struct SessionRunTests {
         #expect(run.pacedSeconds == [60, nil, 60])
     }
 
+    @Test func aStepSkippedWithTwoQuickPressesIsntPaced() throws {
+        // Arrange: Next, then Next again a moment later, as a person does
+        var run = Self.run()
+        try run.go(to: 1, at: Self.start + 60)
+        try run.go(to: 2, at: Self.start + 60.2)
+
+        // Act
+        try run.finish(at: Self.start + 120)
+
+        // Assert: the song's fraction of a second isn't paced
+        let paced = run.pacedSeconds
+        #expect(paced.count == 3)
+        #expect(paced[0] == 60)
+        #expect(paced[1] == nil)
+        #expect(abs((paced[2] ?? 0) - 59.8) < 0.001)
+    }
+
     @Test func aStepVisitedOnlyWhilePausedIsntPaced() throws {
         // Arrange
         var run = Self.run()
