@@ -1,0 +1,72 @@
+import Foundation
+
+/// Opens a tab file: MusicXML (.musicxml, .xml, or compressed .mxl) or
+/// Guitar Pro 7 and 8 (.gp). Older Guitar Pro files (.gp3 to .gp5) aren't
+/// read yet; they can be saved again as .gp or MusicXML.
+public enum TabFile {
+    /// Why a file gave no tab.
+    public enum Failure: Error, Equatable {
+        /// A kind of file this doesn't read.
+        case unsupported(String)
+        /// The file isn't what its name says, or is damaged.
+        case unreadable
+        /// It's a score, but none of its parts is written as tab.
+        case noTab
+    }
+
+    /// The file kinds read, by extension.
+    public static let extensions = ["gp", "musicxml", "xml", "mxl"]
+
+    /// The tab parts in the file named `name` holding `data`, fretted parts
+    /// first as they come in the score.
+    public static func tabs(in data: Data, named name: String) throws -> [Tab] {
+        do {
+            return try read(data, kind: (name as NSString).pathExtension.lowercased())
+        } catch let failure as Failure {
+            throw failure
+        } catch {
+            // A damaged archive, or one that would inflate too far.
+            throw Failure.unreadable
+        }
+    }
+
+    private static func read(_ data: Data, kind: String) throws -> [Tab] {
+        let tabs: [Tab]
+        switch kind {
+        case "gp":
+            let archive = try zip(data)
+            guard let score = try archive.file("Content/score.gpif"), let root = TabXML.parse(score)
+            else { throw Failure.unreadable }
+            tabs = GuitarProReader.tabs(root)
+        case "musicxml", "xml":
+            guard let root = TabXML.parse(data) else { throw Failure.unreadable }
+            tabs = MusicXMLReader.tabs(root)
+        case "mxl":
+            guard let root = try compressedScore(try zip(data)) else { throw Failure.unreadable }
+            tabs = MusicXMLReader.tabs(root)
+        default:
+            throw Failure.unsupported(kind)
+        }
+        guard !tabs.isEmpty else { throw Failure.noTab }
+        return tabs
+    }
+
+    private static func zip(_ data: Data) throws -> ZipArchive {
+        do { return try ZipArchive(data) } catch { throw Failure.unreadable }
+    }
+
+    /// The score in a .mxl: the one its container names, or else the first
+    /// MusicXML file outside META-INF.
+    private static func compressedScore(_ archive: ZipArchive) throws -> TabXML? {
+        if let container = try archive.file("META-INF/container.xml"),
+            let path = TabXML.parse(container)?.descendant("rootfile")?.attributes["full-path"],
+            let score = try archive.file(path)
+        {
+            return TabXML.parse(score)
+        }
+        let name = archive.names.first {
+            !$0.hasPrefix("META-INF/") && ($0.hasSuffix(".xml") || $0.hasSuffix(".musicxml"))
+        }
+        return try name.flatMap { try archive.file($0) }.flatMap(TabXML.parse)
+    }
+}
