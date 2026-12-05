@@ -22,6 +22,7 @@ struct MainWindow: View {
     /// The setlist being played through, if any.
     @State private var setlistRun: SetlistRun?
     @State private var play: PlayModel
+    @State private var looper: LooperModel
     @State private var playAlong = PlayAlongModel(offline: Self.isUITest)
     /// The song opened from Play to play along with, guitar part off.
     @State private var playingAlong: Song.ID?
@@ -53,7 +54,9 @@ struct MainWindow: View {
         _learn = State(initialValue: LearnModel(journal: journal, silent: Self.isUITest))
         _quiz = State(initialValue: QuizModel(journal: journal, silent: Self.isUITest))
         _setlists = State(initialValue: SetlistsModel(journal: journal))
-        _play = State(initialValue: PlayModel(journal: journal, offline: Self.isUITest))
+        let play = PlayModel(journal: journal, offline: Self.isUITest)
+        _play = State(initialValue: play)
+        _looper = State(initialValue: LooperModel(play: play, offline: Self.isUITest))
         _songStatus = State(initialValue: SongStatusModel(journal: journal))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
@@ -379,7 +382,7 @@ extension MainWindow {
             }
         } else if library.selection == .play {
             PlayView(
-                model: play, along: playAlong, person: people.current,
+                model: play, along: playAlong, looper: looper, person: people.current,
                 songs: library.songs.filter(\.isPlayable),
                 playSong: { song in
                     playingAlong = song.id

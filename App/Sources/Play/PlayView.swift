@@ -9,6 +9,7 @@ import SwiftUI
 struct PlayView: View {
     @Bindable var model: PlayModel
     @Bindable var along: PlayAlongModel
+    let looper: LooperModel
     let person: Person?
     /// The library's songs that can play, for playing along with one.
     let songs: [Song]
@@ -50,6 +51,8 @@ struct PlayView: View {
                 }
                 controls
                 PlayAlongView(model: along, songs: songs, playSong: playSong)
+                LooperView(model: looper, starting: { along.choice = .nothing })
+                    .onChange(of: along.choice) { if along.choice != .nothing { looper.stop() } }
                 board.disabled(model.passesThrough).opacity(model.passesThrough ? 0.45 : 1)
                 AmpView(rig: $model.rig)
                     .frame(maxWidth: 480)
