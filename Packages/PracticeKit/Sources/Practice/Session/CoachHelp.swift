@@ -46,6 +46,11 @@ public enum CoachHelp: Equatable, Sendable {
     case hidden
     case offered(HelpReason, [Suggestion], taken: Set<Suggestion>)
 
+    /// Why it is offered, or nil while hidden.
+    public var reason: HelpReason? {
+        if case .offered(let reason, _, _) = self { reason } else { nil }
+    }
+
     /// What to suggest for `reason`. The player's actions (slow down, a
     /// smaller loop) only where the step plays a song for them to act on.
     public static func suggestions(

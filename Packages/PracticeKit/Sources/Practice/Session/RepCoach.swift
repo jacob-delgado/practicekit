@@ -88,7 +88,9 @@ public struct RepCoach: Equatable, Sendable {
             return Recorded(wasColdRun: false, broughtHelp: false)
         case .miss:
             phase = .counting(streak: 0, missesInARow: misses + 1)
-            guard misses + 1 >= rules.missesBeforeHelp, help == .hidden else {
+            // Misses bring their help whatever else is showing, unless it is
+            // already theirs.
+            guard misses + 1 >= rules.missesBeforeHelp, help.reason != .missesInARow else {
                 return Recorded(wasColdRun: false, broughtHelp: false)
             }
             ask(.missesInARow)
@@ -114,18 +116,24 @@ public struct RepCoach: Equatable, Sendable {
         help = .offered(reason, suggestions, taken: taken)
     }
 
-    /// Puts the help away and clears the misses, so it isn't offered again
-    /// straight away.
+    /// Puts the help away. Help for misses (or for being stuck, which
+    /// includes it) clears the misses, so it isn't offered again straight
+    /// away; other help leaves them counting.
     public mutating func dismissHelp() {
+        let reason = help.reason
         help = .hidden
-        if case .counting(let streak, _) = phase {
+        if reason == .missesInARow || reason == .stuck,
+            case .counting(let streak, _) = phase
+        {
             phase = .counting(streak: streak, missesInARow: 0)
         }
     }
 
-    /// Leaving the step: its help goes with it, and the misses with it.
+    /// Leaving the step: its help goes, and so does "in a row", clean or
+    /// missed, which can't span steps. The cold run and the best streak stay.
     public mutating func leave() {
-        dismissHelp()
+        help = .hidden
+        if case .counting = phase { phase = .counting(streak: 0, missesInARow: 0) }
     }
 
     /// Why a suggestion couldn't be taken.

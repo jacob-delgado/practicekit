@@ -113,7 +113,7 @@ public struct SessionRun: Equatable, Sendable {
     /// Seconds spent paused by `now`, the time Stop was asked included.
     public func paused(at now: Date) -> TimeInterval {
         if isEnded { return pausedTotal }
-        return pausedTotal + now.timeIntervalSince(standing(at: now))
+        return pausedTotal + Self.span(standing(at: now), now)
     }
 
     /// Seconds spent in step `step` by `now`.
@@ -122,7 +122,7 @@ public struct SessionRun: Equatable, Sendable {
         guard step == index, case .underway(.running(let since)) = state else {
             return accrued[step]
         }
-        return accrued[step] + now.timeIntervalSince(since)
+        return accrued[step] + Self.span(since, now)
     }
 
     /// Seconds left in the step on now by `now`; negative once it's over.
@@ -135,7 +135,9 @@ public struct SessionRun: Equatable, Sendable {
     public var pacedSeconds: [Double?] {
         guard case .ended(let ending, _) = state else { return [] }
         return accrued.indices.map { step in
-            guard entered.contains(step) else { return nil }
+            // Only a step with time in it is paced: one passed through, or
+            // visited only while paused, has none to judge.
+            guard entered.contains(step), accrued[step] > 0 else { return nil }
             if step == index, ending != .finished { return nil }
             return accrued[step]
         }
@@ -158,14 +160,14 @@ public struct SessionRun: Equatable, Sendable {
     /// Pauses at `date`.
     public mutating func pause(_ why: Pause = .byPerson, at date: Date) throws(Failure) {
         guard case .underway(.running(let since)) = state else { throw .notRunning }
-        accrued[index] += date.timeIntervalSince(since)
+        accrued[index] += Self.span(since, date)
         state = .underway(.paused(since: date, why))
     }
 
     /// Resumes at `date`.
     public mutating func resume(at date: Date) throws(Failure) {
         guard case .underway(.paused(let since, _)) = state else { throw .notPaused }
-        pausedTotal += date.timeIntervalSince(since)
+        pausedTotal += Self.span(since, date)
         state = .underway(.running(since: date))
     }
 
@@ -179,7 +181,7 @@ public struct SessionRun: Equatable, Sendable {
         guard step != index else { return }
         coaches[index].leave()
         if case .running(let since) = underway {
-            accrued[index] += date.timeIntervalSince(since)
+            accrued[index] += Self.span(since, date)
             state = .underway(.running(since: date))
         }
         index = step
@@ -216,7 +218,7 @@ public struct SessionRun: Equatable, Sendable {
         guard case .underway(let underway) = state else {
             throw isEnded ? .ended : .notUnderway
         }
-        if case .running(let since) = underway { accrued[index] += date.timeIntervalSince(since) }
+        if case .running(let since) = underway { accrued[index] += Self.span(since, date) }
         state = .askingToStop(underway, askedAt: date)
     }
 
@@ -227,7 +229,7 @@ public struct SessionRun: Equatable, Sendable {
         }
         switch underway {
         case .running:
-            pausedTotal += date.timeIntervalSince(askedAt)
+            pausedTotal += Self.span(askedAt, date)
             state = .underway(.running(since: date))
         case .paused:
             state = .underway(underway)
@@ -248,7 +250,7 @@ public struct SessionRun: Equatable, Sendable {
             throw isEnded ? .ended : .notUnderway
         }
         guard isOnLastStep else { throw .notLastStep }
-        if case .running(let since) = underway { accrued[index] += date.timeIntervalSince(since) }
+        if case .running(let since) = underway { accrued[index] += Self.span(since, date) }
         end(underway, as: .finished, at: date)
     }
 
@@ -258,7 +260,7 @@ public struct SessionRun: Equatable, Sendable {
         switch state {
         case .underway(let underway):
             if case .running(let since) = underway {
-                accrued[index] += date.timeIntervalSince(since)
+                accrued[index] += Self.span(since, date)
             }
             end(underway, as: .interrupted, at: date)
         case .askingToStop(let underway, let askedAt):
@@ -266,6 +268,12 @@ public struct SessionRun: Equatable, Sendable {
         case .ended:
             throw .ended
         }
+    }
+
+    /// Whether the step on now has just run out of time at `date` and not
+    /// chimed yet; reading it changes nothing.
+    public func isChimeDue(at date: Date) -> Bool {
+        isRunning && remaining(at: date) <= 0 && !chimed.contains(index)
     }
 
     /// Advances to `date`: the step on now, once its time is up, for the
@@ -276,11 +284,17 @@ public struct SessionRun: Equatable, Sendable {
         return index
     }
 
+    /// The seconds from `start` to `end`, never fewer than none: a moment
+    /// given out of order adds nothing rather than taking time away.
+    private static func span(_ start: Date, _ end: Date) -> TimeInterval {
+        max(0, end.timeIntervalSince(start))
+    }
+
     private mutating func end(_ underway: Underway, as ending: Ending, at date: Date) {
         if case .paused(let since, _) = underway {
             // Ended while paused: the pause counts as paused, and practice
             // ended where the pause began.
-            pausedTotal += date.timeIntervalSince(since)
+            pausedTotal += Self.span(since, date)
         }
         state = .ended(ending, at: date)
     }

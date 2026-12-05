@@ -117,9 +117,11 @@ final class SessionModel {
     /// Advances the clocks to `date`, chiming once when a step's time is up.
     func tick(_ date: Date = .now) {
         now = date
-        if run.tick(at: date) != nil, AppSettings.playsStepChime {
-            NSSound(named: "Glass")?.play()
-        }
+        // The run changes only when the chime is due, so the session's
+        // views (and the song's player) aren't redrawn every second.
+        guard run.isChimeDue(at: date) else { return }
+        _ = run.tick(at: date)
+        if AppSettings.playsStepChime { NSSound(named: "Glass")?.play() }
     }
 
     /// The session's song as it plays, in beats per minute (its tempo at
