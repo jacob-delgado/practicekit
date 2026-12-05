@@ -250,7 +250,16 @@ extension Journal {
             setlist.songPaths = record.songPaths
             return setlist
         }
-        try insert(archive.onlineLookups, OnlineLookups.self, id: \.id, existing: \.id) { record in
+        // One choice per person, keyed by the person: a choice already made
+        // here stands (a backup never turns lookups back on), and of a
+        // backup's own, only each person's newest is taken.
+        let newest = Dictionary(
+            archive.onlineLookups.map { ($0.personID, $0) },
+            uniquingKeysWith: { $0.chosenAt >= $1.chosenAt ? $0 : $1 })
+        try insert(
+            newest.values.sorted { $0.chosenAt < $1.chosenAt }, OnlineLookups.self,
+            id: \.personID, existing: \.personID
+        ) { record in
             let choice = OnlineLookups(
                 personID: record.personID, coverArt: record.coverArt, lyrics: record.lyrics,
                 at: record.chosenAt)
