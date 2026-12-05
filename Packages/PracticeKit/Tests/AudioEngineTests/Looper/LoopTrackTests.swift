@@ -1,0 +1,154 @@
+import AudioEngine
+import Testing
+
+/// The looper at 1,000 frames a second and 120 BPM: a bar is 2,000 frames.
+struct LoopTrackTests {
+    private static let rate = 1_000.0
+
+    private static func control(bars: Int = 1) -> LooperControl {
+        var control = LooperControl()
+        control.bpm = 120
+        control.bars = bars
+        control.backingVolume = 0
+        return control
+    }
+
+    /// Renders `frames` and returns them.
+    @discardableResult
+    private static func render(_ track: LoopTrack, _ control: LooperControl, frames: Int) -> [Float]
+    {
+        var out = [Float](repeating: 0, count: frames)
+        out.withUnsafeMutableBufferPointer { track.render(control, into: $0) }
+        return out
+    }
+
+    /// Guitar whose every sample says when it was played: frame / 10,000.
+    private static func play(_ track: LoopTrack, from start: Int, frames: Int) {
+        let samples = (start..<start + frames).map { Float($0) / 10_000 }
+        samples.withUnsafeBufferPointer { track.capture($0, at: start) }
+    }
+
+    @Test func aRecordingStartsOnTheNextBarAndLoopsExactly() {
+        // Arrange: asked half-way through the first bar
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 500)
+        control.record += 1
+
+        // Act: play through two bars, then listen to the next
+        for start in stride(from: 500, to: 4_000, by: 500) {
+            Self.render(track, control, frames: 500)
+            Self.play(track, from: start, frames: 500)
+        }
+        let heard = Self.render(track, control, frames: 2_000)
+
+        // Assert: bar two (frames 2,000 to 3,999) comes back, sample for sample
+        #expect(track.phase == .looping)
+        #expect(track.loopFrames == 2_000)
+        #expect(heard[0] == 0.2)
+        #expect(heard[1_999] == 0.3999)
+    }
+
+    @Test func guitarArrivingLateStillLandsInItsLoop() {
+        // Arrange: recording bar two
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: 4_100)
+
+        // Act: the bar's last 100 frames arrive after its loop began
+        Self.play(track, from: 3_900, frames: 100)
+        Self.render(track, control, frames: 1_799)
+        let heard = Self.render(track, control, frames: 100)
+
+        // Assert: the loop's frame 1,900 (played at 3,900) at 5,900
+        #expect(heard[0] == 0.39)
+    }
+
+    @Test func anOverdubStartsOnTheLoopAndAddsALayer() {
+        // Arrange: a one-bar loop of 0.1s
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: 1_999)
+        [Float](repeating: 0.1, count: 2_000).withUnsafeBufferPointer {
+            track.capture($0, at: 2_000)
+        }
+        Self.render(track, control, frames: 2_500)
+
+        // Act: overdub 0.2s from the next loop start (frame 6,000)
+        control.record += 1
+        Self.render(track, control, frames: 1_500)
+        [Float](repeating: 0.2, count: 2_000).withUnsafeBufferPointer {
+            track.capture($0, at: 6_000)
+        }
+        Self.render(track, control, frames: 2_000)
+        let heard = Self.render(track, control, frames: 10)
+
+        // Assert
+        #expect(track.layerCount == 2)
+        #expect(abs(heard[0] - 0.3) < 0.000_1)
+    }
+
+    @Test func undoTakesOffTheNewestLayerAndClearEmptiesTheLoop() {
+        // Arrange: two layers, as above
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: 4_500)
+        control.record += 1
+        Self.render(track, control, frames: 3_500)
+        let before = track.layerCount
+
+        // Act
+        control.undo += 1
+        Self.render(track, control, frames: 10)
+        let afterUndo = track.layerCount
+        control.clear += 1
+        Self.render(track, control, frames: 10)
+
+        // Assert
+        #expect(before == 2)
+        #expect(afterUndo == 1)
+        #expect(track.layerCount == 0)
+        #expect(track.phase == .empty)
+    }
+
+    @Test func theGrooveRepeatsOnTheBar() {
+        // Arrange: a groove bar with a single hit at its start
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        control.backingVolume = 1
+        var bar = [Float](repeating: 0, count: 2_000)
+        bar[0] = 1
+        track.use(groove: bar)
+
+        // Act
+        let heard = Self.render(track, control, frames: 6_000)
+
+        // Assert: the hit on each bar's first frame, nothing between
+        #expect([0, 2_000, 4_000].allSatisfy { heard[$0] == 1 })
+        #expect(heard.reduce(0, +) == 3)
+    }
+
+    @Test func theClickSoundsOnEachBeat() {
+        // Arrange
+        let track = LoopTrack(sampleRate: 48_000)
+        var control = LooperControl()
+        control.bpm = 120
+        control.backingVolume = 1
+
+        // Act: one bar is 96,000 frames, a beat 24,000
+        let heard = Self.render(track, control, frames: 96_000)
+
+        // Assert: sound in the first 30 ms of each beat, silence after
+        for beat in 0..<4 {
+            let start = beat * 24_000
+            #expect(heard[start..<start + 1_440].map(abs).max() ?? 0 > 0.1)
+            #expect(heard[start + 2_000..<start + 24_000].allSatisfy { $0 == 0 })
+        }
+    }
+}
