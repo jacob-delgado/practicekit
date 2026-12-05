@@ -1,3 +1,4 @@
+import AppKit
 import Journal
 import SwiftUI
 
@@ -36,6 +37,19 @@ struct SessionPresentation: ViewModifier {
                 }
             }
             .modifier(SessionQuestions(flow: flow))
+            // Quitting, closing the window, removing the person or the Mac
+            // sleeping never loses what was practiced.
+            .onReceive(
+                NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+            ) { _ in flow.interrupt() }
+            .onReceive(
+                NSWorkspace.shared.notificationCenter.publisher(
+                    for: NSWorkspace.willSleepNotification)
+            ) { _ in flow.session?.macWillSleep() }
+            .onReceive(NotificationCenter.default.publisher(for: .personWillBeRemoved)) { note in
+                (note.object as? UUID).map(flow.personWillBeRemoved)
+            }
+            .onDisappear { flow.interrupt() }
             // Focus belongs to the session's screen: turning it on goes
             // there, and leaving the screen turns it off.
             .onChange(of: flow.session?.isFocused == true) { _, focused in

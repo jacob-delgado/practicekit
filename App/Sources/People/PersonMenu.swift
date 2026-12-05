@@ -7,6 +7,8 @@ import SwiftUI
 /// accessibility audit's action check.
 struct PersonMenu: View {
     @Bindable var model: PeopleModel
+    /// Whether a session is on: switching waits until it stops.
+    var isLocked = false
     @State private var isOpen = false
     @State private var addsWhenClosed = false
 
@@ -21,6 +23,8 @@ struct PersonMenu: View {
             }
         }
         .buttonStyle(.borderless)
+        .disabled(isLocked)
+        .help(isLocked ? "Stop the session to switch who's practicing" : "")
         .accessibilityLabel("Who's practicing: \(model.current?.name ?? "nobody")")
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
             chooser

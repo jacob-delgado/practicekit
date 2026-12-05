@@ -18,6 +18,10 @@ final class OpenLibrary {
         journal = try? Journal(url: Journal.url(inLibrary: location.folder))
         // Chord changes drilled before chords were respelled keep counting.
         try? journal?.renameChanges(ChordChange.respelled)
+        // A session left open when the app quit or crashed ends as
+        // interrupted, keeping what was practiced. Only those started
+        // before this opening: no window has started one yet.
+        try? journal?.endUnfinishedSessions(startedBefore: .now)
     }
 
     /// The library chosen now, opened once and reused until the folder

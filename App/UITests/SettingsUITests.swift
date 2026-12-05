@@ -170,6 +170,32 @@ final class SettingsUITests: XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
+    @MainActor
+    func testRemovingThePersonPracticingEndsTheirSessionSafely() throws {
+        // Arrange: Sam practicing
+        let app = openSettings(songs: ["Song A"])
+        Self.addPerson("Sam", in: app)
+        Self.closeSettings(in: app)
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+
+        // Act: Sam is removed in Settings mid-session
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
+        app.toolbars.buttons["People"].click()
+        app.buttons["Remove Sam"].click()
+        app.sheets.buttons["Remove Sam"].firstMatch.click()
+        Self.closeSettings(in: app)
+
+        // Assert: the session ended with them, and the window carries on
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Start a Session…"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["How long do you plan to practice?"].exists)
+    }
+
     /// Closes the Settings window with its close button: Command-W could
     /// close the main window if it became key.
     @MainActor

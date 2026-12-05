@@ -209,6 +209,15 @@ by the input and output latency; tempo and length lock once a loop exists.
   a lesson day, plus Add a Note…. Skip (Esc) keeps the session without a
   rating. Then the person goes back to where they planned it from: Today, or
   Play or the song when they came from there.
+- **Interruptions never lose practice:** quitting, closing the window,
+  changing the library or removing the person practicing ends the session
+  as interrupted, keeping what was practiced; a session left open by a crash
+  is closed the next time the library opens, at its last activity. The Mac
+  sleeping pauses the session ("Paused while your Mac was asleep"). Who is
+  practicing can't change mid-session.
+- **The rig during a session** is part of the session, not free play: free
+  play before it is kept when it starts, and playing on after it counts as
+  free play from its end.
 
 #### Coach per step
 
