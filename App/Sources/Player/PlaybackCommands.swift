@@ -24,6 +24,10 @@ struct PlaybackCommands: Commands {
             get: { player?.chordLane.isShown ?? false }, set: { player?.chordLane.isShown = $0 })
     }
 
+    private var showsTab: Binding<Bool> {
+        Binding(get: { player?.tabLane.isShown ?? false }, set: { player?.tabLane.isShown = $0 })
+    }
+
     private var showsNotes: Binding<Bool> {
         Binding(get: { player?.showsNotes ?? false }, set: { player?.showsNotes = $0 })
     }
@@ -135,6 +139,9 @@ struct PlaybackCommands: Commands {
                 .disabled(player == nil)
             Toggle("Show Chords", isOn: showsChords)
                 .keyboardShortcut("c", modifiers: [.command, .control])
+                .disabled(player == nil)
+            Toggle("Show Tab", isOn: showsTab)
+                .keyboardShortcut("t", modifiers: [.command, .control])
                 .disabled(player == nil)
             Toggle("Show Notes", isOn: showsNotes)
                 .keyboardShortcut("n", modifiers: [.command, .control])

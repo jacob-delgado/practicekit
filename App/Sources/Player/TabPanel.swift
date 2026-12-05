@@ -1,0 +1,258 @@
+import SwiftUI
+import Tabs
+import UniformTypeIdentifiers
+
+/// The song's tab under the waveform (View › Show Tab), scrolling with the
+/// song: the highest string on top, each note's fret on its string, the bar
+/// playing marked. Bar 1 is set to start at the play position; loops can be
+/// set by bar number.
+struct TabPanel: View {
+    let model: PlayerModel
+    @State private var isImporting = false
+    @State private var isLoopingBars = false
+
+    private var lane: TabLane { model.tabLane }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            header
+            if let sync = lane.sync, let tab = lane.tab {
+                TabStaff(model: model, tab: tab, sync: sync)
+                timing
+            } else {
+                Text(
+                    "No tab yet. Import a Guitar Pro 7 or 8 (.gp) or MusicXML (.musicxml, .mxl) file."
+                )
+                .foregroundStyle(.secondary)
+            }
+            if let problem = lane.problem {
+                Label(problem, systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: Self.types) {
+            if case .success(let url) = $0 { lane.importTab(from: url) }
+        }
+        .sheet(isPresented: $isLoopingBars) {
+            if let sync = lane.sync {
+                LoopBarsSheet(bars: sync.bars.map(\.number).max() ?? 1) { first, last in
+                    if let span = sync.span(fromBar: first, toBar: last) {
+                        model.setLoop(span)
+                        model.seek(toSeconds: span.lowerBound)
+                    }
+                }
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Tab").font(.headline)
+            if let bar = lane.sync.flatMap({ sync in
+                sync.bar(at: model.positionSeconds).map { sync.bars[$0].number }
+            }) {
+                Text("Bar \(bar)").monospacedDigit().foregroundStyle(.secondary)
+                    .accessibilityLabel("Bar now")
+                    .accessibilityValue("\(bar)")
+            }
+            if lane.parts.count > 1, let setting = lane.setting {
+                Picker("Part", selection: Binding(get: { setting.part }, set: lane.choosePart)) {
+                    ForEach(Array(lane.parts.prefix(6).enumerated()), id: \.offset) { index, tab in
+                        Text(tab.part.isEmpty ? "Part \(index + 1)" : tab.part).tag(index)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            Spacer()
+            if lane.setting != nil {
+                Button("Remove Tab", systemImage: "trash") { lane.remove() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+            } else {
+                Button("Import Tab…") { isImporting = true }
+            }
+        }
+    }
+
+    /// Lining the tab up with the song, and looping by bar.
+    @ViewBuilder
+    private var timing: some View {
+        if let setting = lane.setting {
+            HStack {
+                Picker(
+                    "Beats",
+                    selection: Binding(
+                        get: { setting.beatsPerQuarter }, set: lane.setBeatsPerQuarter)
+                ) {
+                    Text("Half time").tag(0.5)
+                    Text("Song's beat").tag(1.0)
+                    Text("Double time").tag(2.0)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help("How the song's beats match the tab's quarter notes")
+                Spacer()
+                Button("Bar 1 Starts Here") { lane.startBar1(at: model.positionSeconds) }
+                    .keyboardShortcut("b", modifiers: [.command, .control])
+                    .help("Lines bar 1 up with the play position (on the nearest beat)")
+                Button("Loop Bars…") { isLoopingBars = true }
+            }
+        }
+    }
+
+    private static let types: [UTType] =
+        TabFile.extensions.compactMap { UTType(filenameExtension: $0) } + [.xml]
+}
+
+/// The staff: one line a string, highest on top, the bars in view with
+/// their numbers, frets on their strings, and the play position.
+private struct TabStaff: View {
+    let model: PlayerModel
+    let tab: Tabs.Tab
+    let sync: TabSync
+    @State private var width: CGFloat = 0
+
+    private static let gutter: CGFloat = 22
+    private static let spacing: CGFloat = 16
+
+    var body: some View {
+        let window = Self.window(around: model.positionSeconds, length: model.durationSeconds)
+        Canvas { context, size in
+            draw(in: &context, size: size, window: window)
+        }
+        .frame(height: CGFloat(tab.tuning.count + 1) * Self.spacing + 10)
+        .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 6))
+        .contentShape(.rect)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
+        .onTapGesture { point in
+            guard width > Self.gutter, point.x > Self.gutter else { return }
+            let fraction = (point.x - Self.gutter) / (width - Self.gutter)
+            model.seek(
+                toSeconds: window.lowerBound + (window.upperBound - window.lowerBound) * fraction)
+        }
+        .accessibilityElement()
+        .accessibilityIdentifier("Chart: Tab")
+        .accessibilityLabel("Tab")
+        .accessibilityValue(summary(window))
+    }
+
+    /// Eight seconds following the play position, a quarter of the way in.
+    private static func window(around position: Double, length: Double) -> ClosedRange<Double> {
+        let start = max(0, position - 2)
+        return start...(start + 8)
+    }
+
+    private func draw(in context: inout GraphicsContext, size: CGSize, window: ClosedRange<Double>)
+    {
+        let strings = tab.tuning.count
+        let span = window.upperBound - window.lowerBound
+        func x(_ seconds: Double) -> CGFloat {
+            Self.gutter + CGFloat((seconds - window.lowerBound) / span) * (size.width - Self.gutter)
+        }
+        func y(_ string: Int) -> CGFloat {
+            CGFloat(strings - string) * Self.spacing + 4
+        }
+        let playing = sync.bar(at: model.positionSeconds)
+        for (index, bar) in sync.bars.enumerated()
+        where bar.end > window.lowerBound && bar.start < window.upperBound {
+            if index == playing {
+                let rect = CGRect(
+                    x: x(bar.start), y: 0, width: x(bar.end) - x(bar.start), height: size.height)
+                context.fill(Path(rect), with: .color(.accentColor.opacity(0.1)))
+            }
+            let line = CGRect(
+                x: x(bar.start), y: y(strings - 1), width: 1, height: y(0) - y(strings - 1))
+            context.fill(Path(line), with: .color(.secondary))
+            context.draw(
+                Text("\(bar.number)").font(.caption2).foregroundStyle(.secondary),
+                at: CGPoint(x: x(bar.start) + 3, y: size.height - 6), anchor: .leading)
+        }
+        for string in 0..<strings {
+            let line = CGRect(
+                x: Self.gutter, y: y(string), width: size.width - Self.gutter, height: 0.5)
+            context.fill(Path(line), with: .color(.secondary.opacity(0.6)))
+            context.draw(
+                Text(model.noteName(tab.tuning[string]).filter(\.isLetter))
+                    .font(.caption2).foregroundStyle(.secondary),
+                at: CGPoint(x: 4, y: y(string)), anchor: .leading)
+        }
+        drawNotes(in: &context, window: window, x: x, y: y)
+        let position = CGRect(x: x(model.positionSeconds), y: 0, width: 1, height: size.height)
+        context.fill(Path(position), with: .color(.primary))
+    }
+
+    /// Each note's fret on its string, the ones sounding bold.
+    private func drawNotes(
+        in context: inout GraphicsContext, window: ClosedRange<Double>,
+        x: (Double) -> CGFloat, y: (Int) -> CGFloat
+    ) {
+        for bar in sync.bars where bar.end > window.lowerBound && bar.start < window.upperBound {
+            for note in bar.notes
+            where note.start >= window.lowerBound && note.start < window.upperBound {
+                let label = note.isTied ? "(\(note.fret))" : "\(note.fret)"
+                let sounding =
+                    note.start <= model.positionSeconds && model.positionSeconds < note.end
+                let point = CGPoint(x: x(note.start), y: y(note.string))
+                let knockout = CGRect(x: point.x - 7, y: point.y - 7, width: 14, height: 14)
+                context.fill(
+                    Path(roundedRect: knockout, cornerRadius: 3),
+                    with: .color(.init(nsColor: .textBackgroundColor)))
+                context.draw(
+                    Text(label).font(.caption.monospacedDigit().weight(sounding ? .bold : .regular))
+                        .foregroundStyle(sounding ? Color.accentColor : .primary),
+                    at: point)
+            }
+        }
+    }
+
+    /// The bars and notes in view, for VoiceOver: "Bar 3: E string 0, A string 2…".
+    private func summary(_ window: ClosedRange<Double>) -> String {
+        let bars = sync.bars.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
+        return bars.prefix(3).map { bar in
+            let notes = bar.notes.prefix(8).map { note in
+                "\(model.noteName(tab.tuning[note.string]).filter(\.isLetter)) string \(note.fret)"
+            }
+            return "Bar \(bar.number): " + (notes.isEmpty ? "rest" : notes.joined(separator: ", "))
+        }
+        .joined(separator: "; ")
+    }
+}
+
+/// Asks which bars to loop: from one bar number to another.
+private struct LoopBarsSheet: View {
+    let bars: Int
+    let loop: (Int, Int) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var first = 1
+    @State private var last = 4
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Loop Bars").font(.title2.bold())
+            Stepper("From bar \(first)", value: $first, in: 1...bars)
+            Stepper("To bar \(last)", value: $last, in: first...bars)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Loop") {
+                    loop(first, last)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 320)
+        .onAppear { last = min(max(last, first), bars) }
+        .onChange(of: first) { _, new in last = max(last, new) }
+    }
+}

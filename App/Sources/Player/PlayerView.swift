@@ -170,6 +170,9 @@ struct PlayerView: View {
                 Text(WaveformView.clock(model.durationSeconds))
             }
             .monospacedDigit()
+            if model.tabLane.isShown {
+                TabPanel(model: model)
+            }
             if model.showsNotes {
                 NotesPanel(model: model)
             }

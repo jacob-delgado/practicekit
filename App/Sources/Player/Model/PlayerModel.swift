@@ -48,6 +48,8 @@ final class PlayerModel {
     @ObservationIgnored var stemAudio: [Stem: AudioSamples] = [:]
     /// The song's chords in time.
     let chordLane: ChordLane
+    /// The song's tab.
+    let tabLane: TabLane
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0
     /// The loop pass playing now, from 1.
@@ -174,6 +176,7 @@ final class PlayerModel {
         sections = SongSections.load(from: song.folder)
         lyrics = SongLyrics.load(from: song.folder)
         chordLane = ChordLane(folder: song.folder)
+        tabLane = TabLane(folder: song.folder)
         let saved = SongSettings.load(from: song.folder)
         mix = saved.apply(to: stored)
         speed = saved.speed
