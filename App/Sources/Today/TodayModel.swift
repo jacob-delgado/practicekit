@@ -9,18 +9,33 @@ import Practice
 @MainActor
 @Observable
 final class TodayModel {
+    /// The plan, once there's enough to suggest one: what's still missing
+    /// in a sentence, or the suggestion (as the person edits it).
+    enum PlanState: Equatable {
+        case waiting(String)
+        case ready(PlanDraft)
+    }
+
     /// How long the person plans to practice; nothing is preselected.
-    var length = PlannedLength.unchosen
+    var length = PlannedLength.unchosen {
+        didSet { replan() }
+    }
 
     /// The minutes planned, if chosen.
     var minutes: Int? { length.minutes }
-    /// The song to work on, by its folder relative to the library.
-    var songPath: String? {
-        didSet { checkProgress() }
+    /// What to work on: a song (or a part), drills, or both.
+    private(set) var focus = PracticeFocus() {
+        didSet {
+            replan()
+            if focus.song?.path != oldValue.song?.path { checkProgress() }
+        }
     }
-    /// The section of that song to work on, if one was chosen: the session
-    /// opens with it looped.
-    var section: SongSection?
+    /// The plan as it stands.
+    private(set) var planState = PlanState.waiting(TodayModel.choosePrompt)
+    /// The next scale on the person's path, for the scale drill.
+    private(set) var pathScale: ScaleStep?
+    /// The song to work on, by its folder relative to the library.
+    var songPath: String? { focus.song?.path }
     /// Whether the chosen song has gone its last practice days without a
     /// pass, so Today suggests dropping back and rebuilding.
     private(set) var isSongStuck = false
@@ -58,9 +73,74 @@ final class TodayModel {
         self.journal = journal
     }
 
-    /// The steps for the chosen minutes.
-    var plan: [PlannedStep] {
-        minutes.map { SessionPlan.make(minutes: $0, rules: rules) } ?? []
+    private static let choosePrompt =
+        "Choose what to work on and how long, and your plan appears here."
+
+    /// The plan to approve, once there is one.
+    var draft: PlanDraft? {
+        if case .ready(let draft) = planState { draft } else { nil }
+    }
+
+    /// Suggests the plan again for what's chosen now; the method's numbers
+    /// (a break or not) included.
+    func replan() {
+        guard focus.isChosen, let minutes else {
+            planState = .waiting(Self.choosePrompt)
+            return
+        }
+        do {
+            planState = .ready(
+                PlanDraft(
+                    suggested: try SessionPlan.suggest(minutes: minutes, focus: focus, rules: rules)
+                ))
+        } catch SessionPlan.Failure.tooShort(let minimum) {
+            planState = .waiting("A session is at least \(minimum) minutes.")
+        } catch {
+            planState = .waiting(Self.choosePrompt)
+        }
+    }
+
+    /// Works on `path`, or one part of it.
+    func chooseSong(_ path: String, part: SongSection? = nil) {
+        focus.choose(
+            part.map {
+                .part(
+                    path: path,
+                    SongFocus.Part(id: $0.id.uuidString, name: $0.name, seconds: $0.range))
+            } ?? .whole(path: path))
+    }
+
+    /// Works on no song.
+    func clearSong() {
+        focus.clearSong()
+    }
+
+    /// Turns the drill of `slot` on (its usual choice) or off.
+    func setDrill(_ slot: Drill.Slot, on: Bool) {
+        guard on else {
+            focus.remove(slot)
+            return
+        }
+        let drill: Drill =
+            switch slot {
+            case .warmUp: .warmUp
+            case .scale: .scale(.nextOnPath)
+            case .changes: .changes(.fromSong)
+            }
+        try? focus.choose(drill)
+    }
+
+    /// Drops a song that can no longer play (deleted, or its stems gone).
+    func check(_ songs: [Song]) {
+        guard let path = focus.song?.path,
+            !songs.contains(where: { $0.relativePath == path && $0.isPlayable })
+        else { return }
+        focus.clearSong()
+    }
+
+    /// What each planned step works on, in words, for the journal.
+    func details(of plan: ApprovedPlan, songs: [Song], on day: Date = .now) -> [String?] {
+        plan.steps.map { $0.step.detail(pathScale: pathScale, on: day, songs: songs) }
     }
 
     /// Reloads the goals and week for `person`.
@@ -78,7 +158,11 @@ final class TodayModel {
         today = calendar.startOfDay(for: now)
         lessonDays = (try? journal.lessonDays(for: person, in: interval)) ?? []
         self.person = person
+        let passed = ((try? journal.scaleProgress(for: person)) ?? [:])
+            .filter { $0.value.passedAt != nil }.keys
+        pathScale = ScalePath.current(passed: Set(passed))
         checkProgress(now: now)
+        replan()
     }
 
     /// Works out whether the chosen song is stuck: each recent practice day

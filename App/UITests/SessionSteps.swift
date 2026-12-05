@@ -2,6 +2,39 @@ import XCTest
 
 /// Ending a session in a UI test, the way a person does.
 extension XCUIApplication {
+    /// On Today, chooses the song `name` to work on, from its picker.
+    @MainActor
+    func chooseSong(_ name: String) {
+        let card = buttons.matching(NSPredicate(format: "label BEGINSWITH 'Song to work on today'"))
+            .firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.click()
+        sheets.staticTexts[name].click()
+        sheets.buttons["Done"].click()
+    }
+
+    /// On Today, turns on the drill whose switch is titled `title`:
+    /// "Warm-up", "Scale" or "Chord changes".
+    @MainActor
+    func chooseDrill(_ title: String) {
+        let drill = checkBoxes[title].exists ? checkBoxes[title] : switches[title]
+        XCTAssertTrue(drill.waitForExistence(timeout: 5))
+        drill.click()
+    }
+
+    /// On Today: what to work on (Song A, or none, and drills), how long,
+    /// then Start Session; waits for the session to begin.
+    @MainActor
+    func startSession(_ length: String = "5 min", song: String? = "Song A", drills: [String] = []) {
+        XCTAssertTrue(
+            staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        if let song { chooseSong(song) }
+        for drill in drills { chooseDrill(drill) }
+        descendants(matching: .any)[length].firstMatch.click()
+        toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+    }
+
     /// Stops the session from the bar and confirms: what was practiced is
     /// kept, and the summary opens.
     @MainActor

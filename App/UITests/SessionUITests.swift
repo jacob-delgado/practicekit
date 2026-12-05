@@ -25,11 +25,14 @@ final class SessionUITests: XCTestCase {
         let start = app.toolbars.buttons["Start Session"]
         let disabledAtFirst = !start.isEnabled
 
-        // Act
+        // Act: a length alone isn't enough; what to work on too
         choose("15 min", in: app)
+        let disabledWithALength = !start.isEnabled
+        app.chooseDrill("Scale")
 
         // Assert
         XCTAssertTrue(disabledAtFirst)
+        XCTAssertTrue(disabledWithALength)
         XCTAssertTrue(start.isEnabled)
     }
 
@@ -37,6 +40,7 @@ final class SessionUITests: XCTestCase {
     func testAFiveMinuteSessionPassesAfterFiveCleanAndIsSaved() throws {
         // Arrange
         let app = launchToday()
+        app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
@@ -68,6 +72,7 @@ final class SessionUITests: XCTestCase {
     func testASessionWithHelpOfferedPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = launchToday()
+        app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It wasn't"].waitForExistence(timeout: 10))
@@ -113,6 +118,7 @@ final class SessionUITests: XCTestCase {
     func testFocusPutsTheSidebarAwayAndBringsItBack() throws {
         // Arrange
         let app = launchToday()
+        app.chooseSong("Song A")
         choose("10 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.toolbars.buttons["Focus"].waitForExistence(timeout: 10))
@@ -136,6 +142,7 @@ final class SessionUITests: XCTestCase {
     func testFocusPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = launchToday()
+        app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.toolbars.buttons["Focus"].waitForExistence(timeout: 10))
@@ -150,6 +157,7 @@ final class SessionUITests: XCTestCase {
     func testPausingStopsTheSessionClockAndStepsMoveFromTheKeyboard() throws {
         // Arrange
         let app = launchToday()
+        app.chooseSong("Song A")
         choose("10 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
@@ -168,6 +176,7 @@ final class SessionUITests: XCTestCase {
     func testAPausedSessionCountsNoRepUntilItResumes() throws {
         // Arrange: five minutes, the cold run waiting
         let app = launchToday()
+        app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         let clean = app.buttons["It was clean"]
@@ -192,6 +201,7 @@ final class SessionUITests: XCTestCase {
     func testImStuckOffersHelpUntilItIsDismissed() throws {
         // Arrange
         let app = launchToday()
+        app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
@@ -208,102 +218,10 @@ final class SessionUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheWarmUpShowsTodaysExerciseAndPassesTheAudit() throws {
-        // Arrange
-        let app = launchToday()
-        choose("15 min", in: app)
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
-
-        // Act: tune, hear it first, then the warm-up
-        app.typeKey(.rightArrow, modifierFlags: .command)
-        app.typeKey(.rightArrow, modifierFlags: .command)
-
-        // Assert
-        let note = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Not a speed test'"))
-        XCTAssertTrue(note.firstMatch.waitForExistence(timeout: 5))
-        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
-        screenshot.name = "warm-up"
-        add(screenshot)
-        try app.auditAccessibility()
-    }
-
-    @MainActor
-    func testTheScaleStepShowsTheFirstScaleAndItsGatePasses() throws {
-        // Arrange
-        let app = launchToday()
-        choose("15 min", in: app)
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
-        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
-        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
-        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
-        screenshot.name = "scale"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        try app.auditAccessibility()
-
-        // Act: pass the three parts of the gate
-        for label in [
-            "Mark passed: Up and down, one note per click at 80 BPM",
-            "Mark passed: Up and down, two notes per click at 60 BPM",
-            "Mark passed: Once more with your eyes closed, relaxed and even",
-        ] {
-            app.buttons[label].click()
-        }
-
-        // Assert
-        let passed = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'"))
-        XCTAssertTrue(passed.firstMatch.waitForExistence(timeout: 5))
-    }
-
-    @MainActor
-    func testChordChangesAreEnteredChosenAndDrilled() throws {
-        // Arrange: a 15-minute session on Song A, at its chord changes step
-        let app = launchToday()
-        app.buttons["Song to work on today: none chosen"].click()
-        app.sheets.staticTexts["Song A"].click()
-        app.sheets.buttons["Done"].click()
-        choose("15 min", in: app)
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
-        for _ in 0..<5 { app.typeKey(.rightArrow, modifierFlags: .command) }
-        XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
-
-        // Act: enter the chords
-        app.buttons["Add Chords…"].click()
-        app.popovers.textFields.firstMatch.click()
-        app.typeText("G D Em C\r")
-
-        // Assert
-        XCTAssertTrue(app.staticTexts["Chords: G D Em C"].waitForExistence(timeout: 5))
-        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
-        screenshot.name = "chord-shapes"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        try app.auditAccessibility()
-
-        // Act: drill G to D for a minute (two seconds under test)
-        app.radioButtons["2. Practice Changes"].click()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'G to D'")).firstMatch.click()
-        app.buttons["Start the Minute"].click()
-        XCTAssertTrue(
-            app.staticTexts["Time. How many clean changes?"].waitForExistence(timeout: 10))
-        app.incrementArrows.firstMatch.click()
-        app.buttons["Save"].click()
-
-        // Assert
-        let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 1.'"))
-        XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
-        try app.auditAccessibility()
-    }
-
-    @MainActor
     func testASuggestionTakenIsMarkedAsBeingTried() throws {
         // Arrange
         let app = launchToday()
+        app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
@@ -327,6 +245,7 @@ final class SessionUITests: XCTestCase {
         let launched = FixtureLibrary(songs: ["Song A"]).launch(app)
         XCTAssertTrue(
             launched.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        launched.chooseSong("Song A")
         choose("5 min", in: launched)
 
         // Act
@@ -342,6 +261,7 @@ final class SessionUITests: XCTestCase {
     func testFocusIsInTheSessionBarToo() throws {
         // Arrange
         let app = launchToday()
+        app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         let bar = app.groups["PlayerBar"]

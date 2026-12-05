@@ -51,6 +51,7 @@ final class GoalsUITests: XCTestCase {
             XCTAssertTrue(app.checkBoxes[text].waitForExistence(timeout: 5))
         }
         app.checkBoxes["Chorus clean"].click()
+        app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
 

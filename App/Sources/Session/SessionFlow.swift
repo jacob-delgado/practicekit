@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Library
 import Observation
 import Practice
 
@@ -31,18 +32,21 @@ final class SessionFlow {
         if session == nil { origin = .today }
     }
 
-    /// Starts a session for `person` with what Today chose: the length,
-    /// the song and the plan.
-    func start(journal: Journal?, person: Person?, today: TodayModel) {
-        guard let journal, let person, let minutes = today.minutes else {
-            problem = "Choose who's practicing and how long, then start."
+    /// Starts a session for `person` with the plan Today shows: starting is
+    /// approving it.
+    func start(journal: Journal?, person: Person?, today: TodayModel, songs: [Song]) {
+        guard let journal, let person, let draft = today.draft else {
+            problem = "Choose who's practicing, what to work on and how long, then start."
             return
         }
         do {
+            let plan = try draft.approve()
             session = try SessionModel(
-                journal: journal, person: person, minutes: minutes, songPath: today.songPath,
-                plan: today.plan, rules: today.rules)
+                journal: journal, person: person, plan: plan, songPath: today.songPath,
+                details: today.details(of: plan, songs: songs), rules: today.rules)
             problem = nil
+        } catch SessionPlan.Failure.tooShort(let minimum) {
+            problem = "A session is at least \(minimum) minutes."
         } catch {
             problem = "The session couldn't be saved to the journal, so it didn't start. Try again."
         }

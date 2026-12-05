@@ -399,10 +399,7 @@ extension MainWindow {
         switch selection {
         case .today:
             if let session {
-                SessionView(
-                    model: session,
-                    song: library.songs.first { $0.relativePath == session.record.songPath },
-                    section: today.section)
+                SessionView(model: session, songs: library.songs)
             } else {
                 TodayView(
                     model: today, person: people.current, songs: library.songs, start: startSession)
@@ -452,7 +449,7 @@ extension MainWindow {
                         library.selection = .learn
                     },
                     practice: {
-                        today.songPath = song.relativePath
+                        today.chooseSong(song.relativePath)
                         planSession()
                     }
                 )
@@ -483,7 +480,7 @@ extension MainWindow {
     }
 
     fileprivate func startSession() {
-        sessions.start(journal: journal, person: people.current, today: today)
+        sessions.start(journal: journal, person: people.current, today: today, songs: library.songs)
         sessions.session?.songTempoBPM = sessionTempo
     }
 

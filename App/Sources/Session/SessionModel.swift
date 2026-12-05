@@ -22,6 +22,10 @@ final class SessionModel {
 
     let record: PracticeSession
     let kinds: [StepKind]
+    /// The steps, with what each works on.
+    let steps: [PracticeStep]
+    /// What each step works on, in words, where it says more than its kind.
+    let details: [String?]
     /// The session as it runs: its state, steps, time and coaches
     /// (Practice's ``SessionRun``).
     private(set) var run: SessionRun
@@ -44,19 +48,25 @@ final class SessionModel {
     var isFocused = false
 
     init(
-        journal: Journal, person: Person, minutes: Int, songPath: String?, plan: [PlannedStep],
-        rules: PracticeRules, at date: Date = .now
+        journal: Journal, person: Person, plan: ApprovedPlan, songPath: String?,
+        details: [String?], rules: PracticeRules, at date: Date = .now
     ) throws {
         self.journal = journal
         record = try journal.startSession(
-            for: person, plannedMinutes: minutes, songPath: songPath,
-            steps: plan.map { SessionStep.Plan(kind: $0.kind.rawValue, minutes: $0.minutes) },
+            for: person, plannedMinutes: plan.totalMinutes, songPath: songPath,
+            steps: zip(plan.steps, details).map { step, detail in
+                SessionStep.Plan(
+                    kind: step.kind.rawValue, minutes: step.minutes, title: detail,
+                    item: step.step.item)
+            },
             at: date)
-        kinds = plan.map(\.kind)
-        run = SessionRun(steps: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
+        kinds = plan.steps.map(\.kind)
+        steps = plan.steps.map(\.step)
+        self.details = details
+        run = SessionRun(plan: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
         now = date
         scales =
-            plan.contains { $0.kind == .scale }
+            plan.steps.contains { $0.kind == .scale }
             ? ScaleModel(journal: journal, person: person, on: date) : nil
         if let first = record.orderedSteps.first { try? journal.enter(first, at: date) }
         wakeLock.hold(true)
@@ -64,6 +74,8 @@ final class SessionModel {
 
     var index: Int { run.index }
     var step: StepKind { run.step.kind }
+    /// The step on now, with what it works on.
+    var practiceStep: PracticeStep { run.step.step }
     var coach: RepCoach { run.coach }
     var canGoBack: Bool { run.canGoBack }
     var canGoForward: Bool { run.canGoForward }

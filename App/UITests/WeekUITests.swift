@@ -13,6 +13,7 @@ final class WeekUITests: XCTestCase {
         XCTAssertTrue(notYet.exists, "today starts as not yet practiced")
 
         // Act: a session of a few seconds
+        app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         app.finishSession()

@@ -118,6 +118,7 @@ final class SettingsUITests: XCTestCase {
         // Act
         breaks.click()
         Self.closeSettings(in: app)
+        app.chooseSong("Song A")
         app.descendants(matching: .any)["45 min"].firstMatch.click()
 
         // Assert
@@ -177,6 +178,7 @@ final class SettingsUITests: XCTestCase {
         Self.addPerson("Sam", in: app)
         Self.closeSettings(in: app)
         app.outlines["Songs"].staticTexts["Today"].click()
+        app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(
