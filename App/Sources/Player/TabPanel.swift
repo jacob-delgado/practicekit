@@ -180,7 +180,7 @@ private struct TabStaff: View {
                 x: Self.gutter, y: y(string), width: size.width - Self.gutter, height: 0.5)
             context.fill(Path(line), with: .color(.secondary.opacity(0.6)))
             context.draw(
-                Text(model.noteName(tab.tuning[string]).filter(\.isLetter))
+                Text(stringName(string))
                     .font(.caption2).foregroundStyle(.secondary),
                 at: CGPoint(x: 4, y: y(string)), anchor: .leading)
         }
@@ -213,12 +213,19 @@ private struct TabStaff: View {
         }
     }
 
+    /// A string's name from its tuning: "E", "B♭".
+    private func stringName(_ string: Int) -> String {
+        guard tab.tuning.indices.contains(string) else { return "" }
+        // The name without its octave: "B♭2" is "B♭".
+        return String(model.noteName(tab.tuning[string]).prefix { !$0.isNumber && $0 != "-" })
+    }
+
     /// The bars and notes in view, for VoiceOver: "Bar 3: E string 0, A string 2…".
     private func summary(_ window: ClosedRange<Double>) -> String {
         let bars = sync.bars.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
         return bars.prefix(3).map { bar in
             let notes = bar.notes.prefix(8).map { note in
-                "\(model.noteName(tab.tuning[note.string]).filter(\.isLetter)) string \(note.fret)"
+                "\(stringName(note.string)) string \(note.fret)"
             }
             return "Bar \(bar.number): " + (notes.isEmpty ? "rest" : notes.joined(separator: ", "))
         }

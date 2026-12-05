@@ -98,6 +98,52 @@ struct HostileTabTests {
         #expect(throws: TabFile.Failure.tooLarge) { try TabFile.tabs(in: data, named: "x.gp") }
     }
 
+    @Test func moreStringsThanATuningIsGivenForGetAStandardTuning() throws {
+        // Arrange: seven strings, no tuning, a note on the lowest (string 7)
+        let note =
+            "<note><duration>4</duration><notations><technical><string>7</string><fret>3</fret></technical></notations></note>"
+        let data = Self.musicXML(
+            "<staff-details><staff-lines>7</staff-lines></staff-details>", note: note)
+
+        // Act
+        let tab = try #require(try TabFile.tabs(in: data, named: "x.musicxml").first)
+
+        // Assert: a 7-string's low B, and the note on it
+        #expect(tab.tuning == [35, 40, 45, 50, 55, 59, 64])
+        #expect(tab.bars[0].notes.map(\.string) == [0])
+    }
+
+    @Test func aNoteOnAStringTheTuningLacksIsDropped() throws {
+        // Arrange: a Guitar Pro track tuned for four strings, a note on a sixth
+        let gpif = """
+            <GPIF><Tracks><Track id="0"><Properties><Property name="Tuning"><Pitches>28 33 38 43</Pitches></Property></Properties></Track></Tracks>
+            <MasterBars><MasterBar><Bars>0</Bars></MasterBar></MasterBars>
+            <Bars><Bar id="0"><Voices>0</Voices></Bar></Bars>
+            <Voices><Voice id="0"><Beats>0</Beats></Voice></Voices>
+            <Beats><Beat id="0"><Rhythm ref="0"/><Notes>0 1</Notes></Beat></Beats>
+            <Notes>
+            <Note id="0"><Properties><Property name="String"><String>5</String></Property><Property name="Fret"><Fret>1</Fret></Property></Properties></Note>
+            <Note id="1"><Properties><Property name="String"><String>0</String></Property><Property name="Fret"><Fret>3</Fret></Property></Properties></Note>
+            </Notes>
+            <Rhythms><Rhythm id="0"><NoteValue>Whole</NoteValue></Rhythm></Rhythms></GPIF>
+            """
+        let data = ZipFixture.archive([.init(name: "Content/score.gpif", data: Data(gpif.utf8))])
+
+        // Act
+        let tab = try #require(try TabFile.tabs(in: data, named: "x.gp").first)
+
+        // Assert
+        #expect(tab.bars[0].notes.map(\.fret) == [3])
+    }
+
+    @Test(arguments: [
+        (4, [40, 45, 50, 55]), (6, Tab.standard), (8, [30, 35, 40, 45, 50, 55, 59, 64]),
+    ])
+    func aStandardTuningForAnyNumberOfStrings(strings: Int, tuning: [Int]) {
+        // Act & Assert
+        #expect(Tab.standard(strings: strings) == tuning)
+    }
+
     /// A Guitar Pro score whose `headers` bar headers all name one bar of
     /// `beats` one-note beats.
     private static func guitarPro(headers: Int, beats: Int) -> Data {
