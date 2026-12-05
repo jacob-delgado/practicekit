@@ -26,7 +26,10 @@ struct GoalEntry: View {
             }
         }
         .padding(12)
-        .frame(width: 380)
+        // As wide as its content: a fixed width cut off the four kinds
+        // and the field's start.
+        .frame(minWidth: 380)
+        .fixedSize()
     }
 
     @ViewBuilder
