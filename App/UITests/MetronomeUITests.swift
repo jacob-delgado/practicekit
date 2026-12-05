@@ -15,6 +15,27 @@ final class MetronomeUITests: XCTestCase {
     }
 
     @MainActor
+    func testATempoCanBeTyped() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+        let tempo = window.buttons["Tempo"]
+        XCTAssertTrue(tempo.waitForExistence(timeout: 5))
+
+        // Act: click the tempo, type 132, Return
+        tempo.click()
+        let field = window.textFields["Tempo in beats a minute"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("132\r")
+
+        // Assert
+        let set = window.buttons.matching(
+            NSPredicate(format: "label == 'Tempo' AND value == '132 BPM'"))
+        XCTAssertTrue(set.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testSpaceStartsAndStopsTheMetronome() throws {
         // Arrange
         let app = openMetronome()
@@ -69,8 +90,7 @@ final class MetronomeUITests: XCTestCase {
             usleep(500_000)
         }
         let tapped =
-            window.staticTexts.matching(NSPredicate(format: "value ENDSWITH ' BPM'")).firstMatch
-            .value as? String
+            window.buttons["Tempo"].value as? String
         window.buttons["Faster"].click()
         window.buttons["Beat 1: accent"].click()
         window.buttons["Beat 1: normal"].click()

@@ -97,9 +97,11 @@ struct MetronomeView: View {
         HStack(spacing: 12) {
             Button("Slower", systemImage: "minus") { model.nudge(-1) }
                 .labelStyle(.iconOnly)
-            Text("\(Int(model.settings.tempoBPM)) BPM")
-                .font(.system(size: 32, weight: .semibold).monospacedDigit())
-                .frame(minWidth: 140)
+            TempoField(
+                bpm: $model.settings.tempoBPM, range: MetronomeSettings.tempoRange,
+                font: .system(size: 32, weight: .semibold)
+            )
+            .frame(minWidth: 140)
             Button("Faster", systemImage: "plus") { model.nudge(1) }
                 .labelStyle(.iconOnly)
             Slider(value: $model.settings.tempoBPM, in: MetronomeSettings.tempoRange, step: 1) {
