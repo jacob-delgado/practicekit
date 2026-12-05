@@ -169,6 +169,56 @@ struct PracticeReportTests {
                 == Data("a take".utf8))
     }
 
+    @Test func aReportSaysHowEachSessionEndedAndWhatItsStepsWere() throws {
+        // Arrange: a scale session stopped early
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 5, songPath: nil,
+            steps: [.init(kind: "scale", minutes: 5, title: "F major, position 3")],
+            at: Self.monday)
+        try journal.end(
+            session, as: .stopped, at: Self.monday + 120, pausedSeconds: 0, stepSeconds: [nil])
+
+        // Act
+        let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+
+        // Assert
+        #expect(report.sessions.first?.ending == "stopped")
+        #expect(report.sessions.first?.steps.first?.title == "F major, position 3")
+    }
+
+    @Test func aReportFromBeforeEndingsAndTitlesStillOpens() throws {
+        // Arrange: report.json without a session's ending or a step's title
+        let (journal, sam) = try Self.journal()
+        let package = FileManager.default.temporaryDirectory.appending(
+            path: "OldReport-\(UUID().uuidString).practicekit")
+        defer { try? FileManager.default.removeItem(at: package) }
+        try PracticeReport.make(from: journal, for: sam, in: Self.week).write(to: package)
+        let file = package.appending(path: "report.json")
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        let sessions = try #require(json["sessions"] as? [[String: Any]])
+        json["sessions"] = sessions.map { session in
+            var session = session
+            session["ending"] = nil
+            session["steps"] = (session["steps"] as? [[String: Any]])?.map { step in
+                var step = step
+                step["title"] = nil
+                return step
+            }
+            return session
+        }
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
+
+        // Act
+        let read = try PracticeReport.read(from: package)
+
+        // Assert
+        #expect(read.sessions.count == 2)
+        #expect(read.sessions.allSatisfy { $0.ending == nil })
+    }
+
     @Test func aReportFromBeforeRecordingsStillOpens() throws {
         // Arrange: report.json without the recordings field
         let (journal, sam) = try Self.journal()
