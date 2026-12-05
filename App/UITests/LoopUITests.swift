@@ -142,10 +142,12 @@ final class LoopUITests: XCTestCase {
         ).firstMatch
         XCTAssertFalse(beforeTheLoop.exists)
 
-        // Act
+        // Act: play, and pause at once, so the clock stays in the lead-in
+        // (it shows there for only a bar, which a slow runner can miss)
+        app.typeKey(" ", modifierFlags: [])
         app.typeKey(" ", modifierFlags: [])
 
-        // Assert: playback begins a bar before the loop
+        // Assert: playback began a bar before the loop
         XCTAssertTrue(beforeTheLoop.waitForExistence(timeout: 3))
     }
 }
