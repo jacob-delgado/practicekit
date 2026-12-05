@@ -1,4 +1,5 @@
 import SwiftUI
+import Theory
 import Tuner
 
 /// The tuner (docs/design.md, *Guided step views*): the note, a needle from
@@ -11,6 +12,14 @@ struct TunerView: View {
     var body: some View {
         VStack(spacing: 20) {
             note
+            // One button stepping through the tunings: plainer than a long
+            // menu, and an ordinary button to VoiceOver.
+            Button("Tuning: \(model.tuning.name)") {
+                let all = GuitarTuning.allCases
+                let next = ((all.firstIndex(of: model.tuning) ?? 0) + 1) % all.count
+                model.tuning = all[next]
+            }
+            .accessibilityHint("Changes to the next tuning")
             Needle(cents: model.reading?.cents)
                 .frame(height: 60)
                 .frame(maxWidth: 480)
@@ -50,7 +59,7 @@ struct TunerView: View {
 
     private var strings: some View {
         HStack(spacing: 12) {
-            ForEach(GuitarString.standard, id: \.name) { string in
+            ForEach(Array(model.strings.enumerated()), id: \.offset) { _, string in
                 Button {
                     model.pluck(string)
                 } label: {

@@ -3,6 +3,7 @@ import AudioEngine
 import Foundation
 import Observation
 import Synchronization
+import Theory
 import Tuner
 
 /// The tuner: listens to the guitar, shows the latest reading, and plays
@@ -36,6 +37,12 @@ final class TunerModel {
     }
     /// The pitch of A; 440 Hz unless the person changes it.
     var reference = 440.0
+    /// The tuning to tune to; a song's own when its player asks.
+    var tuning = GuitarTuning.standard
+    /// The tuning's strings, low first.
+    var strings: [GuitarString] {
+        GuitarString.tuning(midi: tuning.midi, names: tuning.stringNames)
+    }
     private let source: any SampleSource
     private let tone: ReferenceTone
     private var quietBlocks = 0
@@ -81,7 +88,7 @@ final class TunerModel {
     private func show(_ hertz: Double?) {
         guard isListening else { return }
         if let hertz {
-            state = .listening(TunerReading(hertz: hertz, reference: reference))
+            state = .listening(TunerReading(hertz: hertz, reference: reference, strings: strings))
             quietBlocks = 0
         } else {
             quietBlocks += 1
