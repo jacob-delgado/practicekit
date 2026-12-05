@@ -53,13 +53,23 @@ enum MusicXMLReader {
             title: title, part: name, tuning: tuning, tempo: state.tempo ?? 120, bars: bars)
     }
 
-    /// Where a measure's reading is: the time cursor and the bar so far.
+    /// Where a measure's reading is: the time cursor (in quarter notes,
+    /// converted with the divisions in force at each element) and the bar
+    /// so far.
     private struct Reading {
         var bar = Tab.Bar()
         var cursor = 0.0
         var chordStart = 0.0
         var endingCloses = false
         let budget: TabBudget
+
+        /// The furthest a bar reaches, in quarter notes.
+        static let reach = 64.0
+
+        /// Moves the cursor, keeping it within the bar's reach.
+        mutating func move(by quarters: Double) {
+            cursor = min(max(cursor + quarters, 0), Self.reach)
+        }
     }
 
     private static func bar(
@@ -98,9 +108,9 @@ enum MusicXMLReader {
                 state.tempo = tempo
             }
         case "backup":
-            reading.cursor -= duration(element, state)
+            reading.move(by: -duration(element, state))
         case "forward":
-            reading.cursor += duration(element, state)
+            reading.move(by: duration(element, state))
         case "barline":
             let closes = read(barline: element, into: &reading.bar, &state)
             reading.endingCloses = reading.endingCloses || closes
@@ -124,21 +134,21 @@ enum MusicXMLReader {
         let start = isChord ? reading.chordStart : reading.cursor
         if !isChord {
             reading.chordStart = reading.cursor
-            reading.cursor += duration
+            reading.move(by: duration)
         }
         if let note = note(element, start: start, duration: duration, state) {
-            try reading.budget.takeNote()
+            try reading.budget.takeNotes()
             reading.bar.notes.append(note)
         }
     }
 
-    /// An element's duration in divisions: at most sixty-four quarter
-    /// notes, and nothing when it isn't a number.
+    /// An element's duration in quarter notes: at most sixty-four, and
+    /// nothing when it isn't a number.
     private static func duration(_ element: TabXML, _ state: State) -> Double {
         guard let value = Double(element.value(of: "duration") ?? ""), value.isFinite,
             value >= 0
         else { return 0 }
-        return min(value, state.divisions * 64)
+        return min(value / state.divisions, Reading.reach)
     }
 
     private static func note(
@@ -154,13 +164,13 @@ enum MusicXMLReader {
         else { return nil }
         let isTied = element.children("tie").contains { $0.attributes["type"] == "stop" }
         return Tab.Note(
-            string: state.strings - string, fret: fret, start: start / state.divisions,
-            length: duration / state.divisions, isTied: isTied)
+            string: state.strings - string, fret: fret, start: start, length: duration,
+            isTied: isTied)
     }
 
     private static func read(attributes: TabXML, _ state: inout State) {
         if let divisions = Double(attributes.value(of: "divisions") ?? ""),
-            divisions.isFinite, divisions > 0, divisions <= 100_000
+            divisions.isFinite, divisions >= 1, divisions <= 100_000
         {
             state.divisions = divisions
         }

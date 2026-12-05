@@ -94,6 +94,9 @@ public struct TabSync: Equatable, Sendable {
                 return start + quarter * secondsPerQuarter
             }
             let position = Double(first) + quarter * beatsPerQuarter
+            guard position.isFinite, abs(position) < 1e12 else {
+                return start + quarter * secondsPerQuarter
+            }
             let below = Int(position.rounded(.down))
             if below + 1 < beats.count, below >= 0 {
                 let fraction = position - Double(below)

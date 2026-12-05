@@ -33,6 +33,8 @@ public enum TabFile {
     }
 
     private static func read(_ data: Data, kind: String) throws -> [Tab] {
+        // No tab comes near this: a file this size is refused before reading.
+        guard data.count <= ZipArchive.largest else { throw Failure.tooLarge }
         let tabs: [Tab]
         switch kind {
         case "gp":

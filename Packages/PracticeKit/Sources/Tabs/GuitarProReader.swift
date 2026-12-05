@@ -57,8 +57,8 @@ enum GuitarProReader {
         return Tab.plausibleTempo(value * (quarters[unit] ?? 1))
     }
 
-    /// The score's lists, by id.
-    private struct Score {
+    /// The score's lists, by id, and each written bar's notes once read.
+    private final class Score {
         /// Each bar's time, repeats and endings, and every track's bar in it
         /// (GPIF's MasterBar).
         let barHeaders: [TabXML]
@@ -67,6 +67,9 @@ enum GuitarProReader {
         let beats: [String: TabXML]
         let notes: [String: TabXML]
         let rhythms: [String: TabXML]
+        /// Each written bar's notes, by bar id and string count: many bar
+        /// headers may name one bar, which is read only once.
+        private var read: [String: [Tab.Note]] = [:]
 
         init(_ root: TabXML) {
             func byID(_ list: String, _ item: String) -> [String: TabXML] {
@@ -110,13 +113,37 @@ enum GuitarProReader {
                     Int($0)
                 })
             let ids = (header.value(of: "Bars") ?? "").split(separator: " ").map(String.init)
-            guard ids.indices.contains(track), let written = bars[ids[track]] else { return bar }
-            for voiceID in (written.value(of: "Voices") ?? "").split(separator: " ")
-            where voiceID != "-1" {
-                bar.notes += try notes(in: String(voiceID), strings: strings, budget)
-            }
-            bar.notes.sort { ($0.start, $0.string) < ($1.start, $1.string) }
+            guard ids.indices.contains(track) else { return bar }
+            bar.notes = try notes(ofBar: ids[track], strings: strings, budget)
+            // Each copy of a bar's notes is charged, so headers can't
+            // multiply a bar past the limit.
+            try budget.takeNotes(bar.notes.count)
             return bar
+        }
+
+        /// A written bar's notes, read the first time it's asked for: its
+        /// voices (at most four, each once) one after another.
+        private func notes(
+            ofBar id: String, strings: Int, _ budget: TabBudget
+        ) throws
+            -> [Tab.Note]
+        {
+            let key = "\(id)|\(strings)"
+            if let known = read[key] { return known }
+            var found: [Tab.Note] = []
+            if let written = bars[id] {
+                var voiceIDs: [String] = []
+                for voiceID in (written.value(of: "Voices") ?? "").split(separator: " ")
+                where voiceID != "-1" && !voiceIDs.contains(String(voiceID)) {
+                    voiceIDs.append(String(voiceID))
+                }
+                for voiceID in voiceIDs.prefix(4) {
+                    found += try notes(in: voiceID, strings: strings, budget)
+                }
+                found.sort { ($0.start, $0.string) < ($1.start, $1.string) }
+            }
+            read[key] = found
+            return found
         }
 
         private func notes(
@@ -128,6 +155,7 @@ enum GuitarProReader {
             var cursor = 0.0
             var found: [Tab.Note] = []
             for beatID in (voice.value(of: "Beats") ?? "").split(separator: " ") {
+                try budget.takeStep()
                 guard let beat = beats[String(beatID)], beat.child("GraceNotes") == nil else {
                     continue
                 }
@@ -135,12 +163,12 @@ enum GuitarProReader {
                     beat.child("Rhythm")?.attributes["ref"]
                     .flatMap { rhythms[$0] }.map(Self.length) ?? 1
                 for noteID in (beat.value(of: "Notes") ?? "").split(separator: " ") {
+                    try budget.takeStep()
                     guard let note = notes[String(noteID)],
                         let fret = property(note, "Fret", "Fret"),
                         let string = property(note, "String", "String"),
                         (0..<strings).contains(string), (0...36).contains(fret)
                     else { continue }
-                    try budget.takeNote()
                     let isTied = note.child("Tie")?.attributes["destination"] == "true"
                     found.append(
                         Tab.Note(

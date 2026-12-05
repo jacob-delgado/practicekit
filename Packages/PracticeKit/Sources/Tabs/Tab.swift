@@ -145,6 +145,7 @@ public struct Tab: Equatable, Sendable {
 final class TabBudget {
     private var bars = 10_000
     private var notes = 200_000
+    private var steps = 2_000_000
 
     /// Spends one bar.
     func takeBar() throws {
@@ -152,9 +153,15 @@ final class TabBudget {
         if bars < 0 { throw TabFile.Failure.tooLarge }
     }
 
-    /// Spends one note.
-    func takeNote() throws {
-        notes -= 1
+    /// Spends `count` notes.
+    func takeNotes(_ count: Int = 1) throws {
+        notes -= count
         if notes < 0 { throw TabFile.Failure.tooLarge }
+    }
+
+    /// Spends one step of reading: a beat or a note looked at, kept or not.
+    func takeStep() throws {
+        steps -= 1
+        if steps < 0 { throw TabFile.Failure.tooLarge }
     }
 }
