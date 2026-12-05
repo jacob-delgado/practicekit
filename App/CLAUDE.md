@@ -87,5 +87,8 @@ The root's binding references apply; these are the decisions already made:
 - Query by what a user perceives: accessibility labels, text, roles. Never by
   view hierarchy position.
 - A new screen arrives with a UI test that reaches it and audits it.
+- Never assert on a state that lasts less than the wait: freeze it first
+  (pause, stop, or step by key) and then read it. A clock reading that shows
+  for one bar, or a sheet that closes itself, is missed on a slow runner.
 - `just test-ui` runs them; they drive the real app, so they stay few and
   focused on flows a unit test cannot see.
