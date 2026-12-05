@@ -9,19 +9,27 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
-                GeneralSettingsView(updates: updates)
+                GeneralSettingsView(updates: updates).settingsPane()
             }
             Tab("Library", systemImage: "externaldrive") {
-                StorageSettingsView(location: open.location)
+                StorageSettingsView(location: open.location).settingsPane()
             }
             Tab("People", systemImage: "person.2") {
-                PeopleSettingsView(journal: open.journal)
+                PeopleSettingsView(journal: open.journal).settingsPane()
             }
             Tab("Pedals", systemImage: "pedal.accelerator") {
-                PedalsSettingsView(model: pedals)
+                PedalsSettingsView(model: pedals).settingsPane()
             }
         }
-        .scenePadding()
+    }
+}
+
+extension View {
+    /// One size for every Settings tab, as System Settings keeps one size
+    /// whichever pane is showing: the window doesn't jump between tabs, and
+    /// a pane with more in it scrolls.
+    func settingsPane() -> some View {
+        formStyle(.grouped).frame(width: 560, height: 560)
     }
 }
 
@@ -42,8 +50,10 @@ struct GeneralSettingsView: View {
             .pickerStyle(.radioGroup)
             .onChange(of: appearance) { _, new in new.apply() }
             Toggle("Open on the tuner", isOn: $opensOnTuner)
+                .accessibilityLabel("Open on the tuner")
             if updates.isAvailable {
                 Toggle("Check for updates automatically", isOn: $updates.automaticChecks)
+                    .accessibilityLabel("Check for updates automatically")
             }
             Picker("Record from", selection: $recordingInput) {
                 Text("Input 1").tag(0)
@@ -55,14 +65,16 @@ struct GeneralSettingsView: View {
                 "The input your guitar is plugged into, on the sound input chosen in System Settings"
             )
             Toggle("Chime when a step's time is up", isOn: $playsStepChime)
+                .accessibilityLabel("Chime when a step's time is up")
             Toggle(isOn: $plansBreaks) {
                 Text("Plan a break in long sessions")
                 Text(
                     "Sessions over 30 minutes take five minutes off the guitar after the first fifteen."
                 )
             }
+            // A grouped form's switch shows its name beside it, not on it:
+            // name each one, so VoiceOver and tests find it by name.
+            .accessibilityLabel("Plan a break in long sessions")
         }
-        .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
