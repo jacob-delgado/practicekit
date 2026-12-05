@@ -12,7 +12,7 @@ public enum PlannedLength: Equatable, Sendable {
     /// The lengths offered, in minutes.
     public static let presets = [5, 10, 15, 20, 30, 45, 60]
     /// The minutes Other allows.
-    public static let otherRange = 1...180
+    public static let otherRange = 5...180
     /// Other's minutes when it is first chosen with nothing to start from.
     public static let otherStart = 25
 

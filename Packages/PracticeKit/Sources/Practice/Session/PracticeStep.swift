@@ -1,0 +1,46 @@
+/// One step of a session, with what it works on: a song step can't exist
+/// without its song, and a drill carries its scale or chords.
+public enum PracticeStep: Hashable, Sendable {
+    /// Tune the guitar.
+    case tune
+    /// Listen to the song (or its part) before playing it.
+    case hearIt(SongFocus)
+    /// Play the song (or its part).
+    case song(SongFocus)
+    /// Something learned before, played again.
+    case review
+    /// The song (or its part) with eyes closed.
+    case eyesClosed(SongFocus)
+    /// A drill.
+    case drill(Drill)
+    /// Off the guitar.
+    case rest
+
+    /// The kind of step, as the journal keeps it.
+    public var kind: StepKind {
+        switch self {
+        case .tune: .tune
+        case .hearIt: .hearIt
+        case .song: .song
+        case .review: .review
+        case .eyesClosed: .eyesClosed
+        case .drill(.warmUp): .warmUp
+        case .drill(.scale): .scale
+        case .drill(.changes): .chordChanges
+        case .rest: .rest
+        }
+    }
+
+    /// The song it works on, if any: what the player shows.
+    public var song: SongFocus? {
+        switch self {
+        case .hearIt(let song), .song(let song), .eyesClosed(let song): song
+        default: nil
+        }
+    }
+
+    /// The drill it is, if any.
+    public var drill: Drill? {
+        if case .drill(let drill) = self { drill } else { nil }
+    }
+}

@@ -5,13 +5,15 @@ import Testing
 struct SessionRunTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
 
+    private static let song = SongFocus.whole(path: "Song A")
+
     /// Warm-up 2 min, song 5 min, eyes closed 1 min.
-    private static func run(at date: Date = start) -> SessionRun {
+    private static func run(at date: Date = start) throws -> SessionRun {
         SessionRun(
-            steps: [
-                PlannedStep(.warmUp, minutes: 2), PlannedStep(.song, minutes: 5),
-                PlannedStep(.eyesClosed, minutes: 1),
-            ],
+            plan: try PlanDraft(suggested: [
+                PlannedStep(.drill(.warmUp), minutes: 2), PlannedStep(.song(song), minutes: 5),
+                PlannedStep(.eyesClosed(song), minutes: 1),
+            ]).approve(),
             at: date)
     }
 
@@ -19,7 +21,7 @@ struct SessionRunTests {
 
     @Test func elapsedTimeLeavesOutPauses() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
 
         // Act: 60 s playing, 30 s paused, 90 s playing
         try run.pause(at: Self.start + 60)
@@ -32,7 +34,7 @@ struct SessionRunTests {
 
     @Test func timeGoesToTheStepItWasSpentInWhateverTheClockLastSaw() throws {
         // Arrange: nothing ticked while the person was on another screen
-        var run = Self.run()
+        var run = try Self.run()
 
         // Act: on to the song five minutes in
         try run.go(to: 1, at: Self.start + 300)
@@ -45,7 +47,7 @@ struct SessionRunTests {
 
     @Test func timeAsleepIsntPractice() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
 
         // Act: the Mac sleeps 10 minutes in, for an hour
         try run.pause(.macSlept, at: Self.start + 600)
@@ -59,7 +61,7 @@ struct SessionRunTests {
 
     @Test func aStepChimesOnceWhenItsTimeIsUp() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
 
         // Act & Assert: the warm-up's two minutes
         #expect(run.tick(at: Self.start + 100) == nil)
@@ -70,7 +72,7 @@ struct SessionRunTests {
 
     @Test func aPausedStepNeitherCountsDownNorChimes() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
         try run.pause(at: Self.start + 60)
 
         // Act & Assert
@@ -82,7 +84,7 @@ struct SessionRunTests {
 
     @Test func aPausedSessionCountsNoRep() throws {
         // Arrange: on the song, paused
-        var run = Self.run()
+        var run = try Self.run()
         try run.go(to: 1, at: Self.start + 10)
         try run.pause(at: Self.start + 20)
 
@@ -93,7 +95,7 @@ struct SessionRunTests {
 
     @Test func anEndedSessionRefusesStepsRepsAndHelp() throws {
         // Arrange: finished on the last step
-        var run = Self.run()
+        var run = try Self.run()
         try run.go(to: 2, at: Self.start + 60)
         try run.finish(at: Self.start + 120)
 
@@ -108,7 +110,7 @@ struct SessionRunTests {
 
     @Test func aSessionFinishesOnlyOnItsLastStep() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
 
         // Act & Assert
         #expect(throws: SessionRun.Failure.notLastStep) { try run.finish(at: Self.start + 60) }
@@ -116,7 +118,9 @@ struct SessionRunTests {
 
     @Test func aStepWithoutRepsCountsNone() throws {
         // Arrange: tuning
-        var run = SessionRun(steps: [PlannedStep(.tune, minutes: 1)], at: Self.start)
+        var run = SessionRun(
+            plan: try PlanDraft(suggested: [PlannedStep(.tune, minutes: 5)]).approve(),
+            at: Self.start)
 
         // Act & Assert
         #expect(throws: SessionRun.Failure.noReps) { try run.record(.clean) }
@@ -126,7 +130,7 @@ struct SessionRunTests {
 
     @Test func stoppingCanBeCancelledAndPracticeGoesOnAsItWas() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
 
         // Act: Stop asked at 1 minute, answered "keep practicing" at 1:20
         try run.askToStop(at: Self.start + 60)
@@ -140,7 +144,7 @@ struct SessionRunTests {
 
     @Test func aPausedSessionStaysPausedWhenStopIsCancelled() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
         try run.pause(at: Self.start + 30)
 
         // Act
@@ -153,7 +157,7 @@ struct SessionRunTests {
 
     @Test func stoppingEndsAtTheMomentStopWasAsked() throws {
         // Arrange: in the song, a minute in
-        var run = Self.run()
+        var run = try Self.run()
         try run.go(to: 1, at: Self.start + 120)
         try run.askToStop(at: Self.start + 180)
 
@@ -168,7 +172,7 @@ struct SessionRunTests {
 
     @Test func stopCanOnlyBeAnsweredOnceAsked() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
 
         // Act & Assert
         #expect(throws: SessionRun.Failure.notAskingToStop) { try run.stop() }
@@ -179,7 +183,7 @@ struct SessionRunTests {
 
     @Test func anInterruptionWhileAskingEndsAtTheAsking() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
         try run.askToStop(at: Self.start + 90)
 
         // Act: the app quits before the answer
@@ -191,7 +195,7 @@ struct SessionRunTests {
 
     @Test func aFinishedSessionPacesEveryStepEntered() throws {
         // Arrange: warm-up, then straight to eyes closed
-        var run = Self.run()
+        var run = try Self.run()
         try run.go(to: 2, at: Self.start + 100)
 
         // Act
@@ -203,7 +207,7 @@ struct SessionRunTests {
 
     @Test func endingWhilePausedEndsPracticeWhereThePauseBegan() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
         try run.pause(at: Self.start + 50)
 
         // Act
@@ -218,7 +222,7 @@ struct SessionRunTests {
 
     @Test func leavingAStepTakesItsHelpAndMissesWithIt() throws {
         // Arrange: three misses on the song bring help
-        var run = Self.run()
+        var run = try Self.run()
         try run.go(to: 1, at: Self.start + 10)
         try run.record(.clean)  // the cold run
         for _ in 0..<3 { try run.record(.miss) }
@@ -282,7 +286,7 @@ struct SessionRunTests {
 
     @Test func aStepOnlyPassedThroughIsntPaced() throws {
         // Arrange: straight through the song to eyes closed
-        var run = Self.run()
+        var run = try Self.run()
         try run.go(to: 1, at: Self.start + 60)
         try run.go(to: 2, at: Self.start + 60)
 
@@ -295,7 +299,7 @@ struct SessionRunTests {
 
     @Test func aStepSkippedWithTwoQuickPressesIsntPaced() throws {
         // Arrange: Next, then Next again a moment later, as a person does
-        var run = Self.run()
+        var run = try Self.run()
         try run.go(to: 1, at: Self.start + 60)
         try run.go(to: 2, at: Self.start + 60.2)
 
@@ -312,7 +316,7 @@ struct SessionRunTests {
 
     @Test func aStepVisitedOnlyWhilePausedIsntPaced() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
         try run.pause(at: Self.start + 30)
         try run.go(to: 1, at: Self.start + 40)
         try run.go(to: 2, at: Self.start + 50)
@@ -327,7 +331,7 @@ struct SessionRunTests {
 
     @Test func aMomentGivenOutOfOrderTakesNoTimeAway() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
 
         // Act: a step change dated before the session began
         try run.go(to: 1, at: Self.start - 10)
@@ -340,7 +344,7 @@ struct SessionRunTests {
 
     @Test func theChimeIsDueOnlyOnceTheStepIsOver() throws {
         // Arrange
-        var run = Self.run()
+        var run = try Self.run()
 
         // Act & Assert: reading it changes nothing until it's ticked
         #expect(!run.isChimeDue(at: Self.start + 60))
@@ -380,7 +384,7 @@ struct SessionRunTests {
 
     @Test func cleanInARowCantSpanSteps() throws {
         // Arrange: two clean on the warm-up
-        var run = Self.run()
+        var run = try Self.run()
         try run.record(.clean)
         try run.record(.clean)
 
