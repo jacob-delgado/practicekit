@@ -46,6 +46,12 @@
                         SongSection(name: "Chorus", start: 2, end: 4),
                     ]).save(to: folder.appending(path: song))
                 }
+                // A name ending in "Tagged" names its title and artist, as a
+                // file from a store does.
+                if song.hasSuffix("Tagged") {
+                    try? SongInfo(title: song, artist: "The Fixtures").save(
+                        to: folder.appending(path: "\(song)/info.json"))
+                }
                 if song.hasSuffix("120") {
                     try? SongInfo(tempoBPM: 120).save(
                         to: folder.appending(path: "\(song)/info.json"))

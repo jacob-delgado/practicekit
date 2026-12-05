@@ -13,6 +13,9 @@ struct FixtureLibrary {
     /// Whether each person is asked about online lookups on first use, as
     /// people are; most tests start past it.
     var asksAboutOnlineLookups = false
+    /// What looking lyrics up answers, in place of LRCLIB: tests never go
+    /// online.
+    var lookedUpLyrics: String?
     /// The screen to lay windows out for. Windows open at 90% of it, and
     /// never below the main window's minimum (760 by 560), so a small
     /// screen gives the smallest window a 13-inch laptop could show.
@@ -33,6 +36,9 @@ struct FixtureLibrary {
         app.launchEnvironment["PRACTICEKIT_UI_TEST_SCREEN"] = screen
         app.launchEnvironment["PRACTICEKIT_UI_TEST_LIBRARY"] =
             songs.joined(separator: ";") + "|" + songsWithoutStems.joined(separator: ";")
+        if let lookedUpLyrics {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_LYRICS"] = lookedUpLyrics
+        }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")
         }

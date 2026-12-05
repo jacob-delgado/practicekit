@@ -7,6 +7,11 @@ struct OnlineChoice: Equatable {
     var lyrics = false
 }
 
+extension EnvironmentValues {
+    /// What the person practicing lets PracticeKit look up online.
+    @Entry var onlineLookups = OnlineChoice()
+}
+
 /// The two switches, each saying where it looks and what it sends. Shared by
 /// the first-use question and the person's profile.
 struct OnlineLookupToggles: View {

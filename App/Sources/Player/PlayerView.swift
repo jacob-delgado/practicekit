@@ -167,6 +167,9 @@ struct PlayerView: View {
                 Text(WaveformView.clock(model.durationSeconds))
             }
             .monospacedDigit()
+            if model.showsLyrics {
+                LyricsPanel(model: model)
+            }
             PlayerControls(model: model)
             if model.guitarIsOff {
                 HStack {
