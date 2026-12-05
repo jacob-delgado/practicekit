@@ -38,21 +38,31 @@ public enum JournalSchemaV12: VersionedSchema {
 
 extension Journal {
     /// What `person` lets PracticeKit look up online; nil until they're asked.
+    /// Their newest choice, should there ever be more than one.
     public func onlineLookups(for person: Person) throws -> OnlineLookups? {
+        try choices(of: person).first
+    }
+
+    /// `person`'s choices, newest first.
+    private func choices(of person: Person) throws -> [OnlineLookups] {
         let id = person.id
         return try context.fetch(
-            FetchDescriptor<OnlineLookups>(predicate: #Predicate { $0.personID == id })
-        ).first
+            FetchDescriptor<OnlineLookups>(
+                predicate: #Predicate { $0.personID == id },
+                sortBy: [SortDescriptor(\.chosenAt, order: .reverse)]))
     }
 
     /// Records `person`'s choice of what to look up online.
     public func setOnlineLookups(
         coverArt: Bool, lyrics: Bool, for person: Person, at date: Date
     ) throws {
-        if let choice = try onlineLookups(for: person) {
+        let existing = try choices(of: person)
+        if let choice = existing.first {
             choice.coverArt = coverArt
             choice.lyrics = lyrics
             choice.chosenAt = date
+            // Only one choice per person stays.
+            for extra in existing.dropFirst() { context.delete(extra) }
         } else {
             context.insert(
                 OnlineLookups(personID: person.id, coverArt: coverArt, lyrics: lyrics, at: date))
