@@ -48,7 +48,7 @@ enum MusicXMLReader {
         let tuning =
             state.tuning.count == state.strings
             ? (1...state.strings).compactMap { state.tuning[$0] }
-            : Array(Tab.standard.prefix(state.strings))
+            : Tab.standard(strings: state.strings)
         return Tab(
             title: title, part: name, tuning: tuning, tempo: state.tempo ?? 120, bars: bars)
     }

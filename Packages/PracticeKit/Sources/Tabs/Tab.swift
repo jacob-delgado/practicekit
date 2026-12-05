@@ -94,6 +94,24 @@ public struct Tab: Equatable, Sendable {
     /// Standard tuning, low E to high E.
     public static let standard = [40, 45, 50, 55, 59, 64]
 
+    /// A standard tuning of `strings` strings, lowest first: six as on a
+    /// guitar, fewer from the low E up, more adding lower strings a fourth
+    /// apart (a 7-string's low B, then F♯).
+    public static func standard(strings: Int) -> [Int] {
+        guard strings > standard.count else { return Array(standard.prefix(max(strings, 0))) }
+        let lower = (1...(strings - standard.count)).map { standard[0] - 5 * $0 }
+        return lower.reversed() + standard
+    }
+
+    /// Without any note on a string the tuning doesn't have.
+    func keepingPlayableNotes() -> Tab {
+        var tab = self
+        for index in tab.bars.indices {
+            tab.bars[index].notes.removeAll { !tuning.indices.contains($0.string) }
+        }
+        return tab
+    }
+
     /// The bars in the order they're played, repeats and first and second
     /// endings taken: indexes into ``bars``. Codas and signs aren't
     /// followed.

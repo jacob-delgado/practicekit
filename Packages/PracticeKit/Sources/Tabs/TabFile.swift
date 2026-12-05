@@ -52,7 +52,8 @@ public enum TabFile {
             throw Failure.unsupported(kind)
         }
         guard !tabs.isEmpty else { throw Failure.noTab }
-        return tabs
+        // Every note on a string its tuning has, whatever the file said.
+        return tabs.map { $0.keepingPlayableNotes() }
     }
 
     private static func zip(_ data: Data) throws -> ZipArchive {
