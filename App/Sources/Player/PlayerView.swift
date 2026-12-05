@@ -50,6 +50,7 @@ struct PlayerView: View {
             .navigationSubtitle(subtitle)
             .toolbar { toolbar }
             .modifier(SetlistPlayback(model: model))
+            .modifier(TuningSheetPresenter(model: model))
             .inspector(isPresented: $showsMixer) {
                 MixerInspector(model: model)
                     .inspectorColumnWidth(min: 260, ideal: 300)

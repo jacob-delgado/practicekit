@@ -39,6 +39,11 @@ struct PlayerControls: View {
                 }
             }
             GridRow {
+                Text("Tuning").fontWeight(.medium)
+                Button(tuningLabel) { model.isShowingTuning = true }
+                    .accessibilityLabel("Tuning and capo: \(tuningLabel)")
+            }
+            GridRow {
                 Text("Record").fontWeight(.medium)
                 Button(
                     model.isRecording ? "Stop Recording" : "Record",
@@ -91,5 +96,15 @@ struct PlayerControls: View {
                 }
             }
         }
+    }
+}
+
+extension PlayerControls {
+    /// "Standard", or the recording's tuning and capo: "E♭ standard (half
+    /// step down), capo 2".
+    fileprivate var tuningLabel: String {
+        let tuning = model.songTuning
+        let capo = tuning.recordedCapo > 0 ? ", capo \(tuning.recordedCapo)" : ""
+        return tuning.tuning.name + capo
     }
 }

@@ -44,6 +44,14 @@ final class PlayerModel {
     var player: PracticePlayer?
     /// The song's key, guessed from its sound once the stems load.
     var keyGuess: KeyEstimate?
+    /// How the song was recorded: its tuning and the band's capo.
+    var songTuning = SongTuning() {
+        didSet { try? songTuning.save(to: song.folder) }
+    }
+    /// The capo on the person's guitar; for this visit.
+    var yourCapo = 0
+    /// Whether the Tuning and Capo sheet is open.
+    var isShowingTuning = false
     /// Whether the song's beats were found, so it can have a click.
     var hasBeats = false
     /// The takes recorded along with this song, oldest first.
@@ -168,6 +176,7 @@ final class PlayerModel {
 
     /// Decodes the stems (off the main actor) and starts the player.
     func load() async {
+        loadTuning()
         guard let stems = song.stems else {
             phase = .failed("This song's stems were deleted.")
             return
