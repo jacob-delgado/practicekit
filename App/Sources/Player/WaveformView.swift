@@ -11,6 +11,12 @@ struct WaveformView: View {
     let loop: ClosedRange<Double>?
     let seek: (Double) -> Void
     let setLoop: (ClosedRange<Double>) -> Void
+    /// The seconds shown when zoomed in; nil for the whole song.
+    var window: ClosedRange<Double>?
+    /// The lane's height at least.
+    var minHeight: CGFloat = 120
+    /// Drawn faint: a stem that isn't heard.
+    var isFaded = false
     @State private var hoverX: CGFloat?
     @State private var dragging: ClosedRange<Double>?
 
@@ -34,7 +40,7 @@ struct WaveformView: View {
                 pointerLabel(width: geometry.size.width)
             }
         }
-        .frame(minHeight: 120)
+        .frame(minHeight: minHeight)
         // To VoiceOver the waveform is a slider over the song's length, so it
         // gets the standard role and adjust gestures. No `step`: SwiftUI traps
         // when a step exceeds the range, which a short song would hit.
@@ -58,9 +64,13 @@ struct WaveformView: View {
         return "\(whole / 60):" + String(format: "%02d", whole % 60)
     }
 
+    /// The seconds shown: the zoom window, or the whole song.
+    private var shown: ClosedRange<Double> { window ?? 0...max(durationSeconds, 0) }
+
     private func seconds(atX x: CGFloat, width: CGFloat) -> Double {
         guard width > 0 else { return 0 }
-        return min(max(0, Double(x / width)), 1) * durationSeconds
+        let span = shown.upperBound - shown.lowerBound
+        return shown.lowerBound + min(max(0, Double(x / width)), 1) * span
     }
 
     /// The time under the pointer, or the passage being dragged across.
@@ -123,7 +133,8 @@ struct WaveformView: View {
     }
 
     private func x(_ seconds: Double, _ size: CGSize) -> CGFloat {
-        durationSeconds > 0 ? CGFloat(seconds / durationSeconds) * size.width : 0
+        let span = shown.upperBound - shown.lowerBound
+        return span > 0 ? CGFloat((seconds - shown.lowerBound) / span) * size.width : 0
     }
 
     private func drawLoop(in context: inout GraphicsContext, size: CGSize) {
@@ -134,7 +145,23 @@ struct WaveformView: View {
         context.fill(Path(rect), with: .color(.accentColor.opacity(0.18)))
     }
 
+    /// The peaks in the window, folded to about one bar per two points.
+    private func visiblePeaks(width: CGFloat) -> [Float] {
+        guard !peaks.isEmpty, durationSeconds > 0 else { return [] }
+        let first = Int(shown.lowerBound / durationSeconds * Double(peaks.count))
+        let last = Int((shown.upperBound / durationSeconds * Double(peaks.count)).rounded(.up))
+        let slice = Array(peaks[max(0, first)..<min(peaks.count, max(last, first + 1))])
+        let bars = max(1, Int(width / 2))
+        guard slice.count > bars else { return slice }
+        return (0..<bars).map { bar in
+            let from = bar * slice.count / bars
+            let to = max(from + 1, (bar + 1) * slice.count / bars)
+            return slice[from..<min(to, slice.count)].max() ?? 0
+        }
+    }
+
     private func drawPeaks(in context: inout GraphicsContext, size: CGSize) {
+        let peaks = visiblePeaks(width: size.width)
         guard !peaks.isEmpty else { return }
         let barWidth = size.width / CGFloat(peaks.count)
         var path = Path()
@@ -145,7 +172,7 @@ struct WaveformView: View {
                     x: CGFloat(index) * barWidth, y: (size.height - height) / 2,
                     width: max(1, barWidth - 1), height: height))
         }
-        context.fill(path, with: .color(.secondary))
+        context.fill(path, with: .color(.secondary.opacity(isFaded ? 0.3 : 1)))
     }
 
     private func drawPlayhead(in context: inout GraphicsContext, size: CGSize) {

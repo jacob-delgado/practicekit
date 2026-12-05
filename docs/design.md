@@ -231,6 +231,11 @@ Every suggestion the user takes is recorded.
 
 ### Songs
 
+- **Waveform** (#31): the mix, or with *Show Stems* (⇧⌘L) a lane for the
+  mix as heard (following mute and solo) above a lane per stem, a stem
+  not heard drawn faint. Zoom ⌘+ / ⌘− up to 16x, ⌘0 for the whole song;
+  zoomed, the window follows the play position. Clicks and drags seek
+  and loop in every lane.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
   (standard, E♭/D/C♯ standard, Drop D/C♯/C, Open G/D, DADGAD) and the
   band's capo, in `tuning.json` beside it; an old `transpose.txt` rule is
