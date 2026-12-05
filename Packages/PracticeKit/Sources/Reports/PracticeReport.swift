@@ -27,12 +27,18 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public let steps: [Step]
         /// How it felt, and the person's note (empty if left out).
         public let feeling: String?, note: String
+        /// How it ended: "finished", "stopped" or "interrupted"; nil in a
+        /// report from before endings were kept.
+        public var ending: String?
     }
 
     /// One step of a shared session.
     public struct Step: Codable, Equatable, Sendable {
         /// What it was, minutes planned, and its clean and missed reps.
         public let kind: String, plannedMinutes: Int, clean: Int, missed: Int
+        /// What it worked on ("F major, position 3"); nil when its kind says
+        /// it all, or in a report from before titles were kept.
+        public var title: String?
     }
 
     /// A lesson day in the report.
@@ -163,8 +169,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             kind: .report, id: UUID(), personID: person.id, personName: person.name,
             from: interval.start,
             to: interval.end, createdAt: date)
-        report.sessions = try journal.sessions(for: person, in: interval).map { session in
-            Session(
+        let sessions = try journal.sessions(for: person, in: interval)
+        let endings = try journal.endings(of: sessions)
+        report.sessions = try sessions.map { session in
+            let titles = try journal.details(of: session).mapValues(\.title)
+            return Session(
                 id: session.id, startedAt: session.startedAt,
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
@@ -174,11 +183,12 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                     return Step(
                         kind: step.kind, plannedMinutes: step.plannedMinutes,
                         clean: reps.filter(\.isClean).count,
-                        missed: reps.filter { !$0.isClean }.count)
+                        missed: reps.filter { !$0.isClean }.count, title: titles[step.order])
                 },
                 feeling: session.feelingValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
-                    ? "" : session.note)
+                    ? "" : session.note,
+                ending: endings[session.id]?.rawValue)
         }
         report.lessons = try journal.lessonDays(for: person, in: interval).sorted().map { day in
             Lesson(
