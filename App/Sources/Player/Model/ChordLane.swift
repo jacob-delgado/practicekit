@@ -1,0 +1,95 @@
+import Analysis
+import Audio
+import Foundation
+import Library
+import Observation
+import Theory
+
+/// The song's chords in time, as the player shows and edits them: a first
+/// draft found from the sound, corrected by the person, kept beside the
+/// song.
+@MainActor
+@Observable
+final class ChordLane {
+    /// The song's folder, where the chords are kept.
+    let folder: URL
+    /// The chords, once found or loaded.
+    private(set) var timeline: ChordTimeline?
+    /// Whether the lane shows above the waveform (View › Show Chords).
+    var isShown = false
+    /// Whether a draft is being found now.
+    private(set) var isFinding = false
+    /// What went wrong saving, while it says something.
+    private(set) var problem: String?
+    /// The song's beats in seconds, once found, which a draft follows.
+    @ObservationIgnored var beats: [Double] = []
+
+    init(folder: URL) {
+        self.folder = folder
+        timeline = ChordTimeline.load(from: folder)
+    }
+
+    /// Finds a first draft from the guitar and bass, replacing what's here.
+    func findDraft(
+        stems: [Stem: AudioSamples], key: KeyEstimate?, tuningOffset: Double
+    ) async {
+        guard let harmony = stems[.other], !isFinding else { return }
+        isFinding = true
+        defer { isFinding = false }
+        let bass = stems[.bass]
+        let beats = beats
+        let guesses = await Task.detached(priority: .userInitiated) {
+            ChordFinder.find(
+                harmony: harmony, bass: bass, beats: beats, key: key, tuningOffset: tuningOffset)
+        }.value
+        keep(ChordTimeline(changes: guesses.map(Self.change)))
+    }
+
+    /// Names the chord at `index` again.
+    func rename(_ index: Int, to chord: Chord) {
+        guard var timeline else { return }
+        timeline.rename(index, to: chord)
+        keep(timeline)
+    }
+
+    /// Removes the change at `index`.
+    func remove(_ index: Int) {
+        guard var timeline else { return }
+        timeline.remove(index)
+        keep(timeline)
+    }
+
+    /// Starts `chord` at `time`.
+    func add(_ chord: Chord, at time: Double) {
+        var timeline = timeline ?? ChordTimeline()
+        timeline.add(chord, at: time)
+        keep(timeline)
+    }
+
+    /// Removes every chord.
+    func clear() {
+        try? ChordTimeline.remove(from: folder)
+        timeline = nil
+    }
+
+    private func keep(_ timeline: ChordTimeline) {
+        self.timeline = timeline
+        do {
+            try timeline.save(to: folder)
+            problem = nil
+        } catch {
+            problem = "The chords couldn't be saved beside the song."
+        }
+    }
+
+    private static func change(_ guess: ChordGuess) -> ChordTimeline.Change {
+        let quality: ChordQuality =
+            switch guess.quality {
+            case .major: .major
+            case .minor: .minor
+            case .dominant7: .dominant7
+            }
+        return ChordTimeline.Change(
+            time: guess.start, chord: Chord(root: PitchClass(guess.root), quality: quality))
+    }
+}

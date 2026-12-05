@@ -3,6 +3,17 @@ import Library
 /// Editing a song's sections: names, confirming suggestions, removing, and
 /// the rig each one plays with.
 extension PlayerModel {
+    /// Jumps to the start of `section`.
+    func jump(to section: SongSection) {
+        seek(toSeconds: section.start)
+    }
+
+    /// Loops `section` from its start.
+    func loop(_ section: SongSection) {
+        setLoop(section.range)
+        seek(toSeconds: section.start)
+    }
+
     func rename(_ section: SongSection, to name: String) {
         var renamed = section
         renamed.name = name

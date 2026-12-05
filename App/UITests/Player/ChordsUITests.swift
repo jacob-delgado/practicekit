@@ -1,0 +1,91 @@
+import XCTest
+
+/// The song's chords in time, above the waveform.
+final class ChordsUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func openChords() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.typeKey("c", modifierFlags: [.command, .control])
+        XCTAssertTrue(app.buttons["Find Chords"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    /// The chord blocks in the lane.
+    @MainActor
+    private func blocks(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.groups["Chords"].buttons
+    }
+
+    @MainActor
+    func testFindChordsMakesADraftAndPassesTheAudit() throws {
+        // Arrange
+        let app = openChords()
+
+        // Act
+        app.buttons["Find Chords"].click()
+
+        // Assert
+        XCTAssertTrue(app.buttons["Find Again…"].waitForExistence(timeout: 20))
+        XCTAssertGreaterThan(blocks(app).count, 0)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testAChordAddedByKeyStartsAtThePlayPosition() throws {
+        // Arrange
+        let app = openChords()
+
+        // Act
+        app.typeKey("k", modifierFlags: [.command, .control])
+        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].waitForExistence(timeout: 5))
+        app.typeText("Am7\r")
+
+        // Assert
+        let chord = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Am7,'")).firstMatch
+        XCTAssertTrue(chord.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "Am7")
+    }
+
+    @MainActor
+    func testAChordCanBeRenamedFromItsMenu() throws {
+        // Arrange
+        let app = openChords()
+        app.typeKey("k", modifierFlags: [.command, .control])
+        app.typeText("Am7\r")
+        let chord = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Am7,'")).firstMatch
+        XCTAssertTrue(chord.waitForExistence(timeout: 5))
+
+        // Act
+        chord.rightClick()
+        app.menuItems["Rename…"].click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("G\r")
+
+        // Assert
+        XCTAssertTrue(
+            blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'G,'")).firstMatch
+                .waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testFindingAgainAsksBeforeReplacingCorrections() throws {
+        // Arrange: a corrected timeline
+        let app = openChords()
+        app.typeKey("k", modifierFlags: [.command, .control])
+        app.typeText("D\r")
+        XCTAssertTrue(app.buttons["Find Again…"].waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Find Again…"].click()
+
+        // Assert
+        XCTAssertTrue(
+            app.staticTexts["Replace your corrected chords?"].waitForExistence(timeout: 5))
+    }
+}

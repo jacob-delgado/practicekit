@@ -19,6 +19,11 @@ struct PlaybackCommands: Commands {
     }
 
     /// Whether the player in front shows a lane for each stem.
+    private var showsChords: Binding<Bool> {
+        Binding(
+            get: { player?.chordLane.isShown ?? false }, set: { player?.chordLane.isShown = $0 })
+    }
+
     private var showsNotes: Binding<Bool> {
         Binding(get: { player?.showsNotes ?? false }, set: { player?.showsNotes = $0 })
     }
@@ -127,6 +132,9 @@ struct PlaybackCommands: Commands {
         CommandGroup(after: .toolbar) {
             Toggle("Show Stems", isOn: showsStems)
                 .keyboardShortcut("l", modifiers: [.command, .shift])
+                .disabled(player == nil)
+            Toggle("Show Chords", isOn: showsChords)
+                .keyboardShortcut("c", modifiers: [.command, .control])
                 .disabled(player == nil)
             Toggle("Show Notes", isOn: showsNotes)
                 .keyboardShortcut("n", modifiers: [.command, .control])
