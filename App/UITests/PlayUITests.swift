@@ -50,15 +50,21 @@ final class PlayUITests: XCTestCase {
 
     @MainActor
     func testFreePlayIsPlayingUntilCountedAsPractice() throws {
-        // Arrange: play for a couple of seconds
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
-        app.outlines["Songs"].staticTexts["Play"].click()
+        // Arrange: play for a couple of seconds, in the smallest window
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+        let play = app.outlines["Songs"].staticTexts["Play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        wait(
+            for: [expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: play)],
+            timeout: 5)
+        play.click()
         app.buttons["Start Playing"].click()
         sleep(2)
         app.buttons["Stop Playing"].click()
         let count = app.buttons["Count This as Practice"]
         XCTAssertTrue(count.waitForExistence(timeout: 5))
+        // The choice shows where the playing stopped, not past the amp
+        XCTAssertTrue(count.isHittable, "the choice is in view without scrolling")
 
         // Act
         count.click()

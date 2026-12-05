@@ -67,7 +67,6 @@ struct PlayView: View {
                     .pickerStyle(.radioGroup)
                     Knob(label: "Guitar Volume", value: $model.rig.guitarVolume)
                 }
-                played
             }
             .padding(24)
         }
@@ -111,6 +110,9 @@ struct PlayView: View {
                 }
                 notice
             }
+            // Under the button that stopped the playing, where the eye is,
+            // not at the foot of the page past the amp.
+            played
             HStack(spacing: 24) {
                 Picker("Sound comes from", selection: $model.passesThrough) {
                     Text("PracticeKit's Rig").tag(false)
