@@ -43,4 +43,9 @@ public enum PracticeStep: Hashable, Sendable {
     public var drill: Drill? {
         if case .drill(let drill) = self { drill } else { nil }
     }
+
+    /// The scale it works on, when it is a scale drill.
+    public var scaleChoice: Drill.ScaleChoice? {
+        if case .drill(.scale(let choice)) = self { choice } else { nil }
+    }
 }

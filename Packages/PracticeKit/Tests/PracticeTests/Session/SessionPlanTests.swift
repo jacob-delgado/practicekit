@@ -36,6 +36,24 @@ struct SessionPlanTests {
         }
     }
 
+    @Test func aChosenScaleAndTwoChordsAreWhatThePlanWorksOn() throws {
+        // Arrange: F major, position 3, and A to D, with no song
+        let scale = ScaleStep(Scale(key: PitchClass(5), type: .major), .number(3))
+        let change = ChordChange(
+            from: try #require(Chord(symbol: "A")), to: try #require(Chord(symbol: "D")))
+        var focus = PracticeFocus()
+        try focus.choose(.scale(.chosen(scale)))
+        try focus.choose(.changes(.pair(change)))
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 10, focus: focus)
+
+        // Assert
+        #expect(plan.compactMap(\.step.scaleChoice) == [.chosen(scale)])
+        #expect(plan.contains { $0.step == .drill(.changes(.pair(change))) })
+        #expect(plan.allSatisfy { $0.step.song == nil })
+    }
+
     @Test(arguments: Array(5...180))
     func everyPlanAddsUpGivesEachStepAMinuteAndKeepsWhatWasChosen(minutes: Int) throws {
         for focus in try Self.focuses() {
