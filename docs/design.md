@@ -262,6 +262,13 @@ Every suggestion the user takes is recorded.
   flicker); the person corrects it: rename or remove a chord from its menu,
   or add one at the play position as it changes (⌃⌘K). Kept beside the song
   as `chord-timeline.json`; finding again over corrections asks first.
+- **Tab** (#36): *Show Tab* (⌃⌘T) shows a tab imported from Guitar Pro 7/8
+  (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
+  with its setting in `tab.json`. Repeats and first and second endings are
+  played out; quarter notes follow the song's beats from bar 1 (on the first
+  beat, or wherever *Bar 1 Starts Here*, ⌃⌘B, puts it; half or double time
+  for beats at another pace), so the tab keeps time as the band does. *Loop
+  Bars…* loops by bar number. Older Guitar Pro files are #201.
 - **Notes** (#11): *Show Notes* (⌃⌘N) puts a piano roll under the waveform
   for Guitar & Other, Bass or Vocals, following playback (the waveform's
   window when zoomed, otherwise twelve seconds), with the notes sounding now
