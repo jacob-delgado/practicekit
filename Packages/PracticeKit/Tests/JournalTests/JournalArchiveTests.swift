@@ -57,9 +57,10 @@ struct JournalArchiveTests {
         let restored = try Journal(url: nil)
         let added = try restored.restore(decoded)
 
-        // Assert: the same records, one of each kind
+        // Assert: the same records, one of each kind (finishing the session
+        // keeps how it ended, too)
         #expect(added == original.recordCount)
-        #expect(original.recordCount == 16)
+        #expect(original.recordCount == 17)
         #expect(try Self.sorted(restored.archive()) == Self.sorted(original))
     }
 

@@ -496,6 +496,8 @@ verdicts and charts are derived from them, never stored as the truth.
 | `PedalMapping` | device, input (left, right, both, long press), action | `Person` |
 | `Session` | planned minutes, started, ended, paused time, plan template, rating, note | `Person` |
 | `Step` | kind, name, planned minutes, actual start and end | `Session` |
+| `SessionEnding` | finished, stopped early, or interrupted (app or window closed, person removed); none means finished | `Session` |
+| `StepDetail` | what a step was in words ("F major, position 3"), and its item's identity | `Step` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
 | `Rep` | clean or miss, cold run flag, tempo, loop range, timestamp | `Step` or `PlayTime` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |

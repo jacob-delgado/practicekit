@@ -110,6 +110,16 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, name: String, songPaths: [String], createdAt: Date
     }
 
+    /// How a session ended.
+    public struct SessionEndingRecord: Codable, Equatable, Sendable {
+        let id: UUID, sessionID: UUID, personID: UUID, reason: String, at: Date
+    }
+
+    /// What a step of a session was, in words.
+    public struct StepDetailRecord: Codable, Equatable, Sendable {
+        let id: UUID, sessionID: UUID, personID: UUID, order: Int, title: String, item: String?
+    }
+
     /// What a person lets PracticeKit look up online.
     public struct OnlineLookupsRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, coverArt: Bool, lyrics: Bool, chosenAt: Date
@@ -126,6 +136,8 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedQuizAnswers = "quizAnswers"
         case savedSetlists = "setlists"
         case savedOnlineLookups = "onlineLookups"
+        case savedSessionEndings = "sessionEndings"
+        case savedStepDetails = "stepDetails"
     }
 
     /// The format's version.
@@ -185,6 +197,18 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedOnlineLookups = newValue }
     }
     private var savedOnlineLookups: [OnlineLookupsRecord]?
+    /// How sessions ended. Empty in a backup made before it was kept.
+    public var sessionEndings: [SessionEndingRecord] {
+        get { savedSessionEndings ?? [] }
+        set { savedSessionEndings = newValue }
+    }
+    private var savedSessionEndings: [SessionEndingRecord]?
+    /// What steps were, in words. Empty in a backup made before it was kept.
+    public var stepDetails: [StepDetailRecord] {
+        get { savedStepDetails ?? [] }
+        set { savedStepDetails = newValue }
+    }
+    private var savedStepDetails: [StepDetailRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
@@ -192,7 +216,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + scales.count + drills.count + lessons.count + help.count + helpShown.count
             + songRatings.count
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
-            + setlists.count + onlineLookups.count
+            + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
     }
 }
 
@@ -329,6 +353,16 @@ extension Journal {
             .init(
                 id: $0.id, personID: $0.personID, name: $0.name, songPaths: $0.songPaths,
                 createdAt: $0.createdAt)
+        }
+        archive.sessionEndings = try all(SessionEnding.self).map {
+            .init(
+                id: $0.id, sessionID: $0.sessionID, personID: $0.personID, reason: $0.reasonValue,
+                at: $0.at)
+        }
+        archive.stepDetails = try all(StepDetail.self).map {
+            .init(
+                id: $0.id, sessionID: $0.sessionID, personID: $0.personID, order: $0.order,
+                title: $0.title, item: $0.item)
         }
         archive.onlineLookups = try all(OnlineLookups.self).map {
             .init(
