@@ -250,6 +250,13 @@ extension Journal {
             setlist.songPaths = record.songPaths
             return setlist
         }
+        try insert(archive.onlineLookups, OnlineLookups.self, id: \.id, existing: \.id) { record in
+            let choice = OnlineLookups(
+                personID: record.personID, coverArt: record.coverArt, lyrics: record.lyrics,
+                at: record.chosenAt)
+            choice.id = record.id
+            return choice
+        }
         return added
     }
 }
