@@ -175,8 +175,12 @@ by the input and output latency; tempo and length lock once a loop exists.
     cover art, opens a picker of every playable song and its parts; with
     none, the picker says why. Time counts toward that song only. *Remove
     Song* goes back to drills only.
-  - Drills: *Warm-up* (today's exercise), *Scale* (the next on the path),
-    *Chord changes* (the song's own, so only with a song).
+  - Drills: *Warm-up* (today's exercise); *Scale*, the next on the path or
+    one chosen by key, type and position (*Choose Scale…* opens a sheet
+    with both); *Chord changes*, the song's own or two chosen chords, which
+    need no song (*Choose Changes…*). Turning on chord changes with no song
+    asks for the two. Each is a sheet, like the song picker: Return
+    chooses, Escape cancels, and VoiceOver reaches every pop-up button.
 - **How long do you plan to practice?** 5, 10, 15, 20, 30, 45, 60 minutes or
   Other (5 to 180). Nothing is preselected; *Start session* is disabled until
   something to work on and a length are chosen.
@@ -272,14 +276,21 @@ Every suggestion the user takes is recorded.
   note per click at 80 BPM; two notes per click at 60 BPM; last run eyes
   closed, relaxed and even. **Scale path:** the app's own beginner order; a
   passed scale becomes a 1-minute review on day 7; a teacher can send a
-  different order. The scale is not tied to the song's key.
+  different order. The scale is not tied to the song's key. A scale chosen
+  on Today runs through the same gate, and once passed is a minute's
+  review.
 - **Chord changes,** in two tabs. *1. Choose shapes:* each chord of the song
   with its ways to play it (full barre, smaller shape, easier voicing, capo
   with open shapes), a diagram, frets, a note and a difficulty; the choice is
   saved per song and plays when picked. *2. Practice changes:* the song's
   changes ranked by need (frequency and the person's slowest), each showing
   the chosen shapes, and a **one-minute changes** drill (timer, count, last
-  and best, *Hear the change*).
+  and best, *Hear the change*). The minute holds while the session is
+  paused. Two chords chosen on Today are drilled the same way, kept under no
+  song, and chart with every other change in Progress.
+- **The journal and reports** name what each step worked on ("Scale, F
+  major, position 3") and say when a session was stopped early or cut
+  short.
 
 ### Songs
 

@@ -61,6 +61,8 @@ rules matter they live in the package as value types with tests.
 | Today's plan | `waiting(sentence)`, `ready(PlanDraft)` | `TodayModel.PlanState` (app) | `DrillStepUITests` |
 | Rep coach | `awaitingColdRun`, `counting(streak:, missesInARow:)`; passed once the best streak reaches the method's number | `RepCoach.Phase` (Practice) | `RepCoachTests`, `SessionRunTests` |
 | Rig play timing | `off`, `offInSession`, `freePlay(since:)`, `inSession` | `PlayTiming` (Practice) | `PlayTimingTests` |
+| Changes minute | `none`, or `chosen(change, ready \| running(until:) \| held(remaining:) \| counting \| saved(count))`; held while the session isn't running | `MinuteDrill` (Practice) | `MinuteDrillTests`, `DrillChoiceUITests` |
+| Scale step | `learning(step, passed:)`, `passed(step, next:)`, `review(step, done:)`, `pathDone`, `failed(sentence)`; the path's scale or the one chosen | `ScaleModel.Mode` (app) | `DrillStepUITests`, `DrillChoiceUITests` |
 | Coach help | `hidden`, `offered(reason, suggestions, taken:)`; leaves with its step | `CoachHelp` (Practice) | `SessionRunTests` |
 | Song status | want to learn, working on, able to play, mastered | `SongProgress.Status` (Journal) | `SongProgressTests` |
 | Import queue item | waiting, importing(stage), imported, already in library, stopped, failed | `ImportQueue.Status` (Pipeline) | `ImportQueueTests` |
