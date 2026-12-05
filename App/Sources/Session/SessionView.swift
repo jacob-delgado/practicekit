@@ -9,7 +9,6 @@ struct SessionView: View {
     let song: Song?
     /// The part of the song chosen on Today, looped when its player opens.
     var section: SongSection?
-    let close: () -> Void
     @Environment(TunerModel.self) private var tuner: TunerModel?
 
     var body: some View {
@@ -34,16 +33,6 @@ struct SessionView: View {
         }
         .navigationTitle("Session")
         .toolbar { controls }
-        .focusedSceneValue(\.session, model)
-        .task {
-            while !Task.isCancelled {
-                model.tick()
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
-        .sheet(isPresented: Binding(get: { model.isEnded }, set: { _ in })) {
-            SessionSavedSheet(model: model, close: close)
-        }
     }
 
     @ViewBuilder
