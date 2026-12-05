@@ -87,6 +87,36 @@ public enum ScalePath {
         path.first { !passed.contains($0.id) }
     }
 
+    /// What the path asks of the scale drill on a day.
+    public enum Day: Equatable, Sendable {
+        /// A passed scale, due for a minute's review.
+        case review(ScaleStep)
+        /// The next scale to learn, with its gate.
+        case learn(ScaleStep)
+
+        /// The scale, whichever it is.
+        public var step: ScaleStep {
+            switch self {
+            case .review(let step), .learn(let step): step
+            }
+        }
+    }
+
+    /// The scale the path asks for on `date`: a passed one due for review
+    /// (day 7), else the next to learn; nil once every scale is passed and
+    /// none is due. `lastSeen` maps each passed scale to when it was last
+    /// reviewed, or passed. The scale step and Today both ask this, so the
+    /// plan names the scale the session shows.
+    public static func forDay(
+        lastSeen: [String: Date], on date: Date, path: [ScaleStep] = beginner,
+        calendar: Calendar = .current
+    ) -> Day? {
+        if let review = review(lastSeen: lastSeen, on: date, path: path, calendar: calendar) {
+            return .review(review)
+        }
+        return current(passed: Set(lastSeen.keys), path: path).map(Day.learn)
+    }
+
     /// The passed scale to review on `date`, on day 7 of the week only: the
     /// one reviewed longest ago (or never). `lastSeen` maps each passed
     /// scale to when it was last reviewed, or passed if never reviewed.

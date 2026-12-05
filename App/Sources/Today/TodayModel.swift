@@ -32,8 +32,11 @@ final class TodayModel {
     }
     /// The plan as it stands.
     private(set) var planState = PlanState.waiting(TodayModel.choosePrompt)
-    /// The next scale on the person's path, for the scale drill.
+    /// The path's scale for today's scale drill: on day 7 a passed scale
+    /// due for review, else the next on the path; what the step will show.
     private(set) var pathScale: ScaleStep?
+    /// Whether that scale is a review.
+    private(set) var isPathReview = false
     /// The song to work on, by its folder relative to the library.
     var songPath: String? { focus.song?.path }
     /// Whether the chosen song has gone its last practice days without a
@@ -159,8 +162,11 @@ final class TodayModel {
         lessonDays = (try? journal.lessonDays(for: person, in: interval)) ?? []
         self.person = person
         let passed = ((try? journal.scaleProgress(for: person)) ?? [:])
-            .filter { $0.value.passedAt != nil }.keys
-        pathScale = ScalePath.current(passed: Set(passed))
+            .filter { $0.value.passedAt != nil }
+        let lastSeen = passed.compactMapValues { $0.reviewedAt ?? $0.passedAt }
+        let day = ScalePath.forDay(lastSeen: lastSeen, on: now)
+        pathScale = day?.step
+        if case .review = day { isPathReview = true } else { isPathReview = false }
         checkProgress(now: now)
         replan()
     }
