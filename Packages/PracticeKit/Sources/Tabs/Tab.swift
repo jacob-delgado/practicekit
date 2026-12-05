@@ -1,0 +1,132 @@
+import Foundation
+
+/// A guitar or bass part as tab: its tuning, and bar by bar the string and
+/// fret of each note and when it's played. Times are in quarter notes;
+/// strings count from the lowest, 0.
+public struct Tab: Equatable, Sendable {
+    /// One note: a fret on a string.
+    public struct Note: Equatable, Sendable {
+        /// The string, 0 the lowest.
+        public var string: Int
+        /// The fret, 0 open.
+        public var fret: Int
+        /// Quarter notes from the bar's start.
+        public var start: Double
+        /// How long, in quarter notes.
+        public var length: Double
+        /// Whether it continues a tied note rather than being played again.
+        public var isTied: Bool
+
+        /// A note at `fret` on `string`, from `start` for `length`.
+        public init(string: Int, fret: Int, start: Double, length: Double, isTied: Bool = false) {
+            self.string = string
+            self.fret = fret
+            self.start = start
+            self.length = length
+            self.isTied = isTied
+        }
+    }
+
+    /// One bar as written.
+    public struct Bar: Equatable, Sendable {
+        /// The time signature: beats, and the note that gets one (4 for a
+        /// quarter).
+        public var beats: Int
+        /// The note that gets a beat.
+        public var beatUnit: Int
+        /// The notes, by start.
+        public var notes: [Note]
+        /// Whether a repeat starts here.
+        public var startsRepeat: Bool
+        /// How many times the repeat ending here is played, if one does.
+        public var endsRepeat: Int?
+        /// The passes this bar is played on, when it's under a first or
+        /// second ending.
+        public var endings: Set<Int>
+
+        /// A bar of `beats`/`beatUnit`.
+        public init(
+            beats: Int = 4, beatUnit: Int = 4, notes: [Note] = [], startsRepeat: Bool = false,
+            endsRepeat: Int? = nil, endings: Set<Int> = []
+        ) {
+            self.beats = beats
+            self.beatUnit = beatUnit
+            self.notes = notes
+            self.startsRepeat = startsRepeat
+            self.endsRepeat = endsRepeat
+            self.endings = endings
+        }
+
+        /// Its length in quarter notes: 4 for 4/4, 3 for 6/8.
+        public var length: Double {
+            Double(beats) * 4 / Double(max(beatUnit, 1))
+        }
+    }
+
+    /// The song's title.
+    public var title: String
+    /// The part's name: "Lead Guitar".
+    public var part: String
+    /// Each string's pitch as a MIDI note, lowest first: 40 45 50 55 59 64.
+    public var tuning: [Int]
+    /// Quarter notes a minute at the start.
+    public var tempo: Double
+    /// The bars as written.
+    public var bars: [Bar]
+
+    /// A tab of `bars`.
+    public init(title: String, part: String, tuning: [Int], tempo: Double, bars: [Bar]) {
+        self.title = title
+        self.part = part
+        self.tuning = tuning
+        self.tempo = tempo
+        self.bars = bars
+    }
+
+    /// Standard tuning, low E to high E.
+    public static let standard = [40, 45, 50, 55, 59, 64]
+
+    /// The bars in the order they're played, repeats and first and second
+    /// endings taken: indexes into ``bars``. Codas and signs aren't
+    /// followed.
+    public var playedBars: [Int] {
+        var order: [Int] = []
+        var index = 0
+        var repeatStart = 0
+        var pass = 1
+        var leavingEndings = false
+        while index < bars.count, order.count < bars.count * 16 {
+            let bar = bars[index]
+            if bar.startsRepeat, index != repeatStart || pass == 1 {
+                if index != repeatStart { pass = 1 }
+                repeatStart = index
+            }
+            if !bar.endings.isEmpty, !bar.endings.contains(pass) {
+                if bar.endsRepeat != nil { leavingEndings = true }
+                index += 1
+                continue
+            }
+            if bar.endings.isEmpty, leavingEndings {
+                pass = 1
+                leavingEndings = false
+                repeatStart = index
+            }
+            order.append(index)
+            if let times = bar.endsRepeat {
+                if pass < times {
+                    pass += 1
+                    index = repeatStart
+                    continue
+                }
+                if bar.endings.isEmpty {
+                    pass = 1
+                    repeatStart = index + 1
+                } else {
+                    leavingEndings = true
+                }
+            }
+            index += 1
+        }
+        return order
+    }
+}
