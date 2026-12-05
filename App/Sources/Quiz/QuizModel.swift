@@ -39,7 +39,12 @@ final class QuizModel {
     /// Each topic's rating before today's quiz, for today's change.
     private(set) var startingStandings: [QuizTopic: QuizStanding] = [:]
     /// Every answer before today and today's.
-    private(set) var history: [QuizAnswerRecord] = []
+    private(set) var history: [QuizAnswerRecord] = [] {
+        didSet { summarize() }
+    }
+    /// What the results and charts show, worked out once when the answers
+    /// change rather than on every redraw (by ``summarize(now:)``).
+    var summary = QuizSummary()
 
     @ObservationIgnored private let journal: Journal?
     @ObservationIgnored private let sounds: QuizSounds
@@ -53,6 +58,8 @@ final class QuizModel {
     init(journal: Journal?, silent: Bool) {
         self.journal = journal
         sounds = QuizSounds(silent: silent)
+        // Build the bank off the main thread now, not when the row opens.
+        Task.detached(priority: .utility) { _ = QuizBank.all.count }
     }
 
     /// The question showing now, while the quiz is under way.

@@ -16,12 +16,12 @@ struct QuizResults: View {
                 Text("It rises with right answers, more for hard ones, and falls with misses.")
                     .foregroundStyle(.secondary)
                 QuizRatingCharts(
-                    points: model.ratingDays(), standings: model.standings,
+                    points: model.summary.ratingPoints, standings: model.standings,
                     changes: Dictionary(
                         uniqueKeysWithValues: QuizTopic.allCases.map { ($0, model.change(in: $0)) })
                 )
             }
-            LastThirtyDays(days: model.recentDays())
+            LastThirtyDays(days: model.summary.recentDays)
             QuestionList(asked: model.asked)
         }
     }
@@ -31,7 +31,7 @@ private struct Summary: View {
     let model: QuizModel
 
     var body: some View {
-        let streak = model.streak()
+        let streak = model.summary.streak
         VStack(alignment: .leading, spacing: 8) {
             Text("\(model.score) of \(QuizPlanner.length) right")
                 .font(.system(size: 40, weight: .bold, design: .rounded))

@@ -54,6 +54,13 @@ public enum QuizScoring {
         public let longest: Int
         /// Days that scored 10 out of 10.
         public let perfect: Int
+
+        /// A streak: the current run, the longest, and perfect 10s.
+        public init(current: Int, longest: Int, perfect: Int) {
+            self.current = current
+            self.longest = longest
+            self.perfect = perfect
+        }
     }
 
     /// The streak of `days` as of `today`.
