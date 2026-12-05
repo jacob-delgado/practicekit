@@ -74,6 +74,10 @@ jobs:
       # this step and the steps below still print and keep the results; a
       # job cancelled at its own limit left nothing to read. The suite of
       # about 110 tests takes 27 to 36 minutes on a hosted runner.
+      # Spotlight indexing a fresh build slowed the app's launch past
+      # XCTest's limit; the runner needs no search index.
+      - name: Turn off Spotlight
+        run: sudo mdutil -a -i off || true
       - run: just test-ui
         timeout-minutes: 55
       # xcodebuild -quiet hides why a UI test failed; print each failure and
@@ -81,13 +85,13 @@ jobs:
       - name: Show UI test failures
         if: failure()
         run: |
-          result="$(find tmp/DerivedData/Logs/Test -name '*.xcresult' -maxdepth 1 | head -1)"
+          result="$(find tmp/DerivedData.noindex/Logs/Test -name '*.xcresult' -maxdepth 1 | head -1)"
           xcrun xcresulttool get test-results summary --path "${result}" | jq '.testFailures'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: ui-test-results
-          path: tmp/DerivedData/Logs/Test/*.xcresult
+          path: tmp/DerivedData.noindex/Logs/Test/*.xcresult
           retention-days: 7
 
   secrets:
