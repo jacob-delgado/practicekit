@@ -37,13 +37,16 @@ struct HostileTabTests {
         #expect(tab.tuning == Tab.standard)
     }
 
-    @Test(arguments: ["1e308", "nan", "-inf", "99999999999999999999999"])
-    func anImpossibleDurationKeepsTimesFinite(duration: String) throws {
+    @Test(arguments: [
+        ("1e308", "1e308"), ("nan", "1e-300"), ("-inf", "0.0000001"),
+        ("99999999999999999999999", "nan"),
+    ])
+    func anImpossibleDurationKeepsTimesFinite(duration: String, divisions: String) throws {
         // Arrange
         let note =
             "<note><duration>\(duration)</duration><notations><technical><string>1</string><fret>0</fret></technical></notations></note>"
         let data = Self.musicXML(
-            "<divisions>1e308</divisions><time><beats>99999999999</beats><beat-type>3</beat-type></time>",
+            "<divisions>\(divisions)</divisions><time><beats>99999999999</beats><beat-type>3</beat-type></time>",
             note: note + Self.fretted)
 
         // Act
@@ -53,6 +56,46 @@ struct HostileTabTests {
         let notes = tab.bars[0].notes
         #expect(notes.allSatisfy { $0.start.isFinite && $0.length.isFinite })
         #expect(tab.bars[0].beats == 4 && tab.bars[0].beatUnit == 4)
+    }
+
+    @Test func aChangeOfDivisionsInsideABarDoesntRescaleWhatCameBefore() throws {
+        // Arrange: a whole note counted in 1 division a quarter, then a
+        // quarter counted in 8
+        let note = { (duration: Int, fret: Int) in
+            "<note><duration>\(duration)</duration><notations><technical><string>1</string><fret>\(fret)</fret></technical></notations></note>"
+        }
+        let data = Self.musicXML(
+            "<divisions>1</divisions>",
+            note: note(4, 1) + "<attributes><divisions>8</divisions></attributes>" + note(8, 2))
+
+        // Act
+        let tab = try #require(try TabFile.tabs(in: data, named: "x.musicxml").first)
+
+        // Assert
+        #expect(tab.bars[0].notes.map(\.start) == [0, 4])
+        #expect(tab.bars[0].notes.map(\.length) == [4, 1])
+    }
+
+    @Test func aFileLargerThanAnyTabIsRefusedBeforeReading() {
+        // Act & Assert
+        #expect(throws: TabFile.Failure.tooLarge) {
+            try TabFile.tabs(in: Data(count: 65 * 1024 * 1024), named: "x.musicxml")
+        }
+    }
+
+    @Test func beatsWithNothingToKeepStillCountTowardTheLimit() {
+        // Arrange: one bar whose voice lists 2.1 million beats with no notes
+        let gpif = """
+            <GPIF><Tracks><Track id="0"><Properties><Property name="Tuning"><Pitches>40 45 50 55 59 64</Pitches></Property></Properties></Track></Tracks>
+            <MasterBars><MasterBar><Bars>0</Bars></MasterBar></MasterBars>
+            <Bars><Bar id="0"><Voices>0</Voices></Bar></Bars>
+            <Voices><Voice id="0"><Beats>\(String(repeating: "9 ", count: 2_100_000))</Beats></Voice></Voices>
+            </GPIF>
+            """
+        let data = ZipFixture.archive([.init(name: "Content/score.gpif", data: Data(gpif.utf8))])
+
+        // Act & Assert
+        #expect(throws: TabFile.Failure.tooLarge) { try TabFile.tabs(in: data, named: "x.gp") }
     }
 
     /// A Guitar Pro score whose `headers` bar headers all name one bar of
