@@ -1,0 +1,112 @@
+import Foundation
+import Observation
+import Tabs
+
+/// The song's tab, as the player shows it: imported from a Guitar Pro 7/8
+/// or MusicXML file, one part of it, laid over the song from where bar 1
+/// starts, kept beside the song.
+@MainActor
+@Observable
+final class TabLane {
+    /// The song's folder, where the tab is kept.
+    let folder: URL
+    /// The setting: the file, the part and where bar 1 starts.
+    private(set) var setting: SongTab?
+    /// The file's parts.
+    private(set) var parts: [Tab] = []
+    /// The part chosen, laid over the song.
+    private(set) var sync: TabSync?
+    /// Whether the tab shows under the waveform (View › Show Tab).
+    var isShown = false
+    /// What went wrong, while it says something.
+    private(set) var problem: String?
+    /// The song's beats in seconds, which the tab follows.
+    var beats: [Double] = [] {
+        didSet { place() }
+    }
+
+    init(folder: URL) {
+        self.folder = folder
+        setting = SongTab.load(from: folder)
+        if let setting { parts = (try? setting.tabs(in: folder)) ?? [] }
+        place()
+    }
+
+    /// The part shown.
+    var tab: Tab? {
+        guard let setting, parts.indices.contains(setting.part) else { return nil }
+        return parts[setting.part]
+    }
+
+    /// Imports the tab file at `url`, bar 1 on the song's first beat.
+    func importTab(from url: URL) {
+        let opened = url.startAccessingSecurityScopedResource()
+        defer { if opened { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try Data(contentsOf: url, options: .mappedIfSafe)
+            var (adopted, parts) = try SongTab.adopt(
+                data, named: url.lastPathComponent, in: folder)
+            adopted.start = beats.first ?? 0
+            self.parts = parts
+            change { $0 = adopted }
+        } catch let failure as TabFile.Failure {
+            problem = Self.describe(failure)
+        } catch {
+            problem = "That file couldn't be read."
+        }
+    }
+
+    /// Shows part `index` of the file.
+    func choosePart(_ index: Int) {
+        guard parts.indices.contains(index) else { return }
+        change { $0?.part = index }
+    }
+
+    /// Bar 1 starts at `time` in the song.
+    func startBar1(at time: Double) {
+        change { $0?.start = max(time, 0) }
+    }
+
+    /// The song's beats to each of the tab's quarter notes.
+    func setBeatsPerQuarter(_ beats: Double) {
+        change { $0?.beatsPerQuarter = beats }
+    }
+
+    /// Removes the song's tab.
+    func remove() {
+        try? SongTab.remove(from: folder)
+        setting = nil
+        parts = []
+        place()
+    }
+
+    private func change(_ edit: (inout SongTab?) -> Void) {
+        edit(&setting)
+        do {
+            try setting?.save(to: folder)
+            problem = nil
+        } catch {
+            problem = "The tab couldn't be saved beside the song."
+        }
+        place()
+    }
+
+    private func place() {
+        guard let tab, let setting else {
+            sync = nil
+            return
+        }
+        sync = TabSync(
+            tab: tab, start: setting.start, beats: beats, beatsPerQuarter: setting.beatsPerQuarter)
+    }
+
+    private static func describe(_ failure: TabFile.Failure) -> String {
+        switch failure {
+        case .unsupported:
+            "Only Guitar Pro 7 and 8 (.gp) and MusicXML files can be imported. Older Guitar Pro files can be saved again as .gp or MusicXML in Guitar Pro or MuseScore."
+        case .unreadable: "That file is damaged, or isn't what its name says."
+        case .noTab: "That score has no part written as tab."
+        case .tooLarge: "That file holds far more than a song's tab."
+        }
+    }
+}

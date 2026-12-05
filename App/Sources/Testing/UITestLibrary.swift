@@ -2,6 +2,7 @@
     import AVFoundation
     import AppKit
     import Library
+    import Tabs
     import Foundation
 
     /// A synthesized song library for UI tests, built by the app itself.
@@ -51,6 +52,11 @@
                 if song.hasSuffix("Tagged") {
                     try? SongInfo(title: song, artist: "The Fixtures").save(
                         to: folder.appending(path: "\(song)/info.json"))
+                }
+                // A name ending in "Tabbed" has a tab beside it: two parts,
+                // four bars of quarter notes at 120.
+                if song.hasSuffix("Tabbed") {
+                    Self.writeTab(in: folder.appending(path: song))
                 }
                 if song.hasSuffix("120") {
                     try? SongInfo(tempoBPM: 120).save(
@@ -124,6 +130,30 @@
                     forWriting: folder.appending(path: "\(stem).wav"), settings: format.settings)
                 try file.write(from: buffer)
             }
+        }
+
+        /// A two-part, four-bar MusicXML tab beside the song, bar 1 at the
+        /// start.
+        private static func writeTab(in song: URL) {
+            func part(_ id: String, frets: [Int]) -> String {
+                let bars = (1...4).map { number in
+                    let notes = frets.map { fret in
+                        "<note><duration>1</duration><notations><technical><string>6</string>"
+                            + "<fret>\(fret + number)</fret></technical></notations></note>"
+                    }
+                    return "<measure number=\"\(number)\">"
+                        + (number == 1 ? "<attributes><divisions>1</divisions></attributes>" : "")
+                        + notes.joined() + "</measure>"
+                }
+                return "<part id=\"\(id)\">" + bars.joined() + "</part>"
+            }
+            let score =
+                "<score-partwise><part-list><score-part id=\"P1\"><part-name>Rhythm</part-name>"
+                + "</score-part><score-part id=\"P2\"><part-name>Lead</part-name></score-part>"
+                + "</part-list>" + part("P1", frets: [0, 0, 0, 0])
+                + part("P2", frets: [5, 7, 5, 7]) + "</score-partwise>"
+            try? Data(score.utf8).write(to: song.appending(path: "tab.musicxml"))
+            try? SongTab(fileName: "tab.musicxml").save(to: song)
         }
     }
 #endif

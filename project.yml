@@ -74,6 +74,8 @@ targets:
       - package: PracticeKit
         product: Quiz
       - package: PracticeKit
+        product: Tabs
+      - package: PracticeKit
         product: Backup
       - package: PracticeKit
         product: Controllers
