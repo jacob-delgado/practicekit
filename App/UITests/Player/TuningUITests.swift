@@ -13,7 +13,9 @@ final class TuningUITests: XCTestCase {
         let tuning = app.buttons["Tuning and capo: Standard"]
         XCTAssertTrue(tuning.waitForExistence(timeout: 10))
         tuning.click()
-        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 5))
+        // A slow runner can take more than five seconds to show the sheet
+        // (the window already disabled under it).
+        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 10))
         return app
     }
 
