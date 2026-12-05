@@ -36,7 +36,7 @@ struct PlannedLengthTests {
         #expect(length == .other(25))
     }
 
-    @Test(arguments: [(0, 1), (90, 90), (500, 180)])
+    @Test(arguments: [(0, 5), (4, 5), (90, 90), (500, 180)])
     func otherMinutesStayInRange(asked: Int, kept: Int) {
         // Arrange
         var length = PlannedLength.unchosen

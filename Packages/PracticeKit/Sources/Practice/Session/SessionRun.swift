@@ -61,11 +61,12 @@ public struct SessionRun: Equatable, Sendable {
     private var chimed: Set<Int> = []
     private var pausedTotal: TimeInterval = 0
 
-    /// A run of `steps` from `date`, on the first step.
+    /// A run of the approved `plan` from `date`, on its first step.
     public init(
-        steps: [PlannedStep], rules: PracticeRules = PracticeRules(), at date: Date,
+        plan: ApprovedPlan, rules: PracticeRules = PracticeRules(), at date: Date,
         minuteLength: TimeInterval = 60
     ) {
+        let steps = plan.steps
         self.steps = steps
         startedAt = date
         self.minuteLength = minuteLength
