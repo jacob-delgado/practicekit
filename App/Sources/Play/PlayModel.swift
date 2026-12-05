@@ -69,6 +69,23 @@ final class PlayModel {
 
     var isPlaying: Bool { state == .playing }
 
+    /// The rate the rig plays at, for a looper made to play in it.
+    var outputSampleRate: Double { offline ? 48_000 : player.outputSampleRate }
+
+    /// Plays `looper` in the rig's engine (not under UI test, where there is
+    /// no engine), recording the guitar after the rig or dry.
+    func attach(_ looper: RigLooper, wet: Bool) {
+        if !offline { player.attach(looper, wet: wet) }
+    }
+
+    func captureLooper(wet: Bool) {
+        if !offline { player.captureLooper(wet: wet) }
+    }
+
+    func detachLooper() {
+        if !offline { player.detachLooper() }
+    }
+
     /// Whether the input is the Mac's microphone, so headphones are needed.
     var needsHeadphones: Bool { !offline && player.inputIsBuiltIn }
 

@@ -144,6 +144,15 @@ tuner, Clean or Miss, play/pause); *Learn: press a footswitch*. A device that
 sends nothing the Mac can hear is reported plainly, and can still be the
 sound source or audio input.
 
+**Looper** (#124): *Start Looper* keeps time with a drum groove or a click
+playing inside the rig's own engine, so the backing, the guitar and the loop
+share one clock and stay sample-locked (the Metronome window stays separate;
+starting the looper stops any Play Along). *Record* starts on the next bar
+and lasts 1, 2 or 4 bars; *Overdub* adds a layer from the next loop start;
+*Undo* takes the newest off; *Clear* empties it. The guitar is recorded as
+heard through the rig, or dry. Captured guitar is placed by host time, back
+by the input and output latency; tempo and length lock once a loop exists.
+
 ### Today
 
 - **Song to work on today:** the whole widget, including its cover art, opens
