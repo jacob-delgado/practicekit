@@ -57,8 +57,8 @@ rules matter they live in the package as value types with tests.
 | Session run | `underway(running(since:) \| paused(since:, byPerson \| macSlept))`, `askingToStop(underway, askedAt:)`, `ended(finished \| stopped \| interrupted, at:)`; every change takes its moment and throws when the state can't allow it | `SessionRun.State` (Practice) | `SessionRunTests` |
 | Planned length | `unchosen`, `preset`, `other` | `PlannedLength` (Practice) | `PlannedLengthTests` |
 | What to work on | a song (`whole` \| `part`) or none, and at most one drill of each kind; the song's chord changes go with the song | `PracticeFocus` (Practice) | `SessionPlanTests` |
-| Session plan | suggested from the focus, edited (`setMinutes`, `add`, `remove`, `move`, `reset`), then approved; only an `ApprovedPlan` starts a session | `PlanDraft` → `ApprovedPlan` (Practice) | `SessionPlanTests` |
-| Today's plan | `waiting(sentence)`, `ready(PlanDraft)` | `TodayModel.PlanState` (app) | `DrillStepUITests` |
+| Session plan | suggested from the focus, edited (`setMinutes`, `add`, `remove`, `move`, `reset`), then approved; only an `ApprovedPlan` starts a session | `PlanDraft` → `ApprovedPlan` (Practice) | `SessionPlanTests`, `PlanOfferTests` |
+| Today's plan | `waiting(sentence)`, `ready(PlanDraft)`, the draft as edited in Edit Plan until a new choice suggests another | `TodayModel.PlanState` (app) | `DrillStepUITests`, `PlanUITests` |
 | Rep coach | `awaitingColdRun`, `counting(streak:, missesInARow:)`; passed once the best streak reaches the method's number | `RepCoach.Phase` (Practice) | `RepCoachTests`, `SessionRunTests` |
 | Rig play timing | `off`, `offInSession`, `freePlay(since:)`, `inSession` | `PlayTiming` (Practice) | `PlayTimingTests` |
 | Changes minute | `none`, or `chosen(change, ready \| running(until:) \| held(remaining:) \| counting \| saved(count))`; held while the session isn't running | `MinuteDrill` (Practice) | `MinuteDrillTests`, `DrillChoiceUITests` |

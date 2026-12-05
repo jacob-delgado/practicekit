@@ -29,6 +29,10 @@ disagree, fix one of them in the same change.
   built from ("from 9 sessions") and says "not enough yet" below a floor.
 - **Color is never the only signal.** Every status has an icon or a word.
   Chart palettes are checked for color-blind readers (see *Colors*).
+- **Every control can be pressed by an assistive app.** In a window, choices
+  are buttons, segments and radio buttons, not SwiftUI pull-down menus or
+  pop-up buttons, which the accessibility audit finds have no press action.
+  (The menu bar and context menus are the system's own.)
 - **The practice method ships in our own words.** It follows Dr. Molly
   Gebrian's research on practicing (*Learn Faster, Perform Better*, Oxford
   University Press, 2024), credited in the About box. Where the two differ,
@@ -184,10 +188,20 @@ by the input and output latency; tempo and length lock once a loop exists.
 - **How long do you plan to practice?** 5, 10, 15, 20, 30, 45, 60 minutes or
   Other (5 to 180). Nothing is preselected; *Start session* is disabled until
   something to work on and a length are chosen.
-- **Your plan** is built from exactly what was chosen, with the method's
-  steps around it (see *The method*), and shows each step's minutes. The plan
-  is an intention; going over or under is fine and both are recorded. Past 90
+- **Your N-minute plan** is built from exactly what was chosen, with the
+  method's steps around it (see *The method*), shown as tiles as wide as
+  each step's share of the time: its minutes, its name, what it works on.
+  Song steps are tinted, a break only outlined; a long plan wraps onto more
+  rows. "Go over or under; the journal records what happened." Past 90
   minutes it notes the long break the method advises.
+- **Edit Plan…** (also in the Session menu) opens a sheet to change the
+  plan before approving it: each step's minutes (1 to 60), its place (Move
+  Up and Down, ⌥⌘↑ and ⌥⌘↓ on the selected step, or drag), removing a
+  step, and adding one of the method's steps or what's chosen. The total
+  follows the edits, and Done waits for at least 5 minutes. *Reset to
+  Suggested* goes back, in the sheet and on Today. Changing what to work on
+  or the length suggests a new plan. *Start Session* approves the plan; a
+  plan never starts on its own.
 - **Today's goals:** tempo, clean streak, time or items, free text; each
   marked *from your teacher*, *added by you* or *suggested by PracticeKit*
   (shown only when none are set). Check off, add, remove.
