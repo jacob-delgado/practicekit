@@ -21,7 +21,7 @@ struct OnlineLookupToggles: View {
         Toggle(isOn: $choice.coverArt) {
             Text("Look up missing cover art")
             Text(
-                "Asks Apple's iTunes Search (itunes.apple.com) for songs with no artwork, sending the song's store ID, or its artist and title."
+                "Asks Apple's iTunes Search (itunes.apple.com) for songs with no artwork, sending the song's artist and title."
             )
         }
         .accessibilityLabel("Look up missing cover art")
