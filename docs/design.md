@@ -31,7 +31,11 @@ disagree, fix one of them in the same change.
   Chart palettes are checked for color-blind readers (see *Colors*).
 - **The practice method ships in our own words.** It follows Dr. Molly
   Gebrian's research on practicing (*Learn Faster, Perform Better*, Oxford
-  University Press, 2024), credited in the About box. No material from the
+  University Press, 2024), credited in the About box. Where the two differ,
+  her interview [*Practice Less, Learn Faster: The Science of Better
+  Practice*](https://www.youtube.com/watch?v=BegYP8cawQw) (TrueFire) is the
+  source of truth: breaks of at least 5 minutes every 25 to 30 minutes, and
+  a long break after 60 to 90 minutes. No material from the
   maintainer's private lesson binder or teacher ships in the app: scales,
   chord shapes, cards and lessons are generated from music theory.
 
@@ -165,14 +169,21 @@ by the input and output latency; tempo and length lock once a loop exists.
 
 ### Today
 
-- **Song to work on today:** the whole widget, including its cover art, opens
-  a picker of every song and its parts. Time counts toward that song only.
+- **What do you want to work on?** A song, drills, or both; nothing chosen
+  is no plan.
+  - *Song to work on today* (optional): the whole widget, including its
+    cover art, opens a picker of every playable song and its parts; with
+    none, the picker says why. Time counts toward that song only. *Remove
+    Song* goes back to drills only.
+  - Drills: *Warm-up* (today's exercise), *Scale* (the next on the path),
+    *Chord changes* (the song's own, so only with a song).
 - **How long do you plan to practice?** 5, 10, 15, 20, 30, 45, 60 minutes or
-  Other. Nothing is preselected; *Start session* is disabled until a length is
-  chosen. The plan is an intention; going over or under is fine and both are
-  recorded.
-- **Plan** sized to the length (see *The method*). Over 30 minutes includes a
-  5-minute break off the guitar.
+  Other (5 to 180). Nothing is preselected; *Start session* is disabled until
+  something to work on and a length are chosen.
+- **Your plan** is built from exactly what was chosen, with the method's
+  steps around it (see *The method*), and shows each step's minutes. The plan
+  is an intention; going over or under is fine and both are recorded. Past 90
+  minutes it notes the long break the method advises.
 - **Today's goals:** tempo, clean streak, time or items, free text; each
   marked *from your teacher*, *added by you* or *suggested by PracticeKit*
   (shown only when none are set). Check off, add, remove.
@@ -477,7 +488,7 @@ setting can change them. None are hard-coded in views.
 | Tempo up | +5 BPM after 5 clean in a row on 2 separate days |
 | Tempo down when it falls apart | −10 BPM |
 | Break | 5 minutes after about 25 minutes, off the guitar and phone |
-| Short session | 5 minutes, one item, still a practice day |
+| Short session | 5 minutes, what was chosen, still a practice day |
 | Streak rule | missing one day is fine; never miss twice |
 | Weekly target | 5 practice days |
 | Block | 12 weeks |
@@ -486,14 +497,20 @@ setting can change them. None are hard-coded in views.
 | Struggling: no progress | 5 practice days |
 | Flash cards | 3 Leitner boxes: 1, 3, 7 days |
 
-Plan templates by length (weights, scaled to the minutes chosen):
+Plans by length. Only what was chosen is in a plan (warm-up, scale, song,
+chord changes), with the method's own steps around it: tuning, and with a
+song, hearing it first, a review and eyes closed. Every step gets at least a
+minute; the rest is shared by these weights and rounded so the total is
+exact, a spare minute going first to the song, then scale, chord changes,
+warm-up. With more steps than minutes, the method's steps go first (hear it,
+eyes closed, review, tune); a chosen item never does.
 
-| Length | Steps |
+| Length | Steps and weights |
 | --- | --- |
-| 5 min | One item, 5 clean in a row |
-| 6–10 min | Tune 1, hear it first 1, warm-up 2, song 5, eyes-closed 1 |
-| 11–30 min | Tune 2, hear 1, warm-up 3, scale 3, song 6, chord changes 4, review 4, eyes-closed 2 |
-| Over 30 min | The first five above in 15 minutes, a 5-minute break, then chord changes, song, review, eyes-closed |
+| 5 min | Only what was chosen: song 3, scale 2, chord changes 2, warm-up 1 |
+| 6–10 min | Tune 1, hear it first 1, warm-up 2, scale 3, song 5, chord changes 3, eyes closed 1 |
+| 11–30 min | Tune 2, hear it first 1, warm-up 3, scale 3, song 6, chord changes 4, review 4, eyes closed 2 |
+| Over 30 min | A 5-minute break about every 25 minutes (one up to 60, two up to 90, and so on), splitting practice into even stretches; tuning, hearing it and the warm-up open the first, review and eyes closed close the last, the scale, song and chord changes are in each |
 
 ## Data model
 
