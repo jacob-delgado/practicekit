@@ -255,6 +255,13 @@ Every suggestion the user takes is recorded.
   not heard drawn faint. Zoom ⌘+ / ⌘− up to 16x, ⌘0 for the whole song;
   zoomed, the window follows the play position. Clicks and drags seek
   and loop in every lane.
+- **Chords** (#1): *Show Chords* (⌃⌘C) puts the chords in time above the
+  waveform, scrolling with the song. *Find Chords* drafts them from the
+  guitar and bass (spectral-peak chroma on each beat, the bass's note for the
+  root, the key favoring its own chords, a Viterbi pass so they don't
+  flicker); the person corrects it: rename or remove a chord from its menu,
+  or add one at the play position as it changes (⌃⌘K). Kept beside the song
+  as `chord-timeline.json`; finding again over corrections asks first.
 - **Notes** (#11): *Show Notes* (⌃⌘N) puts a piano roll under the waveform
   for Guitar & Other, Bass or Vocals, following playback (the waveform's
   window when zoomed, otherwise twelve seconds), with the notes sounding now
