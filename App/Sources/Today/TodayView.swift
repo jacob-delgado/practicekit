@@ -70,31 +70,8 @@ struct TodayView: View {
                         .help("Work on drills only")
                 }
             }
-            drill(
-                .warmUp, "Warm-up",
-                detail: WarmUp.exercise(on: .now).title)
-            drill(
-                .scale, "Scale",
-                detail: model.pathScale.map { "Next on your path: \($0.title)" }
-                    ?? "Your scale path")
-            drill(
-                .changes, "Chord changes",
-                detail: model.songPath == nil
-                    ? "Choose a song for its changes" : "The song's chords"
-            )
-            .disabled(model.songPath == nil)
+            DrillRows(model: model)
         }
-    }
-
-    private func drill(_ slot: Drill.Slot, _ title: String, detail: String) -> some View {
-        Toggle(
-            isOn: Binding(
-                get: { model.focus.drill(slot) != nil }, set: { model.setDrill(slot, on: $0) })
-        ) {
-            Text(title)
-            Text(detail)
-        }
-        .accessibilityLabel(title)
     }
 
     private var songWidget: some View {

@@ -69,6 +69,9 @@ struct ScaleView: View {
             Text("Every scale on the path is passed.").font(.pageTitle)
             Text("Each one comes back for a minute's review on day 7 of the week.")
                 .foregroundStyle(.secondary)
+        case .failed(let sentence):
+            Text(sentence).foregroundStyle(.red)
+            Text("Go on to the next step, or stop the session.").foregroundStyle(.secondary)
         }
     }
 }

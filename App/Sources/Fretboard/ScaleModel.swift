@@ -5,7 +5,8 @@ import Practice
 import Theory
 
 /// The scale step: the person's current scale on the path and its gate, or
-/// on day 7 a passed scale to review.
+/// on day 7 a passed scale to review; or a scale they chose, with its gate
+/// until it is passed and a review after.
 @MainActor
 @Observable
 final class ScaleModel {
@@ -20,6 +21,8 @@ final class ScaleModel {
         case review(ScaleStep, done: Bool)
         /// Every scale on the path is passed and none is due for review.
         case pathDone
+        /// The person's scale progress couldn't be read; says so.
+        case failed(String)
     }
 
     private(set) var mode = Mode.pathDone
@@ -27,17 +30,17 @@ final class ScaleModel {
     private let journal: Journal
     private let person: Person
 
-    init(journal: Journal, person: Person, on date: Date = .now) {
+    init(journal: Journal, person: Person, choice: Drill.ScaleChoice, on date: Date = .now) {
         self.journal = journal
         self.person = person
-        load(on: date)
+        load(choice, on: date)
     }
 
     /// The scale shown, if any.
     var step: ScaleStep? {
         switch mode {
         case .learning(let step, _), .passed(let step, _), .review(let step, _): step
-        case .pathDone: nil
+        case .pathDone, .failed: nil
         }
     }
 
@@ -71,9 +74,19 @@ final class ScaleModel {
         }
     }
 
-    private func load(on date: Date) {
+    private func load(_ choice: Drill.ScaleChoice, on date: Date) {
         guard let progress = try? journal.scaleProgress(for: person) else {
-            problem = "Your scale progress could not be read."
+            mode = .failed("Your scale progress couldn't be read.")
+            return
+        }
+        if case .chosen(let step) = choice {
+            // A scale already passed is a minute's review; else its gate.
+            if progress[step.id]?.passedAt != nil {
+                mode = .review(step, done: false)
+            } else {
+                let parts = progress[step.id]?.partsPassed.compactMap(GatePart.init) ?? []
+                mode = .learning(step, passed: Set(parts))
+            }
             return
         }
         let passed = progress.filter { $0.value.passedAt != nil }

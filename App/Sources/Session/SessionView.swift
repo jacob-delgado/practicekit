@@ -63,13 +63,19 @@ struct SessionView: View {
         case .drill(.changes(.fromSong)):
             // The session's song, whether or not the plan kept a step of it.
             if let path = model.songPath, let song = song(.whole(path: path)),
-                let chords = model.chords(for: song)
+                let chords = model.chords(for: .song(song))
             {
                 ChordChangesView(model: chords)
             } else {
                 unavailable("The song for these chord changes isn't in the library.")
             }
-        case .drill(.changes(.pair)), .review, .rest:
+        case .drill(.changes(.pair(let change))):
+            if let chords = model.chords(for: .pair(change)) {
+                ChordChangesView(model: chords)
+            } else {
+                unavailable("These chord changes can't be recorded without someone practicing.")
+            }
+        case .review, .rest:
             instructions
         }
     }

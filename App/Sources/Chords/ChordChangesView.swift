@@ -3,8 +3,8 @@ import SwiftUI
 import Theory
 
 /// The chord changes step (docs/design.md, *Guided step views*): choose a
-/// way to play each of the song's chords, then drill its changes a minute
-/// at a time.
+/// way to play each of the song's chords (or the two chosen), then drill
+/// the changes a minute at a time.
 struct ChordChangesView: View {
     @Bindable var model: ChordStepModel
 
@@ -13,7 +13,7 @@ struct ChordChangesView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Chord changes").font(.pageTitle)
-                    Text(model.song.name).foregroundStyle(.secondary)
+                    Text(subtitle).foregroundStyle(.secondary)
                 }
                 Picker("Part", selection: $model.tab) {
                     Text("1. Choose Shapes").tag(ChordStepModel.Tab.shapes)
@@ -34,6 +34,13 @@ struct ChordChangesView: View {
             .frame(maxWidth: 900, alignment: .leading)
         }
     }
+
+    private var subtitle: String {
+        switch model.source {
+        case .song(let song): song.name
+        case .pair(let change): "\(change.from.symbol) to \(change.to.symbol)"
+        }
+    }
 }
 
 /// The song's chords and, for each, its ways to play it.
@@ -43,6 +50,27 @@ private struct ShapesTab: View {
     @State private var text = ""
 
     var body: some View {
+        if model.song != nil { progression }
+        ForEach(model.chords.chords, id: \.self) { chord in
+            VStack(alignment: .leading, spacing: 8) {
+                Text(chord.symbol).font(.title2.bold())
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(ChordShapes.ways(toPlay: chord)) { way in
+                            WayButton(
+                                chord: chord, way: way,
+                                isChosen: model.chords.voicing(for: chord)?.id == way.id
+                            ) { model.choose(way, for: chord) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The song's progression, and editing it.
+    @ViewBuilder
+    private var progression: some View {
         HStack {
             Text(
                 model.chords.progression.isEmpty
@@ -73,21 +101,6 @@ private struct ShapesTab: View {
         if model.chords.progression.isEmpty {
             Text("Type the song's chords to choose how to play each one and drill its changes.")
                 .foregroundStyle(.secondary)
-        }
-        ForEach(model.chords.chords, id: \.self) { chord in
-            VStack(alignment: .leading, spacing: 8) {
-                Text(chord.symbol).font(.title2.bold())
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 12) {
-                        ForEach(ChordShapes.ways(toPlay: chord)) { way in
-                            WayButton(
-                                chord: chord, way: way,
-                                isChosen: model.chords.voicing(for: chord)?.id == way.id
-                            ) { model.choose(way, for: chord) }
-                        }
-                    }
-                }
-            }
         }
     }
 }
@@ -179,16 +192,21 @@ private struct ChangesTab: View {
             Button("Hear the Change") { model.hear(change) }
         }
         switch model.drill {
-        case .idle:
+        case .none, .chosen(_, .ready):
             Button("Start the Minute") { model.startDrill() }
-        case .running(let until):
+        case .chosen(_, .running), .chosen(_, .held):
             TimelineView(.periodic(from: .now, by: 0.2)) { context in
-                Text("\(max(0, Int(until.timeIntervalSince(context.date).rounded(.up)))) s")
+                let left = model.drill.remaining(at: context.date) ?? 0
+                Text("\(max(0, Int(left.rounded(.up)))) s")
                     .font(.system(size: 48, weight: .semibold).monospacedDigit())
                     .onChange(of: context.date) { _, date in model.tick(date) }
             }
-            Text("Change back and forth. Count each clean change.")
-        case .counting:
+            if case .chosen(_, .held) = model.drill {
+                Text("Held while the session is paused.")
+            } else {
+                Text("Change back and forth. Count each clean change.")
+            }
+        case .chosen(_, .counting):
             Text("Time. How many clean changes?").font(.headline)
             HStack {
                 Stepper(value: $count, in: 0...300) {
@@ -197,7 +215,7 @@ private struct ChangesTab: View {
                 Button("Save") { model.saveDrill(count) }
                     .keyboardShortcut(.defaultAction)
             }
-        case .saved(let saved):
+        case .chosen(_, .saved(let saved)):
             Text("Saved \(saved). \(scoreText(change)).")
             Button("Another Minute") { model.startDrill() }
         }
