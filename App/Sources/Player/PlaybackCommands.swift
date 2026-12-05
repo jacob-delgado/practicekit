@@ -90,6 +90,9 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut(.downArrow, modifiers: .option)
             Button("Key Up") { player.map { $0.keyShift = min($0.keyShift + 1, 12) } }
                 .keyboardShortcut(.upArrow, modifiers: .option)
+            Button("Tuning and Capo…") { player?.isShowingTuning = true }
+                .keyboardShortcut("t", modifiers: [.command, .option])
+                .disabled(player == nil)
             Divider()
             Menu("Hear Only") {
                 Picker("Hear Only", selection: focus) {

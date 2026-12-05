@@ -1,0 +1,132 @@
+import AudioEngine
+import Library
+import SwiftUI
+import Theory
+
+/// Tuning and Capo: how the song was recorded, the person's capo, and the
+/// two ways to play along: shift the song to standard tuning, or retune.
+struct TuningSheet: View {
+    @Bindable var model: PlayerModel
+    let retune: (GuitarTuning) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Tuning and Capo").font(.title2.weight(.semibold))
+            Form {
+                Section("How the song was recorded") {
+                    Picker("Tuning", selection: $model.songTuning.tuning) {
+                        ForEach(GuitarTuning.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                    .pickerStyle(.radioGroup)
+                    capoPicker("Band's capo", selection: $model.songTuning.recordedCapo)
+                }
+                Section("Your guitar") {
+                    capoPicker("Your capo", selection: $model.yourCapo)
+                    if let easiest = model.easiestCapo {
+                        HStack {
+                            Text(
+                                easiest.fret == 0
+                                    ? "Easiest as it is: \(easiest.shapes) shapes, no capo."
+                                    : "Easiest: capo \(easiest.fret), \(easiest.shapes) shapes.")
+                            Spacer()
+                            if easiest.fret != model.yourCapo {
+                                Button("Use Capo \(easiest.fret)") { model.yourCapo = easiest.fret }
+                            }
+                        }
+                    }
+                }
+                Section("Play along") {
+                    standardRow
+                    retuneRow
+                }
+            }
+            .formStyle(.grouped)
+            HStack {
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 480)
+    }
+
+    @ViewBuilder private var standardRow: some View {
+        if let shift = model.standardShift {
+            VStack(alignment: .leading, spacing: 4) {
+                Button(
+                    shift == 0
+                        ? "Play As Recorded"
+                        : "Play in Standard Tuning (\(String(format: "%+d", shift)))"
+                ) {
+                    model.playInStandardTuning()
+                }
+                Text(
+                    shift == 0
+                        ? "Your guitar already matches the recording."
+                        : "Shifts the song so the shapes the band played work on your guitar as it is."
+                )
+                .font(.callout).foregroundStyle(.secondary)
+            }
+        } else {
+            Text(
+                "\(model.songTuning.tuning.name) can't be matched by shifting the song: retune to play along."
+            )
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var retuneRow: some View {
+        let tuning = model.songTuning.tuning
+        if tuning != .standard {
+            VStack(alignment: .leading, spacing: 4) {
+                Button("Retune to \(tuning.name)…") {
+                    model.playRetuned()
+                    retune(tuning)
+                }
+                Text(
+                    "Opens the tuner with the song's strings: \(tuning.stringNames.joined(separator: " "))."
+                )
+                .font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// A capo control like the Key control: minus, the fret, plus.
+    private func capoPicker(_ title: String, selection: Binding<Int>) -> some View {
+        LabeledContent(title) {
+            HStack(spacing: 8) {
+                Button("Lower \(title)", systemImage: "minus") {
+                    selection.wrappedValue = max(selection.wrappedValue - 1, 0)
+                }
+                .labelStyle(.iconOnly)
+                .disabled(selection.wrappedValue == 0)
+                Text(selection.wrappedValue == 0 ? "None" : "Fret \(selection.wrappedValue)")
+                    .monospacedDigit().frame(minWidth: 56)
+                    .accessibilityLabel(title)
+                Button("Raise \(title)", systemImage: "plus") {
+                    selection.wrappedValue = min(selection.wrappedValue + 1, 7)
+                }
+                .labelStyle(.iconOnly)
+                .disabled(selection.wrappedValue == 7)
+            }
+        }
+    }
+}
+
+/// Opens the Tuning and Capo sheet when the player asks.
+struct TuningSheetPresenter: ViewModifier {
+    @Bindable var model: PlayerModel
+    @Environment(TunerModel.self) private var tuner: TunerModel?
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $model.isShowingTuning) {
+            TuningSheet(model: model) { tuning in
+                tuner?.tuning = tuning
+                model.isShowingTuning = false
+                openWindow(id: "tuner")
+            }
+        }
+    }
+}
