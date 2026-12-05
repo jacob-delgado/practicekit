@@ -110,6 +110,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, name: String, songPaths: [String], createdAt: Date
     }
 
+    /// What a person lets PracticeKit look up online.
+    public struct OnlineLookupsRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, coverArt: Bool, lyrics: Bool, chosenAt: Date
+    }
+
     /// An empty archive of the current version.
     public init() {}
 
@@ -120,6 +125,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedQuizDays = "quizDays"
         case savedQuizAnswers = "quizAnswers"
         case savedSetlists = "setlists"
+        case savedOnlineLookups = "onlineLookups"
     }
 
     /// The format's version.
@@ -172,6 +178,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedSetlists = newValue }
     }
     private var savedSetlists: [SetlistRecord]?
+    /// What each lets PracticeKit look up online. Empty in a backup made
+    /// before it was asked.
+    public var onlineLookups: [OnlineLookupsRecord] {
+        get { savedOnlineLookups ?? [] }
+        set { savedOnlineLookups = newValue }
+    }
+    private var savedOnlineLookups: [OnlineLookupsRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
@@ -179,7 +192,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + scales.count + drills.count + lessons.count + help.count + helpShown.count
             + songRatings.count
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
-            + setlists.count
+            + setlists.count + onlineLookups.count
     }
 }
 
@@ -316,6 +329,11 @@ extension Journal {
             .init(
                 id: $0.id, personID: $0.personID, name: $0.name, songPaths: $0.songPaths,
                 createdAt: $0.createdAt)
+        }
+        archive.onlineLookups = try all(OnlineLookups.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, coverArt: $0.coverArt, lyrics: $0.lyrics,
+                chosenAt: $0.chosenAt)
         }
     }
 }
