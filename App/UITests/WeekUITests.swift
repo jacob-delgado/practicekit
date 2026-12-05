@@ -15,8 +15,7 @@ final class WeekUITests: XCTestCase {
         // Act: a session of a few seconds
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10))
-        app.buttons["Finish"].click()
+        app.finishSession()
         app.sheets.buttons["Done"].click()
 
         // Assert: under ten minutes, so a short day

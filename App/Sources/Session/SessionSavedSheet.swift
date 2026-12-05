@@ -11,11 +11,18 @@ struct SessionSavedSheet: View {
     @State private var songFeeling: PracticeSession.Feeling?
     @State private var lessonFeeling: PracticeSession.Feeling?
     @State private var note = ""
+    @State private var isAddingNote = false
     @FocusState private var isEditingNote: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Session Saved").font(.system(.title2, design: .serif, weight: .bold))
+            if model.ending == .stopped {
+                Text(
+                    "Stopped after \(Int((model.elapsed / 60).rounded())) of \(model.record.plannedMinutes) minutes. What you practiced is kept."
+                )
+                .foregroundStyle(.secondary)
+            }
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                 GridRow {
                     Text("Time")
@@ -47,12 +54,26 @@ struct SessionSavedSheet: View {
                 Faces(
                     question: "How was the lesson?", subject: "the lesson", choice: $lessonFeeling)
             }
-            // One line, so Return still means Done; never focused until
-            // clicked, so the keyboard starts on the sheet's buttons.
-            TextField("Note", text: $note, prompt: Text("What broke, and what fixed it?"))
-                .focused($isEditingNote)
+            // A button that opens the field, not a field on the sheet: a
+            // field there takes the focus (most of all as the stop question
+            // closes), and with it Return (Done) and Escape (Skip).
+            if isAddingNote {
+                TextField("Note", text: $note, prompt: Text("What broke, and what fixed it?"))
+                    .focused($isEditingNote)
+                    // Focused once it's on screen: AppKit won't make a field
+                    // first responder while it is still being added.
+                    .task {
+                        try? await Task.sleep(for: .milliseconds(50))
+                        isEditingNote = true
+                    }
+            } else {
+                Button("Add a Note…") { isAddingNote = true }
+            }
             HStack {
                 Spacer()
+                // Skip: the session is kept; only the rating isn't.
+                Button("Skip", action: close)
+                    .keyboardShortcut(.cancelAction)
                 Button("Done") {
                     model.save(
                         feeling: feeling, note: note, song: songFeeling, lesson: lessonFeeling)
@@ -65,8 +86,6 @@ struct SessionSavedSheet: View {
         .frame(width: 420)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Session Saved")
-        .defaultFocus($isEditingNote, false)
-        .onAppear { isEditingNote = false }
     }
 }
 

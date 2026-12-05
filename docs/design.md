@@ -198,9 +198,17 @@ by the input and output latency; tempo and length lock once a loop exists.
   bar work on every screen, and the summary opens wherever it ends. *Focus*
   goes to the session's screen; leaving that screen leaves Focus. A paused
   session says so, with Resume; Clean and Miss wait until it runs again.
-- **Finish** (or *Stop*) opens **Session saved**: total time, cold run, best
-  streak, goals met, then sad/OK/happy faces for the session, each song
-  practiced, and the lesson on a lesson day, plus an optional note.
+- **Stop** is always in the bar beside Pause, on every step and every screen
+  (and ⌘., Session › Stop Session…, or a pedal). It asks once, "Stop the
+  session? What you practiced is kept." (Stop, or Keep Practicing with Esc
+  or ⌘. again; a pedal's second press stops), and keeps the time and reps so
+  far. On the last step Next becomes **Finish and Save**.
+- Either opens **Session saved**: whether it stopped early ("Stopped after 7
+  of 15 minutes"), total time, cold run, best streak, goals met, then
+  sad/OK/happy faces for the session, each song practiced, and the lesson on
+  a lesson day, plus Add a Note…. Skip (Esc) keeps the session without a
+  rating. Then the person goes back to where they planned it from: Today, or
+  Play or the song when they came from there.
 
 #### Coach per step
 

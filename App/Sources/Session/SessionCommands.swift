@@ -36,8 +36,20 @@ struct SessionCommands: Commands {
             }
             .keyboardShortcut("f", modifiers: [.command, .shift])
             .disabled(session == nil)
-            Button("Finish Session") { session?.finish() }
-                .disabled(session == nil)
+            Divider()
+            Button("Finish and Save") { session?.finish() }
+                .disabled(session?.isOnLastStep != true || session?.isEnded != false)
+            // ⌘. asks, and ⌘. again while asking keeps practicing: the menu's
+            // shortcut reaches it before the question can.
+            Button(session?.isAskingToStop == true ? "Keep Practicing" : "Stop Session…") {
+                if session?.isAskingToStop == true {
+                    session?.cancelStop()
+                } else {
+                    session?.askToStop()
+                }
+            }
+            .keyboardShortcut(".", modifiers: .command)
+            .disabled(session == nil || session?.isEnded == true)
         }
     }
 }

@@ -78,7 +78,7 @@ struct MainWindow: View {
             }
             PlayerBar(
                 player: player, session: session, rig: play,
-                startSession: { library.selection = .today },
+                startSession: planSession,
                 showPlay: { library.selection = .play })
         }
         .frame(minWidth: 760, minHeight: 560)
@@ -170,7 +170,11 @@ struct MainWindow: View {
         .modifier(
             SessionPresentation(
                 flow: sessions, today: today, person: people.current, player: player,
-                selection: $library.selection)
+                selection: $library.selection,
+                exists: { row in
+                    guard case .song(let id) = row else { return true }
+                    return library.songs.contains { $0.id == id && $0.isPlayable }
+                })
         )
         .task { await prepare() }
         .task(id: people.current?.id) { songStatus.refresh(for: people.current) }
@@ -341,15 +345,25 @@ extension MainWindow {
     /// Does what a pedal asked, on the song and session in this window.
     func perform(_ action: ControlAction) {
         switch action {
-        case .clean: session?.record(.clean)
-        case .miss: session?.record(.miss)
-        case .previousStep: session?.previous()
-        case .nextStep: session?.next()
+        case .clean, .miss, .previousStep, .nextStep, .stopSession: performOnSession(action)
         case .previousRig: play.step(by: -1)
         case .nextRig: play.step(by: 1)
         case .tuner: openWindow(id: "tuner")
         default:
             if let slot = action.rigSlot { play.slot = slot } else { performOnSong(action) }
+        }
+    }
+
+    private func performOnSession(_ action: ControlAction) {
+        switch action {
+        case .clean: session?.record(.clean)
+        case .miss: session?.record(.miss)
+        case .previousStep: session?.previous()
+        case .nextStep: session?.next()
+        // A pedal can't click a dialog: its first press asks, a second stops.
+        case .stopSession:
+            if session?.isAskingToStop == true { session?.stop() } else { session?.askToStop() }
+        default: break
         }
     }
 
@@ -404,7 +418,7 @@ extension MainWindow {
                     playingAlong = song.id
                     library.selection = .song(song.id)
                 },
-                startSession: { library.selection = .today })
+                startSession: planSession)
         case .learn:
             LearnView(
                 model: learn, person: people.current, songs: library.songs.filter(\.isPlayable),
@@ -442,7 +456,7 @@ extension MainWindow {
                     },
                     practice: {
                         today.songPath = song.relativePath
-                        library.selection = .today
+                        planSession()
                     }
                 )
                 .environment(setlistRun?.current?.id == song.id ? setlistRun : nil)
@@ -464,6 +478,12 @@ extension MainWindow {
 extension MainWindow {
     /// The window's session, if one is on.
     fileprivate var session: SessionModel? { sessions.session }
+
+    /// Goes to Today to plan a session, remembering where from.
+    fileprivate func planSession() {
+        sessions.plan(from: library.selection)
+        library.selection = .today
+    }
 
     fileprivate func startSession() {
         sessions.start(journal: journal, person: people.current, today: today)

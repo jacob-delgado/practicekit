@@ -204,15 +204,43 @@ final class SessionModel {
         now = date
     }
 
-    /// Ends the session; the summary asks how it felt. On the last step it
-    /// finished; before it, it stopped early.
+    /// Whether Stop was asked and awaits an answer.
+    var isAskingToStop: Bool {
+        if case .askingToStop = run.state { true } else { false }
+    }
+
+    /// How the session ended, once it has.
+    var ending: SessionRun.Ending? {
+        if case .ended(let ending, _) = run.state { ending } else { nil }
+    }
+
+    /// Whether this is the last step, where the session finishes and saves.
+    var isOnLastStep: Bool { run.isOnLastStep }
+
+    /// Asks to stop: time stands still until the person answers.
+    func askToStop() {
+        let date = Date.now
+        guard (try? run.askToStop(at: date)) != nil else { return }
+        now = date
+    }
+
+    /// Keeps practicing, as it was before Stop was asked.
+    func cancelStop() {
+        let date = Date.now
+        guard (try? run.cancelStop(at: date)) != nil else { return }
+        now = date
+    }
+
+    /// Stops as of the moment Stop was asked; what was practiced is kept.
+    func stop() {
+        guard (try? run.stop()) != nil else { return }
+        end(at: .now)
+    }
+
+    /// Finishes on the last step and saves; the summary asks how it felt.
     func finish() {
         let date = Date.now
-        if run.isOnLastStep {
-            guard (try? run.finish(at: date)) != nil else { return }
-        } else {
-            guard (try? run.askToStop(at: date)) != nil, (try? run.stop()) != nil else { return }
-        }
+        guard (try? run.finish(at: date)) != nil else { return }
         end(at: date)
     }
 

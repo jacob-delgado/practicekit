@@ -45,7 +45,7 @@ final class SessionUITests: XCTestCase {
         app.buttons["It was clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         let passed = app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5)
-        app.buttons["Finish"].click()
+        app.finishSession()
         app.sheets.buttons["Good: the session"].click()
         app.sheets.buttons["Done"].click()
 
