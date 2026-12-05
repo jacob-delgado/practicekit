@@ -1,4 +1,5 @@
 import Foundation
+import Practice
 
 /// What the coach's help does to the song when the person takes it (#50).
 extension PlayerModel {
@@ -7,7 +8,7 @@ extension PlayerModel {
         song.info.tempoBPM.map { Int(($0 * speed).rounded()) }
     }
 
-    func apply(_ action: SessionModel.Suggestion.Action) {
+    func apply(_ action: Suggestion.Action) {
         let tempo = song.info.tempoBPM ?? 0
         switch action {
         case .slowDown(let bpm):

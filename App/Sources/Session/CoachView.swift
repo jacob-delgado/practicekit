@@ -1,3 +1,4 @@
+import Practice
 import SwiftUI
 
 /// Cold run, then clean in a row; help when it is not going well.
@@ -14,6 +15,7 @@ struct CoachView: View {
                     Button("It was clean") { model.record(.clean) }
                     Button("It wasn't") { model.record(.miss) }
                 }
+                .disabled(!model.canRecordRep)
             } else {
                 Text(
                     model.coach.hasPassed
@@ -33,17 +35,18 @@ struct CoachView: View {
                     Button("Miss") { model.record(.miss) }
                         .help("Miss (Delete)")
                 }
+                .disabled(!model.canRecordRep)
             }
             if let help = model.help {
-                HelpCard(help: help, taken: model.taken, dismiss: model.dismissHelp) { suggestion in
+                HelpCard(help: help, dismiss: model.dismissHelp) { suggestion in
                     model.take(suggestion)
                     // The song's player does what the suggestion says.
                     if let action = suggestion.action { player?.apply(action) }
                 }
             } else {
                 HStack {
-                    Button("I'm stuck") { model.askForHelp("stuck") }
-                    Button("Feeling tense") { model.askForHelp("tense") }
+                    Button("I'm stuck") { model.askForHelp(.stuck) }
+                    Button("Feeling tense") { model.askForHelp(.tense) }
                 }
                 // Borderless, not link: these are actions, and a link tells
                 // VoiceOver it goes somewhere.
@@ -55,9 +58,8 @@ struct CoachView: View {
 
 private struct HelpCard: View {
     let help: SessionModel.Help
-    let taken: Set<String>
     let dismiss: () -> Void
-    let take: (SessionModel.Suggestion) -> Void
+    let take: (Suggestion) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -66,7 +68,7 @@ private struct HelpCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("• \(suggestion.text)")
                     Spacer()
-                    if taken.contains(suggestion.text) {
+                    if help.taken.contains(suggestion) {
                         Label("Trying It", systemImage: "checkmark").foregroundStyle(.green)
                     } else {
                         Button("I'll Try This") { take(suggestion) }

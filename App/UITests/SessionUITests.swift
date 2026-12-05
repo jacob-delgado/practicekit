@@ -165,6 +165,30 @@ final class SessionUITests: XCTestCase {
     }
 
     @MainActor
+    func testAPausedSessionCountsNoRepUntilItResumes() throws {
+        // Arrange: five minutes, the cold run waiting
+        let app = launchToday()
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        let clean = app.buttons["It was clean"]
+        XCTAssertTrue(clean.waitForExistence(timeout: 10))
+
+        // Act: pause from the keyboard, then press Return
+        app.typeKey("p", modifierFlags: [.command, .option])
+        let banner = app.descendants(matching: .any)["Paused"].waitForExistence(timeout: 5)
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: said so, and the rep wasn't counted until Resume
+        XCTAssertTrue(banner)
+        XCTAssertFalse(clean.isEnabled)
+        app.buttons["Resume"].click()
+        let enabled = expectation(
+            for: NSPredicate(format: "isEnabled == true"), evaluatedWith: clean)
+        wait(for: [enabled], timeout: 5)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
     func testImStuckOffersHelpUntilItIsDismissed() throws {
         // Arrange
         let app = launchToday()

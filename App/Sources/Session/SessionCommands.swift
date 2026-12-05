@@ -15,10 +15,10 @@ struct SessionCommands: Commands {
         CommandMenu("Session") {
             Button("Clean") { session?.record(.clean) }
                 .keyboardShortcut(.return, modifiers: [])
-                .disabled(session?.step.countsReps != true)
+                .disabled(session?.canRecordRep != true)
             Button("Miss") { session?.record(.miss) }
                 .keyboardShortcut(.delete, modifiers: [])
-                .disabled(session?.step.countsReps != true)
+                .disabled(session?.canRecordRep != true)
             Divider()
             Button("Previous Step") { session?.previous() }
                 .keyboardShortcut(.leftArrow, modifiers: .command)
@@ -26,7 +26,7 @@ struct SessionCommands: Commands {
             Button("Next Step") { session?.next() }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
                 .disabled(session?.canGoForward != true)
-            Button(session?.clock.isPaused == true ? "Resume Session" : "Pause Session") {
+            Button(session?.isPaused == true ? "Resume Session" : "Pause Session") {
                 session?.togglePause()
             }
             .keyboardShortcut("p", modifiers: [.command, .option])

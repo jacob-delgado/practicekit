@@ -10,43 +10,23 @@ import Practice
 @MainActor
 @Observable
 final class SessionModel {
+    /// The help showing: why, what it suggests, and what the person chose
+    /// to try.
     struct Help: Equatable {
-        let title: String
+        let reason: HelpReason
         let suggestions: [Suggestion]
-    }
+        let taken: Set<Suggestion>
 
-    /// A piece of help: what it says, and what the player can do about it
-    /// when the person takes it (#50).
-    struct Suggestion: Hashable {
-        /// What the player does.
-        enum Action: Hashable {
-            /// Slow the song down this many beats per minute.
-            case slowDown(bpm: Int)
-            /// Loop two bars around the trouble.
-            case smallerLoop
-        }
-
-        let text: String
-        var action: Action?
+        var title: String { reason.title }
     }
 
     let record: PracticeSession
     let kinds: [StepKind]
-    private(set) var index = 0
-    private(set) var coaches: [RepCoach]
-    private(set) var clock: SessionClock
-    private(set) var secondsInStep: [Double]
+    /// The session as it runs: its state, steps, time and coaches
+    /// (Practice's ``SessionRun``).
+    private(set) var run: SessionRun
+    /// The moment the views show the session at, advanced each second.
     private(set) var now: Date
-    /// The help showing. Each time it appears, why is recorded
-    /// (docs/design.md, *Coach per step*).
-    private(set) var help: Help? {
-        didSet {
-            guard let help, help.title != oldValue?.title, let person = record.person else {
-                return
-            }
-            try? journal.recordHelpShown(help.title, in: record, for: person, at: .now)
-        }
-    }
     /// Today's goals met and set, for the summary; nil on a day with none.
     var goalsToday: (met: Int, total: Int)? {
         guard let person = record.person,
@@ -55,12 +35,7 @@ final class SessionModel {
         return (goals.filter(\.isDone).count, goals.count)
     }
 
-    /// The suggestions of the help showing that the person chose to try.
-    private(set) var taken: Set<String> = []
-    private var enteredStepAt: Date
-    private var chimed: Set<Int> = []
     private let journal: Journal
-    private let rules: PracticeRules
     /// The scale step's scale and gate, when the plan has a scale step.
     let scales: ScaleModel?
     @ObservationIgnored private var chordSteps: [Song.ID: ChordStepModel] = [:]
@@ -73,16 +48,13 @@ final class SessionModel {
         rules: PracticeRules, at date: Date = .now
     ) throws {
         self.journal = journal
-        self.rules = rules
         record = try journal.startSession(
             for: person, plannedMinutes: minutes, songPath: songPath,
-            steps: plan.map { ($0.kind.rawValue, $0.minutes) }, at: date)
+            steps: plan.map { SessionStep.Plan(kind: $0.kind.rawValue, minutes: $0.minutes) },
+            at: date)
         kinds = plan.map(\.kind)
-        coaches = plan.map { RepCoach(rules: rules, startsWithColdRun: $0.kind.startsWithColdRun) }
-        clock = SessionClock(startedAt: date)
-        secondsInStep = Array(repeating: 0, count: plan.count)
+        run = SessionRun(steps: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
         now = date
-        enteredStepAt = date
         scales =
             plan.contains { $0.kind == .scale }
             ? ScaleModel(journal: journal, person: person, on: date) : nil
@@ -90,24 +62,24 @@ final class SessionModel {
         wakeLock.hold(true)
     }
 
-    var step: StepKind { kinds[index] }
-    var coach: RepCoach { coaches[index] }
-    var canGoBack: Bool { index > 0 }
-    var canGoForward: Bool { index < kinds.count - 1 }
+    var index: Int { run.index }
+    var step: StepKind { run.step.kind }
+    var coach: RepCoach { run.coach }
+    var canGoBack: Bool { run.canGoBack }
+    var canGoForward: Bool { run.canGoForward }
+    /// Whether a rep can be counted now: running, on a step that counts them.
+    var canRecordRep: Bool { run.canRecordRep }
+    /// Why the session is paused, or nil while it runs.
+    var pause: SessionRun.Pause? { run.pause }
+    var isPaused: Bool { pause != nil }
 
     /// Seconds practiced in the whole session.
-    var elapsed: Double { clock.elapsed(at: now) }
+    var elapsed: Double { run.elapsed(at: now) }
 
     /// Seconds left in the current step's plan (negative when over).
-    var stepRemaining: Double {
-        let planned = Double(record.orderedSteps[index].plannedMinutes) * Self.secondsPerMinute
-        return planned - stepSeconds(index)
-    }
+    var stepRemaining: Double { run.remaining(at: now) }
 
-    func stepSeconds(_ step: Int) -> Double {
-        secondsInStep[step]
-            + (step == index && clock.state == .running ? now.timeIntervalSince(enteredStepAt) : 0)
-    }
+    func stepSeconds(_ step: Int) -> Double { run.seconds(inStep: step, at: now) }
 
     /// The chord changes step for `song`, made once per song; nil without a
     /// person to record for.
@@ -145,9 +117,8 @@ final class SessionModel {
     /// Advances the clocks to `date`, chiming once when a step's time is up.
     func tick(_ date: Date = .now) {
         now = date
-        if stepRemaining <= 0, !chimed.contains(index), clock.state == .running {
-            chimed.insert(index)
-            if AppSettings.playsStepChime { NSSound(named: "Glass")?.play() }
+        if run.tick(at: date) != nil, AppSettings.playsStepChime {
+            NSSound(named: "Glass")?.play()
         }
     }
 
@@ -159,51 +130,47 @@ final class SessionModel {
     /// The session's song, by its path in the library.
     var songPath: String? { record.songPath }
 
-    /// Records a rep in the current step.
+    /// Records a rep in the current step; nothing while paused or ended,
+    /// or on a step that counts none.
     func record(_ rep: Rep) {
-        guard step.countsReps, clock.state == .running else { return }
-        let wasCold = coaches[index].awaitsColdRun
-        coaches[index].record(rep)
+        let step = record.orderedSteps[run.index]
+        guard let recorded = try? run.record(rep) else { return }
         try? journal.recordRep(
-            clean: rep == .clean, coldRun: wasCold, tempoBPM: songTempoBPM,
-            in: record.orderedSteps[index], at: .now)
-        if coaches[index].needsHelp {
-            help = Help(title: "Three misses in a row", suggestions: struggling)
+            clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: songTempoBPM,
+            in: step, at: .now)
+        if recorded.broughtHelp { noteHelpShown() }
+    }
+
+    /// The help showing, if any.
+    var help: Help? {
+        guard case .offered(let reason, let suggestions, let taken) = run.coach.help else {
+            return nil
         }
+        return Help(reason: reason, suggestions: suggestions, taken: taken)
     }
 
     /// The person asked for help.
-    func askForHelp(_ reason: String) {
-        switch reason {
-        case "tense":
-            help = Help(
-                title: "Feeling tense",
-                suggestions: [
-                    "Use the least pressure that still rings.",
-                    "Drop your shoulders and shake your hands out.",
-                    "Slow down.", "Sharp pain, numbness or an aching wrist: stop for today.",
-                ].map { Suggestion(text: $0) })
-        default:
-            help = Help(
-                title: "Stuck",
-                suggestions: struggling + [
-                    Suggestion(text: "Find what breaks before the next try.")
-                ])
-        }
+    func askForHelp(_ reason: HelpReason) {
+        guard (try? run.askForHelp(reason)) != nil else { return }
+        noteHelpShown()
     }
 
     func dismissHelp() {
-        coaches[index].tookHelp()
-        help = nil
-        taken = []
+        run.dismissHelp()
     }
 
     /// Records that the person is trying `suggestion` (docs/design.md:
     /// every suggestion taken is recorded).
     func take(_ suggestion: Suggestion) {
-        guard let person = record.person, !taken.contains(suggestion.text) else { return }
+        guard let person = record.person, (try? run.take(suggestion)) != nil else { return }
         try? journal.recordHelpTaken(suggestion.text, in: record, for: person, at: .now)
-        taken.insert(suggestion.text)
+    }
+
+    /// Each time help appears, why is recorded (docs/design.md, *Coach per
+    /// step*).
+    private func noteHelpShown() {
+        guard let help, let person = record.person else { return }
+        try? journal.recordHelpShown(help.title, in: record, for: person, at: .now)
     }
 
     /// Whether the session is on one of the person's lesson days.
@@ -212,44 +179,50 @@ final class SessionModel {
         return (try? journal.lesson(on: record.startedAt, for: person)) != nil
     }
 
+    /// Goes to step `step` now; nothing once the session has ended.
     func go(to step: Int) {
-        guard kinds.indices.contains(step), step != index else { return }
-        leaveStep()
-        index = step
-        help = nil
-        enteredStepAt = now
-        try? journal.enter(record.orderedSteps[step], at: now)
+        let date = Date.now
+        let from = run.index
+        guard (try? run.go(to: step, at: date)) != nil, from != run.index else { return }
+        now = date
+        try? journal.leave(record.orderedSteps[from], at: date)
+        try? journal.enter(record.orderedSteps[step], at: date)
     }
 
     func next() { go(to: index + 1) }
     func previous() { go(to: index - 1) }
 
     /// Whether the session has ended; the summary is showing.
-    var isEnded: Bool { clock.isEnded }
+    var isEnded: Bool { run.isEnded }
 
     func togglePause() {
-        guard !clock.isEnded else { return }
-        if clock.isPaused {
-            clock.resume(at: .now)
-            enteredStepAt = .now
-        } else {
-            secondsInStep[index] += Date.now.timeIntervalSince(enteredStepAt)
-            clock.pause(at: .now)
-        }
-        wakeLock.hold(!clock.isPaused)
-        now = .now
+        let date = Date.now
+        if isPaused { try? run.resume(at: date) } else { try? run.pause(at: date) }
+        wakeLock.hold(run.isRunning)
+        now = date
     }
 
-    /// Ends the session; the summary asks how it felt.
+    /// Ends the session; the summary asks how it felt. On the last step it
+    /// finished; before it, it stopped early.
     func finish() {
-        guard !clock.isEnded else { return }
-        now = .now
-        leaveStep()
-        clock.end(at: now)
-        // One save: how it ended, the time paused, and each step's time.
+        let date = Date.now
+        if run.isOnLastStep {
+            guard (try? run.finish(at: date)) != nil else { return }
+        } else {
+            guard (try? run.askToStop(at: date)) != nil, (try? run.stop()) != nil else { return }
+        }
+        end(at: date)
+    }
+
+    /// Writes the ended run to the journal: the step left, how it ended, the
+    /// time paused and each paced step's time, in one save.
+    private func end(at date: Date) {
+        guard case .ended(let ending, let endedAt) = run.state else { return }
+        now = date
+        try? journal.leave(record.orderedSteps[run.index], at: endedAt)
         try? journal.end(
-            record, as: .finished, at: now, pausedSeconds: clock.paused(at: now),
-            stepSeconds: secondsInStep)
+            record, as: PracticeSession.Ending(rawValue: ending.rawValue) ?? .finished,
+            at: endedAt, pausedSeconds: run.paused(at: endedAt), stepSeconds: run.pacedSeconds)
         wakeLock.hold(false)
     }
 
@@ -270,22 +243,6 @@ final class SessionModel {
     }
 
     /// The cold run of the first step that has one.
-    var coldRun: Rep? { coaches.compactMap(\.coldRun).first }
-    var bestStreak: Int { coaches.map(\.bestStreak).max() ?? 0 }
-
-    private func leaveStep() {
-        if clock.state == .running { secondsInStep[index] += now.timeIntervalSince(enteredStepAt) }
-        try? journal.leave(record.orderedSteps[index], at: now)
-    }
-
-    /// The help for misses in a row, from the method's numbers.
-    private var struggling: [Suggestion] {
-        [
-            Suggestion(
-                text: "Slow down \(rules.tempoDown) BPM.", action: .slowDown(bpm: rules.tempoDown)),
-            Suggestion(
-                text: "Make the loop smaller: two bars around the change.", action: .smallerLoop),
-            Suggestion(text: "Hear it first, then try again."),
-        ]
-    }
+    var coldRun: Rep? { run.coaches.compactMap(\.coldRun).first }
+    var bestStreak: Int { run.coaches.map(\.bestStreak).max() ?? 0 }
 }

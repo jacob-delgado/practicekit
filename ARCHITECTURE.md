@@ -54,9 +54,10 @@ rules matter they live in the package as value types with tests.
 | --- | --- | --- | --- |
 | Playback halt | playing, `endOfSong`, `passesDone` | `PracticeRenderer.Halt` | `PracticeRendererTests` |
 | Loop marking ([ and ]) | `none`, `startMarked`, `looping` | `LoopMarker` (AudioEngine) | `LoopMarkerTests` |
-| Session clock | `running`, `paused(since:)`, `ended(at:)` | `SessionClock.State` (Practice) | `SessionClockTests` |
+| Session run | `underway(running(since:) \| paused(since:, byPerson \| macSlept))`, `askingToStop(underway, askedAt:)`, `ended(finished \| stopped \| interrupted, at:)`; every change takes its moment and throws when the state can't allow it | `SessionRun.State` (Practice) | `SessionRunTests` |
 | Planned length | `unchosen`, `preset`, `other` | `PlannedLength` (Practice) | `PlannedLengthTests` |
-| Rep coach | cold run awaited, counting, passed | `RepCoach` (Practice) | `RepCoachTests` |
+| Rep coach | `awaitingColdRun`, `counting(streak:, missesInARow:)`; passed once the best streak reaches the method's number | `RepCoach.Phase` (Practice) | `RepCoachTests`, `SessionRunTests` |
+| Coach help | `hidden`, `offered(reason, suggestions, taken:)`; leaves with its step | `CoachHelp` (Practice) | `SessionRunTests` |
 | Song status | want to learn, working on, able to play, mastered | `SongProgress.Status` (Journal) | `SongProgressTests` |
 | Import queue item | waiting, importing(stage), imported, already in library, stopped, failed | `ImportQueue.Status` (Pipeline) | `ImportQueueTests` |
 | Separation model | checking, missing, downloading, ready, failed | `SeparationModel.State` (app) | `ImportUITests` |

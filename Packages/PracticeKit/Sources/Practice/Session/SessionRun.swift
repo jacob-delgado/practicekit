@@ -1,0 +1,287 @@
+import Foundation
+
+/// A session as it runs: which step is on, where its time has gone, each
+/// step's coach, and whether it is running, paused, being stopped or over.
+/// Every change takes the moment it happens, and one the state can't allow
+/// throws, so an ended session can't change step and a paused one can't
+/// count a rep.
+public struct SessionRun: Equatable, Sendable {
+    /// Why the session is paused.
+    public enum Pause: Equatable, Sendable {
+        /// The person paused it.
+        case byPerson
+        /// The Mac went to sleep; time asleep isn't practice.
+        case macSlept
+    }
+
+    /// Practicing, or paused.
+    public enum Underway: Equatable, Sendable {
+        /// Practicing, the current step's time counting since this moment.
+        case running(since: Date)
+        /// Paused since this moment.
+        case paused(since: Date, Pause)
+    }
+
+    /// How a session ended.
+    public enum Ending: String, Equatable, Sendable {
+        case finished, stopped, interrupted
+    }
+
+    /// Where the session is.
+    public enum State: Equatable, Sendable {
+        /// Running or paused.
+        case underway(Underway)
+        /// Stop was asked at this moment and awaits an answer; time stands
+        /// still meanwhile.
+        case askingToStop(Underway, askedAt: Date)
+        /// Over.
+        case ended(Ending, at: Date)
+    }
+
+    /// Why a change couldn't happen.
+    public enum Failure: Error, Equatable {
+        case notRunning, notPaused, notUnderway, notAskingToStop, ended, noSuchStep
+        case notLastStep, noReps
+    }
+
+    /// The steps, in order.
+    public let steps: [PlannedStep]
+    /// When it started.
+    public let startedAt: Date
+    /// Seconds in a planned minute: 60 (fewer under test).
+    public let minuteLength: TimeInterval
+    /// Where the session is.
+    public private(set) var state: State
+    /// The step on now.
+    public private(set) var index = 0
+    /// Each step's coach.
+    public private(set) var coaches: [RepCoach]
+    private var accrued: [TimeInterval]
+    private var entered: Set<Int> = [0]
+    private var chimed: Set<Int> = []
+    private var pausedTotal: TimeInterval = 0
+
+    /// A run of `steps` from `date`, on the first step.
+    public init(
+        steps: [PlannedStep], rules: PracticeRules = PracticeRules(), at date: Date,
+        minuteLength: TimeInterval = 60
+    ) {
+        self.steps = steps
+        startedAt = date
+        self.minuteLength = minuteLength
+        state = .underway(.running(since: date))
+        coaches = steps.map { RepCoach(for: $0.kind, rules: rules) }
+        accrued = Array(repeating: 0, count: steps.count)
+    }
+
+    // MARK: - Reading
+
+    /// The step on now.
+    public var step: PlannedStep { steps[index] }
+    /// Its coach.
+    public var coach: RepCoach { coaches[index] }
+    /// Whether it is running now.
+    public var isRunning: Bool {
+        if case .underway(.running) = state { true } else { false }
+    }
+    /// Whether it is paused (and why), or nil.
+    public var pause: Pause? {
+        if case .underway(.paused(_, let why)) = state { why } else { nil }
+    }
+    /// Whether it has ended.
+    public var isEnded: Bool {
+        if case .ended = state { true } else { false }
+    }
+    /// Whether a rep can be counted now: running, on a step that counts them.
+    public var canRecordRep: Bool { isRunning && step.kind.countsReps }
+    /// Whether there is a step before this one to go to.
+    public var canGoBack: Bool { isUnderway && index > 0 }
+    /// Whether there is a step after this one to go to.
+    public var canGoForward: Bool { isUnderway && index < steps.count - 1 }
+    /// Whether this is the last step, where the session finishes.
+    public var isOnLastStep: Bool { index == steps.count - 1 }
+    private var isUnderway: Bool {
+        if case .underway = state { true } else { false }
+    }
+
+    /// Seconds practiced by `now`, leaving out pauses and the time Stop was
+    /// being asked.
+    public func elapsed(at now: Date) -> TimeInterval {
+        max(0, standing(at: now).timeIntervalSince(startedAt) - pausedTotal)
+    }
+
+    /// Seconds spent paused by `now`, the time Stop was asked included.
+    public func paused(at now: Date) -> TimeInterval {
+        if isEnded { return pausedTotal }
+        return pausedTotal + now.timeIntervalSince(standing(at: now))
+    }
+
+    /// Seconds spent in step `step` by `now`.
+    public func seconds(inStep step: Int, at now: Date) -> TimeInterval {
+        guard accrued.indices.contains(step) else { return 0 }
+        guard step == index, case .underway(.running(let since)) = state else {
+            return accrued[step]
+        }
+        return accrued[step] + now.timeIntervalSince(since)
+    }
+
+    /// Seconds left in the step on now by `now`; negative once it's over.
+    public func remaining(at now: Date) -> TimeInterval {
+        Double(step.minutes) * minuteLength - seconds(inStep: index, at: now)
+    }
+
+    /// Each step's time once ended, for pacing: nil for a step never entered,
+    /// or the one cut short by a stop or an interruption.
+    public var pacedSeconds: [Double?] {
+        guard case .ended(let ending, _) = state else { return [] }
+        return accrued.indices.map { step in
+            guard entered.contains(step) else { return nil }
+            if step == index, ending != .finished { return nil }
+            return accrued[step]
+        }
+    }
+
+    /// The moment time stands still at by `now`: now while running, else
+    /// when it last stopped.
+    private func standing(at now: Date) -> Date {
+        switch state {
+        case .underway(.running): now
+        case .underway(.paused(let since, _)): since
+        case .askingToStop(.running, let askedAt): askedAt
+        case .askingToStop(.paused(let since, _), _): since
+        case .ended(_, let at): at
+        }
+    }
+
+    // MARK: - Changing
+
+    /// Pauses at `date`.
+    public mutating func pause(_ why: Pause = .byPerson, at date: Date) throws(Failure) {
+        guard case .underway(.running(let since)) = state else { throw .notRunning }
+        accrued[index] += date.timeIntervalSince(since)
+        state = .underway(.paused(since: date, why))
+    }
+
+    /// Resumes at `date`.
+    public mutating func resume(at date: Date) throws(Failure) {
+        guard case .underway(.paused(let since, _)) = state else { throw .notPaused }
+        pausedTotal += date.timeIntervalSince(since)
+        state = .underway(.running(since: date))
+    }
+
+    /// Goes to step `step` at `date`; the step left keeps its time, and its
+    /// help and misses go with it.
+    public mutating func go(to step: Int, at date: Date) throws(Failure) {
+        guard case .underway(let underway) = state else {
+            throw isEnded ? .ended : .notUnderway
+        }
+        guard steps.indices.contains(step) else { throw .noSuchStep }
+        guard step != index else { return }
+        coaches[index].leave()
+        if case .running(let since) = underway {
+            accrued[index] += date.timeIntervalSince(since)
+            state = .underway(.running(since: date))
+        }
+        index = step
+        entered.insert(step)
+    }
+
+    /// Counts a rep in the step on now.
+    @discardableResult
+    public mutating func record(_ rep: Rep) throws(Failure) -> RepCoach.Recorded {
+        guard isRunning else { throw isEnded ? .ended : .notRunning }
+        guard step.kind.countsReps else { throw .noReps }
+        return coaches[index].record(rep)
+    }
+
+    /// Offers the step's coach's help for `reason`.
+    public mutating func askForHelp(_ reason: HelpReason) throws(Failure) {
+        guard !isEnded else { throw .ended }
+        coaches[index].ask(reason)
+    }
+
+    /// The person is trying `suggestion`.
+    public mutating func take(_ suggestion: Suggestion) throws {
+        guard !isEnded else { throw Failure.ended }
+        try coaches[index].take(suggestion)
+    }
+
+    /// Puts the step's help away.
+    public mutating func dismissHelp() {
+        coaches[index].dismissHelp()
+    }
+
+    /// Asks to stop at `date`; time stands still until it's answered.
+    public mutating func askToStop(at date: Date) throws(Failure) {
+        guard case .underway(let underway) = state else {
+            throw isEnded ? .ended : .notUnderway
+        }
+        if case .running(let since) = underway { accrued[index] += date.timeIntervalSince(since) }
+        state = .askingToStop(underway, askedAt: date)
+    }
+
+    /// Keeps practicing at `date`, as it was before Stop was asked.
+    public mutating func cancelStop(at date: Date) throws(Failure) {
+        guard case .askingToStop(let underway, let askedAt) = state else {
+            throw .notAskingToStop
+        }
+        switch underway {
+        case .running:
+            pausedTotal += date.timeIntervalSince(askedAt)
+            state = .underway(.running(since: date))
+        case .paused:
+            state = .underway(underway)
+        }
+    }
+
+    /// Stops, as of the moment Stop was asked.
+    public mutating func stop() throws(Failure) {
+        guard case .askingToStop(let underway, let askedAt) = state else {
+            throw .notAskingToStop
+        }
+        end(underway, as: .stopped, at: askedAt)
+    }
+
+    /// Finishes at `date`, on the last step.
+    public mutating func finish(at date: Date) throws(Failure) {
+        guard case .underway(let underway) = state else {
+            throw isEnded ? .ended : .notUnderway
+        }
+        guard isOnLastStep else { throw .notLastStep }
+        if case .running(let since) = underway { accrued[index] += date.timeIntervalSince(since) }
+        end(underway, as: .finished, at: date)
+    }
+
+    /// Ends because the app, the window or the person went away at `date`;
+    /// while Stop was being asked, as of the asking.
+    public mutating func interrupt(at date: Date) throws(Failure) {
+        switch state {
+        case .underway(let underway):
+            if case .running(let since) = underway {
+                accrued[index] += date.timeIntervalSince(since)
+            }
+            end(underway, as: .interrupted, at: date)
+        case .askingToStop(let underway, let askedAt):
+            end(underway, as: .interrupted, at: askedAt)
+        case .ended:
+            throw .ended
+        }
+    }
+
+    /// Advances to `date`: the step on now, once its time is up, for the
+    /// chime; nil otherwise.
+    public mutating func tick(at date: Date) -> Int? {
+        guard isRunning, remaining(at: date) <= 0, !chimed.contains(index) else { return nil }
+        chimed.insert(index)
+        return index
+    }
+
+    private mutating func end(_ underway: Underway, as ending: Ending, at date: Date) {
+        if case .paused(let since, _) = underway {
+            // Ended while paused: the pause counts as paused, and practice
+            // ended where the pause began.
+            pausedTotal += date.timeIntervalSince(since)
+        }
+        state = .ended(ending, at: date)
+    }
+}
