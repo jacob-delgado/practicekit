@@ -6,32 +6,28 @@ import Observation
 import Practice
 import Theory
 
-/// The chord changes step for one song: the song's chords and the way to
-/// play each, and the one-minute changes drill.
+/// The chord changes step: a song's chords and the way to play each, or
+/// two chords the person chose, and the one-minute changes drill.
 @MainActor
 @Observable
 final class ChordStepModel {
     enum Tab: Hashable { case shapes, changes }
 
-    /// The one-minute drill. One value, so a minute is never both running
-    /// and waiting for its count.
-    enum Drill: Equatable {
-        case idle
-        /// Counting down to `until`.
-        case running(until: Date)
-        /// The minute is over; waiting for how many clean changes.
-        case counting
-        /// Saved with this many changes.
-        case saved(Int)
+    /// What the changes come from.
+    enum Source: Equatable {
+        /// The song's progression, kept beside the song.
+        case song(Song)
+        /// Two chords the person chose, in no song.
+        case pair(ChordChange)
     }
 
-    let song: Song
+    let source: Source
     var tab = Tab.shapes
     private(set) var chords: SongChords
     private(set) var scores: [String: ChangeScore] = [:]
-    private(set) var drill = Drill.idle
+    /// The minute: the change chosen and where its minute is.
+    private(set) var drill = MinuteDrill.none
     private(set) var problem: String?
-    var selected: ChordChange?
     private let journal: Journal
     private let person: Person
     @ObservationIgnored private let tone: ReferenceTone
@@ -44,18 +40,42 @@ final class ChordStepModel {
         return 60
     }
 
-    init(journal: Journal, person: Person, song: Song, silent: Bool) {
+    init(journal: Journal, person: Person, source: Source, silent: Bool) {
         self.journal = journal
         self.person = person
-        self.song = song
+        self.source = source
         tone = ReferenceTone(silent: silent)
-        chords = SongChords.load(from: song.folder)
-        scores = (try? journal.changeScores(in: song.relativePath, for: person)) ?? [:]
+        switch source {
+        case .song(let song):
+            chords = SongChords.load(from: song.folder)
+        case .pair(let change):
+            chords = SongChords()
+            chords.setProgression([change.from, change.to])
+            drill.choose(change)
+        }
+        scores = (try? journal.changeScores(in: songPath, for: person)) ?? [:]
     }
 
-    /// The song's changes, slowest first.
+    /// The song, when the changes are a song's.
+    var song: Song? {
+        if case .song(let song) = source { song } else { nil }
+    }
+
+    /// The song the minutes are kept under: its path, or "" for two chords
+    /// in no song.
+    var songPath: String { song?.relativePath ?? "" }
+
+    /// The change chosen to drill, if any.
+    var selected: ChordChange? { drill.change }
+
+    /// The changes to drill, slowest first: the song's, or the one chosen.
     var ranked: [RankedChange] {
-        ChordChanges.ranked(progression: chords.progression, best: scores.mapValues(\.best))
+        switch source {
+        case .song:
+            ChordChanges.ranked(progression: chords.progression, best: scores.mapValues(\.best))
+        case .pair(let change):
+            [RankedChange(change: change, frequency: 1, best: scores[change.id]?.best)]
+        }
     }
 
     /// The progression as one line: "G D Em C".
@@ -99,24 +119,33 @@ final class ChordStepModel {
         }
     }
 
+    /// Starts a minute on the chosen change.
     func startDrill(at date: Date = .now) {
-        guard selected != nil else { return }
-        drill = .running(until: date + Self.drillSeconds)
+        try? drill.start(at: date, seconds: Self.drillSeconds)
     }
 
     /// Moves the drill on when its minute is up.
     func tick(_ date: Date = .now) {
-        if case .running(let until) = drill, date >= until { drill = .counting }
+        _ = drill.tick(at: date)
+    }
+
+    /// Holds a running minute while the session is paused.
+    func hold(at date: Date = .now) {
+        try? drill.hold(at: date)
+    }
+
+    /// Runs a held minute on when the session resumes.
+    func resume(at date: Date = .now) {
+        try? drill.resume(at: date)
     }
 
     /// Saves the minute's count of clean changes.
     func saveDrill(_ count: Int, at date: Date = .now) {
-        guard drill == .counting, let change = selected, count >= 0 else { return }
+        guard case .chosen(let change, .counting) = drill, count >= 0 else { return }
         do {
-            try journal.recordChanges(
-                count, of: change.id, in: song.relativePath, for: person, at: date)
-            scores = try journal.changeScores(in: song.relativePath, for: person)
-            drill = .saved(count)
+            try journal.recordChanges(count, of: change.id, in: songPath, for: person, at: date)
+            scores = try journal.changeScores(in: songPath, for: person)
+            try drill.save(count)
         } catch {
             problem = "That minute could not be saved. Try again."
         }
@@ -124,11 +153,11 @@ final class ChordStepModel {
 
     /// Picks `change` to drill, ready for a new minute.
     func select(_ change: ChordChange) {
-        selected = change
-        drill = .idle
+        drill.choose(change)
     }
 
     private func save() {
+        guard let song else { return }
         do {
             try chords.save(to: song.folder)
         } catch {

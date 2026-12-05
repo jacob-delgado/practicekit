@@ -42,7 +42,9 @@ final class SessionModel {
     private let journal: Journal
     /// The scale step's scale and gate, when the plan has a scale step.
     let scales: ScaleModel?
-    @ObservationIgnored private var chordSteps: [Song.ID: ChordStepModel] = [:]
+    /// Each chord changes step's model, by the song's path or the pair's
+    /// change.
+    @ObservationIgnored private var chordSteps: [String: ChordStepModel] = [:]
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Practicing a guided session")
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
@@ -65,9 +67,9 @@ final class SessionModel {
         self.details = details
         run = SessionRun(plan: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
         now = date
-        scales =
-            plan.steps.contains { $0.kind == .scale }
-            ? ScaleModel(journal: journal, person: person, on: date) : nil
+        scales = plan.steps.lazy.compactMap(\.step.scaleChoice).first.map {
+            ScaleModel(journal: journal, person: person, choice: $0, on: date)
+        }
         if let first = record.orderedSteps.first { try? journal.enter(first, at: date) }
         wakeLock.hold(true)
     }
@@ -93,15 +95,28 @@ final class SessionModel {
 
     func stepSeconds(_ step: Int) -> Double { run.seconds(inStep: step, at: now) }
 
-    /// The chord changes step for `song`, made once per song; nil without a
+    /// The chord changes step for `source`, made once each; nil without a
     /// person to record for.
-    func chords(for song: Song) -> ChordStepModel? {
-        if let existing = chordSteps[song.id] { return existing }
+    func chords(for source: ChordStepModel.Source) -> ChordStepModel? {
+        let key =
+            switch source {
+            case .song(let song): song.relativePath
+            case .pair(let change): "→" + change.id
+            }
+        if let existing = chordSteps[key] { return existing }
         guard let person = record.person else { return nil }
         let model = ChordStepModel(
-            journal: journal, person: person, song: song, silent: Self.isSilent)
-        chordSteps[song.id] = model
+            journal: journal, person: person, source: source, silent: Self.isSilent)
+        chordSteps[key] = model
         return model
+    }
+
+    /// Holds each chord minute while the session isn't running, and runs it
+    /// on once it is again.
+    private func holdMinutes(at date: Date) {
+        for chords in chordSteps.values {
+            if run.isRunning { chords.resume(at: date) } else { chords.hold(at: date) }
+        }
     }
 
     /// Seconds in a planned minute: 60, or fewer under UI test
@@ -129,6 +144,7 @@ final class SessionModel {
     /// Advances the clocks to `date`, chiming once when a step's time is up.
     func tick(_ date: Date = .now) {
         now = date
+        for chords in chordSteps.values { chords.tick(date) }
         // The run changes only when the chime is due, so the session's
         // views (and the song's player) aren't redrawn every second.
         guard run.isChimeDue(at: date) else { return }
@@ -220,6 +236,7 @@ final class SessionModel {
         let changed =
             resuming ? (try? run.resume(at: date)) != nil : (try? run.pause(at: date)) != nil
         guard changed else { return }
+        holdMinutes(at: date)
         wakeLock.hold(run.isRunning)
         if resuming { try? journal.savePaused(record, seconds: run.paused(at: date)) }
         now = date
@@ -242,6 +259,7 @@ final class SessionModel {
     func askToStop() {
         let date = Date.now
         guard (try? run.askToStop(at: date)) != nil else { return }
+        holdMinutes(at: date)
         now = date
     }
 
@@ -250,6 +268,7 @@ final class SessionModel {
         let date = Date.now
         guard (try? run.cancelStop(at: date)) != nil else { return }
         wakeLock.hold(run.isRunning)
+        holdMinutes(at: date)
         now = date
     }
 
@@ -272,6 +291,7 @@ final class SessionModel {
     func macWillSleep() {
         let date = Date.now
         guard (try? run.pause(.macSlept, at: date)) != nil else { return }
+        holdMinutes(at: date)
         wakeLock.hold(false)
         now = date
     }

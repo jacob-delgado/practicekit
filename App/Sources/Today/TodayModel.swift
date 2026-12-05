@@ -133,6 +133,12 @@ final class TodayModel {
         try? focus.choose(drill)
     }
 
+    /// Chooses `drill`: which scale, or which chord changes. Changes from
+    /// the song need a song chosen first.
+    func choose(_ drill: Drill) {
+        try? focus.choose(drill)
+    }
+
     /// Drops a song that can no longer play (deleted, or its stems gone).
     func check(_ songs: [Song]) {
         guard let path = focus.song?.path,
