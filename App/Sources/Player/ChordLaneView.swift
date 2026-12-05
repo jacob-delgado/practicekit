@@ -1,0 +1,202 @@
+import Library
+import SwiftUI
+import Theory
+
+/// The song's chords in time above the waveform (View › Show Chords),
+/// scrolling with the song. Find Chords makes a first draft from the sound;
+/// the person corrects it: rename or remove a chord from its menu, or add
+/// one at the play position as the change happens (⌃⌘K).
+struct ChordLaneView: View {
+    let model: PlayerModel
+    @State private var naming: ChordNaming?
+    @State private var isConfirmingDraft = false
+
+    private var lane: ChordLane { model.chordLane }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Chords").font(.headline)
+                if let now {
+                    Text(now).monospacedDigit().foregroundStyle(.secondary)
+                        .accessibilityLabel("Chord now")
+                        .accessibilityValue(now)
+                }
+                Spacer()
+                Button("Add Chord Here…") { naming = .add(at: model.positionSeconds) }
+                    .keyboardShortcut("k", modifiers: [.command, .control])
+                    .help("Starts a chord at the play position: press it as the change happens")
+                if lane.isFinding {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button(lane.timeline == nil ? "Find Chords" : "Find Again…", action: findDraft)
+                        .help("A first draft from the guitar and bass, to correct by ear")
+                }
+            }
+            if let timeline = lane.timeline {
+                ChordBlocks(model: model, timeline: timeline, naming: $naming)
+            } else if !lane.isFinding {
+                Text(
+                    "No chords yet: find a first draft from the sound, or add them as the song plays."
+                )
+                .foregroundStyle(.secondary)
+            }
+            if let problem = lane.problem {
+                Label(problem, systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .sheet(item: $naming) { naming in
+            ChordNameSheet(naming: naming, initial: initialSymbol(naming)) { chord in
+                switch naming {
+                case .add(let time): lane.add(chord, at: time)
+                case .rename(let index): lane.rename(index, to: chord)
+                }
+            }
+        }
+        .confirmationDialog("Replace your corrected chords?", isPresented: $isConfirmingDraft) {
+            Button("Find Again", role: .destructive) { Task { await model.findChords() } }
+        } message: {
+            Text("A new draft from the sound replaces the chords you've corrected.")
+        }
+    }
+
+    /// The chord sounding at the play position.
+    private var now: String? {
+        guard let timeline = lane.timeline, let index = timeline.index(at: model.positionSeconds)
+        else { return nil }
+        return model.chordName(timeline.changes[index].chord)
+    }
+
+    private func findDraft() {
+        if lane.timeline?.isCorrected == true {
+            isConfirmingDraft = true
+        } else {
+            Task { await model.findChords() }
+        }
+    }
+
+    private func initialSymbol(_ naming: ChordNaming) -> String {
+        guard case .rename(let index) = naming, let timeline = lane.timeline,
+            timeline.changes.indices.contains(index)
+        else { return "" }
+        return model.chordName(timeline.changes[index].chord)
+    }
+}
+
+/// What the chord name sheet is for: a new chord at a time, or renaming one.
+enum ChordNaming: Identifiable, Hashable {
+    case add(at: Double)
+    case rename(Int)
+
+    var id: Self { self }
+}
+
+/// The chords in view, each a block from its start to the next; the one
+/// sounding stands out.
+private struct ChordBlocks: View {
+    let model: PlayerModel
+    let timeline: ChordTimeline
+    @Binding var naming: ChordNaming?
+
+    var body: some View {
+        let window = model.notesWindow
+        let span = max(window.upperBound - window.lowerBound, 0.001)
+        let sounding = timeline.index(at: model.positionSeconds)
+        GeometryReader { geometry in
+            ForEach(Array(timeline.changes.enumerated()), id: \.offset) { index, change in
+                let end = timeline.end(of: index, songEnd: model.durationSeconds)
+                if end > window.lowerBound, change.time < window.upperBound {
+                    let start = max(change.time, window.lowerBound)
+                    let x = CGFloat((start - window.lowerBound) / span) * geometry.size.width
+                    let width =
+                        CGFloat((min(end, window.upperBound) - start) / span)
+                        * geometry.size.width
+                    block(index, change, end: end, width: width, isSounding: index == sounding)
+                        .offset(x: x)
+                }
+            }
+        }
+        .frame(height: 28)
+        .clipped()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Chords")
+    }
+
+    private func block(
+        _ index: Int, _ change: ChordTimeline.Change, end: Double, width: CGFloat,
+        isSounding: Bool
+    ) -> some View {
+        let name = model.chordName(change.chord)
+        return Button {
+            model.seek(toSeconds: change.time)
+        } label: {
+            Text(name)
+                .font(.callout.weight(isSounding ? .semibold : .regular))
+                .lineLimit(1)
+                .padding(.horizontal, 4)
+                .frame(width: max(width - 2, 2), height: 24, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(Color.accentColor.opacity(isSounding ? 0.4 : 0.15)))
+        }
+        .buttonStyle(.plain)
+        .help("\(name), \(WaveformView.clock(change.time)) to \(WaveformView.clock(end))")
+        .accessibilityLabel(
+            "\(name), \(WaveformView.clock(change.time)) to \(WaveformView.clock(end))"
+        )
+        .contextMenu {
+            Button("Rename…") { naming = .rename(index) }
+            Button("Remove Chord", role: .destructive) { model.chordLane.remove(index) }
+        }
+    }
+}
+
+/// Asks for a chord's name: "G", "Am7", "F♯m", "Bb7".
+struct ChordNameSheet: View {
+    let naming: ChordNaming
+    let initial: String
+    let save: (Chord) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var symbol = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(title).font(.title2.bold())
+            TextField("Chord", text: $symbol, prompt: Text("Am7"))
+                .onSubmit(commit)
+            Text("Major, minor (m), 7, m7, maj7, sus2, sus4, 5, dim, m7♭5, 6 or add9.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save", action: commit)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(chord == nil)
+            }
+        }
+        .padding(20)
+        .frame(width: 360)
+        .onAppear { symbol = initial }
+    }
+
+    private var title: String {
+        switch naming {
+        case .add(let time): "Add a Chord at \(WaveformView.clock(time))"
+        case .rename: "Rename Chord"
+        }
+    }
+
+    private var chord: Chord? {
+        Chord(symbol: symbol.trimmingCharacters(in: .whitespaces))
+    }
+
+    private func commit() {
+        guard let chord else { return }
+        save(chord)
+        dismiss()
+    }
+}

@@ -46,6 +46,8 @@ final class PlayerModel {
     var findingNotes: Set<Stem> = []
     /// The stems as decoded, kept for finding notes when asked.
     @ObservationIgnored var stemAudio: [Stem: AudioSamples] = [:]
+    /// The song's chords in time.
+    let chordLane: ChordLane
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0
     /// The loop pass playing now, from 1.
@@ -171,6 +173,7 @@ final class PlayerModel {
         stored.storedGain = song.stems?.storedGain ?? Decibels(0)
         sections = SongSections.load(from: song.folder)
         lyrics = SongLyrics.load(from: song.folder)
+        chordLane = ChordLane(folder: song.folder)
         let saved = SongSettings.load(from: song.folder)
         mix = saved.apply(to: stored)
         speed = saved.speed
@@ -261,17 +264,6 @@ final class PlayerModel {
 
     /// The section playing now, if any.
     var currentSection: SongSection? { sections.section(at: positionSeconds) }
-
-    /// Jumps to the start of `section`.
-    func jump(to section: SongSection) {
-        seek(toSeconds: section.start)
-    }
-
-    /// Loops `section` from its start.
-    func loop(_ section: SongSection) {
-        setLoop(section.range)
-        seek(toSeconds: section.start)
-    }
 
     /// Jumps to the next section after the play position, or the previous
     /// one (the start of the one playing when it has played a moment).

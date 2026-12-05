@@ -26,6 +26,7 @@ extension PlayerModel {
         else { return }
         player.use(BeatList(frames: grid.beats.map { Int(($0 * rate).rounded()) }))
         hasBeats = true
+        chordLane.beats = grid.beats
     }
 
     /// "Probably G major", spelled as the key is written.

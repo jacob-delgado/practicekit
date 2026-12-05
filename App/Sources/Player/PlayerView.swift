@@ -145,6 +145,9 @@ struct PlayerView: View {
             if !model.sections.all.isEmpty {
                 SectionStrip(model: model, renaming: $renaming)
             }
+            if model.chordLane.isShown {
+                ChordLaneView(model: model)
+            }
             PlayerWaveform(model: model)
             HStack {
                 Text(WaveformView.clock(model.positionSeconds))
