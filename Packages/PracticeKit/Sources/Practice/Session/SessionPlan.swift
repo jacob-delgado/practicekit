@@ -89,15 +89,23 @@ public enum SessionPlan {
         return plan
     }
 
-    /// What "Add a Step" offers for `focus`: the method's steps, the drills,
-    /// and with a song its steps.
+    /// What "Add a Step" offers for `focus`: the method's steps, the drills
+    /// as chosen, and with a song its steps.
     public static func steps(for focus: PracticeFocus) -> [PracticeStep] {
-        var offered: [PracticeStep] = [.tune, .drill(.warmUp), .drill(.scale(.nextOnPath))]
+        // A scale or chord changes already chosen is offered as chosen, so a
+        // plan never mixes the path's scale with the one chosen.
+        let scale = focus.drill(.scale) ?? .scale(.nextOnPath)
+        var offered: [PracticeStep] = [.tune, .drill(.warmUp), .drill(scale)]
         if let song = focus.song {
-            offered += [
-                .hearIt(song), .song(song), .drill(.changes(.fromSong)), .review,
-                .eyesClosed(song),
-            ]
+            offered += [.hearIt(song), .song(song)]
+        }
+        if let changes = focus.drill(.changes) {
+            offered.append(.drill(changes))
+        } else if focus.song != nil {
+            offered.append(.drill(.changes(.fromSong)))
+        }
+        if let song = focus.song {
+            offered += [.review, .eyesClosed(song)]
         }
         return offered + [.rest]
     }

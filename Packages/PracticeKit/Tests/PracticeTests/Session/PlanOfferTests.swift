@@ -1,0 +1,43 @@
+import Practice
+import Testing
+import Theory
+
+/// What Edit Plan's Add a Step offers: the method's steps and what was
+/// chosen, as it was chosen.
+struct PlanOfferTests {
+    @Test func aChosenScaleAndPairAreOfferedAsChosen() throws {
+        // Arrange: F major, position 3, and A to D, with no song
+        let scale = ScaleStep(Scale(key: PitchClass(5), type: .major), .number(3))
+        let change = ChordChange(
+            from: Chord(root: PitchClass(9), quality: .major),
+            to: Chord(root: PitchClass(2), quality: .major))
+        var focus = PracticeFocus()
+        try focus.choose(.scale(.chosen(scale)))
+        try focus.choose(.changes(.pair(change)))
+
+        // Act
+        let offered = SessionPlan.steps(for: focus)
+
+        // Assert
+        #expect(offered.contains(.drill(.scale(.chosen(scale)))))
+        #expect(!offered.contains(.drill(.scale(.nextOnPath))))
+        #expect(offered.contains(.drill(.changes(.pair(change)))))
+        #expect(offered.allSatisfy { $0.song == nil })
+    }
+
+    @Test func withASongItsStepsAreOfferedAndThePathScaleByDefault() {
+        // Arrange
+        let song = SongFocus.whole(path: "Song A")
+        var focus = PracticeFocus()
+        focus.choose(song)
+
+        // Act
+        let offered = SessionPlan.steps(for: focus)
+
+        // Assert
+        #expect(offered.contains(.song(song)))
+        #expect(offered.contains(.drill(.changes(.fromSong))))
+        #expect(offered.contains(.drill(.scale(.nextOnPath))))
+        #expect(offered.last == .rest)
+    }
+}
