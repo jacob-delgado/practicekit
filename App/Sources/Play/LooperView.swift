@@ -21,10 +21,11 @@ struct LooperView: View {
             .fixedSize()
             .disabled(!model.isEmpty)
             HStack(spacing: 16) {
-                Stepper(
-                    "\(Int(model.bpm)) BPM", value: $model.bpm, in: PlayAlongModel.bpmRange, step: 1
-                )
-                .monospacedDigit()
+                HStack(spacing: 4) {
+                    TempoField(bpm: $model.bpm, range: PlayAlongModel.bpmRange)
+                    Stepper("Tempo", value: $model.bpm, in: PlayAlongModel.bpmRange, step: 1)
+                        .labelsHidden()
+                }
                 .fixedSize()
                 .disabled(!model.isEmpty)
                 Picker("Bars", selection: $model.bars) {
