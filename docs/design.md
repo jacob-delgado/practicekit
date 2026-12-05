@@ -255,6 +255,11 @@ Every suggestion the user takes is recorded.
   not heard drawn faint. Zoom ⌘+ / ⌘− up to 16x, ⌘0 for the whole song;
   zoomed, the window follows the play position. Clicks and drags seek
   and loop in every lane.
+- **Notes** (#11): *Show Notes* (⌃⌘N) puts a piano roll under the waveform
+  for Guitar & Other, Bass or Vocals, following playback (the waveform's
+  window when zoomed, otherwise twelve seconds), with the notes sounding now
+  named for the song's key. Found from the stem by harmonic summation (D1 to
+  E6), a guide to check by ear rather than a transcription.
 - **Lyrics** (#10): *Show Lyrics* (⌥⌘L) puts them under the waveform, the
   line being sung bold and kept in view; untimed lyrics read as plain text.
   They come from an imported `.lrc` (or text) file, or from LRCLIB when the
