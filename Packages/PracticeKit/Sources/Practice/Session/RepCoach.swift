@@ -9,27 +9,61 @@ public enum Rep: Equatable, Sendable {
 /// The coach for an item: a cold run first, then clean reps in a row until
 /// it passes. A miss starts the count again; misses in a row bring help.
 public struct RepCoach: Equatable, Sendable {
-    /// How the first, unwarmed try went, once it has been played.
+    /// Where the coach is with the item.
+    public enum Phase: Equatable, Sendable {
+        /// The next try is the cold run.
+        case awaitingColdRun
+        /// Counting tries: clean in a row, and misses in a row.
+        case counting(streak: Int, missesInARow: Int)
+    }
+
+    /// What one recorded try was.
+    public struct Recorded: Equatable, Sendable {
+        /// Whether it was the cold run.
+        public let wasColdRun: Bool
+        /// Whether it brought help.
+        public let broughtHelp: Bool
+    }
+
+    /// Where the coach is.
+    public private(set) var phase: Phase
+    /// How the first, unwarmed try went, once played.
     public private(set) var coldRun: Rep?
-    /// Clean reps in a row now.
-    public private(set) var streak = 0
     /// The longest clean streak so far.
     public private(set) var bestStreak = 0
-    /// Misses in a row now.
-    public private(set) var missesInARow = 0
     /// Every rep after the cold run, in order.
     public private(set) var reps: [Rep] = []
+    /// The help offered, if any.
+    public private(set) var help = CoachHelp.hidden
     private let rules: PracticeRules
-    private let startsCold: Bool
+    private let playsSong: Bool
 
-    /// A coach following `rules`; song items start with a cold run.
-    public init(rules: PracticeRules = PracticeRules(), startsWithColdRun: Bool) {
+    /// A coach following `rules`; an item that starts cold waits for its
+    /// cold run. `playsSong` lets its help act on the song's player.
+    public init(
+        rules: PracticeRules = PracticeRules(), startsWithColdRun: Bool, playsSong: Bool = false
+    ) {
         self.rules = rules
-        startsCold = startsWithColdRun
+        self.playsSong = playsSong
+        phase = startsWithColdRun ? .awaitingColdRun : .counting(streak: 0, missesInARow: 0)
+    }
+
+    /// A coach for a step of `kind`.
+    public init(for kind: StepKind, rules: PracticeRules = PracticeRules()) {
+        self.init(
+            rules: rules, startsWithColdRun: kind.startsWithColdRun, playsSong: kind.playsSong)
     }
 
     /// Whether the next rep is the cold run.
-    public var awaitsColdRun: Bool { startsCold && coldRun == nil }
+    public var awaitsColdRun: Bool { phase == .awaitingColdRun }
+    /// Clean reps in a row now.
+    public var streak: Int {
+        if case .counting(let streak, _) = phase { streak } else { 0 }
+    }
+    /// Misses in a row now.
+    public var missesInARow: Int {
+        if case .counting(_, let misses) = phase { misses } else { 0 }
+    }
     /// Whether the item has passed: enough clean reps in a row.
     public var hasPassed: Bool { bestStreak >= rules.cleanToPass }
     /// Whether the coach should offer help.
@@ -37,27 +71,65 @@ public struct RepCoach: Equatable, Sendable {
     /// Clean reps needed in a row, for the dots.
     public var target: Int { rules.cleanToPass }
 
-    /// Records one try.
-    public mutating func record(_ rep: Rep) {
-        if awaitsColdRun {
+    /// Records one try; misses in a row reaching the method's number offer
+    /// help.
+    @discardableResult
+    public mutating func record(_ rep: Rep) -> Recorded {
+        guard case .counting(let streak, let misses) = phase else {
             coldRun = rep
-            return
+            phase = .counting(streak: 0, missesInARow: 0)
+            return Recorded(wasColdRun: true, broughtHelp: false)
         }
         reps.append(rep)
         switch rep {
         case .clean:
-            streak += 1
-            missesInARow = 0
-            bestStreak = max(bestStreak, streak)
+            phase = .counting(streak: streak + 1, missesInARow: 0)
+            bestStreak = max(bestStreak, streak + 1)
+            return Recorded(wasColdRun: false, broughtHelp: false)
         case .miss:
-            streak = 0
-            missesInARow += 1
+            phase = .counting(streak: 0, missesInARow: misses + 1)
+            guard misses + 1 >= rules.missesBeforeHelp, help == .hidden else {
+                return Recorded(wasColdRun: false, broughtHelp: false)
+            }
+            ask(.missesInARow)
+            return Recorded(wasColdRun: false, broughtHelp: true)
         }
     }
 
-    /// Clears the misses once help has been taken, so it is not offered again
+    /// Offers help for `reason`.
+    public mutating func ask(_ reason: HelpReason) {
+        help = .offered(
+            reason, CoachHelp.suggestions(for: reason, playsSong: playsSong, rules: rules),
+            taken: [])
+    }
+
+    /// The person is trying `suggestion`; it must be one offered, and is
+    /// taken once.
+    public mutating func take(_ suggestion: Suggestion) throws(HelpFailure) {
+        guard case .offered(let reason, let suggestions, var taken) = help else {
+            throw .noHelpOffered
+        }
+        guard suggestions.contains(suggestion) else { throw .notOffered }
+        guard taken.insert(suggestion).inserted else { throw .alreadyTaken }
+        help = .offered(reason, suggestions, taken: taken)
+    }
+
+    /// Puts the help away and clears the misses, so it isn't offered again
     /// straight away.
-    public mutating func tookHelp() {
-        missesInARow = 0
+    public mutating func dismissHelp() {
+        help = .hidden
+        if case .counting(let streak, _) = phase {
+            phase = .counting(streak: streak, missesInARow: 0)
+        }
+    }
+
+    /// Leaving the step: its help goes with it, and the misses with it.
+    public mutating func leave() {
+        dismissHelp()
+    }
+
+    /// Why a suggestion couldn't be taken.
+    public enum HelpFailure: Error, Equatable {
+        case noHelpOffered, notOffered, alreadyTaken
     }
 }

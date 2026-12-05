@@ -34,23 +34,4 @@ extension StepKind {
         case .oneItem: "One item, five clean in a row. The first try is your cold run."
         }
     }
-
-    /// Whether the coach counts reps in this step.
-    var countsReps: Bool {
-        switch self {
-        case .tune, .hearIt, .rest: false
-        default: true
-        }
-    }
-
-    /// Whether the step starts with a cold run.
-    var startsWithColdRun: Bool { self == .song || self == .oneItem }
-
-    /// Whether the main view shows the song player.
-    var showsSong: Bool {
-        switch self {
-        case .hearIt, .song, .oneItem, .review, .eyesClosed: true
-        default: false
-        }
-    }
 }

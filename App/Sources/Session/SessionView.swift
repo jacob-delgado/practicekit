@@ -48,7 +48,7 @@ struct SessionView: View {
 
     @ViewBuilder
     private var main: some View {
-        if model.step.showsSong, let song, song.isPlayable {
+        if model.step.playsSong, let song, song.isPlayable {
             PlayerView(song: song, recordsPlaying: false, loop: section?.range).id(song.id)
         } else if model.step == .tune, let tuner {
             TunerView(model: tuner, ownTuner: model.next)
@@ -169,6 +169,7 @@ private struct CurrentStep: View {
                 Spacer()
                 StepCountdown(remaining: model.stepRemaining)
             }
+            PausedBanner(model: model)
             if model.step.countsReps {
                 CoachView(model: model)
             } else if model.step == .rest {
@@ -219,6 +220,7 @@ private struct FocusedStep: View {
             Text(model.step.title).font(.pageTitle)
             StepCountdown(remaining: model.stepRemaining)
                 .font(.system(size: 64, weight: .light))
+            PausedBanner(model: model)
             if model.step.countsReps {
                 CoachView(model: model)
                     .font(.title3)
@@ -227,5 +229,26 @@ private struct FocusedStep: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// While the session is paused: why, and Resume. Clean and Miss wait for it.
+private struct PausedBanner: View {
+    let model: SessionModel
+
+    var body: some View {
+        if let pause = model.pause {
+            HStack {
+                Label(
+                    pause == .macSlept ? "Paused while your Mac was asleep" : "Paused",
+                    systemImage: "pause.circle")
+                Spacer()
+                Button("Resume") { model.togglePause() }
+            }
+            .padding(8)
+            .background(.yellow.opacity(0.15), in: .rect(cornerRadius: 8))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Paused")
+        }
     }
 }

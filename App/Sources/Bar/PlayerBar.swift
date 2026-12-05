@@ -211,14 +211,14 @@ private struct SessionControls: View {
                 .labelStyle(.iconOnly)
                 .help(session.isFocused ? "Leave Focus (⌘⇧F)" : "Focus (⌘⇧F)")
                 Button(
-                    session.clock.isPaused ? "Resume Session" : "Pause Session",
-                    systemImage: session.clock.isPaused ? "play.circle" : "pause.circle"
+                    session.isPaused ? "Resume Session" : "Pause Session",
+                    systemImage: session.isPaused ? "play.circle" : "pause.circle"
                 ) {
                     session.togglePause()
                 }
                 .labelStyle(.iconOnly)
                 .help(
-                    session.clock.isPaused ? "Resume the session (⌥⌘P)" : "Pause the session (⌥⌘P)")
+                    session.isPaused ? "Resume the session (⌥⌘P)" : "Pause the session (⌥⌘P)")
                 Button("Finish") { session.finish() }
                 Button("Previous Step", systemImage: "chevron.backward") { session.previous() }
                     .labelStyle(.iconOnly)

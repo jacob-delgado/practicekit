@@ -1,0 +1,280 @@
+import Foundation
+import Practice
+import Testing
+
+struct SessionRunTests {
+    private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
+
+    /// Warm-up 2 min, song 5 min, eyes closed 1 min.
+    private static func run(at date: Date = start) -> SessionRun {
+        SessionRun(
+            steps: [
+                PlannedStep(.warmUp, minutes: 2), PlannedStep(.song, minutes: 5),
+                PlannedStep(.eyesClosed, minutes: 1),
+            ],
+            at: date)
+    }
+
+    // MARK: Time
+
+    @Test func elapsedTimeLeavesOutPauses() throws {
+        // Arrange
+        var run = Self.run()
+
+        // Act: 60 s playing, 30 s paused, 90 s playing
+        try run.pause(at: Self.start + 60)
+        try run.resume(at: Self.start + 90)
+
+        // Assert
+        #expect(run.elapsed(at: Self.start + 180) == 150)
+        #expect(run.paused(at: Self.start + 180) == 30)
+    }
+
+    @Test func timeGoesToTheStepItWasSpentInWhateverTheClockLastSaw() throws {
+        // Arrange: nothing ticked while the person was on another screen
+        var run = Self.run()
+
+        // Act: on to the song five minutes in
+        try run.go(to: 1, at: Self.start + 300)
+
+        // Assert: the warm-up gets its five minutes, the song none yet
+        #expect(run.seconds(inStep: 0, at: Self.start + 300) == 300)
+        #expect(run.seconds(inStep: 1, at: Self.start + 300) == 0)
+        #expect(run.seconds(inStep: 1, at: Self.start + 330) == 30)
+    }
+
+    @Test func timeAsleepIsntPractice() throws {
+        // Arrange
+        var run = Self.run()
+
+        // Act: the Mac sleeps 10 minutes in, for an hour
+        try run.pause(.macSlept, at: Self.start + 600)
+        let asleep = run.pause
+        try run.resume(at: Self.start + 4_200)
+
+        // Assert
+        #expect(asleep == .macSlept)
+        #expect(run.elapsed(at: Self.start + 4_260) == 660)
+    }
+
+    @Test func aStepChimesOnceWhenItsTimeIsUp() throws {
+        // Arrange
+        var run = Self.run()
+
+        // Act & Assert: the warm-up's two minutes
+        #expect(run.tick(at: Self.start + 100) == nil)
+        #expect(run.tick(at: Self.start + 120) == 0)
+        #expect(run.tick(at: Self.start + 130) == nil)
+        #expect(run.remaining(at: Self.start + 130) == -10)
+    }
+
+    @Test func aPausedStepNeitherCountsDownNorChimes() throws {
+        // Arrange
+        var run = Self.run()
+        try run.pause(at: Self.start + 60)
+
+        // Act & Assert
+        #expect(run.tick(at: Self.start + 600) == nil)
+        #expect(run.remaining(at: Self.start + 600) == 60)
+    }
+
+    // MARK: What each state refuses
+
+    @Test func aPausedSessionCountsNoRep() throws {
+        // Arrange: on the song, paused
+        var run = Self.run()
+        try run.go(to: 1, at: Self.start + 10)
+        try run.pause(at: Self.start + 20)
+
+        // Act & Assert
+        #expect(!run.canRecordRep)
+        #expect(throws: SessionRun.Failure.notRunning) { try run.record(.clean) }
+    }
+
+    @Test func anEndedSessionRefusesStepsRepsAndHelp() throws {
+        // Arrange: finished on the last step
+        var run = Self.run()
+        try run.go(to: 2, at: Self.start + 60)
+        try run.finish(at: Self.start + 120)
+
+        // Act & Assert
+        #expect(!run.canGoBack && !run.canGoForward)
+        #expect(throws: SessionRun.Failure.ended) { try run.go(to: 0, at: Self.start + 130) }
+        #expect(throws: SessionRun.Failure.ended) { try run.record(.clean) }
+        #expect(throws: SessionRun.Failure.ended) { try run.askForHelp(.stuck) }
+        #expect(throws: SessionRun.Failure.ended) { try run.interrupt(at: Self.start + 140) }
+        #expect(run.elapsed(at: Self.start + 900) == 120)
+    }
+
+    @Test func aSessionFinishesOnlyOnItsLastStep() throws {
+        // Arrange
+        var run = Self.run()
+
+        // Act & Assert
+        #expect(throws: SessionRun.Failure.notLastStep) { try run.finish(at: Self.start + 60) }
+    }
+
+    @Test func aStepWithoutRepsCountsNone() throws {
+        // Arrange: tuning
+        var run = SessionRun(steps: [PlannedStep(.tune, minutes: 1)], at: Self.start)
+
+        // Act & Assert
+        #expect(throws: SessionRun.Failure.noReps) { try run.record(.clean) }
+    }
+
+    // MARK: Stopping
+
+    @Test func stoppingCanBeCancelledAndPracticeGoesOnAsItWas() throws {
+        // Arrange
+        var run = Self.run()
+
+        // Act: Stop asked at 1 minute, answered "keep practicing" at 1:20
+        try run.askToStop(at: Self.start + 60)
+        try run.cancelStop(at: Self.start + 80)
+
+        // Assert: running again, the 20 s of asking not counted
+        #expect(run.isRunning)
+        #expect(run.elapsed(at: Self.start + 120) == 100)
+        #expect(run.seconds(inStep: 0, at: Self.start + 120) == 100)
+    }
+
+    @Test func aPausedSessionStaysPausedWhenStopIsCancelled() throws {
+        // Arrange
+        var run = Self.run()
+        try run.pause(at: Self.start + 30)
+
+        // Act
+        try run.askToStop(at: Self.start + 60)
+        try run.cancelStop(at: Self.start + 90)
+
+        // Assert
+        #expect(run.pause == .byPerson)
+    }
+
+    @Test func stoppingEndsAtTheMomentStopWasAsked() throws {
+        // Arrange: in the song, a minute in
+        var run = Self.run()
+        try run.go(to: 1, at: Self.start + 120)
+        try run.askToStop(at: Self.start + 180)
+
+        // Act: answered a while later
+        try run.stop()
+
+        // Assert: the song, cut short, isn't paced; the warm-up is
+        #expect(run.state == .ended(.stopped, at: Self.start + 180))
+        #expect(run.elapsed(at: Self.start + 999) == 180)
+        #expect(run.pacedSeconds == [120, nil, nil])
+    }
+
+    @Test func stopCanOnlyBeAnsweredOnceAsked() throws {
+        // Arrange
+        var run = Self.run()
+
+        // Act & Assert
+        #expect(throws: SessionRun.Failure.notAskingToStop) { try run.stop() }
+        #expect(throws: SessionRun.Failure.notAskingToStop) {
+            try run.cancelStop(at: Self.start)
+        }
+    }
+
+    @Test func anInterruptionWhileAskingEndsAtTheAsking() throws {
+        // Arrange
+        var run = Self.run()
+        try run.askToStop(at: Self.start + 90)
+
+        // Act: the app quits before the answer
+        try run.interrupt(at: Self.start + 500)
+
+        // Assert
+        #expect(run.state == .ended(.interrupted, at: Self.start + 90))
+    }
+
+    @Test func aFinishedSessionPacesEveryStepEntered() throws {
+        // Arrange: warm-up, then straight to eyes closed
+        var run = Self.run()
+        try run.go(to: 2, at: Self.start + 100)
+
+        // Act
+        try run.finish(at: Self.start + 160)
+
+        // Assert: the song was never entered
+        #expect(run.pacedSeconds == [100, nil, 60])
+    }
+
+    @Test func endingWhilePausedEndsPracticeWhereThePauseBegan() throws {
+        // Arrange
+        var run = Self.run()
+        try run.pause(at: Self.start + 50)
+
+        // Act
+        try run.interrupt(at: Self.start + 400)
+
+        // Assert
+        #expect(run.elapsed(at: Self.start + 999) == 50)
+        #expect(run.paused(at: Self.start + 999) == 350)
+    }
+
+    // MARK: Coaching
+
+    @Test func leavingAStepTakesItsHelpAndMissesWithIt() throws {
+        // Arrange: three misses on the song bring help
+        var run = Self.run()
+        try run.go(to: 1, at: Self.start + 10)
+        try run.record(.clean)  // the cold run
+        for _ in 0..<3 { try run.record(.miss) }
+        #expect(run.coach.help != .hidden)
+
+        // Act: on to eyes closed and back
+        try run.go(to: 2, at: Self.start + 60)
+        try run.go(to: 1, at: Self.start + 70)
+
+        // Assert
+        #expect(run.coach.help == .hidden)
+        #expect(run.coach.missesInARow == 0)
+    }
+
+    @Test func helpOnAStepWithoutTheSongCantActOnAPlayer() {
+        // Arrange: the warm-up plays no song
+        var coach = RepCoach(for: .warmUp)
+
+        // Act
+        coach.ask(.stuck)
+
+        // Assert
+        guard case .offered(_, let suggestions, _) = coach.help else {
+            Issue.record("no help offered")
+            return
+        }
+        #expect(suggestions.allSatisfy { $0.action == nil })
+    }
+
+    @Test func helpOnTheSongCanSlowItDown() {
+        // Arrange
+        var coach = RepCoach(for: .song)
+
+        // Act
+        coach.ask(.stuck)
+
+        // Assert
+        guard case .offered(_, let suggestions, _) = coach.help else {
+            Issue.record("no help offered")
+            return
+        }
+        #expect(suggestions.contains { $0.action == .slowDown(bpm: 10) })
+    }
+
+    @Test func aSuggestionIsTakenOnceAndOnlyWhenOffered() throws {
+        // Arrange
+        var coach = RepCoach(for: .song)
+        let suggestion = Suggestion("Slow down.")
+
+        // Act & Assert
+        #expect(throws: RepCoach.HelpFailure.noHelpOffered) { try coach.take(suggestion) }
+        coach.ask(.tense)
+        #expect(throws: RepCoach.HelpFailure.notOffered) {
+            try coach.take(Suggestion("Not one of them."))
+        }
+        try coach.take(suggestion)
+        #expect(throws: RepCoach.HelpFailure.alreadyTaken) { try coach.take(suggestion) }
+    }
+}

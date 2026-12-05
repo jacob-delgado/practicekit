@@ -48,7 +48,7 @@ struct RepCoachTests {
         let offered = coach.needsHelp
 
         // Act
-        coach.tookHelp()
+        coach.dismissHelp()
 
         // Assert
         #expect(offered)
