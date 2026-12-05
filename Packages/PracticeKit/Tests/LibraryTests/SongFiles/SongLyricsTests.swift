@@ -39,6 +39,34 @@ struct SongLyricsTests {
         #expect(lyrics.lines.map(\.time) == [0, 9.5])
     }
 
+    @Test(arguments: [
+        "[9999999999999:00.00]Too late\n[00:01.00]Fine\n",
+        "[offset:nan]\n[00:01.00]Fine\n",
+        "[offset:-1e400]\n[00:01.00]Fine\n",
+        "[offset:1e400]\n[00:01.00]Fine\n",
+        "[1440:59.99]Too late\n[00:01.00]Fine\n",
+    ])
+    func aBrokenOrHostileFileCanNeitherCrashNorMisplaceLines(text: String) throws {
+        // Act
+        let lyrics = SongLyrics(lrc: text)
+
+        // Assert: only sane times survive, and saving them works
+        #expect(lyrics.lines.map(\.text) == ["Fine"])
+        #expect(lyrics.lines.allSatisfy { ($0.time ?? 0).isFinite && ($0.time ?? 0) <= 86_400 })
+        #expect(!lyrics.lrc.isEmpty)
+    }
+
+    @Test func savingNeverCrashesOnAnImpossibleTime() {
+        // Arrange: times only code could set
+        let lyrics = SongLyrics(lines: [
+            .init(time: .infinity, text: "A"), .init(time: .nan, text: "B"),
+            .init(time: 1e300, text: "C"),
+        ])
+
+        // Act & Assert
+        #expect(lyrics.lrc == "[00:00.00]A\n[00:00.00]B\n[1440:00.00]C\n")
+    }
+
     @Test func wordStampsAreDropped() {
         // Act
         let lyrics = SongLyrics(lrc: "[00:01.00]<00:01.00>Hello <00:01.50>world\n")

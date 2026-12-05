@@ -41,6 +41,10 @@ public struct SongLyrics: Equatable, Sendable {
     /// The file's name beside the song.
     static let fileName = "lyrics.lrc"
 
+    /// The latest time a line may have: a day. Anything later, or not a
+    /// number at all, comes from a broken or hostile file and is dropped.
+    static let longest = 86_400.0
+
     /// The lyrics saved beside the song, or nil when none were.
     public static func load(from songFolder: URL) -> SongLyrics? {
         guard
@@ -91,7 +95,7 @@ extension SongLyrics {
                 // A tag line ([ar:], [ti:]) isn't a lyric.
                 if !raw.hasPrefix("[") { plain.append(Line(time: nil, text: words)) }
             } else {
-                timed += times.map { Line(time: $0, text: words) }
+                timed += times.filter { $0 <= Self.longest }.map { Line(time: $0, text: words) }
             }
         }
         if timed.isEmpty {
@@ -100,7 +104,11 @@ extension SongLyrics {
             // Stable, so lines sharing a time keep the file's order.
             lines = timed.enumerated()
                 .sorted { ($0.element.time ?? 0, $0.offset) < ($1.element.time ?? 0, $1.offset) }
-                .map { Line(time: max(($0.element.time ?? 0) - offset, 0), text: $0.element.text) }
+                .map {
+                    Line(
+                        time: min(max(($0.element.time ?? 0) - offset, 0), Self.longest),
+                        text: $0.element.text)
+                }
         }
     }
 
@@ -116,7 +124,7 @@ extension SongLyrics {
     /// `mm:ss.xx`, `mm:ss.xxx` or `mm:ss` as seconds; nil for anything else.
     static func seconds(_ tag: Substring) -> Double? {
         let parts = tag.split(separator: ":", omittingEmptySubsequences: false)
-        guard parts.count == 2, let minutes = Int(parts[0]), minutes >= 0,
+        guard parts.count == 2, let minutes = Int(parts[0]), (0...1440).contains(minutes),
             let seconds = Double(parts[1].replacingOccurrences(of: ",", with: ".")),
             seconds >= 0, seconds < 60, parts[1].first?.isNumber == true
         else { return nil }
@@ -125,13 +133,17 @@ extension SongLyrics {
 
     /// The milliseconds of an `offset:±n` tag; positive shows lines sooner.
     static func offset(_ tag: Substring) -> Double? {
-        guard tag.lowercased().hasPrefix("offset:") else { return nil }
-        return Double(tag.dropFirst("offset:".count).trimmingCharacters(in: .whitespaces))
+        guard tag.lowercased().hasPrefix("offset:"),
+            let ms = Double(tag.dropFirst("offset:".count).trimmingCharacters(in: .whitespaces)),
+            ms.isFinite, abs(ms) <= longest * 1000
+        else { return nil }
+        return ms
     }
 
     /// `time` as `mm:ss.xx`.
     static func stamp(_ time: Double) -> String {
-        let hundredths = Int((time * 100).rounded())
+        let bounded = time.isFinite ? min(max(time, 0), longest) : 0
+        let hundredths = Int((bounded * 100).rounded())
         let minutes = hundredths / 6000
         let seconds = Double(hundredths % 6000) / 100
         return String(format: "%02d:%05.2f", minutes, seconds)
