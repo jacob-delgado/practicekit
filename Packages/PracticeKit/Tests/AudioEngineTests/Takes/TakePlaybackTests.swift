@@ -69,6 +69,40 @@ struct TakePlaybackTests {
         #expect(takeStart == clickStart)
     }
 
+    @Test func deletingTheTakePlayingStopsItWithoutACrash() throws {
+        // Arrange: the second of two takes is playing
+        let renderer = try Self.renderer(seconds: 4)
+        let early = Self.take(start: 100, count: 200)
+        let playing = Self.take(start: 1_000, count: 40_000)
+        renderer.use(TakeList([early, playing]))
+        let before = Self.render(renderer, Self.control(), blocks: 40)
+
+        // Act: it's deleted, leaving a list with one take
+        renderer.use(TakeList([early]))
+        let after = Self.render(renderer, Self.control(), blocks: 40)
+
+        // Assert: it was heard, and then nothing (the early take is long done)
+        #expect(before.contains { $0 != 0 })
+        #expect(after.allSatisfy { $0 == 0 })
+    }
+
+    @Test func aTakeStillAheadPlaysFromTheNewList() throws {
+        // Arrange: a take further on, after another is deleted mid-play
+        let renderer = try Self.renderer(seconds: 4)
+        let deleted = Self.take(start: 1_000, count: 40_000)
+        let ahead = Self.take(start: 20_000, count: 500)
+        renderer.use(TakeList([deleted, ahead]))
+        let before = Self.render(renderer, Self.control(), blocks: 20)
+        #expect(before.contains { $0 != 0 })
+
+        // Act
+        renderer.use(TakeList([ahead]))
+        let output = Self.render(renderer, Self.control(), blocks: 100)
+
+        // Assert: the take ahead plays in full, once
+        #expect(output.filter { $0 != 0 }.count == 500)
+    }
+
     @Test func aTakePlaysEverySampleInOrderOnce() throws {
         // Arrange
         let renderer = try Self.renderer(seconds: 2)

@@ -21,9 +21,13 @@ struct TakeVoice {
     private var expectedSource = -1
     private var lastSpeed = 0.0
 
+    /// Plays from `takes` from now on. What was playing and what was due
+    /// name takes by their place in the old list, which a deleted or muted
+    /// take changes, so they're forgotten; the next block finds its place
+    /// in the new list, as after a seek.
     mutating func use(_ takes: TakeList) {
         self.takes = takes
-        expectedSource = -1
+        reset()
     }
 
     /// Forgets what was due: after a seek it belongs to the past.
@@ -70,7 +74,7 @@ struct TakeVoice {
                 playing = changes[index].take
                 cursor = changes[index].frame
             }
-            guard playing >= 0 else { continue }
+            guard takes.takes.indices.contains(playing) else { continue }
             let samples = takes.takes[playing].samples
             if cursor >= 0, cursor < samples.count {
                 let sample = samples[cursor] * volume
