@@ -83,6 +83,8 @@ final class PeopleModel {
     func remove(_ person: Person) {
         guard let journal, people.count > 1 else { return }
         let wasCurrent = current?.id == person.id
+        // Their session, if one is on, ends (and is saved) first.
+        NotificationCenter.default.post(name: .personWillBeRemoved, object: person.id)
         do {
             try journal.remove(person)
             people = try journal.people()
@@ -127,4 +129,7 @@ final class PeopleModel {
 extension Notification.Name {
     /// People were added, changed or removed (in Settings or another window).
     static let peopleChanged = Notification.Name("PracticeKitPeopleChanged")
+    /// A person is about to be removed (their id is the object): their
+    /// session, if one is on, ends first.
+    static let personWillBeRemoved = Notification.Name("PracticeKitPersonWillBeRemoved")
 }

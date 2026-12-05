@@ -228,7 +228,7 @@ struct MainWindow: View {
             return .handled
         }
         .safeAreaInset(edge: .top) {
-            PersonMenu(model: people)
+            PersonMenu(model: people, isLocked: sessions.isUnderway)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)

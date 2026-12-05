@@ -2,6 +2,7 @@ import AudioEngine
 import Foundation
 import Journal
 import Observation
+import Practice
 
 /// Play: the guitar live through the person's rig, rigs A to D, and "My
 /// pedal's sound" for a hardware modeler. Each person's four rigs are kept
@@ -29,7 +30,8 @@ final class PlayModel {
     @ObservationIgnored private let store = RigStore()
     @ObservationIgnored private let journal: Journal?
     @ObservationIgnored private var person: Person?
-    @ObservationIgnored private var playingSince: Date?
+    /// Free play, or playing within a session (Practice's ``PlayTiming``).
+    @ObservationIgnored private var timing = PlayTiming.off
     /// The last stretch of free play, recorded when the rig stopped, until
     /// the person counts it, starts a session or plays again.
     private(set) var lastPlay: PlayTime?
@@ -102,7 +104,7 @@ final class PlayModel {
         if isPlaying {
             if !offline { player.stop() }
             state = .stopped
-            recordPlaying()
+            if let stretch = timing.rigStopped(at: .now) { recordPlaying(stretch) }
             return
         }
         lastPlay = nil
@@ -133,28 +135,26 @@ final class PlayModel {
 
     private func begin() {
         state = .playing
-        playingSince = .now
+        timing.rigStarted(at: .now)
         countedLastPlay = false
     }
 
     /// Free play is playing, not practice (docs/design.md, *Play*): kept
     /// with no song, for the person to count if they want.
-    private func recordPlaying() {
-        guard let start = playingSince, let person else { return }
-        playingSince = nil
+    private func recordPlaying(_ stretch: DateInterval) {
+        guard let person else { return }
         lastPlay = try? journal?.recordPlay(
-            of: "", for: person, from: start, seconds: Date.now.timeIntervalSince(start))
+            of: "", for: person, from: stretch.start, seconds: stretch.duration)
     }
 
     /// While a session runs, playing through the rig is part of it, not free
     /// play: the stretch so far is kept when one starts, and a new one
     /// begins when it ends.
     func sessionChanged(running: Bool) {
-        guard isPlaying else { return }
         if running {
-            recordPlaying()
+            if let stretch = timing.sessionStarted(at: .now) { recordPlaying(stretch) }
         } else {
-            playingSince = .now
+            timing.sessionEnded(at: .now)
         }
     }
 

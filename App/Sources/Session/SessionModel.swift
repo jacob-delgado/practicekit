@@ -237,6 +237,23 @@ final class SessionModel {
         end(at: .now)
     }
 
+    /// Ends the session because the app, the window or the person is going
+    /// away; what was practiced is kept.
+    func interrupt() {
+        let date = Date.now
+        guard (try? run.interrupt(at: date)) != nil else { return }
+        end(at: date)
+    }
+
+    /// The Mac is going to sleep: time asleep isn't practice, so the session
+    /// pauses, saying why, until the person resumes it.
+    func macWillSleep() {
+        let date = Date.now
+        guard (try? run.pause(.macSlept, at: date)) != nil else { return }
+        wakeLock.hold(false)
+        now = date
+    }
+
     /// Finishes on the last step and saves; the summary asks how it felt.
     func finish() {
         let date = Date.now

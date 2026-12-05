@@ -175,4 +175,16 @@ final class SessionFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Stop the session?"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Pause Session"].exists)
     }
+
+    @MainActor
+    func testWhoIsPracticingCantChangeMidSession() throws {
+        // Act
+        let app = startSession()
+
+        // Assert
+        let menu = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertFalse(menu.isEnabled)
+    }
 }

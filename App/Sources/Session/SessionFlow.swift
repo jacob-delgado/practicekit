@@ -1,3 +1,4 @@
+import Foundation
 import Journal
 import Observation
 import Practice
@@ -49,6 +50,21 @@ final class SessionFlow {
 
     /// Whether a session is underway: started and not yet ended.
     var isUnderway: Bool { session.map { !$0.isEnded } ?? false }
+
+    /// Ends the session, if one is underway, because the app or the window
+    /// is going away; what was practiced is kept.
+    func interrupt() {
+        session?.interrupt()
+    }
+
+    /// Ends `person`'s session before they are removed, and closes it:
+    /// there is no one left to rate it.
+    func personWillBeRemoved(_ id: UUID) {
+        guard let session, session.record.person?.id == id else { return }
+        session.interrupt()
+        self.session = nil
+        origin = .today
+    }
 
     /// Closes the ended session's summary; returns where to go back to.
     func close() -> SidebarItem {
