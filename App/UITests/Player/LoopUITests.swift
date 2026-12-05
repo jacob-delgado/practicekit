@@ -116,30 +116,29 @@ final class LoopUITests: XCTestCase {
 
     @MainActor
     func testALoopCanStartABarEarly() throws {
-        // Arrange: Song 120 (a bar is two seconds), looping from about 0:02,
-        // paused in the loop, with Start Loop a Bar Early on
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.outlines["Songs"].staticTexts["Song 120"].click()
+        // Arrange: a 64-second song at 120 BPM (a bar is two seconds),
+        // looping from 0:02 or 0:03, paused in the loop, with Start Loop a
+        // Bar Early on. Each mark waits for a two-second window, which a
+        // slow runner's queries can't step over.
+        let app = FixtureLibrary(songs: ["Song Long 120"]).launch()
+        app.outlines["Songs"].staticTexts["Song Long 120"].click()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         app.buttons["Play"].click()
-        let clock = { (text: String) in
+        let clock = { (times: [String]) in
             app.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", text, text)
+                NSPredicate(format: "label IN %@ OR value IN %@", times, times)
             ).firstMatch
         }
-        XCTAssertTrue(clock("0:02").waitForExistence(timeout: 10))
+        XCTAssertTrue(clock(["0:02", "0:03"]).waitForExistence(timeout: 10))
         app.typeKey("[", modifierFlags: [])
-        XCTAssertTrue(clock("0:03").waitForExistence(timeout: 5))
+        XCTAssertTrue(clock(["0:06", "0:07"]).waitForExistence(timeout: 10))
         app.typeKey("]", modifierFlags: [])
         app.typeKey(" ", modifierFlags: [])
         app.menuBars.menuBarItems["Playback"].click()
         app.menuItems["Start Loop a Bar Early"].click()
-        // The loop starts between 0:02 and 0:03, so a bar earlier reads 0:00
-        // or 0:01; without the lead-in the clock stays at 0:02 or later.
-        let early = ["0:00", "0:01"]
-        let beforeTheLoop = app.staticTexts.matching(
-            NSPredicate(format: "label IN %@ OR value IN %@", early, early)
-        ).firstMatch
+        // A bar before a loop from 0:02 or 0:03 reads 0:00 or 0:01; without
+        // the lead-in the clock stays at 0:02 or later.
+        let beforeTheLoop = clock(["0:00", "0:01"])
         XCTAssertFalse(beforeTheLoop.exists)
 
         // Act: play, and pause at once, so the clock stays in the lead-in

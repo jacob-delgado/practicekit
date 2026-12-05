@@ -34,10 +34,10 @@
                     path: "PracticeKitUITests-\(UUID().uuidString)", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             for song in names(parts.first) {
-                // A name ending in "Long" gets a 64-second song whose drums
+                // A name with "Long" in it gets a 64-second song whose drums
                 // are quiet, then loud, every 16 seconds: parts to suggest.
                 try? writeStems(
-                    in: folder.appending(path: "\(song)/stems"), long: song.hasSuffix("Long"))
+                    in: folder.appending(path: "\(song)/stems"), long: song.contains("Long"))
                 // A name ending in "120" has its tempo found already: the
                 // drums' 120 BPM, as an import would have saved it.
                 // A name ending in "Parts" has a verse and a chorus marked
