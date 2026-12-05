@@ -193,6 +193,11 @@ by the input and output latency; tempo and length lock once a loop exists.
 - **Timer:** the whole session's elapsed time runs in the step panel and the
   bottom bar; each step has its own countdown. A chime marks the end of a
   step; nothing advances without the user.
+- **The session belongs to the window**, not its screen: while it runs, its
+  clock, chime, Session menu (Pause, Previous and Next, Clean and Miss) and
+  bar work on every screen, and the summary opens wherever it ends. *Focus*
+  goes to the session's screen; leaving that screen leaves Focus. A paused
+  session says so, with Resume; Clean and Miss wait until it runs again.
 - **Finish** (or *Stop*) opens **Session saved**: total time, cold run, best
   streak, goals met, then sad/OK/happy faces for the session, each song
   practiced, and the lesson on a lesson day, plus an optional note.

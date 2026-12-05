@@ -13,7 +13,7 @@ struct MainWindow: View {
     @State private var exports: ExportModel
     @State private var people: PeopleModel
     @State private var today: TodayModel
-    @State private var session: SessionModel?
+    @State private var sessions = SessionFlow()
     @State private var journalScreen: JournalModel
     @State private var progress: ProgressModel
     @State private var learn: LearnModel
@@ -86,7 +86,7 @@ struct MainWindow: View {
         // An object, never a closure: a closure is new on every redraw and
         // would redraw the menu bar and the window without end.
         .focusedSceneValue(\.rigs, play)
-        .onChange(of: session == nil) { _, ended in play.sessionChanged(running: !ended) }
+        .onChange(of: sessions.isUnderway) { _, underway in play.sessionChanged(running: underway) }
         // Playing along with a song is for that visit only.
         .onChange(of: library.selection) { _, selection in
             if let song = playingAlong, selection != .song(song) { playingAlong = nil }
@@ -167,6 +167,11 @@ struct MainWindow: View {
                     + "(\(imports.separation.downloadSize)) from Hugging Face. Songs wait in the queue until it is ready."
             )
         }
+        .modifier(
+            SessionPresentation(
+                flow: sessions, today: today, person: people.current, player: player,
+                selection: $library.selection)
+        )
         .task { await prepare() }
         .task(id: people.current?.id) { songStatus.refresh(for: people.current) }
         .environment(songStatus)
@@ -361,7 +366,7 @@ extension MainWindow {
         }
     }
 
-    /// The screen the sidebar's selection shows.
+    /// The screen the sidebar's selection shows; the tuner first at launch.
     @ViewBuilder
     var detail: some View {
         if isTuningFirst, let tuner {
@@ -373,17 +378,25 @@ extension MainWindow {
                 play.load(for: people.current)
                 if startPlaying { play.startAfterTuning() }
             }
-        } else if library.selection == .today {
+        } else {
+            screen(for: library.selection)
+        }
+    }
+
+    @ViewBuilder
+    private func screen(for selection: SidebarItem?) -> some View {
+        switch selection {
+        case .today:
             if let session {
                 SessionView(
                     model: session,
                     song: library.songs.first { $0.relativePath == session.record.songPath },
-                    section: today.section, close: endSession)
+                    section: today.section)
             } else {
                 TodayView(
                     model: today, person: people.current, songs: library.songs, start: startSession)
             }
-        } else if library.selection == .play {
+        case .play:
             PlayView(
                 model: play, along: playAlong, looper: looper, person: people.current,
                 songs: library.songs.filter(\.isPlayable),
@@ -392,23 +405,30 @@ extension MainWindow {
                     library.selection = .song(song.id)
                 },
                 startSession: { library.selection = .today })
-        } else if library.selection == .learn {
+        case .learn:
             LearnView(
                 model: learn, person: people.current, songs: library.songs.filter(\.isPlayable),
                 openSong: { library.selection = .song($0.id) })
-        } else if library.selection == .setlists {
+        case .setlists:
             SetlistsView(
                 model: setlists, person: people.current, songs: library.songs,
                 play: { playThrough($0) })
-        } else if library.selection == .quiz {
+        case .quiz:
             QuizView(model: quiz, person: people.current)
-        } else if library.selection == .progress {
+        case .progress:
             PracticeProgressView(model: progress, person: people.current, songs: library.songs)
-        } else if library.selection == .journal {
+        case .journal:
             JournalView(model: journalScreen, person: people.current, songs: library.songs)
-        } else if library.selection == .importSongs {
+        case .importSongs:
             ImportView(model: imports)
-        } else if library.songs.isEmpty {
+        case .song, nil:
+            songScreen
+        }
+    }
+
+    @ViewBuilder
+    private var songScreen: some View {
+        if library.songs.isEmpty {
             EmptyStateView(
                 title: "No Songs Yet", symbol: "music.note.list",
                 message: "Drag songs into this window, or choose File > Import Songs…")
@@ -440,14 +460,14 @@ extension MainWindow {
     }
 }
 
-/// Starting and ending a guided session.
+/// Starting a guided session.
 extension MainWindow {
+    /// The window's session, if one is on.
+    fileprivate var session: SessionModel? { sessions.session }
+
     fileprivate func startSession() {
-        guard let journal, let person = people.current, let minutes = today.minutes else { return }
-        session = try? SessionModel(
-            journal: journal, person: person, minutes: minutes, songPath: today.songPath,
-            plan: today.plan, rules: today.rules)
-        session?.songTempoBPM = sessionTempo
+        sessions.start(journal: journal, person: people.current, today: today)
+        sessions.session?.songTempoBPM = sessionTempo
     }
 
     /// The session's song's tempo as it plays; nil when the player shows
@@ -457,41 +477,5 @@ extension MainWindow {
             return nil
         }
         return player.playingTempoBPM
-    }
-
-    fileprivate func endSession() {
-        session = nil
-        today.length = .unchosen
-        today.refresh(for: people.current)
-    }
-}
-
-/// Keeps the pedals on the person practicing: each person has their own.
-/// Setlists follow the person, and a run through one ends when the window
-/// goes anywhere but the song it is playing.
-private struct FollowsSetlists: ViewModifier {
-    let selection: SidebarItem?
-    let person: Person?
-    let setlists: SetlistsModel
-    @Binding var run: SetlistRun?
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: selection) { _, selection in
-                if let current = run, selection != current.current.map({ .song($0.id) }) {
-                    current.stop()
-                    run = nil
-                }
-            }
-            .onChange(of: person?.id, initial: true) { setlists.refresh(for: person) }
-    }
-}
-
-private struct FollowsPerson: ViewModifier {
-    let person: UUID?
-    @Environment(PedalsModel.self) private var pedals: PedalsModel?
-
-    func body(content: Content) -> some View {
-        content.onChange(of: person, initial: true) { _, person in pedals?.use(person: person) }
     }
 }
