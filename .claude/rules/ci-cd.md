@@ -22,9 +22,10 @@ paths:
   `main`, on a pull request onto `main` (a stack's bottom) and on one labeled
   `full-ci` (its top, which holds every commit). Label a stack's top PR
   `full-ci` after `gh stack submit`; the PRs between run the Linux checks.
-- **CodeQL's Swift scan runs on `main` and weekly** for now, not on pull
-  requests (a full macOS build each). Move it back to pull requests once the
-  planned work is done.
+- **CodeQL's Swift scan runs where the macOS jobs do:** on `main`, weekly,
+  and on a pull request onto `main` or labeled `full-ci` (a stack's ends), so
+  every change is scanned before it merges. The PRs between scan Actions
+  only.
 - **macOS jobs run on the `xcode-27` runner** (macOS 27; `macos-latest` is
   still macOS 26 with Xcode 26) and use `.github/actions/setup-macos`, which
   selects the Xcode `.xcode-version` pins and then installs mise tools; pass
