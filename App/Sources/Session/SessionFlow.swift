@@ -13,6 +13,22 @@ final class SessionFlow {
     private(set) var session: SessionModel?
     /// Why the last Start failed, as a sentence; nil once it's seen.
     var problem: String?
+    /// Where the person came to plan the session from, which is where they
+    /// return when it's over: Today, or Play or a song's player when they
+    /// came from there.
+    private(set) var origin = SidebarItem.today
+
+    /// The person is going to plan a session, from `row`.
+    func plan(from row: SidebarItem?) {
+        guard session == nil else { return }
+        origin = row ?? .today
+    }
+
+    /// The person left Today without starting: a session started later
+    /// comes from Today.
+    func leftToday() {
+        if session == nil { origin = .today }
+    }
 
     /// Starts a session for `person` with what Today chose: the length,
     /// the song and the plan.
@@ -34,9 +50,11 @@ final class SessionFlow {
     /// Whether a session is underway: started and not yet ended.
     var isUnderway: Bool { session.map { !$0.isEnded } ?? false }
 
-    /// Closes the ended session's summary.
-    func close() {
+    /// Closes the ended session's summary; returns where to go back to.
+    func close() -> SidebarItem {
         session = nil
+        defer { origin = .today }
+        return origin
     }
 
     /// Keeps the session's time each second, wherever the window is, until

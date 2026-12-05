@@ -53,10 +53,9 @@ final class GoalsUITests: XCTestCase {
         app.checkBoxes["Chorus clean"].click()
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10))
 
         // Act
-        app.buttons["Finish"].click()
+        app.finishSession()
 
         // Assert
         XCTAssertTrue(app.sheets.staticTexts["Goals met"].waitForExistence(timeout: 5))
@@ -107,7 +106,7 @@ final class GoalsUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
         app.buttons["It was clean"].click()
-        app.buttons["Finish"].click()
+        app.finishSession()
         app.sheets.buttons["Done"].click()
 
         // Assert: met, so checked off, with today's best beside it

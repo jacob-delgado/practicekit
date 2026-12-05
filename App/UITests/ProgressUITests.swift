@@ -31,8 +31,7 @@ final class ProgressUITests: XCTestCase {
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10))
-        app.buttons["Finish"].click()
+        app.finishSession()
         app.sheets.buttons["Done"].click()
 
         // Act
@@ -53,8 +52,7 @@ final class ProgressUITests: XCTestCase {
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10))
-        app.buttons["Finish"].click()
+        app.finishSession()
         app.sheets.buttons["Good: the session"].click()
         app.sheets.buttons["Done"].click()
 
@@ -83,7 +81,7 @@ final class ProgressUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
         app.buttons["It was clean"].click()
-        app.buttons["Finish"].click()
+        app.finishSession()
         app.sheets.buttons["Good: the session"].click()
         app.sheets.buttons["Done"].click()
 
@@ -184,8 +182,7 @@ final class ProgressUITests: XCTestCase {
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10))
-        app.buttons["Finish"].click()
+        app.finishSession()
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Progress"].click()
         let chart = app.descendants(matching: .any)["Chart: Minutes a day"]

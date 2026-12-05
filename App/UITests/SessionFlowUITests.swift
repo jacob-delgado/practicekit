@@ -41,7 +41,7 @@ final class SessionFlowUITests: XCTestCase {
         goToPlay(app)
 
         // Act
-        app.groups["PlayerBar"].buttons["Finish"].click()
+        app.finishSession()
 
         // Assert: the summary shows, and once closed the session is over
         XCTAssertTrue(app.sheets.buttons["Done"].waitForExistence(timeout: 5))
@@ -104,10 +104,75 @@ final class SessionFlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
 
         // Act
-        app.groups["PlayerBar"].buttons["Finish"].click()
+        app.finishSession()
 
         // Assert: it isn't playing under the summary
         XCTAssertTrue(app.sheets.buttons["Done"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Pause"].exists)
+    }
+
+    @MainActor
+    func testStoppingOnTheWarmUpKeepsThePracticeAndGoesBack() throws {
+        // Arrange: ten minutes, on to the warm-up (tune, hear it, warm-up)
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["10 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        XCTAssertTrue(app.staticTexts["Warm-up"].waitForExistence(timeout: 5))
+
+        // Act: stop, confirm, skip the rating
+        app.stopSession()
+        let said = app.descendants(matching: .any).matching(
+            NSPredicate(format: "value CONTAINS 'Stopped after' OR label CONTAINS 'Stopped after'")
+        )
+        .firstMatch.waitForExistence(timeout: 5)
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: back on Today, and today counts as practiced
+        XCTAssertTrue(said)
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Start a Session…"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["1 of 5 practice days"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testASessionStartedFromPlayGoesBackToPlay() throws {
+        // Arrange: from Play, to Today through the bar
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        goToPlay(app)
+        app.groups["PlayerBar"].buttons["Start a Session…"].click()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+
+        // Act
+        app.stopSession()
+        app.sheets.buttons["Skip"].click()
+
+        // Assert
+        XCTAssertTrue(app.buttons["Drive pedal"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testCommandPeriodAsksToStopAndAgainKeepsPracticing() throws {
+        // Arrange
+        let app = startSession()
+
+        // Act
+        app.typeKey(".", modifierFlags: .command)
+        let asked = app.staticTexts["Stop the session?"].waitForExistence(timeout: 5)
+        try app.auditAccessibility()
+        app.typeKey(".", modifierFlags: .command)
+
+        // Assert: asked, then still practicing
+        XCTAssertTrue(asked)
+        XCTAssertTrue(app.staticTexts["Stop the session?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Pause Session"].exists)
     }
 }

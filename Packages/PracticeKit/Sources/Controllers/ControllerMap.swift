@@ -77,7 +77,7 @@ public struct KeyTrigger: Hashable, Codable, Sendable {
 /// What a pedal or controller can do.
 public enum ControlAction: String, CaseIterable, Codable, Sendable {
     case playPause, markLoopStart, markLoopEnd, previousSection, nextSection, slower, faster
-    case clean, miss, previousStep, nextStep
+    case clean, miss, previousStep, nextStep, stopSession
     case previousRig, nextRig, rigA, rigB, rigC, rigD, tuner
 
     /// The name shown in Settings.
@@ -94,6 +94,7 @@ public enum ControlAction: String, CaseIterable, Codable, Sendable {
         case .miss: "It wasn't"
         case .previousStep: "Previous step"
         case .nextStep: "Next step"
+        case .stopSession: "Stop the session"
         case .previousRig: "Previous rig"
         case .nextRig: "Next rig"
         case .rigA: "Rig A"

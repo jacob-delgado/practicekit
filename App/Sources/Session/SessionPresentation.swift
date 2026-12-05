@@ -10,6 +10,8 @@ struct SessionPresentation: ViewModifier {
     let person: Person?
     let player: PlayerModel?
     @Binding var selection: SidebarItem?
+    /// Whether a row is still there to return to (a song may be gone).
+    let exists: (SidebarItem) -> Bool
 
     func body(content: Content) -> some View {
         content
@@ -33,6 +35,48 @@ struct SessionPresentation: ViewModifier {
                     SessionSavedSheet(model: session) { close() }
                 }
             }
+            .modifier(SessionQuestions(flow: flow))
+            // Focus belongs to the session's screen: turning it on goes
+            // there, and leaving the screen turns it off.
+            .onChange(of: flow.session?.isFocused == true) { _, focused in
+                if focused, selection != .today { selection = .today }
+            }
+            .onChange(of: selection) { _, selection in
+                if selection != .today {
+                    flow.session?.isFocused = false
+                    flow.leftToday()
+                }
+            }
+    }
+
+    private func close() {
+        let origin = flow.close()
+        today.length = .unchosen
+        today.refresh(for: person)
+        selection = exists(origin) ? origin : .today
+    }
+}
+
+/// The questions a session asks: whether to stop, and why it didn't start.
+private struct SessionQuestions: ViewModifier {
+    let flow: SessionFlow
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                "Stop the session?",
+                isPresented: Binding(
+                    get: { flow.session?.isAskingToStop == true },
+                    set: {
+                        if !$0, flow.session?.isAskingToStop == true { flow.session?.cancelStop() }
+                    })
+            ) {
+                Button("Stop") { flow.session?.stop() }
+                    .keyboardShortcut(.defaultAction)
+                Button("Keep Practicing", role: .cancel) { flow.session?.cancelStop() }
+            } message: {
+                Text("What you practiced is kept.")
+            }
             .alert(
                 "The Session Didn't Start",
                 isPresented: Binding(
@@ -42,19 +86,5 @@ struct SessionPresentation: ViewModifier {
             } message: {
                 Text(flow.problem ?? "")
             }
-            // Focus belongs to the session's screen: turning it on goes
-            // there, and leaving the screen turns it off.
-            .onChange(of: flow.session?.isFocused == true) { _, focused in
-                if focused, selection != .today { selection = .today }
-            }
-            .onChange(of: selection) { _, selection in
-                if selection != .today { flow.session?.isFocused = false }
-            }
-    }
-
-    private func close() {
-        flow.close()
-        today.length = .unchosen
-        today.refresh(for: person)
     }
 }
