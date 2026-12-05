@@ -231,6 +231,14 @@ Every suggestion the user takes is recorded.
 
 ### Songs
 
+- **Tuning and capo** (#35): a song carries the tuning it was recorded in
+  (standard, E♭/D/C♯ standard, Drop D/C♯/C, Open G/D, DADGAD) and the
+  band's capo, in `tuning.json` beside it; an old `transpose.txt` rule is
+  read into it once. *Play in Standard Tuning* shifts the song so the
+  band's shapes fit the person's guitar and capo (by −offset − band's
+  capo + your capo); *Retune* opens the tuner on the song's tuning. Drop
+  and open tunings can only be retuned to. The easiest capo for the
+  song's key is suggested with its shapes. Export shifts by the tuning.
 - **Groups:** *Working on*, *Can play*, *Want to learn*. **Status** per person
   and song: Want to learn → Working on → Able to play → Mastered. *Can play*
   holds Able to play and Mastered. Any play after reaching Can play is a
