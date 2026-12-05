@@ -10,6 +10,9 @@ struct FixtureLibrary {
     /// Whether the app opens on the tuner, as it does for people; most tests
     /// start past it.
     var opensOnTuner = false
+    /// Whether each person is asked about online lookups on first use, as
+    /// people are; most tests start past it.
+    var asksAboutOnlineLookups = false
     /// The screen to lay windows out for. Windows open at 90% of it, and
     /// never below the main window's minimum (760 by 560), so a small
     /// screen gives the smallest window a 13-inch laptop could show.
@@ -22,6 +25,9 @@ struct FixtureLibrary {
         // kills the app, and macOS may then restore it with no window at all.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         app.launchArguments += ["-opensOnTuner", opensOnTuner ? "YES" : "NO"]
+        app.launchArguments += [
+            "-asksAboutOnlineLookups", asksAboutOnlineLookups ? "YES" : "NO",
+        ]
         // Lay windows out for CI's 1024 by 768 screen on any display, so a
         // layout that overflows there fails here too.
         app.launchEnvironment["PRACTICEKIT_UI_TEST_SCREEN"] = screen

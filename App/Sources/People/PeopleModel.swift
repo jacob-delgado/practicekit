@@ -52,6 +52,23 @@ final class PeopleModel {
         }
     }
 
+    /// What `person` lets PracticeKit look up online; nil until they're asked.
+    func lookups(for person: Person) -> OnlineChoice? {
+        guard let choice = try? journal?.onlineLookups(for: person) else { return nil }
+        return OnlineChoice(coverArt: choice.coverArt, lyrics: choice.lyrics)
+    }
+
+    /// Keeps `person`'s choice of what to look up online.
+    func setLookups(_ choice: OnlineChoice, for person: Person) {
+        do {
+            try journal?.setOnlineLookups(
+                coverArt: choice.coverArt, lyrics: choice.lyrics, for: person, at: .now)
+            changed()
+        } catch {
+            problem = "\(person.name)'s choice could not be saved. Try again."
+        }
+    }
+
     /// Removes `person` and everything that is theirs. The last person stays;
     /// removing the one practicing switches to the first left.
     func remove(_ person: Person) {
