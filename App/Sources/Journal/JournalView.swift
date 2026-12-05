@@ -43,7 +43,8 @@ struct JournalView: View {
                                     ? .some(model.lessonFeeling(day.day, for: person)) : nil,
                                 comments: model.comments,
                                 dayComments: model.dayComments[day.day] ?? [],
-                                help: model.help, quiz: model.quiz(date),
+                                help: model.help, sessionDetails: model.details,
+                                quiz: model.quiz(date),
                                 isExpanded: Binding(
                                     get: { model.expanded.contains(day.day) },
                                     set: { open in
@@ -206,6 +207,8 @@ private struct DayRow: View {
     let dayComments: [ReportComment]
     /// When the coach offered help, by session.
     let help: [UUID: [HelpEpisode]]
+    /// How each session ended and what its steps were.
+    let sessionDetails: [UUID: SessionDetails]
     /// The day's Daily Quiz, if taken.
     let quiz: QuizScoring.Day?
     @Binding var isExpanded: Bool
@@ -214,7 +217,9 @@ private struct DayRow: View {
         DisclosureGroup(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(day.sessions) { session in
-                    SessionSummary(session: session, songName: songName(session.songPath))
+                    SessionSummary(
+                        session: session, songName: songName(session.songPath),
+                        details: sessionDetails[session.id])
                     ForEach(Array((help[session.id] ?? []).enumerated()), id: \.offset) { item in
                         Label(Self.describe(item.element), systemImage: "lifepreserver")
                             .foregroundStyle(.secondary)
@@ -293,6 +298,7 @@ private struct DayRow: View {
 private struct SessionSummary: View {
     let session: PracticeSession
     let songName: String?
+    let details: SessionDetails?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -307,7 +313,7 @@ private struct SessionSummary: View {
                 let reps = step.orderedReps.filter { !$0.isColdRun }
                 if step.startedAt != nil {
                     Text(
-                        "\(StepKind(rawValue: step.kind)?.title ?? step.kind): "
+                        "\(title(of: step)): "
                             + (reps.isEmpty
                                 ? "done"
                                 : "\(reps.filter(\.isClean).count) clean, \(reps.filter { !$0.isClean }.count) missed")
@@ -324,7 +330,20 @@ private struct SessionSummary: View {
         let time = session.startedAt.formatted(date: .omitted, time: .shortened)
         let minutes = Int(((session.practicedSeconds ?? 0) / 60).rounded())
         let song = songName.map { " on \($0)" } ?? ""
-        return "\(time): \(minutes) of \(session.plannedMinutes) min planned\(song)"
+        let ended =
+            switch details?.ending {
+            case .stopped: ", stopped early"
+            case .interrupted: ", cut short"
+            case .finished, nil: ""
+            }
+        return "\(time): \(minutes) of \(session.plannedMinutes) min planned\(song)\(ended)"
+    }
+
+    /// "Scale, F major, position 3": the kind, and what it was when known.
+    private func title(of step: SessionStep) -> String {
+        let kind = StepKind(rawValue: step.kind)?.title ?? step.kind
+        guard let detail = details?.titles[step.order] else { return kind }
+        return "\(kind), \(detail)"
     }
 }
 

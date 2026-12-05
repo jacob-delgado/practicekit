@@ -39,7 +39,8 @@ final class JournalUITests: XCTestCase {
         app.buttons["Expand All"].click()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Song: 1 clean, 1 missed"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["Song, Song A: 1 clean, 1 missed"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["“Chorus change still slow”"].exists)
         XCTAssertTrue(app.staticTexts["Week 1 of 12, block 1"].exists)
         // The day's row says practiced against planned, and how it felt

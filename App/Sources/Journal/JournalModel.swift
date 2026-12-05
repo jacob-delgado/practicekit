@@ -23,6 +23,8 @@ final class JournalModel {
     private(set) var dayComments: [Date: [ReportComment]] = [:]
     /// Each time the coach offered help, by session.
     private(set) var help: [UUID: [HelpEpisode]] = [:]
+    /// How each session ended and what its steps were, by session.
+    private(set) var details: [UUID: SessionDetails] = [:]
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal?
@@ -82,6 +84,16 @@ final class JournalModel {
             let episodes = (try? journal.help(in: session)) ?? []
             if !episodes.isEmpty { help[session.id] = episodes }
         }
+        let sessions = days.flatMap(\.sessions)
+        let endings = (try? journal.endings(of: sessions)) ?? [:]
+        details = Dictionary(
+            uniqueKeysWithValues: sessions.map { session in
+                let titles = ((try? journal.details(of: session)) ?? [:]).mapValues(\.title)
+                return (
+                    session.id,
+                    SessionDetails(ending: endings[session.id] ?? .finished, titles: titles)
+                )
+            })
         block = try? journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
         blockWeeks =
             (try? journal.blockWeeks(
@@ -113,4 +125,12 @@ final class JournalModel {
 
     func expandAll() { expanded = Set(days.map(\.day)) }
     func collapseAll() { expanded = [] }
+}
+
+/// How a session ended and what its steps were, as the journal shows them.
+struct SessionDetails: Equatable {
+    /// Finished, stopped early, or interrupted.
+    let ending: PracticeSession.Ending
+    /// What each step was, by its order, where it says more than its kind.
+    let titles: [Int: String]
 }
