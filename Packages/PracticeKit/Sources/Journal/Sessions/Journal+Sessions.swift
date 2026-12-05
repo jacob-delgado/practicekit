@@ -8,14 +8,9 @@ extension Journal {
         for person: Person, plannedMinutes: Int, songPath: String?,
         steps: [(kind: String, minutes: Int)], at date: Date
     ) throws -> PracticeSession {
-        let session = PracticeSession(
-            person: person, plannedMinutes: plannedMinutes, songPath: songPath, startedAt: date)
-        context.insert(session)
-        session.steps = steps.enumerated().map { order, step in
-            SessionStep(order: order, kind: step.kind, plannedMinutes: step.minutes)
-        }
-        try context.save()
-        return session
+        try startSession(
+            for: person, plannedMinutes: plannedMinutes, songPath: songPath,
+            steps: steps.map { SessionStep.Plan(kind: $0.kind, minutes: $0.minutes) }, at: date)
     }
 
     /// Records that `step` is being practiced from `date` (its first start is
@@ -41,11 +36,10 @@ extension Journal {
         try context.save()
     }
 
-    /// Ends `session` at `date` with the seconds it spent paused.
+    /// Ends `session` as finished at `date` with the seconds it spent
+    /// paused, pacing no step.
     public func finish(_ session: PracticeSession, at date: Date, pausedSeconds: Double) throws {
-        session.endedAt = date
-        session.pausedSeconds = pausedSeconds
-        try context.save()
+        try end(session, as: .finished, at: date, pausedSeconds: pausedSeconds, stepSeconds: [])
     }
 
     /// Records how `session` felt and the person's note.

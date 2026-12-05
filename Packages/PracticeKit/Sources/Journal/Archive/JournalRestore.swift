@@ -266,6 +266,35 @@ extension Journal {
             choice.id = record.id
             return choice
         }
+        return added + (try restoreEndings(archive))
+    }
+
+    /// How sessions ended, and what their steps were.
+    private func restoreEndings(_ archive: JournalArchive) throws -> Int {
+        var added = 0
+        func insert<T: PersistentModel, R>(
+            _ records: [R], _ type: T.Type, id: (R) -> UUID, existing: (T) -> UUID, make: (R) -> T
+        ) throws {
+            let known = Set(try context.fetch(FetchDescriptor<T>()).map(existing))
+            for record in records where !known.contains(id(record)) {
+                context.insert(make(record))
+                added += 1
+            }
+        }
+        try insert(archive.sessionEndings, SessionEnding.self, id: \.id, existing: \.id) { record in
+            let ending = SessionEnding(
+                sessionID: record.sessionID, personID: record.personID,
+                reason: PracticeSession.Ending(rawValue: record.reason) ?? .finished, at: record.at)
+            ending.id = record.id
+            return ending
+        }
+        try insert(archive.stepDetails, StepDetail.self, id: \.id, existing: \.id) { record in
+            let detail = StepDetail(
+                sessionID: record.sessionID, personID: record.personID, order: record.order,
+                title: record.title, item: record.item)
+            detail.id = record.id
+            return detail
+        }
         return added
     }
 }

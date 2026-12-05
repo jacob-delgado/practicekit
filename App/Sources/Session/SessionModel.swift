@@ -246,10 +246,10 @@ final class SessionModel {
         now = .now
         leaveStep()
         clock.end(at: now)
-        try? journal.finish(record, at: now, pausedSeconds: clock.paused(at: now))
-        if let person = record.person {
-            try? journal.recordStepTimes(secondsInStep, of: record, for: person)
-        }
+        // One save: how it ended, the time paused, and each step's time.
+        try? journal.end(
+            record, as: .finished, at: now, pausedSeconds: clock.paused(at: now),
+            stepSeconds: secondsInStep)
         wakeLock.hold(false)
     }
 
