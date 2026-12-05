@@ -167,6 +167,9 @@ struct PlayerView: View {
                 Text(WaveformView.clock(model.durationSeconds))
             }
             .monospacedDigit()
+            if model.showsNotes {
+                NotesPanel(model: model)
+            }
             if model.showsLyrics {
                 LyricsPanel(model: model)
             }

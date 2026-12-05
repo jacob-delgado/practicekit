@@ -1,0 +1,50 @@
+import Analysis
+import Audio
+import Foundation
+import Library
+import Theory
+
+/// The notes heard in one part over time, for working out a riff by ear.
+extension PlayerModel {
+    /// The parts whose notes can show: the drums have none.
+    static let pitchedStems: [Stem] = [.other, .bass, .vocals]
+
+    /// The notes of the part chosen, once found.
+    var noteRoll: NoteRoll? { noteRolls[notesStem] }
+
+    /// The seconds the notes show: the waveform's window when zoomed in,
+    /// otherwise twelve seconds following the play position.
+    var notesWindow: ClosedRange<Double> {
+        if let window { return window }
+        let width = min(12, max(durationSeconds, 1))
+        let start = min(max(0, positionSeconds - width / 4), max(durationSeconds - width, 0))
+        return start...(start + width)
+    }
+
+    /// A note's name as the song's key spells it: "F♯3" in D, "G♭3" in D♭.
+    func noteName(_ midi: Int) -> String {
+        let flats = keyGuess.map { key in
+            Key(PitchClass(key.tonic + (key.isMinor ? 3 : 0))).usesFlats
+        }
+        return PitchClass(midi).name(flats: flats ?? false) + "\(midi / 12 - 1)"
+    }
+
+    /// Finds the notes of the part chosen, off the main actor, the first
+    /// time they're asked for.
+    func findNotes() {
+        let stem = notesStem
+        guard showsNotes, noteRolls[stem] == nil, !findingNotes.contains(stem),
+            let audio = stemAudio[stem]
+        else { return }
+        findingNotes.insert(stem)
+        let offset = song.info.tuningOffset?.value ?? 0
+        let voices = stem == .other ? 4 : 1
+        Task {
+            let roll = await Task.detached(priority: .userInitiated) {
+                NoteRoll.analyze(audio, voices: voices, tuningOffset: offset)
+            }.value
+            noteRolls[stem] = roll
+            findingNotes.remove(stem)
+        }
+    }
+}

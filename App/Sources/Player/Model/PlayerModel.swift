@@ -32,6 +32,20 @@ final class PlayerModel {
     var lyricsProblem: String?
     /// Whether lyrics are being looked up now.
     var isLookingUpLyrics = false
+    /// Whether the notes heard show under the waveform (View › Show Notes).
+    var showsNotes = false {
+        didSet { if showsNotes { findNotes() } }
+    }
+    /// The part whose notes show.
+    var notesStem = Stem.other {
+        didSet { findNotes() }
+    }
+    /// The notes found in each part so far.
+    var noteRolls: [Stem: NoteRoll] = [:]
+    /// The parts whose notes are being found now.
+    var findingNotes: Set<Stem> = []
+    /// The stems as decoded, kept for finding notes when asked.
+    @ObservationIgnored var stemAudio: [Stem: AudioSamples] = [:]
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0
     /// The loop pass playing now, from 1.
@@ -210,6 +224,7 @@ final class PlayerModel {
             self.player = player
             peaks = decoded.peaks
             stemPeaks = decoded.stemPeaks
+            stemAudio = decoded.stems
             durationSeconds = decoded.durationSeconds
             applyPitch()
             phase = .ready
@@ -219,14 +234,6 @@ final class PlayerModel {
         } catch {
             phase = .failed("The stems could not be read.")
         }
-    }
-
-    /// Reports the stretch of playing in progress, if any; the player is
-    /// closing or paused.
-    func reportPlaying() {
-        guard let start = playingSince else { return }
-        playingSince = nil
-        onPlayed?(start, Date.now.timeIntervalSince(start))
     }
 
     func togglePlay() {
@@ -337,6 +344,14 @@ final class PlayerModel {
 
 /// Following playback as it goes.
 extension PlayerModel {
+    /// Reports the stretch of playing in progress, if any; the player is
+    /// closing or paused.
+    func reportPlaying() {
+        guard let start = playingSince else { return }
+        playingSince = nil
+        onPlayed?(start, Date.now.timeIntervalSince(start))
+    }
+
     /// Reads the play position from the audio thread; the view calls it on
     /// every display frame while playing.
     func refreshPosition() {
