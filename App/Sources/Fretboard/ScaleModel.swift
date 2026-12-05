@@ -78,12 +78,13 @@ final class ScaleModel {
         }
         let passed = progress.filter { $0.value.passedAt != nil }
         let lastSeen = passed.compactMapValues { $0.reviewedAt ?? $0.passedAt }
-        if let review = ScalePath.review(lastSeen: lastSeen, on: date) {
-            mode = .review(review, done: false)
-        } else if let current = ScalePath.current(passed: Set(passed.keys)) {
-            let parts = progress[current.id]?.partsPassed.compactMap(GatePart.init) ?? []
-            mode = .learning(current, passed: Set(parts))
-        } else {
+        switch ScalePath.forDay(lastSeen: lastSeen, on: date) {
+        case .review(let step):
+            mode = .review(step, done: false)
+        case .learn(let step):
+            let parts = progress[step.id]?.partsPassed.compactMap(GatePart.init) ?? []
+            mode = .learning(step, passed: Set(parts))
+        case nil:
             mode = .pathDone
         }
     }

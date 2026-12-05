@@ -64,6 +64,21 @@ struct ScalePathTests {
         #expect(notToday == nil)
     }
 
+    @Test func onDaySevenTheDayIsAReviewAndOtherwiseTheNextToLearn() throws {
+        // Arrange: the first scale passed
+        let (reviewDay, otherDay) = try Self.days()
+        let path = ScalePath.beginner
+        let lastSeen = [path[0].id: reviewDay - 3 * 86_400]
+
+        // Act
+        let review = ScalePath.forDay(lastSeen: lastSeen, on: reviewDay, calendar: Self.calendar)
+        let learn = ScalePath.forDay(lastSeen: lastSeen, on: otherDay, calendar: Self.calendar)
+
+        // Assert
+        #expect(review == .review(path[0]))
+        #expect(learn == .learn(path[1]))
+    }
+
     @Test func nothingPassedMeansNothingToReview() throws {
         // Arrange
         let (reviewDay, _) = try Self.days()
