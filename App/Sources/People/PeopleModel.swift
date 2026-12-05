@@ -9,7 +9,11 @@ final class PeopleModel {
     static let currentKey = "currentPersonID"
 
     private(set) var people: [Person] = []
-    private(set) var current: Person?
+    private(set) var current: Person? {
+        didSet { readCurrentLookups() }
+    }
+    /// What the person practicing lets PracticeKit look up online.
+    private(set) var currentLookups = OnlineChoice()
     private(set) var problem: String?
     var isAdding = false
     private let journal: Journal?
@@ -63,10 +67,15 @@ final class PeopleModel {
         do {
             try journal?.setOnlineLookups(
                 coverArt: choice.coverArt, lyrics: choice.lyrics, for: person, at: .now)
+            readCurrentLookups()
             changed()
         } catch {
             problem = "\(person.name)'s choice could not be saved. Try again."
         }
+    }
+
+    private func readCurrentLookups() {
+        currentLookups = current.flatMap(lookups(for:)) ?? OnlineChoice()
     }
 
     /// Removes `person` and everything that is theirs. The last person stays;
@@ -92,6 +101,7 @@ final class PeopleModel {
     /// Reads the people again after another window changed them.
     func reload() {
         load()
+        readCurrentLookups()
     }
 
     private func load() {

@@ -24,6 +24,14 @@ final class PlayerModel {
     var zoom = 1.0
     /// Whether the waveform shows a lane for each stem.
     var showsStems = false
+    /// The lyrics kept beside the song, if any.
+    var lyrics: SongLyrics?
+    /// Whether the lyrics show under the waveform (View › Show Lyrics).
+    var showsLyrics = false
+    /// What looking lyrics up online said, while it says something.
+    var lyricsProblem: String?
+    /// Whether lyrics are being looked up now.
+    var isLookingUpLyrics = false
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0
     /// The loop pass playing now, from 1.
@@ -148,6 +156,7 @@ final class PlayerModel {
         var stored = MixSettings()
         stored.storedGain = song.stems?.storedGain ?? Decibels(0)
         sections = SongSections.load(from: song.folder)
+        lyrics = SongLyrics.load(from: song.folder)
         let saved = SongSettings.load(from: song.folder)
         mix = saved.apply(to: stored)
         speed = saved.speed

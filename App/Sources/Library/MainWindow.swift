@@ -122,6 +122,7 @@ struct MainWindow: View {
         .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
         .modifier(FollowsPerson(person: people.current?.id))
         .modifier(AsksAboutOnlineLookups(people: people))
+        .environment(\.onlineLookups, people.currentLookups)
         .modifier(
             ReviewsThisWeek(
                 sharing: reportSharing, journal: journal, person: people.current,
