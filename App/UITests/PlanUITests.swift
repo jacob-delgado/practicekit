@@ -1,0 +1,82 @@
+import XCTest
+
+/// The plan before it starts: seen as tiles, changed in Edit Plan, and
+/// approved by starting it.
+final class PlanUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// On Today: the warm-up and the scale, no song, for five minutes.
+    @MainActor
+    private func planDrills(_ app: XCUIApplication) {
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.chooseDrill("Warm-up")
+        app.chooseDrill("Scale")
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testEditingAStepsMinutesChangesTheTotalAndResetGoesBack() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        planDrills(app)
+
+        // Act: from the Session menu, a minute more on the scale
+        app.menuBarItems["Session"].click()
+        app.menuItems["Edit Plan…"].click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+        sheet.steppers["Scale minutes"].incrementArrows.firstMatch.click()
+        XCTAssertTrue(sheet.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
+        sheet.buttons["Done"].click()
+
+        // Assert: the plan is six minutes, and can go back
+        XCTAssertTrue(app.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
+        let reset = app.buttons["Reset to Suggested"]
+        XCTAssertTrue(reset.exists)
+        reset.click()
+        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Reset to Suggested"].exists)
+    }
+
+    @MainActor
+    func testTheSessionRunsThePlanInTheOrderEdited() throws {
+        // Arrange: warm-up first, as suggested
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        planDrills(app)
+
+        // Act: the scale first, then start
+        app.buttons["Edit Plan…"].click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.buttons["Move Scale Up"].waitForExistence(timeout: 5))
+        sheet.buttons["Move Scale Up"].click()
+        sheet.buttons["Done"].click()
+        app.toolbars.buttons["Start Session"].click()
+
+        // Assert: the session opens on the scale
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testAPlanUnderFiveMinutesCantBeKept() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        planDrills(app)
+
+        // Act: take the warm-up out, leaving less than five minutes
+        app.buttons["Edit Plan…"].click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.buttons["Remove Warm-up"].waitForExistence(timeout: 5))
+        sheet.buttons["Remove Warm-up"].click()
+
+        // Assert: Done waits for five minutes; Cancel keeps the plan
+        XCTAssertTrue(sheet.staticTexts["A session is at least 5 minutes."].exists)
+        XCTAssertFalse(sheet.buttons["Done"].isEnabled)
+        sheet.buttons["Cancel"].click()
+        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
+    }
+}

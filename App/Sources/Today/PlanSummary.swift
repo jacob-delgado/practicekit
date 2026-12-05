@@ -3,34 +3,37 @@ import Practice
 import SwiftUI
 
 /// Today's plan as suggested for what's chosen and how long, or what's
-/// still missing for one.
+/// still missing for one (docs/design.md, *Today*). The person sees each
+/// step's share of the time, changes it in Edit Plan, and approves it by
+/// starting.
 struct PlanSummary: View {
     let state: TodayModel.PlanState
     /// The next scale on the person's path, to name the scale step.
     let pathScale: ScaleStep?
     let songs: [Song]
+    let edit: () -> Void
+    let reset: () -> Void
 
     var body: some View {
         switch state {
         case .waiting(let sentence):
             Text(sentence).foregroundStyle(.secondary)
         case .ready(let draft):
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Your \(draft.totalMinutes)-minute plan").font(.headline)
-                ForEach(draft.steps) { step in
-                    HStack {
-                        Text(step.kind.title)
-                        if let detail = step.step.detail(
-                            pathScale: pathScale, on: .now, songs: songs)
-                        {
-                            Text(detail).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text("\(step.minutes) min").monospacedDigit()
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Your \(draft.totalMinutes)-minute plan").font(.headline)
+                            .monospacedDigit()
+                        Text("Go over or under; the journal records what happened.")
+                            .foregroundStyle(.secondary)
                     }
+                    Spacer()
+                    if draft.isEdited {
+                        Button("Reset to Suggested", action: reset)
+                    }
+                    Button("Edit Plan…", action: edit)
                 }
-                Text("The plan is an intention: going over or under is fine.")
-                    .foregroundStyle(.secondary)
+                PlanTiles(steps: draft.steps, detail: detail)
                 if draft.totalMinutes > SessionPlan.longest {
                     Label(
                         "Practice past an hour and a half is better split: the method takes a long break after 60 to 90 minutes.",
@@ -42,5 +45,9 @@ struct PlanSummary: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Plan")
         }
+    }
+
+    private func detail(_ step: PracticeStep) -> String? {
+        step.detail(pathScale: pathScale, on: .now, songs: songs)
     }
 }
