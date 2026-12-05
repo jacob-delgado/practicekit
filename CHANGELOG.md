@@ -1,5 +1,117 @@
 # Changelog
 
+## [0.1.3](https://github.com/jacob-delgado/practicekit/compare/v0.1.2...v0.1.3) (2026-12-05)
+
+
+### Features
+
+* **analysis:** a first draft of a song's chords in time ([b8647f4](https://github.com/jacob-delgado/practicekit/commit/b8647f48298fa17216580f7a18f6d2e07f95503b))
+* **analysis:** the notes in a recording over time ([fa3c841](https://github.com/jacob-delgado/practicekit/commit/fa3c841fad0fde3faef4a2deb01330e982436338))
+* **engine:** a looper that keeps time in bars ([162d584](https://github.com/jacob-delgado/practicekit/commit/162d584c0f010a0874aaf1327ad5baf5cba061cc))
+* **engine:** a rest between a loop's passes ([a5175d1](https://github.com/jacob-delgado/practicekit/commit/a5175d1b96e6ce259d6f506f9a5205a8e6d2a9d5))
+* **engine:** focus on one register of the song ([95cc142](https://github.com/jacob-delgado/practicekit/commit/95cc142b943cb831bfafdb88d378c409fb680d2b))
+* **engine:** nudge a loop's start or end by a step ([caf5d0d](https://github.com/jacob-delgado/practicekit/commit/caf5d0d9a662a6fb9ce8da0577d3fa967eed1b7d))
+* **engine:** say when playback has run off the end of the song ([7fe39e6](https://github.com/jacob-delgado/practicekit/commit/7fe39e69094c30d2de60282e7d5aac84471dd753))
+* **engine:** the looper plays inside the rig's engine ([673536e](https://github.com/jacob-delgado/practicekit/commit/673536ec465fd728eb13d31226508833e9add90f))
+* **journal:** a day's Daily Quiz in the journal ([d45c96c](https://github.com/jacob-delgado/practicekit/commit/d45c96ca9d1d81941010d18bd2833793561d99c6))
+* **journal:** each person's setlists, schema version 11 ([fac070e](https://github.com/jacob-delgado/practicekit/commit/fac070eeb9e3ef761ea59e473b0432119aea1faf))
+* **journal:** keep each person's Daily Quiz, schema version 10 ([4704233](https://github.com/jacob-delgado/practicekit/commit/4704233ef68c3c786ea0ac5fbb6dea3a739e2d98))
+* **journal:** what each person lets the app look up online, v12 ([9bbaac3](https://github.com/jacob-delgado/practicekit/commit/9bbaac34e36ad92a4dd2cd940e0422dff25ba129))
+* **learn:** the Daily Quiz ([c0dca9c](https://github.com/jacob-delgado/practicekit/commit/c0dca9cfe0ecf91d96b4d704a039aa2d42bbcf08))
+* **library:** a song's chords in time, kept beside it ([4265c26](https://github.com/jacob-delgado/practicekit/commit/4265c260718b0fbc129f559040de749842078575))
+* **library:** a song's lyrics, and looking them up in LRCLIB ([228eacc](https://github.com/jacob-delgado/practicekit/commit/228eaccb9e5a3be9b6fe75208b5e3144bc9e444d))
+* **library:** a song's tuning and capo, read once from transpose.txt ([ce6950f](https://github.com/jacob-delgado/practicekit/commit/ce6950f129ef76dd2bdd922061c130de1a15263d))
+* **library:** fill in a library's missing cover art, gently ([378b153](https://github.com/jacob-delgado/practicekit/commit/378b1534fe7ad4695a4bee02815b7bb35f1fbcda))
+* **library:** find missing cover art for people who allow it ([e25ecda](https://github.com/jacob-delgado/practicekit/commit/e25ecdaa7c6d0d4bbc92c46671690911675e17aa))
+* **library:** look up a song's cover art in iTunes Search ([a5fb4be](https://github.com/jacob-delgado/practicekit/commit/a5fb4be74308cd5ada4d264dd253cc1fd996fb71))
+* **library:** setlists, played one song after another ([e64b3b7](https://github.com/jacob-delgado/practicekit/commit/e64b3b759b5e5b24d7f9cf18161146ac1e7c22f5))
+* **people:** ask each person before looking anything up online ([0345a9e](https://github.com/jacob-delgado/practicekit/commit/0345a9eb7775db4fab32c5e607eacef8efe4d1eb))
+* **play:** a looper over a groove or a click ([b44bd66](https://github.com/jacob-delgado/practicekit/commit/b44bd667ac5fdd5e1036bdb79f51cf02f56377fa))
+* **player:** a song played to its end stops, and Play starts it again ([3d303ef](https://github.com/jacob-delgado/practicekit/commit/3d303ef9f98d5d7d005eeaad8ecfde7c989fbff3))
+* **player:** a song's chords in time, drafted and corrected ([c83a0dd](https://github.com/jacob-delgado/practicekit/commit/c83a0dd5840923d7c76dff2fde3b9323413353eb))
+* **player:** a song's lyrics, following the song ([1e73bfd](https://github.com/jacob-delgado/practicekit/commit/1e73bfde0031b25803aa9a3e0774ff72ad36db7b))
+* **player:** a song's tab, scrolling with the song ([f7ebdd0](https://github.com/jacob-delgado/practicekit/commit/f7ebdd06918156447ae6210ba00aa98c0bce1cb2))
+* **player:** a song's tuning and capo, and two ways to play along ([ae7321c](https://github.com/jacob-delgado/practicekit/commit/ae7321c8272b89c94541a6c97993debbe39c7b75))
+* **player:** a waveform lane for each stem, and zoom ([4269168](https://github.com/jacob-delgado/practicekit/commit/42691686f84c3202188c38471124ecf1c9d289ab))
+* **player:** hear only the bass, the mids or the highs ([ba4f57e](https://github.com/jacob-delgado/practicekit/commit/ba4f57e31bef2dc861f3910ef75528ee0511a001))
+* **player:** nudge the loop's start and end from the keyboard ([68123f8](https://github.com/jacob-delgado/practicekit/commit/68123f8945c7def597d256a210a3973dd2f4dab4))
+* **player:** start a loop a bar early, and rest between its passes ([c995f72](https://github.com/jacob-delgado/practicekit/commit/c995f722135d724ef47c7e6e3e06af7d50929ce8))
+* **player:** the notes heard in a part, scrolling with the song ([8487b68](https://github.com/jacob-delgado/practicekit/commit/8487b686fd08d8d46d414dad5a241acad67ad0a2))
+* **progress:** each topic's Daily Quiz rating over the range ([94007db](https://github.com/jacob-delgado/practicekit/commit/94007db12468cc27c968182f43d959faddd79df2))
+* **quiz:** an Elo rating per topic, points and streaks ([86449b0](https://github.com/jacob-delgado/practicekit/commit/86449b04f8939bcf3608f1020e2729ccc80809bd))
+* **quiz:** choose each day's questions as they are reached ([5d63d8c](https://github.com/jacob-delgado/practicekit/commit/5d63d8cb3f8efc1468f550a57e1dac668fa11d88))
+* **quiz:** rebuild a question as it was put, for the results ([4b451b9](https://github.com/jacob-delgado/practicekit/commit/4b451b97635689676c8fc6b48b934750b9f7e3e9))
+* **quiz:** the Daily Quiz question bank ([7425626](https://github.com/jacob-delgado/practicekit/commit/742562697185a8f425af62a5f7c995314e586571))
+* **tabs:** lay a tab over the recording, kept beside the song ([4074985](https://github.com/jacob-delgado/practicekit/commit/4074985f9b3e294e5797e35f7589b6e7b2616eb1))
+* **tabs:** read tab from MusicXML and Guitar Pro 7 and 8 files ([a01644a](https://github.com/jacob-delgado/practicekit/commit/a01644aa1ee50bf25ea2f5182d42ec5d0800c16b))
+* **theory:** a chord database for standard tuning ([7781399](https://github.com/jacob-delgado/practicekit/commit/7781399751ea4c5ce5c56c809cb6007c549d8ab0))
+* **theory:** guitar tunings and the easiest capo ([ca7016e](https://github.com/jacob-delgado/practicekit/commit/ca7016e038218889daa38a2c537e1a638e73707a))
+* **theory:** half-diminished, sixth and add9 chords ([1cde634](https://github.com/jacob-delgado/practicekit/commit/1cde63469097be1f92dbcb075890b3d8c5c87f98))
+* **tuner:** choose the tuning to tune to ([b688893](https://github.com/jacob-delgado/practicekit/commit/b6888933b626e8125279e4a94b09df859bfcc7d1))
+* **tuner:** tune to any tuning's strings ([aae4c1b](https://github.com/jacob-delgado/practicekit/commit/aae4c1bed35046586ab33bf10b4642cbc1b23e25))
+* type a tempo in the metronome, the groove and the looper ([1bcf73d](https://github.com/jacob-delgado/practicekit/commit/1bcf73de3cb7cd0e3a7aabdd3d41fa33b0484494))
+
+
+### Bug Fixes
+
+* **cards:** C♯m and G♯m, not D♭m and A♭m; "an octave" ([f36dfde](https://github.com/jacob-delgado/practicekit/commit/f36dfde6289317f73fa9bc23ad30e9085c4f8055))
+* **chords:** no finger on an open string; power chords on the A string ([1379398](https://github.com/jacob-delgado/practicekit/commit/13793988aa89b3c819111f0a94998a38ae7af5c6))
+* **engine:** a seek clears the end of the song at once ([215bd36](https://github.com/jacob-delgado/practicekit/commit/215bd36be9fb856588643b99eee99d8abf734ae3))
+* **engine:** a seek shows in the position at once, even while paused ([62de58e](https://github.com/jacob-delgado/practicekit/commit/62de58eeff024e3e8020bdcc532fc859f441ad70))
+* **engine:** deleting or muting the take playing can't crash ([59b521c](https://github.com/jacob-delgado/practicekit/commit/59b521c7b836872dad73a53aac7c5a93f3010549))
+* **journal:** one online-lookup choice per person, and restores keep it ([1440ed6](https://github.com/jacob-delgado/practicekit/commit/1440ed6463f70c429d42b3532a32aaa4f0064752))
+* **learn:** the circle's enharmonic keys and lesson 3's counting ([d891c44](https://github.com/jacob-delgado/practicekit/commit/d891c44ad63c685ac65f8c1b6b1318214a785eca))
+* **library:** a broken or hostile lyrics file can't crash the app ([f55e909](https://github.com/jacob-delgado/practicekit/commit/f55e90947f02d8a2730a80018b14559ed847d967))
+* **play:** count it as practice beside Stop Playing ([0ba82c3](https://github.com/jacob-delgado/practicekit/commit/0ba82c386385a1891eae963a4dfe115012336393))
+* **player:** under UI test, time spent paused is not played ([8adcdf0](https://github.com/jacob-delgado/practicekit/commit/8adcdf085348eb2cedf8f93204e2d192463cce94))
+* **quiz:** each rating chart reads as one element ([b8ffb1e](https://github.com/jacob-delgado/practicekit/commit/b8ffb1e4d1bc99e7eda77f3c0ea9e6e2c753db18))
+* **quiz:** no flash of the wrong screen when the row opens ([9f7817c](https://github.com/jacob-delgado/practicekit/commit/9f7817c4f5871f83612797db3542e0a1945ba156))
+* **quiz:** what an independent review of the bank found ([1cefe6a](https://github.com/jacob-delgado/practicekit/commit/1cefe6a489eeeead53152647d3c1947604c0d39a))
+* **settings:** every tab is the same size, like System Settings ([ed325a7](https://github.com/jacob-delgado/practicekit/commit/ed325a751472ffdd0c4c03845432ef5212caf00c))
+* **tabs:** a hostile tab file can't crash the app or exhaust memory ([4f6cb41](https://github.com/jacob-delgado/practicekit/commit/4f6cb41f0698ec5a2842faa88293e7910f5d5cd3))
+* **tabs:** charge every step of reading, and keep times in quarters ([0805489](https://github.com/jacob-delgado/practicekit/commit/080548929aaa30fb5a4aba9ce61b0efd5c7c4ff2))
+* **tabs:** every note is on a string its tuning has ([6c7d786](https://github.com/jacob-delgado/practicekit/commit/6c7d786d04a7bc9099bbfbe77da1fdd0e6959a5f))
+* **theory:** read every spelling of a note, E♯ and C♭ included ([17e55e4](https://github.com/jacob-delgado/practicekit/commit/17e55e4f3b17f3cf6ddb8a7bbb9f925494fa4fce))
+* **theory:** spell chord and scale roots as charts write them ([8e8d034](https://github.com/jacob-delgado/practicekit/commit/8e8d0347c9e4a4901e394a0f1fd2f3f77b4493ad))
+* **theory:** spell the circle's neighbors by letter; all 15 keys ([e7fca6d](https://github.com/jacob-delgado/practicekit/commit/e7fca6d191ae93080f137f49263e4b02d909cd42))
+* **today:** the Add a Goal popover shows all of itself ([9e302cd](https://github.com/jacob-delgado/practicekit/commit/9e302cd07537278f3c319430e6d65b9b46b32f22))
+
+
+### Refactors
+
+* **library:** the files kept beside a song get a folder ([6ea3079](https://github.com/jacob-delgado/practicekit/commit/6ea3079947d9ec90afa27c0837cb5c87d0eb1daa))
+* **player:** keep the player's model together in Player/Model ([abaea4b](https://github.com/jacob-delgado/practicekit/commit/abaea4bdcb4adbb5a3cd3c5a39e9fef262e47b56))
+* **player:** the song guides' models get a folder ([49fa6ad](https://github.com/jacob-delgado/practicekit/commit/49fa6ada136b3950e1c22de4158036367a957ced))
+* **ui-tests:** the player's tests get a folder ([6b4bc36](https://github.com/jacob-delgado/practicekit/commit/6b4bc36db0b3003971f5283402ec21ecdaee8e3e))
+
+
+### Documentation
+
+* a song's tuning and capo ([7440b8c](https://github.com/jacob-delgado/practicekit/commit/7440b8c6208a3e6e7ddd219c6553deb8b5ad535c))
+* **app:** UI tests freeze a state before reading it ([1edf3ea](https://github.com/jacob-delgado/practicekit/commit/1edf3ea80436f9dc36e93bd9a48caee9f13e4528))
+* chords in time ([1ff039e](https://github.com/jacob-delgado/practicekit/commit/1ff039e0457da9ef7e2385e7ffffe5634c93b092))
+* lyrics, and each person's online lookups ([c9df6bb](https://github.com/jacob-delgado/practicekit/commit/c9df6bb73b879b2a862c305af087a1d09587216d))
+* tabs that follow the song ([f52586e](https://github.com/jacob-delgado/practicekit/commit/f52586e15dcc83d10c9f492981c5681bad339d05))
+* the Daily Quiz ([f3c14e1](https://github.com/jacob-delgado/practicekit/commit/f3c14e169e8b306311b963628b2b700bac83c870))
+* the notes view ([75a3e93](https://github.com/jacob-delgado/practicekit/commit/75a3e938019d47f0028e4f437e8097aed5d74cab))
+* what cover-art lookups send, and how often ([ba12965](https://github.com/jacob-delgado/practicekit/commit/ba12965a74896495eec5f199b7c4d8a9f0e8de73))
+
+
+### CI
+
+* give the UI suite room to finish ([8294ba6](https://github.com/jacob-delgado/practicekit/commit/8294ba6e9ef414899cb4cc61ce6e9f906db49820))
+* keep build output out of Spotlight, so UI tests launch in time ([a3c1db8](https://github.com/jacob-delgado/practicekit/commit/a3c1db8943f1ab0ecbeaedeb1eab8b5c47514643))
+* scan Swift with CodeQL on pull requests again, at a stack's ends ([44efc47](https://github.com/jacob-delgado/practicekit/commit/44efc47e426fc110030e8a23110dc4301d37eb42))
+
+
+### Tests
+
+* **ui:** an answered quiz question waits for Next ([29bf308](https://github.com/jacob-delgado/practicekit/commit/29bf30861f9131707c146ce6e0681f34a820e97e))
+* **ui:** mark the loop in two-second windows a slow runner can't miss ([96df470](https://github.com/jacob-delgado/practicekit/commit/96df470c2b22f4835b22013b322d824021188eea))
+* **ui:** pause in the lead-in before reading the clock ([d1829bb](https://github.com/jacob-delgado/practicekit/commit/d1829bba167ac43baab79a6bd3d8a2dcfaffeb15))
+* **ui:** the loop's tests in a file of their own ([0f46ffb](https://github.com/jacob-delgado/practicekit/commit/0f46ffb6ae0ebe9cf5c65581f895eaa2e1eb5f37))
+* **ui:** wait ten seconds for the tuning sheet ([3bb42ea](https://github.com/jacob-delgado/practicekit/commit/3bb42eabd265b2c14e67309d9f8cea92c4c01240))
+
 ## [0.1.2](https://github.com/jacob-delgado/practicekit/compare/v0.1.1...v0.1.2) (2026-12-04)
 
 
