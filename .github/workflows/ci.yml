@@ -62,7 +62,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.full == 'true'
     runs-on: xcode-27
-    timeout-minutes: 65
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,13 +73,14 @@ jobs:
       # A step limit under the job's, so a run that takes too long fails
       # this step and the steps below still print and keep the results; a
       # job cancelled at its own limit left nothing to read. The suite of
-      # about 110 tests takes 27 to 36 minutes on a hosted runner.
+      # about 150 tests took longer than 55 minutes on a hosted runner (it
+      # was 27 to 36 at about 110), so the limits leave room to grow.
       # Spotlight indexing a fresh build slowed the app's launch past
       # XCTest's limit; the runner needs no search index.
       - name: Turn off Spotlight
         run: sudo mdutil -a -i off || true
       - run: just test-ui
-        timeout-minutes: 55
+        timeout-minutes: 90
       # xcodebuild -quiet hides why a UI test failed; print each failure and
       # keep the result bundle (screenshots, the audit's element) for a week.
       - name: Show UI test failures
