@@ -44,6 +44,32 @@ final class QuizUITests: XCTestCase {
     }
 
     @MainActor
+    func testAnAnsweredQuestionWaitsForNext() throws {
+        // Arrange
+        let app = openQuiz()
+        app.buttons["Start Today's Quiz"].click()
+        for _ in 0..<3 {
+            let right = app.buttons["quiz-right-choice"]
+            XCTAssertTrue(right.waitForExistence(timeout: 5))
+            let question = app.staticTexts.matching(
+                NSPredicate(format: "value BEGINSWITH 'Question ' OR label BEGINSWITH 'Question '")
+            ).firstMatch.label
+
+            // Act: answer with a click, then wait
+            right.click()
+            sleep(2)
+
+            // Assert: the same question, its answer shown, until Next
+            let still = app.staticTexts.matching(
+                NSPredicate(format: "value BEGINSWITH 'Question ' OR label BEGINSWITH 'Question '")
+            ).firstMatch.label
+            XCTAssertEqual(still, question)
+            XCTAssertTrue(app.buttons["Next Question"].exists)
+            app.buttons["Next Question"].click()
+        }
+    }
+
+    @MainActor
     func testTenRightAnswersEndInTheResultsAndTheDayIsDone() throws {
         // Arrange
         let app = openQuiz()
