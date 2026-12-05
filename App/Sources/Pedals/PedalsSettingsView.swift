@@ -10,8 +10,6 @@ struct PedalsSettingsView: View {
         Form {
             PedalAssignments(model: model)
         }
-        .formStyle(.grouped)
-        .frame(width: 560, height: 560)
         .onAppear { model.start() }
         .onDisappear { model.cancelLearning() }
     }

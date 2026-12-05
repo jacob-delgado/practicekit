@@ -44,8 +44,6 @@ struct PeopleSettingsView: View {
                 Text(problem).foregroundStyle(.red)
             }
         }
-        .formStyle(.grouped)
-        .frame(width: 560, height: 420)
         .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
             if (note.object as? PeopleModel) !== model { model.reload() }
         }

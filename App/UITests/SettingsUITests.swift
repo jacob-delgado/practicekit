@@ -33,6 +33,23 @@ final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
+    func testEveryTabKeepsTheWindowTheSameSize() throws {
+        // Arrange
+        let app = openSettings()
+        let window = app.windows["com_apple_SwiftUI_Settings_window"]
+        app.toolbars.buttons["General"].click()
+        let size = window.frame.size
+
+        for tab in ["Library", "People", "Pedals", "General"] {
+            // Act
+            app.toolbars.buttons[tab].click()
+
+            // Assert: like System Settings, the window doesn't jump
+            XCTAssertEqual(window.frame.size, size, "\(tab) resized the window")
+        }
+    }
+
+    @MainActor
     func testAssigningAPedalWaitsForItAndCanBeCancelled() throws {
         // Arrange
         let app = openSettings(songs: ["Song A"])
@@ -93,7 +110,7 @@ final class SettingsUITests: XCTestCase {
         // Arrange
         let app = openSettings(songs: ["Song A"])
         app.toolbars.buttons["General"].click()
-        let breaks = app.checkBoxes.matching(
+        let breaks = app.switches.matching(
             NSPredicate(format: "label BEGINSWITH 'Plan a break in long sessions'")
         ).firstMatch
         XCTAssertTrue(breaks.waitForExistence(timeout: 5))

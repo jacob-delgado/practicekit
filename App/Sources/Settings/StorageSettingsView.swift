@@ -54,8 +54,6 @@ struct StorageSettingsView: View {
                 Text(problem).foregroundStyle(.red)
             }
         }
-        .formStyle(.grouped)
-        .frame(width: 560, height: 520)
         .task { await model.load() }
         .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
             // The main window reopens its library when this changes.
