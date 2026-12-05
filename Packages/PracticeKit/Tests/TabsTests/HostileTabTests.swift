@@ -1,0 +1,97 @@
+import Foundation
+import Tabs
+import Testing
+
+/// Files made to crash a reader or exhaust memory are refused or read
+/// safely.
+struct HostileTabTests {
+    private static func musicXML(_ attributes: String, note: String) -> Data {
+        Data(
+            """
+            <score-partwise><part-list><score-part id="P1"/></part-list><part id="P1">
+            <measure number="1"><attributes>\(attributes)</attributes>\(note)</measure>
+            </part></score-partwise>
+            """.utf8)
+    }
+
+    private static let fretted =
+        "<note><duration>4</duration><notations><technical><string>1</string><fret>0</fret></technical></notations></note>"
+
+    @Test(arguments: [
+        #"<tuning-step>E</tuning-step><tuning-alter>1e30</tuning-alter><tuning-octave>2</tuning-octave>"#,
+        #"<tuning-step>E</tuning-step><tuning-alter>nan</tuning-alter><tuning-octave>2</tuning-octave>"#,
+        #"<tuning-step>E</tuning-step><tuning-octave>99999999999999999</tuning-octave>"#,
+        #"<tuning-step>E</tuning-step><tuning-octave>-9223372036854775808</tuning-octave>"#,
+    ])
+    func anImpossibleTuningIsIgnored(tuning: String) throws {
+        // Arrange: the six strings all tuned impossibly
+        let lines = (1...6).map { "<staff-tuning line=\"\($0)\">\(tuning)</staff-tuning>" }
+        let data = Self.musicXML(
+            "<staff-details><staff-lines>6</staff-lines>\(lines.joined())</staff-details>",
+            note: Self.fretted)
+
+        // Act
+        let tab = try #require(try TabFile.tabs(in: data, named: "x.musicxml").first)
+
+        // Assert: standard tuning instead
+        #expect(tab.tuning == Tab.standard)
+    }
+
+    @Test(arguments: ["1e308", "nan", "-inf", "99999999999999999999999"])
+    func anImpossibleDurationKeepsTimesFinite(duration: String) throws {
+        // Arrange
+        let note =
+            "<note><duration>\(duration)</duration><notations><technical><string>1</string><fret>0</fret></technical></notations></note>"
+        let data = Self.musicXML(
+            "<divisions>1e308</divisions><time><beats>99999999999</beats><beat-type>3</beat-type></time>",
+            note: note + Self.fretted)
+
+        // Act
+        let tab = try #require(try TabFile.tabs(in: data, named: "x.musicxml").first)
+
+        // Assert: every time a real number, and the time signature 4/4
+        let notes = tab.bars[0].notes
+        #expect(notes.allSatisfy { $0.start.isFinite && $0.length.isFinite })
+        #expect(tab.bars[0].beats == 4 && tab.bars[0].beatUnit == 4)
+    }
+
+    /// A Guitar Pro score whose `headers` bar headers all name one bar of
+    /// `beats` one-note beats.
+    private static func guitarPro(headers: Int, beats: Int) -> Data {
+        let header = "<MasterBar><Time>4/4</Time><Bars>0</Bars></MasterBar>"
+        let gpif = """
+            <GPIF><Tracks><Track id="0"><Name>G</Name><Properties><Property name="Tuning"><Pitches>40 45 50 55 59 64</Pitches></Property></Properties></Track></Tracks>
+            <MasterBars>\(String(repeating: header, count: headers))</MasterBars>
+            <Bars><Bar id="0"><Voices>0</Voices></Bar></Bars>
+            <Voices><Voice id="0"><Beats>\(Array(repeating: "0", count: beats).joined(separator: " "))</Beats></Voice></Voices>
+            <Beats><Beat id="0"><Rhythm ref="0"/><Notes>0</Notes></Beat></Beats>
+            <Notes><Note id="0"><Properties><Property name="String"><String>0</String></Property><Property name="Fret"><Fret>0</Fret></Property></Properties></Note></Notes>
+            <Rhythms><Rhythm id="0"><NoteValue>16th</NoteValue></Rhythm></Rhythms></GPIF>
+            """
+        return ZipFixture.archive([.init(name: "Content/score.gpif", data: Data(gpif.utf8))])
+    }
+
+    @Test func barHeadersAllNamingOneBarCantMultiplyPastTheLimit() {
+        // Arrange: a few kilobytes asking for 20,000 bars of 16 notes
+        let data = Self.guitarPro(headers: 20_000, beats: 16)
+
+        // Act & Assert
+        #expect(throws: TabFile.Failure.tooLarge) { try TabFile.tabs(in: data, named: "x.gp") }
+    }
+
+    @Test func tooManyNotesAreRefused() {
+        // Arrange: 2,000 bars of 200 notes, 400,000 in all
+        let data = Self.guitarPro(headers: 2_000, beats: 200)
+
+        // Act & Assert
+        #expect(throws: TabFile.Failure.tooLarge) { try TabFile.tabs(in: data, named: "x.gp") }
+    }
+
+    @Test func aSongSizedScoreIsWellWithinTheLimits() throws {
+        // Act: 400 bars of sixteen notes
+        let tabs = try TabFile.tabs(in: Self.guitarPro(headers: 400, beats: 16), named: "x.gp")
+
+        // Assert
+        #expect(tabs.first?.bars.count == 400)
+    }
+}

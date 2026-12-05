@@ -83,6 +83,14 @@ public struct Tab: Equatable, Sendable {
         self.bars = bars
     }
 
+    /// The time signatures' beat notes read: a whole note to a 64th.
+    static let beatUnits: Set<Int> = [1, 2, 4, 8, 16, 32, 64]
+
+    /// A tempo, in quarter notes a minute, when it's one a song could have.
+    static func plausibleTempo(_ tempo: Double) -> Double? {
+        tempo.isFinite && (10...1_000).contains(tempo) ? tempo : nil
+    }
+
     /// Standard tuning, low E to high E.
     public static let standard = [40, 45, 50, 55, 59, 64]
 
@@ -128,5 +136,25 @@ public struct Tab: Equatable, Sendable {
             index += 1
         }
         return order
+    }
+}
+
+/// How much one file may hold: far more than any song (a few hundred bars
+/// and a few thousand notes), far less than would exhaust memory. Readers
+/// draw on it as they read; a file that runs out is refused.
+final class TabBudget {
+    private var bars = 10_000
+    private var notes = 200_000
+
+    /// Spends one bar.
+    func takeBar() throws {
+        bars -= 1
+        if bars < 0 { throw TabFile.Failure.tooLarge }
+    }
+
+    /// Spends one note.
+    func takeNote() throws {
+        notes -= 1
+        if notes < 0 { throw TabFile.Failure.tooLarge }
     }
 }

@@ -7,16 +7,20 @@ import Foundation
 /// lowest, 0, as in ``Tab``; the tuning lists pitches lowest first.
 enum GuitarProReader {
     /// The tracks in `root` that have a tuning, or none.
-    static func tabs(_ root: TabXML) -> [Tab] {
+    static func tabs(_ root: TabXML) throws -> [Tab] {
         guard root.name == "GPIF" else { return [] }
         let score = Score(root)
         let title = root.child("Score")?.value(of: "Title") ?? ""
         let tempo = firstTempo(root) ?? 120
         let tracks = root.child("Tracks")?.children("Track") ?? []
-        return tracks.enumerated().compactMap { position, track in
+        // Bar headers can all name one bar, so a small file could ask for
+        // far more than it holds: the budget stops it.
+        let budget = TabBudget()
+        return try tracks.enumerated().compactMap { position, track in
             guard let tuning = tuning(of: track), !tuning.isEmpty else { return nil }
-            let bars = score.barHeaders.map { header in
-                score.bar(header, track: position, strings: tuning.count)
+            let bars = try score.barHeaders.map { header in
+                try budget.takeBar()
+                return try score.bar(header, track: position, strings: tuning.count, budget)
             }
             return Tab(
                 title: title, part: track.value(of: "Name") ?? "", tuning: tuning, tempo: tempo,
@@ -28,7 +32,13 @@ enum GuitarProReader {
     /// on the track itself (GP6).
     private static func tuning(of track: TabXML) -> [Int]? {
         let property = track.descendants("Property").first { $0.attributes["name"] == "Tuning" }
-        return property?.value(of: "Pitches")?.split(separator: " ").compactMap { Int($0) }
+        let pitches = property?.value(of: "Pitches")?.split(separator: " ").compactMap { Int($0) }
+        // A string's pitch is a MIDI note, and a fretted instrument has at
+        // most twelve strings.
+        guard let pitches, (1...12).contains(pitches.count),
+            pitches.allSatisfy({ (0...127).contains($0) })
+        else { return nil }
+        return pitches
     }
 
     /// Quarter notes a minute at the first bar: GPIF gives a value and its
@@ -44,7 +54,7 @@ enum GuitarProReader {
         else { return nil }
         let unit = parts.dropFirst().first.flatMap { Int($0) } ?? 2
         let quarters: [Int: Double] = [1: 0.5, 2: 1, 3: 1.5, 4: 2, 5: 3]
-        return value * (quarters[unit] ?? 1)
+        return Tab.plausibleTempo(value * (quarters[unit] ?? 1))
     }
 
     /// The score's lists, by id.
@@ -75,19 +85,24 @@ enum GuitarProReader {
         }
 
         /// The track at `track`'s bar under `header`.
-        func bar(_ header: TabXML, track: Int, strings: Int) -> Tab.Bar {
+        func bar(
+            _ header: TabXML, track: Int, strings: Int, _ budget: TabBudget
+        ) throws
+            -> Tab.Bar
+        {
             var bar = Tab.Bar()
             let time = (header.value(of: "Time") ?? "4/4").split(separator: "/").compactMap {
                 Int($0)
             }
-            if time.count == 2, time[0] > 0, time[1] > 0 {
+            if time.count == 2, (1...64).contains(time[0]), Tab.beatUnits.contains(time[1]) {
                 bar.beats = time[0]
                 bar.beatUnit = time[1]
             }
             if let repeatMark = header.child("Repeat") {
                 bar.startsRepeat = repeatMark.attributes["start"] == "true"
                 if repeatMark.attributes["end"] == "true" {
-                    bar.endsRepeat = Int(repeatMark.attributes["count"] ?? "") ?? 2
+                    let count = Int(repeatMark.attributes["count"] ?? "") ?? 2
+                    bar.endsRepeat = min(max(count, 2), 16)
                 }
             }
             bar.endings = Set(
@@ -98,13 +113,17 @@ enum GuitarProReader {
             guard ids.indices.contains(track), let written = bars[ids[track]] else { return bar }
             for voiceID in (written.value(of: "Voices") ?? "").split(separator: " ")
             where voiceID != "-1" {
-                bar.notes += notes(in: String(voiceID), strings: strings)
+                bar.notes += try notes(in: String(voiceID), strings: strings, budget)
             }
             bar.notes.sort { ($0.start, $0.string) < ($1.start, $1.string) }
             return bar
         }
 
-        private func notes(in voiceID: String, strings: Int) -> [Tab.Note] {
+        private func notes(
+            in voiceID: String, strings: Int, _ budget: TabBudget
+        ) throws
+            -> [Tab.Note]
+        {
             guard let voice = voices[voiceID] else { return [] }
             var cursor = 0.0
             var found: [Tab.Note] = []
@@ -119,8 +138,9 @@ enum GuitarProReader {
                     guard let note = notes[String(noteID)],
                         let fret = property(note, "Fret", "Fret"),
                         let string = property(note, "String", "String"),
-                        (0..<strings).contains(string), fret >= 0
+                        (0..<strings).contains(string), (0...36).contains(fret)
                     else { continue }
+                    try budget.takeNote()
                     let isTied = note.child("Tie")?.attributes["destination"] == "true"
                     found.append(
                         Tab.Note(
@@ -153,7 +173,8 @@ enum GuitarProReader {
             }
             if let tuplet = rhythm.child("PrimaryTuplet"),
                 let number = Double(tuplet.attributes["num"] ?? ""),
-                let into = Double(tuplet.attributes["den"] ?? ""), number > 0, into > 0
+                let into = Double(tuplet.attributes["den"] ?? ""), (1...64).contains(number),
+                (1...64).contains(into)
             {
                 length *= into / number
             }

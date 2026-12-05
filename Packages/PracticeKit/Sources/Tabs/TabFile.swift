@@ -12,6 +12,8 @@ public enum TabFile {
         case unreadable
         /// It's a score, but none of its parts is written as tab.
         case noTab
+        /// It holds far more than any song's tab.
+        case tooLarge
     }
 
     /// The file kinds read, by extension.
@@ -37,13 +39,13 @@ public enum TabFile {
             let archive = try zip(data)
             guard let score = try archive.file("Content/score.gpif"), let root = TabXML.parse(score)
             else { throw Failure.unreadable }
-            tabs = GuitarProReader.tabs(root)
+            tabs = try GuitarProReader.tabs(root)
         case "musicxml", "xml":
             guard let root = TabXML.parse(data) else { throw Failure.unreadable }
-            tabs = MusicXMLReader.tabs(root)
+            tabs = try MusicXMLReader.tabs(root)
         case "mxl":
             guard let root = try compressedScore(try zip(data)) else { throw Failure.unreadable }
-            tabs = MusicXMLReader.tabs(root)
+            tabs = try MusicXMLReader.tabs(root)
         default:
             throw Failure.unsupported(kind)
         }
