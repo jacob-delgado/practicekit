@@ -6,9 +6,8 @@ import SwiftUI
 /// with its coach, and the session's controls (docs/design.md, *Session*).
 struct SessionView: View {
     @Bindable var model: SessionModel
-    let song: Song?
-    /// The part of the song chosen on Today, looped when its player opens.
-    var section: SongSection?
+    /// The library's songs, for the steps that play one.
+    let songs: [Song]
     @Environment(TunerModel.self) private var tuner: TunerModel?
 
     var body: some View {
@@ -35,29 +34,82 @@ struct SessionView: View {
         .toolbar { controls }
     }
 
+    /// The step's own screen. One that can't show what it needs says why
+    /// in a sentence, with Next and Stop in the bar; never filler.
     @ViewBuilder
     private var main: some View {
-        if model.step.playsSong, let song, song.isPlayable {
-            PlayerView(song: song, recordsPlaying: false, loop: section?.range).id(song.id)
-        } else if model.step == .tune, let tuner {
-            TunerView(model: tuner, ownTuner: model.next)
-        } else if model.step == .chordChanges, let song, let chords = model.chords(for: song) {
-            ChordChangesView(model: chords)
-        } else if model.step == .scale, let scales = model.scales {
-            ScaleView(model: scales)
-        } else if model.step == .warmUp {
-            WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
-        } else {
-            VStack(spacing: 12) {
-                Text(model.step.title).font(.pageTitle)
-                Text(model.step.instructions)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 420)
+        switch model.practiceStep {
+        case .tune:
+            if let tuner {
+                TunerView(model: tuner, ownTuner: model.next)
+            } else {
+                unavailable("The tuner isn't available right now.")
             }
-            .padding()
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(model.step.title)
+        case .hearIt(let focus), .song(let focus), .eyesClosed(let focus):
+            if let song = song(focus) {
+                PlayerView(song: song, recordsPlaying: false, loop: focus.part?.seconds)
+                    .id(song.id)
+            } else {
+                unavailable(missing(focus))
+            }
+        case .drill(.warmUp):
+            WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
+        case .drill(.scale):
+            if let scales = model.scales {
+                ScaleView(model: scales)
+            } else {
+                unavailable("Your scale progress couldn't be read.")
+            }
+        case .drill(.changes(.fromSong)):
+            if let focus = model.steps.lazy.compactMap(\.song).first, let song = song(focus),
+                let chords = model.chords(for: song)
+            {
+                ChordChangesView(model: chords)
+            } else {
+                unavailable("The song for these chord changes isn't in the library.")
+            }
+        case .drill(.changes(.pair)), .review, .rest:
+            instructions
         }
+    }
+
+    /// The step's title and what to do, where its screen is the person's.
+    private var instructions: some View {
+        VStack(spacing: 12) {
+            Text(model.step.title).font(.pageTitle)
+            Text(model.step.instructions)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+        }
+        .padding()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(model.step.title)
+    }
+
+    private func unavailable(_ sentence: String) -> some View {
+        VStack(spacing: 12) {
+            Text(model.step.title).font(.pageTitle)
+            Label(sentence, systemImage: "exclamationmark.triangle")
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+            Text("Go on to the next step, or stop the session.")
+                .foregroundStyle(.secondary)
+        }
+        .padding()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(model.step.title)
+    }
+
+    /// The playable song `focus` works on, if it's still in the library.
+    private func song(_ focus: SongFocus) -> Song? {
+        songs.first { $0.relativePath == focus.path && $0.isPlayable }
+    }
+
+    private func missing(_ focus: SongFocus) -> String {
+        guard let song = songs.first(where: { $0.relativePath == focus.path }) else {
+            return "\(URL(filePath: focus.path).lastPathComponent) isn't in the library anymore."
+        }
+        return "\(song.name) can't play: its stems aren't in the library. Import it again."
     }
 
     @ToolbarContentBuilder
@@ -157,6 +209,9 @@ private struct CurrentStep: View {
                 Text(model.step.title).font(.title3.bold())
                 Spacer()
                 StepCountdown(remaining: model.stepRemaining)
+            }
+            if let detail = model.details[model.index] {
+                Text(detail).foregroundStyle(.secondary)
             }
             PausedBanner(model: model)
             if model.step.countsReps {

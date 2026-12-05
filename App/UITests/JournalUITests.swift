@@ -12,6 +12,7 @@ final class JournalUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
@@ -38,7 +39,7 @@ final class JournalUITests: XCTestCase {
         app.buttons["Expand All"].click()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["One item: 1 clean, 1 missed"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Song: 1 clean, 1 missed"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["“Chorus change still slow”"].exists)
         XCTAssertTrue(app.staticTexts["Week 1 of 12, block 1"].exists)
         // The day's row says practiced against planned, and how it felt
@@ -102,6 +103,7 @@ final class JournalUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         app.finishSession()
@@ -128,6 +130,7 @@ final class JournalUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It wasn't"].waitForExistence(timeout: 10))

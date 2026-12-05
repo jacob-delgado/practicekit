@@ -7,8 +7,8 @@ final class SessionFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Starts a five-minute session (with Song A when `song`), with planned
-    /// minutes `minute` seconds long.
+    /// Starts a five-minute session on Song A when `song`, else on the
+    /// scale alone, with planned minutes `minute` seconds long.
     @MainActor
     private func startSession(song: Bool = false, minute: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
@@ -16,11 +16,7 @@ final class SessionFlowUITests: XCTestCase {
         _ = FixtureLibrary(songs: ["Song A"]).launch(app)
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
-        if song {
-            app.buttons["Song to work on today: none chosen"].click()
-            app.sheets.staticTexts["Song A"].click()
-            app.sheets.buttons["Done"].click()
-        }
+        if song { app.chooseSong("Song A") } else { app.chooseDrill("Scale") }
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(
@@ -113,14 +109,9 @@ final class SessionFlowUITests: XCTestCase {
 
     @MainActor
     func testStoppingOnTheWarmUpKeepsThePracticeAndGoesBack() throws {
-        // Arrange: ten minutes, on to the warm-up (tune, hear it, warm-up)
+        // Arrange: ten minutes of warm-up, on to it (tune, then warm-up)
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
-        app.descendants(matching: .any)["10 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
-        app.typeKey(.rightArrow, modifierFlags: .command)
+        app.startSession("10 min", song: nil, drills: ["Warm-up"])
         app.typeKey(.rightArrow, modifierFlags: .command)
         XCTAssertTrue(app.staticTexts["Warm-up"].waitForExistence(timeout: 5))
 
@@ -146,10 +137,7 @@ final class SessionFlowUITests: XCTestCase {
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         goToPlay(app)
         app.groups["PlayerBar"].buttons["Start a Session…"].click()
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
-        app.descendants(matching: .any)["5 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
+        app.startSession(song: nil, drills: ["Scale"])
 
         // Act
         app.stopSession()

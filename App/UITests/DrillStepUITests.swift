@@ -1,0 +1,127 @@
+import XCTest
+
+/// Drills, with a song or without: a session can be only drills, and each
+/// drill step shows its own screen.
+final class DrillStepUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testFiveMinutesOnAScaleAloneIsThatScale() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+
+        // Act: no song, only the scale
+        app.startSession(song: nil, drills: ["Scale"])
+
+        // Assert: the one step is the scale, with Finish and Save at hand
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Finish and Save"].exists)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testRemovingTheSongLeavesDrillsAndTakesItsChanges() throws {
+        // Arrange: Song A and its chord changes
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.chooseSong("Song A")
+        app.chooseDrill("Chord changes")
+        app.descendants(matching: .any)["10 min"].firstMatch.click()
+        XCTAssertTrue(app.staticTexts["Your 10-minute plan"].waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Remove Song"].click()
+
+        // Assert: no song, no changes, so nothing to plan yet
+        XCTAssertTrue(
+            app.buttons["Song to work on today: none chosen"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Your 10-minute plan"].exists)
+        XCTAssertFalse(app.toolbars.buttons["Start Session"].isEnabled)
+    }
+
+    @MainActor
+    func testTheWarmUpShowsTodaysExerciseAndPassesTheAudit() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession("15 min", song: nil, drills: ["Warm-up"])
+
+        // Act: tune, then the warm-up
+        app.typeKey(.rightArrow, modifierFlags: .command)
+
+        // Assert
+        let note = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Not a speed test'"))
+        XCTAssertTrue(note.firstMatch.waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "warm-up"
+        add(screenshot)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testTheScaleStepShowsTheFirstScaleAndItsGatePasses() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession("15 min", song: nil, drills: ["Scale"])
+        // Tune, then the scale
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "scale"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try app.auditAccessibility()
+
+        // Act: pass the three parts of the gate
+        for label in [
+            "Mark passed: Up and down, one note per click at 80 BPM",
+            "Mark passed: Up and down, two notes per click at 60 BPM",
+            "Mark passed: Once more with your eyes closed, relaxed and even",
+        ] {
+            app.buttons[label].click()
+        }
+
+        // Assert
+        let passed = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'"))
+        XCTAssertTrue(passed.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testChordChangesAreEnteredChosenAndDrilled() throws {
+        // Arrange: a 15-minute session on Song A, at its chord changes step
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession("15 min", drills: ["Chord changes"])
+        // Tune, hear it first, the song, then its changes
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
+
+        // Act: enter the chords
+        app.buttons["Add Chords…"].click()
+        app.popovers.textFields.firstMatch.click()
+        app.typeText("G D Em C\r")
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Chords: G D Em C"].waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "chord-shapes"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try app.auditAccessibility()
+
+        // Act: drill G to D for a minute (two seconds under test)
+        app.radioButtons["2. Practice Changes"].click()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'G to D'")).firstMatch.click()
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(
+            app.staticTexts["Time. How many clean changes?"].waitForExistence(timeout: 10))
+        app.incrementArrows.firstMatch.click()
+        app.buttons["Save"].click()
+
+        // Assert
+        let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 1.'"))
+        XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+    }
+}

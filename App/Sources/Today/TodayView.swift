@@ -19,17 +19,17 @@ struct TodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Today").font(.pageTitle)
-                songWidget
+                workOn
                 if model.isSongStuck { notMoving }
                 length
-                if !model.plan.isEmpty { plan }
+                PlanSummary(state: model.planState, pathScale: model.pathScale, songs: songs)
                 fromReviewer
                 goals
                 WeekStrip(model: model)
                 Button("Start Session", action: start)
                     .keyboardShortcut(.defaultAction)
                     .controlSize(.large)
-                    .disabled(model.minutes == nil || person == nil)
+                    .disabled(model.draft == nil || person == nil)
             }
             .padding(24)
             .frame(maxWidth: 640, alignment: .leading)
@@ -38,20 +38,64 @@ struct TodayView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Start Session", systemImage: "play.circle", action: start)
-                    .disabled(model.minutes == nil || person == nil)
+                    .disabled(model.draft == nil || person == nil)
                     .help(
-                        model.minutes == nil
-                            ? "Choose how long you plan to practice first" : "Start Session")
+                        model.draft == nil
+                            ? "Choose what to work on and how long first" : "Start Session")
             }
         }
         .task(id: person?.id) { model.refresh(for: person) }
+        .onChange(of: plansBreaks) { model.replan() }
+        .onChange(of: songs.map(\.id), initial: true) { model.check(songs) }
         .sheet(isPresented: $isPickingSong) {
-            SongPickerSheet(
-                songs: songs.filter(\.isPlayable), path: $model.songPath, section: $model.section)
+            SongPickerSheet(songs: songs.filter(\.isPlayable)) { path, part in
+                model.chooseSong(path, part: part)
+            }
         }
     }
 
     private var chosenSong: Song? { songs.first { $0.relativePath == model.songPath } }
+
+    /// What to work on: a song or a part, drills, or both.
+    private var workOn: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("What do you want to work on?").font(.headline)
+            Text("A song, drills, or both.").foregroundStyle(.secondary)
+            HStack(alignment: .center) {
+                songWidget
+                if model.songPath != nil {
+                    Button("Remove Song", systemImage: "xmark.circle") { model.clearSong() }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Work on drills only")
+                }
+            }
+            drill(
+                .warmUp, "Warm-up",
+                detail: WarmUp.exercise(on: .now).title)
+            drill(
+                .scale, "Scale",
+                detail: model.pathScale.map { "Next on your path: \($0.title)" }
+                    ?? "Your scale path")
+            drill(
+                .changes, "Chord changes",
+                detail: model.songPath == nil
+                    ? "Choose a song for its changes" : "The song's chords"
+            )
+            .disabled(model.songPath == nil)
+        }
+    }
+
+    private func drill(_ slot: Drill.Slot, _ title: String, detail: String) -> some View {
+        Toggle(
+            isOn: Binding(
+                get: { model.focus.drill(slot) != nil }, set: { model.setDrill(slot, on: $0) })
+        ) {
+            Text(title)
+            Text(detail)
+        }
+        .accessibilityLabel(title)
+    }
 
     private var songWidget: some View {
         Button {
@@ -63,7 +107,8 @@ struct TodayView: View {
                     Text("Song to work on today").font(.headline)
                     Text(
                         chosenName
-                            ?? (songs.isEmpty ? "Import a song to practice with" : "Choose a song"))
+                            ?? (songs.isEmpty
+                                ? "Import a song to practice with" : "Choose a song (optional)"))
                 }
                 Spacer()
                 Image(systemName: "chevron.right").accessibilityHidden(true)
@@ -82,7 +127,7 @@ struct TodayView: View {
     /// "Song A" or "Song A, Chorus".
     private var chosenName: String? {
         guard let name = chosenSong?.name else { return nil }
-        return model.section.map { "\(name), \($0.name)" } ?? name
+        return model.focus.song?.part.map { "\(name), \($0.name)" } ?? name
     }
 
     private var length: some View {
@@ -112,23 +157,7 @@ struct TodayView: View {
                     value: Binding(get: { minutes }, set: { model.length.setOther($0) }),
                     in: PlannedLength.otherRange)
             }
-            Text("The plan is an intention: going over or under is fine.")
         }
-    }
-
-    private var plan: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Plan").font(.headline)
-            ForEach(Array(model.plan.enumerated()), id: \.offset) { _, step in
-                HStack {
-                    Text(step.kind.title)
-                    Spacer()
-                    Text("\(step.minutes) min").monospacedDigit()
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Plan")
     }
 
     /// A reviewer's suggestions, each accepted or declined by the person.
@@ -240,10 +269,10 @@ struct TodayView: View {
 /// songs and parts").
 struct SongPickerSheet: View {
     let songs: [Song]
-    @Binding var path: String?
-    @Binding var section: SongSection?
+    let choose: (String, SongSection?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var sections: [Song.ID: [SongSection]] = [:]
+    @State private var selection: Choice?
 
     /// A row: a song, or one of its sections.
     private struct Choice: Hashable {
@@ -254,28 +283,46 @@ struct SongPickerSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Choose a Song or a Part").font(.title2.bold())
-            List(selection: choice) {
-                ForEach(songs) { song in
-                    Label {
-                        Text(song.name)
-                    } icon: {
-                        CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
-                    }
-                    .tag(Choice(path: song.relativePath, sectionID: nil))
-                    ForEach(sections[song.id] ?? []) { part in
-                        Text(part.name)
-                            .padding(.leading, 26)
-                            .accessibilityLabel("\(song.name), \(part.name)")
-                            .tag(Choice(path: song.relativePath, sectionID: part.id))
+            if songs.isEmpty {
+                Text(
+                    "No song can play yet: import one, or import a song again whose stems are gone. Drills don't need a song."
+                )
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                List(selection: $selection) {
+                    ForEach(songs) { song in
+                        Label {
+                            Text(song.name)
+                        } icon: {
+                            CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
+                        }
+                        .tag(Choice(path: song.relativePath, sectionID: nil))
+                        ForEach(sections[song.id] ?? []) { part in
+                            Text(part.name)
+                                .padding(.leading, 26)
+                                .accessibilityLabel("\(song.name), \(part.name)")
+                                .tag(Choice(path: song.relativePath, sectionID: part.id))
+                        }
                     }
                 }
+                .frame(minHeight: 240)
+                .accessibilityLabel("Songs to choose from")
             }
-            .frame(minHeight: 240)
-            .accessibilityLabel("Songs to choose from")
             HStack {
                 Spacer()
-                Button("Done") { dismiss() }
-                    .keyboardShortcut(.defaultAction)
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Done") {
+                    if let selection {
+                        let part = songs.first { $0.relativePath == selection.path }
+                            .flatMap { sections[$0.id] }?
+                            .first { $0.id == selection.sectionID }
+                        choose(selection.path, part)
+                    }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)
@@ -284,16 +331,6 @@ struct SongPickerSheet: View {
             sections = songs.reduce(into: [:]) { sections, song in
                 sections[song.id] = SongSections.load(from: song.folder).all.filter(\.isConfirmed)
             }
-        }
-    }
-
-    private var choice: Binding<Choice?> {
-        Binding {
-            path.map { Choice(path: $0, sectionID: section?.id) }
-        } set: { choice in
-            path = choice?.path
-            let parts = songs.first { $0.relativePath == choice?.path }.flatMap { sections[$0.id] }
-            section = parts?.first { $0.id == choice?.sectionID }
         }
     }
 }
