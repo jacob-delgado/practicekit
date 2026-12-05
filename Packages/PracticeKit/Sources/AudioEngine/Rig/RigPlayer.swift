@@ -54,12 +54,110 @@ public final class RigPlayer {
             chain.connect(from: input, to: engine.mainMixerNode, in: engine, format: format)
             input.installTap(onBus: 0, bufferSize: 512, format: format, block: meter.tap())
             isConnected = true
+            // A looper attached before the first start captures from here on.
+            if looper != nil {
+                disconnectCapture()
+                connectCapture(wet: looperWet)
+            }
         }
         chain.apply(rig)
         if passesThrough { chain.passThrough(true, otherwise: rig) }
         Self.requestLowLatency(engine)
         try engine.start()
         isRunning = true
+    }
+
+    /// The looper playing in this engine, if one is attached.
+    public private(set) var looper: RigLooper?
+    private var looperSource: AVAudioSourceNode?
+    private var looperSink: AVAudioSinkNode?
+    private var looperTapped = false
+    private var looperWet = true
+
+    /// The rate the rig plays at: a looper for it is made at this rate.
+    public var outputSampleRate: Double {
+        engine.mainMixerNode.outputFormat(forBus: 0).sampleRate
+    }
+
+    /// Plays `looper` in the rig's engine, on the same clock as the guitar,
+    /// recording the guitar after the rig (`wet`) or as it comes in.
+    public func attach(_ looper: RigLooper, wet: Bool) {
+        detachLooper()
+        let wasRunning = isRunning
+        engine.stop()
+        let source = looper.sourceNode()
+        engine.attach(source)
+        engine.connect(source, to: engine.mainMixerNode, format: nil)
+        looperSource = source
+        self.looper = looper
+        connectCapture(wet: wet)
+        let input = engine.inputNode
+        let rate = max(input.outputFormat(forBus: 0).sampleRate, 1)
+        looper.latencyFrames = Int(
+            ((input.presentationLatency + engine.outputNode.presentationLatency) * rate).rounded())
+        if wasRunning { try? engine.start() }
+    }
+
+    /// Records the guitar after the rig (`wet`) or as it comes in.
+    public func captureLooper(wet: Bool) {
+        guard looper != nil else { return }
+        let wasRunning = isRunning
+        engine.stop()
+        disconnectCapture()
+        connectCapture(wet: wet)
+        if wasRunning { try? engine.start() }
+    }
+
+    /// Stops the looper and takes it out of the engine.
+    public func detachLooper() {
+        guard let source = looperSource else { return }
+        let wasRunning = isRunning
+        engine.stop()
+        disconnectCapture()
+        engine.detach(source)
+        looperSource = nil
+        looper = nil
+        if wasRunning { try? engine.start() }
+    }
+
+    private func connectCapture(wet: Bool) {
+        looperWet = wet
+        // Before the first start the rig's units aren't in the engine yet;
+        // start() connects the capture then.
+        guard let looper, isConnected else { return }
+        looper.restartCapture()
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.channelCount > 0, let first = chain.units.first else { return }
+        if wet, let last = chain.units.last {
+            last.installTap(onBus: 0, bufferSize: 512, format: nil, block: looper.tapBlock())
+            looperTapped = true
+        } else {
+            let sink = looper.sinkNode()
+            engine.attach(sink)
+            engine.connect(
+                input,
+                to: [
+                    AVAudioConnectionPoint(node: first, bus: 0),
+                    AVAudioConnectionPoint(node: sink, bus: 0),
+                ], fromBus: 0, format: format)
+            looperSink = sink
+        }
+    }
+
+    private func disconnectCapture() {
+        if looperTapped {
+            chain.units.last?.removeTap(onBus: 0)
+            looperTapped = false
+        }
+        if let sink = looperSink {
+            engine.detach(sink)
+            looperSink = nil
+            if let first = chain.units.first {
+                let format = engine.inputNode.outputFormat(forBus: 0)
+                engine.connect(engine.inputNode, to: first, format: format)
+            }
+        }
     }
 
     /// Stops the input and the rig.
