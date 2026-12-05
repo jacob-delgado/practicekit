@@ -94,9 +94,12 @@ Two strips stay visible on every screen:
   look up missing cover art (Apple's iTunes Search, itunes.apple.com) and
   lyrics (LRCLIB, lrclib.net). They're asked the first time they're chosen,
   with both off until they say yes, and can change it in their profile
-  (Settings › People › Edit). Lookups send only the song's own details (store
-  ID or title, artist, album, length) and a User-Agent naming the app; no
-  key, account or anything about the person.
+  (Settings › People › Edit). Lookups send only the song's own details
+  (artist and title to Apple; title, artist, album and length to LRCLIB) and
+  a User-Agent naming the app; no key, account or anything about the person.
+  Allowed, cover art is filled in for songs with none in the background, one
+  ask every few seconds; a song Apple has nothing for waits a month, and art
+  comes only from Apple's image servers.
 
 ## Screens
 
