@@ -78,6 +78,10 @@ private struct TopicRatingChart: View {
             .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) }
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) }
             .frame(height: 130)
+            // One element with the rating in words: Swift Charts' data
+            // points have no role the accessibility audit knows, and on a
+            // 1x screen it flagged them here.
+            .accessibilityElement(children: .ignore)
             .accessibilityIdentifier("Chart: \(topic.title) rating")
             .accessibilityLabel("\(topic.title) rating over time")
             .accessibilityValue(summary)
