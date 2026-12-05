@@ -90,6 +90,13 @@ Two strips stay visible on every screen:
   Students see only their own.
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*).
+- **Online lookups** (#39, #10): each person chooses whether PracticeKit may
+  look up missing cover art (Apple's iTunes Search, itunes.apple.com) and
+  lyrics (LRCLIB, lrclib.net). They're asked the first time they're chosen,
+  with both off until they say yes, and can change it in their profile
+  (Settings › People › Edit). Lookups send only the song's own details (store
+  ID or title, artist, album, length) and a User-Agent naming the app; no
+  key, account or anything about the person.
 
 ## Screens
 
@@ -245,6 +252,10 @@ Every suggestion the user takes is recorded.
   not heard drawn faint. Zoom ⌘+ / ⌘− up to 16x, ⌘0 for the whole song;
   zoomed, the window follows the play position. Clicks and drags seek
   and loop in every lane.
+- **Lyrics** (#10): *Show Lyrics* (⌥⌘L) puts them under the waveform, the
+  line being sung bold and kept in view; untimed lyrics read as plain text.
+  They come from an imported `.lrc` (or text) file, or from LRCLIB when the
+  person allows it, and are kept beside the song as `lyrics.lrc`.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
   (standard, E♭/D/C♯ standard, Drop D/C♯/C, Open G/D, DADGAD) and the
   band's capo, in `tuning.json` beside it; an old `transpose.txt` rule is
@@ -401,7 +412,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Mac awake while importing; space used by stems, mixes, originals and the
   separation model; a per-song table to delete originals, stems or mixes, with
   what each deletion means. The model and the journal are never deleted here.
-- **People:** profiles and roles.
+- **People:** profiles and roles, and each person's online lookups.
+- Every tab is the same size, as in System Settings; a longer pane scrolls.
 
 ### About
 
@@ -528,8 +540,6 @@ Each item below is planned work. None of it exists yet.
   detect. The Pedal tab's Learn button tests it.
 - **Licenses to check** before adopting: Beat This! weights, any cabinet IR
   pack, any amp capture.
-- **Online cover art** for songs without embedded art (#39): service and
-  privacy.
 - **Card set:** the generated decks (about 300 cards in 11 sets) need a list
   reviewed before they ship.
 
