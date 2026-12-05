@@ -1,0 +1,45 @@
+import AudioEngine
+import Foundation
+import Library
+
+/// The waveform's zoom and stem lanes.
+extension PlayerModel {
+    /// Peaks kept for each stem: enough for 16x zoom across a wide window.
+    nonisolated static let peakBuckets = 12_800
+
+    /// The furthest the waveform zooms in.
+    static let maximumZoom = 16.0
+
+    /// The seconds shown at the current zoom, following the play position
+    /// (a quarter of the way in, so what's coming shows); nil for the whole
+    /// song.
+    var window: ClosedRange<Double>? {
+        guard zoom > 1, durationSeconds > 0 else { return nil }
+        let width = durationSeconds / zoom
+        let start = min(max(0, positionSeconds - width / 4), durationSeconds - width)
+        return start...(start + width)
+    }
+
+    /// The song as heard: each stem's shape at its level under mute and
+    /// solo, added up, so the waveform follows the mixer.
+    var mixedPeaks: [Float] {
+        let count = stemPeaks.values.map(\.count).max() ?? 0
+        guard count > 0 else { return peaks }
+        var mixed = [Float](repeating: 0, count: count)
+        for stem in Stem.allCases {
+            guard let values = stemPeaks[stem] else { continue }
+            let gain = mix.effectiveGain(of: stem)
+            guard gain > 0 else { continue }
+            for index in values.indices where index < count { mixed[index] += values[index] * gain }
+        }
+        let loudest = mixed.max() ?? 0
+        return loudest > 0 ? mixed.map { $0 / loudest } : mixed
+    }
+
+    /// Whether `stem` is heard under the mixer's mute and solo.
+    func isHeard(_ stem: Stem) -> Bool { mix.effectiveGain(of: stem) > 0 }
+
+    func zoomIn() { zoom = min(zoom * 2, Self.maximumZoom) }
+    func zoomOut() { zoom = max(zoom / 2, 1) }
+    func zoomToFit() { zoom = 1 }
+}

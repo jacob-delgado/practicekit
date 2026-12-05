@@ -145,10 +145,7 @@ struct PlayerView: View {
             if !model.sections.all.isEmpty {
                 SectionStrip(model: model, renaming: $renaming)
             }
-            WaveformView(
-                peaks: model.peaks, durationSeconds: model.durationSeconds,
-                positionSeconds: model.positionSeconds, loop: model.loop,
-                seek: { model.seek(toSeconds: $0) }, setLoop: { model.setLoop($0) })
+            PlayerWaveform(model: model)
             HStack {
                 Text(WaveformView.clock(model.positionSeconds))
                 Spacer()

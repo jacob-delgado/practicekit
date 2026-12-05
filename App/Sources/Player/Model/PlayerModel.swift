@@ -18,6 +18,12 @@ final class PlayerModel {
     let song: Song
     private(set) var phase = Phase.loading
     private(set) var peaks: [Float] = []
+    /// Each stem's shape, finely enough to zoom in 16 times.
+    private(set) var stemPeaks: [Stem: [Float]] = [:]
+    /// How far the waveform is zoomed in: 1 shows the whole song, up to 16.
+    var zoom = 1.0
+    /// Whether the waveform shows a lane for each stem.
+    var showsStems = false
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0
     /// The loop pass playing now, from 1.
@@ -194,6 +200,7 @@ final class PlayerModel {
             player.focus = focus
             self.player = player
             peaks = decoded.peaks
+            stemPeaks = decoded.stemPeaks
             durationSeconds = decoded.durationSeconds
             applyPitch()
             phase = .ready
@@ -299,6 +306,7 @@ final class PlayerModel {
     private struct Decoded: Sendable {
         let stems: [Stem: AudioSamples]
         let peaks: [Float]
+        let stemPeaks: [Stem: [Float]]
         let durationSeconds: Double
     }
 
@@ -308,8 +316,12 @@ final class PlayerModel {
         let all = AudioSamples(
             channels: Stem.allCases.flatMap { stems[$0]?.channels ?? [] },
             sampleRate: stems[.drums]?.sampleRate ?? 44_100)
+        var stemPeaks: [Stem: [Float]] = [:]
+        for (stem, samples) in stems {
+            stemPeaks[stem] = WaveformPeaks(of: samples, buckets: peakBuckets).values
+        }
         return Decoded(
-            stems: stems, peaks: WaveformPeaks(of: all, buckets: 800).values,
+            stems: stems, peaks: WaveformPeaks(of: all, buckets: 800).values, stemPeaks: stemPeaks,
             durationSeconds: Double(all.frameCount) / all.sampleRate)
     }
 }

@@ -18,6 +18,11 @@ struct PlaybackCommands: Commands {
         Binding(get: { player?.focus }, set: { player?.focus = $0 })
     }
 
+    /// Whether the player in front shows a lane for each stem.
+    private var showsStems: Binding<Bool> {
+        Binding(get: { player?.showsStems ?? false }, set: { player?.showsStems = $0 })
+    }
+
     var body: some Commands {
         CommandMenu("Playback") {
             // Disabled with no song open, so Space reaches the metronome's
@@ -109,6 +114,22 @@ struct PlaybackCommands: Commands {
                 .labelsHidden()
             }
             .disabled(player == nil)
+        }
+        // The waveform: stems and zoom, in the View menu where Mac apps keep them.
+        CommandGroup(after: .toolbar) {
+            Toggle("Show Stems", isOn: showsStems)
+                .keyboardShortcut("l", modifiers: [.command, .shift])
+                .disabled(player == nil)
+            Button("Zoom In") { player?.zoomIn() }
+                .keyboardShortcut("=", modifiers: .command)
+                .disabled(player == nil)
+            Button("Zoom Out") { player?.zoomOut() }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(player == nil)
+            Button("Whole Song") { player?.zoomToFit() }
+                .keyboardShortcut("0", modifiers: .command)
+                .disabled(player == nil)
+            Divider()
         }
     }
 }
