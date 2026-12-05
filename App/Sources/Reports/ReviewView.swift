@@ -196,8 +196,16 @@ struct ReviewView: View {
 
     private func heading(_ session: PracticeReport.Session) -> String {
         let reps = session.steps.reduce((0, 0)) { ($0.0 + $1.clean, $0.1 + $1.missed) }
+        let ended =
+            switch session.ending {
+            case "stopped": ", stopped early"
+            case "interrupted": ", cut short"
+            default: ""
+            }
+        let worked = session.steps.compactMap(\.title)
+        let what = worked.isEmpty ? "" : " (\(worked.joined(separator: "; ")))"
         return
-            "\(session.startedAt.formatted(.dateTime.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(session.song.map { ", \($0)" } ?? ""), \(reps.0) clean, \(reps.1) missed"
+            "\(session.startedAt.formatted(.dateTime.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(session.song.map { ", \($0)" } ?? "")\(what), \(reps.0) clean, \(reps.1) missed\(ended)"
     }
 
     private func sessions(
