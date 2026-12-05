@@ -277,4 +277,102 @@ struct SessionRunTests {
         try coach.take(suggestion)
         #expect(throws: RepCoach.HelpFailure.alreadyTaken) { try coach.take(suggestion) }
     }
+
+    // MARK: Review fixes
+
+    @Test func aStepOnlyPassedThroughIsntPaced() throws {
+        // Arrange: straight through the song to eyes closed
+        var run = Self.run()
+        try run.go(to: 1, at: Self.start + 60)
+        try run.go(to: 2, at: Self.start + 60)
+
+        // Act
+        try run.finish(at: Self.start + 120)
+
+        // Assert: the song had no time in it to judge
+        #expect(run.pacedSeconds == [60, nil, 60])
+    }
+
+    @Test func aStepVisitedOnlyWhilePausedIsntPaced() throws {
+        // Arrange
+        var run = Self.run()
+        try run.pause(at: Self.start + 30)
+        try run.go(to: 1, at: Self.start + 40)
+        try run.go(to: 2, at: Self.start + 50)
+        try run.resume(at: Self.start + 60)
+
+        // Act
+        try run.finish(at: Self.start + 90)
+
+        // Assert
+        #expect(run.pacedSeconds == [30, nil, 30])
+    }
+
+    @Test func aMomentGivenOutOfOrderTakesNoTimeAway() throws {
+        // Arrange
+        var run = Self.run()
+
+        // Act: a step change dated before the session began
+        try run.go(to: 1, at: Self.start - 10)
+
+        // Assert: nothing negative
+        #expect(run.seconds(inStep: 0, at: Self.start) == 0)
+        #expect(run.seconds(inStep: 1, at: Self.start - 20) == 0)
+        #expect(run.elapsed(at: Self.start - 20) == 0)
+    }
+
+    @Test func theChimeIsDueOnlyOnceTheStepIsOver() throws {
+        // Arrange
+        var run = Self.run()
+
+        // Act & Assert: reading it changes nothing until it's ticked
+        #expect(!run.isChimeDue(at: Self.start + 60))
+        #expect(run.isChimeDue(at: Self.start + 120))
+        #expect(run.isChimeDue(at: Self.start + 121))
+        #expect(run.tick(at: Self.start + 121) == 0)
+        #expect(!run.isChimeDue(at: Self.start + 122))
+    }
+
+    @Test func missesBringTheirHelpWhateverIsShowing() {
+        // Arrange: "feeling tense" showing on the warm-up
+        var coach = RepCoach(for: .warmUp)
+        coach.ask(.tense)
+
+        // Act: three misses
+        let results = (0..<3).map { _ in coach.record(.miss) }
+
+        // Assert
+        #expect(results.last?.broughtHelp == true)
+        #expect(coach.help.reason == .missesInARow)
+    }
+
+    @Test func puttingTenseHelpAwayKeepsTheMissesCounting() {
+        // Arrange
+        var coach = RepCoach(for: .warmUp)
+        coach.record(.miss)
+        coach.record(.miss)
+        coach.ask(.tense)
+
+        // Act
+        coach.dismissHelp()
+
+        // Assert: one more miss brings the misses help
+        #expect(coach.missesInARow == 2)
+        #expect(coach.record(.miss).broughtHelp)
+    }
+
+    @Test func cleanInARowCantSpanSteps() throws {
+        // Arrange: two clean on the warm-up
+        var run = Self.run()
+        try run.record(.clean)
+        try run.record(.clean)
+
+        // Act: away and back
+        try run.go(to: 1, at: Self.start + 10)
+        try run.go(to: 0, at: Self.start + 20)
+
+        // Assert: the streak starts again; the best is kept
+        #expect(run.coach.streak == 0)
+        #expect(run.coach.bestStreak == 2)
+    }
 }
