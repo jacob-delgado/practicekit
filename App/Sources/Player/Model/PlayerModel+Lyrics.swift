@@ -73,7 +73,6 @@ extension LyricsLookup {
     /// User-Agent, as LRCLIB asks, and nothing about the person.
     /// Under UI test, answers with the test's lyrics and never goes online.
     static var practiceKit: LyricsLookup {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
         if let canned = ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_LYRICS"] {
             return LyricsLookup(userAgent: "PracticeKit UI test") { request in
                 let body = try JSONSerialization.data(withJSONObject: ["syncedLyrics": canned])
@@ -83,9 +82,14 @@ extension LyricsLookup {
                 return (body, response ?? URLResponse())
             }
         }
-        return LyricsLookup(
-            userAgent:
-                "PracticeKit/\(version as? String ?? "0") (https://github.com/jacob-delgado/practicekit)"
-        )
+        return LyricsLookup(userAgent: userAgent)
+    }
+
+    /// How PracticeKit names itself to the services it asks: its name,
+    /// version and home page, nothing about the person.
+    static var userAgent: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
+        return
+            "PracticeKit/\(version as? String ?? "0") (https://github.com/jacob-delgado/practicekit)"
     }
 }
