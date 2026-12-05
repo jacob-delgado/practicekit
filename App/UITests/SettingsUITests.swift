@@ -121,9 +121,13 @@ final class SettingsUITests: XCTestCase {
         app.chooseSong("Song A")
         app.descendants(matching: .any)["45 min"].firstMatch.click()
 
-        // Assert
-        XCTAssertTrue(app.staticTexts["Tune"].waitForExistence(timeout: 5), "the plan is shown")
-        XCTAssertFalse(app.staticTexts["Break"].exists)
+        // Assert: each tile reads as "<step>, <n> minutes"
+        let tile = { (step: String) in
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH %@", "\(step), ")).firstMatch
+        }
+        XCTAssertTrue(tile("Tune").waitForExistence(timeout: 5), "the plan is shown")
+        XCTAssertFalse(tile("Break").exists)
     }
 
     /// Adds a person called `name` in the People tab.

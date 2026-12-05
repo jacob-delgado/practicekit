@@ -4,6 +4,8 @@ import SwiftUI
 extension FocusedValues {
     /// The session running in the window in front, for the Session menu.
     @Entry var session: SessionModel?
+    /// Today in the window in front, for Edit Plan….
+    @Entry var today: TodayModel?
 }
 
 /// The Session menu: Clean and Miss on Return and Delete, so a page-turner
@@ -11,9 +13,14 @@ extension FocusedValues {
 /// in the menu bar).
 struct SessionCommands: Commands {
     @FocusedValue(\.session) private var session
+    @FocusedValue(\.today) private var today
 
     var body: some Commands {
         CommandMenu("Session") {
+            // Before a session: change the plan before approving it.
+            Button("Edit Plan…") { today?.editPlan() }
+                .disabled(today?.draft == nil || session != nil)
+            Divider()
             Button("Clean") { session?.record(.clean) }
                 .keyboardShortcut(.return, modifiers: [])
                 .disabled(session?.canRecordRep != true)

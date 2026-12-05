@@ -32,6 +32,8 @@ final class TodayModel {
     }
     /// The plan as it stands.
     private(set) var planState = PlanState.waiting(TodayModel.choosePrompt)
+    /// Whether the Edit Plan sheet is open.
+    var isEditingPlan = false
     /// The path's scale for today's scale drill: on day 7 a passed scale
     /// due for review, else the next on the path; what the step will show.
     private(set) var pathScale: ScaleStep?
@@ -84,8 +86,30 @@ final class TodayModel {
         if case .ready(let draft) = planState { draft } else { nil }
     }
 
+    /// What Edit Plan can add: the method's steps and what's chosen.
+    var offeredSteps: [PracticeStep] { SessionPlan.steps(for: focus) }
+
+    /// Opens Edit Plan, once there's a plan to edit.
+    func editPlan() {
+        isEditingPlan = draft != nil
+    }
+
+    /// Keeps the person's edits, as long as a plan is still showing (a
+    /// change of song or length meanwhile suggests a new one instead).
+    func keep(_ edited: PlanDraft) {
+        guard draft != nil else { return }
+        planState = .ready(edited)
+    }
+
+    /// Goes back to the plan as suggested.
+    func resetPlan() {
+        guard var draft else { return }
+        draft.reset()
+        planState = .ready(draft)
+    }
+
     /// Suggests the plan again for what's chosen now; the method's numbers
-    /// (a break or not) included.
+    /// (a break or not) included. Edits to the old plan go with it.
     func replan() {
         guard focus.isChosen, let minutes else {
             planState = .waiting(Self.choosePrompt)

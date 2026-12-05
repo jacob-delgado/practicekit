@@ -22,7 +22,9 @@ struct TodayView: View {
                 workOn
                 if model.isSongStuck { notMoving }
                 length
-                PlanSummary(state: model.planState, pathScale: model.pathScale, songs: songs)
+                PlanSummary(
+                    state: model.planState, pathScale: model.pathScale, songs: songs,
+                    edit: model.editPlan, reset: model.resetPlan)
                 fromReviewer
                 goals
                 WeekStrip(model: model)
@@ -47,11 +49,28 @@ struct TodayView: View {
         .task(id: person?.id) { model.refresh(for: person) }
         .onChange(of: plansBreaks) { model.replan() }
         .onChange(of: songs.map(\.id), initial: true) { model.check(songs) }
+        .focusedSceneValue(\.today, model)
+        .sheet(isPresented: $model.isEditingPlan) {
+            if let draft = model.draft {
+                EditPlanSheet(
+                    draft: draft, offered: model.offeredSteps, detail: detail, done: edited)
+            }
+        }
         .sheet(isPresented: $isPickingSong) {
             SongPickerSheet(songs: songs.filter(\.isPlayable)) { path, part in
                 model.chooseSong(path, part: part)
             }
         }
+    }
+
+    /// Edit Plan's answer: the plan as edited, or nil when cancelled.
+    private func edited(_ draft: PlanDraft?) {
+        if let draft { model.keep(draft) }
+        model.isEditingPlan = false
+    }
+
+    private func detail(_ step: PracticeStep) -> String? {
+        step.detail(pathScale: model.pathScale, on: .now, songs: songs)
     }
 
     private var chosenSong: Song? { songs.first { $0.relativePath == model.songPath } }
