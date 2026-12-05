@@ -61,7 +61,8 @@ struct SessionView: View {
                 unavailable("Your scale progress couldn't be read.")
             }
         case .drill(.changes(.fromSong)):
-            if let focus = model.steps.lazy.compactMap(\.song).first, let song = song(focus),
+            // The session's song, whether or not the plan kept a step of it.
+            if let path = model.songPath, let song = song(.whole(path: path)),
                 let chords = model.chords(for: song)
             {
                 ChordChangesView(model: chords)
