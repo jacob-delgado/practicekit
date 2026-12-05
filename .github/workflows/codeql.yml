@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # labeled: adding full-ci to a stack's top pull request scans it
+    types: [opened, synchronize, reopened, labeled]
   schedule:
     - cron: "0 7 * * 1"
 
@@ -25,14 +27,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # For now the Swift scan runs on main and weekly, not on each pull
-        # request: it is a full macOS build per pull request, and a stack's
-        # pull requests queued for the five macOS runners. The maintainer
-        # wants it back on pull requests once the planned work is done.
+        # The Swift scan is a full macOS build, so on pull requests it runs
+        # where CI's macOS jobs do (ci.yml, scope): onto main (a stack's
+        # bottom) and labeled full-ci (its top, which holds every commit
+        # below it), so every change is scanned before it merges without a
+        # stack's pull requests queuing one each for the five macOS runners.
         language: >-
-          ${{ github.event_name == 'pull_request'
-          && fromJSON('["actions"]')
-          || fromJSON('["swift", "actions"]') }}
+          ${{ (github.event_name != 'pull_request'
+          || github.event.pull_request.base.ref == 'main'
+          || contains(github.event.pull_request.labels.*.name, 'full-ci'))
+          && fromJSON('["swift", "actions"]')
+          || fromJSON('["actions"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
