@@ -35,6 +35,13 @@ public struct RankedChange: Equatable, Sendable {
     public let frequency: Int
     /// The best minute's count; nil before it was ever drilled.
     public let best: Int?
+
+    /// `change`, coming `frequency` times, with `best` as its best minute.
+    public init(change: ChordChange, frequency: Int, best: Int?) {
+        self.change = change
+        self.frequency = frequency
+        self.best = best
+    }
 }
 
 /// The song's chord changes, ranked by need (docs/design.md, *Guided step
