@@ -120,4 +120,28 @@ struct TakeFilesTests {
         // Assert: none lost to another's write of the list
         #expect(Set(TakeFiles.list(in: song).map(\.id)) == Set(takes.map(\.id)))
     }
+
+    @Test(arguments: [
+        ("sourceStart", 9_223_372_036_854_775_000.0), ("sourceStart", -5.0),
+        ("speed", 1e300), ("speed", 0.0),
+    ])
+    func aDamagedTakeIsLeftOutRatherThanPlayed(key: String, value: Double) throws {
+        // Arrange: a take whose entry was hand-edited past anything playable
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        try TakeFiles.save(
+            Take(samples: Self.tone, sourceStart: 0, speed: 1), in: song, sampleRate: 44_100)
+        let list = song.appending(path: "takes/takes.json")
+        var entries = try #require(
+            JSONSerialization.jsonObject(with: Data(contentsOf: list)) as? [[String: Any]])
+        entries[0][key] =
+            key == "sourceStart" ? Int(exactly: value.rounded()) ?? Int.max - 9 : value
+        try JSONSerialization.data(withJSONObject: entries).write(to: list)
+
+        // Act
+        let takes = TakeFiles.load(from: song, sampleRate: 44_100)
+
+        // Assert: playing it would overflow, or it fits no speed the player plays
+        #expect(takes.isEmpty)
+    }
 }

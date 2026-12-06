@@ -27,15 +27,24 @@ public enum TakeFiles {
         let speed: Double
         let recordedAt: Date
         var isHeard: Bool
+
+        /// Whether the take can be played at all: a damaged or hand-edited
+        /// entry could start where placing it overflows, or at a speed the
+        /// player never plays. Such an entry is left in the file, unread.
+        var isPlayable: Bool {
+            (0...Int(Int32.max)).contains(sourceStart)
+                && PracticeRenderer.speedRange.contains(speed)
+        }
     }
 
-    /// The song's takes, oldest first; a take whose sound can't be read is
-    /// left out. A take in `known` (loaded before at `sampleRate`) comes
-    /// back as itself, its sound shared rather than read again.
+    /// The song's takes, oldest first; a take whose sound can't be read, or
+    /// that can't be played, is left out. A take in `known` (loaded before
+    /// at `sampleRate`) comes back as itself, its sound shared rather than
+    /// read again.
     public static func load(
         from songFolder: URL, sampleRate: Double, reusing known: [UUID: Take] = [:]
     ) -> [Kept] {
-        entries(in: songFolder).compactMap { entry in
+        entries(in: songFolder).filter(\.isPlayable).compactMap { entry in
             if let take = known[entry.id] {
                 return Kept(take: take, isHeard: entry.isHeard, recordedAt: entry.recordedAt)
             }
@@ -61,9 +70,10 @@ public enum TakeFiles {
         public let file: URL
     }
 
-    /// The song's takes, oldest first, without reading their sound.
+    /// The song's takes that can be played, oldest first, without reading
+    /// their sound.
     public static func list(in songFolder: URL) -> [Listed] {
-        entries(in: songFolder).map { entry in
+        entries(in: songFolder).filter(\.isPlayable).map { entry in
             Listed(
                 id: entry.id, recordedAt: entry.recordedAt, speed: entry.speed,
                 file: sound(of: entry.id, in: songFolder))
