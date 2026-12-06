@@ -138,7 +138,8 @@ final class SessionModel {
         if let existing = chordSteps[key] { return existing }
         guard let person = record.person else { return nil }
         let model = ChordStepModel(
-            journal: journal, person: person, source: source, silent: Self.isSilent)
+            journal: journal, problems: problems, person: person, source: source,
+            silent: Self.isSilent)
         chordSteps[key] = model
         return model
     }
