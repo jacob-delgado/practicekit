@@ -9,18 +9,24 @@ final class PeopleModel {
     static let currentKey = "currentPersonID"
 
     private(set) var people: [Person] = []
-    private(set) var current: Person? {
-        didSet { readCurrentLookups() }
-    }
-    /// What the person practicing lets PracticeKit look up online.
-    private(set) var currentLookups = OnlineChoice()
-    private(set) var problem: String?
+    private(set) var current: Person?
+    /// What each person lets PracticeKit look up online, by their ID; a
+    /// person not here hasn't been asked yet.
+    private var choices: [UUID: OnlineChoice] = [:]
     var isAdding = false
     private let journal: Journal?
+    private let problems: JournalProblems
 
-    init(journal: Journal?) {
+    init(journal: Journal?, problems: JournalProblems) {
         self.journal = journal
+        self.problems = problems
         load()
+    }
+
+    /// What the person practicing lets PracticeKit look up online: nothing
+    /// until they're asked.
+    var currentLookups: OnlineChoice {
+        current.flatMap { choices[$0.id] } ?? OnlineChoice()
     }
 
     /// Switches to `person`, remembered across launches.
@@ -32,50 +38,43 @@ final class PeopleModel {
     /// Adds a person and switches to them.
     func add(name: String, role: Person.Role) {
         guard let journal else { return }
-        do {
-            let person = try journal.addPerson(
-                named: name.trimmingCharacters(in: .whitespaces), role: role)
-            people = try journal.people()
+        let name = name.trimmingCharacters(in: .whitespaces)
+        problems.attempt(.couldNot("add \(name)")) { [self] in
+            let person = try journal.addPerson(named: name, role: role)
+            load()
             choose(person)
             changed()
-        } catch {
-            problem = "\(name) could not be added. Try again."
         }
     }
 
     /// Changes `person`'s name and role.
     func update(_ person: Person, name: String, role: Person.Role) {
         guard let journal else { return }
-        person.name = name.trimmingCharacters(in: .whitespaces)
-        person.role = role
-        do {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        problems.attempt(.notSaved("the change to \(person.name)", of: person.id)) { [self] in
+            person.name = name
+            person.role = role
             try journal.save()
             changed()
-        } catch {
-            problem = "\(name) could not be saved. Try again."
         }
     }
 
     /// What `person` lets PracticeKit look up online; nil until they're asked.
     func lookups(for person: Person) -> OnlineChoice? {
-        guard let choice = try? journal?.onlineLookups(for: person) else { return nil }
-        return OnlineChoice(coverArt: choice.coverArt, lyrics: choice.lyrics)
+        choices[person.id]
     }
 
     /// Keeps `person`'s choice of what to look up online.
     func setLookups(_ choice: OnlineChoice, for person: Person) {
-        do {
-            try journal?.setOnlineLookups(
-                coverArt: choice.coverArt, lyrics: choice.lyrics, for: person, at: .now)
-            readCurrentLookups()
+        guard let journal else { return }
+        let date = Date.now
+        let what = "what \(person.name) lets PracticeKit look up online"
+        problems.attempt(.notSaved(what, of: person.id)) { [self] in
+            try journal.setOnlineLookups(
+                coverArt: choice.coverArt, lyrics: choice.lyrics, for: person, at: date)
+            choices[person.id] = choice
             changed()
-        } catch {
-            problem = "\(person.name)'s choice could not be saved. Try again."
         }
-    }
-
-    private func readCurrentLookups() {
-        currentLookups = current.flatMap(lookups(for:)) ?? OnlineChoice()
     }
 
     /// Removes `person` and everything that is theirs. The last person stays;
@@ -85,13 +84,11 @@ final class PeopleModel {
         let wasCurrent = current?.id == person.id
         // Their session, if one is on, ends (and is saved) first.
         NotificationCenter.default.post(name: .personWillBeRemoved, object: person.id)
-        do {
+        problems.attempt(.couldNot("remove \(person.name)")) { [self] in
             try journal.remove(person)
-            people = try journal.people()
+            load()
             if wasCurrent, let first = people.first { choose(first) }
             changed()
-        } catch {
-            problem = "\(person.name) could not be removed. Try again."
         }
     }
 
@@ -109,27 +106,35 @@ final class PeopleModel {
     /// Reads the people again after another window changed them.
     func reload() {
         load()
-        readCurrentLookups()
     }
 
+    /// Reads the people, and what each lets PracticeKit look up online. A
+    /// journal that didn't open has said so already.
     private func load() {
-        guard let journal else {
-            problem = "The journal could not be opened."
+        guard let journal else { return }
+        problems.attempt(.notRead("the people who practice here")) { [self] in
+            try load(from: journal)
+        }
+    }
+
+    private func load(from journal: Journal) throws {
+        let everyone = try journal.peopleAddingFirst(named: Self.firstName())
+        var choices: [UUID: OnlineChoice] = [:]
+        for person in everyone {
+            if let choice = try journal.onlineLookups(for: person) {
+                choices[person.id] = OnlineChoice(coverArt: choice.coverArt, lyrics: choice.lyrics)
+            }
+        }
+        people = everyone
+        self.choices = choices
+        // A window mid-session keeps its person; another window's choice
+        // waits until the session ends.
+        if isHeld, let held = people.first(where: { $0.id == current?.id }) {
+            current = held
             return
         }
-        do {
-            people = try journal.peopleAddingFirst(named: Self.firstName())
-            // A window mid-session keeps its person; another window's
-            // choice waits until the session ends.
-            if isHeld, let held = people.first(where: { $0.id == current?.id }) {
-                current = held
-                return
-            }
-            let saved = UserDefaults.standard.string(forKey: Self.currentKey)
-            current = people.first { $0.id.uuidString == saved } ?? people.first
-        } catch {
-            problem = "The journal could not be read."
-        }
+        let saved = UserDefaults.standard.string(forKey: Self.currentKey)
+        current = people.first { $0.id.uuidString == saved } ?? people.first
     }
 
     /// The Mac user's first name, for the first profile.

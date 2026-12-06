@@ -51,7 +51,7 @@ struct MainWindow: View {
         self.journal = journal
         let problems = open.problems
         self.problems = problems
-        _people = State(initialValue: PeopleModel(journal: journal))
+        _people = State(initialValue: PeopleModel(journal: journal, problems: problems))
         _today = State(initialValue: TodayModel(journal: journal, problems: problems))
         _journalScreen = State(initialValue: JournalModel(journal: journal, problems: problems))
         _progress = State(initialValue: ProgressModel(journal: journal, problems: problems))

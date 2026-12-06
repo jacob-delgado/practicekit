@@ -6,9 +6,11 @@ struct PeopleSettingsView: View {
     @State private var model: PeopleModel
     @State private var editing: Person?
     @State private var removing: Person?
+    private let problems: JournalProblems
 
-    init(journal: Journal?) {
-        _model = State(initialValue: PeopleModel(journal: journal))
+    init(journal: Journal?, problems: JournalProblems) {
+        _model = State(initialValue: PeopleModel(journal: journal, problems: problems))
+        self.problems = problems
     }
 
     var body: some View {
@@ -40,9 +42,7 @@ struct PeopleSettingsView: View {
                     Button("Add Person…") { model.isAdding = true }
                 }
             }
-            if let problem = model.problem {
-                Text(problem).foregroundStyle(.red)
-            }
+            JournalProblemBanner(problems: problems)
         }
         .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
             if (note.object as? PeopleModel) !== model { model.reload() }

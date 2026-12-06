@@ -15,7 +15,7 @@ struct SettingsView: View {
                 StorageSettingsView(location: open.location).settingsPane()
             }
             Tab("People", systemImage: "person.2") {
-                PeopleSettingsView(journal: open.journal).settingsPane()
+                PeopleSettingsView(journal: open.journal, problems: open.problems).settingsPane()
             }
             Tab("Pedals", systemImage: "pedal.accelerator") {
                 PedalsSettingsView(model: pedals).settingsPane()
