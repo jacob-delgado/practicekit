@@ -16,6 +16,17 @@ final class ChordsUITests: XCTestCase {
         return app
     }
 
+    /// Names the chord in the open sheet and saves it with Return once Save
+    /// is enabled. Typed in one go, a busy runner can deliver the Return
+    /// before the field has passed the name on, and Save, still disabled,
+    /// ignores it.
+    @MainActor
+    private func name(_ symbol: String, in app: XCUIApplication) {
+        app.typeText(symbol)
+        XCTAssertTrue(app.sheets.buttons["Save"].wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        app.typeKey(.return, modifierFlags: [])
+    }
+
     /// The chord blocks in the lane.
     @MainActor
     private func blocks(_ app: XCUIApplication) -> XCUIElementQuery {
@@ -44,7 +55,7 @@ final class ChordsUITests: XCTestCase {
         // Act
         app.typeKey("k", modifierFlags: [.command, .control])
         XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].waitForExistence(timeout: 5))
-        app.typeText("Am7\r")
+        name("Am7", in: app)
 
         // Assert
         let chord = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Am7,'")).firstMatch
@@ -57,7 +68,7 @@ final class ChordsUITests: XCTestCase {
         // Arrange
         let app = openChords()
         app.typeKey("k", modifierFlags: [.command, .control])
-        app.typeText("Am7\r")
+        name("Am7", in: app)
         let chord = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Am7,'")).firstMatch
         XCTAssertTrue(chord.waitForExistence(timeout: 5))
 
@@ -65,7 +76,7 @@ final class ChordsUITests: XCTestCase {
         chord.rightClick()
         app.menuItems["Rename…"].click()
         app.typeKey("a", modifierFlags: .command)
-        app.typeText("G\r")
+        name("G", in: app)
 
         // Assert
         XCTAssertTrue(
@@ -78,7 +89,7 @@ final class ChordsUITests: XCTestCase {
         // Arrange: a corrected timeline
         let app = openChords()
         app.typeKey("k", modifierFlags: [.command, .control])
-        app.typeText("D\r")
+        name("D", in: app)
         XCTAssertTrue(app.buttons["Find Again…"].waitForExistence(timeout: 5))
 
         // Act
