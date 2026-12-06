@@ -104,6 +104,30 @@ final class DrillChoiceUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheEarCheckIsGradedAndGivesTheClickBack() throws {
+        // Arrange: G Mixolydian's step, its click started
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        startSession(on: "G", "Mixolydian", in: app)
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 10))
+        let ear = app.groups["Ear check"]
+
+        // Act: start it, then answer each of the five rounds right
+        ear.buttons["Start the Ear Check"].click()
+        let asking = ear.staticTexts["Round 1 of 5: which did you hear? 0 right so far."]
+            .waitForExistence(timeout: 5)
+        let clickTaken = bar.buttons["Start the Click"].exists
+        try app.auditAccessibility()
+        for _ in 0..<5 { ear.buttons["ear-right-choice"].click() }
+
+        // Assert: it took the click while it played, passed, and gave it back
+        XCTAssertTrue(asking)
+        XCTAssertTrue(clickTaken)
+        XCTAssertTrue(ear.staticTexts["Ear: 5 of 5 right. Passed."].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAModeIsChosenByTheNoteItChanges() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()

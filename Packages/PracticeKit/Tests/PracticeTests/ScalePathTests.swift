@@ -107,9 +107,71 @@ struct ScalePathTests {
         #expect(ScalePath.review(lastSeen: [:], on: reviewDay, calendar: Self.calendar) == nil)
     }
 
-    @Test func theGateHasThreePartsAtItsTempos() {
+    @Test func aScalesGateHasThreePartsAtItsTempos() {
+        // Arrange
+        let step = ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))
+
         // Act & Assert
-        #expect(GatePart.allCases.map(\.tempoBPM) == [80, 60, nil])
-        #expect(GatePart.names.count == 3)
+        #expect(step.gate.map(\.tempoBPM) == [80, 60, nil])
+    }
+}
+
+struct ScaleGateTests {
+    @Test func aScalesGateIsItsRunsAtEightyAndSixtyThenEyesClosed() {
+        // Arrange
+        let step = ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))
+
+        // Act & Assert
+        #expect(step.gate == [.oneNotePerClick, .twoNotesPerClick, .eyesClosed])
+    }
+
+    @Test(arguments: [ScaleType.mixolydian, .dorian, .lydian, .phrygian])
+    func aModesGateIsItsShapeItsSoundAndTheEar(type: ScaleType) {
+        // Arrange
+        let step = ScaleStep(Scale(key: PitchClass(7), type: type), .number(1))
+
+        // Act & Assert
+        #expect(step.gate == [.shape, .sound, .ear])
+    }
+
+    @Test func aModesShapeIsPlayedAtTheScalesTempos() {
+        // Act & Assert: the click starts at 80, the first run's tempo
+        #expect(GatePart.shape.tempoBPM == 80)
+        #expect(GatePart.sound.tempoBPM == nil)
+    }
+}
+
+struct GateWordsTests {
+    private static let mixolydian = ScaleStep(
+        Scale(key: PitchClass(7), type: .mixolydian), .number(1))
+
+    @Test func aModesSoundLandsOnTheNoteThatMakesIt() {
+        // Act
+        let words = Self.mixolydian.describe(.sound)
+
+        // Assert
+        #expect(
+            words
+                == "Sound: one minute over the backing chords and the drone, landing on F over the G chord, ending each phrase on G."
+        )
+    }
+
+    @Test func aModesEarNamesBothScales() {
+        // Act
+        let words = Self.mixolydian.describe(.ear)
+
+        // Assert
+        #expect(
+            words
+                == "Ear: tell G major from G Mixolydian over a drone, 4 of 5 right. The app checks it."
+        )
+    }
+
+    @Test func aScalesPartsSayWhatToPlay() {
+        // Arrange
+        let step = ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))
+
+        // Act & Assert
+        #expect(step.describe(.oneNotePerClick) == GatePart.oneNotePerClick.title)
     }
 }
