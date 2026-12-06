@@ -122,7 +122,47 @@ struct JournalProblemsTests {
         #expect(problems.message?.hasPrefix("Couldn't read this week from your journal.") == true)
     }
 
-    @Test func theSameWorkSucceedingLaterClearsItsProblem() {
+    @Test func everyFailedSaveIsTriedAgainEvenOfTheSameKind() {
+        // Arrange: two reps failed to save
+        let problems = JournalProblems()
+        var isFull = true
+        var saved: [Int] = []
+        for rep in [1, 2] {
+            problems.attempt(.notSaved("your rep")) {
+                if isFull { throw DiskFull() }
+                saved.append(rep)
+            }
+        }
+        isFull = false
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(saved == [1, 2])
+    }
+
+    @Test func aSaveThatWorksLeavesAnEarlierFailedSaveToTryAgain() {
+        // Arrange: the first rep failed to save, the second saved
+        let problems = JournalProblems()
+        var isFull = true
+        var saved: [Int] = []
+        problems.attempt(.notSaved("your rep")) {
+            if isFull { throw DiskFull() }
+            saved.append(1)
+        }
+        isFull = false
+        problems.attempt(.notSaved("your rep")) { saved.append(2) }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(saved == [2, 1])
+        #expect(problems.message == nil)
+    }
+
+    @Test func aReadThatWorksLaterClearsItsProblem() {
         // Arrange: a read failed, as a screen refreshed
         let problems = JournalProblems()
         problems.attempt(.notRead("today's goals")) { throw DiskFull() }
@@ -134,7 +174,7 @@ struct JournalProblemsTests {
         #expect(problems.message == nil)
     }
 
-    @Test func onlyTheLatestOfTheSameWorkIsTriedAgain() {
+    @Test func onlyTheLatestOfAReadIsTriedAgain() {
         // Arrange: one person's goals failed to read, then another's
         let problems = JournalProblems()
         var isFull = true
