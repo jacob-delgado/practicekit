@@ -1,0 +1,63 @@
+import Testing
+import Theory
+
+struct ModeSentencesTests {
+    private static func scale(_ home: String, _ mode: Mode) throws -> ModalScale {
+        ModalScale(home: try #require(PitchClass(name: home)), mode: mode)
+    }
+
+    @Test func theBridgeRaisesOrLowersMajorOrMinorToTheParentsNotes() throws {
+        // Act
+        let mixolydian = ModeGuide.bridge(of: try Self.scale("G", .mixolydian))
+        let dorian = ModeGuide.bridge(of: try Self.scale("D", .dorian))
+        let locrian = ModeGuide.bridge(of: try Self.scale("B", .locrian))
+        let flatHome = ModeGuide.bridge(of: try Self.scale("A♭", .dorian))
+
+        // Assert
+        #expect(mixolydian == "G Mixolydian is G major with F♯ lowered to F: the notes of C major.")
+        #expect(dorian == "D Dorian is D minor with B♭ raised to B: the notes of C major.")
+        #expect(
+            locrian
+                == "B Locrian is B minor with C♯ lowered to C and F♯ lowered to F: the notes of C major."
+        )
+        #expect(flatHome == "A♭ Dorian is A♭ minor with F♭ raised to F: the notes of G♭ major.")
+    }
+
+    @Test(arguments: Mode.allCases)
+    func everyBridgeGoesTheWayTheModeChanges(mode: Mode) {
+        // Act
+        let bridges = (0..<12).map {
+            ModeGuide.bridge(of: ModalScale(home: PitchClass($0), mode: mode))
+        }
+
+        // Assert: Lydian and Dorian raise a note; Mixolydian, Phrygian and
+        // Locrian lower; major and minor need no bridge
+        let raised = [Mode.lydian, .dorian].contains(mode)
+        for bridge in bridges {
+            if mode.isYardstick {
+                #expect(bridge == nil)
+            } else {
+                #expect(
+                    bridge?.contains(raised ? " raised to " : " lowered to ") == true,
+                    "\(bridge ?? "")")
+                #expect(
+                    bridge?.contains(raised ? " lowered to " : " raised to ") == false,
+                    "\(bridge ?? "")")
+            }
+        }
+    }
+
+    @Test func aBlackKeyHomeSaysWhyItIsWrittenAsItIs() throws {
+        // Act
+        let fewer = ModeGuide.respelling(of: try Self.scale("C♯", .dorian))
+        let tie = ModeGuide.respelling(of: try Self.scale("D♭", .mixolydian))
+        let double = ModeGuide.respelling(of: try Self.scale("E♭", .lydian))
+        let whiteKey = ModeGuide.respelling(of: try Self.scale("B", .lydian))
+
+        // Assert: "fewer" only when it is
+        #expect(fewer == "Written C♯, not D♭: 5 sharps instead of 7 flats.")
+        #expect(tie == "Also written C♯ Mixolydian, with 6 sharps instead of 6 flats.")
+        #expect(double == "Written E♭, not D♯: D♯ Lydian would need a double sharp.")
+        #expect(whiteKey == nil)
+    }
+}
