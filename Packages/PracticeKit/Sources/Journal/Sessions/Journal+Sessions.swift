@@ -36,6 +36,14 @@ extension Journal {
         try context.save()
     }
 
+    /// Saves the seconds `session` has spent paused so far, after each
+    /// pause, so a session the app never got to end (a quit or a crash)
+    /// doesn't count its pauses as practice.
+    public func savePaused(_ session: PracticeSession, seconds: Double) throws {
+        session.pausedSeconds = seconds
+        try context.save()
+    }
+
     /// Ends `session` as finished at `date` with the seconds it spent
     /// paused, pacing no step.
     public func finish(_ session: PracticeSession, at date: Date, pausedSeconds: Double) throws {

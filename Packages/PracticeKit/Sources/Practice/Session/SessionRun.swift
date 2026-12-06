@@ -149,8 +149,9 @@ public struct SessionRun: Equatable, Sendable {
     }
 
     /// The moment time stands still at by `now`: now while running, else
-    /// when it last stopped.
-    private func standing(at now: Date) -> Date {
+    /// when it last stopped. A step changed while paused is journaled at
+    /// this moment, so no later activity falls inside a pause.
+    public func standing(at now: Date) -> Date {
         switch state {
         case .underway(.running): now
         case .underway(.paused(let since, _)): since
