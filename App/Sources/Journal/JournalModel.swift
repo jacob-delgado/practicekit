@@ -82,7 +82,7 @@ final class JournalModel {
         for person: Person, from journal: Journal, in interval: DateInterval, now: Date
     ) throws {
         days = try journal.days(for: person, in: interval)
-        quizzes = Dictionary(
+        quizzes = try Dictionary(
             QuizScoring.days(from: QuizRecords.all(in: journal, for: person))
                 .filter { interval.contains($0.day) }
                 .map { (calendar.startOfDay(for: $0.day), $0) },

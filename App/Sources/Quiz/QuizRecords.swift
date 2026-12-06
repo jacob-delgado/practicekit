@@ -6,9 +6,9 @@ import Quiz
 enum QuizRecords {
     /// Every answer `person` has given, in the order asked.
     @MainActor
-    static func all(in journal: Journal, for person: Person) -> [QuizAnswerRecord] {
+    static func all(in journal: Journal, for person: Person) throws -> [QuizAnswerRecord] {
         let all = DateInterval(start: .distantPast, end: .distantFuture)
-        return ((try? journal.quizAnswers(for: person, in: all)) ?? []).compactMap { answer in
+        return try journal.quizAnswers(for: person, in: all).compactMap { answer in
             guard let topic = QuizTopic(rawValue: answer.topic),
                 let rank = QuizRank(rawValue: answer.rank),
                 let outcome = QuizOutcome(rawValue: answer.outcome)
