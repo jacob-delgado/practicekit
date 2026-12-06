@@ -160,6 +160,28 @@ struct FretboardTests {
         #expect(notes.filter { $0.fret == 0 }.allSatisfy { $0.finger == nil })
     }
 
+    @Test func theOpenPositionIsOneFingerAFretFromFretOne() throws {
+        // Act: D major has no note on fret 1 of any string
+        let notes = Fretboard.notes(
+            of: Scale(key: try #require(PitchClass(name: "D")), type: .major), in: .open
+        ).inPosition
+
+        // Assert: index on 1, middle on 2, ring on 3, little on 4
+        #expect(notes.filter { $0.fret > 0 }.allSatisfy { $0.finger == $0.fret })
+    }
+
+    @Test func aSevenNoteOpenPositionReachesFretFour() throws {
+        // Act
+        let notes = Fretboard.notes(
+            of: Scale(key: try #require(PitchClass(name: "G")), type: .major), in: .open
+        ).inPosition
+
+        // Assert: F♯ on the D string, fret 4, under the little finger; the
+        // G string's fret 4 is the open B's note, played open
+        #expect(notes.contains { $0.string == 4 && $0.fret == 4 && $0.finger == 4 })
+        #expect(!notes.contains { $0.string == 3 && $0.fret == 4 })
+    }
+
     @Test func everyPositionOfEveryKeyIsPlayable() throws {
         // Act
         let all = (0..<12).flatMap { key in
