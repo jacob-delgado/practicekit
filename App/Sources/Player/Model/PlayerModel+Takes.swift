@@ -66,6 +66,13 @@ extension PlayerModel {
         }
     }
 
+    /// Keeps the take being recorded as the song is left, as if recording
+    /// had been stopped there.
+    func finishRecordingOnLeaving() {
+        guard isRecording, let player else { return }
+        finishRecording(player)
+    }
+
     /// Stops recording at once, then converts and saves the take off the
     /// main actor and reads the takes again.
     private func finishRecording(_ player: PracticePlayer) {
