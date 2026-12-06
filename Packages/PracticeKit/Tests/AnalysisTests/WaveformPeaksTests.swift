@@ -27,8 +27,8 @@ struct WaveformPeaksTests {
         #expect(peaks.values == [0.25, 0.75])
     }
 
-    @Test func leftoverSamplesJoinTheLastBucket() {
-        // Arrange: 5 samples into 2 buckets
+    @Test func unevenBucketsStillCoverEverySample() {
+        // Arrange: 5 samples into 2 buckets, of 2 and 3
         let buffer = AudioSamples(channels: [[0.1, 0.1, 0.1, 0.1, 0.8]], sampleRate: 5)
 
         // Act
@@ -49,13 +49,15 @@ struct WaveformPeaksTests {
         #expect(peaks.values.isEmpty)
     }
 
-    @Test func peaksCombinedFromFinerOnesMatchPeaksOfEverySample() {
-        // Arrange: four stereo stems, each 51,200 frames of its own wave,
-        // with peaks in 12,800 buckets as the player keeps them
+    @Test(arguments: [51_200, 176_400, 60_001])
+    func peaksCombinedFromFinerOnesMatchPeaksOfEverySample(frames: Int) {
+        // Arrange: four stereo stems of `frames` frames, each its own wave,
+        // with peaks in 12,800 buckets as the player keeps them; the 4-second
+        // fixture's 176,400 frames don't divide evenly
         let stems = (1...4).map { stem in
             AudioSamples(
                 channels: (0..<2).map { side in
-                    (0..<51_200).map {
+                    (0..<frames).map {
                         Float(sin(Double($0 * stem + side * 7) / 97)) * 0.2 * Float(stem)
                     }
                 }, sampleRate: 44_100)

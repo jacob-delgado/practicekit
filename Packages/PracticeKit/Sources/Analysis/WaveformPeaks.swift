@@ -7,9 +7,8 @@ public struct WaveformPeaks: Equatable, Sendable {
     /// One peak per bucket, 0...1 at full scale, in time order.
     public let values: [Float]
 
-    /// Peaks of `buffer` in `buckets` equal slices; leftover samples join the
-    /// last slice. A buffer with fewer samples than buckets gets one bucket per
-    /// sample.
+    /// Peaks of `buffer` in `buckets` slices as even as whole samples allow.
+    /// A buffer with fewer samples than buckets gets one bucket per sample.
     public init(of buffer: AudioSamples, buckets: Int) {
         let frames = buffer.frameCount
         guard frames > 0, buckets > 0 else {
@@ -40,14 +39,14 @@ public struct WaveformPeaks: Equatable, Sendable {
         }
     }
 
-    /// `count` items in `buckets` equal slices, leftovers in the last; one
+    /// `count` items in `buckets` slices whose edges fall where they would
+    /// in proportion, rounded down: slices of slices then line up with the
+    /// coarser slices, so combined peaks are the peaks of every sample. One
     /// slice per item when there are fewer items than buckets.
     private static func slices(of count: Int, into buckets: Int) -> [Range<Int>] {
         let sliceCount = min(buckets, count)
-        let size = count / sliceCount
         return (0..<sliceCount).map { slice in
-            let start = slice * size
-            return start..<(slice == sliceCount - 1 ? count : start + size)
+            slice * count / sliceCount..<(slice + 1) * count / sliceCount
         }
     }
 
