@@ -52,3 +52,59 @@ private struct Accidentals: CustomStringConvertible {
 
     var description: String { "\(count) \(kind)\(count == 1 ? "" : "s")" }
 }
+
+extension ModeGuide {
+    /// The mode on the brightness ladder: major and minor by name, Lydian
+    /// as the brightest, the rest by the note their step lowers ("♭7").
+    public static func ladderLabel(_ mode: Mode) -> String {
+        if mode.isYardstick { return mode.isMajor ? "major" : "minor" }
+        return ModalScale(home: PitchClass(0), mode: mode).darkerStep?.degree ?? "brightest"
+    }
+
+    /// The step from the next brighter mode on the same home: "One step
+    /// darker than G Ionian: F♯ becomes F."
+    public static func darkerStep(of scale: ModalScale) -> String {
+        guard let step = scale.darkerStep else {
+            return "The brightest of the seven: each step darker lowers one note."
+        }
+        let rewrite =
+            step.rewritesHome ? " Same home note, written \(scale.notes[0]) from here." : ""
+        return "One step darker than \(step.brighter): \(step.from) becomes \(step.to).\(rewrite)"
+    }
+
+    /// The chord in the mode's backing that gives it away, and which of its
+    /// changed notes that chord holds; for major and minor, that they are
+    /// the yardsticks.
+    public static func giveaway(of scale: ModalScale) -> String? {
+        if scale.mode.isYardstick {
+            return
+                "The \(scale.mode.isMajor ? "major" : "natural minor") scale: the yardstick the other modes are heard against."
+        }
+        guard let chord = backing(home: scale.home, mode: scale.mode).dropFirst().first else {
+            return nil
+        }
+        let held = scale.changes.filter { change in
+            chord.chord.pitches.contains { PitchClass(name: change.note) == $0 }
+        }
+        guard !held.isEmpty else { return nil }
+        let name = chord.symbol.split(separator: "/").first.map(String.init) ?? chord.symbol
+        return
+            "The diamond marks \(name), the chord that gives \(scale.mode.name) away: it holds \(held.map(\.note).joined(separator: " and "))."
+    }
+}
+
+extension Key {
+    /// The seven modes made of this key's notes, brightest first: for C
+    /// major, F Lydian, C Ionian, G Mixolydian, D Dorian, A Aeolian, E
+    /// Phrygian and B Locrian, which run clockwise round the circle.
+    public var modes: [ModalScale] {
+        let rotations: [Mode: Int] = [
+            .ionian: 0, .dorian: 1, .phrygian: 2, .lydian: 3, .mixolydian: 4, .aeolian: 5,
+            .locrian: 6,
+        ]
+        let major = Mode.ionian.intervals
+        return Mode.allCases.map { mode in
+            ModalScale(home: PitchClass(tonic.value + major[rotations[mode] ?? 0]), mode: mode)
+        }
+    }
+}
