@@ -1,3 +1,4 @@
+import AppKit
 import AudioEngine
 import Foundation
 
@@ -79,10 +80,38 @@ extension PlayerModel {
     }
 
     /// Keeps the take being recorded as the song is left, as if recording
-    /// had been stopped there.
+    /// had been stopped there: the song stops at once, and the take is
+    /// saved after the screen has gone, an alert saying if it couldn't be.
     func finishRecordingOnLeaving() {
         guard isRecording, let player else { return }
-        finishRecording(player)
+        isRecording = false
+        recordingPass = nil
+        pause()
+        guard let recording = player.stopRecording() else { return }
+        let name = song.name
+        let saving = TakeSaves.save(recording, in: song.folder, sampleRate: player.sampleRate)
+        Task {
+            do {
+                try await saving.value
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = "Couldn't Save the Take"
+                alert.informativeText =
+                    "The take recorded along with \(name) couldn't be saved: \(error.localizedDescription)"
+                alert.runModal()
+            }
+        }
+    }
+
+    /// Keeps the take being recorded as the app quits, saved before it
+    /// goes: there is no later. Takes already saving are waited for.
+    func finishRecordingOnQuit() {
+        guard isRecording, let player else { return }
+        isRecording = false
+        recordingPass = nil
+        guard let recording = player.stopRecording() else { return }
+        // Nowhere to say it failed as the app quits.
+        try? TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
     }
 
     /// Stops recording at once, then converts and saves the take off the
@@ -91,13 +120,10 @@ extension PlayerModel {
         isRecording = false
         recordingPass = nil
         guard let recording = player.stopRecording() else { return }
-        let folder = song.folder
-        let rate = player.sampleRate
+        let saving = TakeSaves.save(recording, in: song.folder, sampleRate: player.sampleRate)
         Task {
             do {
-                try await Task.detached(priority: .userInitiated) {
-                    try TakeFiles.save(recording.take(), in: folder, sampleRate: rate)
-                }.value
+                try await saving.value
                 takeProblem = nil
             } catch {
                 takeProblem = "Couldn't save the take: \(error.localizedDescription)"
@@ -129,5 +155,33 @@ extension PlayerModel {
             Double(kept.take.sourceStart) / max(1, player?.sampleRate ?? 1))
         let speed = Int((kept.take.speed * 100).rounded())
         return "Take \(number), from \(from)" + (speed == 100 ? "" : " at \(speed)%")
+    }
+}
+
+/// Takes being converted and saved off the main actor. Quitting waits for
+/// them, up to ten seconds, so a take stopped just before Quit is kept.
+enum TakeSaves {
+    private static let pending: DispatchGroup = {
+        let group = DispatchGroup()
+        // Registered with the first save. It runs on the main thread as the
+        // app quits, before it exits; the saves never need the main thread.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+        ) { _ in
+            _ = group.wait(timeout: .now() + 10)
+        }
+        return group
+    }()
+
+    /// Converts `recording` to the song's rate and saves it beside the song
+    /// in `folder`, counted from now until it is written.
+    static func save(
+        _ recording: Recording, in folder: URL, sampleRate: Double
+    ) -> Task<Void, any Error> {
+        pending.enter()
+        return Task.detached(priority: .userInitiated) {
+            defer { pending.leave() }
+            try TakeFiles.save(recording.take(), in: folder, sampleRate: sampleRate)
+        }
     }
 }
