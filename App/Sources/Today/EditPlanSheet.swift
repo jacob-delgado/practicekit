@@ -64,7 +64,8 @@ struct EditPlanSheet: View {
             Spacer()
             Stepper(
                 value: Binding(
-                    get: { step.minutes }, set: { try? draft.setMinutes($0, of: step.id) }),
+                    get: { step.minutes },
+                    set: { setMinutes($0, of: step.id) }),
                 in: PlanDraft.minutesPerStep
             ) {
                 Text("\(step.minutes) min").monospacedDigit()
@@ -73,15 +74,17 @@ struct EditPlanSheet: View {
             .accessibilityLabel("\(title) minutes")
             .accessibilityValue("\(step.minutes) minutes")
             Button("Move \(title) Up", systemImage: "chevron.up") {
-                try? draft.move(step.id, by: -1)
+                move(step.id, by: -1)
             }
             .disabled(isFirst)
             Button("Move \(title) Down", systemImage: "chevron.down") {
-                try? draft.move(step.id, by: 1)
+                move(step.id, by: 1)
             }
             .disabled(isLast)
-            Button("Remove \(title)", systemImage: "minus.circle") { try? draft.remove(step.id) }
-                .disabled(draft.steps.count == 1)
+            Button("Remove \(title)", systemImage: "minus.circle") {
+                remove(step.id)
+            }
+            .disabled(draft.steps.count == 1)
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
@@ -118,7 +121,7 @@ struct EditPlanSheet: View {
             ) {
                 ForEach(Array(offered.enumerated()), id: \.offset) { _, step in
                     Button {
-                        selection = try? draft.add(step, minutes: step.kind == .rest ? 5 : 2)
+                        add(step)
                     } label: {
                         Label(step.kind.title, systemImage: "plus")
                     }
@@ -140,13 +143,44 @@ struct EditPlanSheet: View {
 
     private func moveSelection(by offset: Int) {
         guard let selection else { return }
-        try? draft.move(selection, by: offset)
+        move(selection, by: offset)
+    }
+
+    private func setMinutes(_ minutes: Int, of id: PlannedStep.ID) {
+        do { try draft.setMinutes(minutes, of: id) } catch { Self.nothingToDo(error) }
+    }
+
+    /// Adds `step` at the end, selected: a rest for five minutes, the rest
+    /// for two.
+    private func add(_ step: PracticeStep) {
+        do {
+            selection = try draft.add(step, minutes: step.kind == .rest ? 5 : 2)
+        } catch { Self.nothingToDo(error) }
     }
 
     /// A drag in the list: one step to before `destination`.
     private func move(_ source: IndexSet, to destination: Int) {
         guard let index = source.first else { return }
         let offset = destination > index ? destination - index - 1 : destination - index
-        try? draft.move(draft.steps[index].id, by: offset)
+        move(draft.steps[index].id, by: offset)
+    }
+
+    private func move(_ id: PlannedStep.ID, by offset: Int) {
+        do { try draft.move(id, by: offset) } catch { Self.nothingToDo(error) }
+    }
+
+    private func remove(_ id: PlannedStep.ID) {
+        do { try draft.remove(id) } catch { Self.nothingToDo(error) }
+    }
+
+    /// What an edit that failed needs: nothing. The sheet offers only edits
+    /// that can be made: minutes within the stepper's range, Remove off for
+    /// the last step, moves within the list. What can still fail is moving
+    /// a selected step that has since been removed, and there is nothing to
+    /// move.
+    private static func nothingToDo(_ error: PlanDraft.EditError) {
+        switch error {
+        case .noSuchStep, .minutesOutOfRange, .lastStep: break
+        }
     }
 }
