@@ -70,6 +70,25 @@ struct StretchTests {
         #expect(abs(frequency(of: result) - 440) < 4)
     }
 
+    @Test(arguments: [1.0, 0.5, 1.5])
+    func aJumpSoundsFromTheFirstBlockAtFullLevel(speed: Double) {
+        // Arrange: a stretcher that has been playing silence
+        let tone = sine(440, seconds: 1)
+        let stretcher = TimeStretcher(channels: 2, sampleRate: sampleRate)
+        let silence = [Float](repeating: 0, count: 8_192)
+        _ = stretcher.process([silence, silence], outputFrames: 8_192)
+        let ahead = stretcher.outputSeekLength(speed: speed)
+        let next = Int(512 * speed)
+
+        // Act: jump to the tone, then play one block
+        stretcher.outputSeek(tone.channels.map { Array($0[0..<ahead]) })
+        let block = stretcher.process(
+            tone.channels.map { Array($0[ahead..<ahead + next]) }, outputFrames: 512)
+
+        // Assert: the tone (0.5) at once, not the stretcher's delay in silence
+        #expect((block[0].map(abs).max() ?? 0) > 0.3)
+    }
+
     @Test func latencyIsReportedSoThePlayerCanAlignTheTransport() {
         // Arrange
         let stretcher = TimeStretcher(channels: 2, sampleRate: sampleRate)

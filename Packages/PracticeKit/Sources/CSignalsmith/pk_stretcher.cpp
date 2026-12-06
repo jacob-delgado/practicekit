@@ -33,6 +33,16 @@ extern "C" void pk_stretcher_seek(PKStretcher *stretcher, const float *const *in
     stretcher->stretch.seek(input, frames, playback_rate);
 }
 
+extern "C" void pk_stretcher_output_seek(PKStretcher *stretcher, const float *const *input,
+                                         int frames) {
+    stretcher->stretch.outputSeek(input, frames);
+}
+
+extern "C" int pk_stretcher_output_seek_length(const PKStretcher *stretcher,
+                                               double playback_rate) {
+    return stretcher->stretch.outputSeekLength(playback_rate);
+}
+
 extern "C" void pk_stretcher_process(PKStretcher *stretcher, const float *const *input,
                                      int input_frames, float *const *output, int output_frames) {
     stretcher->stretch.process(input, input_frames, output, output_frames);
