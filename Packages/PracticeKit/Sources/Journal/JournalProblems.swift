@@ -1,0 +1,102 @@
+import Observation
+
+/// What couldn't be done with the journal, for the window to say in one
+/// sentence with a way to try again. Every screen runs its journal work
+/// through the same one, so a journal that can't be written says so once,
+/// however many screens tried, and Try Again redoes whatever failed.
+@MainActor
+@Observable
+public final class JournalProblems {
+    /// Something that couldn't be done, named for the person.
+    public struct Problem: Hashable, Sendable {
+        fileprivate enum Kind: Hashable, Sendable {
+            case notSaved, notRead
+        }
+
+        fileprivate let kind: Kind
+        fileprivate let what: String
+
+        /// `what` couldn't be saved: "your goal", "the card's review".
+        public static func notSaved(_ what: String) -> Problem {
+            Problem(kind: .notSaved, what: what)
+        }
+
+        /// `what` couldn't be read: "today's goals", "this week".
+        public static func notRead(_ what: String) -> Problem {
+            Problem(kind: .notRead, what: what)
+        }
+
+        fileprivate var sentence: String {
+            switch kind {
+            case .notSaved: "Couldn't save \(what)."
+            case .notRead: "Couldn't read \(what) from your journal."
+            }
+        }
+    }
+
+    private struct Failed {
+        let problem: Problem
+        let work: @MainActor () throws -> Void
+    }
+
+    /// Work that failed, oldest first; the same problem only once, latest.
+    private var failed: [Failed] = []
+    /// Whether the journal didn't open, so nothing is saved at all.
+    public private(set) var isNotOpened = false
+
+    /// Nothing has gone wrong.
+    public init() {}
+
+    /// What to tell the person, or nil when all is well: the latest
+    /// failure, and what to do about it.
+    public var message: String? {
+        if isNotOpened {
+            return "Your practice journal couldn't be opened, so what you practice isn't being "
+                + "saved. Connect the drive your library is on and reopen PracticeKit, or choose "
+                + "another library folder in Settings."
+        }
+        guard let latest = failed.last else { return nil }
+        return latest.problem.sentence
+            + " Check that your Mac has free space and your library's drive is connected, "
+            + "then try again."
+    }
+
+    /// Whether trying again could help: there is failed work to redo.
+    public var canTryAgain: Bool { !isNotOpened && !failed.isEmpty }
+
+    /// Runs `work`. If it throws, says `problem` and keeps `work` to try
+    /// again, in place of any earlier work with the same problem; if it
+    /// works, an earlier failure of the same problem is fixed. Returns
+    /// whether it worked, for a caller that must not keep stale data.
+    @discardableResult
+    public func attempt(_ problem: Problem, _ work: @escaping @MainActor () throws -> Void) -> Bool
+    {
+        failed.removeAll { $0.problem == problem }
+        do {
+            try work()
+            return true
+        } catch {
+            failed.append(Failed(problem: problem, work: work))
+            return false
+        }
+    }
+
+    /// Redoes every failed work, oldest first; what fails again is said again.
+    public func tryAgain() {
+        let redo = failed
+        failed = []
+        for item in redo { attempt(item.problem, item.work) }
+    }
+
+    /// Stops saying the problem, and forgets the work that failed.
+    public func dismiss() {
+        failed = []
+        isNotOpened = false
+    }
+
+    /// Notes that the journal couldn't be opened: nothing will be saved
+    /// until it is.
+    public func noteNotOpened() {
+        isNotOpened = true
+    }
+}

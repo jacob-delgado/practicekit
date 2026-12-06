@@ -1,0 +1,176 @@
+import Journal
+import Testing
+
+@MainActor
+struct JournalProblemsTests {
+    private struct DiskFull: Error {}
+
+    @Test func workThatSucceedsSaysNothing() {
+        // Arrange
+        let problems = JournalProblems()
+
+        // Act
+        let worked = problems.attempt(.notSaved("your goal")) {}
+
+        // Assert
+        #expect(worked)
+        #expect(problems.message == nil)
+    }
+
+    @Test func workThatFailsSaysWhatWasNotDoneAndWhatToDo() {
+        // Arrange
+        let problems = JournalProblems()
+
+        // Act
+        let worked = problems.attempt(.notSaved("your goal")) { throw DiskFull() }
+
+        // Assert
+        #expect(!worked)
+        #expect(problems.message?.hasPrefix("Couldn't save your goal. ") == true)
+        #expect(problems.message?.contains("try again") == true)
+        #expect(problems.canTryAgain)
+    }
+
+    @Test func aFailedReadSaysWhatCouldNotBeRead() {
+        // Arrange
+        let problems = JournalProblems()
+
+        // Act
+        problems.attempt(.notRead("today's goals")) { throw DiskFull() }
+
+        // Assert
+        #expect(
+            problems.message?.hasPrefix("Couldn't read today's goals from your journal.") == true)
+    }
+
+    @Test func tryingAgainRedoesTheWorkAndClearsTheProblemWhenItWorks() {
+        // Arrange: a save that fails once, then works
+        let problems = JournalProblems()
+        var failures = 1
+        var saves = 0
+        problems.attempt(.notSaved("your goal")) {
+            if failures > 0 {
+                failures -= 1
+                throw DiskFull()
+            }
+            saves += 1
+        }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(saves == 1)
+        #expect(problems.message == nil)
+    }
+
+    @Test func tryingAgainKeepsSayingSoWhileTheWorkStillFails() {
+        // Arrange
+        let problems = JournalProblems()
+        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't save your goal.") == true)
+    }
+
+    @Test func tryingAgainRedoesEveryFailedWork() {
+        // Arrange: two different saves failed
+        let problems = JournalProblems()
+        var isFull = true
+        var saved: [String] = []
+        problems.attempt(.notSaved("your goal")) {
+            if isFull { throw DiskFull() }
+            saved.append("goal")
+        }
+        problems.attempt(.notSaved("the card's review")) {
+            if isFull { throw DiskFull() }
+            saved.append("review")
+        }
+        isFull = false
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(saved == ["goal", "review"])
+        #expect(problems.message == nil)
+    }
+
+    @Test func theLatestFailureIsTheOneSaid() {
+        // Arrange
+        let problems = JournalProblems()
+        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
+
+        // Act
+        problems.attempt(.notRead("this week")) { throw DiskFull() }
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't read this week from your journal.") == true)
+    }
+
+    @Test func theSameWorkSucceedingLaterClearsItsProblem() {
+        // Arrange: a read failed, as a screen refreshed
+        let problems = JournalProblems()
+        problems.attempt(.notRead("today's goals")) { throw DiskFull() }
+
+        // Act: the next refresh reads them
+        problems.attempt(.notRead("today's goals")) {}
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+
+    @Test func onlyTheLatestOfTheSameWorkIsTriedAgain() {
+        // Arrange: one person's goals failed to read, then another's
+        let problems = JournalProblems()
+        var isFull = true
+        var read: [String] = []
+        for person in ["Ana", "Ben"] {
+            problems.attempt(.notRead("today's goals")) {
+                if isFull { throw DiskFull() }
+                read.append(person)
+            }
+        }
+        isFull = false
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(read == ["Ben"])
+    }
+
+    @Test func dismissingForgetsTheProblemAndItsWork() {
+        // Arrange
+        let problems = JournalProblems()
+        var tries = 0
+        problems.attempt(.notSaved("your goal")) {
+            tries += 1
+            throw DiskFull()
+        }
+
+        // Act
+        problems.dismiss()
+        problems.tryAgain()
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(tries == 1)
+    }
+
+    @Test func aJournalThatCouldNotOpenSaysNothingIsBeingSaved() {
+        // Arrange
+        let problems = JournalProblems()
+
+        // Act
+        problems.noteNotOpened()
+
+        // Assert: there is nothing to try again; another folder is the way
+        #expect(problems.message?.contains("isn't being saved") == true)
+        #expect(!problems.canTryAgain)
+        #expect(problems.isNotOpened)
+    }
+}
