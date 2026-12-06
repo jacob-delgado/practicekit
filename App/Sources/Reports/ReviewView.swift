@@ -227,7 +227,8 @@ struct ReviewView: View {
         } catch {
             let alert = NSAlert()
             alert.messageText = "Couldn't Save the Reply"
-            alert.informativeText = error.localizedDescription
+            alert.informativeText =
+                "The reply couldn't be saved there. Choose another place and try again."
             alert.runModal()
         }
     }
