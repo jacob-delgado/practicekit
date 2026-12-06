@@ -14,9 +14,10 @@ final class TakeRecorder {
     private let engine: AVAudioEngine
     private var sink: AVAudioSinkNode?
     private var capture: Capture?
-    /// The last capture, kept until the next start: the input thread may
-    /// still hold it for one callback, and must never be the one to free it.
-    private var previous: Capture?
+    /// The capture the input thread writes into. A capture replaced is
+    /// kept a start longer: the input thread may still hold it for one
+    /// callback, and must never be the one to free it.
+    private let slot = Handoff<Capture>()
     private var samples: [Float] = []
     private var startAnchor: TakeAnchor?
 
@@ -38,7 +39,7 @@ final class TakeRecorder {
             sampleRate: format.sampleRate)
         if sink == nil {
             let sink = AVAudioSinkNode { [slot] time, frames, list in
-                slot.current.withLockIfAvailable { $0 }.flatMap { $0 }?.take(time, frames, list)
+                slot.take()?.take(time, frames, list)
                 return noErr
             }
             engine.stop()
@@ -49,15 +50,10 @@ final class TakeRecorder {
         }
         samples = []
         startAnchor = nil
-        previous = self.capture
         self.capture = capture
-        slot.current.withLock { $0 = capture }
+        slot.hand(capture)
         capture.isOn.store(true, ordering: .relaxed)
     }
-
-    /// The capture the input thread writes into, swapped only while it is
-    /// off.
-    private let slot = CaptureSlot()
 
     /// Moves what was captured to the main actor; the first anchor after the
     /// first sample places the take.
@@ -75,7 +71,6 @@ final class TakeRecorder {
         guard let capture else { return nil }
         capture.isOn.store(false, ordering: .relaxed)
         drain(anchor: anchor)
-        previous = capture
         self.capture = nil
         guard let placing = startAnchor, let first = capture.firstHostSeconds, !samples.isEmpty
         else { return nil }
@@ -85,11 +80,6 @@ final class TakeRecorder {
         let converted = Take.resampled(samples, from: capture.sampleRate, to: songRate)
         return Take(samples: converted, sourceStart: start, speed: placing.speed)
     }
-}
-
-/// Where the input thread finds the current capture.
-private final class CaptureSlot: Sendable {
-    let current = Mutex<Capture?>(nil)
 }
 
 /// One recording's capture, shared by the input thread (which writes) and
