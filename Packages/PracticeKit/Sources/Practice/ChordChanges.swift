@@ -71,4 +71,41 @@ public enum ChordChanges {
         }
         .map(\.element)
     }
+
+    /// The longest a suggested loop can be: two bars of four chords.
+    private static let longestLoop = 8
+
+    /// The run of chords that repeats over the most of `chords`, the chords
+    /// found through a song: its verse or chorus, to drill. A shorter loop
+    /// wins a tie, and a loop never ends on the chord it starts with. Nil
+    /// when nothing repeats.
+    public static func mostRepeatedLoop(in chords: [Chord]) -> [Chord]? {
+        guard chords.count >= 4 else { return nil }
+        var best: (loop: ArraySlice<Chord>, covered: Int)?
+        for length in 2...min(longestLoop, chords.count / 2) {
+            for start in 0...(chords.count - length) {
+                let loop = chords[start..<start + length]
+                guard loop.first != loop.last else { continue }
+                let times = repeats(of: loop, in: chords)
+                guard times >= 2, times * length > best?.covered ?? 0 else { continue }
+                best = (loop, times * length)
+            }
+        }
+        return best.map { Array($0.loop) }
+    }
+
+    /// How many times `loop` plays through `chords`, without overlapping.
+    private static func repeats(of loop: ArraySlice<Chord>, in chords: [Chord]) -> Int {
+        var times = 0
+        var index = 0
+        while index + loop.count <= chords.count {
+            if chords[index..<index + loop.count].elementsEqual(loop) {
+                times += 1
+                index += loop.count
+            } else {
+                index += 1
+            }
+        }
+        return times
+    }
 }

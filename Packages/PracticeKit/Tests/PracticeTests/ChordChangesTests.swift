@@ -68,4 +68,48 @@ struct ChordChangesTests {
         // Act & Assert
         #expect(ChordChanges.ranked(progression: try Self.progression("E"), best: [:]).isEmpty)
     }
+
+    @Test func theLoopThatRepeatsMostIsTheSongsProgression() throws {
+        // Arrange: a chord before the loop, then G D Em C three times
+        let found = try Self.progression("Am G D Em C G D Em C G D Em C")
+
+        // Act
+        let loop = ChordChanges.mostRepeatedLoop(in: found)
+
+        // Assert
+        #expect(loop?.map(\.symbol) == ["G", "D", "Em", "C"])
+    }
+
+    @Test func aShorterLoopWinsWhenItCoversAsMuch() throws {
+        // Arrange
+        let found = try Self.progression("G C G C G C G C")
+
+        // Act
+        let loop = ChordChanges.mostRepeatedLoop(in: found)
+
+        // Assert
+        #expect(loop?.map(\.symbol) == ["G", "C"])
+    }
+
+    @Test func chordsThatNeverRepeatHaveNoLoop() throws {
+        // Arrange
+        let found = try Self.progression("G D Em C")
+
+        // Act
+        let loop = ChordChanges.mostRepeatedLoop(in: found)
+
+        // Assert
+        #expect(loop == nil)
+    }
+
+    @Test func aLoopNeverEndsOnTheChordItStartsWith() throws {
+        // Arrange: G D G, twice, would change G to G going round
+        let found = try Self.progression("G D G C G D G C")
+
+        // Act
+        let loop = ChordChanges.mostRepeatedLoop(in: found)
+
+        // Assert
+        #expect(loop?.map(\.symbol) == ["G", "D", "G", "C"])
+    }
 }
