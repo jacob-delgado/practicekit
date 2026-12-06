@@ -31,6 +31,11 @@ public final class JournalProblems {
             Problem(kind: .other, what: action)
         }
 
+        /// Whether a later attempt stands in for this one. A read reads
+        /// afresh, so only its latest counts; a save carries what was done
+        /// at its moment (a rep, a goal ticked), so every one is kept.
+        fileprivate var isReplacedByLater: Bool { kind == .notRead }
+
         fileprivate var sentence: String {
             switch kind {
             case .notSaved: "Couldn't save \(what)."
@@ -45,7 +50,7 @@ public final class JournalProblems {
         let work: @MainActor () throws -> Void
     }
 
-    /// Work that failed, oldest first; the same problem only once, latest.
+    /// Work that failed, oldest first; a read only once, its latest.
     private var failed: [Failed] = []
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
@@ -71,13 +76,14 @@ public final class JournalProblems {
     public var canTryAgain: Bool { !isNotOpened && !failed.isEmpty }
 
     /// Runs `work`. If it throws, says `problem` and keeps `work` to try
-    /// again, in place of any earlier work with the same problem; if it
-    /// works, an earlier failure of the same problem is fixed. Returns
-    /// whether it worked, for a caller that must not keep stale data.
+    /// again. A read replaces an earlier failure of the same read, which
+    /// it fixes if it works; every failed save is kept until it is saved.
+    /// Returns whether it worked, for a caller that must not keep stale
+    /// data.
     @discardableResult
     public func attempt(_ problem: Problem, _ work: @escaping @MainActor () throws -> Void) -> Bool
     {
-        failed.removeAll { $0.problem == problem }
+        if problem.isReplacedByLater { failed.removeAll { $0.problem == problem } }
         do {
             try work()
             return true
