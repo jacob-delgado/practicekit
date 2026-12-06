@@ -28,6 +28,7 @@ struct LibraryBackupTests {
         try Self.write(#"{"bpm": 92}"#, "Song/info.json", in: old)
         try Self.write(#"{"speed": 0.8}"#, "Song/practice.json", in: old)
         try Self.write("[]", "Song/sections.json", in: old)
+        try Self.write(#"{"chosen": {"home": 7, "mode": "mixolydian"}}"#, "Song/key.json", in: old)
         try Self.write("stems are not backed up", "Song/stems/drums.flac", in: old)
         let journal = try Journal(url: nil)
         _ = try journal.addPerson(named: "Sam", role: .student)
@@ -40,11 +41,14 @@ struct LibraryBackupTests {
             into: LibraryLocation(folder: new), journal: restored)
 
         // Assert
-        #expect(summary.songFiles == 3)
+        #expect(summary.songFiles == 4)
         #expect(try restored.people().map(\.name) == ["Sam"])
         #expect(
             try String(contentsOf: new.appending(path: "Song/practice.json"), encoding: .utf8)
                 == #"{"speed": 0.8}"#)
+        #expect(
+            FileManager.default.fileExists(
+                atPath: new.appending(path: "Song/key.json").path(percentEncoded: false)))
         #expect(
             !FileManager.default.fileExists(
                 atPath: new.appending(path: "Song/stems").path(percentEncoded: false)))

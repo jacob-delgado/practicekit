@@ -34,9 +34,11 @@ public struct LibraryBackup: Codable, Sendable {
 
     /// This format's version; raised when a field changes meaning.
     public static let currentVersion = 1
-    /// The song files a backup carries.
+    /// The song files a backup carries: the person's own work, never what
+    /// is worked out again from the stems. `key.json` carries the key the
+    /// person chose.
     public static let songFileNames = [
-        "info.json", "practice.json", "sections.json", "chords.json",
+        "info.json", "practice.json", "sections.json", "chords.json", "key.json",
     ]
     /// The file extension, so the Finder and the app know the file.
     public static let fileExtension = "practicekitbackup"
