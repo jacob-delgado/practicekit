@@ -8,17 +8,26 @@ import Observation
 @Observable
 public final class JournalProblems {
     /// Something that couldn't be done, named for the person.
-    public struct Problem: Hashable, Sendable {
-        fileprivate enum Kind: Hashable, Sendable {
+    public struct Problem: Hashable {
+        fileprivate enum Kind: Hashable {
             case notSaved, notRead, other
         }
 
         fileprivate let kind: Kind
         fileprivate let what: String
+        /// What a save sets, when a later save of it replaces this one.
+        fileprivate var subject: AnyHashable?
 
         /// `what` couldn't be saved: "your goal", "the card's review".
         public static func notSaved(_ what: String) -> Problem {
             Problem(kind: .notSaved, what: what)
+        }
+
+        /// `what`, a value of `subject`, couldn't be saved: "the change to
+        /// your goal" of that goal. A later save of the same subject
+        /// replaces this one, so trying again never undoes a newer change.
+        public static func notSaved(_ what: String, of subject: some Hashable) -> Problem {
+            Problem(kind: .notSaved, what: what, subject: AnyHashable(subject))
         }
 
         /// `what` couldn't be read: "today's goals", "this week".
@@ -32,9 +41,10 @@ public final class JournalProblems {
         }
 
         /// Whether a later attempt stands in for this one. A read reads
-        /// afresh, so only its latest counts; a save carries what was done
-        /// at its moment (a rep, a goal ticked), so every one is kept.
-        fileprivate var isReplacedByLater: Bool { kind == .notRead }
+        /// afresh, and a save of a subject sets it anew, so only the latest
+        /// counts; any other save carries what was done at its moment (a
+        /// rep, an answer), so every one is kept.
+        fileprivate var isReplacedByLater: Bool { kind == .notRead || subject != nil }
 
         fileprivate var sentence: String {
             switch kind {
@@ -50,7 +60,8 @@ public final class JournalProblems {
         let work: @MainActor () throws -> Void
     }
 
-    /// Work that failed, oldest first; a read only once, its latest.
+    /// Work that failed, oldest first; a read, or a save of a subject, only
+    /// once, its latest.
     private var failed: [Failed] = []
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
@@ -76,8 +87,9 @@ public final class JournalProblems {
     public var canTryAgain: Bool { !isNotOpened && !failed.isEmpty }
 
     /// Runs `work`. If it throws, says `problem` and keeps `work` to try
-    /// again. A read replaces an earlier failure of the same read, which
-    /// it fixes if it works; every failed save is kept until it is saved.
+    /// again. A read, or a save of a subject, replaces an earlier failure
+    /// of the same problem, which it fixes if it works; any other failed
+    /// save is kept until it is saved.
     /// Returns whether it worked, for a caller that must not keep stale
     /// data.
     @discardableResult
