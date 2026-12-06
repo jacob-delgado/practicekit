@@ -38,8 +38,6 @@
                 // are quiet, then loud, every 16 seconds: parts to suggest.
                 try? writeStems(
                     in: folder.appending(path: "\(song)/stems"), long: song.contains("Long"))
-                // A name ending in "120" has its tempo found already: the
-                // drums' 120 BPM, as an import would have saved it.
                 // A name ending in "Parts" has a verse and a chorus marked
                 if song.hasSuffix("Parts") {
                     try? SongSections([
@@ -63,8 +61,12 @@
                 if song.hasSuffix("Unsaved") {
                     try? Data().write(to: folder.appending(path: "\(song)/takes"))
                 }
-                if song.hasSuffix("120") {
-                    try? SongInfo(tempoBPM: 120).save(
+                // A name ending in a tempo ("Song 120") has it found
+                // already, as an import would have saved it. The drums
+                // pulse at 120 BPM, so 120 is theirs and 40 every third
+                // pulse: a slower tempo makes a longer bar.
+                if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
+                    try? SongInfo(tempoBPM: tempo).save(
                         to: folder.appending(path: "\(song)/info.json"))
                 }
             }
