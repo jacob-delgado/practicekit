@@ -29,6 +29,7 @@ final class ChordStepModel {
     private(set) var drill = MinuteDrill.none
     private(set) var problem: String?
     private let journal: Journal
+    private let problems: JournalProblems
     private let person: Person
     @ObservationIgnored private let tone: ReferenceTone
 
@@ -40,8 +41,11 @@ final class ChordStepModel {
         return 60
     }
 
-    init(journal: Journal, person: Person, source: Source, silent: Bool) {
+    init(
+        journal: Journal, problems: JournalProblems, person: Person, source: Source, silent: Bool
+    ) {
         self.journal = journal
+        self.problems = problems
         self.person = person
         self.source = source
         tone = ReferenceTone(silent: silent)
@@ -53,7 +57,23 @@ final class ChordStepModel {
             chords.setProgression([change.from, change.to])
             drill.choose(change)
         }
-        scores = (try? journal.changeScores(in: songPath, for: person)) ?? [:]
+        readScores()
+    }
+
+    /// Reads how many clean changes the person has made of each change.
+    private func readScores() {
+        problems.attempt(.notRead("your chord change scores")) { [self] in
+            scores = try journal.changeScores(in: songPath, for: person)
+        }
+    }
+
+    /// What a move the drill refused needs: nothing. It refuses one it
+    /// isn't in a state for (Start pressed twice, a pause with no minute
+    /// running), and stays as it is.
+    private static func nothingToDo(_ error: MinuteDrill.Failure) {
+        switch error {
+        case .noChange, .notReady, .notRunning, .notHeld, .notCounting, .negativeCount: break
+        }
     }
 
     /// The song, when the changes are a song's.
@@ -121,7 +141,9 @@ final class ChordStepModel {
 
     /// Starts a minute on the chosen change.
     func startDrill(at date: Date = .now) {
-        try? drill.start(at: date, seconds: Self.drillSeconds)
+        do { try drill.start(at: date, seconds: Self.drillSeconds) } catch {
+            Self.nothingToDo(error)
+        }
     }
 
     /// Moves the drill on when its minute is up.
@@ -131,23 +153,23 @@ final class ChordStepModel {
 
     /// Holds a running minute while the session is paused.
     func hold(at date: Date = .now) {
-        try? drill.hold(at: date)
+        do { try drill.hold(at: date) } catch { Self.nothingToDo(error) }
     }
 
     /// Runs a held minute on when the session resumes.
     func resume(at date: Date = .now) {
-        try? drill.resume(at: date)
+        do { try drill.resume(at: date) } catch { Self.nothingToDo(error) }
     }
 
-    /// Saves the minute's count of clean changes.
+    /// Saves the minute's count of clean changes. The minute is done once
+    /// counted: a save that fails is tried again from the window's notice,
+    /// never by counting the minute twice.
     func saveDrill(_ count: Int, at date: Date = .now) {
-        guard case .chosen(let change, .counting) = drill, count >= 0 else { return }
-        do {
+        let change: ChordChange
+        do { change = try drill.save(count) } catch { return Self.nothingToDo(error) }
+        problems.attempt(.notSaved("your minute of chord changes")) { [self] in
             try journal.recordChanges(count, of: change.id, in: songPath, for: person, at: date)
-            scores = try journal.changeScores(in: songPath, for: person)
-            try drill.save(count)
-        } catch {
-            problem = "That minute could not be saved. Try again."
+            readScores()
         }
     }
 
