@@ -1,0 +1,78 @@
+import SwiftUI
+import Theory
+
+/// Twelve major keys round the outside, their relative minors inside; each
+/// is a button that chooses the key and plays its chord.
+struct CircleOfFifths: View {
+    let selected: Key
+    let choose: (Key) -> Void
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = min(geometry.size.width, geometry.size.height)
+            let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            ZStack {
+                Circle().strokeBorder(.quaternary, lineWidth: 1)
+                Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.2)
+                ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, key in
+                    let angle = Angle.degrees(Double(index) * 30 - 90)
+                    keyButton(
+                        key, label: key.tonicName, also: key.enharmonic?.tonicName, minor: false
+                    )
+                    .position(point(center, radius: size * 0.41, angle))
+                    keyButton(
+                        key, label: key.relativeMinorName + "m",
+                        also: key.enharmonic.map { $0.relativeMinorName + "m" }, minor: true
+                    )
+                    .position(point(center, radius: size * 0.25, angle))
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Circle of fifths")
+    }
+
+    private func point(_ center: CGPoint, radius: CGFloat, _ angle: Angle) -> CGPoint {
+        CGPoint(
+            x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
+    }
+
+    /// A key on the circle; where the same notes are also written the other
+    /// way (F♯ and G♭), that spelling sits small beneath it.
+    private func keyButton(_ key: Key, label: String, also: String?, minor: Bool) -> some View {
+        let isSelected = key == selected
+        return Button {
+            choose(key)
+        } label: {
+            VStack(spacing: -2) {
+                Text(label)
+                    .font(minor ? .caption.weight(.medium) : .callout.weight(.semibold))
+                if let also {
+                    Text(also).font(.system(size: minor ? 8 : 9, weight: .medium))
+                        .foregroundStyle(
+                            isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                }
+            }
+            .frame(
+                width: minor ? 34 : 40, height: also == nil ? (minor ? 26 : 32) : (minor ? 30 : 38)
+            )
+            .background(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
+            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            minor
+                ? "\(key.relativeMinorName) minor, relative of \(key.name)"
+                    + (also.map { ", also written \($0.dropLast()) minor" } ?? "")
+                : key.name + (also.map { ", also written \($0) major" } ?? "")
+        )
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+#Preview("G chosen") {
+    CircleOfFifths(selected: Key(PitchClass(7))) { _ in }
+        .frame(width: 280, height: 280)
+        .padding()
+}
