@@ -26,19 +26,34 @@ public struct SongTags: Equatable, Sendable {
     /// The tags in `file`. A file without tags, or one AVFoundation cannot
     /// read, has none: tags are a nicety, never a reason to fail an import.
     public static func read(from file: URL) async -> SongTags {
-        guard let items = try? await AVURLAsset(url: file).load(.commonMetadata) else {
+        let items: [AVMetadataItem]
+        do {
+            items = try await AVURLAsset(url: file).load(.commonMetadata)
+        } catch {
             return SongTags()
         }
         var tags = SongTags()
         for item in items {
             switch item.commonKey {
-            case .commonKeyTitle: tags.title = try? await item.load(.stringValue)
-            case .commonKeyArtist: tags.artist = try? await item.load(.stringValue)
-            case .commonKeyAlbumName: tags.album = try? await item.load(.stringValue)
-            case .commonKeyArtwork: tags.artwork = try? await item.load(.dataValue)
+            case .commonKeyTitle: tags.title = await value(of: item, .stringValue)
+            case .commonKeyArtist: tags.artist = await value(of: item, .stringValue)
+            case .commonKeyAlbumName: tags.album = await value(of: item, .stringValue)
+            case .commonKeyArtwork: tags.artwork = await value(of: item, .dataValue)
             default: break
             }
         }
         return tags
+    }
+
+    /// The value of one tag, or nil when it can't be read: that tag is
+    /// skipped, and the others still read.
+    private static func value<Value: Sendable>(
+        of item: AVMetadataItem, _ property: AVAsyncProperty<AVMetadataItem, Value?>
+    ) async -> Value? {
+        do {
+            return try await item.load(property)
+        } catch {
+            return nil
+        }
     }
 }

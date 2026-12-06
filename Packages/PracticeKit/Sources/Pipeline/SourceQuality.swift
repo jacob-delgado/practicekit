@@ -35,17 +35,22 @@ public enum SourceQuality {
     /// The concerns about `file`, none for a good source or an unreadable one
     /// (import reports that itself).
     public static func concerns(about file: URL) async -> [SourceConcern] {
-        let asset = AVURLAsset(url: file)
-        guard let track = try? await asset.loadTracks(withMediaType: .audio).first,
-            let description = try? await track.load(.formatDescriptions).first,
-            let stream = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee
-        else { return [] }
+        let track: AVAssetTrack
+        let stream: AudioStreamBasicDescription
+        do {
+            guard
+                let audio = try await AVURLAsset(url: file).loadTracks(withMediaType: .audio).first,
+                let description = try await audio.load(.formatDescriptions).first,
+                let basic = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee
+            else { return [] }
+            (track, stream) = (audio, basic)
+        } catch {
+            return []  // Unreadable: the import says so itself.
+        }
         var concerns: [SourceConcern] = []
         let rate = Int(stream.mSampleRate)
         if rate > 0, rate < modelSampleRate { concerns.append(.lowSampleRate(hertz: rate)) }
-        if let format = lossyName(stream.mFormatID),
-            let bits = try? await track.load(.estimatedDataRate)
-        {
+        if let format = lossyName(stream.mFormatID), let bits = await dataRate(of: track) {
             let kilobits = Int((Double(bits) / 1_000).rounded())
             if kilobits > 0, kilobits < goodBitRate {
                 concerns.append(.lowBitRate(kilobitsPerSecond: kilobits, format: format))
@@ -53,6 +58,16 @@ public enum SourceQuality {
         }
         if stream.mChannelsPerFrame == 1 { concerns.append(.mono) }
         return concerns
+    }
+
+    /// The track's bits per second, or nil when it can't be read: then
+    /// there is nothing to say about it, rather than a guess.
+    private static func dataRate(of track: AVAssetTrack) async -> Float? {
+        do {
+            return try await track.load(.estimatedDataRate)
+        } catch {
+            return nil
+        }
     }
 
     private static func lossyName(_ format: AudioFormatID) -> String? {

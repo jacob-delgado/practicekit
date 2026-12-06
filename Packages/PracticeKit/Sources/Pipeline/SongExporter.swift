@@ -87,7 +87,7 @@ public struct SongExporter: Sendable {
             song: song.name, tempo: song.info.tempoBPM, fileExtension: format.fileExtension)
         let final = mixes.appending(path: name)
         let part = mixes.appending(path: ".\(UUID().uuidString).\(format.fileExtension)")
-        defer { try? FileManager.default.removeItem(at: part) }  // gone either way
+        defer { FileManager.default.removeWorkingItem(at: part) }
         switch format {
         case .mp3:
             // LAME writes the ID3 tags as it encodes.
@@ -96,7 +96,7 @@ public struct SongExporter: Sendable {
         case _ where format.carriesTags:
             try AudioFile.write(mix, to: part, as: format)
             let tagged = mixes.appending(path: ".\(UUID().uuidString)-tagged.m4a")
-            defer { try? FileManager.default.removeItem(at: tagged) }  // gone either way
+            defer { FileManager.default.removeWorkingItem(at: tagged) }
             try await tag(part, as: tagged, metadata: metadata(for: variant, of: song))
             try replace(final, with: tagged)
         default:
@@ -113,7 +113,19 @@ public struct SongExporter: Sendable {
             title: variant.title(song: song.info.title ?? song.name, tempo: song.info.tempoBPM),
             artist: song.info.artist,
             album: "\(song.info.album ?? "Practice") (Practice Tracks)",
-            artwork: song.coverArt.flatMap { try? Data(contentsOf: $0) })
+            artwork: Self.artwork(of: song))
+    }
+
+    /// The song's cover art, for a mix's tags. A cover that can't be read is
+    /// left out: the mix plays the same without its picture, and the cover
+    /// shows missing in the library, where it can be found again.
+    private static func artwork(of song: Song) -> Data? {
+        guard let cover = song.coverArt else { return nil }
+        do {
+            return try Data(contentsOf: cover)
+        } catch {
+            return nil
+        }
     }
 
     private func metadata(for variant: ExportVariant, of song: Song) -> [AVMetadataItem] {
@@ -129,7 +141,7 @@ public struct SongExporter: Sendable {
         if let artist = song.info.artist {
             items.append(Self.item(.commonIdentifierArtist, artist as NSString))
         }
-        if let cover = song.coverArt, let artwork = try? Data(contentsOf: cover) {
+        if let artwork = Self.artwork(of: song) {
             items.append(Self.item(.commonIdentifierArtwork, artwork as NSData))
         }
         return items

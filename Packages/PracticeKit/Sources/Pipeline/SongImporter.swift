@@ -69,7 +69,12 @@ public struct SongImporter: Sendable {
     /// 24-bit stems at the file's length, which FLAC stores in roughly 60%
     /// of that. Nil when the file cannot be read.
     public static func estimatedStemBytes(for file: URL) -> Int64? {
-        guard let audio = try? AVAudioFile(forReading: file) else { return nil }
+        let audio: AVAudioFile
+        do {
+            audio = try AVAudioFile(forReading: file)
+        } catch {
+            return nil
+        }
         let seconds = Double(audio.length) / audio.fileFormat.sampleRate
         let uncompressed = seconds * 44_100 * 2 * 3 * Double(Stem.allCases.count)
         return Int64((uncompressed * 0.6).rounded())
@@ -128,7 +133,7 @@ public struct SongImporter: Sendable {
     ) throws -> URL {
         let fileManager = FileManager.default
         let staging = library.folder.appending(path: ".importing/\(UUID().uuidString)")
-        defer { try? fileManager.removeItem(at: staging) }  // gone either way; nothing to report
+        defer { fileManager.removeWorkingItem(at: staging) }
         try StemWriter.write(stems, to: staging.appending(path: "stems"), written: stemSaved)
         let song = destination(for: file)
         try fileManager.createDirectory(at: song, withIntermediateDirectories: true)
