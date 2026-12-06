@@ -1,0 +1,179 @@
+/// A mode on a home note, spelled the way it is written: one letter a
+/// note, and the spelling with fewer sharps and flats when a home can be
+/// written two ways (G♭ Lydian, not F♯ Lydian's seven sharps); a tie keeps
+/// the circle of fifths' name.
+public struct ModalScale: Hashable, Sendable {
+    /// What makes a mode differ from major or minor on its home.
+    public struct Change: Hashable, Sendable {
+        /// The degree as written against major: "♭7", "♯4", or "♮6" where
+        /// minor would flatten it.
+        public let degree: String
+        /// The note the mode has.
+        public let note: String
+        /// The note major or minor has there instead.
+        public let instead: String
+
+        /// The change to `note` at `degree`, where the yardstick has `instead`.
+        public init(degree: String, note: String, instead: String) {
+            self.degree = degree
+            self.note = note
+            self.instead = instead
+        }
+    }
+
+    /// How one step darker changes things: one note lowered a half step,
+    /// written as the brighter mode was.
+    public struct DarkerStep: Hashable, Sendable {
+        /// The brighter mode on the same home, as it is written.
+        public let brighter: String
+        /// The note lowered, as the brighter mode writes it.
+        public let from: String
+        /// The note it becomes, as this mode writes it.
+        public let to: String
+        /// The degree lowered, as this mode labels it.
+        public let degree: String
+        /// Whether home is written another way from here (G♭ to F♯).
+        public let rewritesHome: Bool
+
+        /// The step from `brighter`, `from` becoming `to` at `degree`.
+        public init(brighter: String, from: String, to: String, degree: String, rewritesHome: Bool)
+        {
+            self.brighter = brighter
+            self.from = from
+            self.to = to
+            self.degree = degree
+            self.rewritesHome = rewritesHome
+        }
+    }
+
+    /// The home note's pitch.
+    public let home: PitchClass
+    /// The mode.
+    public let mode: Mode
+    /// The seven notes, home first, spelled.
+    public let notes: [String]
+
+    /// `mode` on `home`.
+    public init(home: PitchClass, mode: Mode) {
+        self.home = home
+        self.mode = mode
+        notes = Self.spell(home: home, mode: mode)
+    }
+
+    /// "G Mixolydian".
+    public var name: String { "\(notes[0]) \(mode.name)" }
+
+    /// The pitches, home first.
+    public var pitches: [PitchClass] { mode.intervals.map { PitchClass(home.value + $0) } }
+
+    /// Each note's degree against major: 1, 2, ♭3 and so on.
+    public var degrees: [String] {
+        let major = ScaleType.major.intervals
+        return zip(mode.intervals, major).enumerated().map { index, pair in
+            let offset = pair.0 - pair.1
+            return (offset < 0 ? "♭" : offset > 0 ? "♯" : "") + "\(index + 1)"
+        }
+    }
+
+    /// The major key with the same notes, written to match them (G♭, not
+    /// F♯, for D♭ Mixolydian).
+    public var parent: Key {
+        let name = notes[(7 - mode.degreeInParent) % 7]
+        return Key(named: name) ?? Key(PitchClass(home.value - mode.intervals[0]))
+    }
+
+    /// What makes it differ from major or minor on the same home; none for
+    /// major and minor themselves.
+    public var changes: [Change] {
+        let yardstick = ModalScale(home: home, mode: mode.yardstick, writtenAs: notes[0])
+        let yardstickDegrees = yardstick.degrees
+        return zip(mode.intervals, mode.yardstick.intervals).enumerated()
+            .filter { $0.element.0 != $0.element.1 }
+            .map { index, _ in
+                let degree = degrees[index]
+                let written =
+                    yardstickDegrees[index].hasPrefix("♭") && degree.first?.isNumber == true
+                return Change(
+                    degree: written ? "♮" + degree : degree, note: notes[index],
+                    instead: yardstick.notes[index])
+            }
+    }
+
+    /// The step from the next brighter mode on this home; nil for Lydian.
+    public var darkerStep: DarkerStep? {
+        guard mode.brightness > 0 else { return nil }
+        let brighter = ModalScale(home: home, mode: Mode.allCases[mode.brightness - 1])
+        let brighterPitches = brighter.pitches
+        guard let index = pitches.indices.first(where: { pitches[$0] != brighterPitches[$0] })
+        else { return nil }
+        return DarkerStep(
+            brighter: brighter.name, from: brighter.notes[index], to: notes[index],
+            degree: degrees[index], rewritesHome: brighter.notes[0] != notes[0])
+    }
+
+    /// The pentatonic it grows from and the notes it adds: major's for the
+    /// bright modes, minor's for the dark ones; nil for Locrian, whose flat
+    /// fifth is in neither.
+    public var fromPentatonic: PentatonicBase? {
+        let type: ScaleType = mode.isMajor ? .majorPentatonic : .minorPentatonic
+        let pentatonic = Scale(key: home, type: type)
+        guard pentatonic.pitchClasses.allSatisfy(pitches.contains) else { return nil }
+        let added = zip(notes, pitches).filter { !pentatonic.contains($0.1) }.map(\.0)
+        return PentatonicBase(
+            pentatonic: pentatonic, name: "\(notes[0]) \(type.name)", added: added)
+    }
+
+    /// The chord on each degree, with its numeral: triads, or sevenths.
+    public func chords(sevenths: Bool = false) -> [ModeChord] {
+        (0..<7).map { ModeChord(scale: self, degree: $0, sevenths: sevenths) }
+    }
+}
+
+/// A pentatonic box and the two notes a mode adds to it.
+public struct PentatonicBase: Hashable, Sendable {
+    /// The pentatonic on the same home.
+    public let pentatonic: Scale
+    /// Its name, home written as the mode writes it: "G♭ major pentatonic".
+    public let name: String
+    /// The mode's two other notes, in scale order.
+    public let added: [String]
+}
+
+extension ModalScale {
+    /// `mode` on `home`, home written `name`: for comparing against major or
+    /// minor on the same written home.
+    init(home: PitchClass, mode: Mode, writtenAs name: String) {
+        self.home = home
+        self.mode = mode
+        notes = Self.notes(from: name, mode: mode)
+    }
+
+    /// Each note on the next letter from `homeName`.
+    static func notes(from homeName: String, mode: Mode) -> [String] {
+        guard let home = PitchClass(name: homeName) else { return [] }
+        return mode.intervals.enumerated().map { degree, interval in
+            Spelling.name(PitchClass(home.value + interval), stepsAbove: homeName, steps: degree)
+        }
+    }
+
+    /// The spelling with the fewest sharps and flats and no double ones; a
+    /// tie keeps the name the circle of fifths gives the home.
+    static func spell(home: PitchClass, mode: Mode) -> [String] {
+        let circleName = Key(home).tonicName
+        let candidates = [
+            circleName, Key(home).enharmonic?.tonicName, home.name(flats: true),
+            home.name(flats: false),
+        ]
+        .compactMap { $0 }
+        let spellings = candidates.map { notes(from: $0, mode: mode) }
+            .filter { !$0.contains { $0.contains("𝄪") || $0.contains("𝄫") } }
+        let marks = { (notes: [String]) in
+            notes.filter { $0.contains("♯") || $0.contains("♭") }.count
+        }
+        return spellings.min {
+            marks($0) < marks($1)
+                || (marks($0) == marks($1) && $0[0] == circleName && $1[0] != circleName)
+        }
+            ?? notes(from: circleName, mode: mode)
+    }
+}

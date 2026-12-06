@@ -68,6 +68,9 @@ public struct Chord: Hashable, Sendable, Codable {
     /// Semitones above the root, lowest first.
     public var intervalsFromRoot: [Int] { intervals.sorted() }
 
+    /// Its notes, root first.
+    public var pitches: [PitchClass] { intervalsFromRoot.map { PitchClass(root.value + $0) } }
+
     /// Semitones above the root.
     var intervals: Set<Int> {
         switch quality {
