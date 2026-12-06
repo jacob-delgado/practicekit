@@ -81,8 +81,9 @@ public final class RigPlayer {
 
     /// Plays `looper` in the rig's engine, on the same clock as the guitar,
     /// recording the guitar after the rig (`wet`) or as it comes in.
-    public func attach(_ looper: RigLooper, wet: Bool) {
-        detachLooper()
+    /// Throws, and stops, when the rig was playing and can't start again.
+    public func attach(_ looper: RigLooper, wet: Bool) throws {
+        try detachLooper()
         let wasRunning = isRunning
         engine.stop()
         let source = looper.sourceNode()
@@ -95,21 +96,23 @@ public final class RigPlayer {
         let rate = max(input.outputFormat(forBus: 0).sampleRate, 1)
         looper.latencyFrames = Int(
             ((input.presentationLatency + engine.outputNode.presentationLatency) * rate).rounded())
-        if wasRunning { try? engine.start() }
+        try restart(ifRunning: wasRunning)
     }
 
     /// Records the guitar after the rig (`wet`) or as it comes in.
-    public func captureLooper(wet: Bool) {
+    /// Throws, and stops, when the rig was playing and can't start again.
+    public func captureLooper(wet: Bool) throws {
         guard looper != nil else { return }
         let wasRunning = isRunning
         engine.stop()
         disconnectCapture()
         connectCapture(wet: wet)
-        if wasRunning { try? engine.start() }
+        try restart(ifRunning: wasRunning)
     }
 
-    /// Stops the looper and takes it out of the engine.
-    public func detachLooper() {
+    /// Stops the looper and takes it out of the engine. Throws, and stops,
+    /// when the rig was playing and can't start again.
+    public func detachLooper() throws {
         guard let source = looperSource else { return }
         let wasRunning = isRunning
         engine.stop()
@@ -117,7 +120,20 @@ public final class RigPlayer {
         engine.detach(source)
         looperSource = nil
         looper = nil
-        if wasRunning { try? engine.start() }
+        try restart(ifRunning: wasRunning)
+    }
+
+    /// Starts the engine again after it was rewired, if it was running. One
+    /// that can't start (its sound device gone) leaves the rig stopped, so it
+    /// never says it plays while nothing is heard.
+    private func restart(ifRunning wasRunning: Bool) throws {
+        guard wasRunning else { return }
+        do {
+            try engine.start()
+        } catch {
+            stop()
+            throw error
+        }
     }
 
     private func connectCapture(wet: Bool) {

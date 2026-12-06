@@ -80,15 +80,30 @@ final class PlayModel {
     /// Plays `looper` in the rig's engine (not under UI test, where there is
     /// no engine), recording the guitar after the rig or dry.
     func attach(_ looper: RigLooper, wet: Bool) {
-        if !offline { player.attach(looper, wet: wet) }
+        rewire { try $0.attach(looper, wet: wet) }
     }
 
     func captureLooper(wet: Bool) {
-        if !offline { player.captureLooper(wet: wet) }
+        rewire { try $0.captureLooper(wet: wet) }
     }
 
     func detachLooper() {
-        if !offline { player.detachLooper() }
+        rewire { try $0.detachLooper() }
+    }
+
+    /// Rewires the rig's engine with `change`. A rig that was playing and
+    /// can't start again has stopped: said, and its playing recorded.
+    private func rewire(_ change: (RigPlayer) throws -> Void) {
+        guard !offline else { return }
+        do {
+            try change(player)
+        } catch {
+            guard isPlaying else { return }
+            state = .unavailable(
+                "Your guitar's sound stopped. Check that your audio interface is connected, then "
+                    + "choose Start Playing.")
+            if let stretch = timing.rigStopped(at: .now) { recordPlaying(stretch) }
+        }
     }
 
     /// Whether the input is the Mac's microphone, so headphones are needed.
