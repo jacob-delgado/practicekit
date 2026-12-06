@@ -8,8 +8,9 @@ import Synchronization
 /// The main actor changes the controls; the audio thread renders with
 /// ``PracticeRenderer``. They share only a `Mutex`-guarded
 /// ``PlaybackControl``, which the audio thread takes with a try-lock (it never
-/// waits; a busy lock means it reuses the last control), and an `Atomic`
-/// position the audio thread publishes after each block.
+/// waits; a busy lock means it reuses the last control), and what the
+/// audio thread publishes after each block, the same way: where the song is
+/// heard, and whether it stopped.
 @MainActor
 public final class PracticePlayer {
     /// Where the audio goes.
@@ -63,22 +64,36 @@ public final class PracticePlayer {
                 maximumFrameCount: AVAudioFrameCount(PracticeRenderer.maximumBlockFrames))
         }
         try engine.start()
+        noteOutputLatency()
     }
 
-    /// The frame coming out of the player, not the one the stretcher is
-    /// reading ahead of it: a seek's frame from the moment it is asked for,
-    /// though the audio thread takes it up a block later.
+    /// Tells the audio thread how long the output takes to reach the
+    /// listener, for the position: the device's latency changes with the
+    /// device, so it is read again each time playback starts.
+    private func noteOutputLatency() {
+        let frames = Int((engine.outputNode.presentationLatency * sampleRate).rounded())
+        shared.outputLatency.store(frames, ordering: .relaxed)
+    }
+
+    /// The frame the listener hears now, not the one the stretcher is
+    /// reading ahead of it, through the speakers' delay too, and moved on
+    /// since the latest block (on speakers): a playhead drawn from it each
+    /// display frame moves smoothly. A seek's frame from the moment it is
+    /// asked for, though the audio thread takes it up a block later.
     public var position: Int {
         if let seek = control.seek,
             shared.appliedSeek.load(ordering: .acquiring) < seek.generation
         {
             return seek.frame
         }
-        return shared.position.load(ordering: .relaxed)
+        let stamp = shared.playhead.withLock { $0 }
+        return min(Int(stamp.frame(atHost: RenderShared.hostNow())), length)
     }
 
     /// How many times the loop has played through, as heard.
-    public var completedLoopPasses: Int { shared.passes.load(ordering: .relaxed) }
+    public var completedLoopPasses: Int {
+        shared.playhead.withLock { $0.playhead.completedPasses }
+    }
 
     /// Whether playback stopped because the loop played ``stopAfterPasses``
     /// times.
@@ -239,6 +254,7 @@ public final class PracticePlayer {
 
     /// Starts playing.
     public func play() {
+        noteOutputLatency()
         control.isPlaying = true
     }
 
@@ -283,8 +299,8 @@ private struct HandedTakes: Sendable {
 }
 
 /// What the main actor and the audio thread share. Everything here is either
-/// synchronized (`control`, `beats`, `takes`, `anchor`, `position`,
-/// `appliedSeek`, `takenGeneration`, `passes`, `stoppedAfterPasses`,
+/// synchronized (`control`, `beats`, `takes`, `anchor`, `playhead`,
+/// `outputLatency`, `appliedSeek`, `takenGeneration`, `stoppedAfterPasses`,
 /// `reachedEnd`) or touched only by the audio thread after initialization
 /// (`renderer`, `lastControl`, `usedTakes`), which is why the
 /// `@unchecked Sendable` is sound.
@@ -301,10 +317,12 @@ private final class RenderShared: @unchecked Sendable {
     /// Which song frame was heard when, from the latest block.
     let anchor = Mutex<TakeAnchor?>(nil)
     private var usedTakes: TakeList?
-    let position = Atomic<Int>(0)
+    /// Where the song is heard, from the latest block.
+    let playhead: Mutex<PlayheadStamp>
+    /// Frames the output takes to reach the listener.
+    let outputLatency = Atomic<Int>(0)
     /// The latest seek generation the renderer has taken up.
     let appliedSeek = Atomic<Int>(0)
-    let passes = Atomic<Int>(0)
     let stoppedAfterPasses = Atomic<Bool>(false)
     let reachedEnd = Atomic<Bool>(false)
     private let renderer: PracticeRenderer
@@ -312,6 +330,38 @@ private final class RenderShared: @unchecked Sendable {
 
     init(renderer: PracticeRenderer) {
         self.renderer = renderer
+        playhead = Mutex(
+            PlayheadStamp(
+                playhead: renderer.playhead(), hostSeconds: nil,
+                sampleRate: renderer.sampleRate))
+    }
+
+    /// The host clock now, in seconds: the clock block timestamps use.
+    static func hostNow() -> Double {
+        AVAudioTime.seconds(forHostTime: mach_absolute_time())
+    }
+
+    /// Publishes what the listener hears as this block is rendered: the
+    /// renderer's output reaches them after the rest of the time until the
+    /// block plays and the output's latency, when the block's time is known.
+    /// Offline, what is rendered counts as heard. Returns whether it was
+    /// published: the main actor may hold the lock, and never waits long.
+    private func publishPlayhead(at time: AudioTimeStamp, frames: Int) -> Bool {
+        let stamp: PlayheadStamp
+        if time.mFlags.contains(.hostTimeValid) {
+            let now = Self.hostNow()
+            let untilPlayed = AVAudioTime.seconds(forHostTime: time.mHostTime) - now
+            let behind =
+                frames + Int((untilPlayed * renderer.sampleRate).rounded())
+                + outputLatency.load(ordering: .relaxed)
+            stamp = PlayheadStamp(
+                playhead: renderer.playhead(framesBehind: max(0, behind)), hostSeconds: now,
+                sampleRate: renderer.sampleRate)
+        } else {
+            stamp = PlayheadStamp(
+                playhead: renderer.playhead(), hostSeconds: nil, sampleRate: renderer.sampleRate)
+        }
+        return playhead.withLockIfAvailable { $0 = stamp } != nil
     }
 
     /// Publishes which song frame this block puts out when, if the block's
@@ -350,11 +400,12 @@ private final class RenderShared: @unchecked Sendable {
                 into: StereoDestination(
                     left: UnsafeMutableBufferPointer(start: left, count: frames),
                     right: UnsafeMutableBufferPointer(start: right, count: frames)))
-            let heard = renderer.playhead()
-            position.store(Int(heard.frame), ordering: .relaxed)
-            appliedSeek.store(renderer.appliedSeekGeneration, ordering: .releasing)
+            // A seek counts as taken up once a playhead after it is out, so
+            // the position never shows one from before it.
+            if publishPlayhead(at: timestamp.pointee, frames: frames) {
+                appliedSeek.store(renderer.appliedSeekGeneration, ordering: .releasing)
+            }
             publishAnchor(at: timestamp.pointee)
-            passes.store(heard.completedPasses, ordering: .relaxed)
             stoppedAfterPasses.store(renderer.halt == .passesDone, ordering: .relaxed)
             reachedEnd.store(renderer.halt == .endOfSong, ordering: .relaxed)
             return noErr
