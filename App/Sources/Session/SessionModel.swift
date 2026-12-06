@@ -187,8 +187,11 @@ final class SessionModel {
         let from = run.index
         guard (try? run.go(to: step, at: date)) != nil, from != run.index else { return }
         now = date
-        try? journal.leave(record.orderedSteps[from], at: date)
-        try? journal.enter(record.orderedSteps[step], at: date)
+        // While paused, at the moment the pause began: no activity falls
+        // inside a pause, should the session be ended at launch instead.
+        let moment = run.standing(at: date)
+        try? journal.leave(record.orderedSteps[from], at: moment)
+        try? journal.enter(record.orderedSteps[step], at: moment)
     }
 
     func next() { go(to: index + 1) }
@@ -197,10 +200,16 @@ final class SessionModel {
     /// Whether the session has ended; the summary is showing.
     var isEnded: Bool { run.isEnded }
 
+    /// Pauses or resumes; nothing while Stop is asked or once ended. Each
+    /// resume saves the time paused so far.
     func togglePause() {
         let date = Date.now
-        if isPaused { try? run.resume(at: date) } else { try? run.pause(at: date) }
+        let resuming = isPaused
+        let changed =
+            resuming ? (try? run.resume(at: date)) != nil : (try? run.pause(at: date)) != nil
+        guard changed else { return }
         wakeLock.hold(run.isRunning)
+        if resuming { try? journal.savePaused(record, seconds: run.paused(at: date)) }
         now = date
     }
 

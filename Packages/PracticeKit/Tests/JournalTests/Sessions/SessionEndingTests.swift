@@ -107,6 +107,27 @@ struct SessionEndingTests {
                 .count == 1)
     }
 
+    @Test func anUnfinishedSessionDoesntCountItsSavedPausesAsPractice() throws {
+        // Arrange: a rep at 5 minutes, an hour's pause saved on resuming,
+        // and a rep at 66 minutes; then the app quit
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let left = try Self.session(journal, for: sam)
+        let step = try #require(left.orderedSteps.first)
+        try journal.enter(step, at: Self.noon)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: nil, in: step, at: Self.noon + 300)
+        try journal.savePaused(left, seconds: 3_600)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: nil, in: step, at: Self.noon + 3_960)
+
+        // Act
+        try journal.endUnfinishedSessions(startedBefore: Self.noon + 7_200)
+
+        // Assert: six minutes practiced, not 66
+        #expect(left.practicedSeconds == 360)
+    }
+
     @Test func endingsAndDetailsAreKeptInABackup() throws {
         // Arrange
         let journal = try Journal(url: nil)
