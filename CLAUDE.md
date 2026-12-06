@@ -38,6 +38,7 @@ cloning: `mise trust && mise install && just setup`.
 | `just test` | unit tests (package and TestShape) and the gate scripts' tests |
 | `just test-cover` | package unit tests with the coverage floors |
 | `just test-ui` | UI tests and Apple's accessibility audit |
+| `just test-ui-only LearnUITests` | the named UI test suites only |
 | `just lint` | every `lint-*` recipe |
 | `just fmt` | format everything in place |
 | `just check` | **the full gate** CI runs (UI tests separately) |
@@ -173,9 +174,12 @@ docs, formatter passes, dependency bumps, config-only changes, scaffolding.
 - **Accessibility is a gate.** UI tests run Apple's accessibility audit
   (`app.auditAccessibility()`); a new screen gets a UI test that audits it.
 
-**Before declaring any task done**, run `just check`, and `just test-ui` for
-anything a user can see. Never present work as complete while the build is
-red; say what's broken and why.
+**Before declaring any task done**, run `just check`, and for anything a user
+can see, the UI suites of the screens it touches (`just test-ui-only
+LearnUITests PlanUITests`). The whole UI suite takes an hour on one Mac and
+holds its screen for that hour, so CI runs it on every pull request onto
+`main`; run `just test-ui` locally only to chase what CI found. Never present
+work as complete while the build is red; say what's broken and why.
 
 ## UX: Apple's Human Interface Guidelines are binding
 

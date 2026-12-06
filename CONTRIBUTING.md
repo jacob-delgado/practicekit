@@ -31,6 +31,7 @@
 | `just test` | unit tests (Swift Testing) and the gate scripts' tests |
 | `just test-cover` | unit tests with the coverage floors |
 | `just test-ui` | UI tests, including Apple's accessibility audit |
+| `just test-ui-only LearnUITests` | the named UI test suites only |
 | `just lint` | every linter |
 | `just fmt` | format everything in place |
 | `just check` | the full gate CI runs (UI tests separately) |
@@ -45,8 +46,9 @@ build output outside those folders and the runner has nothing there to ask for:
 export PRACTICEKIT_DERIVED_DATA="$HOME/Library/Developer/Xcode/DerivedData/PracticeKit"
 ```
 
-Run `just check`, and `just test-ui` for a change a user can see, before
-opening a pull request.
+Run `just check` before opening a pull request, and for a change a user can
+see, the UI suites of the screens it touches (`just test-ui-only
+LearnUITests`). CI runs the whole UI suite, which takes an hour on one Mac.
 
 ## Code
 
