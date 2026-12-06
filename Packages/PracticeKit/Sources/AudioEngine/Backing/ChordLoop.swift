@@ -1,0 +1,78 @@
+import Foundation
+
+/// Backing chords to play a scale over: each chord strummed on beats 1 and
+/// 3 over a bass note on 1, with the beat clicked and, if asked, a drone,
+/// as one loop of its chords' bars. Rendered into one buffer and looped
+/// sample for sample, so the chords and the click can never drift apart.
+public enum ChordLoop {
+    /// One chord of the loop.
+    public struct Chord: Hashable, Sendable {
+        /// Its notes as MIDI, rising.
+        public let tonesMIDI: [Int]
+        /// The bass note under it, as MIDI.
+        public let bassMIDI: Int
+        /// Bars it is held, in 4/4.
+        public let bars: Int
+
+        /// A chord of `tonesMIDI` over `bassMIDI`, held for `bars` bars.
+        public init(tonesMIDI: [Int], bassMIDI: Int, bars: Int) {
+            self.tonesMIDI = tonesMIDI
+            self.bassMIDI = bassMIDI
+            self.bars = bars
+        }
+    }
+
+    /// The loop of `chords` at `tempoBPM`, over a drone on `droneMIDI` when given.
+    public static func samples(
+        chords: [Chord], tempoBPM: Double, sampleRate: Double, droneMIDI: Int? = nil
+    ) -> [Float] {
+        guard tempoBPM > 0, !chords.isEmpty else { return [] }
+        let beat = Int((sampleRate * 60 / tempoBPM).rounded())
+        let beats = chords.map(\.bars).reduce(0, +) * 4
+        var mix =
+            droneMIDI.map {
+                Drone.samples(
+                    rootHertz: Synth.hertz($0), sampleRate: sampleRate,
+                    seconds: Double(beats * beat) / sampleRate
+                )
+                .map { $0 * 0.35 }
+            } ?? [Float](repeating: 0, count: beats * beat)
+        var start = 0
+        for chord in chords {
+            for bar in 0..<chord.bars {
+                let downbeat = start + bar * 4
+                Synth.add(
+                    Synth.pluck(
+                        hertz: Synth.hertz(chord.bassMIDI), sampleRate: sampleRate,
+                        frames: beat * 4,
+                        seed: downbeat),
+                    into: &mix, at: downbeat * beat, level: 0.6)
+                for strum in [downbeat, downbeat + 2] {
+                    Synth.add(
+                        self.strum(
+                            chord.tonesMIDI, sampleRate: sampleRate, frames: beat * 2, seed: strum),
+                        into: &mix, at: strum * beat, level: 0.5)
+                }
+            }
+            start += chord.bars * 4
+        }
+        Synth.addClicks(into: &mix, beats: beats, beat: beat, sampleRate: sampleRate)
+        return Synth.limited(mix)
+    }
+
+    /// The chord's strings plucked 15 ms apart, low to high.
+    private static func strum(_ tones: [Int], sampleRate: Double, frames: Int, seed: Int) -> [Float]
+    {
+        let spread = Int(sampleRate * 0.015)
+        var mix = [Float](repeating: 0, count: frames)
+        for (index, tone) in tones.enumerated() {
+            Synth.add(
+                Synth.pluck(
+                    hertz: Synth.hertz(tone), sampleRate: sampleRate,
+                    frames: frames - index * spread,
+                    seed: seed * 8 + index),
+                into: &mix, at: index * spread, level: 1 / Float(tones.count).squareRoot())
+        }
+        return mix
+    }
+}
