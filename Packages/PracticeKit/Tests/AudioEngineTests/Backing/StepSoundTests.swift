@@ -1,0 +1,64 @@
+import AudioEngine
+import Testing
+
+struct StepSoundTests {
+    @Test(arguments: [
+        (StepSound.silent, StepSound.chords(drone: false)),
+        (.drone, .chords(drone: true)),
+        (.chords(drone: false), .silent),
+        (.chords(drone: true), .drone),
+        (.comparison, .chords(drone: false)),
+    ])
+    func theChordsButtonKeepsTheDrone(from: StepSound, to: StepSound) {
+        // Act & Assert
+        #expect(from.togglingChords() == to)
+    }
+
+    @Test(arguments: [
+        (StepSound.silent, StepSound.drone),
+        (.drone, .silent),
+        (.chords(drone: false), .chords(drone: true)),
+        (.chords(drone: true), .chords(drone: false)),
+        (.comparison, .drone),
+    ])
+    func theDroneButtonKeepsTheChords(from: StepSound, to: StepSound) {
+        // Act & Assert
+        #expect(from.togglingDrone() == to)
+    }
+
+    @Test(arguments: [
+        (StepSound.silent, StepSound.comparison),
+        (.comparison, .silent),
+        (.drone, .comparison),
+        (.chords(drone: true), .comparison),
+    ])
+    func theComparisonReplacesWhateverPlays(from: StepSound, to: StepSound) {
+        // Act & Assert
+        #expect(from.togglingComparison() == to)
+    }
+
+    @Test(arguments: [
+        (StepSound.silent, StepSound.comparison, StepSound.Handover?.some(.takeClick)),
+        (.drone, .chords(drone: true), .takeClick),
+        (.chords(drone: false), .silent, .giveClickBack),
+        (.comparison, .drone, .giveClickBack),
+        (.chords(drone: false), .comparison, nil),
+        (.silent, .drone, nil),
+    ])
+    func onlyOneClickPlays(from: StepSound, to: StepSound, handover: StepSound.Handover?) {
+        // Act & Assert: a sound with its own click takes the bar's, and
+        // gives it back when it stops
+        #expect(from.handover(to: to) == handover)
+    }
+
+    @Test(arguments: [
+        (StepSound.chords(drone: true), StepSound.drone),
+        (.chords(drone: false), .silent),
+        (.comparison, .silent),
+        (.drone, .drone),
+    ])
+    func startingTheBarsClickKeepsOnlyTheDrone(from: StepSound, to: StepSound) {
+        // Act & Assert
+        #expect(from.underTheBarsClick == to)
+    }
+}
