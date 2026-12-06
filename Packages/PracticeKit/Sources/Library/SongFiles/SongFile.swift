@@ -26,6 +26,20 @@ public enum SongFile {
         }
     }
 
+    /// The value saved in the file at `url`, for a list of songs: nil when
+    /// none was saved or it can't be read, and a damaged file is left where
+    /// it is. A list shows what it can; the song's own screen reads the
+    /// file with ``read(_:from:decoder:)``, setting it aside and saying so.
+    public static func peek<Value: Decodable>(
+        _ type: Value.Type, from url: URL, decoder: JSONDecoder = JSONDecoder()
+    ) -> Value? {
+        do {
+            return try decoder.decode(type, from: Data(contentsOf: url))
+        } catch {
+            return nil
+        }
+    }
+
     /// The text saved in the file at `url`, or nil when none was saved.
     public static func readText(from url: URL) throws(Failure) -> String? {
         guard let data = try contents(of: url) else { return nil }

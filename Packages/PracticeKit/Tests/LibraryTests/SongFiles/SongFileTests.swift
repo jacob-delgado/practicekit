@@ -111,4 +111,23 @@ struct SongFileTests {
             try SongFile.readText(from: file)
         }
     }
+
+    @Test func aPeekReadsWhatWasSavedAndLeavesADamagedFileAlone() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let saved = song.appending(path: "key.json")
+        let damaged = song.appending(path: "sections.json")
+        try JSONEncoder().encode(Saved(name: "G")).write(to: saved)
+        try Data("not what was saved".utf8).write(to: damaged)
+
+        // Act
+        let read = SongFile.peek(Saved.self, from: saved)
+        let notRead = SongFile.peek(Saved.self, from: damaged)
+
+        // Assert: the song's own screen sets it aside and says so
+        #expect(read == Saved(name: "G"))
+        #expect(notRead == nil)
+        #expect(Self.exists(damaged))
+    }
 }
