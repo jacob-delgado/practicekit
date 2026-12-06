@@ -77,7 +77,7 @@ struct SongExporterTests {
 
         // Assert
         #expect(again.isEmpty)
-        #expect(exporter.pending(for: song).isEmpty)
+        #expect(try exporter.pending(for: song).isEmpty)
     }
 
     @Test func aFileMadeAtAnotherTempoIsReplacedNotKeptBeside() async throws {
@@ -114,6 +114,25 @@ struct SongExporterTests {
         // Act & Assert
         await #expect(throws: SongExporter.Failure.noStems) {
             _ = try await SongExporter(options: Self.options()).export(stemless)
+        }
+    }
+
+    @Test func aMixesFolderThatCantBeReadStopsTheExport() async throws {
+        // Arrange: the song's mixes folder can be written but not read
+        let workspace = try Workspace()
+        let song = try await Self.importedSong(in: workspace)
+        let mixes = song.folder.appending(path: "mixes").path(percentEncoded: false)
+        try FileManager.default.createDirectory(atPath: mixes, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o333], ofItemAtPath: mixes)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: mixes)
+            workspace.remove()
+        }
+
+        // Act & Assert: not every mix made again beside the ones there, and
+        // said as the folder, not the song, being at fault
+        await #expect(throws: SongExporter.Failure.mixesNotRead) {
+            try await SongExporter(options: Self.options(.flac)).export(song)
         }
     }
 }

@@ -72,6 +72,11 @@ final class ExportModel {
                     }.count
                 } catch is CancellationError {
                     break
+                } catch SongExporter.Failure.mixesNotRead {
+                    state = .failed(
+                        "\(song.name)'s mixes folder couldn't be read, so its export stopped. "
+                            + "Check that your library's drive is connected, then export again.")
+                    return
                 } catch {
                     state = .failed(
                         "\(song.name) could not be exported. Import it again, then export.")
