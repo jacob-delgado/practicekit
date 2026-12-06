@@ -34,6 +34,14 @@ final class TodayModel {
     private(set) var planState = PlanState.waiting(TodayModel.choosePrompt)
     /// Whether the Edit Plan sheet is open.
     var isEditingPlan = false
+    /// What a plan is suggested from; the same again keeps the plan as is.
+    private struct PlanInputs: Equatable {
+        let focus: PracticeFocus
+        let minutes: Int
+        let rules: PracticeRules
+    }
+    /// What the plan showing was suggested for.
+    @ObservationIgnored private var plannedFor: PlanInputs?
     /// The path's scale for today's scale drill: on day 7 a passed scale
     /// due for review, else the next on the path; what the step will show.
     private(set) var pathScale: ScaleStep?
@@ -94,10 +102,10 @@ final class TodayModel {
         isEditingPlan = draft != nil
     }
 
-    /// Keeps the person's edits, as long as a plan is still showing (a
-    /// change of song or length meanwhile suggests a new one instead).
+    /// Keeps the person's edits to the plan still showing; edits to one a
+    /// new choice has since replaced are dropped.
     func keep(_ edited: PlanDraft) {
-        guard draft != nil else { return }
+        guard draft?.suggested == edited.suggested else { return }
         planState = .ready(edited)
     }
 
@@ -112,19 +120,29 @@ final class TodayModel {
     /// (a break or not) included. Edits to the old plan go with it.
     func replan() {
         guard focus.isChosen, let minutes else {
-            planState = .waiting(Self.choosePrompt)
+            show(.waiting(Self.choosePrompt), for: nil)
             return
         }
+        // The same choices again (a refresh, a goal ticked, the same song
+        // chosen) keep the plan and the person's edits to it.
+        let inputs = PlanInputs(focus: focus, minutes: minutes, rules: rules)
+        guard inputs != plannedFor || draft == nil else { return }
         do {
-            planState = .ready(
-                PlanDraft(
-                    suggested: try SessionPlan.suggest(minutes: minutes, focus: focus, rules: rules)
-                ))
+            let steps = try SessionPlan.suggest(minutes: minutes, focus: focus, rules: rules)
+            show(.ready(PlanDraft(suggested: steps)), for: inputs)
         } catch SessionPlan.Failure.tooShort(let minimum) {
-            planState = .waiting("A session is at least \(minimum) minutes.")
+            show(.waiting("A session is at least \(minimum) minutes."), for: nil)
         } catch {
-            planState = .waiting(Self.choosePrompt)
+            show(.waiting(Self.choosePrompt), for: nil)
         }
+    }
+
+    /// Shows a new plan, or why there isn't one. Edit Plan closes: its
+    /// edits were to the plan this one replaces.
+    private func show(_ state: PlanState, for inputs: PlanInputs?) {
+        planState = state
+        plannedFor = inputs
+        isEditingPlan = false
     }
 
     /// Works on `path`, or one part of it.
