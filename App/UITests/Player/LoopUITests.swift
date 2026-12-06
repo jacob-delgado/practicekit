@@ -122,12 +122,12 @@ final class LoopUITests: XCTestCase {
 
     @MainActor
     func testALoopCanStartABarEarly() throws {
-        // Arrange: a 64-second song at 120 BPM (a bar is two seconds),
-        // looping from 0:02 or 0:03, paused in the loop, with Start Loop a
+        // Arrange: a 64-second song at 40 BPM (a bar is six seconds),
+        // looping from 0:08 or 0:09, paused in the loop, with Start Loop a
         // Bar Early on. Each mark waits for a two-second window, which a
         // slow runner's queries can't step over.
-        let app = FixtureLibrary(songs: ["Song Long 120"]).launch()
-        app.outlines["Songs"].staticTexts["Song Long 120"].click()
+        let app = FixtureLibrary(songs: ["Song Long 40"]).launch()
+        app.outlines["Songs"].staticTexts["Song Long 40"].click()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         app.buttons["Play"].click()
         let clock = { (times: [String]) in
@@ -135,16 +135,16 @@ final class LoopUITests: XCTestCase {
                 NSPredicate(format: "label IN %@ OR value IN %@", times, times)
             ).firstMatch
         }
-        XCTAssertTrue(clock(["0:02", "0:03"]).waitForExistence(timeout: 10))
+        XCTAssertTrue(clock(["0:08", "0:09"]).waitForExistence(timeout: 20))
         app.typeKey("[", modifierFlags: [])
-        XCTAssertTrue(clock(["0:06", "0:07"]).waitForExistence(timeout: 10))
+        XCTAssertTrue(clock(["0:12", "0:13"]).waitForExistence(timeout: 10))
         app.typeKey("]", modifierFlags: [])
         app.typeKey(" ", modifierFlags: [])
         app.menuBars.menuBarItems["Playback"].click()
         app.menuItems["Start Loop a Bar Early"].click()
         // Without the lead-in the clock never reads earlier than the loop's
-        // start; with it, it reads a whole second before it until the bar
-        // has nearly played, however late a slow runner's pause lands.
+        // start; with it, it reads earlier for at least five seconds, longer
+        // than a slow runner takes between two keys (2.7 s seen on CI).
         let label = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Loop ' OR value BEGINSWITH 'Loop '")
         ).firstMatch
