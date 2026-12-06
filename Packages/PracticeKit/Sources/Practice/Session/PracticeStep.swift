@@ -1,3 +1,5 @@
+import Foundation
+
 /// One step of a session, with what it works on: a song step can't exist
 /// without its song, and a drill carries its scale or chords.
 public enum PracticeStep: Hashable, Sendable {
@@ -42,6 +44,17 @@ public enum PracticeStep: Hashable, Sendable {
     /// The drill it is, if any.
     public var drill: Drill? {
         if case .drill(let drill) = self { drill } else { nil }
+    }
+
+    /// The click's tempo for this step on `date`, when it is played to a
+    /// click: the warm-up at its tempo (not on the loosening day), the scale
+    /// at its gate's first tempo. The session starts the click at it.
+    public func clickTempo(on date: Date) -> Int? {
+        switch self {
+        case .drill(.warmUp): WarmUp.exercise(on: date) == .loosening ? nil : WarmUp.tempoBPM
+        case .drill(.scale): GatePart.oneNotePerClick.tempoBPM
+        default: nil
+        }
     }
 
     /// The scale it works on, when it is a scale drill.
