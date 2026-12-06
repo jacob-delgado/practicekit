@@ -109,9 +109,17 @@ lint: lint-format lint-swiftlint lint-testshape lint-filelength lint-packagesize
 lint-format:
     swift format lint --strict {{ swift_files }}
 
-# SwiftLint, every warning an error
+# SwiftLint, every warning an error; errors dropped before the rule are listed
+# in the baseline until they are fixed
 lint-swiftlint:
-    swiftlint lint --strict --quiet
+    swiftlint lint --strict --quiet --baseline .swiftlint-baseline.json
+
+# Rewrite the baseline after fixing dropped errors, one entry a line so its
+# diff shows what was fixed. It should only shrink: never run it to admit a
+# new one.
+swiftlint-baseline:
+    swiftlint lint --strict --quiet --write-baseline tmp/swiftlint-baseline.json > /dev/null || true
+    jq -c 'sort_by(.violation.location.file, .text) | .[]' tmp/swiftlint-baseline.json | sed -e '1s/^/[/' -e '$!s/$/,/' -e '$s/$/]/' > .swiftlint-baseline.json
 
 # Every test marks // Arrange, // Act, // Assert
 lint-testshape:

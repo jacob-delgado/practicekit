@@ -63,6 +63,27 @@ identifier_name:
   excluded: [i, j, k, x, y]
 
 custom_rules:
+  # Swift's errcheck: a throwing call needs `try`, and `try!` is refused
+  # above, so the ways left to drop an error are `try?` and an empty catch.
+  # Where dropping one is right, say why on the line before, after
+  # `// swiftlint:disable:next no_silent_try`. A cancelled sleep is fine.
+  # Older code is listed in .swiftlint-baseline.json until it is fixed.
+  # Tests and the UI-test fixtures are exempt: there a dropped error fails
+  # the test that needed the work, and cleanup in `defer` is the convention.
+  no_silent_try:
+    name: Silent try?
+    regex: 'try\?(?!\s*await\s+Task\.sleep\b)'
+    excluded: ['/Tests/', '/UITests/', '/App/Sources/Testing/']
+    excluded_match_kinds: &not_code
+      [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    message: "Handle the error or surface it; if it truly can't matter, say why (CLAUDE.md, Errors)."
+    severity: error
+  no_empty_catch:
+    name: Empty catch
+    regex: 'catch(\s+[^{]*)?\s*\{\s*\}'
+    excluded_match_kinds: *not_code
+    message: "Handle the error or surface it; if it truly can't matter, say why (CLAUDE.md, Errors)."
+    severity: error
   no_testable_import:
     name: Black-box tests only
     regex: '@testable\s+import'
