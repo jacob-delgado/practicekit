@@ -44,6 +44,12 @@ struct ShareReportSheet: View {
     /// audio, so a choice they can see.
     @State private var includesRecordings = true
     @State private var problem: String?
+    /// The days in range with notes, read when the days chosen change; nil
+    /// when they couldn't be read, so nothing is shared until the person
+    /// can choose which notes to keep private.
+    @State private var daysWithNotes: [Date]? = []
+    /// The last lesson day, read with the days with notes.
+    @State private var lastLesson: Date?
     /// The Share button's view, for the share picker to point at.
     @State private var shareAnchor: NSView?
 
@@ -74,7 +80,7 @@ struct ShareReportSheet: View {
                 .fixedSize()
                 .padding(.leading, 20)
             }
-            if !daysWithNotes.isEmpty {
+            if let daysWithNotes, !daysWithNotes.isEmpty {
                 Text("Notes to share").font(.headline)
                 ForEach(daysWithNotes, id: \.self) { day in
                     Toggle(
@@ -96,6 +102,15 @@ struct ShareReportSheet: View {
                     "Include my recordings (\(takes.count) \(takes.count == 1 ? "take" : "takes"))",
                     isOn: $includesRecordings)
             }
+            if daysWithNotes == nil {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(
+                        "Which days have notes couldn't be read from your journal, so the report can't be made yet."
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    Button("Try Again") { readDays() }
+                }
+            }
             if let problem { Text(problem).foregroundStyle(.red) }
             HStack {
                 Spacer()
@@ -105,15 +120,48 @@ struct ShareReportSheet: View {
                 // it; services that can't take a folder aren't offered.
                 Button("Share…") { share() }
                     .background(ShareAnchor(view: $shareAnchor))
+                    .disabled(daysWithNotes == nil)
                 Button("Save Report…") { save() }
                     .keyboardShortcut(.defaultAction)
+                    .disabled(daysWithNotes == nil)
             }
         }
         .padding(20)
         .frame(width: 440)
+        .task(id: DaysChosen(range: range, from: from, to: to)) { readDays() }
     }
 
-    private var interval: DateInterval {
+    /// What the days in the report depend on.
+    private struct DaysChosen: Equatable {
+        let range: Range
+        let from: Date
+        let to: Date
+    }
+
+    /// Reads the last lesson day and the days in range with notes.
+    private func readDays() {
+        do {
+            let lesson = try journal.lessonDays(
+                for: person, in: DateInterval(start: .distantPast, end: .now)
+            ).max()
+            lastLesson = lesson
+            let sessions = try journal.sessions(for: person, in: interval(lastLesson: lesson))
+            daysWithNotes = Set(
+                sessions.filter { !$0.note.isEmpty }.map {
+                    Calendar.current.startOfDay(for: $0.startedAt)
+                }
+            )
+            .sorted()
+        } catch {
+            daysWithNotes = nil
+        }
+    }
+
+    private var interval: DateInterval { interval(lastLesson: lastLesson) }
+
+    /// The days chosen, up to now, from `lastLesson` for Since the Last
+    /// Lesson.
+    private func interval(lastLesson: Date?) -> DateInterval {
         let calendar = Calendar.current
         let end = Date.now
         if range == .chosen {
@@ -128,21 +176,9 @@ struct ShareReportSheet: View {
             case .week: calendar.dateInterval(of: .weekOfYear, for: end)?.start ?? end
             case .month: calendar.date(byAdding: .day, value: -30, to: end) ?? end
             case .sinceLesson:
-                (try? journal.lessonDays(
-                    for: person, in: DateInterval(start: .distantPast, end: end)))?
-                    .max() ?? calendar.date(byAdding: .day, value: -7, to: end) ?? end
+                lastLesson ?? calendar.date(byAdding: .day, value: -7, to: end) ?? end
             }
         return DateInterval(start: start, end: end)
-    }
-
-    private var daysWithNotes: [Date] {
-        let sessions = (try? journal.sessions(for: person, in: interval)) ?? []
-        return Set(
-            sessions.filter { !$0.note.isEmpty }.map {
-                Calendar.current.startOfDay(for: $0.startedAt)
-            }
-        )
-        .sorted()
     }
 
     /// The takes recorded in these days, with their songs.
