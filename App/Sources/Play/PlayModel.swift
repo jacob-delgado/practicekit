@@ -29,6 +29,7 @@ final class PlayModel {
     @ObservationIgnored private let player = RigPlayer()
     @ObservationIgnored private let store = RigStore()
     @ObservationIgnored private let journal: Journal?
+    @ObservationIgnored private let problems: JournalProblems
     @ObservationIgnored private var person: Person?
     /// Free play, or playing within a session (Practice's ``PlayTiming``).
     @ObservationIgnored private var timing = PlayTiming.off
@@ -39,8 +40,9 @@ final class PlayModel {
     /// waits on the microphone or hears the Mac's speakers.
     @ObservationIgnored private let offline: Bool
 
-    init(journal: Journal?, offline: Bool = false) {
+    init(journal: Journal?, problems: JournalProblems, offline: Bool = false) {
         self.journal = journal
+        self.problems = problems
         self.offline = offline
     }
 
@@ -124,10 +126,11 @@ final class PlayModel {
 
     /// Counts the last stretch of playing as practice.
     func countLastPlayAsPractice() {
-        guard let lastPlay else { return }
-        try? journal?.countAsPractice(lastPlay)
+        guard let journal, let lastPlay else { return }
         self.lastPlay = nil
-        countedLastPlay = true
+        countedLastPlay = problems.attempt(.notSaved("that your playing counts as practice")) {
+            try journal.countAsPractice(lastPlay)
+        }
     }
 
     /// Whether the last stretch was just counted, to say so.
@@ -141,10 +144,16 @@ final class PlayModel {
 
     /// Free play is playing, not practice (docs/design.md, *Play*): kept
     /// with no song, for the person to count if they want.
+    /// A stretch whose save failed isn't offered to count: trying it again
+    /// later saves the time without offering it over a newer stretch.
     private func recordPlaying(_ stretch: DateInterval) {
-        guard let person else { return }
-        lastPlay = try? journal?.recordPlay(
-            of: "", for: person, from: stretch.start, seconds: stretch.duration)
+        guard let journal, let person else { return }
+        var recorded: PlayTime?
+        problems.attempt(.notSaved("your time just playing")) {
+            recorded = try journal.recordPlay(
+                of: "", for: person, from: stretch.start, seconds: stretch.duration)
+        }
+        lastPlay = recorded
     }
 
     /// `id` is being removed: nothing more is recorded for them, and their

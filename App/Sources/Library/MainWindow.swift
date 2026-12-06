@@ -60,7 +60,7 @@ struct MainWindow: View {
         _quiz = State(
             initialValue: QuizModel(journal: journal, problems: problems, silent: Self.isUITest))
         _setlists = State(initialValue: SetlistsModel(journal: journal, problems: problems))
-        let play = PlayModel(journal: journal, offline: Self.isUITest)
+        let play = PlayModel(journal: journal, problems: problems, offline: Self.isUITest)
         _play = State(initialValue: play)
         _looper = State(initialValue: LooperModel(play: play, offline: Self.isUITest))
         _songStatus = State(initialValue: SongStatusModel(journal: journal, problems: problems))
