@@ -11,29 +11,11 @@ import Theory
 @MainActor
 @Observable
 final class LearnModel {
-    /// What the fretboard shows on each note of the key.
-    enum NeckView: String, CaseIterable, Identifiable {
-        case notes = "Notes"
-        case degrees = "Degrees"
-        case chordTones = "Home Chord"
-        var id: Self { self }
-    }
-
     /// The page shows keys, or the modes each key holds.
     enum Showing: String, CaseIterable, Identifiable {
         case keys = "Keys"
         case modes = "Modes"
         var id: Self { self }
-    }
-
-    /// The scale on the neck, from the key or the mode shown.
-    struct NeckScale {
-        let home: PitchClass
-        let pitches: [PitchClass]
-        let names: [String]
-        let degrees: [String]
-        /// A mode's notes changed from major or minor on its home.
-        let changed: Set<PitchClass>
     }
 
     enum Deck: String, CaseIterable, Identifiable {
@@ -87,7 +69,9 @@ final class LearnModel {
     private(set) var modal = ModalScale(home: PitchClass(7), mode: .ionian)
     /// Whether the mode's chords show as sevenths.
     var sevenths = false
-    var neckView = NeckView.notes
+    var neckView = NeckChart.View.notes
+    /// The backing chord sounding now, for the targets; nil while none plays.
+    var chordNow: ModeGuide.BackingChord?
     var deck = Deck.due {
         didSet { position = 0; isShowingAnswer = false }
     }
@@ -128,6 +112,7 @@ final class LearnModel {
         case .keys: key = modal.parent
         case .modes: modal = ModalScale(home: key.tonic, mode: .ionian)
         }
+        if !neckChart.views.contains(neckView) { neckView = .notes }
     }
 
     /// Makes `home` home, keeping the mode, and plays its chord.
@@ -146,69 +131,19 @@ final class LearnModel {
         play(chord: modal.chords()[0].chord)
     }
 
-    /// The scale on the neck: the key's major, or the mode.
-    var neckScale: NeckScale {
+    /// The key or mode on the neck.
+    var neckChart: NeckChart {
         switch showing {
-        case .keys:
-            NeckScale(
-                home: key.tonic, pitches: Scale(key: key.tonic, type: .major).pitchClasses,
-                names: key.spelledScale, degrees: (1...7).map(String.init), changed: [])
-        case .modes:
-            NeckScale(
-                home: modal.home, pitches: modal.pitches, names: modal.notes,
-                degrees: modal.degrees,
-                changed: Set(modal.changes.compactMap { PitchClass(name: $0.note) }))
+        case .keys: NeckChart(key)
+        case .modes: NeckChart(modal)
         }
     }
 
-    /// The scale's notes on frets 0 to 12, home marked; for the home chord,
-    /// its notes and a mode's changed notes.
-    var boardNotes: [FretNote] {
-        let scale = neckScale
-        let homeChord = Set([0, 2, 4].map { scale.pitches[$0] })
-        return (1...6).flatMap { string in
-            (0...12).compactMap { fret -> FretNote? in
-                let pitch = Fretboard.pitch(string: string, fret: fret)
-                guard scale.pitches.contains(pitch),
-                    neckView != .chordTones || homeChord.contains(pitch)
-                        || scale.changed.contains(pitch)
-                else { return nil }
-                return FretNote(
-                    string: string, fret: fret, finger: nil, isRoot: pitch == scale.home)
-            }
-        }
-    }
+    /// The notes the neck shows, the targets over the chord sounding now.
+    var boardDots: [NeckChart.Dot] { neckChart.dots(neckView, over: chordNow) }
 
-    /// Each note's label: its name, its degree, or its place in the home chord.
-    var boardLabels: [String: String] {
-        let scale = neckScale
-        return Dictionary(
-            uniqueKeysWithValues: boardNotes.map { note in
-                let pitch = Fretboard.pitch(string: note.string, fret: note.fret)
-                let degree = scale.pitches.firstIndex(of: pitch) ?? 0
-                let label =
-                    switch neckView {
-                    case .notes: scale.names[degree]
-                    case .degrees: scale.degrees[degree]
-                    case .chordTones:
-                        [
-                            "R", scale.names[1], "3", scale.names[3], "5", scale.names[5],
-                            scale.names[6],
-                        ][degree]
-                    }
-                return ("\(note.string)-\(note.fret)", label)
-            })
-    }
-
-    /// The notes drawn as a diamond: a mode's changed notes, by "string-fret".
-    var boardMarked: Set<String> {
-        let changed = neckScale.changed
-        return Set(
-            boardNotes.filter {
-                changed.contains(Fretboard.pitch(string: $0.string, fret: $0.fret))
-            }
-            .map { "\($0.string)-\($0.fret)" })
-    }
+    /// What the neck's marks mean.
+    var neckLegend: String { neckChart.legend(neckView, over: chordNow) }
 
     // MARK: Sound
 

@@ -18,6 +18,9 @@ struct FretboardView: View {
     var labels: [String: String] = [:]
     /// Notes drawn as a diamond, by "string-fret": a mode's color note.
     var marked: Set<String> = []
+    /// Notes drawn as a square, by "string-fret": what a mode adds to a
+    /// pentatonic box.
+    var squared: Set<String> = []
     /// Called with the note under a click, to play it.
     var play: ((FretNote) -> Void)?
 
@@ -144,11 +147,15 @@ struct FretboardView: View {
         let center = CGPoint(x: x, y: layout.y(string: note.string))
         let dot = CGRect(
             x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-        let isMarked = marked.contains("\(note.string)-\(note.fret)")
+        let place = "\(note.string)-\(note.fret)"
+        let isMarked = marked.contains(place)
         let color: Color = note.isRoot ? .orange : isMarked ? .purple : .accentColor
         // The color note is a diamond, so its shape says it as well as its color.
         let shape =
-            isMarked ? Self.diamond(around: center, radius: radius * 1.2) : Path(ellipseIn: dot)
+            isMarked
+            ? Self.diamond(around: center, radius: radius * 1.2)
+            : squared.contains(place)
+                ? Path(roundedRect: dot, cornerRadius: radius * 0.3) : Path(ellipseIn: dot)
         if note.fret == 0 {
             context.stroke(shape, with: .color(color.opacity(faded ? 0.35 : 1)), lineWidth: 2)
         } else {
