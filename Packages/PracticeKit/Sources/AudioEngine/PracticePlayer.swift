@@ -37,6 +37,13 @@ public final class PracticePlayer {
     /// The song's length in frames.
     private let length: Int
 
+    /// Stops the audio before anything the audio thread reads goes: the
+    /// take lists kept for it go with the player, and the recorder holds the
+    /// engine too, so without this the engine could run on past them.
+    isolated deinit {
+        engine.stop()
+    }
+
     /// A player for the four stems, which must match in length and rate.
     public init(stems: [Stem: AudioSamples], output: Output = .speakers) throws {
         self.output = output
