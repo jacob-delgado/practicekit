@@ -92,6 +92,16 @@ test-ui: check-launch
 test-ui-only +tests: check-launch
     {{ xcodebuild }} test -quiet {{ ui_test_flags }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
 
+# One of several parts of the UI tests, as CI runs them side by side, keeping its coverage
+test-ui-shard shard shards: check-launch
+    only="$(scripts/ui-test-shard.sh {{ shard }} {{ shards }} | sed 's|^|-only-testing:PracticeKitUITests/|')"; {{ xcodebuild }} test -quiet {{ ui_test_flags }} ${only}
+    xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/ui-coverage-{{ shard }}.json
+    scripts/check-ui-test-leftovers.sh
+
+# The app's coverage across the UI test parts' coverage files in a folder, against its floor
+test-ui-coverage folder:
+    scripts/check-app-coverage.sh {{ app_coverage_min_lines }} "{{ folder }}"/*.json
+
 # Every linter (each lint-* recipe)
 lint: lint-format lint-swiftlint lint-testshape lint-filelength lint-packagesize lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
 
