@@ -152,6 +152,7 @@ extension XCUIApplication {
         let frame: String
         let label: String
 
+        @MainActor
         init(_ snapshot: any XCUIElementSnapshot) {
             type = snapshot.elementType
             frame = "\(snapshot.frame)"
