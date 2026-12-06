@@ -1,0 +1,76 @@
+import Testing
+import Theory
+
+struct ModePanelTests {
+    private static func scale(_ home: String, _ mode: Mode) throws -> ModalScale {
+        ModalScale(home: try #require(PitchClass(name: home)), mode: mode)
+    }
+
+    @Test func theLadderNamesTheNoteEachStepLowers() {
+        // Act
+        let labels = Mode.allCases.map(ModeGuide.ladderLabel)
+
+        // Assert: major and minor by name, the rest by the note lowered
+        #expect(labels == ["brightest", "major", "♭7", "♭3", "minor", "♭2", "♭5"])
+    }
+
+    @Test func eachStepDarkerSaysWhichNoteFell() throws {
+        // Act & Assert
+        #expect(
+            ModeGuide.darkerStep(of: try Self.scale("G", .mixolydian))
+                == "One step darker than G Ionian: F♯ becomes F.")
+        #expect(
+            ModeGuide.darkerStep(of: try Self.scale("F", .lydian))
+                == "The brightest of the seven: each step darker lowers one note.")
+    }
+
+    @Test func aStepThatRewritesHomeSaysSo() throws {
+        // Arrange: a black-key home whose next step darker is written the
+        // other way (F♯ Ionian, then G♭ Mixolydian)
+        let all = (0..<12).flatMap { home in
+            Mode.allCases.map { ModalScale(home: PitchClass(home), mode: $0) }
+        }
+        let darker = try #require(all.first { $0.darkerStep?.rewritesHome == true })
+
+        // Act
+        let words = ModeGuide.darkerStep(of: darker)
+
+        // Assert
+        #expect(
+            words.hasSuffix("Same home note, written \(darker.notes[0]) from here."), "\(words)")
+    }
+
+    @Test func theGiveawayChordHoldsOnlyTheNotesItHolds() throws {
+        // Act
+        let mixolydian = ModeGuide.giveaway(of: try Self.scale("G", .mixolydian))
+        let locrian = ModeGuide.giveaway(of: try Self.scale("B", .locrian))
+
+        // Assert: Locrian's C chord holds its C, not its F
+        #expect(
+            mixolydian == "The diamond marks F, the chord that gives Mixolydian away: it holds F.")
+        #expect(locrian == "The diamond marks C, the chord that gives Locrian away: it holds C.")
+    }
+
+    @Test func majorAndMinorAreTheYardsticks() throws {
+        // Act & Assert
+        #expect(
+            ModeGuide.giveaway(of: try Self.scale("C", .ionian))
+                == "The major scale: the yardstick the other modes are heard against.")
+        #expect(
+            ModeGuide.giveaway(of: try Self.scale("A", .aeolian))
+                == "The natural minor scale: the yardstick the other modes are heard against.")
+    }
+
+    @Test func aKeysFamilyRunsClockwiseRoundTheCircle() throws {
+        // Act
+        let family = Key(try #require(PitchClass(name: "C"))).modes
+
+        // Assert: F C G D A E B, brightest to darkest, all C major's notes
+        #expect(
+            family.map(\.name) == [
+                "F Lydian", "C Ionian", "G Mixolydian", "D Dorian", "A Aeolian", "E Phrygian",
+                "B Locrian",
+            ])
+        #expect(family.allSatisfy { $0.parent.tonic.value == 0 })
+    }
+}
