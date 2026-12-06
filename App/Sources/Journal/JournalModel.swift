@@ -130,7 +130,8 @@ final class JournalModel {
     func toggleLesson(_ date: Date, for person: Person?) {
         guard let journal, let person else { return }
         let isLesson = !isLessonDay(date)
-        problems.attempt(.notSaved("the lesson day")) { [self] in
+        let day = calendar.startOfDay(for: date)
+        problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
             try journal.setLessonDay(isLesson, on: date, for: person, calendar: calendar)
             refresh(for: person)
         }

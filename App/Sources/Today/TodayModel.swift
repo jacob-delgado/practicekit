@@ -291,7 +291,8 @@ final class TodayModel {
     /// Accepts or declines a reviewer's suggestion.
     func answer(_ suggestion: ReportSuggestion, accept: Bool, for person: Person?) {
         guard let journal, let person else { return }
-        problems.attempt(.notSaved("your answer to the suggestion")) { [self] in
+        let suggestionID = suggestion.id
+        problems.attempt(.notSaved("your answer to the suggestion", of: suggestionID)) { [self] in
             if accept {
                 try journal.accept(suggestion, for: person)
             } else {

@@ -172,7 +172,8 @@ final class LearnModel {
     func markDone(_ lesson: TheoryLesson) {
         guard let journal, let person else { return }
         let date = Date.now
-        problems.attempt(.notSaved("that you finished the lesson")) { [self] in
+        let lessonID = lesson.id
+        problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
             try journal.markTheoryLessonDone(lesson.id, for: person, at: date)
             lessonsDone.insert(lesson.id)
         }
@@ -181,7 +182,8 @@ final class LearnModel {
     /// Marks `lesson` not done again.
     func markNotDone(_ lesson: TheoryLesson) {
         guard let journal, let person else { return }
-        problems.attempt(.notSaved("that the lesson isn't done")) { [self] in
+        let lessonID = lesson.id
+        problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
             try journal.markTheoryLessonNotDone(lesson.id, for: person)
             lessonsDone.remove(lesson.id)
         }

@@ -81,7 +81,8 @@ final class QuizModel {
         asked = []
         phase = .ready
         guard let journal, let person else { return }
-        problems.attempt(.notSaved("the end of an unfinished quiz")) { [calendar] in
+        let personID = person.id
+        problems.attempt(.notSaved("the end of an unfinished quiz", of: personID)) { [calendar] in
             try journal.endUnfinishedQuizzes(for: person, before: .now, calendar: calendar)
         }
         problems.attempt(.notRead("your quizzes")) { [self] in
