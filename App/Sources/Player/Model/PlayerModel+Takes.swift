@@ -1,6 +1,7 @@
 import AppKit
 import AudioEngine
 import Foundation
+import Library
 
 /// Recording the person playing along with the song, and the takes kept
 /// beside it (#5).
@@ -60,14 +61,32 @@ extension PlayerModel {
         let known = Dictionary(takes.map { ($0.take.id, $0.take) }) { first, _ in first }
         let folder = song.folder
         let rate = player.sampleRate
-        Task {
+        Task { [self] in
             let loaded = await Task.detached(priority: .userInitiated) {
-                TakeFiles.load(from: folder, sampleRate: rate, reusing: known)
+                Result { () throws(SongFile.Failure) in
+                    try TakeFiles.load(from: folder, sampleRate: rate, reusing: known)
+                }
             }.value
             guard load == takesLoad, self.player === player else { return }
-            takes = loaded
-            player.use(TakeList(loaded.filter(\.isHeard).map(\.take)))
+            switch loaded {
+            case .success(let loaded): show(loaded.kept, unreadable: loaded.unreadable, in: player)
+            case .failure(let failure):
+                // A damaged list was set aside: the song has no takes now.
+                if case .damaged = failure { show([], unreadable: [], in: player) }
+                problems.songFileFailed("the song's takes", failure) { [weak self] in
+                    self?.loadTakes()
+                }
+            }
         }
+    }
+
+    /// Lists the takes, and plays the heard ones along.
+    private func show(
+        _ kept: [TakeFiles.Kept], unreadable: [TakeFiles.Listed], in player: PracticePlayer
+    ) {
+        takes = kept
+        unreadableTakes = unreadable
+        player.use(TakeList(kept.filter(\.isHeard).map(\.take)))
     }
 
     /// While recording, moves the input off its thread; a recording ends

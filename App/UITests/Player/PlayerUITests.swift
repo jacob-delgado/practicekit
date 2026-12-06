@@ -327,4 +327,29 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(said.exists)
         XCTAssertFalse(problem.buttons["Try Again"].exists)
     }
+
+    @MainActor
+    func testATakeThatCantBePlayedIsSaidAndCanBeDeleted() throws {
+        // Arrange: a song with a take whose sound was damaged
+        let app = FixtureLibrary(songs: ["Song Unplayable"]).launch()
+        let said = app.staticTexts.matching(
+            NSPredicate(
+                format: "label CONTAINS %@ OR value CONTAINS %@", "its sound couldn't be read",
+                "its sound couldn't be read")
+        ).firstMatch
+
+        // Act: open the song
+        app.outlines["Songs"].staticTexts["Song Unplayable"].click()
+
+        // Assert: said, with the way to delete it
+        XCTAssertTrue(said.waitForExistence(timeout: 10))
+        try app.auditAccessibility()
+
+        // Act: delete it
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Delete the Take from"))
+            .firstMatch.click()
+
+        // Assert: gone
+        XCTAssertTrue(said.waitForNonExistence(timeout: 5))
+    }
 }

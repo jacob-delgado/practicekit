@@ -1,3 +1,4 @@
+import AudioEngine
 import Journal
 import Library
 import SwiftUI
@@ -311,7 +312,7 @@ private struct TakesList: View {
         ForEach([model.recordingProblem, model.takeProblem].compactMap { $0 }, id: \.self) {
             Text($0).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
         }
-        if !model.takes.isEmpty {
+        if !model.takes.isEmpty || !model.unreadableTakes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(model.takes.enumerated()), id: \.element.take.id) { index, kept in
                     HStack {
@@ -327,9 +328,33 @@ private struct TakesList: View {
                         .buttonStyle(.borderless)
                     }
                 }
+                ForEach(model.unreadableTakes, id: \.id) { listed in
+                    UnreadableTakeRow(listed: listed) { model.deleteTake(listed.id) }
+                }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Takes")
+        }
+    }
+}
+
+/// A take whose sound couldn't be read: said, with the way to delete it.
+private struct UnreadableTakeRow: View {
+    let listed: TakeFiles.Listed
+    let delete: () -> Void
+
+    private var recorded: String {
+        listed.recordedAt.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    var body: some View {
+        HStack {
+            Label(
+                "The take from \(recorded) can't be played: its sound couldn't be read.",
+                systemImage: "exclamationmark.triangle")
+            Button("Delete the Take from \(recorded)", systemImage: "trash", action: delete)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
         }
     }
 }
