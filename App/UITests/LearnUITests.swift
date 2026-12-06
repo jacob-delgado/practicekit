@@ -250,4 +250,37 @@ final class LearnUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Orange: C, home."].waitForExistence(timeout: 5))
         XCTAssertFalse(app.radioButtons["Targets"].exists)
     }
+
+    @MainActor
+    func testAModesOwnCardsAskAboutItOnAnotherHome() {
+        // Arrange: G Mixolydian on the page
+        let app = openMixolydian()
+
+        // Act
+        app.radioButtons["This Mode"].click()
+
+        // Assert: D Mixolydian, a fifth up, so the answer isn't on the page
+        XCTAssertTrue(
+            app.staticTexts["Which note makes D Mixolydian different from D major?"]
+                .waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testWhichModeCardsAreHeardAndAnswered() throws {
+        // Arrange
+        let app = openMixolydian()
+        app.radioButtons["Which Mode"].click()
+        XCTAssertTrue(
+            app.staticTexts["Listen: a drone on A, then a scale over it. Which mode?"]
+                .waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Play the Sound"].click()
+        app.buttons["Show Answer"].click()
+
+        // Assert
+        XCTAssertTrue(
+            app.staticTexts["A Dorian: minor with F♯, the ♮6"].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+    }
 }

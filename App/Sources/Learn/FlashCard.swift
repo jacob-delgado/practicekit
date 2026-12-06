@@ -8,11 +8,11 @@ struct FlashCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Deck", selection: $model.deck) {
-                ForEach(LearnModel.Deck.allCases) { Text($0.rawValue).tag($0) }
+            // Four decks side by side when they fit the card, else a list.
+            ViewThatFits(in: .horizontal) {
+                deckPicker.pickerStyle(.segmented).fixedSize()
+                deckPicker.pickerStyle(.radioGroup)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             if let card = model.currentCard {
                 Text("\(card.deck.rawValue), box \(model.box(of: card))")
                     .font(.caption).foregroundStyle(.secondary)
@@ -34,7 +34,7 @@ struct FlashCard: View {
             } else {
                 Text(
                     model.deck == .due
-                        ? "Nothing is due. Choose This Key or Fretboard to learn new cards."
+                        ? "Nothing is due. Choose \(model.title(of: .shown)), Which Mode or Fretboard to learn new cards."
                         : "No cards here yet."
                 )
                 .foregroundStyle(.secondary)
@@ -45,6 +45,13 @@ struct FlashCard: View {
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Flash card")
+    }
+
+    private var deckPicker: some View {
+        Picker("Deck", selection: $model.deck) {
+            ForEach(LearnModel.Deck.allCases) { Text(model.title(of: $0)).tag($0) }
+        }
+        .labelsHidden()
     }
 }
 
