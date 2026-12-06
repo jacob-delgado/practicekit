@@ -62,6 +62,9 @@ final class LoopUITests: XCTestCase {
         XCTAssertTrue(chorus.waitForExistence(timeout: 5))
         // Pause first: while the loop plays the clock and playhead change
         // every frame, and the audit can time out waiting for them to settle.
+        // Once the sheet has gone: a key pressed while it closes is lost
+        // with it (seen on CI).
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
         app.typeKey(" ", modifierFlags: [])
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
