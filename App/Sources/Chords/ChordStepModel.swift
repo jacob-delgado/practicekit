@@ -29,7 +29,7 @@ final class ChordStepModel {
     private(set) var drill = MinuteDrill.none
     private(set) var problem: String?
     private let journal: Journal
-    private let problems: JournalProblems
+    private let problems: LibraryProblems
     private let person: Person
     @ObservationIgnored private let tone: ReferenceTone
 
@@ -42,7 +42,7 @@ final class ChordStepModel {
     }
 
     init(
-        journal: Journal, problems: JournalProblems, person: Person, source: Source, silent: Bool
+        journal: Journal, problems: LibraryProblems, person: Person, source: Source, silent: Bool
     ) {
         self.journal = journal
         self.problems = problems

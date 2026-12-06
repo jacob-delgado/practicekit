@@ -1,12 +1,13 @@
 import Observation
 
-/// What couldn't be done with the journal, for the window to say in one
-/// sentence with a way to try again. Every screen runs its journal work
-/// through the same one, so a journal that can't be written says so once,
-/// however many screens tried, and Try Again redoes whatever failed.
+/// What couldn't be done in the library folder, its journal or the files
+/// beside a song, for the window to say in one sentence with a way to try
+/// again. Every screen runs that work through the same one, so a library
+/// that can't be written says so once, however many screens tried, and
+/// Try Again redoes whatever failed.
 @MainActor
 @Observable
-public final class JournalProblems {
+public final class LibraryProblems {
     /// Something that couldn't be done, named for the person.
     public struct Problem: Hashable {
         fileprivate enum Kind: Hashable {

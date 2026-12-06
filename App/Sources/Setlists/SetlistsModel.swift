@@ -10,10 +10,10 @@ final class SetlistsModel {
     private(set) var setlists: [Setlist] = []
     var selectedID: UUID?
     @ObservationIgnored private let journal: Journal?
-    @ObservationIgnored private let problems: JournalProblems
+    @ObservationIgnored private let problems: LibraryProblems
     @ObservationIgnored private var person: Person?
 
-    init(journal: Journal?, problems: JournalProblems) {
+    init(journal: Journal?, problems: LibraryProblems) {
         self.journal = journal
         self.problems = problems
     }

@@ -1,11 +1,11 @@
-import Journal
+import Library
 import SwiftUI
 
-/// Says what couldn't be done with the journal, and offers the way out:
+/// Says what couldn't be done in the library, and offers the way out:
 /// Try Again for failed work, Settings for a journal that didn't open.
 /// Shown in every window above the player bar; nothing when all is well.
-struct JournalProblemBanner: View {
-    let problems: JournalProblems
+struct LibraryProblemBanner: View {
+    let problems: LibraryProblems
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -32,19 +32,19 @@ struct JournalProblemBanner: View {
             .padding(.vertical, 10)
             .background(.yellow.opacity(0.15))
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Journal problem")
+            .accessibilityLabel("Library problem")
         }
     }
 }
 
 #Preview("A save that failed") {
-    let problems = JournalProblems()
+    let problems = LibraryProblems()
     problems.attempt(.notSaved("your goal")) { throw CocoaError(.fileWriteOutOfSpace) }
-    return JournalProblemBanner(problems: problems).frame(width: 760)
+    return LibraryProblemBanner(problems: problems).frame(width: 760)
 }
 
 #Preview("A journal that didn't open") {
-    let problems = JournalProblems()
+    let problems = LibraryProblems()
     problems.noteNotOpened()
-    return JournalProblemBanner(problems: problems).frame(width: 760)
+    return LibraryProblemBanner(problems: problems).frame(width: 760)
 }

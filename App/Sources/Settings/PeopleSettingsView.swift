@@ -1,10 +1,11 @@
 import Journal
+import Library
 import SwiftUI
 
 /// The people who practice on this Mac: add, edit and remove them.
 struct PeopleSettingsView: View {
     let journal: Journal?
-    let problems: JournalProblems
+    let problems: LibraryProblems
     /// Made once the pane shows, not as it is made: SwiftUI makes the pane
     /// again whenever Settings redraws, and the model reads the journal.
     @State private var model: PeopleModel?
@@ -27,7 +28,7 @@ struct PeopleSettingsView: View {
 /// The people, each with Edit… and Remove…, and Add Person….
 private struct PeoplePane: View {
     @Bindable var model: PeopleModel
-    let problems: JournalProblems
+    let problems: LibraryProblems
     @State private var editing: Person?
     @State private var removing: Person?
 
@@ -60,7 +61,7 @@ private struct PeoplePane: View {
                     Button("Add Person…") { model.isAdding = true }
                 }
             }
-            JournalProblemBanner(problems: problems)
+            LibraryProblemBanner(problems: problems)
         }
         .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
             if (note.object as? PeopleModel) !== model { model.reload() }

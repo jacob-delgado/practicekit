@@ -1,6 +1,7 @@
 import AudioEngine
 import Foundation
 import Journal
+import Library
 import Observation
 import Practice
 
@@ -29,7 +30,7 @@ final class PlayModel {
     @ObservationIgnored private let player = RigPlayer()
     @ObservationIgnored private let store = RigStore()
     @ObservationIgnored private let journal: Journal?
-    @ObservationIgnored private let problems: JournalProblems
+    @ObservationIgnored private let problems: LibraryProblems
     @ObservationIgnored private var person: Person?
     /// Free play, or playing within a session (Practice's ``PlayTiming``).
     @ObservationIgnored private var timing = PlayTiming.off
@@ -40,7 +41,7 @@ final class PlayModel {
     /// waits on the microphone or hears the Mac's speakers.
     @ObservationIgnored private let offline: Bool
 
-    init(journal: Journal?, problems: JournalProblems, offline: Bool = false) {
+    init(journal: Journal?, problems: LibraryProblems, offline: Bool = false) {
         self.journal = journal
         self.problems = problems
         self.offline = offline
