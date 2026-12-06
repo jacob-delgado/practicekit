@@ -1,0 +1,144 @@
+/// The modes' flash cards: telling them apart by ear, what makes each one,
+/// and each mode on every home. A mode's own cards ask about it on a home
+/// other than the one the page shows, so the answer is never on screen.
+extension Cards {
+    /// Every mode card, deck by deck.
+    static var modeCards: [Card] { modesByEar + modeColors + modesOnEveryHome }
+
+    /// Telling the modes apart: by ear, and by what makes each one.
+    public static var modes: [Card] { modesByEar + modeColors }
+
+    /// The cards about `key`, leaving out the modes made of its notes.
+    public static func about(_ key: Key) -> [Card] {
+        let modeDecks = Set(modeCards.map(\.deck))
+        return all.filter {
+            !modeDecks.contains($0.deck) && ($0.prompt.contains(key.name) || $0.answer == key.name)
+        }
+    }
+
+    /// The cards about `modal` itself: what changes, whose notes, which
+    /// chords give it away.
+    public static func about(_ modal: ModalScale) -> [Card] {
+        let id = "\(modal.home.value)-\(modal.mode.rawValue)"
+        return modesOnEveryHome.filter { $0.id.hasPrefix("\(Card.Deck.modesOnEveryHome)-\(id)-") }
+    }
+
+    /// The scale from home in the guitar's middle octave to the octave above.
+    private static func rising(_ modal: ModalScale) -> [Int] {
+        let start = 48 + modal.home.value
+        return modal.mode.intervals.map { start + $0 } + [start + 12]
+    }
+
+    /// "minor with F♯, the ♮6", or "plain major".
+    private static func color(of modal: ModalScale) -> String {
+        let yardstick = modal.mode.isMajor ? "major" : "minor"
+        guard !modal.changes.isEmpty else {
+            return "plain \(modal.mode.isMajor ? "major" : "natural minor")"
+        }
+        return "\(yardstick) with "
+            + modal.changes.map { "\($0.note), the \($0.degree)" }.joined(separator: " and ")
+    }
+
+    /// A drone, then a scale over it: which mode? One for each mode a
+    /// beginner drills or measures against.
+    private static var modesByEar: [Card] {
+        let heard: [(home: Int, mode: Mode)] = [
+            (9, .dorian), (2, .mixolydian), (4, .phrygian), (5, .lydian), (7, .ionian),
+            (9, .aeolian),
+        ]
+        return heard.map { home, mode in
+            let modal = ModalScale(home: PitchClass(home), mode: mode)
+            return card(
+                .modesByEar, "\(home)-\(mode.rawValue)",
+                "Listen: a drone on \(modal.notes[0]), then a scale over it. Which mode?",
+                "\(modal.name): \(color(of: modal))", .overDrone(rising(modal)))
+        }
+    }
+
+    /// Which mode is major with a flat 7th? One for each mode that differs
+    /// from major or minor, heard on the home C major's notes give it.
+    private static var modeColors: [Card] {
+        Key(PitchClass(0)).modes.filter { !$0.mode.isYardstick }.map { modal in
+            let changes = modal.changes.map { "a " + words(for: $0.degree) }
+            let yardstick = modal.mode.isMajor ? "major" : "minor"
+            return card(
+                .modeColors, modal.mode.rawValue,
+                "Which mode is \(yardstick) with \(changes.joined(separator: " and "))?",
+                modal.mode.name, .overDrone(rising(modal)))
+        }
+    }
+
+    /// "♭7" as said: "flat 7th".
+    private static func words(for degree: String) -> String {
+        let accidentals: [Character: String] = ["♭": "flat", "♯": "sharp", "♮": "natural"]
+        guard let sign = degree.first, let accidental = accidentals[sign],
+            let number = Int(degree.dropFirst())
+        else { return degree }
+        let ordinal = [1: "1st", 2: "2nd", 3: "3rd"][number] ?? "\(number)th"
+        return "\(accidental) \(ordinal)"
+    }
+
+    /// Each mode on each of the twelve homes: what changes from major or
+    /// minor, whose notes it has (but Ionian's are its own), and which mode
+    /// a home and chords make.
+    private static var modesOnEveryHome: [Card] {
+        (0..<12).flatMap { home in
+            Mode.allCases.flatMap { mode in
+                cards(on: ModalScale(home: PitchClass(home), mode: mode))
+            }
+        }
+    }
+
+    private static func cards(on modal: ModalScale) -> [Card] {
+        let id = "\(modal.home.value)-\(modal.mode.rawValue)"
+        let home = modal.notes[0]
+        let sound = Card.Sound.overDrone(rising(modal))
+        let changes =
+            modal.changes.isEmpty
+            ? card(
+                .modesOnEveryHome, "\(id)-changes", "What is \(modal.name) better known as?",
+                "\(home) \(modal.mode.isMajor ? "major" : "natural minor")", sound)
+            : card(
+                .modesOnEveryHome, "\(id)-changes",
+                "Which \(modal.changes.count > 1 ? "notes make" : "note makes") \(modal.name) different from \(home) \(modal.mode.isMajor ? "major" : "minor")?",
+                modal.changes.map { "\($0.note) instead of \($0.instead) (the \($0.degree))" }
+                    .joined(separator: " and "), sound)
+        let parent = card(
+            .modesOnEveryHome, "\(id)-parent",
+            "\(modal.name) has the same notes as which major key?", modal.parent.name, sound)
+        // Ionian's notes are its own key's: nothing to ask.
+        return modal.mode == .ionian
+            ? [changes, chordsCard(modal, id: id)] : [changes, parent, chordsCard(modal, id: id)]
+    }
+
+    /// Home and the backing chords: which mode, and what gives it away.
+    private static func chordsCard(_ modal: ModalScale, id: String) -> Card {
+        let backing = ModeGuide.backing(home: modal.home, mode: modal.mode)
+        let names = backing.map {
+            $0.symbol.split(separator: "/").first.map(String.init) ?? $0.symbol
+        }
+        return card(
+            .modesOnEveryHome, "\(id)-chords",
+            "Home \(modal.notes[0]), chords \(names.joined(separator: " – ")). Which mode?",
+            "\(modal.name): \(giveaway(modal, backing: backing, names: names))",
+            .progression(backing.map(\.tonesMIDI)))
+    }
+
+    /// "the C chord holds C, the ♭7."; for Locrian, its diminished home
+    /// chord; for major and minor, that they are plain.
+    private static func giveaway(
+        _ modal: ModalScale, backing: [ModeGuide.BackingChord], names: [String]
+    ) -> String {
+        if modal.mode == .locrian {
+            return "its home chord, \(names.first ?? ""), is diminished."
+        }
+        guard let chord = backing.dropFirst().first, let name = names.dropFirst().first,
+            !modal.changes.isEmpty
+        else { return color(of: modal) + "." }
+        let held = modal.changes.filter { change in
+            chord.chord.pitches.contains { PitchClass(name: change.note) == $0 }
+        }
+        let notes = held.map { "\($0.note), the \($0.degree)" }.joined(separator: " and ")
+        return "the \(name) chord holds \(notes)."
+    }
+}

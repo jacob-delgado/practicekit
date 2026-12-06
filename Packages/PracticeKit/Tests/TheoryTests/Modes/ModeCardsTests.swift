@@ -1,0 +1,95 @@
+import Testing
+import Theory
+
+struct ModeCardsTests {
+    private static func answer(to prompt: String) -> String? {
+        Cards.all.first { $0.prompt == prompt }?.answer
+    }
+
+    @Test(arguments: [
+        ("Which note makes D Mixolydian different from D major?", "C instead of C♯ (the ♭7)"),
+        (
+            "Which notes make B Locrian different from B minor?",
+            "C instead of C♯ (the ♭2) and F instead of F♯ (the ♭5)"
+        ),
+        ("What is D Ionian better known as?", "D major"),
+        ("What is B Aeolian better known as?", "B natural minor"),
+        ("D Mixolydian has the same notes as which major key?", "G major"),
+        ("E♭ Lydian has the same notes as which major key?", "B♭ major"),
+        ("Home D, chords D – C. Which mode?", "D Mixolydian: the C chord holds C, the ♭7."),
+        ("Home B, chords Bdim – C. Which mode?", "B Locrian: its home chord, Bdim, is diminished."),
+        ("Home G, chords G – C – D. Which mode?", "G Ionian: plain major."),
+        ("Which mode is major with a flat 7th?", "Mixolydian"),
+        ("Which mode is minor with a natural 6th?", "Dorian"),
+        ("Which mode is minor with a flat 2nd and a flat 5th?", "Locrian"),
+    ])
+    func aModeCardSaysTheRightThing(prompt: String, answer: String) {
+        // Act & Assert
+        #expect(Self.answer(to: prompt) == answer)
+    }
+
+    @Test func anEarCardPlaysTheScaleOverADroneOnHome() throws {
+        // Act
+        let dorian = try #require(
+            Cards.all.first { $0.deck == .modesByEar && $0.answer.hasPrefix("A Dorian") })
+
+        // Assert: A3 up to A4, with F♯
+        #expect(dorian.prompt == "Listen: a drone on A, then a scale over it. Which mode?")
+        #expect(dorian.answer == "A Dorian: minor with F♯, the ♮6")
+        #expect(dorian.sound == .overDrone([57, 59, 60, 62, 64, 66, 67, 69]))
+    }
+
+    @Test func theChordsCardPlaysTheBackingChordsInTurn() throws {
+        // Act
+        let card = try #require(
+            Cards.all.first { $0.prompt == "Home D, chords D – C. Which mode?" })
+
+        // Assert
+        #expect(card.sound == .progression([[50, 54, 57], [48, 52, 55]]))
+    }
+
+    @Test func aModesOwnCardsAskAboutItAlone() {
+        // Act
+        let cards = Cards.about(ModalScale(home: PitchClass(2), mode: .mixolydian))
+
+        // Assert
+        #expect(
+            cards.map(\.prompt) == [
+                "Which note makes D Mixolydian different from D major?",
+                "D Mixolydian has the same notes as which major key?",
+                "Home D, chords D – C. Which mode?",
+            ])
+    }
+
+    @Test func everyHomeHasEachModesCardsButIonianItsOwnKey() {
+        // Act
+        let cards = Cards.all.filter { $0.deck == .modesOnEveryHome }
+        let ionian = Cards.about(ModalScale(home: PitchClass(2), mode: .ionian))
+
+        // Assert: 12 homes, 7 modes, 3 cards each, less Ionian's key
+        #expect(cards.count == 12 * 7 * 3 - 12)
+        #expect(
+            ionian.map(\.prompt) == [
+                "What is D Ionian better known as?", "Home D, chords D – G – A. Which mode?",
+            ])
+    }
+
+    @Test func theModesDeckIsByEarAndWhatMakesEach() {
+        // Act
+        let decks = Set(Cards.modes.map(\.deck))
+
+        // Assert
+        #expect(decks == [.modesByEar, .modeColors])
+        #expect(Cards.modes.count == 6 + 5)
+    }
+
+    @Test func aKeysCardsLeaveOutTheModes() {
+        // Act
+        let cards = Cards.about(Key(PitchClass(7)))
+
+        // Assert: G major's own, not D Mixolydian's, whose notes are G major's
+        #expect(cards.contains { $0.prompt == "What is the key signature of G major?" })
+        #expect(
+            !cards.contains { [.modesByEar, .modeColors, .modesOnEveryHome].contains($0.deck) })
+    }
+}
