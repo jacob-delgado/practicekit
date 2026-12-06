@@ -1,5 +1,137 @@
 # Changelog
 
+## [0.2.0](https://github.com/jacob-delgado/practicekit/compare/v0.1.3...v0.2.0) (2026-12-06)
+
+
+### Features
+
+* **about:** credit the method's book and interview ([5a867e1](https://github.com/jacob-delgado/practicekit/commit/5a867e1e78f5f3ad607df550ddd0814891ea9696))
+* **audio:** an ear round plays one scale alone, with its own click ([3e9a2e2](https://github.com/jacob-delgado/practicekit/commit/3e9a2e27d6a63d61846bf0dd19946b5bd5a10bae))
+* **audio:** backing chords to play a mode over, with a drone ([0db1c7b](https://github.com/jacob-delgado/practicekit/commit/0db1c7b7d086efceeb188ea3f03f7d82cb9a1564))
+* **audio:** scales to hear, over a drone, as one loop of whole bars ([a06da49](https://github.com/jacob-delgado/practicekit/commit/a06da49aa29d68edfdc12fd4bc54db4fad4a1d27))
+* **audio:** what the scale step plays, one sound at a time ([b194c93](https://github.com/jacob-delgado/practicekit/commit/b194c9301644af20da4c03c641f05a3c9c12f2ec))
+* **backing:** say which chord of a loop sounds now ([195f141](https://github.com/jacob-delgado/practicekit/commit/195f14138ec26fe5feec682db7b45f4576ce382c))
+* **bar:** the click on every screen, started by each step with a tempo ([5031e4b](https://github.com/jacob-delgado/practicekit/commit/5031e4b94f8568b937f8a60124cf5d35ebfc65f5))
+* **bar:** the click shrinks to fit, so the session's buttons never do ([def64b5](https://github.com/jacob-delgado/practicekit/commit/def64b55e31ce68948e8988af1db0a4425e8a7fb))
+* **bar:** while a song plays, the click follows its beats ([af76202](https://github.com/jacob-delgado/practicekit/commit/af76202139e87fb086cc4adcfeb8e662883e779f))
+* **cards:** flash cards for the modes ([f432335](https://github.com/jacob-delgado/practicekit/commit/f4323356ed890b5c94db5299de04b06c58675f7a))
+* **journal:** how a session ended and what each step was, v13 ([7da0b2a](https://github.com/jacob-delgado/practicekit/commit/7da0b2a99067369628464ce8ad972a0dc5511a1d))
+* **journal:** keep the Theory lessons a person marks done, v14 ([5643473](https://github.com/jacob-delgado/practicekit/commit/564347322ae6c629c064a81dcbe3a1561006b7bf))
+* **journal:** name each step and say how a session ended ([3475d15](https://github.com/jacob-delgado/practicekit/commit/3475d15b454297d00852ea3db990f513e36e357d))
+* **learn:** a mode's neck shows its targets and its pentatonic box ([d07a890](https://github.com/jacob-delgado/practicekit/commit/d07a890614db76cf768e772b8d8576c0289e7a78))
+* **learn:** Keys or Modes on the Theory page ([290484e](https://github.com/jacob-delgado/practicekit/commit/290484e438dd96dd39538ecae06586a6093e9d7b))
+* **learn:** lessons for Keys or Modes, and a button to hear them ([1d5a4c7](https://github.com/jacob-delgado/practicekit/commit/1d5a4c7ff83aa116dc6accdc3e819fd2f4c7453c))
+* **learn:** mark a Theory lesson done; Next and the Modes advice follow ([10bd0ea](https://github.com/jacob-delgado/practicekit/commit/10bd0eaa8e5b58a20394ab6470b2a583b083634b))
+* **learn:** the seven Modes lessons, told on the home shown ([43c856b](https://github.com/jacob-delgado/practicekit/commit/43c856b37473911e6684e80c26a99cfafddc1754))
+* **learn:** This Mode and Which Mode decks on the Theory page ([9af503d](https://github.com/jacob-delgado/practicekit/commit/9af503d1abb294814088ac8275f284ff7fe65f67))
+* **practice:** a plan built from what you chose ([66e5c94](https://github.com/jacob-delgado/practicekit/commit/66e5c94c9d7c5d94bde9afe19bf48fbc1e792bdf))
+* **practice:** a session run that refuses what its state can't do ([3badd77](https://github.com/jacob-delgado/practicekit/commit/3badd77e6fc75fa75ea6a26599238c60a33b8523))
+* **practice:** a step says the tempo its click plays at ([2f68098](https://github.com/jacob-delgado/practicekit/commit/2f6809811acc771c7a4b32e76f0dd2cd414d1f20))
+* **practice:** a step says which scale it was chosen to practice ([142c12e](https://github.com/jacob-delgado/practicekit/commit/142c12ef0046c6ba69e9bafa21ecba0581891d80))
+* **practice:** a timed minute of changes that refuses what it can't do ([60866cd](https://github.com/jacob-delgado/practicekit/commit/60866cd544c3015dc1398cae9b22f398d3e89810))
+* **practice:** an ear check the app grades, for a mode's gate ([1d3987c](https://github.com/jacob-delgado/practicekit/commit/1d3987c72993aa80e7436540f5a6121aefae56ed))
+* **practice:** the four modes join the scale path, in shapes known ([3c1d9d2](https://github.com/jacob-delgado/practicekit/commit/3c1d9d2b395c28adee236b1117429d8689487563))
+* **reports:** say how each session ended and what its steps were ([b9f5e74](https://github.com/jacob-delgado/practicekit/commit/b9f5e744abb0fb4637ce042c92d0ec6aa2deec03))
+* **scale:** a mode passes by its shape, its sound and the ear ([b9355a2](https://github.com/jacob-delgado/practicekit/commit/b9355a2853c511ba1131ecc2f86ccb385bde56c7))
+* **scale:** hear what makes a mode, against major and over its chords ([b117e39](https://github.com/jacob-delgado/practicekit/commit/b117e39600d457f642df1dd48166e3733a686bbc))
+* **scale:** the scale step says how to play its shape ([bd23619](https://github.com/jacob-delgado/practicekit/commit/bd23619e03332f26f90521a5db4d7e6865163c7b))
+* **scale:** the scale step shows fingers, notes or degrees, and a mode ([3deb9ef](https://github.com/jacob-delgado/practicekit/commit/3deb9efc93952a4c5bf370e99c1ce2102bf46e8e))
+* **session:** an interrupted session keeps what was practiced ([fd8478e](https://github.com/jacob-delgado/practicekit/commit/fd8478edcaf9432f1dd88aaa7bc97862a81fcd50))
+* **session:** Stop on every step and every screen ([60ead4a](https://github.com/jacob-delgado/practicekit/commit/60ead4a156624c73e49ce9242bb8c74a3770d2bf))
+* **session:** the session belongs to the window ([d32d5dc](https://github.com/jacob-delgado/practicekit/commit/d32d5dc03de23fe8273d45975f882ee520d07e91))
+* **theory:** a mode's place on the ladder and the arc, in words ([ba9048c](https://github.com/jacob-delgado/practicekit/commit/ba9048c73cb596b2b41f10951fa883f474b67c59))
+* **theory:** each note of a scale with its degree against major ([2f2e21d](https://github.com/jacob-delgado/practicekit/commit/2f2e21da2cf694ac242e284831a57332d9f97929))
+* **theory:** every scale's notes, spelled, with the blue note right ([044f58a](https://github.com/jacob-delgado/practicekit/commit/044f58a8020d743731bcfb252019c4396faa9fa7))
+* **theory:** how modes are taught, checked against the theory ([2a903fa](https://github.com/jacob-delgado/practicekit/commit/2a903fadb89fc3796ecd56ce295c8939a1833d5d))
+* **theory:** how the hand plays a scale's position ([69e8ffd](https://github.com/jacob-delgado/practicekit/commit/69e8ffd3ae28f087b504d0f66cd749769bfec059))
+* **theory:** key signatures in the order they are written ([67ab104](https://github.com/jacob-delgado/practicekit/commit/67ab104ebd0b117181ba3277f8d3a3af2ef0e97f))
+* **theory:** Lydian, Mixolydian, Dorian and Phrygian as scales to drill ([07e5432](https://github.com/jacob-delgado/practicekit/commit/07e543285f4bf0e8cf725a913be8eccc5c0d608a))
+* **theory:** say how a mode reaches its parent's notes, and its name ([38fd584](https://github.com/jacob-delgado/practicekit/commit/38fd5840ceaffd3b165f224a3394840584f21429))
+* **theory:** the seven modes on any home, spelled as they are written ([fdb1351](https://github.com/jacob-delgado/practicekit/commit/fdb13511e1c869da234e881e715391ec98b19574))
+* **today:** choose a mode by the note it changes, in Choose Scale ([7810564](https://github.com/jacob-delgado/practicekit/commit/7810564d6f788375455c31f11d9511cfecf1b4e5))
+* **today:** choose a scale and position, or two chords ([e6eaa9c](https://github.com/jacob-delgado/practicekit/commit/e6eaa9c053e5b319a9d03aa8e10d33e455236b04))
+* **today:** choose a song, drills or both, and see the plan ([4e59a48](https://github.com/jacob-delgado/practicekit/commit/4e59a48e8f6ea9a63c889bcff3d0dbf1cc04762d))
+* **today:** see, change and approve the plan before it starts ([3bb7d8b](https://github.com/jacob-delgado/practicekit/commit/3bb7d8b5a54be2d7ae244d84ce90e63c4df42055))
+
+
+### Bug Fixes
+
+* **people:** a session keeps its person through changes in Settings ([18ffdfb](https://github.com/jacob-delgado/practicekit/commit/18ffdfb18d4b00564c646bfdf8ea90e45ea90efa))
+* **player:** a loop is never too short for its clicks and takes ([eb16292](https://github.com/jacob-delgado/practicekit/commit/eb1629231d767fec2081efee5366dbe0b3f57a06))
+* **player:** a saved speed outside what the player can do can't crash it ([df6249a](https://github.com/jacob-delgado/practicekit/commit/df6249a4c2db9509190005cf0e3c56c99a76a40a))
+* **player:** a take survives leaving the song or quitting ([ba59ae4](https://github.com/jacob-delgado/practicekit/commit/ba59ae466342cbc9c189806bf41629af94177fd1))
+* **player:** leaving the song while recording keeps the take ([5d86d20](https://github.com/jacob-delgado/practicekit/commit/5d86d2049dd951e69909637c0df0f4518fa40069))
+* **player:** moving a fader never frees memory on the audio thread ([7ad510e](https://github.com/jacob-delgado/practicekit/commit/7ad510e6ac5e59c7df106bf23ffe7b7559fad6bb))
+* **player:** say when a stem can't be read to find chords or notes ([22e75d2](https://github.com/jacob-delgado/practicekit/commit/22e75d2a19ef62bfca87bae2dde271e49a390ad4))
+* **player:** the engine stops before the take lists it reads go ([5c275ee](https://github.com/jacob-delgado/practicekit/commit/5c275ee570887336928f5cb8a60cef5e58523fae))
+* **practice:** a step skipped with two quick presses isn't paced ([e258b06](https://github.com/jacob-delgado/practicekit/commit/e258b060cc58de920b5ff87d19fdabca21e95df6))
+* **practice:** offer the scale and changes as they were chosen ([97f0478](https://github.com/jacob-delgado/practicekit/commit/97f04785c1806f1186f1263e3b5d595ab7921bb9))
+* **practice:** pace only time spent, and keep the coach's counts honest ([133e00f](https://github.com/jacob-delgado/practicekit/commit/133e00fc7c0c913f6d82b854f9655e5e8bf1ae17))
+* say when a take or a reply couldn't be saved ([6ad8188](https://github.com/jacob-delgado/practicekit/commit/6ad8188a7b22cb123e68bf5322136d784ca0b682))
+* **session:** ⌘. in another sheet cancels that sheet ([fc82c78](https://github.com/jacob-delgado/practicekit/commit/fc82c78de67296b50803f366530419d0ea305d21))
+* **session:** find the song's changes without a song step ([05d9020](https://github.com/jacob-delgado/practicekit/commit/05d90207cdca608dc2e7f8360010cd6603254ef6))
+* **session:** keeping practicing keeps the Mac awake again ([e44a826](https://github.com/jacob-delgado/practicekit/commit/e44a826aa2ec68e422d9227560461705ba908afc))
+* **session:** pauses are saved as they happen ([e77cf07](https://github.com/jacob-delgado/practicekit/commit/e77cf07294aba265e2891130bd9c114bbe2d9f32))
+* **takes:** a damaged list of takes or report can't crash the app ([884d1ac](https://github.com/jacob-delgado/practicekit/commit/884d1ac4bc51715fe7e84ab8412568c4e7d06414))
+* **takes:** changes to the list of takes happen one at a time ([6302103](https://github.com/jacob-delgado/practicekit/commit/630210384dca95bb70d04d243aaf4a7b77e61243))
+* **takes:** reloading takes shares their sound and lets go of old lists ([7ad0ee8](https://github.com/jacob-delgado/practicekit/commit/7ad0ee8d71e6c77dabf65fc3744bec5220de7b56))
+* **takes:** takes load and save off the main thread ([5714b78](https://github.com/jacob-delgado/practicekit/commit/5714b789920efc7b09c912a832ece50382b770ee))
+* **takes:** the input thread never frees a finished capture ([364ede4](https://github.com/jacob-delgado/practicekit/commit/364ede41d8ac5ea5c3b24227042320155a726443))
+* **theory:** finger three notes a string the way a hand plays them ([a4adb8f](https://github.com/jacob-delgado/practicekit/commit/a4adb8f3e2af2457fd33ba8c203659c7e98105bb))
+* **theory:** first position reaches fret 4, one finger a fret from 1 ([7f4abe2](https://github.com/jacob-delgado/practicekit/commit/7f4abe2a3860e640d99824d1cabd0b1609f3fa0b))
+* **theory:** the first position reaches fret 4 for every scale ([9dfa890](https://github.com/jacob-delgado/practicekit/commit/9dfa890df267f1692641d85b269f9cc2eecb038c))
+* **today:** name the scale a review day practices ([0b4a638](https://github.com/jacob-delgado/practicekit/commit/0b4a638103cadce67d4dad09e65e800192853778))
+* **today:** plan edits survive leaving Today and coming back ([88332f0](https://github.com/jacob-delgado/practicekit/commit/88332f069f08a7021f23b45b0b891488295f0ca2))
+* **today:** plan tiles lay out when offered no width ([d894b4d](https://github.com/jacob-delgado/practicekit/commit/d894b4d2fb7401d3bebd45ef211baaaf8dc50557))
+* **today:** the chord minute holds while paused ([9d3dc40](https://github.com/jacob-delgado/practicekit/commit/9d3dc404c9f10fc065d6ad5bbe74ff92334413d9))
+* **waveform:** combined peaks match every sample for any song length ([1dff7ee](https://github.com/jacob-delgado/practicekit/commit/1dff7ee57bcad1adffabfb20bc05a64958f017a7))
+
+
+### Performance
+
+* **player:** hold one copy of a song's stems ([052bc2f](https://github.com/jacob-delgado/practicekit/commit/052bc2f3fecde2cab107f31c89ea0ebaa081d089))
+
+
+### Refactors
+
+* **learn:** one file per Theory page view, the neck's view renamed ([fe8af5e](https://github.com/jacob-delgado/practicekit/commit/fe8af5e693c1f9eb32ee754d019ca677020ead8a))
+* **scale:** share the click rule and title case beyond Hear It ([b966fbb](https://github.com/jacob-delgado/practicekit/commit/b966fbb1e71412789ac2dea2559277d6165ad693))
+* the session's files get folders, and the coach its own file ([6dfcc6c](https://github.com/jacob-delgado/practicekit/commit/6dfcc6c33e67e8f9b6f480a62d13c24280e50f6c))
+
+
+### Documentation
+
+* choosing a scale or two chords, and the minute's states ([fc0bfd0](https://github.com/jacob-delgado/practicekit/commit/fc0bfd0365bcd5eb4b93761438885868b85c9ee7))
+* **design:** the click shrinks to fit, the session's buttons never do ([5aaab4f](https://github.com/jacob-delgado/practicekit/commit/5aaab4fd39c7907046f213c20cfbcf7ceeda163b))
+* **design:** the scale step's modes, played, heard and passed ([d10c210](https://github.com/jacob-delgado/practicekit/commit/d10c2108685a4263b1afb8ed3dedec517c8249d5))
+* every mode on every home, generated for review and for design ([47d79c3](https://github.com/jacob-delgado/practicekit/commit/47d79c32d6fca709bcc470911d48f9dae0cfb622))
+* plans built from what was chosen, breaks from the interview ([a368ddc](https://github.com/jacob-delgado/practicekit/commit/a368ddc6938d8a844789778c3ceadc269bf0748d))
+* the plan's tiles, Edit Plan, and controls assistive apps can press ([41c18ce](https://github.com/jacob-delgado/practicekit/commit/41c18ce84adcc8dd02b9498c33ce1cb96af2c59c))
+* the README and architecture as they stand ([1b410db](https://github.com/jacob-delgado/practicekit/commit/1b410db776f2513717aad689dbfdbd8466bded87))
+
+
+### Build & Packaging
+
+* **gates:** count the app's UI test coverage by line, across runs ([3ec29b0](https://github.com/jacob-delgado/practicekit/commit/3ec29b085ba84846b2f7001ea14a558035255a90))
+* run the touched screens' UI suites locally, the whole suite in CI ([5727176](https://github.com/jacob-delgado/practicekit/commit/57271769a1d14ae1e10d528e5cfde1eb52231807))
+
+
+### CI
+
+* a hung UI test fails on its own, with a spindump of the app ([755c0c4](https://github.com/jacob-delgado/practicekit/commit/755c0c4a9f177421d7085f20df52dcb1aafba5ef))
+* run the UI tests on four runners at once ([be65a80](https://github.com/jacob-delgado/practicekit/commit/be65a809f5590b476e02df1859e58081d146c127))
+
+
+### Tests
+
+* **chords:** press Return on a named chord only once Save is enabled ([92fffad](https://github.com/jacob-delgado/practicekit/commit/92fffad9023b57bc761bdad7722a0753eb2adb6e))
+* **loop:** read the bar-early lead-in against the loop's start ([576b4f7](https://github.com/jacob-delgado/practicekit/commit/576b4f703c10ead9061fb0f85414e76047d5006f))
+* **plan:** the song's changes drill without a song step ([ddae164](https://github.com/jacob-delgado/practicekit/commit/ddae164928248f7a8ff0bf82b030dbcec0f19e35))
+* **settings:** choose a song before starting mid-session person test ([3eb3281](https://github.com/jacob-delgado/practicekit/commit/3eb32817e9e3ebd2a7cb807359663e2b378a42ec))
+* **ui:** pause a running session for the audit, and read issues once ([fa25e71](https://github.com/jacob-delgado/practicekit/commit/fa25e7162d55d430675b0743c994831d7d899c3b))
+* **ui:** take a screenshot on failure, not a recording of every test ([fa0c90a](https://github.com/jacob-delgado/practicekit/commit/fa0c90a94c716c26b7b2ba69cc2b4af6de6e4647))
+* **ui:** the audit reads a sheet once, so it can't run out of time ([edb19e7](https://github.com/jacob-delgado/practicekit/commit/edb19e7f73bc4e6f7e71e65e0076665e6fa26e62))
+
 ## [0.1.3](https://github.com/jacob-delgado/practicekit/compare/v0.1.2...v0.1.3) (2026-12-05)
 
 
