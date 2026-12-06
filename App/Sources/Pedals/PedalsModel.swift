@@ -145,14 +145,26 @@ final class PedalsModel {
 
     private func save() {
         let key = personID.map(Self.key(for:)) ?? Self.settingsKey
-        UserDefaults.standard.set(try? JSONEncoder().encode(map), forKey: key)
+        do {
+            UserDefaults.standard.set(try JSONEncoder().encode(map), forKey: key)
+        } catch {
+            // A map of keys and actions always encodes; were it ever not
+            // to, the map saved before stays, rather than none.
+        }
     }
 
     private static func key(for person: UUID) -> String { "\(settingsKey).\(person.uuidString)" }
 
     private static func stored(key: String) -> ControllerMap? {
-        UserDefaults.standard.data(forKey: key)
-            .flatMap { try? JSONDecoder().decode(ControllerMap.self, from: $0) }
+        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+        do {
+            return try JSONDecoder().decode(ControllerMap.self, from: data)
+        } catch {
+            // A map this version can't read (a newer PracticeKit's) falls
+            // back to the shared or default pedals, as a person with none
+            // set does.
+            return nil
+        }
     }
 
     private static func load(key: String) -> ControllerMap { stored(key: key) ?? ControllerMap() }
