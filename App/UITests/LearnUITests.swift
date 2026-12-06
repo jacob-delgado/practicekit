@@ -283,4 +283,27 @@ final class LearnUITests: XCTestCase {
             app.staticTexts["A Dorian: minor with F♯, the ♮6"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testAModesLessonPlaysTheModeOverItsChords() throws {
+        // Arrange
+        let app = openLearn()
+        app.radioButtons["Modes"].click()
+        let lesson = app.buttons["2. Mixolydian: major with a flat 7th"]
+        XCTAssertTrue(lesson.waitForExistence(timeout: 5))
+        lesson.click()
+        XCTAssertTrue(
+            text(beginning: "G Mixolydian is G major with F instead of F♯.", in: app)
+                .waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Hear G Mixolydian Over Its Chords"].click()
+
+        // Assert: G Mixolydian shown, its chords playing
+        let chords = app.descendants(matching: .any)["Backing Chords: G – F/G"].firstMatch
+        XCTAssertTrue(chords.waitForExistence(timeout: 5))
+        XCTAssertEqual(
+            chords.value as? Int, 1, "the chords play: \(String(describing: chords.value))")
+        try app.auditAccessibility()
+    }
 }

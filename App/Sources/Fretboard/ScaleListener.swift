@@ -15,7 +15,8 @@ final class ScaleListener {
     @ObservationIgnored private let backing: BackingPlayer
     /// Whether giving the click back starts it: it ran when taken.
     @ObservationIgnored private var resumesClick = false
-    @ObservationIgnored private var scale: Hearable?
+    /// The scale the sound is of.
+    @ObservationIgnored private(set) var scale: Hearable?
     /// The tempo the sound playing was rendered at.
     @ObservationIgnored private var tempoBPM = 80.0
 

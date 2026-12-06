@@ -40,7 +40,10 @@ struct ModePanel: View {
             practiceRow
         }
         .modifier(SharesTheClick(listener: listener, metronome: metronome))
-        .onChange(of: modal.name) { listener.play(.silent, of: hearable, click: metronome) }
+        // Another mode stops the sound, unless a lesson just started its own.
+        .onChange(of: modal.name) {
+            if listener.scale != hearable { listener.play(.silent, of: hearable, click: metronome) }
+        }
     }
 
     /// What it is, then how it reaches its parent key's notes.
