@@ -147,6 +147,14 @@ final class PlayModel {
             of: "", for: person, from: stretch.start, seconds: stretch.duration)
     }
 
+    /// `id` is being removed: nothing more is recorded for them, and their
+    /// last stretch is gone with them.
+    func personWillBeRemoved(_ id: UUID) {
+        guard person?.id == id else { return }
+        person = nil
+        lastPlay = nil
+    }
+
     /// While a session runs, playing through the rig is part of it, not free
     /// play: the stretch so far is kept when one starts, and a new one
     /// begins when it ends.

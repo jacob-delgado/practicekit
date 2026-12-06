@@ -30,3 +30,26 @@ struct FollowsPerson: ViewModifier {
         content.onChange(of: person, initial: true) { _, person in pedals?.use(person: person) }
     }
 }
+
+/// While a session runs, the window keeps its person and the rig counts its
+/// playing as the session's; a person being removed takes their unsaved
+/// playing with them, and another window's people change is read here.
+struct FollowsSession: ViewModifier {
+    let isUnderway: Bool
+    let people: PeopleModel
+    let play: PlayModel
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isUnderway) { _, underway in
+                play.sessionChanged(running: underway)
+                people.isHeld = underway
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .personWillBeRemoved)) { note in
+                (note.object as? UUID).map(play.personWillBeRemoved)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
+                if (note.object as? PeopleModel) !== people { people.reload() }
+            }
+    }
+}
