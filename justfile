@@ -114,12 +114,13 @@ lint-format:
 lint-swiftlint:
     swiftlint lint --strict --quiet --baseline .swiftlint-baseline.json
 
-# Rewrite the baseline after fixing dropped errors, one entry a line so its
-# diff shows what was fixed. It should only shrink: never run it to admit a
+# Rewrite the baseline after fixing dropped errors, one entry a line with its
+# keys sorted (SwiftLint's order changes run to run), so its diff shows only
+# what was fixed. It should only shrink: never run it to admit a
 # new one.
 swiftlint-baseline:
     swiftlint lint --strict --quiet --write-baseline tmp/swiftlint-baseline.json > /dev/null || true
-    jq -c 'sort_by(.violation.location.file, .text) | .[]' tmp/swiftlint-baseline.json | sed -e '1s/^/[/' -e '$!s/$/,/' -e '$s/$/]/' > .swiftlint-baseline.json
+    jq -c -S 'sort_by(.violation.location.file, .text) | .[]' tmp/swiftlint-baseline.json | sed -e '1s/^/[/' -e '$!s/$/,/' -e '$s/$/]/' > .swiftlint-baseline.json
 
 # Every test marks // Arrange, // Act, // Assert
 lint-testshape:
