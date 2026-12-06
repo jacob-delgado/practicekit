@@ -11,7 +11,7 @@ public final class LibraryProblems {
     /// Something that couldn't be done, named for the person.
     public struct Problem: Hashable {
         fileprivate enum Kind: Hashable {
-            case notSaved, notRead, other
+            case notSaved, notRead, songFileNotRead, other
         }
 
         fileprivate let kind: Kind
@@ -36,6 +36,12 @@ public final class LibraryProblems {
             Problem(kind: .notRead, what: what)
         }
 
+        /// `what`, one of a song's files, couldn't be read: "the song's
+        /// sections".
+        fileprivate static func songFileNotRead(_ what: String) -> Problem {
+            Problem(kind: .songFileNotRead, what: what)
+        }
+
         /// `action` couldn't be done: "remove your goal".
         public static func couldNot(_ action: String) -> Problem {
             Problem(kind: .other, what: action)
@@ -45,12 +51,15 @@ public final class LibraryProblems {
         /// afresh, and a save of a subject sets it anew, so only the latest
         /// counts; any other save carries what was done at its moment (a
         /// rep, an answer), so every one is kept.
-        fileprivate var isReplacedByLater: Bool { kind == .notRead || subject != nil }
+        fileprivate var isReplacedByLater: Bool {
+            kind == .notRead || kind == .songFileNotRead || subject != nil
+        }
 
         fileprivate var sentence: String {
             switch kind {
             case .notSaved: "Couldn't save \(what)."
             case .notRead: "Couldn't read \(what) from your journal."
+            case .songFileNotRead: "Couldn't read \(what)."
             case .other: "Couldn't \(what)."
             }
         }
@@ -67,6 +76,15 @@ public final class LibraryProblems {
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
 
+    /// A song's file set aside as damaged: what it held, and its new name.
+    private struct SetAside {
+        let what: String
+        let name: String
+    }
+
+    /// The latest song file set aside, said once until dismissed.
+    private var setAside: SetAside?
+
     /// Nothing has gone wrong.
     public init() {}
 
@@ -78,7 +96,12 @@ public final class LibraryProblems {
                 + "saved. Connect the drive your library is on and reopen PracticeKit, or choose "
                 + "another library folder in Settings."
         }
-        guard let latest = failed.last else { return nil }
+        guard let latest = failed.last else {
+            return setAside.map {
+                "Couldn't read \($0.what): its file was damaged, so that part starts empty. "
+                    + "The damaged file is kept beside the song as \($0.name)."
+            }
+        }
         return latest.problem.sentence
             + " Check that your Mac has free space and your library's drive is connected, "
             + "then try again."
@@ -121,6 +144,21 @@ public final class LibraryProblems {
     public func dismiss() {
         failed = []
         isNotOpened = false
+        setAside = nil
+    }
+
+    /// Runs `read`, which reads one of a song's files: `what` names it,
+    /// "the song's sections". One that can't be read is said, to try again.
+    /// One damaged and set aside (``SongFile/Failure/damaged(setAside:)``)
+    /// is said once, and the song goes on as if it had never been saved.
+    public func readSongFile(_ what: String, _ read: @escaping @MainActor () throws -> Void) {
+        attempt(.songFileNotRead(what)) { [weak self] in
+            do {
+                try read()
+            } catch SongFile.Failure.damaged(let name) {
+                self?.setAside = SetAside(what: what, name: name)
+            }
+        }
     }
 
     /// Notes that the journal couldn't be opened: nothing will be saved
