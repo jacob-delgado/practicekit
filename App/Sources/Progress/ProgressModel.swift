@@ -97,39 +97,48 @@ final class ProgressModel {
     /// How many scales of the scale path are at each stage.
     private(set) var scaleStages: [Stage] = []
     let journal: Journal?
+    private let problems: JournalProblems
     let calendar = Calendar.current
 
-    init(journal: Journal?) {
+    init(journal: Journal?, problems: JournalProblems) {
         self.journal = journal
+        self.problems = problems
     }
 
-    /// Reads everything again for `person`, up to `now`.
-    func refresh(for person: Person?, now: Date = .now) {
+    /// Reads everything again for `person`, up to now.
+    func refresh(for person: Person?) {
         guard let journal, let person else { return }
+        problems.attempt(.notRead("your progress")) { [self] in
+            try load(for: person, from: journal, now: .now)
+        }
+    }
+
+    /// Reads everything for `person` up to `now`.
+    private func load(for person: Person, from journal: Journal, now: Date) throws {
         let all = DateInterval(start: .distantPast, end: now)
         let start =
             range.days.flatMap { calendar.date(byAdding: .day, value: -$0, to: now) }
             ?? .distantPast
         let span = DateInterval(start: start, end: now)
-        let days = (try? journal.days(for: person, in: span)) ?? []
+        let days = try journal.days(for: person, in: span)
         let sessions = days.flatMap(\.sessions)
         feelingsByWeek = Self.feelings(of: sessions, calendar: calendar)
         minutesPracticed = Int((days.map(\.practicedSeconds).reduce(0, +) / 60).rounded())
         sessionCount = sessions.count
         streak = Streak.days(
-            practiced: (try? journal.practiceDays(for: person, in: all)) ?? [], today: now,
+            practiced: try journal.practiceDays(for: person, in: all), today: now,
             calendar: calendar)
-        let lessonDays = (try? journal.lessonDays(for: person, in: span)) ?? []
+        let lessonDays = try journal.lessonDays(for: person, in: span)
         lessons = lessonDays.count
-        songsByStatus = Self.byStatus((try? journal.statuses(for: person)) ?? [:])
-        refreshTempo(sessions, for: person, in: span)
-        scaleStages = Self.scaleStages(((try? journal.scaleProgress(for: person)) ?? [:]))
-        cards = Self.cardTally(Array(((try? journal.cardReviews(for: person)) ?? [:]).values))
+        songsByStatus = Self.byStatus(try journal.statuses(for: person))
+        try refreshTempo(sessions, for: person, in: span)
+        scaleStages = Self.scaleStages(try journal.scaleProgress(for: person))
+        cards = Self.cardTally(Array(try journal.cardReviews(for: person).values))
         let quiz = QuizRecords.all(in: journal, for: person)
         quizRatings = QuizRecords.ratingPoints(quiz, from: start)
         quizStandings = QuizRating.standings(from: quiz)
         changeDays = Self.changeDays(
-            (try? journal.changeHistory(for: person, in: span)) ?? [], calendar: calendar)
+            try journal.changeHistory(for: person, in: span), calendar: calendar)
         minutesByDay = days.map { day in
             DayMinutes(
                 day: day.day, practiced: day.practicedSeconds / 60,
@@ -142,7 +151,7 @@ final class ProgressModel {
                 date: session.startedAt,
                 share: Double(reps.filter(\.isClean).count) / Double(reps.count))
         }
-        let times = ((try? journal.stepTimes(for: person)) ?? [])
+        let times = try journal.stepTimes(for: person)
         paces = StepPace.counts(times.map { ($0.plannedSeconds, $0.actualSeconds) })
         let grid = BestTimes.grid(
             sessions.flatMap(Self.reps).filter { !$0.isColdRun }
@@ -150,20 +159,10 @@ final class ProgressModel {
         bestTimes = grid.flatMap { weekday, slots in
             slots.map { BestSlot(weekday: weekday, part: $0.key, share: $0.value) }
         }
-        measures = measuresOfGettingBetter(for: person, now: now)
+        measures = try measuresOfGettingBetter(for: person, now: now)
         findings =
             noticed(times: times)
-            + noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span)
-    }
-
-    /// How many songs have each status, statuses with none left out.
-    private static func byStatus(
-        _ statuses: [String: SongProgress.Status]
-    ) -> [(SongProgress.Status, Int)] {
-        SongProgress.Status.allCases.compactMap { status in
-            let count = statuses.values.filter { $0 == status }.count
-            return count > 0 ? (status, count) : nil
-        }
+            + (try noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span))
     }
 
     static func reps(in session: PracticeSession) -> [RepRecord] {
@@ -171,16 +170,14 @@ final class ProgressModel {
     }
 
     /// The last 7 days against the 30 before them, whatever the range shown.
-    private func measuresOfGettingBetter(for person: Person, now: Date) -> [Measure] {
+    private func measuresOfGettingBetter(for person: Person, now: Date) throws -> [Measure] {
         guard let journal,
             let weekAgo = calendar.date(byAdding: .day, value: -7, to: now),
             let monthBefore = calendar.date(byAdding: .day, value: -37, to: now)
         else { return [] }
-        let recent =
-            (try? journal.sessions(for: person, in: DateInterval(start: weekAgo, end: now))) ?? []
-        let before =
-            (try? journal.sessions(for: person, in: DateInterval(start: monthBefore, end: weekAgo)))
-            ?? []
+        let recent = try journal.sessions(for: person, in: DateInterval(start: weekAgo, end: now))
+        let before = try journal.sessions(
+            for: person, in: DateInterval(start: monthBefore, end: weekAgo))
         func clean(_ sessions: [PracticeSession]) -> [Double] {
             sessions.compactMap { session in
                 let reps = Self.reps(in: session).filter { !$0.isColdRun }
@@ -193,8 +190,7 @@ final class ProgressModel {
                 Self.reps(in: session).first(where: \.isColdRun).map { $0.isClean ? 1 : 0 }
             }
         }
-        let drills =
-            (try? journal.container.mainContext.fetch(FetchDescriptor<ChangeDrill>())) ?? []
+        let drills = try journal.container.mainContext.fetch(FetchDescriptor<ChangeDrill>())
         let mine = drills.filter { $0.personID == person.id }
         let changesRecent = mine.filter { $0.at >= weekAgo }.map { Double($0.count) }
         let changesBefore = mine.filter { $0.at >= monthBefore && $0.at < weekAgo }.map {
@@ -248,6 +244,33 @@ final class ProgressModel {
         return found
     }
 
+    /// The songs with a tempo, and the chosen one's best clean tempo a day.
+    private func refreshTempo(
+        _ sessions: [PracticeSession], for person: Person, in interval: DateInterval
+    ) throws {
+        guard let journal else { return }
+        tempoSongs = Self.songsWithTempo(sessions)
+        if tempoSong.map(tempoSongs.contains) != true { tempoSong = tempoSongs.first }
+        bestTempos =
+            try tempoSong.map {
+                try journal.bestCleanTempos(on: $0, for: person, in: interval, calendar: calendar)
+            } ?? []
+    }
+
+}
+
+/// Reading the journal's records into what the screen shows.
+extension ProgressModel {
+    /// How many songs have each status, statuses with none left out.
+    private static func byStatus(
+        _ statuses: [String: SongProgress.Status]
+    ) -> [(SongProgress.Status, Int)] {
+        SongProgress.Status.allCases.compactMap { status in
+            let count = statuses.values.filter { $0 == status }.count
+            return count > 0 ? (status, count) : nil
+        }
+    }
+
     /// Rated sessions counted by week and feeling, weeks oldest first.
     static func feelings(of sessions: [PracticeSession], calendar: Calendar) -> [WeekFeeling] {
         let rated = sessions.compactMap { session -> (Date, PracticeSession.Feeling)? in
@@ -272,19 +295,6 @@ final class ProgressModel {
         case .evening: "evenings"
         case .lateNight: "late nights"
         }
-    }
-
-    /// The songs with a tempo, and the chosen one's best clean tempo a day.
-    private func refreshTempo(
-        _ sessions: [PracticeSession], for person: Person, in interval: DateInterval
-    ) {
-        guard let journal else { return }
-        tempoSongs = Self.songsWithTempo(sessions)
-        if tempoSong.map(tempoSongs.contains) != true { tempoSong = tempoSongs.first }
-        bestTempos =
-            tempoSong.flatMap {
-                try? journal.bestCleanTempos(on: $0, for: person, in: interval, calendar: calendar)
-            } ?? []
     }
 
     /// The songs with a clean rep at a known tempo, most recently played first.

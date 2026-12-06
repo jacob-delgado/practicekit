@@ -53,7 +53,7 @@ struct MainWindow: View {
         _people = State(initialValue: PeopleModel(journal: journal))
         _today = State(initialValue: TodayModel(journal: journal, problems: open.problems))
         _journalScreen = State(initialValue: JournalModel(journal: journal))
-        _progress = State(initialValue: ProgressModel(journal: journal))
+        _progress = State(initialValue: ProgressModel(journal: journal, problems: open.problems))
         _learn = State(initialValue: LearnModel(journal: journal, silent: Self.isUITest))
         _quiz = State(initialValue: QuizModel(journal: journal, silent: Self.isUITest))
         _setlists = State(initialValue: SetlistsModel(journal: journal))
