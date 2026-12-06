@@ -194,8 +194,13 @@ by the input and output latency; tempo and length lock once a loop exists.
     none, the picker says why. Time counts toward that song only. *Remove
     Song* goes back to drills only.
   - Drills: *Warm-up* (today's exercise); *Scale*, the next on the path or
-    one chosen by key, type and position (*Choose Scale…* opens a sheet
-    with both); *Chord changes*, the song's own or two chosen chords, which
+    one chosen (*Choose Scale…* opens a sheet with both). The sheet fits the
+    smallest window without scrolling: the home note in two rows of six,
+    a black key with both its names (D♭/C♯); *Scales* and *Modes* side by
+    side, each with what it is, a mode by the note it changes on that home
+    ("G major with F, not F♯"); the shape by its frets, up the neck; and
+    what is chosen, with its notes, how a mode reaches its parent key's
+    notes and why a black-key home is written as it is. *Chord changes*, the song's own or two chosen chords, which
     need no song (*Choose Changes…*). Turning on chord changes with no song
     asks for the two. Each is a sheet, like the song picker: Return
     chooses, Escape cancels, and VoiceOver reaches every pop-up button.

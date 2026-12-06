@@ -21,14 +21,21 @@ final class DrillChoiceUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
 
-        // Act: F major, position 3, for five minutes
+        // Act: F major, position 3 (frets 5 to 10), for five minutes
         app.buttons["Choose Scale…"].click()
         XCTAssertTrue(
             app.sheets.radioGroups.matching(identifier: "Key").firstMatch.waitForExistence(
                 timeout: 5))
         pick("F", in: "Key", app)
-        pick("Major", in: "Type", app)
-        pick("3", in: "Position", app)
+        app.sheets.radioButtons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Major (Ionian)")
+        )
+        .firstMatch.click()
+        pick("5–10", in: "Position", app)
+        XCTAssertTrue(
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "value BEGINSWITH %@", "F major, position 3: frets 5 to 10")
+            ).firstMatch.exists)
         try app.auditAccessibility()
         app.sheets.buttons["Choose"].click()
         app.descendants(matching: .any)["5 min"].firstMatch.click()
@@ -53,6 +60,41 @@ final class DrillChoiceUITests: XCTestCase {
                 format: "value BEGINSWITH %@ OR label BEGINSWITH %@",
                 "Scale, F major, position 3", "Scale, F major, position 3"))
         XCTAssertTrue(line.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAModeIsChosenByTheNoteItChanges() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.buttons["Choose Scale…"].click()
+        let homes = app.sheets.radioGroups.matching(identifier: "Key")
+        XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
+
+        // Act: G, then Mixolydian
+        homes.element(boundBy: 1).radioButtons["G"].click()
+        let mixolydian = app.sheets.radioButtons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Mixolydian")
+        ).firstMatch
+        mixolydian.click()
+
+        // Assert: the row names the note it changes; the preview, its parent
+        XCTAssertTrue(mixolydian.label.contains("G major with F, not F♯"), mixolydian.label)
+        let bridge = app.sheets.staticTexts.matching(
+            NSPredicate(
+                format: "value BEGINSWITH %@",
+                "G Mixolydian is G major with F♯ lowered to F: the notes of C major."))
+        XCTAssertTrue(bridge.firstMatch.exists)
+        try app.auditAccessibility()
+
+        // Act: choose it for five minutes
+        app.sheets.buttons["Choose"].click()
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+
+        // Assert: the step is that mode
+        XCTAssertTrue(app.staticTexts["G Mixolydian"].waitForExistence(timeout: 10))
     }
 
     @MainActor
