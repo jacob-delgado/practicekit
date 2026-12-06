@@ -42,11 +42,12 @@ public enum Fretboard {
     ) -> (inPosition: [FretNote], outside: [FretNote]) {
         let fretted = Set(
             position == .open ? openPosition(scale) : box(scale, number: position.number ?? 1))
-        let lowest = fretted.map(\.fret).filter { $0 > 0 }.min() ?? 1
+        let fingers = fingering(
+            fretted, stringByString: position != .open && scale.type.intervals.count == 7)
         let inPosition = fretted.map { note in
             FretNote(
                 string: note.string, fret: note.fret,
-                finger: note.fret == 0 ? nil : min(max(note.fret - lowest + 1, 1), 4),
+                finger: fingers[[note.string, note.fret]].flatMap { $0 },
                 isRoot: pitch(string: note.string, fret: note.fret) == scale.key)
         }
         .sorted { $0.string != $1.string ? $0.string > $1.string : $0.fret < $1.fret }
@@ -62,6 +63,54 @@ public enum Fretboard {
             }
         }
         return (inPosition, outside)
+    }
+
+    /// Which finger plays each note, by string and fret; nil for an open
+    /// string. A box of four frets is one finger a fret from its lowest, and
+    /// a note past the box (the blues' flat fifth can be one) takes the
+    /// little finger, the notes below it moving down a finger to make room.
+    /// Three notes on a string span up to five frets, so each string starts
+    /// on the index and the hand shifts between strings: a half step then a
+    /// whole step, or two whole steps, is 1-2-4; a whole step then a half
+    /// step is 1-3-4.
+    private static func fingering(
+        _ notes: Set<FretNote>, stringByString: Bool
+    ) -> [[Int]: Int?] {
+        let lowest = notes.map(\.fret).filter { $0 > 0 }.min() ?? 1
+        var fingers: [[Int]: Int?] = [:]
+        for string in 1...6 {
+            let frets = notes.filter { $0.string == string }.map(\.fret).sorted()
+            let chosen = stringByString ? threeNotes(frets) : inBox(frets, lowest: lowest)
+            for (fret, finger) in zip(frets, chosen) {
+                fingers[[string, fret]] = finger
+            }
+        }
+        return fingers
+    }
+
+    /// Fingers in a four-fret box from `lowest`, rising along the string and
+    /// never past the little finger.
+    private static func inBox(_ frets: [Int], lowest: Int) -> [Int?] {
+        var room = 4
+        return frets.reversed().map { fret -> Int? in
+            guard fret > 0 else { return nil }
+            let finger = min(max(fret - lowest + 1, 1), room)
+            room = finger - 1
+            return finger
+        }
+        .reversed()
+    }
+
+    /// Fingers for three notes on one string, lowest fret first.
+    private static func threeNotes(_ frets: [Int]) -> [Int?] {
+        // Near the nut an open string is a note of its own, and the rest
+        // fall one finger a fret from fret 1.
+        guard let first = frets.first, first > 0 else {
+            return frets.map { $0 == 0 ? nil : min($0, 4) }
+        }
+        guard frets.count == 3 else { return frets.map { min($0 - first + 1, 4) } }
+        let middle = frets[1] - first == 1 ? 2 : frets[2] - frets[1] == 1 ? 3 : 2
+        return [1, middle, frets[2] - first == 2 ? 3 : 4]
     }
 
     /// Frets 0 to 3: every note of the scale there.

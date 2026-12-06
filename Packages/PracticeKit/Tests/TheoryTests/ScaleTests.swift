@@ -99,6 +99,43 @@ struct FretboardTests {
         #expect(notes.filter { $0.string == 6 }.map(\.fret) == [3, 5, 7])
     }
 
+    @Test func aSevenNoteScaleIsFingeredStringByString() throws {
+        // Act
+        let notes = Fretboard.notes(
+            of: Scale(key: try #require(PitchClass(name: "G")), type: .major), in: .number(1)
+        ).inPosition
+
+        // Assert: each string starts on the index; whole-whole and
+        // half-whole are 1-2-4, whole-half is 1-3-4
+        let fingers = (1...6).map { string in
+            notes.filter { $0.string == string }.sorted { $0.fret < $1.fret }.map(\.finger)
+        }
+        #expect(fingers[5] == [1, 2, 4])  // low E: G A B, frets 3 5 7
+        #expect(fingers[3] == [1, 2, 4])  // D: F♯ G A, frets 4 5 7
+        #expect(fingers[1] == [1, 3, 4])  // B: E F♯ G, frets 5 7 8
+        #expect(fingers[0] == [1, 3, 4])  // high E: A B C, frets 5 7 8
+    }
+
+    @Test func noStringAsksOneFingerForTwoFrets() throws {
+        // Act
+        let all = (0..<12).flatMap { key in
+            ScaleType.allCases.flatMap { type in
+                (1...5).map {
+                    Fretboard.notes(of: Scale(key: PitchClass(key), type: type), in: .number($0))
+                }
+            }
+        }
+
+        // Assert: on every string, fingers rise with the frets, one finger a fret
+        let strings = all.flatMap { position in
+            (1...6).map { string in
+                position.inPosition.filter { $0.string == string && $0.finger != nil }
+                    .sorted { $0.fret < $1.fret }.compactMap(\.finger)
+            }
+        }
+        #expect(strings.allSatisfy { zip($0, $0.dropFirst()).allSatisfy { $0 < $1 } })
+    }
+
     @Test func theBluesAddsTheFlatFifthToTheBox() throws {
         // Act
         let blues = Fretboard.notes(
