@@ -112,5 +112,9 @@ schemes:
       gatherCoverageData: true
       coverageTargets:
         - PracticeKit
+      # A screenshot when a test fails, not a screen recording of every
+      # test: on CI's virtual display the recorder stopped answering, and
+      # every test after it hung waiting to start one.
+      preferredScreenCaptureFormat: screenshots
       targets:
         - PracticeKitUITests
