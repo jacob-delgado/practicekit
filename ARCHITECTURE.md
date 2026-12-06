@@ -18,7 +18,7 @@ are added as features land:
 | `Analysis` | tempo, tuning, loudness, waveform peaks (Accelerate) | started |
 | `Separation` | Demucs `htdemucs_ft` on Core AI, model download and verification, writing stems | started |
 | `Stretch` | time-stretch and pitch-shift (Signalsmith Stretch, MIT) | started |
-| `AudioEngine` | live playback of four sample-locked stems, loops, speed trainer | planned |
+| `AudioEngine` | live playback of four sample-locked stems, loops, the song's click, takes, the rig | started |
 | `Pipeline` | import (separate) and export (render practice mixes) | started |
 | `Journal` | the practice journal in SwiftData: people, and what they practiced | started |
 | `Navigation` | Back and Forward through the screens of a window | started |
@@ -26,6 +26,8 @@ are added as features land:
 | `Metronome` | metronome settings, synthesized click sounds, sample-accurate click track, tap tempo | started |
 | `Tuner` | pitch detection (YIN) and what the tuner shows: note, cents, string, advice | started |
 | `Theory` | notes, scales and where they fall on the neck (positions open and 1–5) | started |
+| `Quiz` | the Daily Quiz: questions generated from music theory and the chord database | started |
+| `Tabs` | tabs read from Guitar Pro 7 and 8 and MusicXML, lined up with the song | started |
 | `Backup` | one versioned file with each song's small files and the whole journal, and restoring it | started |
 | `Controllers` | MIDI pedals and controllers: presses, the actions they trigger, listening with CoreMIDI | started |
 | `Reports` | practice reports and replies as `.practicekit` packages, and taking a reply in | started |

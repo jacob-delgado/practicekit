@@ -14,8 +14,9 @@ with any mix of them: mute the guitar and take its place, slow a hard part down
 without changing its key, loop it until it sticks. Around the songs, it plans
 your practice, keeps a journal of it, and shows whether you are getting better.
 
-> **Status: early development.** Nothing is released yet. The first release
-> will be a single download; you will not need Homebrew, Python or the Terminal.
+> **Status: early development.** Each release is a single signed download
+> that keeps itself up to date; you will not need Homebrew, Python or the
+> Terminal.
 
 ## What it does
 
@@ -27,7 +28,7 @@ your practice, keeps a journal of it, and shows whether you are getting better.
 - **Mix live**: a fader, mute and solo for each instrument.
 - **Slow down and transpose** without changing pitch or tempo, and **correct
   tuning** when a recording is a little sharp or flat.
-- **Loop** any section, with a speed trainer that speeds up a step each pass;
+- **Loop** any section, with a rest between passes or a set number of them;
   name the song's sections, or start from suggested ones.
 - **A click on the song's own beats** that follows the band where it speeds up
   or slows down, in the time signature you choose, and a guess at the key.
