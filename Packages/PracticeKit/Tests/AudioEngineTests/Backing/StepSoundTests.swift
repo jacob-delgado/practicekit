@@ -43,6 +43,8 @@ struct StepSoundTests {
         (.chords(drone: false), .silent, .giveClickBack),
         (.comparison, .drone, .giveClickBack),
         (.chords(drone: false), .comparison, nil),
+        (.drone, .alone(yardstick: true), .takeClick),
+        (.alone(yardstick: false), .silent, .giveClickBack),
         (.silent, .drone, nil),
     ])
     func onlyOneClickPlays(from: StepSound, to: StepSound, handover: StepSound.Handover?) {
