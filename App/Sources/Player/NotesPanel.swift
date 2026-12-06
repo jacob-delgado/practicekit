@@ -29,6 +29,10 @@ struct NotesPanel: View {
             }
             if let roll = model.noteRoll {
                 NoteRollCanvas(model: model, roll: roll)
+            } else if let problem = model.noteProblems[model.notesStem] {
+                Text(problem)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, minHeight: 160)
             } else {
                 ProgressView("Finding notes…")
                     .frame(maxWidth: .infinity, minHeight: 160)
