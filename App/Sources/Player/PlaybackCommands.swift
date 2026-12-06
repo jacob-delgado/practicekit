@@ -44,10 +44,9 @@ struct PlaybackCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Playback") {
-            Button(metronome.isRunning ? "Stop the Click" : "Start the Click") {
-                metronome.toggle()
-            }
-            .keyboardShortcut("k", modifiers: .command)
+            let click = Click(metronome: metronome, player: player)
+            Button(click.isRunning ? "Stop the Click" : "Start the Click") { click.toggle() }
+                .keyboardShortcut("k", modifiers: .command)
             Divider()
             // Disabled with no song open, so Space reaches the metronome's
             // Start in its own window.
