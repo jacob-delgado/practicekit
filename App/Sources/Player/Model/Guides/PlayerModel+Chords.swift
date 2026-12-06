@@ -3,10 +3,12 @@ import Theory
 
 /// The song's chords in time, from the player's side.
 extension PlayerModel {
-    /// Finds a first draft of the chords from the stems the player holds.
+    /// Finds a first draft of the chords from the song's stems, read from
+    /// disk for it: the player holds its own copy, which it never shares.
     func findChords() async {
+        guard let stems = song.stems else { return }
         await chordLane.findDraft(
-            stems: stemAudio, key: keyGuess, tuningOffset: song.info.tuningOffset?.value ?? 0)
+            stems: stems, key: keyGuess, tuningOffset: song.info.tuningOffset?.value ?? 0)
     }
 
     /// A chord's symbol as the song's key spells it: "B♭" in F, not "A♯".

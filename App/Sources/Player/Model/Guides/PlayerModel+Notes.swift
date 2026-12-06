@@ -34,14 +34,17 @@ extension PlayerModel {
     func findNotes() {
         let stem = notesStem
         guard showsNotes, noteRolls[stem] == nil, !findingNotes.contains(stem),
-            let audio = stemAudio[stem]
+            let stems = song.stems
         else { return }
         findingNotes.insert(stem)
         let offset = song.info.tuningOffset?.value ?? 0
         let voices = stem == .other ? 4 : 1
+        // Read from disk for this: the player holds its own copy of the
+        // song, which it never shares.
         Task {
-            let roll = await Task.detached(priority: .userInitiated) {
-                NoteRoll.analyze(audio, voices: voices, tuningOffset: offset)
+            let roll = await Task.detached(priority: .userInitiated) { () -> NoteRoll? in
+                guard let audio = try? AudioFile.load(stems.url(for: stem)) else { return nil }
+                return NoteRoll.analyze(audio, voices: voices, tuningOffset: offset)
             }.value
             noteRolls[stem] = roll
             findingNotes.remove(stem)

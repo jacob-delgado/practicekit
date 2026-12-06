@@ -1,5 +1,6 @@
 import Analysis
 import Audio
+import Foundation
 import Testing
 
 struct WaveformPeaksTests {
@@ -46,5 +47,37 @@ struct WaveformPeaksTests {
 
         // Assert
         #expect(peaks.values.isEmpty)
+    }
+
+    @Test func peaksCombinedFromFinerOnesMatchPeaksOfEverySample() {
+        // Arrange: four stereo stems, each 51,200 frames of its own wave,
+        // with peaks in 12,800 buckets as the player keeps them
+        let stems = (1...4).map { stem in
+            AudioSamples(
+                channels: (0..<2).map { side in
+                    (0..<51_200).map {
+                        Float(sin(Double($0 * stem + side * 7) / 97)) * 0.2 * Float(stem)
+                    }
+                }, sampleRate: 44_100)
+        }
+        let fine = stems.map { WaveformPeaks(of: $0, buckets: 12_800).values }
+        let joined = AudioSamples(channels: stems.flatMap(\.channels), sampleRate: 44_100)
+
+        // Act
+        let combined = WaveformPeaks(combining: fine, into: 800)
+
+        // Assert: the same as reading every sample again
+        #expect(combined == WaveformPeaks(of: joined, buckets: 800))
+    }
+
+    @Test func combiningFewerPeaksThanBucketsKeepsEachOne() {
+        // Arrange
+        let fine: [[Float]] = [[0.1, 0.5, 0.2], [0.3, 0.1, 0.4]]
+
+        // Act
+        let combined = WaveformPeaks(combining: fine, into: 800)
+
+        // Assert
+        #expect(combined.values == [0.3, 0.5, 0.4])
     }
 }
