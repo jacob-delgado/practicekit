@@ -1,5 +1,6 @@
 import Audio
 import Foundation
+import Synchronization
 
 /// A song's takes, kept beside it: each take's sound as 24-bit FLAC in the
 /// song's `takes` folder, and `takes/takes.json` saying where each belongs,
@@ -14,6 +15,11 @@ public enum TakeFiles {
         /// When it was recorded.
         public let recordedAt: Date
     }
+
+    /// Held while the list of takes is read, changed and written, so a take
+    /// saved off the main actor and a change made on it never write over
+    /// each other.
+    private static let listLock = Mutex(())
 
     private struct Entry: Codable {
         let id: UUID
@@ -71,25 +77,37 @@ public enum TakeFiles {
         try AudioFile.write(
             AudioSamples(channels: [take.samples], sampleRate: sampleRate),
             to: sound(of: take.id, in: songFolder), as: .flac)
-        var all = entries(in: songFolder)
-        all.append(
-            Entry(
-                id: take.id, sourceStart: take.sourceStart, speed: take.speed,
-                recordedAt: .now, isHeard: true))
-        try write(all, in: songFolder)
+        try changeList(in: songFolder) { all in
+            all.append(
+                Entry(
+                    id: take.id, sourceStart: take.sourceStart, speed: take.speed,
+                    recordedAt: .now, isHeard: true))
+        }
     }
 
     /// Makes take `id` play along, or not.
     public static func setHeard(_ heard: Bool, for id: UUID, in songFolder: URL) throws {
-        var all = entries(in: songFolder)
-        for index in all.indices where all[index].id == id { all[index].isHeard = heard }
-        try write(all, in: songFolder)
+        try changeList(in: songFolder) { all in
+            for index in all.indices where all[index].id == id { all[index].isHeard = heard }
+        }
     }
 
     /// Deletes take `id` and its sound.
     public static func delete(_ id: UUID, in songFolder: URL) throws {
-        try write(entries(in: songFolder).filter { $0.id != id }, in: songFolder)
+        try changeList(in: songFolder) { all in all.removeAll { $0.id == id } }
         try? FileManager.default.removeItem(at: sound(of: id, in: songFolder))
+    }
+
+    /// Reads the song's list of takes, applies `change` and writes it back,
+    /// one change at a time.
+    private static func changeList(
+        in songFolder: URL, _ change: (inout [Entry]) -> Void
+    ) throws {
+        try listLock.withLock { _ in
+            var all = entries(in: songFolder)
+            change(&all)
+            try write(all, in: songFolder)
+        }
     }
 
     private static func folder(in songFolder: URL) -> URL {
