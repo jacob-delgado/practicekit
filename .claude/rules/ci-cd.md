@@ -16,8 +16,12 @@ paths:
   the script (zizmor checks).
 - **`ci-gate` is the one required check.** A new job in `ci.yml` goes in its
   `needs:`; a job may be skipped only if `ci-gate` says so by name
-  (`commit-lint` is pull-request-only; the macOS `test` and `ui-test` only
-  when `scope` decides a light run).
+  (`commit-lint` is pull-request-only; the macOS `test` and `ui-test`, and
+  `ui-coverage`, only when `scope` decides a light run).
+- **The UI tests run in parts.** `ui-test` is a matrix of runners, each
+  running the suites `scripts/ui-test-shard.sh` deals it, and `ui-coverage`
+  checks the app's coverage across all the parts. To change how many,
+  change the matrix; the shard count follows `strategy.job-total`.
 - **Stacks run the macOS jobs at their ends.** `scope` runs them in full on
   `main`, on a pull request onto `main` (a stack's bottom) and on one labeled
   `full-ci` (its top, which holds every commit). Label a stack's top PR
