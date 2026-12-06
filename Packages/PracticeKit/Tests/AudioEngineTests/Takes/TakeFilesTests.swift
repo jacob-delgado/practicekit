@@ -101,4 +101,23 @@ struct TakeFilesTests {
         #expect(after[1].take === before[1].take)
         #expect(after[2].take.id == third.id)
     }
+
+    @Test func takesSavedAtOnceAreAllKept() async throws {
+        // Arrange: sixteen short takes
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let takes = (0..<16).map {
+            Take(samples: Array(Self.tone.prefix(4_410)), sourceStart: $0 * 10, speed: 1)
+        }
+
+        // Act: all saved at once, off the main actor, as the player saves
+        await withTaskGroup(of: Void.self) { group in
+            for take in takes {
+                group.addTask { try? TakeFiles.save(take, in: song, sampleRate: 44_100) }
+            }
+        }
+
+        // Assert: none lost to another's write of the list
+        #expect(Set(TakeFiles.list(in: song).map(\.id)) == Set(takes.map(\.id)))
+    }
 }
