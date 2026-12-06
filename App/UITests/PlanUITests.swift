@@ -79,4 +79,26 @@ final class PlanUITests: XCTestCase {
         sheet.buttons["Cancel"].click()
         XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testEditsSurviveLeavingTodayAndComingBack() throws {
+        // Arrange: a minute more on the scale
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        planDrills(app)
+        app.buttons["Edit Plan…"].click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.steppers["Scale minutes"].waitForExistence(timeout: 5))
+        sheet.steppers["Scale minutes"].incrementArrows.firstMatch.click()
+        sheet.buttons["Done"].click()
+        XCTAssertTrue(app.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
+
+        // Act: to the journal and back
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(app.staticTexts["Days"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: still as edited
+        XCTAssertTrue(app.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Reset to Suggested"].exists)
+    }
 }
