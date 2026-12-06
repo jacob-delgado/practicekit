@@ -82,11 +82,15 @@ public final class PracticeRenderer {
 
     /// A renderer over the four stems, which must match in length and rate.
     public init(stems: [Stem: AudioSamples]) throws(Failure) {
-        guard let bank = StemBank(stems), let rate = stems[.drums]?.sampleRate,
-            let transport = try? Transport(length: bank.frames)
-        else { throw .stemsDoNotMatch }
+        guard let bank = StemBank(stems), let rate = stems[.drums]?.sampleRate else {
+            throw .stemsDoNotMatch
+        }
+        do {
+            transport = try Transport(length: bank.frames)
+        } catch {
+            throw .stemsDoNotMatch
+        }
         self.bank = bank
-        self.transport = transport
         sampleRate = rate
         stretcher = TimeStretcher(channels: 2, sampleRate: rate)
         // A jump takes the most input at the fastest speed.
@@ -305,12 +309,25 @@ public final class PracticeRenderer {
             // A rest between passes is silence: the scratch is already zeroed.
             rest: { written += $0 })
     }
+}
+
+/// Taking up what the player changed since the last block.
+extension PracticeRenderer {
+    /// What a seek or loop the transport refused needs: nothing. Playing
+    /// carries on as it was, as nothing on the render thread can say so,
+    /// and the player only asks for frames inside the song.
+    private static func playOn(refusing error: Transport.Failure) {
+        switch error {
+        case .emptySong, .positionOutsideSong, .loopOutsideSong: break
+        }
+    }
 
     /// Applies what changed since the last block: a new seek, loop or pitch.
     private func apply(_ control: PlaybackControl) {
         if let seek = control.seek, seek.generation != appliedSeekGeneration {
             appliedSeekGeneration = seek.generation
-            if (try? transport.seek(to: seek.frame)) != nil {
+            do {
+                try transport.seek(to: seek.frame)
                 timeline.restart(
                     at: seek.frame, passes: transport.completedLoopPasses, output: emitted)
                 needsJump = true
@@ -318,6 +335,8 @@ public final class PracticeRenderer {
                 click.reset()
                 voice.reset()
                 halt = transport.isAtEnd ? .endOfSong : nil
+            } catch {
+                Self.playOn(refusing: error)
             }
         }
         if control.stopAfterPasses != appliedStopAfter {
@@ -330,7 +349,11 @@ public final class PracticeRenderer {
             appliedLoop = control.loop
             if halt == .passesDone { halt = nil }
             if let loop = control.loop {
-                try? transport.setLoop(Self.playable(loop, in: transport.length))
+                do {
+                    try transport.setLoop(Self.playable(loop, in: transport.length))
+                } catch {
+                    Self.playOn(refusing: error)
+                }
             } else {
                 transport.clearLoop()
             }
