@@ -54,6 +54,28 @@ struct LibraryBackupTests {
                 atPath: new.appending(path: "Song/stems").path(percentEncoded: false)))
     }
 
+    @Test func aSongFileThatCantBeReadIsLeftOutAndTheSongNamed() throws {
+        // Arrange: one song's sections can't be read
+        let root = Self.folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Self.write(#"{"bpm": 92}"#, "Song A/info.json", in: root)
+        try Self.write("[]", "Song A/sections.json", in: root)
+        try Self.write(#"{"bpm": 120}"#, "Song B/info.json", in: root)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0],
+            ofItemAtPath: root.appending(path: "Song A/sections.json").path(percentEncoded: false))
+        let journal = try Journal(url: nil)
+
+        // Act
+        let backup = try LibraryBackup(library: LibraryLocation(folder: root), journal: journal)
+
+        // Assert: the rest is backed up, and the song is named
+        #expect(backup.leftOut == ["Song A"])
+        #expect(backup.songs.map(\.relativePath).sorted() == ["Song A", "Song B"])
+        let songA = backup.songs.first { $0.relativePath == "Song A" }
+        #expect(songA?.files.keys.sorted() == ["info.json"])
+    }
+
     @Test func restoringKeepsNewerFilesAndAddsNothingTwice() throws {
         // Arrange
         let root = Self.folder()

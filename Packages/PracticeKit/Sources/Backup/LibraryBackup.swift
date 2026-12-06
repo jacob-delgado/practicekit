@@ -59,6 +59,10 @@ public struct LibraryBackup: Codable, Sendable {
         set { savedRigs = newValue }
     }
     private var savedRigs: [String: String]?
+    /// The songs, by folder relative to the library, with a file that
+    /// couldn't be read as the backup was made, and so isn't in it. Said
+    /// when the backup is made; never written into it.
+    public private(set) var leftOut: [String] = []
 
     private enum CodingKeys: String, CodingKey {
         case version, createdAt, songs, journal
@@ -73,17 +77,29 @@ public struct LibraryBackup: Codable, Sendable {
     ) throws {
         createdAt = date
         savedRigs = rigs
+        var leftOut: [String] = []
         songs = try LibraryScanner.songs(in: library).compactMap { song in
-            let files = Self.songFileNames.reduce(into: [String: String]()) { files, name in
-                if let text = try? String(
-                    contentsOf: song.folder.appending(path: name), encoding: .utf8)
-                {
-                    files[name] = text
+            var files: [String: String] = [:]
+            for name in Self.songFileNames {
+                do {
+                    files[name] = try Self.text(of: song.folder.appending(path: name))
+                } catch {
+                    if leftOut.last != song.relativePath { leftOut.append(song.relativePath) }
                 }
             }
             return files.isEmpty ? nil : SongFiles(relativePath: song.relativePath, files: files)
         }
+        self.leftOut = leftOut
         self.journal = try journal.archive()
+    }
+
+    /// The text of the song file at `url`, or nil when there is none.
+    private static func text(of url: URL) throws -> String? {
+        do {
+            return try String(contentsOf: url, encoding: .utf8)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return nil
+        }
     }
 
     /// Writes the backup to `url` as JSON, replacing the file atomically.

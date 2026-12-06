@@ -19,11 +19,21 @@ enum BackupActions {
         panel.message =
             "Songs' info, practice setups, sections and chords, your whole journal, and everyone's rigs. Not the stems."
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        let backup: LibraryBackup
         do {
-            try LibraryBackup(library: open.location, journal: journal, rigs: RigStore().saved())
-                .write(to: url)
+            backup = try LibraryBackup(
+                library: open.location, journal: journal, rigs: RigStore().saved())
+            try backup.write(to: url)
         } catch {
-            report("The backup could not be saved there. Choose another place and try again.")
+            return report(
+                "The backup could not be saved there. Choose another place and try again.")
+        }
+        if !backup.leftOut.isEmpty {
+            report(
+                "Some files of \(backup.leftOut.formatted(.list(type: .and))) couldn't be read, "
+                    + "so the backup has everything else. Check that your library's drive is "
+                    + "connected, then back up again.",
+                title: "Some Song Files Weren't Backed Up")
         }
     }
 
