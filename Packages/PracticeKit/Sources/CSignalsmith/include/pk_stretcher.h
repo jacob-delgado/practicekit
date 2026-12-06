@@ -24,6 +24,14 @@ void pk_stretcher_reset(PKStretcher *stretcher);
 void pk_stretcher_seek(PKStretcher *stretcher, const float *const *input, int frames,
                        double playback_rate);
 
+/// Jumps: resets, then takes `frames` of input from the new position on
+/// (`pk_stretcher_output_seek_length`), so the next output starts there at
+/// full level, with no latency.
+void pk_stretcher_output_seek(PKStretcher *stretcher, const float *const *input, int frames);
+
+/// The input `pk_stretcher_output_seek` takes at `playback_rate`.
+int pk_stretcher_output_seek_length(const PKStretcher *stretcher, double playback_rate);
+
 /// Consumes `input_frames` and writes exactly `output_frames`; their ratio is
 /// the playback speed.
 void pk_stretcher_process(PKStretcher *stretcher, const float *const *input, int input_frames,

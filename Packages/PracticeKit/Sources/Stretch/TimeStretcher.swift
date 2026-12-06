@@ -44,6 +44,26 @@ public final class TimeStretcher {
         pk_stretcher_seek(handle, input, Int32(frames), playbackRate)
     }
 
+    /// Jumps to a new position: clears the internal state, then takes
+    /// `frames` of input from there on (``outputSeekLength(speed:)``), so
+    /// the next output starts with it at full level and no latency.
+    public func outputSeek(input: UnsafePointer<UnsafePointer<Float>?>, frames: Int) {
+        pk_stretcher_output_seek(handle, input, Int32(frames))
+    }
+
+    /// The input ``outputSeek(input:frames:)`` takes at `speed`.
+    public func outputSeekLength(speed: Double) -> Int {
+        Int(pk_stretcher_output_seek_length(handle, speed))
+    }
+
+    /// Array convenience over the pointer API (allocates; not for the render
+    /// thread).
+    public func outputSeek(_ input: [[Float]]) {
+        let frames = input.first?.count ?? 0
+        let source = Planar(input, frames: frames)
+        withExtendedLifetime(source) { outputSeek(input: source.readable, frames: frames) }
+    }
+
     /// Consumes `inputFrames` and writes exactly `outputFrames` per channel;
     /// the ratio is the speed. Allocation-free, for the render thread.
     public func process(
