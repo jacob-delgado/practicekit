@@ -61,6 +61,13 @@ check-launch: build
 run: build
     open "{{ derived_data }}/Build/Products/Debug/PracticeKit.app"
 
+# For work through Xcode's agent tools (CLAUDE.md, Working through Xcode).
+# xed opens the Xcode that xcode-select picks, the one mcpbridge talks to.
+#
+# Regenerate the project and open it in Xcode
+xcode: gen
+    xed PracticeKit.xcodeproj
+
 # Unit tests (the package and the TestShape tool) and the script tests
 test: test-scripts
     swift test --package-path {{ package }} --quiet
