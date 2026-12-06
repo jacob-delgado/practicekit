@@ -17,6 +17,8 @@ final class JournalModel {
     private(set) var blockWeeks: [BlockWeek] = []
     /// The month's lesson days.
     private(set) var lessonDays: Set<Date> = []
+    /// How each rated lesson went, by its day.
+    private var lessonFeelings: [Date: PracticeSession.Feeling] = [:]
     /// Reviewers' comments, by the session they are about.
     private(set) var comments: [UUID: [ReportComment]] = [:]
     /// Reviewers' comments on whole days, by the start of the day.
@@ -28,10 +30,12 @@ final class JournalModel {
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal?
+    private let problems: JournalProblems
     private let calendar = Calendar.current
 
-    init(journal: Journal?, now: Date = .now) {
+    init(journal: Journal?, problems: JournalProblems, now: Date = .now) {
         self.journal = journal
+        self.problems = problems
         month = Calendar.current.dateInterval(of: .month, for: now)?.start ?? now
     }
 
@@ -61,44 +65,56 @@ final class JournalModel {
         days.first { calendar.isDate($0.day, inSameDayAs: date) }
     }
 
-    func refresh(for person: Person?, now: Date = .now) {
+    func refresh(for person: Person?) {
         guard let journal, let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
             days = []
             return
         }
-        days = (try? journal.days(for: person, in: interval)) ?? []
+        problems.attempt(.notRead("this month's practice")) { [self] in
+            try load(for: person, from: journal, in: interval, now: .now)
+        }
+    }
+
+    /// Reads `person`'s practice in the month `interval`, and their block
+    /// as of `now`.
+    private func load(
+        for person: Person, from journal: Journal, in interval: DateInterval, now: Date
+    ) throws {
+        days = try journal.days(for: person, in: interval)
         quizzes = Dictionary(
             QuizScoring.days(from: QuizRecords.all(in: journal, for: person))
                 .filter { interval.contains($0.day) }
                 .map { (calendar.startOfDay(for: $0.day), $0) },
             uniquingKeysWith: { first, _ in first })
-        lessonDays = (try? journal.lessonDays(for: person, in: interval)) ?? []
-        let received = (try? journal.comments(for: person)) ?? []
+        lessonDays = try journal.lessonDays(for: person, in: interval)
+        lessonFeelings = [:]
+        for day in lessonDays {
+            lessonFeelings[day] = try journal.lesson(on: day, for: person, calendar: calendar)?
+                .feeling
+        }
+        let received = try journal.comments(for: person)
         comments = Dictionary(
             grouping: received.filter { $0.sessionID != nil }, by: { $0.sessionID ?? UUID() })
         dayComments = Dictionary(
             grouping: received.filter { $0.sessionID == nil && $0.day != nil },
             by: { calendar.startOfDay(for: $0.day ?? .now) })
-        help = days.flatMap(\.sessions).reduce(into: [:]) { help, session in
-            let episodes = (try? journal.help(in: session)) ?? []
+        let sessions = days.flatMap(\.sessions)
+        help = [:]
+        for session in sessions {
+            let episodes = try journal.help(in: session)
             if !episodes.isEmpty { help[session.id] = episodes }
         }
-        let sessions = days.flatMap(\.sessions)
-        let endings = (try? journal.endings(of: sessions)) ?? [:]
-        details = Dictionary(
-            uniqueKeysWithValues: sessions.map { session in
-                let titles = ((try? journal.details(of: session)) ?? [:]).mapValues(\.title)
-                return (
-                    session.id,
-                    SessionDetails(ending: endings[session.id] ?? .finished, titles: titles)
-                )
-            })
-        block = try? journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
-        blockWeeks =
-            (try? journal.blockWeeks(
-                for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays))
-            ?? []
+        let endings = try journal.endings(of: sessions)
+        details = [:]
+        for session in sessions {
+            let titles = try journal.details(of: session).mapValues(\.title)
+            details[session.id] = SessionDetails(
+                ending: endings[session.id] ?? .finished, titles: titles)
+        }
+        block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
+        blockWeeks = try journal.blockWeeks(
+            for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays)
     }
 
     func showMonth(_ offset: Int, for person: Person?) {
@@ -113,14 +129,16 @@ final class JournalModel {
     /// Marks `date` as a lesson day, or unmarks it.
     func toggleLesson(_ date: Date, for person: Person?) {
         guard let journal, let person else { return }
-        try? journal.setLessonDay(!isLessonDay(date), on: date, for: person, calendar: calendar)
-        refresh(for: person)
+        let isLesson = !isLessonDay(date)
+        problems.attempt(.notSaved("the lesson day")) { [self] in
+            try journal.setLessonDay(isLesson, on: date, for: person, calendar: calendar)
+            refresh(for: person)
+        }
     }
 
     /// How the lesson on `date` went, if it was rated.
-    func lessonFeeling(_ date: Date, for person: Person?) -> PracticeSession.Feeling? {
-        guard let journal, let person else { return nil }
-        return (try? journal.lesson(on: date, for: person, calendar: calendar))?.feeling
+    func lessonFeeling(_ date: Date) -> PracticeSession.Feeling? {
+        lessonFeelings[calendar.startOfDay(for: date)]
     }
 
     func expandAll() { expanded = Set(days.map(\.day)) }
