@@ -10,7 +10,7 @@ public final class JournalProblems {
     /// Something that couldn't be done, named for the person.
     public struct Problem: Hashable, Sendable {
         fileprivate enum Kind: Hashable, Sendable {
-            case notSaved, notRead
+            case notSaved, notRead, other
         }
 
         fileprivate let kind: Kind
@@ -26,10 +26,16 @@ public final class JournalProblems {
             Problem(kind: .notRead, what: what)
         }
 
+        /// `action` couldn't be done: "remove your goal".
+        public static func couldNot(_ action: String) -> Problem {
+            Problem(kind: .other, what: action)
+        }
+
         fileprivate var sentence: String {
             switch kind {
             case .notSaved: "Couldn't save \(what)."
             case .notRead: "Couldn't read \(what) from your journal."
+            case .other: "Couldn't \(what)."
             }
         }
     }
