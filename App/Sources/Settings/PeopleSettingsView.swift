@@ -3,15 +3,30 @@ import SwiftUI
 
 /// The people who practice on this Mac: add, edit and remove them.
 struct PeopleSettingsView: View {
-    @State private var model: PeopleModel
+    let journal: Journal?
+    let problems: JournalProblems
+    /// Made once the pane shows, not as it is made: SwiftUI makes the pane
+    /// again whenever Settings redraws, and the model reads the journal.
+    @State private var model: PeopleModel?
+
+    var body: some View {
+        Group {
+            if let model {
+                PeoplePane(model: model, problems: problems)
+            }
+        }
+        .task {
+            if model == nil { model = PeopleModel(journal: journal, problems: problems) }
+        }
+    }
+}
+
+/// The people, each with Edit… and Remove…, and Add Person….
+private struct PeoplePane: View {
+    @Bindable var model: PeopleModel
+    let problems: JournalProblems
     @State private var editing: Person?
     @State private var removing: Person?
-    private let problems: JournalProblems
-
-    init(journal: Journal?, problems: JournalProblems) {
-        _model = State(initialValue: PeopleModel(journal: journal, problems: problems))
-        self.problems = problems
-    }
 
     var body: some View {
         Form {
