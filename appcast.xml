@@ -3,6 +3,15 @@
     <channel>
         <title>PracticeKit</title>
         <item>
+            <title>Version 0.1.3</title>
+            <pubDate>Sun, 06 Dec 2026 02:45:38 +0000</pubDate>
+            <sparkle:version>0.1.3</sparkle:version>
+            <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <sparkle:releaseNotesLink>https://github.com/jacob-delgado/practicekit/releases/tag/v0.1.3</sparkle:releaseNotesLink>
+            <enclosure url="https://github.com/jacob-delgado/practicekit/releases/download/v0.1.3/PracticeKit-0.1.3.zip" sparkle:edSignature="fb5fUbrJP54f/fczwjWTKrawg/v27GKTr995uw7OtjzaXAexKR91U1NtkJKsTdsGKn/tPjGlU8yiB1MNJk0qDA==" length="7150501" type="application/octet-stream"></enclosure>
+        </item>
+        <item>
             <title>Version 0.1.2</title>
             <pubDate>Fri, 04 Dec 2026 18:06:35 +0000</pubDate>
             <sparkle:version>0.1.2</sparkle:version>
