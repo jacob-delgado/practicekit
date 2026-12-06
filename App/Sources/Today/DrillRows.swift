@@ -124,7 +124,9 @@ struct ScaleChooser: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("Key")
                 Picker("Type", selection: $type) {
-                    ForEach(ScaleType.allCases, id: \.self) { type in
+                    // The modes join this list with their designed section (docs/design.md,
+                    // round 8); until then it offers the scales it always has.
+                    ForEach(ScaleType.allCases.filter { $0.mode == nil }, id: \.self) { type in
                         Text(type.name.prefix(1).uppercased() + type.name.dropFirst()).tag(type)
                     }
                 }

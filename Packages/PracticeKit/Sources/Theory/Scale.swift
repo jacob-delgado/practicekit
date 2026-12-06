@@ -51,6 +51,10 @@ public enum ScaleType: String, CaseIterable, Sendable, Codable {
     case majorPentatonic
     case minorPentatonic
     case blues
+    case lydian
+    case mixolydian
+    case dorian
+    case phrygian
 
     /// Semitones above the root, ascending within an octave.
     public var intervals: [Int] {
@@ -60,6 +64,7 @@ public enum ScaleType: String, CaseIterable, Sendable, Codable {
         case .majorPentatonic: [0, 2, 4, 7, 9]
         case .minorPentatonic: [0, 3, 5, 7, 10]
         case .blues: [0, 3, 5, 6, 7, 10]
+        case .lydian, .mixolydian, .dorian, .phrygian: mode?.intervals ?? []
         }
     }
 
@@ -71,12 +76,24 @@ public enum ScaleType: String, CaseIterable, Sendable, Codable {
         case .majorPentatonic: "major pentatonic"
         case .minorPentatonic: "minor pentatonic"
         case .blues: "blues"
+        case .lydian, .mixolydian, .dorian, .phrygian: mode?.name ?? rawValue
+        }
+    }
+
+    /// The mode it drills, for the four modes beyond major and minor.
+    public var mode: Mode? {
+        switch self {
+        case .lydian: .lydian
+        case .mixolydian: .mixolydian
+        case .dorian: .dorian
+        case .phrygian: .phrygian
+        default: nil
         }
     }
 
     /// Whether the scale is built on a minor third: minor keys spell their
     /// tonics differently from major ones.
-    var isMinor: Bool { self != .major && self != .majorPentatonic }
+    var isMinor: Bool { mode.map { !$0.isMajor } ?? (self != .major && self != .majorPentatonic) }
 
     /// The black-key roots spelled with a flat, as the keys are usually
     /// written: D♭, E♭, A♭ and B♭ major (F♯, not G♭); but E♭ and B♭ minor
@@ -107,8 +124,9 @@ public struct Scale: Hashable, Sendable {
         type.intervals.contains(PitchClass(pitch.value - key.value).value)
     }
 
-    /// "A minor pentatonic".
+    /// "A minor pentatonic", or a mode spelled as it is written: "G♭ Lydian".
     public var name: String {
-        "\(key.name(flats: type.flatRoots.contains(key.value))) \(type.name)"
+        if let mode = type.mode { return ModalScale(home: key, mode: mode).name }
+        return "\(key.name(flats: type.flatRoots.contains(key.value))) \(type.name)"
     }
 }
