@@ -105,3 +105,43 @@ public struct Key: Hashable, Sendable {
         return root + chord.quality.rawValue
     }
 }
+
+extension Key {
+    /// Whether `chord` belongs to the key for a change to practice: all its
+    /// notes in the scale, or the relative minor's V or V7.
+    fileprivate func holdsForAChange(_ chord: Chord) -> Bool {
+        ModalScale(home: tonic, mode: .ionian).holds(chord)
+            || ModalScale(home: relativeMinor, mode: .aeolian).holds(chord)
+    }
+}
+
+extension Chord {
+    /// Whether a change between this chord and `other`, either way, sounds
+    /// right to practice: both in one major key (counting the relative
+    /// minor's V and V7), a seventh chord and the chord a fourth above it
+    /// (V7 to I), or two of a blues' I, IV and V with a seventh among them.
+    public func pairsWell(with other: Chord) -> Bool {
+        guard self != other else { return false }
+        let pair = [self, other]
+        return (0..<12).contains { tonic in
+            pair.allSatisfy(Key(PitchClass(tonic)).holdsForAChange)
+        }
+            || resolvesUpAFourth(to: other) || other.resolvesUpAFourth(to: self)
+            || Self.isBlues(pair)
+    }
+
+    private func resolvesUpAFourth(to other: Chord) -> Bool {
+        quality == .dominant7 && other.root == PitchClass(root.value + 5)
+    }
+
+    /// Two major or seventh chords, one a seventh, on a key's I, IV and V.
+    private static func isBlues(_ pair: [Chord]) -> Bool {
+        guard pair.contains(where: { $0.quality == .dominant7 }),
+            pair.allSatisfy({ $0.quality == .major || $0.quality == .dominant7 })
+        else { return false }
+        return (0..<12).contains { tonic in
+            let degrees = [0, 5, 7].map { PitchClass(tonic + $0) }
+            return pair.allSatisfy { degrees.contains($0.root) }
+        }
+    }
+}
