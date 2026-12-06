@@ -78,7 +78,7 @@ extension Journal {
         context.insert(
             ChangeDrill(
                 personID: person.id, songPath: songPath, change: change, count: count, at: date))
-        try context.save()
+        try commit()
     }
 
     /// Each drilled change's last and best minute in `songPath`, by change.
@@ -123,7 +123,7 @@ extension Journal {
                 changed = true
             }
         }
-        if changed { try context.save() }
+        if changed { try commit() }
     }
 
     /// Removes `person`'s change drills, with the person.

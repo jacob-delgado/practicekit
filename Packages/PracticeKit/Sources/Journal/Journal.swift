@@ -61,9 +61,15 @@ public final class Journal {
     /// The container, for views that query it directly.
     public let container: ModelContainer
     var context: ModelContext { container.mainContext }
+    private let saving: @MainActor (ModelContext) throws -> Void
 
     /// The journal stored at `url`, or kept in memory when `url` is nil.
-    public init(url: URL?) throws {
+    /// `saving` writes the context's changes to the store; a test passes
+    /// one that fails, as a full disk would.
+    public init(
+        url: URL?, saving: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() }
+    ) throws {
+        self.saving = saving
         let schema = Schema(versionedSchema: JournalSchemaV14.self)
         let configuration =
             if let url {
@@ -98,7 +104,7 @@ public final class Journal {
         let person = Person(
             name: name, role: role, color: Person.colors[count % Person.colors.count])
         context.insert(person)
-        try context.save()
+        try commit()
         return person
     }
 
@@ -128,12 +134,24 @@ public final class Journal {
         let id = person.id
         try context.delete(model: GoalTarget.self, where: #Predicate { $0.personID == id })
         context.delete(person)
-        try context.save()
+        try commit()
     }
 
     /// Saves changes made to people directly (a rename).
     public func save() throws {
-        try context.save()
+        try commit()
+    }
+
+    /// Writes the context's changes to the store. If that fails they are
+    /// undone, so the journal shows only what is saved and a write tried
+    /// again is made once, not twice when the disk recovers.
+    func commit() throws {
+        do {
+            try saving(context)
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     /// The people whose journals `viewer` may read: a teacher reads every

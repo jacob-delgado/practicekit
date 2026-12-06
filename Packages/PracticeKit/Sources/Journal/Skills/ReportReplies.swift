@@ -100,7 +100,7 @@ extension Journal {
                 FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })) == 0
         else { return false }
         context.insert(comment)
-        try context.save()
+        try commit()
         return true
     }
 
@@ -114,7 +114,7 @@ extension Journal {
                 == 0
         else { return false }
         context.insert(suggestion)
-        try context.save()
+        try commit()
         return true
     }
 
@@ -152,13 +152,13 @@ extension Journal {
             }
         }
         suggestion.answerValue = ReportSuggestion.Answer.accepted.rawValue
-        try context.save()
+        try commit()
     }
 
     /// Declines `suggestion`; it stays recorded as declined.
     public func decline(_ suggestion: ReportSuggestion) throws {
         suggestion.answerValue = ReportSuggestion.Answer.declined.rawValue
-        try context.save()
+        try commit()
     }
 
     /// Removes `person`'s comments and suggestions, with the person.

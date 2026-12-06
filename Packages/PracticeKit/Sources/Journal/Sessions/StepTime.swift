@@ -60,7 +60,7 @@ extension Journal {
                     personID: person.id, sessionID: id, order: step.order, kind: step.kind,
                     plannedSeconds: Double(step.plannedMinutes * 60), actualSeconds: spent))
         }
-        try context.save()
+        try commit()
     }
 
     /// `person`'s step times, oldest session first, in step order.

@@ -52,7 +52,7 @@ extension Journal {
         }
         added += try restoreSongs(archive, people: people)
         added += try restoreSkills(archive)
-        try context.save()
+        try commit()
         return added
     }
 

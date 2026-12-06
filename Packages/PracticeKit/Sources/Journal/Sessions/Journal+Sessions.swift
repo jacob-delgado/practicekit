@@ -17,13 +17,13 @@ extension Journal {
     /// kept when the person comes back to it).
     public func enter(_ step: SessionStep, at date: Date) throws {
         if step.startedAt == nil { step.startedAt = date }
-        try context.save()
+        try commit()
     }
 
     /// Records that `step` was left at `date`.
     public func leave(_ step: SessionStep, at date: Date) throws {
         step.endedAt = date
-        try context.save()
+        try commit()
     }
 
     /// Records one rep in `step`.
@@ -33,7 +33,7 @@ extension Journal {
         let rep = RepRecord(isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM, playedAt: date)
         context.insert(rep)
         rep.step = step
-        try context.save()
+        try commit()
     }
 
     /// Saves the seconds `session` has spent paused so far, after each
@@ -41,7 +41,7 @@ extension Journal {
     /// doesn't count its pauses as practice.
     public func savePaused(_ session: PracticeSession, seconds: Double) throws {
         session.pausedSeconds = seconds
-        try context.save()
+        try commit()
     }
 
     /// Ends `session` as finished at `date` with the seconds it spent
@@ -56,7 +56,7 @@ extension Journal {
     ) throws {
         session.feeling = feeling
         session.note = note
-        try context.save()
+        try commit()
     }
 
     /// The finished sessions of `person` that started in `interval`, oldest
@@ -132,7 +132,7 @@ extension Journal {
         if let target {
             context.insert(GoalTarget(goalID: goal.id, personID: person.id, value: target))
         }
-        try context.save()
+        try commit()
         return goal
     }
 
@@ -147,7 +147,7 @@ extension Journal {
     /// Marks `goal` met or not.
     public func setDone(_ goal: Goal, _ isDone: Bool) throws {
         goal.isDone = isDone
-        try context.save()
+        try commit()
     }
 
     /// Removes `goal`, and its target.
@@ -155,7 +155,7 @@ extension Journal {
         let id = goal.id
         try context.delete(model: GoalTarget.self, where: #Predicate { $0.goalID == id })
         context.delete(goal)
-        try context.save()
+        try commit()
     }
 }
 

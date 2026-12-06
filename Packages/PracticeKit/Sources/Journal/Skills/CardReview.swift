@@ -64,7 +64,7 @@ extension Journal {
                 CardReview(
                     personID: person.id, cardID: cardID, box: box, at: date, wasRight: wasRight))
         }
-        try context.save()
+        try commit()
     }
 
     /// Removes `person`'s card reviews, with the person.

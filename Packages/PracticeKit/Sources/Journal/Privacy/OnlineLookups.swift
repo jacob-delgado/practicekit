@@ -67,7 +67,7 @@ extension Journal {
             context.insert(
                 OnlineLookups(personID: person.id, coverArt: coverArt, lyrics: lyrics, at: date))
         }
-        try context.save()
+        try commit()
     }
 
     /// Removes `person`'s choice, with the person.

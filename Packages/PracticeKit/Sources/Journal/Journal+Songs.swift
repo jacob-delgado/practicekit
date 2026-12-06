@@ -41,7 +41,7 @@ extension Journal {
             context.insert(
                 SongProgress(person: person, songPath: songPath, status: status, at: date))
         }
-        try context.save()
+        try commit()
     }
 
     /// Records `seconds` of `person` playing `songPath` outside a session
@@ -54,7 +54,7 @@ extension Journal {
         guard seconds >= 1 else { return nil }
         let play = PlayTime(person: person, songPath: songPath, startedAt: start, seconds: seconds)
         context.insert(play)
-        try context.save()
+        try commit()
         return play
     }
 
@@ -64,7 +64,7 @@ extension Journal {
     /// playing.
     public func countAsPractice(_ play: PlayTime) throws {
         play.countsAsPractice = true
-        try context.save()
+        try commit()
     }
 
     /// `person`'s plays in `interval` that they counted as practice.
