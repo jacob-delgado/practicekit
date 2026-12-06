@@ -1,0 +1,126 @@
+import SwiftUI
+import Theory
+
+/// The circle in the Modes view: each note a home for the mode shown, and
+/// along an arc the seven modes made of its parent key's notes. Around the
+/// arc the notes stay and home moves.
+struct ModeCircle: View {
+    let modal: ModalScale
+    let chooseHome: (PitchClass) -> Void
+    let choose: (ModalScale) -> Void
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = min(geometry.size.width, geometry.size.height)
+            let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            let parent = Self.index(of: modal.parent.tonic)
+            ZStack {
+                ArcBand(first: parent - 1, count: 7, inner: size * 0.25, outer: size * 0.37)
+                    .fill(.tint.opacity(0.15))
+                ArcBand(first: parent - 1, count: 7, inner: size * 0.25, outer: size * 0.37)
+                    .stroke(.tint, lineWidth: 1.5)
+                Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.12)
+                ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, key in
+                    homeButton(key)
+                        .position(Self.point(center, radius: size * 0.31, index: index))
+                }
+                ForEach(modal.parent.modes, id: \.name) { member in
+                    caption(member)
+                        .position(
+                            Self.point(
+                                center, radius: size * 0.45, index: Self.index(of: member.home)))
+                }
+                VStack(spacing: 0) {
+                    Text(modal.notes[0]).font(.largeTitle.weight(.bold))
+                    Text(modal.mode.name).font(.headline)
+                    Text("\(modal.parent.name)'s notes").font(.callout)
+                }
+                .position(center)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Circle of fifths: \(modal.parent.name)'s family of modes")
+    }
+
+    private static func index(of pitch: PitchClass) -> Int {
+        Key.circle.firstIndex { $0.tonic == pitch } ?? 0
+    }
+
+    private static func point(_ center: CGPoint, radius: CGFloat, index: Int) -> CGPoint {
+        let angle = Angle.degrees(Double(index) * 30 - 90)
+        return CGPoint(
+            x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
+    }
+
+    /// A note on the circle, which makes it home for the mode shown.
+    private func homeButton(_ key: Key) -> some View {
+        let isHome = key.tonic == modal.home
+        let made = ModalScale(home: key.tonic, mode: modal.mode)
+        return Button {
+            chooseHome(key.tonic)
+        } label: {
+            Text(key.tonicName)
+                .font(.callout.weight(.semibold))
+                .frame(width: 36, height: 30)
+                .background(isHome ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
+                .foregroundStyle(isHome ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .help("Make \(key.tonicName) home: \(made.name)")
+        .accessibilityLabel("Make \(key.tonicName) home: \(made.name)")
+        .accessibilityAddTraits(isHome ? .isSelected : [])
+    }
+
+    /// One of the parent key's modes, outside the arc on its home.
+    private func caption(_ member: ModalScale) -> some View {
+        let isShown = member.name == modal.name
+        return Button {
+            choose(member)
+        } label: {
+            VStack(spacing: 0) {
+                Text(member.notes[0]).fontWeight(.semibold)
+                Text(member.mode.name).font(.caption)
+            }
+            .padding(.horizontal, 3)
+            .overlay {
+                if isShown { RoundedRectangle(cornerRadius: 4).stroke(.tint, lineWidth: 2) }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(member.name), from \(modal.parent.name)'s notes")
+        .accessibilityAddTraits(isShown ? .isSelected : [])
+    }
+}
+
+/// A band round the circle over `count` of its twelve places from `first`.
+private struct ArcBand: Shape {
+    let first: Int
+    let count: Int
+    let inner: CGFloat
+    let outer: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let start = Angle.degrees(Double(first) * 30 - 90 - 15)
+        let end = start + .degrees(Double(count) * 30)
+        var path = Path()
+        path.addArc(
+            center: center, radius: outer, startAngle: start, endAngle: end, clockwise: false)
+        path.addArc(
+            center: center, radius: inner, startAngle: end, endAngle: start, clockwise: true)
+        path.closeSubpath()
+        return path
+    }
+}
+
+#Preview("G Mixolydian") {
+    ModeCircle(
+        modal: ModalScale(home: PitchClass(7), mode: .mixolydian), chooseHome: { _ in },
+        choose: { _ in }
+    )
+    .frame(width: 340, height: 340)
+    .padding()
+}

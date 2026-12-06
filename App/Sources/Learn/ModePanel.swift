@@ -1,0 +1,215 @@
+import AudioEngine
+import Practice
+import SwiftUI
+import Theory
+
+/// The mode shown (docs/design.md, *Theory and cards*): what it is and how
+/// it reaches its parent key, its place on the ladder from bright to dark,
+/// its chords with the one that gives it away, its sounds, and practicing
+/// it in Today.
+struct ModePanel: View {
+    @Bindable var model: LearnModel
+    /// Sets Today's scale to this one and opens Today.
+    let practice: (Drill) -> Void
+    @Environment(ScaleListener.self) private var listener
+    @Environment(MetronomeModel.self) private var metronome
+
+    private var modal: ModalScale { model.modal }
+    private var hearable: Hearable { Hearable(modal) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(modal.name).font(.system(.title, design: .serif, weight: .bold))
+                Text(ModeGuide.feel(of: modal.mode)).font(.title3)
+            }
+            Text(what).fixedSize(horizontal: false, vertical: true)
+            if let respelling = ModeGuide.respelling(of: modal) { Text(respelling) }
+            Ladder(modal: modal) { model.chooseMode($0) }
+            Text(ModeGuide.darkerStep(of: modal)).fixedSize(horizontal: false, vertical: true)
+            chords
+            if let giveaway = ModeGuide.giveaway(of: modal) {
+                Text(giveaway).fixedSize(horizontal: false, vertical: true)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack { sounds }.fixedSize()
+                VStack(alignment: .leading) { sounds }
+            }
+            .toggleStyle(.button)
+            if let problem = listener.problem { Text(problem).foregroundStyle(.red) }
+            practiceRow
+        }
+        .modifier(SharesTheClick(listener: listener, metronome: metronome))
+        .onChange(of: modal.name) { listener.play(.silent, of: hearable, click: metronome) }
+    }
+
+    /// What it is, then how it reaches its parent key's notes.
+    private var what: String {
+        let summary = ModeGuide.summary(of: modal.mode)
+        let bridge = ModeGuide.bridge(of: modal) ?? "The notes of \(modal.parent.name)."
+        return "\(summary) \(bridge)"
+    }
+
+    private var chords: some View {
+        let giveaway = ModeGuide.backing(home: modal.home, mode: modal.mode).dropFirst().first
+            .map { $0.chord.root }
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Its chords").font(.headline)
+                Spacer()
+                Picker("Chords as", selection: $model.sevenths) {
+                    Text("Triads").tag(false)
+                    Text("Sevenths").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(minimum: 52)), count: 4), spacing: 8
+            ) {
+                ForEach(modal.chords(sevenths: model.sevenths), id: \.numeral) { chord in
+                    let givesAway = !modal.mode.isYardstick && chord.chord.root == giveaway
+                    Button {
+                        model.play(chord: chord.chord)
+                    } label: {
+                        VStack(spacing: 0) {
+                            Text(chord.numeral).font(.caption)
+                            HStack(spacing: 3) {
+                                Text(chord.name).fontWeight(.semibold)
+                                if givesAway {
+                                    Image(systemName: "diamond.fill").font(.caption2)
+                                        .foregroundStyle(.purple).accessibilityHidden(true)
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .accessibilityLabel(
+                        "\(chord.numeral): \(chord.name)"
+                            + (givesAway ? ", the chord that gives \(modal.mode.name) away" : ""))
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Chords in \(modal.name)")
+        }
+    }
+
+    @ViewBuilder
+    private var sounds: some View {
+        if !hearable.backing.isEmpty {
+            Toggle(
+                "Backing Chords: \(hearable.backing.map(\.symbol).joined(separator: " – "))",
+                isOn: toggle(\.hasChords) { $0.togglingChords() }
+            )
+            .help("Loops until you stop it, with its own click")
+        }
+        Toggle("Drone on \(modal.notes[0])", isOn: toggle(\.hasDrone) { $0.togglingDrone() })
+        let hearing = listener.sound == .alone(yardstick: false)
+        Button(
+            hearing ? "Stop the Scale" : "Hear the Scale Over It",
+            systemImage: hearing ? "stop.fill" : "play.fill"
+        ) {
+            change(to: hearing ? .silent : .alone(yardstick: false))
+        }
+        if let yardstick = hearable.yardstick {
+            let comparing = listener.sound == .comparison
+            Button(comparing ? "Stop the Comparison" : "Compare with \(yardstick.name.titleCased)")
+            {
+                change(to: listener.sound.togglingComparison())
+            }
+            .help("\(yardstick.name), then \(modal.name), over a drone on \(modal.notes[0])")
+        }
+    }
+
+    @ViewBuilder
+    private var practiceRow: some View {
+        if let type = modal.mode.scaleType {
+            let scale = Scale(key: modal.home, type: type)
+            VStack(alignment: .leading, spacing: 4) {
+                Button("Practice \(scale.name.titleCased) in Today") {
+                    practice(.scale(.chosen(ScaleStep(scale, .number(1)))))
+                }
+                .fixedSize()
+                if modal.mode.isDrilled {
+                    Text(
+                        "Your path brings it after \(modal.notes[0]) \(modal.mode.isMajor ? "major" : "natural minor")."
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else {
+            Text("Locrian is for understanding; it isn't one of the scales to drill.")
+        }
+    }
+
+    private func change(to next: StepSound) {
+        listener.play(next, of: hearable, click: metronome)
+    }
+
+    private func toggle(
+        _ isOn: KeyPath<StepSound, Bool>, _ next: @escaping (StepSound) -> StepSound
+    )
+        -> Binding<Bool>
+    {
+        Binding(
+            get: { listener.sound[keyPath: isOn] }, set: { _ in change(to: next(listener.sound)) })
+    }
+}
+
+/// The seven modes on one home, brightest to darkest, each step lowering
+/// one note. Home stays and one note moves.
+private struct Ladder: View {
+    let modal: ModalScale
+    let choose: (Mode) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Home: \(modal.notes[0]). Brighter to darker:")
+            // Wrapping like words, so it reads brighter to darker at any width.
+            FlowLayout(spacing: 5) { rungs }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Brighter to darker")
+    }
+
+    private var rungs: some View {
+        ForEach(Mode.allCases, id: \.self) { mode in
+            let isShown = mode == modal.mode
+            Button {
+                choose(mode)
+            } label: {
+                VStack(spacing: 0) {
+                    Text(mode.name).fontWeight(.semibold)
+                    Text(ModeGuide.ladderLabel(mode)).font(.caption)
+                }
+                .lineLimit(1)
+                .padding(.horizontal, 6).padding(.vertical, 4)
+                .frame(minWidth: 64)
+                .background(
+                    isShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear),
+                    in: .rect(cornerRadius: 8)
+                )
+                .foregroundStyle(isShown ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .overlay { RoundedRectangle(cornerRadius: 8).stroke(.quaternary) }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                "\(ModalScale(home: modal.home, mode: mode).name), \(ModeGuide.feel(of: mode))"
+            )
+            .accessibilityAddTraits(isShown ? .isSelected : [])
+        }
+    }
+}
+
+#Preview("G Mixolydian") {
+    let model = LearnModel(journal: nil, silent: true)
+    model.show(.modes)
+    model.chooseMode(.mixolydian)
+    return ModePanel(model: model) { _ in }
+        .environment(ScaleListener(offline: true))
+        .environment(MetronomeModel(offline: true))
+        .frame(width: 520)
+        .padding()
+}

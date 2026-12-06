@@ -13,51 +13,60 @@ struct LearnView: View {
     var songs: [Song] = []
     /// Opens a song.
     var openSong: (Song) -> Void = { _ in }
+    /// Sets Today's scale and opens Today.
+    var practice: (Drill) -> Void = { _ in }
     /// Each song's key, read from beside it once per visit.
     @State private var keys: [Song.ID: SongKey] = [:]
 
     /// The page's width, which decides where the card goes.
     @State private var width: CGFloat = 0
+    /// The circle's size: larger for modes, whose names sit round it.
+    private var circleSize: CGFloat { model.showing == .modes ? 360 : 280 }
     /// Wide enough for the circle, the key's text and the card side by side.
-    private static let besideWidth: CGFloat = 280 + 24 + 220 + 24 + 280
+    private var besideWidth: CGFloat { circleSize + 24 + 220 + 24 + 280 }
     /// Wide enough for the circle and the key's text side by side.
-    private static let pairWidth: CGFloat = 280 + 24 + 220
+    private var pairWidth: CGFloat { circleSize + 24 + 220 }
 
     /// The outer layout (the pair, then the card) and the inner one (the
     /// circle, then the key's text), each a row or a column by width.
     private var layouts: (AnyLayout, AnyLayout) {
         let row = AnyLayout(HStackLayout(alignment: .top, spacing: 24))
         let column = AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
-        if width >= Self.besideWidth { return (row, row) }
-        return (column, width >= Self.pairWidth ? row : column)
+        if width >= besideWidth { return (row, row) }
+        return (column, width >= pairWidth ? row : column)
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Theory and Cards").font(.pageTitle)
+                HStack {
+                    Text("Theory and Cards").font(.pageTitle)
+                    Spacer()
+                    Picker(
+                        "Show", selection: Binding(get: { model.showing }, set: { model.show($0) })
+                    ) {
+                        ForEach(LearnModel.Showing.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help("Keys, or the modes each key holds")
+                }
                 // Side by side on a wide window; the card under the circle
                 // and the key on a medium one; all three stacked on a 13-inch
                 // laptop's smallest window, so nothing is squeezed or cut off.
                 let (outer, inner) = layouts
                 outer {
                     inner {
-                        CircleOfFifths(selected: model.key) { model.choose($0) }
-                            .frame(width: 280, height: 280)
-                        KeyDetail(
-                            model: model,
-                            songs: songs.filter {
-                                keys[$0.id]?.circleTonic == model.key.tonic.value
-                            },
-                            openSong: openSong
-                        )
-                        .frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
+                        circle
+                        panel
+                            .frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
                     }
                     FlashCard(model: model)
                         .frame(width: 280)
                 }
                 HStack {
-                    Text("\(model.key.name) on the neck").font(.headline)
+                    Text("\(shownName) on the neck").font(.headline)
                     Spacer()
                     Picker("Show", selection: $model.neckView) {
                         ForEach(LearnModel.NeckView.allCases) { Text($0.rawValue).tag($0) }
@@ -69,8 +78,9 @@ struct LearnView: View {
                 FretboardView(
                     notes: model.boardNotes, frets: 0...12,
                     summary:
-                        "Fretboard: the notes of \(model.key.name), frets 0 to 12; click a note to hear it",
-                    labels: model.boardLabels, play: { model.play(note: $0) })
+                        "Fretboard: the notes of \(shownName), frets 0 to 12; click a note to hear it",
+                    labels: model.boardLabels, marked: model.boardMarked,
+                    play: { model.play(note: $0) })
                 Lessons(model: model)
             }
             .padding(24)
@@ -85,6 +95,46 @@ struct LearnView: View {
             keys = songs.reduce(into: [:]) { keys, song in
                 keys[song.id] = SongKey.load(from: song.folder)
             }
+        }
+    }
+
+    private var shownName: String {
+        model.showing == .keys ? model.key.name : model.modal.name
+    }
+
+    @ViewBuilder
+    private var circle: some View {
+        switch model.showing {
+        case .keys:
+            CircleOfFifths(selected: model.key) { model.choose($0) }
+                .frame(width: circleSize, height: circleSize)
+        case .modes:
+            VStack(spacing: 4) {
+                ModeCircle(
+                    modal: model.modal, chooseHome: { model.chooseHome($0) },
+                    choose: { model.choose($0) }
+                )
+                .frame(width: circleSize, height: circleSize)
+                Text(
+                    "Around the arc the notes stay and home moves. On the ladder home stays and one note moves."
+                )
+                .font(.callout)
+                .frame(width: circleSize)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var panel: some View {
+        switch model.showing {
+        case .keys:
+            KeyDetail(
+                model: model,
+                songs: songs.filter { keys[$0.id]?.circleTonic == model.key.tonic.value },
+                openSong: openSong)
+        case .modes:
+            ModePanel(model: model, practice: practice)
         }
     }
 }

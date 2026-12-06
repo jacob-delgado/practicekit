@@ -97,4 +97,89 @@ final class LearnUITests: XCTestCase {
         app.links["Song Long"].click()
         XCTAssertTrue(app.links["Learn This Key"].waitForExistence(timeout: 30))
     }
+
+    @MainActor
+    private func ladderRung(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+    }
+
+    @MainActor
+    func testKeysComeFirstAndModesShowTheKeysFamily() throws {
+        // Arrange
+        let app = openLearn()
+        XCTAssertEqual(app.radioButtons["Keys"].value as? Int, 1)
+
+        // Act: modes of G major, then one step darker on the ladder
+        app.radioButtons["Modes"].click()
+        let family = app.buttons["A Dorian, from G major's notes"].waitForExistence(timeout: 5)
+        ladderRung("G Mixolydian", in: app).click()
+
+        // Assert: Mixolydian on G, the note that fell and the chord that tells
+        XCTAssertTrue(family)
+        XCTAssertTrue(app.staticTexts["G Mixolydian on the neck"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["One step darker than G Ionian: F♯ becomes F."].exists)
+        XCTAssertTrue(
+            app.staticTexts[
+                "The diamond marks F, the chord that gives Mixolydian away: it holds F."
+            ].exists)
+        XCTAssertTrue(
+            app.buttons["Backing Chords: G – F/G"].exists
+                || app.checkBoxes["Backing Chords: G – F/G"].exists)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testAroundTheArcHomeMovesAndTheNotesStay() throws {
+        // Arrange
+        let app = openLearn()
+        app.radioButtons["Modes"].click()
+        let dorian = app.buttons["A Dorian, from G major's notes"]
+        XCTAssertTrue(dorian.waitForExistence(timeout: 5))
+
+        // Act
+        dorian.click()
+
+        // Assert: A is home, the notes still G major's
+        XCTAssertTrue(app.staticTexts["A Dorian on the neck"].waitForExistence(timeout: 5))
+        let center = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "G major's notes"))
+        XCTAssertTrue(center.firstMatch.exists)
+    }
+
+    @MainActor
+    func testBackToKeysShowsTheModesParentKey() throws {
+        // Arrange: E Phrygian, made of C major's notes
+        let app = openLearn()
+        app.buttons["C major"].click()
+        app.radioButtons["Modes"].click()
+        let phrygian = app.buttons["E Phrygian, from C major's notes"]
+        XCTAssertTrue(phrygian.waitForExistence(timeout: 5))
+        phrygian.click()
+
+        // Act
+        app.radioButtons["Keys"].click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["C major on the neck"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAModeIsPracticedInToday() throws {
+        // Arrange
+        let app = openLearn()
+        app.radioButtons["Modes"].click()
+        let mixolydian = ladderRung("G Mixolydian", in: app)
+        XCTAssertTrue(mixolydian.waitForExistence(timeout: 5))
+        mixolydian.click()
+
+        // Act
+        app.buttons["Practice G Mixolydian in Today"].click()
+
+        // Assert: Today, with that scale chosen: a session of it is that mode
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.staticTexts["G Mixolydian"].waitForExistence(timeout: 10))
+    }
 }

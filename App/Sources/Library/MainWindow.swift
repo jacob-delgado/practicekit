@@ -418,7 +418,11 @@ extension MainWindow {
         case .learn:
             LearnView(
                 model: learn, person: people.current, songs: library.songs.filter(\.isPlayable),
-                openSong: { library.selection = .song($0.id) })
+                openSong: { library.selection = .song($0.id) },
+                practice: { drill in
+                    today.choose(drill)
+                    library.selection = .today
+                })
         case .setlists:
             SetlistsView(
                 model: setlists, person: people.current, songs: library.songs,

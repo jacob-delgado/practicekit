@@ -46,6 +46,7 @@ struct KeyDetail: View {
             HStack {
                 Button("Play the Scale") { model.playScale() }
                 Button("Play I, IV, V, I") { model.playCadence() }
+                Button("Show Its Modes") { model.show(.modes) }
             }
         }
     }
