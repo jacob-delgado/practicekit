@@ -37,6 +37,7 @@ extension PlayerModel {
             let stems = song.stems
         else { return }
         findingNotes.insert(stem)
+        noteProblems[stem] = nil
         let offset = song.info.tuningOffset?.value ?? 0
         let voices = stem == .other ? 4 : 1
         // Read from disk for this: the player holds its own copy of the
@@ -47,6 +48,9 @@ extension PlayerModel {
                 return NoteRoll.analyze(audio, voices: voices, tuningOffset: offset)
             }.value
             noteRolls[stem] = roll
+            if roll == nil {
+                noteProblems[stem] = "This part's sound couldn't be read to find its notes."
+            }
             findingNotes.remove(stem)
         }
     }

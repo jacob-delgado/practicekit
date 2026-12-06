@@ -44,6 +44,8 @@ final class PlayerModel {
     var noteRolls: [Stem: NoteRoll] = [:]
     /// The parts whose notes are being found now.
     var findingNotes: Set<Stem> = []
+    /// Why a part's notes couldn't be found, by part.
+    var noteProblems: [Stem: String] = [:]
     /// The song's chords in time.
     let chordLane: ChordLane
     /// The song's tab.

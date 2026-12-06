@@ -36,12 +36,16 @@ final class ChordLane {
         defer { isFinding = false }
         let beats = beats
         let guesses = await Task.detached(priority: .userInitiated) { () -> [ChordGuess]? in
-            guard let harmony = try? AudioFile.load(stems.url(for: .other)) else { return nil }
-            let bass = try? AudioFile.load(stems.url(for: .bass))
+            guard let harmony = try? AudioFile.load(stems.url(for: .other)),
+                let bass = try? AudioFile.load(stems.url(for: .bass))
+            else { return nil }
             return ChordFinder.find(
                 harmony: harmony, bass: bass, beats: beats, key: key, tuningOffset: tuningOffset)
         }.value
-        guard let guesses else { return }
+        guard let guesses else {
+            problem = "The song's stems couldn't be read to find its chords."
+            return
+        }
         keep(ChordTimeline(changes: guesses.map(Self.change)))
     }
 
