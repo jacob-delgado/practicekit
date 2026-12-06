@@ -39,6 +39,27 @@ final class DrillStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testHearingTheScaleTakesTheClickAndGivesItBack() throws {
+        // Arrange: the scale step, its click started at the step's tempo
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
+
+        // Act: hear it, then stop it
+        app.buttons["Hear A Minor Pentatonic"].click()
+        let stop = app.buttons["Stop the Scale"].waitForExistence(timeout: 5)
+        let clickHandedOver = bar.buttons["Start the Click"].waitForExistence(timeout: 5)
+        app.buttons["Stop the Scale"].click()
+
+        // Assert: one click at a time, and the bar's is back
+        XCTAssertTrue(stop)
+        XCTAssertTrue(clickHandedOver)
+        XCTAssertTrue(app.buttons["Hear A Minor Pentatonic"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testRemovingTheSongLeavesDrillsAndTakesItsChanges() throws {
         // Arrange: Song A and its chord changes
         let app = FixtureLibrary(songs: ["Song A"]).launch()

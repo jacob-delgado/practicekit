@@ -1,0 +1,111 @@
+import AudioEngine
+import Foundation
+import Observation
+import Theory
+
+/// Plays the scale step's sounds (``StepSound``): the scale after its
+/// home's major or minor, a mode's backing chords, a drone on home. While
+/// a sound clicks the beat, it is the only click: it takes the bar's, and
+/// gives it back when it stops.
+@MainActor
+@Observable
+final class ScaleListener {
+    private(set) var sound = StepSound.silent
+    private(set) var problem: String?
+    @ObservationIgnored private let backing: BackingPlayer
+    /// Whether giving the click back starts it: it ran when taken.
+    @ObservationIgnored private var resumesClick = false
+    @ObservationIgnored private var scale: Hearable?
+
+    init(offline: Bool = false) {
+        backing = BackingPlayer(silent: offline)
+    }
+
+    /// Changes to `next` for `scale` at the click's tempo, handing the
+    /// click over.
+    func play(_ next: StepSound, of scale: Hearable, click: MetronomeModel) {
+        switch sound.handover(to: next) {
+        case .takeClick:
+            resumesClick = click.isRunning
+            if click.isRunning { click.toggle() }
+        case .giveClickBack:
+            if resumesClick, !click.isRunning { click.toggle() }
+            resumesClick = false
+        case nil: break
+        }
+        sound = next
+        self.scale = scale
+        render(tempoBPM: click.settings.tempoBPM)
+    }
+
+    /// The person started the bar's click: only the drone plays on under it.
+    func barClickStarted() {
+        guard sound.clicks else { return }
+        resumesClick = false
+        sound = sound.underTheBarsClick
+        render(tempoBPM: nil)
+    }
+
+    /// The tempo changed: a sound that clicks follows it.
+    func follow(tempoBPM: Double) {
+        if sound.clicks { render(tempoBPM: tempoBPM) }
+    }
+
+    /// Stops, leaving the click as it is: the step is over.
+    func stop() {
+        backing.stop()
+        sound = .silent
+        resumesClick = false
+    }
+
+    private func render(tempoBPM: Double?) {
+        guard let scale, let samples = samples(of: scale, tempoBPM: tempoBPM ?? 80) else {
+            backing.stop()
+            return
+        }
+        do {
+            try backing.loop(samples)
+            problem = nil
+        } catch {
+            backing.stop()
+            sound = .silent
+            problem =
+                "PracticeKit could not reach your speakers or headphones. Check Sound settings, then try again."
+        }
+    }
+
+    private func samples(of scale: Hearable, tempoBPM: Double) -> [Float]? {
+        let bass = 36 + scale.home.value
+        switch sound {
+        case .silent:
+            return nil
+        case .comparison:
+            return ScaleDemo.samples(
+                scales: scale.heard.map { Self.rising($0, from: scale.home) }, tempoBPM: tempoBPM,
+                sampleRate: backing.rate)
+        case .chords(let drone):
+            guard !scale.backing.isEmpty else { return nil }
+            let chords = scale.backing.map {
+                ChordLoop.Chord(tonesMIDI: $0.tonesMIDI, bassMIDI: bass, bars: $0.bars)
+            }
+            return ChordLoop.samples(
+                chords: chords, tempoBPM: tempoBPM, sampleRate: backing.rate,
+                droneMIDI: drone ? bass : nil)
+        case .alone(let yardstick):
+            guard let one = yardstick ? scale.yardstick : scale.line else { return nil }
+            return ScaleDemo.samples(
+                scales: [Self.rising(one, from: scale.home)], tempoBPM: tempoBPM,
+                sampleRate: backing.rate)
+        case .drone:
+            return Drone.samples(
+                rootHertz: 440 * pow(2, Double(bass - 69) / 12), sampleRate: backing.rate)
+        }
+    }
+
+    /// `line` from `home` in the guitar's middle octave (C3 to B3) to the
+    /// octave above, as MIDI notes.
+    private static func rising(_ line: Hearable.Line, from home: PitchClass) -> [Int] {
+        let start = 48 + home.value
+        return line.intervals.map { start + $0 } + [start + 12]
+    }
+}
