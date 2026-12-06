@@ -24,7 +24,7 @@ struct WaveformView: View {
         GeometryReader { geometry in
             Canvas { context, size in
                 drawLoop(in: &context, size: size)
-                drawPeaks(in: &context, size: size)
+                drawPeaks(in: context, size: size)
                 drawPlayhead(in: &context, size: size)
                 drawPointer(in: &context, size: size)
             }
@@ -145,34 +145,42 @@ struct WaveformView: View {
         context.fill(Path(rect), with: .color(.accentColor.opacity(0.18)))
     }
 
-    /// The peaks in the window, folded to about one bar per two points.
-    private func visiblePeaks(width: CGFloat) -> [Float] {
-        guard !peaks.isEmpty, durationSeconds > 0 else { return [] }
-        let first = Int(shown.lowerBound / durationSeconds * Double(peaks.count))
-        let last = Int((shown.upperBound / durationSeconds * Double(peaks.count)).rounded(.up))
-        let slice = Array(peaks[max(0, first)..<min(peaks.count, max(last, first + 1))])
-        let bars = max(1, Int(width / 2))
-        guard slice.count > bars else { return slice }
-        return (0..<bars).map { bar in
-            let from = bar * slice.count / bars
-            let to = max(from + 1, (bar + 1) * slice.count / bars)
-            return slice[from..<min(to, slice.count)].max() ?? 0
+    /// The peaks in the window, folded to about one bar per two points:
+    /// each bar's first bucket, and how many buckets a bar folds. A bar
+    /// always folds the same buckets, wherever the window starts, so a
+    /// zoomed waveform keeps its shape as it scrolls instead of flickering.
+    private func bars(width: CGFloat) -> (starts: StrideTo<Int>, group: Int) {
+        let span = shown.upperBound - shown.lowerBound
+        guard !peaks.isEmpty, durationSeconds > 0, span > 0 else {
+            return (stride(from: 0, to: 0, by: 1), 1)
         }
+        let bucketsShown = span / durationSeconds * Double(peaks.count)
+        let group = max(1, Int((bucketsShown / Double(max(1, Int(width / 2)))).rounded(.up)))
+        let first = Int(shown.lowerBound / durationSeconds * Double(peaks.count)) / group * group
+        let end = min(
+            peaks.count,
+            Int((shown.upperBound / durationSeconds * Double(peaks.count)).rounded(.up)))
+        return (stride(from: first, to: end, by: group), group)
     }
 
-    private func drawPeaks(in context: inout GraphicsContext, size: CGSize) {
-        let peaks = visiblePeaks(width: size.width)
+    private func drawPeaks(in context: GraphicsContext, size: CGSize) {
+        let (starts, group) = bars(width: size.width)
         guard !peaks.isEmpty else { return }
-        let barWidth = size.width / CGFloat(peaks.count)
+        let bucketSeconds = durationSeconds / Double(peaks.count)
+        let barWidth = x(Double(group) * bucketSeconds + shown.lowerBound, size)
+        // The first bar can start left of the window.
+        var inside = context
+        inside.clip(to: Path(CGRect(origin: .zero, size: size)))
         var path = Path()
-        for (index, peak) in peaks.enumerated() {
+        for start in starts {
+            let peak = peaks[start..<min(start + group, peaks.count)].max() ?? 0
             let height = max(1, CGFloat(min(peak, 1)) * size.height)
             path.addRect(
                 CGRect(
-                    x: CGFloat(index) * barWidth, y: (size.height - height) / 2,
+                    x: x(Double(start) * bucketSeconds, size), y: (size.height - height) / 2,
                     width: max(1, barWidth - 1), height: height))
         }
-        context.fill(path, with: .color(.secondary.opacity(isFaded ? 0.3 : 1)))
+        inside.fill(path, with: .color(.secondary.opacity(isFaded ? 0.3 : 1)))
     }
 
     private func drawPlayhead(in context: inout GraphicsContext, size: CGSize) {
