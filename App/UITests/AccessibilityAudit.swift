@@ -32,9 +32,15 @@ extension XCUIApplication {
     ///   hierarchy, and the audit cannot even name it. The Add a Person sheet
     ///   showed it with its text field and not without one. An issue naming a
     ///   real element is still a failure.
+    ///
+    /// A running session is paused for the audit and resumed after it: its
+    /// clocks change every second, and an element that changed after the
+    /// audit flagged it can no longer be found to check the issue against.
     @MainActor
     func auditAccessibility() throws {
         activate()
+        let pausedHere = pauseSession()
+        defer { if pausedHere { toggleSessionPause(awaiting: "Pause Session") } }
         waitForStillWindow()
         // The sheet is read once: asking it about each issue's element in
         // turn took one query per element of the sheet, minutes on CI.
@@ -64,18 +70,27 @@ extension XCUIApplication {
             guard let element = issue.element else { return issue.auditType == .parentChild }
             // Checked before anything that queries the element: cheap.
             if issue.auditType == .contrast, lowResolution { return true }
-            if let sheet, !sheet.contains(Identity(try element.snapshot())) { return true }
+            // Read once. Each property of an element looks it up again, and a
+            // look-up that misses fails the test by taking a screenshot, which
+            // hung on CI's runner for half an hour.
+            let snapshot: any XCUIElementSnapshot
+            do {
+                snapshot = try element.snapshot()
+            } catch {
+                throw AuditFailure.elementChanged(issue.compactDescription)
+            }
+            if let sheet, !sheet.contains(Identity(snapshot)) { return true }
             // A tooltip the pointer left showing (it stays where the last test
             // put it) is the system's, and its text is the control's help.
-            if element.elementType == .helpTag { return true }
-            return isExpected(issue, on: element)
+            if snapshot.elementType == .helpTag { return true }
+            return isExpected(issue, on: snapshot)
         }
 
         /// The chart marks, unlabeled layout groups, slider thumbs and
         /// unmeasurable contrast the app cannot change.
         @MainActor
         private func isExpected(
-            _ issue: XCUIAccessibilityAuditIssue, on element: XCUIElement
+            _ issue: XCUIAccessibilityAuditIssue, on element: any XCUIElementSnapshot
         )
             -> Bool
         {
@@ -97,6 +112,37 @@ extension XCUIApplication {
                 return false
             }
         }
+    }
+
+    /// Why an audit could not be judged.
+    private enum AuditFailure: Error, CustomStringConvertible {
+        /// The element an issue named changed or went before it could be read.
+        case elementChanged(String)
+
+        var description: String {
+            switch self {
+            case .elementChanged(let issue):
+                "The element flagged \"\(issue)\" changed before it could be checked: "
+                    + "hold the screen still (pause, stop or step) before the audit."
+            }
+        }
+    }
+
+    /// Pauses a running session, so its clocks hold still; returns whether it
+    /// did. ⌥⌘P, the menu's shortcut, as the bar's button may be covered.
+    @MainActor
+    private func pauseSession() -> Bool {
+        guard buttons["Pause Session"].exists else { return false }
+        toggleSessionPause(awaiting: "Resume Session")
+        return true
+    }
+
+    /// Presses ⌥⌘P and waits (up to five seconds) for the bar's button to
+    /// read `label`.
+    @MainActor
+    private func toggleSessionPause(awaiting label: String) {
+        typeKey("p", modifierFlags: [.command, .option])
+        _ = buttons[label].waitForExistence(timeout: 5)
     }
 
     /// What tells an element of a sheet from one behind it: its type, frame
