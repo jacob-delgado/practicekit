@@ -49,7 +49,8 @@ final class ScaleModel {
         guard case .learning(let step, var passed) = mode else { return }
         do {
             let progress = try journal.pass(
-                part.rawValue, of: step.id, allParts: GatePart.names, for: person, at: date)
+                part.rawValue, of: step.id, allParts: Set(step.gate.map(\.rawValue)), for: person,
+                at: date)
             passed.insert(part)
             if progress.passedAt != nil {
                 let all = Set(

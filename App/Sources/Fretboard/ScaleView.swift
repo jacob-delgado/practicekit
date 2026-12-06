@@ -103,10 +103,16 @@ struct ScaleView: View {
     @ViewBuilder
     private var content: some View {
         switch model.mode {
-        case .learning(_, let passed):
+        case .learning(let step, let passed):
             Text("The gate: pass all three to move on.").font(.headline)
-            ForEach(GatePart.allCases, id: \.self) { part in
-                GateRow(part: part, isPassed: passed.contains(part)) { model.pass(part) }
+            ForEach(step.gate, id: \.self) { part in
+                if part == .ear {
+                    EarCheckRow(step: step, isPassed: passed.contains(part)) { model.pass(part) }
+                } else {
+                    GateRow(title: step.describe(part), isPassed: passed.contains(part)) {
+                        model.pass(part)
+                    }
+                }
             }
         case .passed(let step, let next):
             Label("You passed \(step.title).", systemImage: "checkmark.seal.fill")
@@ -132,7 +138,7 @@ struct ScaleView: View {
 
 /// One part of the gate: what to play, and marking it passed.
 private struct GateRow: View {
-    let part: GatePart
+    let title: String
     let isPassed: Bool
     let pass: () -> Void
 
@@ -141,12 +147,12 @@ private struct GateRow: View {
             Image(systemName: isPassed ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(isPassed ? .green : .secondary)
                 .accessibilityHidden(true)
-            Text(part.title)
+            Text(title)
             Spacer()
             Button(isPassed ? "Passed" : "Mark Passed", action: pass)
                 .disabled(isPassed)
                 .accessibilityLabel(
-                    isPassed ? "Passed: \(part.title)" : "Mark passed: \(part.title)")
+                    isPassed ? "Passed: \(title)" : "Mark passed: \(title)")
         }
     }
 }

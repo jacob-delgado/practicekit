@@ -37,6 +37,15 @@ public enum GatePart: String, CaseIterable, Sendable {
     case twoNotesPerClick
     /// The last run with eyes closed, relaxed and even.
     case eyesClosed
+    /// A mode's shape: the three runs above as one part, since the shape is
+    /// one already passed with a note changed.
+    case shape
+    /// A mode's sound: a minute over its backing chords and a drone,
+    /// landing on the note that makes it.
+    case sound
+    /// Telling a mode from its home's major or minor by ear, graded by the
+    /// app: 4 of 5 right.
+    case ear
 
     /// What to play.
     public var title: String {
@@ -44,20 +53,54 @@ public enum GatePart: String, CaseIterable, Sendable {
         case .oneNotePerClick: "Up and down, one note per click at 80 BPM"
         case .twoNotesPerClick: "Up and down, two notes per click at 60 BPM"
         case .eyesClosed: "Once more with your eyes closed, relaxed and even"
+        case .shape:
+            "Shape: home to home and back, one note a click at 80 BPM, then two a click at 60. Last run eyes closed, relaxed and even."
+        case .sound: "Sound: one minute over the backing chords and the drone"
+        case .ear: "Ear: tell it from its home's major or minor, 4 of 5 right"
         }
     }
 
     /// The metronome tempo it is played at, if it has one of its own.
     public var tempoBPM: Int? {
         switch self {
-        case .oneNotePerClick: 80
+        case .oneNotePerClick, .shape: 80
         case .twoNotesPerClick: 60
-        case .eyesClosed: nil
+        case .eyesClosed, .sound, .ear: nil
         }
     }
+}
 
-    /// Every part's name, as the journal stores them.
-    public static var names: Set<String> { Set(allCases.map(\.rawValue)) }
+extension ScaleStep {
+    /// The parts to pass, in order. A mode is a shape already known with a
+    /// note changed, so its gate is that shape in one part, then what is
+    /// new: its sound and telling it apart by ear.
+    public var gate: [GatePart] {
+        scale.type.mode == nil
+            ? [.oneNotePerClick, .twoNotesPerClick, .eyesClosed] : [.shape, .sound, .ear]
+    }
+
+    /// What to do for `part`, naming a mode's notes: the one to land on, and
+    /// the two scales to tell apart.
+    public func describe(_ part: GatePart) -> String {
+        guard let mode = scale.type.mode, let yardstick = mode.yardstick.scaleType else {
+            return part.title
+        }
+        let modal = ModalScale(home: scale.key, mode: mode)
+        let home = modal.notes.first ?? ""
+        switch part {
+        case .sound:
+            let notes = modal.changes.map(\.note).joined(separator: " and ")
+            let homeChord = ModeGuide.backing(home: scale.key, mode: mode).first?.symbol ?? home
+            return
+                "Sound: one minute over the backing chords and the drone, landing on \(notes) over the \(homeChord) chord, ending each phrase on \(home)."
+        case .ear:
+            let plain = Scale(key: scale.key, type: yardstick)
+            return
+                "Ear: tell \(plain.name) from \(scale.name) over a drone, \(EarCheck.needed) of 5 right. The app checks it."
+        default:
+            return part.title
+        }
+    }
 }
 
 /// The app's own beginner order through the scales: one at a time until it
