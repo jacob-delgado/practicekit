@@ -79,6 +79,10 @@ final class DrillChoiceUITests: XCTestCase {
 
         // Act: a minute on it (two seconds under test), one clean change
         app.radioButtons["2. Practice Changes"].click()
+        // Paused, the minute can't start
+        app.typeKey("p", modifierFlags: [.command, .option])
+        XCTAssertFalse(app.buttons["Start the Minute"].isEnabled)
+        app.typeKey("p", modifierFlags: [.command, .option])
         app.buttons["Start the Minute"].click()
         XCTAssertTrue(
             app.staticTexts["Time. How many clean changes?"].waitForExistence(timeout: 10))

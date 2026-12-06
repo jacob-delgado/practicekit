@@ -65,13 +65,15 @@ struct SessionView: View {
             if let path = model.songPath, let song = song(.whole(path: path)),
                 let chords = model.chords(for: .song(song))
             {
-                ChordChangesView(model: chords)
+                // Paused, the step holds: its minute can't start or be saved.
+                ChordChangesView(model: chords).disabled(model.isPaused)
             } else {
                 unavailable("The song for these chord changes isn't in the library.")
             }
         case .drill(.changes(.pair(let change))):
             if let chords = model.chords(for: .pair(change)) {
-                ChordChangesView(model: chords)
+                // Paused, the step holds: its minute can't start or be saved.
+                ChordChangesView(model: chords).disabled(model.isPaused)
             } else {
                 unavailable("These chord changes can't be recorded without someone practicing.")
             }
