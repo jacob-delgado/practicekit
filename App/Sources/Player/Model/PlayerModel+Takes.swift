@@ -45,7 +45,8 @@ extension PlayerModel {
             try change()
             takeProblem = nil
         } catch {
-            takeProblem = "\(failure): \(error.localizedDescription)"
+            takeProblem =
+                "\(failure). Check that your Mac has free space and your library's drive is connected, then try again."
         }
     }
 
@@ -97,7 +98,7 @@ extension PlayerModel {
                 let alert = NSAlert()
                 alert.messageText = "Couldn't Save the Take"
                 alert.informativeText =
-                    "The take recorded along with \(name) couldn't be saved: \(error.localizedDescription)"
+                    "The take recorded along with \(name) couldn't be saved. Check that your Mac has free space and your library's drive is connected."
                 alert.runModal()
             }
         }
@@ -129,7 +130,8 @@ extension PlayerModel {
                 try await saving.value
                 takeProblem = nil
             } catch {
-                takeProblem = "Couldn't save the take: \(error.localizedDescription)"
+                takeProblem =
+                    "Couldn't save the take. Check that your Mac has free space and your library's drive is connected, then record it again."
             }
             loadTakes()
         }
