@@ -37,7 +37,7 @@ struct MainWindow: View {
     @Environment(TunerModel.self) private var tuner: TunerModel?
     @Environment(\.openWindow) private var openWindow
     private let journal: Journal?
-    private let problems: JournalProblems
+    private let problems: LibraryProblems
     @FocusedValue(\.player) private var player
 
     init(open: OpenLibrary) {
@@ -82,7 +82,7 @@ struct MainWindow: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("Detail")
             }
-            JournalProblemBanner(problems: problems)
+            LibraryProblemBanner(problems: problems)
             PlayerBar(
                 player: player, session: session, rig: play,
                 startSession: planSession,

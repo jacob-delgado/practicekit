@@ -65,7 +65,7 @@ final class JournalUITests: XCTestCase {
         let app = library.launch()
 
         // Assert: said in the window, with the way to another folder
-        let problem = app.groups["Journal problem"]
+        let problem = app.groups["Library problem"]
         XCTAssertTrue(problem.waitForExistence(timeout: 10))
         let said = problem.staticTexts.matching(
             NSPredicate(

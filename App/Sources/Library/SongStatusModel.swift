@@ -15,9 +15,9 @@ final class SongStatusModel {
     private(set) var times: [String: SongTime] = [:]
     private(set) var person: Person?
     private let journal: Journal?
-    private let problems: JournalProblems
+    private let problems: LibraryProblems
 
-    init(journal: Journal?, problems: JournalProblems) {
+    init(journal: Journal?, problems: LibraryProblems) {
         self.journal = journal
         self.problems = problems
     }

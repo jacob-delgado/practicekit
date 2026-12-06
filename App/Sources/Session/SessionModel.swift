@@ -49,7 +49,7 @@ final class SessionModel {
     private(set) var isLessonDay = false
 
     private let journal: Journal
-    private let problems: JournalProblems
+    private let problems: LibraryProblems
     /// The scale step's scale and gate, when the plan has a scale step.
     let scales: ScaleModel?
     /// Each chord changes step's model, by the song's path or the pair's
@@ -60,7 +60,7 @@ final class SessionModel {
     var isFocused = false
 
     init(
-        journal: Journal, problems: JournalProblems, person: Person, plan: ApprovedPlan,
+        journal: Journal, problems: LibraryProblems, person: Person, plan: ApprovedPlan,
         songPath: String?, details: [String?], rules: PracticeRules, at date: Date = .now
     ) throws {
         self.journal = journal

@@ -12,7 +12,7 @@ final class OpenLibrary {
     /// The journal, or nil when it couldn't be opened (``problems`` says so).
     let journal: Journal?
     /// What couldn't be done with the journal, said in every window.
-    let problems = JournalProblems()
+    let problems = LibraryProblems()
 
     private static var open: OpenLibrary?
 

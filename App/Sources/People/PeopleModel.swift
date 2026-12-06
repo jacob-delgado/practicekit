@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Library
 import Observation
 
 /// Who is practicing on this Mac, and who is practicing now.
@@ -15,9 +16,9 @@ final class PeopleModel {
     private var choices: [UUID: OnlineChoice] = [:]
     var isAdding = false
     private let journal: Journal?
-    private let problems: JournalProblems
+    private let problems: LibraryProblems
 
-    init(journal: Journal?, problems: JournalProblems) {
+    init(journal: Journal?, problems: LibraryProblems) {
         self.journal = journal
         self.problems = problems
         load()

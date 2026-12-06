@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Library
 import Observation
 import Practice
 import Quiz
@@ -30,10 +31,10 @@ final class JournalModel {
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal?
-    private let problems: JournalProblems
+    private let problems: LibraryProblems
     private let calendar = Calendar.current
 
-    init(journal: Journal?, problems: JournalProblems, now: Date = .now) {
+    init(journal: Journal?, problems: LibraryProblems, now: Date = .now) {
         self.journal = journal
         self.problems = problems
         month = Calendar.current.dateInterval(of: .month, for: now)?.start ?? now

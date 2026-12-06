@@ -1,6 +1,7 @@
 import AudioEngine
 import Foundation
 import Journal
+import Library
 import Observation
 import Practice
 import Theory
@@ -47,11 +48,11 @@ final class LearnModel {
     /// The scale path's steps the person passed, by ID.
     private var scalesPassed: Set<String> = []
     private let journal: Journal?
-    private let problems: JournalProblems
+    private let problems: LibraryProblems
     private var person: Person?
     @ObservationIgnored private let tone: ReferenceTone
 
-    init(journal: Journal?, problems: JournalProblems, silent: Bool) {
+    init(journal: Journal?, problems: LibraryProblems, silent: Bool) {
         self.journal = journal
         self.problems = problems
         tone = ReferenceTone(silent: silent)
@@ -324,6 +325,6 @@ final class LearnModel {
 extension LearnModel {
     /// A model with no journal and no sound, for previews.
     static func preview() -> LearnModel {
-        LearnModel(journal: nil, problems: JournalProblems(), silent: true)
+        LearnModel(journal: nil, problems: LibraryProblems(), silent: true)
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Library
 import Observation
 import Practice
 import Quiz
@@ -97,10 +98,10 @@ final class ProgressModel {
     /// How many scales of the scale path are at each stage.
     private(set) var scaleStages: [Stage] = []
     let journal: Journal?
-    private let problems: JournalProblems
+    private let problems: LibraryProblems
     let calendar = Calendar.current
 
-    init(journal: Journal?, problems: JournalProblems) {
+    init(journal: Journal?, problems: LibraryProblems) {
         self.journal = journal
         self.problems = problems
     }

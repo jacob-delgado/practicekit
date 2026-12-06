@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Library
 import Observation
 import Practice
 import Quiz
@@ -47,7 +48,7 @@ final class QuizModel {
     var summary = QuizSummary()
 
     @ObservationIgnored private let journal: Journal?
-    @ObservationIgnored private let problems: JournalProblems
+    @ObservationIgnored private let problems: LibraryProblems
     @ObservationIgnored private let sounds: QuizSounds
     @ObservationIgnored private var person: Person?
     @ObservationIgnored private var planner: QuizPlanner?
@@ -56,7 +57,7 @@ final class QuizModel {
     @ObservationIgnored private var shownAt = Date.now
     @ObservationIgnored let calendar = Calendar.current
 
-    init(journal: Journal?, problems: JournalProblems, silent: Bool) {
+    init(journal: Journal?, problems: LibraryProblems, silent: Bool) {
         self.journal = journal
         self.problems = problems
         sounds = QuizSounds(silent: silent)

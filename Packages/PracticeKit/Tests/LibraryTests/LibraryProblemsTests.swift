@@ -1,15 +1,15 @@
-import Journal
+import Library
 import Observation
 import Synchronization
 import Testing
 
 @MainActor
-struct JournalProblemsTests {
+struct LibraryProblemsTests {
     private struct DiskFull: Error {}
 
     @Test func workThatSucceedsSaysNothing() {
         // Arrange
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
 
         // Act
         let worked = problems.attempt(.notSaved("your goal")) {}
@@ -21,7 +21,7 @@ struct JournalProblemsTests {
 
     @Test func workThatFailsSaysWhatWasNotDoneAndWhatToDo() {
         // Arrange
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
 
         // Act
         let worked = problems.attempt(.notSaved("your goal")) { throw DiskFull() }
@@ -35,7 +35,7 @@ struct JournalProblemsTests {
 
     @Test func aFailedReadSaysWhatCouldNotBeRead() {
         // Arrange
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
 
         // Act
         problems.attempt(.notRead("today's goals")) { throw DiskFull() }
@@ -47,7 +47,7 @@ struct JournalProblemsTests {
 
     @Test func otherWorkSaysWhatCouldNotBeDone() {
         // Arrange
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
 
         // Act
         problems.attempt(.couldNot("remove your goal")) { throw DiskFull() }
@@ -58,7 +58,7 @@ struct JournalProblemsTests {
 
     @Test func tryingAgainRedoesTheWorkAndClearsTheProblemWhenItWorks() {
         // Arrange: a save that fails once, then works
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         var failures = 1
         var saves = 0
         problems.attempt(.notSaved("your goal")) {
@@ -79,7 +79,7 @@ struct JournalProblemsTests {
 
     @Test func tryingAgainKeepsSayingSoWhileTheWorkStillFails() {
         // Arrange
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         problems.attempt(.notSaved("your goal")) { throw DiskFull() }
 
         // Act
@@ -91,7 +91,7 @@ struct JournalProblemsTests {
 
     @Test func tryingAgainRedoesEveryFailedWork() {
         // Arrange: two different saves failed
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         var isFull = true
         var saved: [String] = []
         problems.attempt(.notSaved("your goal")) {
@@ -114,7 +114,7 @@ struct JournalProblemsTests {
 
     @Test func theLatestFailureIsTheOneSaid() {
         // Arrange
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         problems.attempt(.notSaved("your goal")) { throw DiskFull() }
 
         // Act
@@ -126,7 +126,7 @@ struct JournalProblemsTests {
 
     @Test func everyFailedSaveIsTriedAgainEvenOfTheSameKind() {
         // Arrange: two reps failed to save
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         var isFull = true
         var saved: [Int] = []
         for rep in [1, 2] {
@@ -146,7 +146,7 @@ struct JournalProblemsTests {
 
     @Test func aSaveThatWorksLeavesAnEarlierFailedSaveToTryAgain() {
         // Arrange: the first rep failed to save, the second saved
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         var isFull = true
         var saved: [Int] = []
         problems.attempt(.notSaved("your rep")) {
@@ -166,7 +166,7 @@ struct JournalProblemsTests {
 
     @Test func aLaterSaveOfTheSameThingReplacesAnEarlierFailedOne() {
         // Arrange: one order of a setlist failed to save, the next saved
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         var isFull = true
         var order = ["B", "A"]
         problems.attempt(.notSaved("your setlist's songs", of: 1)) {
@@ -186,7 +186,7 @@ struct JournalProblemsTests {
 
     @Test func failedSavesOfDifferentThingsAreEachTriedAgain() {
         // Arrange: two setlists' songs failed to save
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         var isFull = true
         var saved: [Int] = []
         for setlist in [1, 2] {
@@ -206,7 +206,7 @@ struct JournalProblemsTests {
 
     @Test func aReadThatWorksLaterClearsItsProblem() {
         // Arrange: a read failed, as a screen refreshed
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         problems.attempt(.notRead("today's goals")) { throw DiskFull() }
 
         // Act: the next refresh reads them
@@ -218,7 +218,7 @@ struct JournalProblemsTests {
 
     @Test func onlyTheLatestOfAReadIsTriedAgain() {
         // Arrange: one person's goals failed to read, then another's
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         var isFull = true
         var read: [String] = []
         for person in ["Ana", "Ben"] {
@@ -238,7 +238,7 @@ struct JournalProblemsTests {
 
     @Test func dismissingForgetsTheProblemAndItsWork() {
         // Arrange
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         var tries = 0
         problems.attempt(.notSaved("your goal")) {
             tries += 1
@@ -256,7 +256,7 @@ struct JournalProblemsTests {
 
     @Test func aJournalThatCouldNotOpenSaysNothingIsBeingSaved() {
         // Arrange
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
 
         // Act
         problems.noteNotOpened()
@@ -271,7 +271,7 @@ struct JournalProblemsTests {
     enum Work: CaseIterable, Sendable {
         case read, saveOfAThing, save
 
-        var problem: JournalProblems.Problem {
+        var problem: LibraryProblems.Problem {
             switch self {
             case .read: .notRead("the people")
             case .saveOfAThing: .notSaved("the goal", of: "goal-id")
@@ -283,7 +283,7 @@ struct JournalProblemsTests {
     @Test(arguments: Work.allCases)
     func workThatWorksWithNothingToClearChangesNothingShown(work: Work) {
         // Arrange: a view showing the notice, which would draw again
-        let problems = JournalProblems()
+        let problems = LibraryProblems()
         let changed = Mutex(false)
         withObservationTracking {
             _ = problems.message
