@@ -291,7 +291,7 @@ final class SessionModel {
         wakeLock.hold(run.isRunning)
         if resuming {
             let paused = run.paused(at: date)
-            problems.attempt(.notSaved("the time paused")) { [journal, record] in
+            problems.attempt(.notSaved("the time paused", of: record.id)) { [journal, record] in
                 try journal.savePaused(record, seconds: paused)
             }
         }
@@ -389,17 +389,17 @@ extension SessionModel {
         feeling: PracticeSession.Feeling?, note: String, song: PracticeSession.Feeling? = nil,
         lesson: PracticeSession.Feeling? = nil
     ) {
-        problems.attempt(.notSaved("how the session felt")) { [journal, record] in
+        problems.attempt(.notSaved("how the session felt", of: record.id)) { [journal, record] in
             try journal.rate(record, feeling: feeling, note: note)
         }
         guard let person = record.person else { return }
         if let song, let path = record.songPath {
-            problems.attempt(.notSaved("how the song went")) { [journal, record] in
+            problems.attempt(.notSaved("how the song went", of: record.id)) { [journal, record] in
                 try journal.rate(song: path, in: record, for: person, feeling: song)
             }
         }
         if let lesson {
-            problems.attempt(.notSaved("how the lesson went")) { [journal, record] in
+            problems.attempt(.notSaved("how the lesson went", of: record.id)) { [journal, record] in
                 try journal.rateLesson(
                     on: record.startedAt, for: person, feeling: lesson, note: "")
             }

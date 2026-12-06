@@ -54,7 +54,7 @@ extension TodayModel {
             guard let target = targets[goal.id], let measure = Self.measure(goal.kind),
                 todayTotals.isMet(measure, target: target)
             else { continue }
-            problems.attempt(.notSaved("that you met your goal")) {
+            problems.attempt(.notSaved("the change to your goal", of: goal.id)) {
                 try journal.setDone(goal, true)
             }
         }
@@ -97,7 +97,7 @@ extension TodayModel {
     func toggle(_ goal: Goal, for person: Person?) {
         guard let journal else { return }
         let isDone = !goal.isDone
-        problems.attempt(.notSaved("the change to your goal")) { [self] in
+        problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [self] in
             try journal.setDone(goal, isDone)
             refresh(for: person)
         }
