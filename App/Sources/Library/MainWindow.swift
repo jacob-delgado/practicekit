@@ -49,11 +49,12 @@ struct MainWindow: View {
         _exports = State(initialValue: ExportModel(library: library.location))
         let journal = open.journal
         self.journal = journal
-        problems = open.problems
+        let problems = open.problems
+        self.problems = problems
         _people = State(initialValue: PeopleModel(journal: journal))
-        _today = State(initialValue: TodayModel(journal: journal, problems: open.problems))
+        _today = State(initialValue: TodayModel(journal: journal, problems: problems))
         _journalScreen = State(initialValue: JournalModel(journal: journal))
-        _progress = State(initialValue: ProgressModel(journal: journal, problems: open.problems))
+        _progress = State(initialValue: ProgressModel(journal: journal, problems: problems))
         _learn = State(initialValue: LearnModel(journal: journal, silent: Self.isUITest))
         _quiz = State(initialValue: QuizModel(journal: journal, silent: Self.isUITest))
         _setlists = State(initialValue: SetlistsModel(journal: journal))
@@ -249,32 +250,6 @@ struct MainWindow: View {
         .navigationTitle("Library")
         .navigationSplitViewColumnWidth(min: 200, ideal: 240)
 
-    }
-
-    private func queue(_ files: [URL]) {
-        imports.add(files)
-        library.selection = .importSongs
-    }
-
-    private func prepare() async {
-        library.reload()
-        imports.onImported = { [library] in library.reload() }
-        #if DEBUG
-            if UITestLibrary.isActive {
-                await imports.separation.download()
-                let files = UITestImport.files(from: ProcessInfo.processInfo.environment)
-                if !files.isEmpty { queue(files) }
-                return
-            }
-        #endif
-        await imports.separation.refresh()
-    }
-
-    private static func separationModel() -> SeparationModel {
-        #if DEBUG
-            if UITestLibrary.isActive { return UITestImport.separationModel() }
-        #endif
-        return SeparationModel()
     }
 
     /// UI tests play no sound.
@@ -474,6 +449,35 @@ extension MainWindow {
                 title: "Choose a Song", symbol: "music.note",
                 message: "Pick a song from the sidebar to practice with it.")
         }
+    }
+}
+
+/// Importing songs: files dropped or opened, and the separation model.
+extension MainWindow {
+    private func queue(_ files: [URL]) {
+        imports.add(files)
+        library.selection = .importSongs
+    }
+
+    private func prepare() async {
+        library.reload()
+        imports.onImported = { [library] in library.reload() }
+        #if DEBUG
+            if UITestLibrary.isActive {
+                await imports.separation.download()
+                let files = UITestImport.files(from: ProcessInfo.processInfo.environment)
+                if !files.isEmpty { queue(files) }
+                return
+            }
+        #endif
+        await imports.separation.refresh()
+    }
+
+    private static func separationModel() -> SeparationModel {
+        #if DEBUG
+            if UITestLibrary.isActive { return UITestImport.separationModel() }
+        #endif
+        return SeparationModel()
     }
 }
 
