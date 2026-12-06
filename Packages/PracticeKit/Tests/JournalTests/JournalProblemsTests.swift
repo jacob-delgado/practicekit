@@ -1,4 +1,6 @@
 import Journal
+import Observation
+import Synchronization
 import Testing
 
 @MainActor
@@ -263,5 +265,36 @@ struct JournalProblemsTests {
         #expect(problems.message?.contains("isn't being saved") == true)
         #expect(!problems.canTryAgain)
         #expect(problems.isNotOpened)
+    }
+
+    /// Each kind of work, as test arguments must be sendable.
+    enum Work: CaseIterable, Sendable {
+        case read, saveOfAThing, save
+
+        var problem: JournalProblems.Problem {
+            switch self {
+            case .read: .notRead("the people")
+            case .saveOfAThing: .notSaved("the goal", of: "goal-id")
+            case .save: .notSaved("the rep")
+            }
+        }
+    }
+
+    @Test(arguments: Work.allCases)
+    func workThatWorksWithNothingToClearChangesNothingShown(work: Work) {
+        // Arrange: a view showing the notice, which would draw again
+        let problems = JournalProblems()
+        let changed = Mutex(false)
+        withObservationTracking {
+            _ = problems.message
+        } onChange: {
+            changed.withLock { $0 = true }
+        }
+
+        // Act
+        problems.attempt(work.problem) {}
+
+        // Assert
+        #expect(!changed.withLock { $0 })
     }
 }

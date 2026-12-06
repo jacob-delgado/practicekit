@@ -95,7 +95,11 @@ public final class JournalProblems {
     @discardableResult
     public func attempt(_ problem: Problem, _ work: @escaping @MainActor () throws -> Void) -> Bool
     {
-        if problem.isReplacedByLater { failed.removeAll { $0.problem == problem } }
+        // Only a failure to clear changes `failed`: any change redraws every
+        // view showing the notice, and work runs as views are made.
+        if problem.isReplacedByLater, failed.contains(where: { $0.problem == problem }) {
+            failed.removeAll { $0.problem == problem }
+        }
         do {
             try work()
             return true
