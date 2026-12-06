@@ -1,6 +1,7 @@
 #if DEBUG
     import AVFoundation
     import AppKit
+    import AudioEngine
     import Library
     import Tabs
     import Theory
@@ -85,6 +86,11 @@
             // what PracticeKit saves.
             if song.hasSuffix("Damaged") {
                 try? Data("{".utf8).write(to: folder.appending(path: "\(song)/sections.json"))
+            }
+            // A name ending in "Unplayable" has a take whose sound was
+            // damaged.
+            if song.hasSuffix("Unplayable") {
+                Self.writeUnplayableTake(in: folder.appending(path: song))
             }
             // A name ending in "Unsaved" can't keep a take: a file
             // stands where its takes folder would go.
@@ -172,6 +178,12 @@
             }
             try? ChordTimeline(changes: changes).save(to: song)
             try? SongKey(heard: ModalScale(home: PitchClass(7), mode: .ionian)).save(to: song)
+        }
+
+        private static func writeUnplayableTake(in song: URL) {
+            let take = Take(samples: [Float](repeating: 0, count: 4_410), sourceStart: 0, speed: 1)
+            try? TakeFiles.save(take, in: song, sampleRate: 44_100)
+            try? Data("not a sound".utf8).write(to: song.appending(path: "takes/\(take.id).flac"))
         }
 
         private static func writeTab(in song: URL) {

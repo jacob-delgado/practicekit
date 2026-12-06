@@ -1,5 +1,6 @@
 import AudioEngine
 import Foundation
+import Library
 import Testing
 
 struct TakeFilesTests {
@@ -20,7 +21,7 @@ struct TakeFilesTests {
 
         // Act
         try TakeFiles.save(take, in: song, sampleRate: 44_100)
-        let loaded = try #require(TakeFiles.load(from: song, sampleRate: 44_100).first)
+        let loaded = try #require(TakeFiles.load(from: song, sampleRate: 44_100).kept.first)
 
         // Assert: placed as it was; the sound within 24-bit rounding
         #expect(loaded.take.id == take.id)
@@ -45,7 +46,7 @@ struct TakeFilesTests {
         try TakeFiles.delete(second.id, in: song)
 
         // Assert: oldest first; the deleted take's file is gone too
-        let takes = TakeFiles.load(from: song, sampleRate: 44_100)
+        let takes = try TakeFiles.load(from: song, sampleRate: 44_100).kept
         #expect(takes.map(\.take.id) == [first.id])
         #expect(takes.first?.isHeard == false)
         let files = try FileManager.default.contentsOfDirectory(
@@ -59,7 +60,7 @@ struct TakeFilesTests {
         defer { try? FileManager.default.removeItem(at: song) }
 
         // Act & Assert
-        #expect(TakeFiles.load(from: song, sampleRate: 44_100).isEmpty)
+        #expect(try TakeFiles.load(from: song, sampleRate: 44_100).kept.isEmpty)
     }
 
     @Test func takesAreListedWithoutReadingTheirSound() throws {
@@ -86,14 +87,15 @@ struct TakeFilesTests {
             Take(samples: Self.tone, sourceStart: 0, speed: 1), in: song, sampleRate: 44_100)
         try TakeFiles.save(
             Take(samples: Self.tone, sourceStart: 9, speed: 1), in: song, sampleRate: 44_100)
-        let before = TakeFiles.load(from: song, sampleRate: 44_100)
+        let before = try TakeFiles.load(from: song, sampleRate: 44_100).kept
         let third = Take(samples: Self.tone, sourceStart: 99, speed: 1)
         try TakeFiles.save(third, in: song, sampleRate: 44_100)
 
         // Act
-        let after = TakeFiles.load(
+        let after = try TakeFiles.load(
             from: song, sampleRate: 44_100,
-            reusing: Dictionary(uniqueKeysWithValues: before.map { ($0.take.id, $0.take) }))
+            reusing: Dictionary(uniqueKeysWithValues: before.map { ($0.take.id, $0.take) })
+        ).kept
 
         // Assert: the first two are the very takes held; only the third is read
         #expect(after.count == 3)
@@ -139,9 +141,73 @@ struct TakeFilesTests {
         try JSONSerialization.data(withJSONObject: entries).write(to: list)
 
         // Act
-        let takes = TakeFiles.load(from: song, sampleRate: 44_100)
+        let takes = try TakeFiles.load(from: song, sampleRate: 44_100).kept
 
         // Assert: playing it would overflow, or it fits no speed the player plays
         #expect(takes.isEmpty)
+    }
+
+    @Test func aDamagedListOfTakesIsSetAsideAndSaid() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let takes = song.appending(path: "takes")
+        try FileManager.default.createDirectory(at: takes, withIntermediateDirectories: true)
+        try Data("{".utf8).write(to: takes.appending(path: "takes.json"))
+
+        // Act & Assert
+        #expect(throws: SongFile.Failure.damaged(setAside: "takes.damaged.json")) {
+            try TakeFiles.load(from: song, sampleRate: 44_100)
+        }
+    }
+
+    @Test func aTakeWhoseSoundCantBeReadIsListedToDelete() throws {
+        // Arrange: a take whose sound file was damaged
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+        try TakeFiles.save(take, in: song, sampleRate: 44_100)
+        try Data("not a sound".utf8).write(to: song.appending(path: "takes/\(take.id).flac"))
+
+        // Act
+        let loaded = try TakeFiles.load(from: song, sampleRate: 44_100)
+
+        // Assert
+        #expect(loaded.kept.isEmpty)
+        #expect(loaded.unreadable.map(\.id) == [take.id])
+    }
+
+    @Test func aTakeWhoseSoundCantBeDeletedStaysListed() throws {
+        // Arrange: the takes folder can't be changed
+        let song = try Self.folder()
+        let takes = song.appending(path: "takes").path(percentEncoded: false)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: takes)
+            try? FileManager.default.removeItem(at: song)
+        }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+        try TakeFiles.save(take, in: song, sampleRate: 44_100)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: takes)
+
+        // Act
+        #expect(throws: (any Error).self) { try TakeFiles.delete(take.id, in: song) }
+
+        // Assert: neither its sound nor its place in the list is lost
+        #expect(TakeFiles.list(in: song).map(\.id) == [take.id])
+    }
+
+    @Test func aTakeWhoseSoundIsGoneCanStillBeDeleted() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+        try TakeFiles.save(take, in: song, sampleRate: 44_100)
+        try FileManager.default.removeItem(at: song.appending(path: "takes/\(take.id).flac"))
+
+        // Act
+        try TakeFiles.delete(take.id, in: song)
+
+        // Assert
+        #expect(TakeFiles.list(in: song).isEmpty)
     }
 }

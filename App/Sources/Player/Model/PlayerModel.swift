@@ -101,6 +101,8 @@ final class PlayerModel {
     var hasBeats = false
     /// The takes recorded along with this song, oldest first.
     var takes: [TakeFiles.Kept] = []
+    /// The takes whose sound couldn't be read, to delete.
+    var unreadableTakes: [TakeFiles.Listed] = []
     /// Whether a take is being recorded.
     var isRecording = false
     /// Why recording could not start, to say so.
