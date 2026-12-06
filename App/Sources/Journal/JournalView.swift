@@ -40,7 +40,7 @@ struct JournalView: View {
                             DayRow(
                                 day: day, songs: songs,
                                 lesson: model.isLessonDay(day.day)
-                                    ? .some(model.lessonFeeling(day.day, for: person)) : nil,
+                                    ? .some(model.lessonFeeling(day.day)) : nil,
                                 comments: model.comments,
                                 dayComments: model.dayComments[day.day] ?? [],
                                 help: model.help, sessionDetails: model.details,
