@@ -238,7 +238,7 @@ final class PlayUITests: XCTestCase {
         let assign = app.sheets.buttons["Assign a pedal to Play or pause"]
         XCTAssertTrue(assign.waitForExistence(timeout: 5))
 
-        // Act: Assign…, and no pedal pressed (two seconds under test)
+        // Act: Assign…, and no pedal pressed (six seconds under test)
         assign.click()
 
         // Assert: it stops waiting and says why
@@ -247,7 +247,7 @@ final class PlayUITests: XCTestCase {
                 format:
                     "label BEGINSWITH 'Nothing came from a pedal' OR value BEGINSWITH 'Nothing came from a pedal'"
             ))
-        XCTAssertTrue(problem.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(problem.firstMatch.waitForExistence(timeout: 15))
         XCTAssertTrue(assign.exists)
         app.sheets.buttons["Done"].click()
     }

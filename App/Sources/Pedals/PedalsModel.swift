@@ -25,9 +25,11 @@ final class PedalsModel {
     @ObservationIgnored private var learnTimeout: Task<Void, Never>?
 
     /// How long Assign… waits for a pedal before saying nothing came.
+    /// Under UI test, long enough for a slow runner's next key (2.3 s seen
+    /// on CI), short enough that waiting for nothing stays quick.
     static var learnSeconds: Double {
         #if DEBUG
-            if UITestLibrary.isActive { return 2 }
+            if UITestLibrary.isActive { return 6 }
         #endif
         return 10
     }
