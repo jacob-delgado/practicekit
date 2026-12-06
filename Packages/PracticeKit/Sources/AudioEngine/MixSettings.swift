@@ -28,9 +28,15 @@ public struct StemSettings: Equatable, Sendable, Codable {
 }
 
 /// Every stem's fader strip, plus the gain the stems were stored with.
+///
+/// One stored strip per stem rather than an array: the audio thread keeps a
+/// copy of the mix from block to block, and an array's storage would be
+/// freed there once the main thread replaced it.
 public struct MixSettings: Equatable, Sendable {
-    private var strips: [StemSettings] = Array(
-        repeating: StemSettings(), count: Stem.allCases.count)
+    private var drums = StemSettings()
+    private var bass = StemSettings()
+    private var other = StemSettings()
+    private var vocals = StemSettings()
     /// The gain applied when the stems were stored (`StemFiles.storedGain`),
     /// which the mix undoes.
     public var storedGain = Decibels(0)
@@ -40,26 +46,31 @@ public struct MixSettings: Equatable, Sendable {
 
     /// One stem's strip.
     public subscript(stem: Stem) -> StemSettings {
-        get { strips[Self.index(of: stem)] }
-        set { strips[Self.index(of: stem)] = newValue }
+        get {
+            switch stem {
+            case .drums: drums
+            case .bass: bass
+            case .other: other
+            case .vocals: vocals
+            }
+        }
+        set {
+            switch stem {
+            case .drums: drums = newValue
+            case .bass: bass = newValue
+            case .other: other = newValue
+            case .vocals: vocals = newValue
+            }
+        }
     }
 
     /// The linear gain each stem plays at, after mute, solo, volume and the
     /// stored gain: what the mixer multiplies by.
     public func effectiveGain(of stem: Stem) -> Float {
-        let anySoloed = strips.contains { $0.isSoloed }
+        let anySoloed = drums.isSoloed || bass.isSoloed || other.isSoloed || vocals.isSoloed
         let strip = self[stem]
         let audible = anySoloed ? strip.isSoloed : !strip.isMuted
         guard audible else { return 0 }
         return strip.volume * Float(pow(10, -storedGain.value / 20))
-    }
-
-    private static func index(of stem: Stem) -> Int {
-        switch stem {
-        case .drums: 0
-        case .bass: 1
-        case .other: 2
-        case .vocals: 3
-        }
     }
 }
