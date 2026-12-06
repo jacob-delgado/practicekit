@@ -1,0 +1,106 @@
+/// How the app teaches modes: the choices a teacher makes, kept apart from
+/// the facts in ``ModalScale`` and checked against them by tests (each
+/// backing fits only its own mode; each summary names the computed change).
+public enum ModeGuide {
+    /// One chord of a backing loop, held for `bars` bars over the home note.
+    public struct BackingChord: Hashable, Sendable {
+        /// The chord.
+        public let chord: Chord
+        /// "G", or "F/G" for a chord over the home bass.
+        public let symbol: String
+        /// Bars it is held, in 4/4.
+        public let bars: Int
+        /// Its root as a MIDI note, placed beside home's: a ♭VII a step
+        /// below, a II a step above.
+        public let rootMIDI: Int
+        /// Its notes as MIDI, root first, rising.
+        public let tonesMIDI: [Int]
+    }
+
+    /// The degrees a mode's backing loop uses and how long each is held:
+    /// home first and longest, then the chord that gives the mode away.
+    static func loop(of mode: Mode) -> [(degree: Int, bars: Int)] {
+        switch mode {
+        case .lydian, .phrygian, .locrian: [(0, 2), (1, 2)]
+        case .ionian: [(0, 2), (3, 1), (4, 1)]
+        case .mixolydian: [(0, 2), (6, 2)]
+        case .dorian: [(0, 2), (3, 2)]
+        case .aeolian: [(0, 2), (5, 1), (6, 1)]
+        }
+    }
+
+    /// The backing loop for `mode` on `home`, over a home-note bass.
+    public static func backing(home: PitchClass, mode: Mode) -> [BackingChord] {
+        let scale = ModalScale(home: home, mode: mode)
+        let chords = scale.chords()
+        let homeMIDI = 48 + home.value
+        return loop(of: mode).map { degree, bars in
+            let chord = chords[degree]
+            var interval = mode.intervals[degree]
+            if interval > 6 { interval -= 12 }
+            let root = homeMIDI + interval
+            let tones = chord.chord.intervalsFromRoot.map { root + $0 }
+            let symbol = degree == 0 ? chord.name : chord.name + "/" + scale.notes[0]
+            return BackingChord(
+                chord: chord.chord, symbol: symbol, bars: bars, rootMIDI: root, tonesMIDI: tones)
+        }
+    }
+
+    /// The mode in plain words, naming the note that makes it.
+    public static func summary(of mode: Mode) -> String {
+        switch mode {
+        case .lydian: "Major with a raised 4th (♯4): bright and floating."
+        case .ionian: "Major itself: settled and bright."
+        case .mixolydian:
+            "Major with a flat 7th (♭7): no leading note pulling up to home, so it sounds relaxed and bluesy."
+        case .dorian: "Minor with a natural 6th (♮6, where minor has ♭6): minor, but warmer."
+        case .aeolian: "Minor itself, the natural minor: sad and serious."
+        case .phrygian: "Minor with a flat 2nd (♭2): dark and tense."
+        case .locrian:
+            "Minor with a flat 2nd and a flat 5th (♭2, ♭5): its home chord is diminished, so it rarely feels like home. You hear it over m7♭5 chords, the ii of a minor key."
+        }
+    }
+
+    /// Two or three words for the mode's sound.
+    public static func feel(of mode: Mode) -> String {
+        switch mode {
+        case .lydian: "bright, floating"
+        case .ionian: "major"
+        case .mixolydian: "bluesy major"
+        case .dorian: "warmer minor"
+        case .aeolian: "minor"
+        case .phrygian: "dark, tense"
+        case .locrian: "unstable"
+        }
+    }
+
+    /// Music it is heard in, for the modes the scale step drills.
+    public static func heardIn(_ mode: Mode) -> String? {
+        switch mode {
+        case .lydian: "film scores and dreamy rock"
+        case .mixolydian: "rock, blues and folk"
+        case .dorian: "funk, soul and rock grooves"
+        case .phrygian: "metal and dark grooves"
+        default: nil
+        }
+    }
+}
+
+extension Mode {
+    /// Whether the scale step drills it. Major and minor are drilled as
+    /// themselves; Locrian is explained, not drilled.
+    public var isDrilled: Bool { [.lydian, .mixolydian, .dorian, .phrygian].contains(self) }
+
+    /// The scale type the scale step drills it as.
+    public var scaleType: ScaleType? {
+        switch self {
+        case .ionian: .major
+        case .aeolian: .naturalMinor
+        case .lydian: .lydian
+        case .mixolydian: .mixolydian
+        case .dorian: .dorian
+        case .phrygian: .phrygian
+        case .locrian: nil
+        }
+    }
+}
