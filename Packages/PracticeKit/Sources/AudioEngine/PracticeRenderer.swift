@@ -18,6 +18,17 @@ public final class PracticeRenderer {
     /// The largest block ``render(_:into:)`` accepts.
     public static let maximumBlockFrames = 4_096
 
+    /// The slowest and fastest the renderer plays; its buffers hold a
+    /// block's input at the fastest.
+    public static let speedRange = 0.25...2.0
+
+    /// `speed` as the renderer can play it: within ``speedRange``, and as
+    /// recorded when it isn't a number at all.
+    public static func playable(_ speed: Double) -> Double {
+        guard speed.isFinite else { return 1 }
+        return min(max(speed, speedRange.lowerBound), speedRange.upperBound)
+    }
+
     /// Samples per second of the stems and the output.
     public let sampleRate: Double
 
@@ -70,7 +81,7 @@ public final class PracticeRenderer {
         self.transport = transport
         sampleRate = rate
         stretcher = TimeStretcher(channels: 2, sampleRate: rate)
-        let capacity = Int(Double(Self.maximumBlockFrames) * SpeedTrainer.speedRange.upperBound) + 2
+        let capacity = Int(Double(Self.maximumBlockFrames) * Self.speedRange.upperBound) + 2
         scratch = (0..<2).map { _ in
             let buffer = UnsafeMutableBufferPointer<Float>.allocate(capacity: capacity)
             buffer.initialize(repeating: 0)
@@ -100,8 +111,12 @@ public final class PracticeRenderer {
         scratch.forEach { $0.deallocate() }
     }
 
-    /// Fills `destination` with the next block of audio under `control`.
+    /// Fills `destination` with the next block of audio under `control`,
+    /// at a speed it can play whatever `control` asks: a speed of 0 would
+    /// divide by zero, and one past the fastest overrun the buffers.
     public func render(_ control: PlaybackControl, into destination: StereoDestination) {
+        var control = control
+        control.speed = Self.playable(control.speed)
         destination.left.update(repeating: 0)
         destination.right.update(repeating: 0)
         apply(control)

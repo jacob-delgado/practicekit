@@ -93,4 +93,17 @@ struct SongSettingsTests {
         #expect(loaded.clickVolume == 0)
         #expect(loaded.beatsPerBar == 4)
     }
+
+    @Test(arguments: [(0.0, 0.5), (9.0, 1.25), (-2.0, 0.5)])
+    func aSavedSpeedOutsideTheSlidersRangeReadsWithinIt(saved: Double, read: Double) throws {
+        // Arrange: a hand-edited file
+        let json = Data(#"{"speed": \#(saved)}"#.utf8)
+
+        // Act
+        let settings = try JSONDecoder().decode(SongSettings.self, from: json)
+
+        // Assert
+        #expect(settings.speed == read)
+        #expect(SongSettings.speedRange.contains(settings.speed))
+    }
 }

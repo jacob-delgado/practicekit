@@ -122,4 +122,18 @@ struct PracticePlayerTests {
         #expect(loud > 0.05)
         #expect(abs(quiet / loud - 0.5) < 0.02)
     }
+
+    @Test(arguments: [0, -1, 5, Double.nan, .infinity])
+    func aSpeedOutsideWhatThePlayerCanDoIsKeptWithinIt(asked: Double) throws {
+        // Arrange: as from a hand-edited or restored practice.json
+        let player = try player()
+        player.play()
+
+        // Act
+        player.speed = asked
+        _ = try player.renderOffline(frames: 4_096)
+
+        // Assert
+        #expect(PracticePlayer.speedRange.contains(player.speed))
+    }
 }

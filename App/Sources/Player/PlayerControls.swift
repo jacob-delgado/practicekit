@@ -11,7 +11,7 @@ struct PlayerControls: View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
             GridRow {
                 Text("Speed").fontWeight(.medium)
-                Slider(value: $model.speed, in: 0.5...1.25, step: 0.05)
+                Slider(value: $model.speed, in: SongSettings.speedRange, step: 0.05)
                     .accessibilityLabel("Speed")
                     .accessibilityValue("\(Int((model.speed * 100).rounded())) percent")
                 Text("\(Int((model.speed * 100).rounded()))%").monospacedDigit()
