@@ -11,6 +11,9 @@ final class ClickUITests: XCTestCase {
     @MainActor
     private func bar(_ app: XCUIApplication) -> XCUIElement { app.groups["PlayerBar"] }
 
+    /// A screen wide enough for the bar to show the click in full.
+    private static let wide = "1600x1000"
+
     @MainActor
     func testTheClickIsInTheBarOnEveryScreen() throws {
         // Arrange
@@ -46,7 +49,7 @@ final class ClickUITests: XCTestCase {
     @MainActor
     func testFasterSlowerAndTheMetronomeWindow() throws {
         // Arrange
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let app = FixtureLibrary(songs: ["Song A"], screen: Self.wide).launch()
         XCTAssertTrue(bar(app).buttons["100 BPM"].waitForExistence(timeout: 10))
 
         // Act: faster twice, slower once, then the tempo opens the window
@@ -64,7 +67,7 @@ final class ClickUITests: XCTestCase {
     @MainActor
     func testAScaleStepStartsTheClickAtItsTempo() throws {
         // Arrange
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let app = FixtureLibrary(songs: ["Song A"], screen: Self.wide).launch()
 
         // Act: a session of only the scale
         app.startSession(song: nil, drills: ["Scale"])
@@ -75,15 +78,15 @@ final class ClickUITests: XCTestCase {
         // Assert: started at the gate's tempo; turned off, the bar says so
         XCTAssertTrue(clicking)
         XCTAssertTrue(atEighty)
-        XCTAssertTrue(
-            bar(app).staticTexts["Click off: this step plays at 80 BPM"].waitForExistence(
-                timeout: 5))
+        let start = bar(app).buttons["Start the Click"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertEqual(start.value as? String, "Click off: this step plays at 80 BPM")
     }
 
     @MainActor
     func testWhileTheSongPlaysTheClickFollowsItsBeats() throws {
         // Arrange: a song with found beats, the metronome already clicking
-        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
         app.outlines["Songs"].staticTexts["Song Long"].click()
         let songClick = app.checkBoxes["Click on the song's beats"]
         XCTAssertTrue(songClick.waitForExistence(timeout: 30))
@@ -102,5 +105,24 @@ final class ClickUITests: XCTestCase {
         XCTAssertTrue(following)
         XCTAssertEqual(songClick.value as? Int, 1)
         XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testInTheSmallestWindowTheClickShrinksButStillStartsAndStops() throws {
+        // Arrange: a step that starts the click, in the smallest window
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        let stop = bar(app).buttons["Stop the Click"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+
+        // Act
+        stop.click()
+
+        // Assert: off, and the button says the step's tempo
+        let start = bar(app).buttons["Start the Click"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertEqual(start.value as? String, "Click off: this step plays at 80 BPM")
+        XCTAssertTrue(
+            bar(app).buttons["Finish and Save"].exists || bar(app).buttons["Finish"].exists)
     }
 }

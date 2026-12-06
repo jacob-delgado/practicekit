@@ -14,14 +14,19 @@ struct PlayerBar: View {
 
     var body: some View {
         HStack(spacing: 14) {
+            // Room goes first to the session's and the rig's controls, then to
+            // the click, which shrinks to fit; the display takes the rest.
             Transport(player: player)
             ClickControls(stepTempo: session?.clickTempo, player: player)
+                .layoutPriority(1)
             Display(player: player, session: session)
-                .frame(minWidth: 0, maxWidth: .infinity)
+                .frame(minWidth: 160, maxWidth: .infinity)
             if rig.isPlaying {
                 RigOn(rig: rig, player: player, showPlay: showPlay)
+                    .layoutPriority(2)
             }
             SessionControls(session: session, startSession: startSession)
+                .layoutPriority(2)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

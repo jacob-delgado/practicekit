@@ -15,16 +15,23 @@ struct ClickControls: View {
     private var click: Click { Click(metronome: metronome, player: player) }
 
     var body: some View {
-        HStack(spacing: 6) {
-            Button(click.isRunning ? "Stop the Click" : "Start the Click", systemImage: "metronome")
-            {
-                click.toggle()
+        // As much as fits: everything, with a step's "Click off" said in
+        // words; everything; the button and the tempo; the button alone. ⌘K
+        // starts and stops it in any of them, and the button always carries
+        // "Click off".
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                full
+                if let offInStep { Text(offInStep).foregroundStyle(.orange) }
             }
-            .help("Start or stop the click (⌘K)")
-            switch click {
-            case .song(let song): songTempo(song)
-            case .metronome: metronomeTempo
+            .fixedSize()
+            full
+            HStack(spacing: 6) {
+                toggle
+                if case .metronome = click { tempoButton }
             }
+            .fixedSize()
+            toggle
         }
         // The song's beats take over a running click: two would fight.
         .onChange(of: player?.isPlaying == true && player?.hasBeats == true) { _, songClicks in
@@ -42,6 +49,51 @@ struct ClickControls: View {
         .accessibilityLabel("Metronome")
     }
 
+    private var full: some View {
+        HStack(spacing: 6) {
+            toggle
+            switch click {
+            case .song(let song): songTempo(song)
+            case .metronome: metronomeTempo
+            }
+        }
+        .fixedSize()
+    }
+
+    /// Start or stop: an icon, like the transport beside it, filled while
+    /// it clicks; orange when a step's click is off.
+    private var toggle: some View {
+        Button(
+            click.isRunning ? "Stop the Click" : "Start the Click",
+            systemImage: click.isRunning ? "metronome.fill" : "metronome"
+        ) {
+            click.toggle()
+        }
+        .labelStyle(.iconOnly)
+        .foregroundStyle(isOffInStep ? Color.orange : Color.primary)
+        .help(offInStep ?? "Start or stop the click (⌘K)")
+        .accessibilityValue(offInStep ?? "")
+        .fixedSize()
+    }
+
+    /// The tempo, opening the Metronome window for the rest. A button, not
+    /// a pop-up menu, which assistive apps can't press.
+    private var tempoButton: some View {
+        Button("\(Int(metronome.settings.tempoBPM)) BPM") { openWindow(id: "metronome") }
+            .monospacedDigit()
+            .fixedSize()
+            .help(offInStep ?? "Open the Metronome window")
+    }
+
+    private var isOffInStep: Bool { offInStep != nil }
+
+    /// "Click off: this step plays at 80 BPM", in a step with a tempo
+    /// whose click is off.
+    private var offInStep: String? {
+        guard let stepTempo, !metronome.isRunning else { return nil }
+        return "Click off: this step plays at \(stepTempo) BPM"
+    }
+
     private func songTempo(_ song: PlayerModel) -> some View {
         Text(song.playingTempoBPM.map { "\($0) BPM, on the song's beats" } ?? "On the song's beats")
             .monospacedDigit()
@@ -51,18 +103,12 @@ struct ClickControls: View {
     private var metronomeTempo: some View {
         Button("Slower", systemImage: "minus") { metronome.nudge(-5) }
             .labelStyle(.iconOnly)
-        Button("\(Int(metronome.settings.tempoBPM)) BPM") { openWindow(id: "metronome") }
-            .monospacedDigit()
-            .help("Open the Metronome window")
+        tempoButton
         Button("Faster", systemImage: "plus") { metronome.nudge(5) }
             .labelStyle(.iconOnly)
         Button("Tap") { metronome.tap() }
         BeatLights(
             beats: metronome.settings.beatsPerBar, beat: metronome.isRunning ? metronome.beat : nil)
-        if let stepTempo, !metronome.isRunning {
-            Text("Click off: this step plays at \(stepTempo) BPM")
-                .foregroundStyle(.orange)
-        }
     }
 }
 
