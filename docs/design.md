@@ -299,12 +299,16 @@ Every suggestion the user takes is recorded.
   loosening and a tension check. The fretboard shows finger numbers. It says
   plainly that it is not a speed test, and ends with a minimum-pressure check.
 - **Scale** (one scale at a time until it passes): key, type (major, natural
-  minor, major/minor pentatonic, blues), positions (open, 1–5) on a 15-fret
-  neck with notes outside the position faded. **Gate:** up and down at one
-  note per click at 80 BPM; two notes per click at 60 BPM; last run eyes
-  closed, relaxed and even. **Scale path:** the app's own beginner order; a
-  passed scale becomes a 1-minute review on day 7; a teacher can send a
-  different order. The scale is not tied to the song's key. A scale chosen
+  minor, major/minor pentatonic, blues, and the modes Lydian, Mixolydian,
+  Dorian and Phrygian), positions (open, frets 0–4, then numbered) on a
+  15-fret neck with notes outside the position faded. **Gate:** up and down
+  at one note per click at 80 BPM; two notes per click at 60 BPM; last run
+  eyes closed, relaxed and even. **Scale path:** the app's own beginner
+  order; after the pentatonic boxes come the modes, most played first, each
+  in a shape already known (its home's major or minor with one note
+  changed: G Mixolydian is the open G major shape with F for F♯). A passed
+  scale becomes a 1-minute review on day 7; a teacher can send a different
+  order. The scale is not tied to the song's key. A scale chosen
   on Today runs through the same gate, and once passed is a minute's
   review.
 - **Chord changes,** in two tabs. *1. Choose shapes:* each chord of the song

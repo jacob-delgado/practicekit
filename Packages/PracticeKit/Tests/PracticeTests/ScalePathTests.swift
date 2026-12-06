@@ -44,6 +44,26 @@ struct ScalePathTests {
         #expect(ScalePath.current(passed: Set(ScalePath.beginner.map(\.id))) == nil)
     }
 
+    @Test func eachModeFollowsTheScaleOnItsHomeInTheSameShape() throws {
+        // Act
+        let path = ScalePath.beginner
+        let modes = path.enumerated().filter { $0.element.scale.type.mode != nil }
+
+        // Assert: after the pentatonic boxes, most played first, each once
+        // its home's major or minor is known in that shape
+        #expect(modes.map(\.element.scale.type) == [.mixolydian, .dorian, .lydian, .phrygian])
+        let lastBox = try #require(path.lastIndex { $0.scale.type == .minorPentatonic })
+        for (index, step) in modes {
+            let yardstick: ScaleType =
+                step.scale.type.mode?.isMajor == true ? .major : .naturalMinor
+            let known = path[..<index].contains {
+                $0.scale == Scale(key: step.scale.key, type: yardstick)
+                    && $0.position == step.position
+            }
+            #expect(index > lastBox && known, "\(step.title)")
+        }
+    }
+
     @Test func everyScaleOnThePathIsDifferent() {
         // Act & Assert
         #expect(Set(ScalePath.beginner.map(\.id)).count == ScalePath.beginner.count)
