@@ -10,7 +10,10 @@ struct PeopleSettingsView: View {
     @State private var model: PeopleModel?
 
     var body: some View {
-        Group {
+        // A stack, not a Group: a Group hands its modifiers to what is in
+        // it, so with no model yet there was no task to make one, and no
+        // frame, and Settings opened empty.
+        ZStack {
             if let model {
                 PeoplePane(model: model, problems: problems)
             }
