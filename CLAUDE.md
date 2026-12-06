@@ -106,8 +106,8 @@ Prescriptive defaults. Override only when the user explicitly asks.
 - **Errors**: never swallow one. Throw typed errors; surface them where they
   can be handled, and in the UI as a plain sentence with a recovery action,
   never raw error text. SwiftLint refuses `try?` and an empty `catch`
-  (`no_silent_try`, `no_empty_catch`), Swift's errcheck; older code waits in
-  `.swiftlint-baseline.json`, which only shrinks (`just swiftlint-baseline`).
+  (`no_silent_try`, `no_empty_catch`), Swift's errcheck. Where carrying on
+  is right, an explicit `catch` says why.
 
 ## Design principles
 
