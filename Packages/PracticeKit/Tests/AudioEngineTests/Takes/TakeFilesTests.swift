@@ -77,4 +77,28 @@ struct TakeFilesTests {
         #expect(listed.speed == 0.5)
         #expect(FileManager.default.fileExists(atPath: listed.file.path(percentEncoded: false)))
     }
+
+    @Test func reloadingSharesTheSoundOfTakesAlreadyLoaded() throws {
+        // Arrange: two takes loaded, then a third recorded
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        try TakeFiles.save(
+            Take(samples: Self.tone, sourceStart: 0, speed: 1), in: song, sampleRate: 44_100)
+        try TakeFiles.save(
+            Take(samples: Self.tone, sourceStart: 9, speed: 1), in: song, sampleRate: 44_100)
+        let before = TakeFiles.load(from: song, sampleRate: 44_100)
+        let third = Take(samples: Self.tone, sourceStart: 99, speed: 1)
+        try TakeFiles.save(third, in: song, sampleRate: 44_100)
+
+        // Act
+        let after = TakeFiles.load(
+            from: song, sampleRate: 44_100,
+            reusing: Dictionary(uniqueKeysWithValues: before.map { ($0.take.id, $0.take) }))
+
+        // Assert: the first two are the very takes held; only the third is read
+        #expect(after.count == 3)
+        #expect(after[0].take === before[0].take)
+        #expect(after[1].take === before[1].take)
+        #expect(after[2].take.id == third.id)
+    }
 }

@@ -36,10 +36,12 @@ extension PlayerModel {
         loadTakes()
     }
 
-    /// Reads the song's takes and plays the heard ones along.
+    /// Reads the song's takes and plays the heard ones along; takes already
+    /// read keep their sound rather than read it again.
     func loadTakes() {
         guard let player else { return }
-        takes = TakeFiles.load(from: song.folder, sampleRate: player.sampleRate)
+        let known = Dictionary(takes.map { ($0.take.id, $0.take) }) { first, _ in first }
+        takes = TakeFiles.load(from: song.folder, sampleRate: player.sampleRate, reusing: known)
         player.use(TakeList(takes.filter(\.isHeard).map(\.take)))
     }
 
