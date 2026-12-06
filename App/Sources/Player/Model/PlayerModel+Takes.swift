@@ -26,14 +26,26 @@ extension PlayerModel {
 
     /// Plays take `id` along with the song, or not.
     func setHeard(_ heard: Bool, take id: UUID) {
-        try? TakeFiles.setHeard(heard, for: id, in: song.folder)
+        attempt("Couldn't change the take") {
+            try TakeFiles.setHeard(heard, for: id, in: song.folder)
+        }
         loadTakes()
     }
 
     /// Deletes take `id`.
     func deleteTake(_ id: UUID) {
-        try? TakeFiles.delete(id, in: song.folder)
+        attempt("Couldn't delete the take") { try TakeFiles.delete(id, in: song.folder) }
         loadTakes()
+    }
+
+    /// Does `change` to the takes, saying so with `failure` when it fails.
+    private func attempt(_ failure: String, _ change: () throws -> Void) {
+        do {
+            try change()
+            takeProblem = nil
+        } catch {
+            takeProblem = "\(failure): \(error.localizedDescription)"
+        }
     }
 
     /// Reads the song's takes off the main actor and plays the heard ones
@@ -82,9 +94,14 @@ extension PlayerModel {
         let folder = song.folder
         let rate = player.sampleRate
         Task {
-            try? await Task.detached(priority: .userInitiated) {
-                try TakeFiles.save(recording.take(), in: folder, sampleRate: rate)
-            }.value
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try TakeFiles.save(recording.take(), in: folder, sampleRate: rate)
+                }.value
+                takeProblem = nil
+            } catch {
+                takeProblem = "Couldn't save the take: \(error.localizedDescription)"
+            }
             loadTakes()
         }
     }

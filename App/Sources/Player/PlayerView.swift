@@ -304,8 +304,8 @@ private struct TakesList: View {
     let model: PlayerModel
 
     var body: some View {
-        if let problem = model.recordingProblem {
-            Text(problem).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+        ForEach([model.recordingProblem, model.takeProblem].compactMap { $0 }, id: \.self) {
+            Text($0).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
         }
         if !model.takes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {

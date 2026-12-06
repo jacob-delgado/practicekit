@@ -58,6 +58,11 @@
                 if song.hasSuffix("Tabbed") {
                     Self.writeTab(in: folder.appending(path: song))
                 }
+                // A name ending in "Unsaved" can't keep a take: a file
+                // stands where its takes folder would go.
+                if song.hasSuffix("Unsaved") {
+                    try? Data().write(to: folder.appending(path: "\(song)/takes"))
+                }
                 if song.hasSuffix("120") {
                     try? SongInfo(tempoBPM: 120).save(
                         to: folder.appending(path: "\(song)/info.json"))

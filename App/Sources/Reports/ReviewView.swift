@@ -264,6 +264,13 @@ struct ReviewView: View {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "Reply to \(report.personName).\(PracticeReport.fileExtension)"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? reply.write(to: url)
+        do {
+            try reply.write(to: url)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Couldn't Save the Reply"
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
     }
 }
