@@ -16,6 +16,8 @@ struct FretboardView: View {
     /// Text drawn in a note instead of its finger ("G", "5"), by
     /// "string-fret".
     var labels: [String: String] = [:]
+    /// Notes drawn as a diamond, by "string-fret": a mode's color note.
+    var marked: Set<String> = []
     /// Called with the note under a click, to play it.
     var play: ((FretNote) -> Void)?
 
@@ -121,6 +123,16 @@ struct FretboardView: View {
         }
     }
 
+    private static func diamond(around center: CGPoint, radius: CGFloat) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: center.x, y: center.y - radius))
+            path.addLine(to: CGPoint(x: center.x + radius, y: center.y))
+            path.addLine(to: CGPoint(x: center.x, y: center.y + radius))
+            path.addLine(to: CGPoint(x: center.x - radius, y: center.y))
+            path.closeSubpath()
+        }
+    }
+
     private func drawNote(
         _ note: FretNote, in context: inout GraphicsContext, _ layout: Layout, faded: Bool
     ) {
@@ -132,12 +144,15 @@ struct FretboardView: View {
         let center = CGPoint(x: x, y: layout.y(string: note.string))
         let dot = CGRect(
             x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-        let color: Color = note.isRoot ? .orange : .accentColor
+        let isMarked = marked.contains("\(note.string)-\(note.fret)")
+        let color: Color = note.isRoot ? .orange : isMarked ? .purple : .accentColor
+        // The color note is a diamond, so its shape says it as well as its color.
+        let shape =
+            isMarked ? Self.diamond(around: center, radius: radius * 1.2) : Path(ellipseIn: dot)
         if note.fret == 0 {
-            context.stroke(
-                Path(ellipseIn: dot), with: .color(color.opacity(faded ? 0.35 : 1)), lineWidth: 2)
+            context.stroke(shape, with: .color(color.opacity(faded ? 0.35 : 1)), lineWidth: 2)
         } else {
-            context.fill(Path(ellipseIn: dot), with: .color(color.opacity(faded ? 0.25 : 1)))
+            context.fill(shape, with: .color(color.opacity(faded ? 0.25 : 1)))
         }
         if let text = labels["\(note.string)-\(note.fret)"] ?? note.finger.map(String.init), !faded
         {

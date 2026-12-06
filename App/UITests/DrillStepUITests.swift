@@ -22,6 +22,23 @@ final class DrillStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheScalesDotsShowFingersNotesOrDegrees() throws {
+        // Arrange: the path's first scale
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+
+        // Act
+        app.radioButtons["Degrees"].click()
+
+        // Assert: the board says what its dots show
+        let board = app.images.matching(
+            NSPredicate(format: "label BEGINSWITH 'Fretboard: A minor pentatonic'")
+        ).firstMatch
+        XCTAssertTrue(board.label.contains("showing degrees"), board.label)
+    }
+
+    @MainActor
     func testRemovingTheSongLeavesDrillsAndTakesItsChanges() throws {
         // Arrange: Song A and its chord changes
         let app = FixtureLibrary(songs: ["Song A"]).launch()
