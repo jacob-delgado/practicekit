@@ -55,3 +55,14 @@ extension Key {
         }
     }
 }
+
+extension Key {
+    /// The sharps or flats of its signature, in the order they are written:
+    /// F♯ C♯ G♯ D♯ A♯ E♯ B♯, or B♭ E♭ A♭ D♭ G♭ C♭ F♭.
+    public var signature: [String] {
+        let marked = spelledScale.filter { $0.contains("♯") || $0.contains("♭") }
+        let order = Array(marked.contains { $0.contains("♯") } ? "FCGDAEB" : "BEADGCF")
+        let rank = { (note: String) in order.firstIndex(of: note.first ?? "C") ?? 0 }
+        return marked.sorted { rank($0) < rank($1) }
+    }
+}
