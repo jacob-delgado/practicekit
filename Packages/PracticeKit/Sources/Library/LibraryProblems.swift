@@ -147,6 +147,22 @@ public final class LibraryProblems {
         setAside = nil
     }
 
+    /// Says that reading `what`, one of a song's files, failed with `error`
+    /// as a screen was set up, before it could run the read through here.
+    /// Try Again runs `retry`.
+    public func songFileFailed(
+        _ what: String, _ error: any Error, retry: @escaping @MainActor () throws -> Void
+    ) {
+        var failure: (any Error)? = error
+        readSongFile(what) {
+            if let first = failure {
+                failure = nil
+                throw first
+            }
+            try retry()
+        }
+    }
+
     /// Runs `read`, which reads one of a song's files: `what` names it,
     /// "the song's sections". One that can't be read is said, to try again.
     /// One damaged and set aside (``SongFile/Failure/damaged(setAside:)``)

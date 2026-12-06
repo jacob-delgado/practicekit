@@ -359,4 +359,32 @@ struct LibraryProblemsTests {
         // Assert
         #expect(problems.message == nil)
     }
+
+    @Test func aSongFileReadThatFailedAlreadyIsSaidAndTriedAgain() {
+        // Arrange: a read made as the screen was set up failed
+        let problems = LibraryProblems()
+        var retried = false
+        problems.songFileFailed("the song's mix and speed", SongFile.Failure.unreadable) {
+            retried = true
+        }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(retried)
+        #expect(problems.message == nil)
+    }
+
+    @Test func aSongFileSetAsideAlreadyIsSaidWithoutTryingAgain() {
+        // Act
+        let problems = LibraryProblems()
+        problems.songFileFailed(
+            "the song's mix and speed", SongFile.Failure.damaged(setAside: "practice.damaged.json")
+        ) {}
+
+        // Assert
+        #expect(problems.message?.hasSuffix("as practice.damaged.json.") == true)
+        #expect(!problems.canTryAgain)
+    }
 }
