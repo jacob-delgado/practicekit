@@ -29,6 +29,9 @@ public struct SongExporter: Sendable {
     public enum Failure: Error, Equatable {
         /// The song's stems are missing; import it again.
         case noStems
+        /// The song's mixes folder couldn't be read, so what is in it is
+        /// unknown: its drive is gone, or it can't be opened.
+        case mixesNotRead
     }
 
     private let options: Options
@@ -38,9 +41,10 @@ public struct SongExporter: Sendable {
         self.options = options
     }
 
-    /// The variants of `song` still to make.
-    public func pending(for song: Song) -> [ExportVariant] {
-        let existing = existingFiles(in: song)
+    /// The variants of `song` still to make. Throws
+    /// ``Failure/mixesNotRead`` when the song's mixes folder can't be read.
+    public func pending(for song: Song) throws -> [ExportVariant] {
+        let existing = try existingFiles(in: song)
         let fileExtension = options.format.fileExtension
         let all = ExportVariant.all(transpose: options.transpose, speeds: options.slowerSpeeds)
         guard !options.replacesExisting else { return all }
@@ -54,7 +58,7 @@ public struct SongExporter: Sendable {
     public func export(
         _ song: Song, progress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }
     ) async throws -> [URL] {
-        let variants = pending(for: song)
+        let variants = try pending(for: song)
         guard !variants.isEmpty else { return [] }
         guard let stemFiles = song.stems else { throw Failure.noStems }
         let stems = try Dictionary(
@@ -167,7 +171,7 @@ public struct SongExporter: Sendable {
     private func removeEarlierFiles(
         of variant: ExportVariant, song: Song, keeping final: URL
     ) throws {
-        for name in existingFiles(in: song)
+        for name in try existingFiles(in: song)
         where name != final.lastPathComponent
             && variant.names(name, song: song.name, fileExtension: options.format.fileExtension)
         {
@@ -176,9 +180,16 @@ public struct SongExporter: Sendable {
         }
     }
 
-    private func existingFiles(in song: Song) -> [String] {
+    /// The files in the song's mixes folder; none when it has none yet.
+    private func existingFiles(in song: Song) throws -> [String] {
         let mixes = song.folder.appending(path: "mixes").path(percentEncoded: false)
-        return (try? FileManager.default.contentsOfDirectory(atPath: mixes)) ?? []
+        do {
+            return try FileManager.default.contentsOfDirectory(atPath: mixes)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return []
+        } catch {
+            throw Failure.mixesNotRead
+        }
     }
 
     private static func item(
