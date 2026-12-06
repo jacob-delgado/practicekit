@@ -492,8 +492,13 @@ One page with no scrolling:
   sound* on every card; ear-training cards play an interval, a scale over
   a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
   box 3 weekly; right moves up, wrong goes back to box 1.
-- **Lessons** as a strip with the current lesson's text; lessons point at the
-  circle, the fretboard or the songs.
+- **Lessons** of what the page shows, Keys or Modes (the page's switch
+  picks the chapter; a second switch would only repeat it), in columns
+  that wrap to the window, and the chosen lesson's text; lessons point at
+  the circle, the fretboard or the songs. The seven Modes lessons run from
+  one note changed on the same home to the family on the circle, told on
+  the home shown; three have a button that shows the mode and plays it
+  after major or minor, or over its chords.
 
 ### Setlists
 

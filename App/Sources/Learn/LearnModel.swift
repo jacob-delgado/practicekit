@@ -25,15 +25,17 @@ final class LearnModel {
         var id: Self { self }
     }
 
-    /// One lesson: a title and its text, pointing at the circle or the neck.
+    /// One lesson: a title and its text, pointing at the circle or the
+    /// neck, and a sound to hear for some of the modes'.
     struct Lesson: Identifiable {
         let title: String
         let text: String
+        var hear: ModeLesson.Hear?
         var id: String { title }
     }
 
-    /// The lessons, in order, from the approved design.
-    static let lessons = [
+    /// The Keys chapter's lessons, in order, from the approved design.
+    static let keyLessons = [
         Lesson(
             title: "Notes and half steps",
             text:
@@ -78,7 +80,8 @@ final class LearnModel {
     private(set) var position = 0
     private(set) var isShowingAnswer = false
     private(set) var reviews: [String: CardReview] = [:]
-    var lesson = 2
+    /// The lesson chosen in each chapter: Keys, then Modes.
+    private var chosenLessons: [Showing: Int] = [.keys: 2, .modes: 0]
     private let journal: Journal?
     private var person: Person?
     @ObservationIgnored private let tone: ReferenceTone
@@ -145,6 +148,33 @@ final class LearnModel {
 
     /// What the neck's marks mean.
     var neckLegend: String { neckChart.legend(neckView, over: chordNow) }
+
+    // MARK: Lessons
+
+    /// The lessons of what the page shows; the modes' told on the home
+    /// shown.
+    var lessons: [Lesson] {
+        switch showing {
+        case .keys: Self.keyLessons
+        case .modes:
+            ModeLesson.chapter(home: modal.home).map {
+                Lesson(title: $0.title, text: $0.text, hear: $0.hear)
+            }
+        }
+    }
+
+    /// Which of the lessons is chosen.
+    var lessonIndex: Int {
+        get { chosenLessons[showing] ?? 0 }
+        set { chosenLessons[showing] = newValue }
+    }
+
+    /// Shows the mode a lesson's button plays, without its chord: the
+    /// button's own sound starts.
+    func showMode(for hear: ModeLesson.Hear) {
+        modal = hear.scale
+        if deck == .shown { position = 0; isShowingAnswer = false }
+    }
 
     // MARK: Sound
 
