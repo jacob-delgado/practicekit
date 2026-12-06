@@ -47,4 +47,19 @@ struct ScaleSpellingTests {
             #expect(Set(scale.notes.map(\.first)).count == letters, "\(scale.name): \(scale.notes)")
         }
     }
+
+    @Test func eachNoteHasItsDegreeAgainstMajor() throws {
+        // Act
+        let blues = Scale(key: try #require(PitchClass(name: "A")), type: .blues).degrees
+        let bluesInF = Scale(key: try #require(PitchClass(name: "F")), type: .blues).degrees
+        let dorian = Scale(key: try #require(PitchClass(name: "D")), type: .dorian).degrees
+        let pentatonic = Scale(key: try #require(PitchClass(name: "C")), type: .majorPentatonic)
+            .degrees
+
+        // Assert: the blue note is ♭5 where it is written as a fifth, ♯4 as a fourth
+        #expect(blues == ["1", "♭3", "4", "♭5", "5", "♭7"])
+        #expect(bluesInF == ["1", "♭3", "4", "♯4", "5", "♭7"])
+        #expect(dorian == ["1", "2", "♭3", "4", "5", "6", "♭7"])
+        #expect(pentatonic == ["1", "2", "3", "5", "6"])
+    }
 }

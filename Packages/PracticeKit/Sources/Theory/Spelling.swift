@@ -86,6 +86,26 @@ extension Scale {
         }
     }
 
+    /// Each note's degree against major on the same home, read from its
+    /// letter: "♭3" in minor, "♭5" for A blues' E♭ but "♯4" for F blues' B.
+    public var degrees: [String] {
+        let home = notes.first.map(Spelling.letter) ?? 0
+        let major = ScaleType.major.intervals
+        return zip(notes, type.intervals).map { note, interval in
+            let steps = (Spelling.letter(of: note) - home + 7) % 7
+            let offset = (interval - major[steps] + 18) % 12 - 6
+            let mark =
+                switch offset {
+                case 1: "♯"
+                case 2: "𝄪"
+                case -1: "♭"
+                case -2: "𝄫"
+                default: ""
+                }
+            return mark + String(steps + 1)
+        }
+    }
+
     private func blueNote(home: String) -> String {
         let pitch = PitchClass(key.value + 6)
         let flatFifth = Spelling.name(pitch, stepsAbove: home, steps: 4)
