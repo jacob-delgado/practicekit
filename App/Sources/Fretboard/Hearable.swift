@@ -43,3 +43,11 @@ struct Hearable: Equatable {
     /// What the comparison plays, in order: the yardstick, then this.
     var heard: [Line] { (yardstick.map { [$0] } ?? []) + [line] }
 }
+
+extension String {
+    /// "G natural minor" → "G Natural Minor", for a button's title.
+    var titleCased: String {
+        split(separator: " ").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(
+            separator: " ")
+    }
+}

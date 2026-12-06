@@ -29,12 +29,7 @@ struct HearIt: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
-        // One click at a time: starting the bar's stops a sound that clicks.
-        .onChange(of: metronome.isRunning) { _, running in
-            if running { listener.barClickStarted() }
-        }
-        .onChange(of: metronome.settings.tempoBPM) { _, tempo in listener.follow(tempoBPM: tempo) }
-        .onDisappear { listener.stop() }
+        .modifier(SharesTheClick(listener: listener, metronome: metronome))
     }
 
     @ViewBuilder
@@ -92,14 +87,6 @@ struct HearIt: View {
         let homeChord = ModeGuide.backing(home: mode.home, mode: mode.mode).first?.symbol ?? home
         return
             "Loop the backing chords (\(chords ?? "")) and let \(notes) ring over the \(homeChord) chord: that is the sound of \(mode.mode.name). Then play the scale over them, landing on \(notes)."
-    }
-}
-
-extension String {
-    /// "G natural minor" → "G Natural Minor", for a button's title.
-    fileprivate var titleCased: String {
-        split(separator: " ").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(
-            separator: " ")
     }
 }
 

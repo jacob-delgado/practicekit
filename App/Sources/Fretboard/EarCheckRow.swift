@@ -57,8 +57,7 @@ struct EarCheckRow: View {
     private func name(_ sound: EarCheck.Sound) -> String {
         let hearable = Hearable(step.scale)
         let line = sound == .mode ? hearable.line : hearable.yardstick
-        return (line?.name ?? "").split(separator: " ")
-            .map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+        return (line?.name ?? "").titleCased
     }
 
     private func start() {
