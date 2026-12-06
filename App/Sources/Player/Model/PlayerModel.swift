@@ -16,6 +16,8 @@ final class PlayerModel {
     }
 
     let song: Song
+    /// Where a save beside the song that fails is said, with Try Again.
+    @ObservationIgnored let problems: LibraryProblems
     private(set) var phase = Phase.loading
     private(set) var peaks: [Float] = []
     /// Each stem's shape, finely enough to zoom in 16 times.
@@ -78,7 +80,12 @@ final class PlayerModel {
     var keyGuess: KeyEstimate?
     /// How the song was recorded: its tuning and the band's capo.
     var songTuning = SongTuning() {
-        didSet { try? songTuning.save(to: song.folder) }
+        didSet {
+            let (tuning, folder) = (songTuning, song.folder)
+            problems.attempt(.notSaved("the song's tuning", of: folder)) {
+                try tuning.save(to: folder)
+            }
+        }
     }
     /// The capo on the person's guitar; for this visit.
     var yourCapo = 0
@@ -173,8 +180,9 @@ final class PlayerModel {
     @ObservationIgnored private var lastOfflineRender: Date?
 
     /// The player for `song`, set up as the person last left it (#29).
-    init(song: Song) {
+    init(song: Song, problems: LibraryProblems) {
         self.song = song
+        self.problems = problems
         var stored = MixSettings()
         stored.storedGain = song.stems?.storedGain ?? Decibels(0)
         sections = SongSections.load(from: song.folder)
@@ -188,29 +196,6 @@ final class PlayerModel {
         correctsTuning = saved.correctsTuning
         clickVolume = saved.clickVolume
         beatsPerBar = saved.beatsPerBar
-    }
-
-    /// A song that has never had sections gets suggested ones, unconfirmed
-    /// ("Chorus?", dashed) until the person confirms or edits them. A song
-    /// whose sections were all removed keeps none.
-    private func suggestSections(from stems: [Stem: AudioSamples]) async {
-        let file = SongSections.url(in: song.folder)
-        guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
-            return
-        }
-        let suggestions = await Task.detached(priority: .utility) {
-            SectionFinder.suggest(
-                harmony: [stems[.bass], stems[.other]].compactMap { $0 },
-                layers: Stem.allCases.compactMap { stems[$0] })
-        }.value
-        guard !suggestions.isEmpty, sections.all.isEmpty else { return }
-        for suggestion in suggestions {
-            sections.add(
-                SongSection(
-                    name: suggestion.name, start: suggestion.start, end: suggestion.end,
-                    isConfirmed: false))
-        }
-        try? sections.save(to: song.folder)
     }
 
     /// Decodes the stems (off the main actor) and starts the player.
@@ -272,33 +257,6 @@ final class PlayerModel {
     /// The section playing now, if any.
     var currentSection: SongSection? { sections.section(at: positionSeconds) }
 
-    /// Jumps to the next section after the play position, or the previous
-    /// one (the start of the one playing when it has played a moment).
-    func jumpToSection(forward: Bool) {
-        let now = positionSeconds
-        let target =
-            forward
-            ? sections.all.first { $0.start > now + 0.01 }
-            : sections.all.last { $0.start < now - 1 }
-        if let target { jump(to: target) }
-    }
-
-    /// Saves the loop as a section called `name`.
-    func saveLoop(as name: String) {
-        guard let loop else { return }
-        changeSections {
-            $0.add(SongSection(name: name, start: loop.lowerBound, end: loop.upperBound))
-        }
-    }
-
-    /// Changes the sections and saves them beside the song.
-    func changeSections(_ change: (inout SongSections) -> Void) {
-        change(&sections)
-        // A section that cannot be saved is only not remembered; there is
-        // nothing to show while practicing.
-        try? sections.save(to: song.folder)
-    }
-
     /// Stop after the loop plays this many times; nil loops forever.
     var stopAfterPasses: Int? {
         didSet { player?.stopAfterPasses = stopAfterPasses }
@@ -344,6 +302,65 @@ final class PlayerModel {
 }
 
 /// Following playback as it goes.
+/// The song's sections: suggested, saved from a loop, renamed, and jumped between.
+extension PlayerModel {
+    /// A song that has never had sections gets suggested ones, unconfirmed
+    /// ("Chorus?", dashed) until the person confirms or edits them. A song
+    /// whose sections were all removed keeps none.
+    private func suggestSections(from stems: [Stem: AudioSamples]) async {
+        let file = SongSections.url(in: song.folder)
+        guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+            return
+        }
+        let suggestions = await Task.detached(priority: .utility) {
+            SectionFinder.suggest(
+                harmony: [stems[.bass], stems[.other]].compactMap { $0 },
+                layers: Stem.allCases.compactMap { stems[$0] })
+        }.value
+        guard !suggestions.isEmpty, sections.all.isEmpty else { return }
+        for suggestion in suggestions {
+            sections.add(
+                SongSection(
+                    name: suggestion.name, start: suggestion.start, end: suggestion.end,
+                    isConfirmed: false))
+        }
+        saveSections()
+    }
+
+    /// Jumps to the next section after the play position, or the previous
+    /// one (the start of the one playing when it has played a moment).
+    func jumpToSection(forward: Bool) {
+        let now = positionSeconds
+        let target =
+            forward
+            ? sections.all.first { $0.start > now + 0.01 }
+            : sections.all.last { $0.start < now - 1 }
+        if let target { jump(to: target) }
+    }
+
+    /// Saves the loop as a section called `name`.
+    func saveLoop(as name: String) {
+        guard let loop else { return }
+        changeSections {
+            $0.add(SongSection(name: name, start: loop.lowerBound, end: loop.upperBound))
+        }
+    }
+
+    /// Changes the sections and saves them beside the song.
+    func changeSections(_ change: (inout SongSections) -> Void) {
+        change(&sections)
+        saveSections()
+    }
+
+    /// Keeps the sections beside the song.
+    private func saveSections() {
+        let (sections, folder) = (sections, song.folder)
+        problems.attempt(.notSaved("the song's sections", of: folder)) {
+            try sections.save(to: folder)
+        }
+    }
+}
+
 extension PlayerModel {
     /// Pauses, if playing.
     func pause() {
@@ -406,8 +423,12 @@ extension PlayerModel {
         defer { lastOfflineRender = now }
         guard let last = lastOfflineRender else { return }
         let frames = Int(now.timeIntervalSince(last) * player.sampleRate)
-        // Rendering offline cannot fail in a way the test should not see; a
-        // failure simply leaves the position where it was.
-        if frames > 0 { _ = try? player.renderOffline(frames: frames) }
+        guard frames > 0 else { return }
+        do {
+            _ = try player.renderOffline(frames: frames)
+        } catch {
+            // Rendering offline cannot fail in a way the test should not
+            // see; a failure simply leaves the position where it was.
+        }
     }
 }

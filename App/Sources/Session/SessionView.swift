@@ -6,6 +6,8 @@ import SwiftUI
 /// with its coach, and the session's controls (docs/design.md, *Session*).
 struct SessionView: View {
     @Bindable var model: SessionModel
+    /// Where a save beside a song that fails is said.
+    let problems: LibraryProblems
     /// The library's songs, for the steps that play one.
     let songs: [Song]
     @Environment(TunerModel.self) private var tuner: TunerModel?
@@ -47,8 +49,11 @@ struct SessionView: View {
             }
         case .hearIt(let focus), .song(let focus), .eyesClosed(let focus):
             if let song = song(focus) {
-                PlayerView(song: song, recordsPlaying: false, loop: focus.part?.seconds)
-                    .id(song.id)
+                PlayerView(
+                    song: song, problems: problems, recordsPlaying: false,
+                    loop: focus.part?.seconds
+                )
+                .id(song.id)
             } else {
                 unavailable(missing(focus))
             }

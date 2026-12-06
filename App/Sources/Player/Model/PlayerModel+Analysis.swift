@@ -20,7 +20,12 @@ extension PlayerModel {
         }.value
         keyGuess = key
         // Kept beside the song, so Theory and Cards can list songs by key.
-        if let key { try? SongKey(tonic: key.tonic, isMinor: key.isMinor).save(to: song.folder) }
+        if let key {
+            let (songKey, folder) = (SongKey(tonic: key.tonic, isMinor: key.isMinor), song.folder)
+            problems.attempt(.notSaved("the song's key", of: folder)) {
+                try songKey.save(to: folder)
+            }
+        }
         guard let grid, let rate = stems[.drums]?.sampleRate ?? stems[.other]?.sampleRate,
             grid.beats.count > 1
         else { return }

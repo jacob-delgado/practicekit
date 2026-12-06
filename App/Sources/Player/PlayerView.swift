@@ -18,11 +18,11 @@ struct PlayerView: View {
     /// just playing and `practice` (when given) plans a session with it; in
     /// a session it is practice, recorded by the session.
     init(
-        song: Song, recordsPlaying: Bool = true, guitarOff: Bool = false,
-        loop: ClosedRange<Double>? = nil,
+        song: Song, problems: LibraryProblems, recordsPlaying: Bool = true,
+        guitarOff: Bool = false, loop: ClosedRange<Double>? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
-        _model = State(initialValue: PlayerModel(song: song))
+        _model = State(initialValue: PlayerModel(song: song, problems: problems))
         self.recordsPlaying = recordsPlaying
         self.guitarOff = guitarOff
         startLoop = loop
