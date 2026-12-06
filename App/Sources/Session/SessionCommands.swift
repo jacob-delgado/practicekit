@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 extension FocusedValues {
@@ -40,10 +41,13 @@ struct SessionCommands: Commands {
             Button("Finish and Save") { session?.finish() }
                 .disabled(session?.isOnLastStep != true || session?.isEnded != false)
             // ⌘. asks, and ⌘. again while asking keeps practicing: the menu's
-            // shortcut reaches it before the question can.
+            // shortcut reaches it before the question can. In another sheet
+            // (Export, Tuning…), ⌘. is that sheet's Cancel, as everywhere.
             Button(session?.isAskingToStop == true ? "Keep Practicing" : "Stop Session…") {
                 if session?.isAskingToStop == true {
                     session?.cancelStop()
+                } else if let sheet = NSApp.keyWindow, sheet.sheetParent != nil {
+                    sheet.cancelOperation(nil)
                 } else {
                     session?.askToStop()
                 }
