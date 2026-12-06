@@ -70,7 +70,9 @@ private struct WeightedRows: Layout {
     var minWidth: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 480
+        // An unbounded or missing width lays out as one comfortable row.
+        let proposed = proposal.width ?? .infinity
+        let width = proposed.isFinite ? proposed : 480
         let heights = rows(subviews.count, in: width).map { row in
             rowHeight(subviews[row], in: width)
         }
@@ -99,6 +101,7 @@ private struct WeightedRows: Layout {
     /// The views of each row: as many as fit at `minWidth`, spread evenly.
     private func rows(_ count: Int, in width: CGFloat) -> [Range<Int>] {
         guard count > 0 else { return [] }
+        guard width.isFinite, width > 0 else { return [0..<count] }
         let fit = max(1, Int((width + spacing) / (minWidth + spacing)))
         let rowCount = (count + fit - 1) / fit
         let perRow = (count + rowCount - 1) / rowCount
