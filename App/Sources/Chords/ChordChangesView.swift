@@ -50,7 +50,10 @@ private struct ShapesTab: View {
     @State private var text = ""
 
     var body: some View {
-        if model.song != nil { progression }
+        if model.song != nil {
+            SongKeyRow(model: model)
+            progression
+        }
         ForEach(model.chords.chords, id: \.self) { chord in
             VStack(alignment: .leading, spacing: 8) {
                 Text(chord.symbol).font(.title2.bold())
@@ -98,9 +101,27 @@ private struct ShapesTab: View {
                 .padding()
             }
         }
-        if model.chords.progression.isEmpty {
+        if let suggestion = model.suggestion {
+            suggested(suggestion)
+        } else if model.chords.progression.isEmpty {
             Text("Type the song's chords to choose how to play each one and drill its changes.")
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    /// The loop found in the song, to use as its chords, and any chord in
+    /// it outside the key, to check by ear.
+    @ViewBuilder
+    private func suggested(_ suggestion: [Chord]) -> some View {
+        HStack {
+            Text("Found in the song: \(suggestion.map(\.symbol).joined(separator: " "))")
+            Button("Use These Chords") { model.useSuggestion() }
+        }
+        if let key = model.key, !model.toCheckByEar.isEmpty {
+            let outside = model.toCheckByEar.map(\.symbol).formatted(.list(type: .and))
+            Text(
+                "Check \(outside) by ear: outside \(key.everydayName). Songs borrow chords, and finding them can be wrong."
+            )
         }
     }
 }
