@@ -82,11 +82,15 @@ final class TodayModel {
     private(set) var today = Date.now
     /// The method with the person's Settings applied (a break or not).
     var rules: PracticeRules { AppSettings.rules }
-    private let journal: Journal?
+    /// The journal, or nil when it couldn't be opened.
+    let journal: Journal?
+    /// Where journal work that fails is said.
+    let problems: JournalProblems
     private let calendar = Calendar.current
 
-    init(journal: Journal?) {
+    init(journal: Journal?, problems: JournalProblems) {
         self.journal = journal
+        self.problems = problems
     }
 
     private static let choosePrompt =
@@ -205,41 +209,58 @@ final class TodayModel {
     }
 
     /// Reloads the goals and week for `person`.
-    func refresh(for person: Person?, now: Date = .now) {
+    func refresh(for person: Person?) {
         guard let journal, let person else { return }
-        goals = (try? journal.goals(for: person, on: now)) ?? []
-        checkGoals(of: person, journal: journal, now: now)
-        suggestions = (try? journal.pendingSuggestions(for: person)) ?? []
+        self.person = person
+        problems.attempt(.notRead("today's goals and your week")) { [self] in
+            defer { replan() }
+            try load(for: person, from: journal, now: .now)
+        }
+        checkProgress()
+    }
+
+    /// Reads `person`'s goals, week and scale path as of `now`.
+    private func load(for person: Person, from journal: Journal, now: Date) throws {
+        goals = try journal.goals(for: person, on: now)
+        try checkGoals(of: person, journal: journal, now: now)
+        suggestions = try journal.pendingSuggestions(for: person)
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: now) else { return }
         week = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
-        practicedDays = (try? journal.practiceDays(for: person, in: interval)) ?? []
+        practicedDays = try journal.practiceDays(for: person, in: interval)
         fullDays = Set(
-            ((try? journal.days(for: person, in: interval)) ?? []).filter { $0.kind == .full }
-                .map(\.day))
+            try journal.days(for: person, in: interval).filter { $0.kind == .full }.map(\.day))
         today = calendar.startOfDay(for: now)
-        lessonDays = (try? journal.lessonDays(for: person, in: interval)) ?? []
-        self.person = person
-        let passed = ((try? journal.scaleProgress(for: person)) ?? [:])
-            .filter { $0.value.passedAt != nil }
+        lessonDays = try journal.lessonDays(for: person, in: interval)
+        let passed = try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }
         let lastSeen = passed.compactMapValues { $0.reviewedAt ?? $0.passedAt }
         let day = ScalePath.forDay(lastSeen: lastSeen, on: now)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
-        checkProgress(now: now)
-        replan()
     }
 
-    /// Works out whether the chosen song is stuck: each recent practice day
-    /// with it, oldest first, and whether a song step passed that day.
-    private func checkProgress(now: Date = .now) {
-        guard let journal, let person, let songPath,
-            let start = calendar.date(byAdding: .day, value: -90, to: now),
-            let sessions = try? journal.sessions(
-                for: person, in: DateInterval(start: start, end: now))
-        else {
+    /// Works out whether the chosen song is stuck; not, when its practice
+    /// can't be read.
+    private func checkProgress() {
+        guard let journal, let person, let songPath else {
             isSongStuck = false
             return
         }
+        let read = problems.attempt(.notRead("your recent practice with this song")) { [self] in
+            try checkProgress(of: songPath, for: person, in: journal, now: .now)
+        }
+        if !read { isSongStuck = false }
+    }
+
+    /// Works out whether `songPath` is stuck: each recent practice day
+    /// with it, oldest first, and whether a song step passed that day.
+    private func checkProgress(
+        of songPath: String, for person: Person, in journal: Journal, now: Date
+    ) throws {
+        guard let start = calendar.date(byAdding: .day, value: -90, to: now) else {
+            isSongStuck = false
+            return
+        }
+        let sessions = try journal.sessions(for: person, in: DateInterval(start: start, end: now))
         let days = Dictionary(
             grouping: sessions.filter { $0.songPath == songPath },
             by: { calendar.startOfDay(for: $0.startedAt) })
@@ -270,45 +291,14 @@ final class TodayModel {
     /// Accepts or declines a reviewer's suggestion.
     func answer(_ suggestion: ReportSuggestion, accept: Bool, for person: Person?) {
         guard let journal, let person else { return }
-        if accept {
-            try? journal.accept(suggestion, for: person)
-        } else {
-            try? journal.decline(suggestion)
+        problems.attempt(.notSaved("your answer to the suggestion")) { [self] in
+            if accept {
+                try journal.accept(suggestion, for: person)
+            } else {
+                try journal.decline(suggestion)
+            }
+            refresh(for: person)
         }
-        refresh(for: person)
-    }
-
-    func addGoal(for person: Person?) {
-        guard let journal, let person, let text = newGoalText else { return }
-        let target = newGoalKind == .text ? nil : newGoalTarget
-        try? journal.addGoal(
-            text, kind: newGoalKind, target: target, source: .person, for: person, on: .now)
-        newGoal = ""
-        newGoalTarget = 0
-        refresh(for: person)
-    }
-
-    /// Adds a goal PracticeKit suggested, with one click; nothing when it
-    /// is already today's.
-    func addSuggested(_ text: String, for person: Person?) {
-        guard let journal, let person, !goals.contains(where: { $0.text == text }) else { return }
-        _ = try? journal.addGoal(text, kind: .text, source: .suggested, for: person, on: .now)
-        refresh(for: person)
-    }
-
-    /// What "Not moving yet" suggests as today's goal.
-    var rebuildGoal: String {
-        "Rebuild: slow down \(rules.tempoDown) BPM and loop a smaller part"
-    }
-
-    func toggle(_ goal: Goal, for person: Person?) {
-        try? journal?.setDone(goal, !goal.isDone)
-        refresh(for: person)
-    }
-
-    func remove(_ goal: Goal, for person: Person?) {
-        try? journal?.remove(goal)
-        refresh(for: person)
     }
 
     /// The suggestion shown when no goal is set: the method's own target.
