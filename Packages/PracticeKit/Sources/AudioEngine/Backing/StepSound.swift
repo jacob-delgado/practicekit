@@ -1,0 +1,64 @@
+/// What the scale step plays to hear the scale: nothing; the scale after
+/// its home's major or minor; its backing chords, with or without a drone;
+/// or the drone alone. One at a time, each button changing it.
+public enum StepSound: Hashable, Sendable {
+    /// Nothing.
+    case silent
+    /// The scale after its home's major or minor, with its own click.
+    case comparison
+    /// The backing chords with their own click, and a drone if asked.
+    case chords(drone: Bool)
+    /// A drone on home, under the bar's click if it runs.
+    case drone
+
+    /// What happens to the bar's click as the sound changes.
+    public enum Handover: Hashable, Sendable {
+        /// Stop it: the new sound clicks.
+        case takeClick
+        /// Start it again if it ran before: the sound that clicked stopped.
+        case giveClickBack
+    }
+
+    /// Whether the chords are playing.
+    public var hasChords: Bool { if case .chords = self { true } else { false } }
+
+    /// Whether the drone is playing.
+    public var hasDrone: Bool { self == .drone || self == .chords(drone: true) }
+
+    /// Whether it clicks the beat itself.
+    public var clicks: Bool { self == .comparison || hasChords }
+
+    /// After pressing the comparison: it starts, or stops if it was playing.
+    public func togglingComparison() -> StepSound { self == .comparison ? .silent : .comparison }
+
+    /// After pressing the chords: on or off, the drone kept as it was.
+    public func togglingChords() -> StepSound {
+        switch self {
+        case .chords(let drone): drone ? .drone : .silent
+        case .drone: .chords(drone: true)
+        case .silent, .comparison: .chords(drone: false)
+        }
+    }
+
+    /// After pressing the drone: on or off, the chords kept as they were.
+    public func togglingDrone() -> StepSound {
+        switch self {
+        case .chords(let drone): .chords(drone: !drone)
+        case .drone: .silent
+        case .silent, .comparison: .drone
+        }
+    }
+
+    /// What keeps playing when the bar's click starts: the drone, never a
+    /// second click.
+    public var underTheBarsClick: StepSound { clicks ? (hasDrone ? .drone : .silent) : self }
+
+    /// What the bar's click does going from this sound to `next`, if anything.
+    public func handover(to next: StepSound) -> Handover? {
+        switch (clicks, next.clicks) {
+        case (false, true): .takeClick
+        case (true, false): .giveClickBack
+        default: nil
+        }
+    }
+}
