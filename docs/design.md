@@ -485,9 +485,12 @@ One page with no scrolling:
   bar; and *From Pentatonic*, the pentatonic box it grows from with the
   notes it adds as squares (Locrian grows from neither). A sentence under
   the neck says what its marks mean; each note plays.
-- **Flash card** linked to everything: decks *Due*, *the key from the circle*,
-  *Your songs*, *Fretboard*. *Play the sound* on every card; ear-training
-  cards play an interval. Leitner boxes: box 1 daily, box 2 every 3 days,
+- **Flash card** linked to everything: decks *Due*, *the key from the circle*
+  (*This Mode* in Modes, asking about the mode a fifth up so the answer is
+  never on the page), *Which Mode* (a drone, then a scale over it: which
+  mode? and what makes each one), *Your songs*, *Fretboard*. *Play the
+  sound* on every card; ear-training cards play an interval, a scale over
+  a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
   box 3 weekly; right moves up, wrong goes back to box 1.
 - **Lessons** as a strip with the current lesson's text; lessons point at the
   circle, the fretboard or the songs.

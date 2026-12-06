@@ -18,10 +18,10 @@ final class LearnModel {
         var id: Self { self }
     }
 
-    enum Deck: String, CaseIterable, Identifiable {
-        case due = "Due"
-        case key = "This Key"
-        case fretboard = "Fretboard"
+    /// The flash card decks: what is due, the key or mode shown, telling
+    /// the modes apart, and the fretboard.
+    enum Deck: CaseIterable, Identifiable {
+        case due, shown, modes, fretboard
         var id: Self { self }
     }
 
@@ -99,7 +99,7 @@ final class LearnModel {
 
     func choose(_ key: Key) {
         self.key = key
-        if deck == .key { position = 0; isShowingAnswer = false }
+        if deck == .shown { position = 0; isShowingAnswer = false }
         play(chord: key.chords[0])
     }
 
@@ -128,6 +128,7 @@ final class LearnModel {
     /// Shows `modal`, and plays its home chord.
     func choose(_ modal: ModalScale) {
         self.modal = modal
+        if deck == .shown { position = 0; isShowingAnswer = false }
         play(chord: modal.chords()[0].chord)
     }
 
@@ -175,7 +176,19 @@ final class LearnModel {
         switch currentCard?.sound {
         case .melody(let notes): playMelody(notes)
         case .chord(let notes): tone.strum(hertz: notes.map(Self.hertz))
+        case .overDrone(let notes):
+            tone.play(ScaleDemo.samples(scales: [notes], tempoBPM: 100, sampleRate: tone.rate))
+        case .progression(let chords): playChords(chords)
         case nil: break
+        }
+    }
+
+    private func playChords(_ chords: [[Int]]) {
+        Task { [tone] in
+            for chord in chords {
+                tone.strum(hertz: chord.map(Self.hertz))
+                try? await Task.sleep(for: .milliseconds(1_200))
+            }
         }
     }
 
@@ -205,10 +218,27 @@ final class LearnModel {
                 return review != nil
                     && Leitner.isDue(box: review?.box ?? 1, reviewed: review?.reviewedAt, now: .now)
             }
-        case .key:
-            Cards.all.filter { $0.prompt.contains(key.name) || $0.answer == key.name }
+        case .shown:
+            switch showing {
+            case .keys: Cards.about(key)
+            // A fifth up, so the answer is never the one on the page.
+            case .modes:
+                Cards.about(ModalScale(home: PitchClass(modal.home.value + 7), mode: modal.mode))
+            }
+        case .modes:
+            Cards.modes
         case .fretboard:
             Cards.all.filter { $0.deck == .fretboard }
+        }
+    }
+
+    /// What the deck is called: the shown deck is the key's or the mode's.
+    func title(of deck: Deck) -> String {
+        switch deck {
+        case .due: "Due"
+        case .shown: showing == .keys ? "This Key" : "This Mode"
+        case .modes: "Which Mode"
+        case .fretboard: "Fretboard"
         }
     }
 
