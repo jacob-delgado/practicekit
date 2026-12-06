@@ -1,0 +1,52 @@
+import Testing
+import Theory
+
+struct TheoryLessonTests {
+    @Test func theKeysChapterComesFirstWithSixLessons() {
+        // Act
+        let keys = TheoryLesson.keys
+
+        // Assert
+        #expect(keys.map(\.chapter) == Array(repeating: .keys, count: 6))
+        #expect(keys.first?.title == "Notes and half steps")
+        #expect(keys.last?.title == "Find any key on the neck")
+    }
+
+    @Test(arguments: [0, 4, 7, 11])
+    func everyLessonHasItsOwnIDWhateverTheHome(home: Int) {
+        // Act
+        let modes = TheoryLesson.modes(home: PitchClass(home))
+        let ids = (TheoryLesson.keys + modes).map(\.id)
+
+        // Assert: the same IDs on every home, none shared
+        #expect(Set(ids).count == 13)
+        #expect(modes.map(\.id) == TheoryLesson.modes(home: PitchClass(7)).map(\.id))
+        #expect(modes.allSatisfy { $0.chapter == .modes })
+    }
+
+    @Test func theFirstLessonNotDoneIsNextAlongThePath() {
+        // Arrange: the first two Keys lessons done, and a Modes lesson read ahead
+        let path = TheoryLesson.keys + TheoryLesson.modes(home: PitchClass(7))
+        let done: Set = [path[0].id, path[1].id, path[8].id]
+
+        // Act
+        let statuses = path.map { TheoryLesson.status(of: $0, done: done) }
+
+        // Assert
+        #expect(
+            statuses == [.done, .done, .next] + Array(repeating: .notStarted, count: 5) + [.done]
+                + Array(repeating: .notStarted, count: 4))
+    }
+
+    @Test func theModesLessonsComeNextOnceTheKeysAreDone() {
+        // Arrange
+        let done = Set(TheoryLesson.keys.map(\.id))
+        let modes = TheoryLesson.modes(home: PitchClass(2))
+
+        // Act
+        let first = TheoryLesson.status(of: modes[0], done: done)
+
+        // Assert
+        #expect(first == .next)
+    }
+}
