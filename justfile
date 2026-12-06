@@ -20,6 +20,8 @@ coverage_min_regions := "70"
 # The app's own code (App/Sources), as the UI tests exercise it.
 app_coverage_min_lines := "80"
 xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data
+# A hung UI test fails on its own after five minutes, with a spindump.
+ui_test_flags := "-test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300"
 testshape := "swift run --quiet --package-path Tools/TestShape testshape"
 # Swift files the format, lint and test-shape gates read: tracked, and not
 # spike code or vendored sources.
@@ -81,10 +83,14 @@ test-cover:
 # five minutes has hung: it fails on its own, with a spindump of the app in
 # the result bundle, instead of holding the whole run until the job's limit.
 test-ui: check-launch
-    {{ xcodebuild }} test -quiet -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300
+    {{ xcodebuild }} test -quiet {{ ui_test_flags }}
     xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
     scripts/check-app-coverage.sh {{ app_coverage_min_lines }} tmp/app-coverage.json
     scripts/check-ui-test-leftovers.sh
+
+# Chosen UI test suites or tests (LearnUITests, LearnUITests/testX), audits included
+test-ui-only +tests: check-launch
+    {{ xcodebuild }} test -quiet {{ ui_test_flags }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
 
 # Every linter (each lint-* recipe)
 lint: lint-format lint-swiftlint lint-testshape lint-filelength lint-packagesize lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just

@@ -90,5 +90,6 @@ The root's binding references apply; these are the decisions already made:
 - Never assert on a state that lasts less than the wait: freeze it first
   (pause, stop, or step by key) and then read it. A clock reading that shows
   for one bar, or a sheet that closes itself, is missed on a slow runner.
-- `just test-ui` runs them; they drive the real app, so they stay few and
-  focused on flows a unit test cannot see.
+- `just test-ui` runs them all, and `just test-ui-only <Suite>` the named
+  suites; they drive the real app, so they stay few and focused on flows a
+  unit test cannot see.
