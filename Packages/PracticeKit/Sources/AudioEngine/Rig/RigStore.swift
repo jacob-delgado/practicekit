@@ -19,9 +19,10 @@ public struct RigStore: @unchecked Sendable {
         defaults.data(forKey: Self.key(person)).flatMap(Self.decode) ?? Rig.starters
     }
 
-    /// Saves `rigs` as `person`'s.
-    public func save(_ rigs: [Rig], for person: UUID?) {
-        defaults.set(try? JSONEncoder().encode(rigs), forKey: Self.key(person))
+    /// Saves `rigs` as `person`'s. Rigs that can't be saved (a knob set to
+    /// no number) leave the ones saved before as they were.
+    public func save(_ rigs: [Rig], for person: UUID?) throws {
+        defaults.set(try JSONEncoder().encode(rigs), forKey: Self.key(person))
     }
 
     /// Every person's saved rigs, by key, as JSON text: for a backup.
@@ -51,10 +52,16 @@ public struct RigStore: @unchecked Sendable {
 
     /// The rigs in `data`, if it holds exactly one for each slot.
     private static func decode(_ data: Data) -> [Rig]? {
-        guard let rigs = try? JSONDecoder().decode([Rig].self, from: data),
-            rigs.count == Rig.starters.count
-        else { return nil }
-        return rigs
+        let rigs: [Rig]
+        do {
+            rigs = try JSONDecoder().decode([Rig].self, from: data)
+        } catch {
+            // Rigs this version can't read (edited by hand, or saved by a
+            // newer PracticeKit) give way to the starters: a rig is a few
+            // knobs, set again in a minute, and a backup carries them.
+            return nil
+        }
+        return rigs.count == Rig.starters.count ? rigs : nil
     }
 
     private static func key(_ person: UUID?) -> String {
