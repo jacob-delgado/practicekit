@@ -315,7 +315,27 @@ Every suggestion the user takes is recorded.
   eyes closed, relaxed and even. **Scale path:** the app's own beginner
   order; after the pentatonic boxes come the modes, most played first, each
   in a shape already known (its home's major or minor with one note
-  changed: G Mixolydian is the open G major shape with F for F♯). A passed
+  changed: G Mixolydian is the open G major shape with F for F♯). The dots
+  show *Fingers*, *Notes* or *Degrees*; a mode's changed note is a diamond,
+  a shape as well as a color, and the step says how it reaches its parent
+  key ("G Mixolydian is G major with F♯ lowered to F: the notes of C
+  major"). **How to play it** says it in words: for a mode, its home's
+  major or minor shape with the note changed; where the first finger
+  starts, where the hand moves up for a string, and which strings stretch
+  two whole steps (fingers 1, 2 and 4). **Hear what makes it
+  Mixolydian** (*Hear it* for a scale that isn't a mode) has three
+  sounds, one at a time: the scale up and down over a drone at the
+  click's tempo, a mode after its home's major or minor (*Hear G Major,
+  Then G Mixolydian*) so the changed note stands out; a mode's backing
+  chords (*Backing Chords: G – F/G*), strummed over a bass on home; and
+  *Drone on G*, alone or under the chords. A sound with its own click
+  takes the bar's and gives it back when stopped; starting the bar's
+  click stops it and leaves the drone. A mode's **gate** is that shape
+  in one part (the three runs above), then its **sound** (a minute over
+  the chords and drone, landing on the changed note, ending each phrase
+  on home) and its **ear**: the app plays the mode or its home's major or
+  minor over a drone, five rounds in a random order, and the person says
+  which; 4 right passes. A passed
   scale becomes a 1-minute review on day 7; a teacher can send a different
   order. The scale is not tied to the song's key. A scale chosen
   on Today runs through the same gate, and once passed is a minute's
