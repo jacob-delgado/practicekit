@@ -39,51 +39,7 @@
             if environment["PRACTICEKIT_UI_TEST_JOURNAL"] == "unopenable" {
                 try? Data().write(to: folder.appending(path: ".practicekit"))
             }
-            for song in names(parts.first) {
-                // A name with "Long" in it gets a 64-second song whose drums
-                // are quiet, then loud, every 16 seconds: parts to suggest.
-                try? writeStems(
-                    in: folder.appending(path: "\(song)/stems"), long: song.contains("Long"))
-                // A name ending in "Parts" has a verse and a chorus marked
-                if song.hasSuffix("Parts") {
-                    try? SongSections([
-                        SongSection(name: "Verse", start: 0, end: 2),
-                        SongSection(name: "Chorus", start: 2, end: 4),
-                    ]).save(to: folder.appending(path: song))
-                }
-                // A name ending in "Tagged" names its title and artist, as a
-                // file from a store does.
-                if song.hasSuffix("Tagged") {
-                    try? SongInfo(title: song, artist: "The Fixtures").save(
-                        to: folder.appending(path: "\(song)/info.json"))
-                }
-                // A name ending in "Tabbed" has a tab beside it: two parts,
-                // four bars of quarter notes at 120.
-                if song.hasSuffix("Tabbed") {
-                    Self.writeTab(in: folder.appending(path: song))
-                }
-                // A name ending in "Chorded" has had its chords found, G D
-                // C F three times and an end on G, F being the rock song's
-                // borrowed chord, and its key heard as G major. Opening the
-                // song hears its tones again, as A, at a time a test can't
-                // know; on G at both ends and most often, it stays G major.
-                if song.hasSuffix("Chorded") {
-                    Self.writeFoundChords(in: folder.appending(path: song))
-                }
-                // A name ending in "Unsaved" can't keep a take: a file
-                // stands where its takes folder would go.
-                if song.hasSuffix("Unsaved") {
-                    try? Data().write(to: folder.appending(path: "\(song)/takes"))
-                }
-                // A name ending in a tempo ("Song 120") has it found
-                // already, as an import would have saved it. The drums
-                // pulse at 120 BPM, so 120 is theirs and 40 every third
-                // pulse: a slower tempo makes a longer bar.
-                if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
-                    try? SongInfo(tempoBPM: tempo).save(
-                        to: folder.appending(path: "\(song)/info.json"))
-                }
-            }
+            for song in names(parts.first) { write(song, in: folder) }
             for song in names(parts.dropFirst().first) {
                 let mixes = folder.appending(path: "\(song)/mixes")
                 try? FileManager.default.createDirectory(
@@ -91,6 +47,53 @@
                 try? Data().write(to: mixes.appending(path: "\(song) - drums only.m4a"))
             }
             return folder
+        }
+
+        /// A playable song for `song`, with what its name asks for.
+        private static func write(_ song: String, in folder: URL) {
+            // A name with "Long" in it gets a 64-second song whose drums
+            // are quiet, then loud, every 16 seconds: parts to suggest.
+            try? writeStems(
+                in: folder.appending(path: "\(song)/stems"), long: song.contains("Long"))
+            // A name ending in "Parts" has a verse and a chorus marked
+            if song.hasSuffix("Parts") {
+                try? SongSections([
+                    SongSection(name: "Verse", start: 0, end: 2),
+                    SongSection(name: "Chorus", start: 2, end: 4),
+                ]).save(to: folder.appending(path: song))
+            }
+            // A name ending in "Tagged" names its title and artist, as a
+            // file from a store does.
+            if song.hasSuffix("Tagged") {
+                try? SongInfo(title: song, artist: "The Fixtures").save(
+                    to: folder.appending(path: "\(song)/info.json"))
+            }
+            // A name ending in "Tabbed" has a tab beside it: two parts,
+            // four bars of quarter notes at 120.
+            if song.hasSuffix("Tabbed") {
+                Self.writeTab(in: folder.appending(path: song))
+            }
+            // A name ending in "Chorded" has had its chords found, G D
+            // C F three times and an end on G, F being the rock song's
+            // borrowed chord, and its key heard as G major. Opening the
+            // song hears its tones again, as A, at a time a test can't
+            // know; on G at both ends and most often, it stays G major.
+            if song.hasSuffix("Chorded") {
+                Self.writeFoundChords(in: folder.appending(path: song))
+            }
+            // A name ending in "Unsaved" can't keep a take: a file
+            // stands where its takes folder would go.
+            if song.hasSuffix("Unsaved") {
+                try? Data().write(to: folder.appending(path: "\(song)/takes"))
+            }
+            // A name ending in a tempo ("Song 120") has it found
+            // already, as an import would have saved it. The drums
+            // pulse at 120 BPM, so 120 is theirs and 40 every third
+            // pulse: a slower tempo makes a longer bar.
+            if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
+                try? SongInfo(tempoBPM: tempo).save(
+                    to: folder.appending(path: "\(song)/info.json"))
+            }
         }
 
         /// What every UI-test launch writes to the temporary folder: its
