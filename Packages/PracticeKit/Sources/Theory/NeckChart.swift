@@ -1,0 +1,190 @@
+/// A key's major scale or a mode on the Theory page's neck, frets 0 to 12:
+/// which notes each view shows, how each is marked and what it says, and a
+/// sentence for what the marks mean.
+public struct NeckChart: Sendable {
+    /// What the neck shows. A key has the first three; a mode all five.
+    public enum View: String, CaseIterable, Identifiable, Sendable {
+        /// Every note, by name.
+        case notes = "Notes"
+        /// Every note, by its degree against major.
+        case degrees = "Degrees"
+        /// The home chord's notes, and a mode's changed notes.
+        case homeChord = "Home Chord"
+        /// The notes to land on over the chord playing, the rest faded.
+        case targets = "Targets"
+        /// The pentatonic box the mode grows from, and the notes it adds.
+        case fromPentatonic = "From Pentatonic"
+
+        /// Itself, for `ForEach`.
+        public var id: Self { self }
+    }
+
+    /// How a note is drawn.
+    public enum Mark: Hashable, Sendable {
+        /// Home.
+        case home
+        /// A note of the scale.
+        case plain
+        /// A note that makes the mode differ from major or minor: a diamond.
+        case changed
+        /// A note to land on over the chord playing.
+        case target
+        /// The rest of the scale, faded beside the targets.
+        case rest
+        /// A note the mode adds to its pentatonic: a square.
+        case added
+    }
+
+    /// One note on the neck.
+    public struct Dot: Hashable, Sendable {
+        /// Where it is; `isRoot` when it is drawn as home.
+        public let note: FretNote
+        /// What it says: a name, a degree, a place in the chord, or "+C".
+        public let label: String
+        /// How it is drawn.
+        public let mark: Mark
+    }
+
+    /// The views it offers, in order.
+    public let views: [View]
+    private let pitches: [PitchClass]
+    private let names: [String]
+    private let degrees: [String]
+    private let homeChord: String
+    private let mode: Mode?
+    private let changes: [ModalScale.Change]
+    private let pentatonic: PentatonicBase?
+
+    /// `key`'s major scale.
+    public init(_ key: Key) {
+        views = [.notes, .degrees, .homeChord]
+        pitches = Scale(key: key.tonic, type: .major).pitchClasses
+        names = key.spelledScale
+        degrees = (1...7).map(String.init)
+        homeChord = key.symbol(key.chords[0])
+        mode = nil
+        changes = []
+        pentatonic = nil
+    }
+
+    /// `modal`, its changed notes marked.
+    public init(_ modal: ModalScale) {
+        views = View.allCases
+        pitches = modal.pitches
+        names = modal.notes
+        degrees = modal.degrees
+        homeChord = modal.chords()[0].name
+        mode = modal.mode
+        changes = modal.changes
+        pentatonic = modal.fromPentatonic
+    }
+
+    /// The notes `view` shows, string by string; for targets, over `chord`
+    /// while the backing chords play, else over the home chord.
+    public func dots(_ view: View, over chord: ModeGuide.BackingChord? = nil) -> [Dot] {
+        let homeTriad = Set([0, 2, 4].map { pitches[$0] })
+        let targets = chord.map { Set($0.tonesMIDI.map(PitchClass.init)) } ?? homeTriad
+        return (1...6).flatMap { string in
+            (0...12).compactMap { fret in
+                let pitch = Fretboard.pitch(string: string, fret: fret)
+                guard let degree = pitches.firstIndex(of: pitch),
+                    view != .homeChord || homeTriad.contains(pitch) || changed.contains(pitch)
+                else { return nil }
+                let mark = mark(of: pitch, degree: degree, in: view, targets: targets)
+                return Dot(
+                    note: FretNote(string: string, fret: fret, finger: nil, isRoot: mark == .home),
+                    label: label(degree: degree, in: view, mark: mark), mark: mark)
+            }
+        }
+    }
+
+    /// What `view`'s marks mean; for targets, naming `chord` while the
+    /// backing chords play.
+    public func legend(_ view: View, over chord: ModeGuide.BackingChord? = nil) -> String {
+        switch view {
+        case .notes:
+            let diamond =
+                changes.count > 1
+                ? " Diamonds: \(changedNamed), what make it \(modeName)."
+                : " Diamond: \(changedNamed), what makes it \(modeName)."
+            return "Orange: \(names[0]), home." + (changes.isEmpty ? "" : diamond)
+        case .degrees:
+            let diamond =
+                changes.count > 1
+                ? " The diamonds are \(changedNamed)." : " The diamond is \(changedNamed)."
+            return "Degrees against major: 1 is home." + (changes.isEmpty ? "" : diamond)
+        case .homeChord:
+            let start = "The home chord, \(homeChord), where it sits"
+            guard !changes.isEmpty else { return start + "." }
+            return changes.count > 1
+                ? start + ", and the diamonds: \(changedNamed), the notes to lean on over it."
+                : start + ", and the diamond: \(changedNamed), the note to lean on over it."
+        case .targets:
+            let now =
+                chord.map { "Now \($0.symbol)" }
+                ?? "Start the backing chords and the targets follow each chord. Now the home chord, \(homeChord)"
+            let diamond =
+                changes.isEmpty
+                ? "" : "; the \(changes.count > 1 ? "diamonds" : "diamond"), \(changedNamed)"
+            return now + ": bright, its notes to land on" + diamond
+                + "; faded, the rest of the scale."
+        case .fromPentatonic:
+            return pentatonicLegend
+        }
+    }
+
+    private var changed: Set<PitchClass> {
+        Set(changes.compactMap { PitchClass(name: $0.note) })
+    }
+
+    private var modeName: String { mode?.name ?? "" }
+
+    /// "F, the ♭7", or "C, the ♭2 and F, the ♭5".
+    private var changedNamed: String {
+        changes.map { "\($0.note), the \($0.degree)" }.joined(separator: " and ")
+    }
+
+    private var pentatonicLegend: String {
+        guard let pentatonic else {
+            return mode.map { "\($0.name)’s flat 5th is in neither pentatonic." } ?? ""
+        }
+        let changedNotes = changes.map(\.note)
+        let squares = pentatonic.added.filter { !changedNotes.contains($0) }
+        let squaresNamed = squares.joined(separator: " and ")
+        let box = "\(pentatonic.name), a box you know."
+        guard !changes.isEmpty else { return box + " It adds \(squaresNamed), the squares." }
+        let diamonds = changes.count > 1 ? "the diamonds" : "the diamond"
+        let makes = changes.count > 1 ? "make" : "makes"
+        let degreesNamed = changes.map(\.degree).joined(separator: " and ")
+        return box
+            + " It adds \(squaresNamed), \(squares.count > 1 ? "the squares" : "a square"), and \(changedNotes.joined(separator: " and ")), \(diamonds): the \(degreesNamed) that \(makes) it \(modeName)."
+    }
+
+    private func mark(
+        of pitch: PitchClass, degree: Int, in view: View, targets: Set<PitchClass>
+    )
+        -> Mark
+    {
+        let isChanged = changed.contains(pitch)
+        switch view {
+        case .notes, .degrees:
+            return degree == 0 ? .home : isChanged ? .changed : .plain
+        case .homeChord:
+            return isChanged ? .changed : degree == 0 ? .home : .target
+        case .targets:
+            return isChanged ? .changed : targets.contains(pitch) ? .target : .rest
+        case .fromPentatonic:
+            let isAdded = pentatonic.map { !$0.pentatonic.contains(pitch) } ?? false
+            return isChanged ? .changed : isAdded ? .added : degree == 0 ? .home : .plain
+        }
+    }
+
+    private func label(degree: Int, in view: View, mark: Mark) -> String {
+        switch view {
+        case .degrees: degrees[degree]
+        case .homeChord: [0: "R", 2: "3", 4: "5"][degree] ?? names[degree]
+        case .fromPentatonic where mark == .added: "+" + names[degree]
+        default: names[degree]
+        }
+    }
+}

@@ -480,7 +480,11 @@ One page with no scrolling:
   practice button. Going back to Keys shows the mode's parent key.
 - **Fretboard** under the circle for the chosen key or mode: notes, scale
   degrees or the home chord (a mode's changed notes marked with a
-  diamond); each note plays.
+  diamond). A mode adds *Targets*, the notes of the chord playing to land
+  on, the rest of the scale faded, following the backing chords bar by
+  bar; and *From Pentatonic*, the pentatonic box it grows from with the
+  notes it adds as squares (Locrian grows from neither). A sentence under
+  the neck says what its marks mean; each note plays.
 - **Flash card** linked to everything: decks *Due*, *the key from the circle*,
   *Your songs*, *Fretboard*. *Play the sound* on every card; ear-training
   cards play an interval. Leitner boxes: box 1 daily, box 2 every 3 days,

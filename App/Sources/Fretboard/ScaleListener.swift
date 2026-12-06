@@ -16,6 +16,8 @@ final class ScaleListener {
     /// Whether giving the click back starts it: it ran when taken.
     @ObservationIgnored private var resumesClick = false
     @ObservationIgnored private var scale: Hearable?
+    /// The tempo the sound playing was rendered at.
+    @ObservationIgnored private var tempoBPM = 80.0
 
     init(offline: Bool = false) {
         backing = BackingPlayer(silent: offline)
@@ -51,6 +53,19 @@ final class ScaleListener {
         if sound.clicks { render(tempoBPM: tempoBPM) }
     }
 
+    /// The backing chord sounding now, while the chords play; polled, as
+    /// it changes with the bar.
+    func chordNow() -> ModeGuide.BackingChord? {
+        guard sound.hasChords, let scale, let frame = backing.framesIntoLoop else { return nil }
+        let chords = scale.backing.map {
+            ChordLoop.Chord(tonesMIDI: $0.tonesMIDI, bassMIDI: 0, bars: $0.bars)
+        }
+        return ChordLoop.index(
+            atFrame: frame, in: chords, tempoBPM: tempoBPM, sampleRate: backing.rate
+        )
+        .map { scale.backing[$0] }
+    }
+
     /// Stops, leaving the click as it is: the step is over.
     func stop() {
         backing.stop()
@@ -59,7 +74,8 @@ final class ScaleListener {
     }
 
     private func render(tempoBPM: Double?) {
-        guard let scale, let samples = samples(of: scale, tempoBPM: tempoBPM ?? 80) else {
+        self.tempoBPM = tempoBPM ?? 80
+        guard let scale, let samples = samples(of: scale, tempoBPM: self.tempoBPM) else {
             backing.stop()
             return
         }

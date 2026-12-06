@@ -1,0 +1,165 @@
+import Testing
+import Theory
+
+struct NeckChartTests {
+    private static let gHome = PitchClass(7)
+    private static let mixolydian = NeckChart(ModalScale(home: gHome, mode: .mixolydian))
+
+    /// The dot on the low E string at `fret`: F at 1, G at 3, A at 5, C at 8.
+    private static func lowE(_ fret: Int, in dots: [NeckChart.Dot]) -> NeckChart.Dot? {
+        dots.first { $0.note.string == 6 && $0.note.fret == fret }
+    }
+
+    @Test func aKeyHasThreeViewsAndAModeFive() {
+        // Act
+        let key = NeckChart(Key(Self.gHome))
+
+        // Assert
+        #expect(key.views == [.notes, .degrees, .homeChord])
+        #expect(Self.mixolydian.views == NeckChart.View.allCases)
+    }
+
+    @Test func notesMarkHomeAndTheNoteThatMakesTheMode() {
+        // Act
+        let dots = Self.mixolydian.dots(.notes)
+
+        // Assert: F is Mixolydian's; F♯ (fret 2) isn't in it
+        #expect(Self.lowE(1, in: dots)?.mark == .changed)
+        #expect(Self.lowE(1, in: dots)?.label == "F")
+        #expect(Self.lowE(2, in: dots) == nil)
+        #expect(Self.lowE(3, in: dots)?.mark == .home)
+        #expect(Self.lowE(3, in: dots)?.note.isRoot == true)
+        #expect(Self.lowE(5, in: dots)?.mark == .plain)
+    }
+
+    @Test func aKeyMarksOnlyHome() {
+        // Act
+        let dots = NeckChart(Key(Self.gHome)).dots(.notes)
+
+        // Assert
+        #expect(Self.lowE(2, in: dots)?.label == "F♯")
+        #expect(Self.lowE(2, in: dots)?.mark == .plain)
+        #expect(!dots.contains { $0.mark == .changed })
+    }
+
+    @Test func degreesAreCountedAgainstMajor() {
+        // Act
+        let dots = Self.mixolydian.dots(.degrees)
+
+        // Assert
+        #expect(Self.lowE(1, in: dots)?.label == "♭7")
+        #expect(Self.lowE(3, in: dots)?.label == "1")
+    }
+
+    @Test func theHomeChordShowsItsNotesAndTheNoteThatMakesTheMode() {
+        // Act
+        let dots = Self.mixolydian.dots(.homeChord)
+
+        // Assert: G, B and D, and F; nothing else
+        let pitches = Set(dots.map { Fretboard.pitch(string: $0.note.string, fret: $0.note.fret) })
+        #expect(pitches == Set([7, 11, 2, 5].map(PitchClass.init)))
+        #expect(Self.lowE(3, in: dots)?.label == "R")
+        #expect(Self.lowE(7, in: dots)?.label == "3")
+        #expect(Self.lowE(1, in: dots)?.mark == .changed)
+    }
+
+    @Test func untilTheChordsPlayTheTargetsAreTheHomeChords() {
+        // Act
+        let dots = Self.mixolydian.dots(.targets)
+
+        // Assert: G is G's; A is the rest of the scale; F stays the diamond
+        #expect(Self.lowE(3, in: dots)?.mark == .target)
+        #expect(Self.lowE(5, in: dots)?.mark == .rest)
+        #expect(Self.lowE(1, in: dots)?.mark == .changed)
+    }
+
+    @Test func overAChordTheTargetsAreItsNotes() throws {
+        // Arrange: Mixolydian's loop is G, then F over G
+        let fOverG = try #require(ModeGuide.backing(home: Self.gHome, mode: .mixolydian).last)
+
+        // Act
+        let dots = Self.mixolydian.dots(.targets, over: fOverG)
+
+        // Assert: A and C are F's; G is not
+        #expect(Self.lowE(5, in: dots)?.mark == .target)
+        #expect(Self.lowE(8, in: dots)?.mark == .target)
+        #expect(Self.lowE(3, in: dots)?.mark == .rest)
+        #expect(Self.lowE(1, in: dots)?.mark == .changed)
+    }
+
+    @Test func fromThePentatonicTheNotesItAddsAreSquares() {
+        // Act
+        let dots = Self.mixolydian.dots(.fromPentatonic)
+
+        // Assert: G major pentatonic's box, plus C and F; F is what makes it Mixolydian
+        #expect(Self.lowE(8, in: dots)?.mark == .added)
+        #expect(Self.lowE(8, in: dots)?.label == "+C")
+        #expect(Self.lowE(1, in: dots)?.mark == .changed)
+        #expect(Self.lowE(5, in: dots)?.mark == .plain)
+        #expect(Self.lowE(3, in: dots)?.mark == .home)
+    }
+
+    @Test func locrianGrowsFromNoPentatonic() {
+        // Arrange
+        let locrian = NeckChart(ModalScale(home: PitchClass(11), mode: .locrian))
+
+        // Act
+        let dots = locrian.dots(.fromPentatonic)
+
+        // Assert
+        #expect(!dots.contains { $0.mark == .added })
+        #expect(locrian.legend(.fromPentatonic) == "Locrian’s flat 5th is in neither pentatonic.")
+    }
+
+    @Test(arguments: [
+        (NeckChart.View.notes, "Orange: G, home. Diamond: F, the ♭7, what makes it Mixolydian."),
+        (.degrees, "Degrees against major: 1 is home. The diamond is F, the ♭7."),
+        (
+            .homeChord,
+            "The home chord, G, where it sits, and the diamond: F, the ♭7, the note to lean on over it."
+        ),
+        (
+            .targets,
+            "Start the backing chords and the targets follow each chord. Now the home chord, G: bright, its notes to land on; the diamond, F, the ♭7; faded, the rest of the scale."
+        ),
+        (
+            .fromPentatonic,
+            "G major pentatonic, a box you know. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian."
+        ),
+    ])
+    func eachViewSaysWhatItShows(view: NeckChart.View, legend: String) {
+        // Act & Assert
+        #expect(Self.mixolydian.legend(view) == legend)
+    }
+
+    @Test func overAChordTheLegendNamesIt() throws {
+        // Arrange
+        let fOverG = try #require(ModeGuide.backing(home: Self.gHome, mode: .mixolydian).last)
+
+        // Act
+        let legend = Self.mixolydian.legend(.targets, over: fOverG)
+
+        // Assert
+        #expect(
+            legend
+                == "Now F/G: bright, its notes to land on; the diamond, F, the ♭7; faded, the rest of the scale."
+        )
+    }
+
+    @Test func aKeysLegendsHaveNoDiamond() {
+        // Arrange
+        let key = NeckChart(Key(Self.gHome))
+
+        // Act & Assert
+        #expect(key.legend(.notes) == "Orange: G, home.")
+        #expect(key.legend(.homeChord) == "The home chord, G, where it sits.")
+    }
+
+    @Test func majorFromItsPentatonicAddsTwoSquares() {
+        // Act
+        let legend = NeckChart(ModalScale(home: Self.gHome, mode: .ionian)).legend(.fromPentatonic)
+
+        // Assert
+        #expect(legend == "G major pentatonic, a box you know. It adds C and F♯, the squares.")
+    }
+}

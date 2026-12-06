@@ -7,6 +7,7 @@ import Theory
 /// Theory and cards: the circle of fifths and the chosen key beside it, the
 /// key on the fretboard, a flash card, and the lessons, on one page.
 struct LearnView: View {
+    @Environment(ScaleListener.self) private var listener
     @Bindable var model: LearnModel
     let person: Person?
     /// The library's songs, for "Your songs in this key".
@@ -65,22 +66,21 @@ struct LearnView: View {
                     FlashCard(model: model)
                         .frame(width: 280)
                 }
-                HStack {
-                    Text("\(shownName) on the neck").font(.headline)
-                    Spacer()
-                    Picker("Show", selection: $model.neckView) {
-                        ForEach(LearnModel.NeckView.allCases) { Text($0.rawValue).tag($0) }
+                // The picker beside the title, or under it when five views
+                // don't fit beside it.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        neckTitle.fixedSize()
+                        Spacer()
+                        neckPicker
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
+                    VStack(alignment: .leading, spacing: 8) {
+                        neckTitle
+                        neckPicker
+                    }
                 }
-                FretboardView(
-                    notes: model.boardNotes, frets: 0...12,
-                    summary:
-                        "Fretboard: the notes of \(shownName), frets 0 to 12; click a note to hear it",
-                    labels: model.boardLabels, marked: model.boardMarked,
-                    play: { model.play(note: $0) })
+                board
+                Text(model.neckLegend).fixedSize(horizontal: false, vertical: true)
                 Lessons(model: model)
             }
             .padding(24)
@@ -137,4 +137,54 @@ struct LearnView: View {
             ModePanel(model: model, practice: practice)
         }
     }
+
+    private var neckTitle: some View {
+        Text("\(shownName) on the neck").font(.headline)
+    }
+
+    private var neckPicker: some View {
+        Picker("Show", selection: $model.neckView) {
+            ForEach(model.neckChart.views) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    private var board: some View {
+        let dots = model.boardDots
+        let places = { (marks: Set<NeckChart.Mark>) in
+            Set(dots.filter { marks.contains($0.mark) }.map { "\($0.note.string)-\($0.note.fret)" })
+        }
+        return FretboardView(
+            notes: dots.filter { $0.mark != .rest }.map(\.note),
+            faded: dots.filter { $0.mark == .rest }.map(\.note), frets: 0...12,
+            summary:
+                "Fretboard: the notes of \(shownName), frets 0 to 12, showing \(model.neckView.rawValue.lowercased()); click a note to hear it",
+            labels: Dictionary(
+                uniqueKeysWithValues: dots.map { ("\($0.note.string)-\($0.note.fret)", $0.label) }),
+            marked: places([.changed]), squared: places([.added]),
+            play: { model.play(note: $0) }
+        )
+        // The targets follow the backing chord: read it as the bars go by.
+        .task(id: model.neckView == .targets && listener.sound.hasChords) {
+            while model.neckView == .targets, listener.sound.hasChords, !Task.isCancelled {
+                let now = listener.chordNow()
+                if now != model.chordNow { model.chordNow = now }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            if model.chordNow != nil { model.chordNow = nil }
+        }
+    }
+}
+
+#Preview("Modes, from the pentatonic") {
+    let model = LearnModel(journal: nil, silent: true)
+    model.show(.modes)
+    model.chooseMode(.mixolydian)
+    model.neckView = .fromPentatonic
+    return LearnView(model: model, person: nil)
+        .environment(ScaleListener(offline: true))
+        .environment(MetronomeModel(offline: true))
+        .frame(width: 1100, height: 900)
 }

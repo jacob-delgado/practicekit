@@ -182,4 +182,72 @@ final class LearnUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.staticTexts["G Mixolydian"].waitForExistence(timeout: 10))
     }
+
+    /// Text that starts with `start`: a query names at most 128 characters.
+    @MainActor
+    private func text(beginning start: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+        ).firstMatch
+    }
+
+    @MainActor
+    private func openMixolydian() -> XCUIApplication {
+        let app = openLearn()
+        app.radioButtons["Modes"].click()
+        let mixolydian = ladderRung("G Mixolydian", in: app)
+        XCTAssertTrue(mixolydian.waitForExistence(timeout: 5))
+        mixolydian.click()
+        return app
+    }
+
+    @MainActor
+    func testTheTargetsFollowTheBackingChords() throws {
+        // Arrange
+        let app = openMixolydian()
+        app.radioButtons["Targets"].click()
+        let homeChord = text(
+            beginning:
+                "Start the backing chords and the targets follow each chord. Now the home chord, G:",
+            in: app)
+        XCTAssertTrue(homeChord.waitForExistence(timeout: 5))
+
+        // Act: two bars of G, then two of F over G, over and over
+        app.descendants(matching: .any)["Backing Chords: G – F/G"].firstMatch.click()
+
+        // Assert
+        let overF = text(
+            beginning: "Now F/G: bright, its notes to land on; the diamond, F", in: app)
+        XCTAssertTrue(overF.waitForExistence(timeout: 25))
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testAModeGrowsFromAPentatonicBox() {
+        // Arrange
+        let app = openMixolydian()
+
+        // Act
+        app.radioButtons["From Pentatonic"].click()
+
+        // Assert
+        XCTAssertTrue(
+            app.staticTexts[
+                "G major pentatonic, a box you know. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian."
+            ].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testKeysOfferOnlyTheirOwnNeckViews() {
+        // Arrange
+        let app = openMixolydian()
+        app.radioButtons["Targets"].click()
+
+        // Act
+        app.radioButtons["Keys"].click()
+
+        // Assert: back to the notes, C major's
+        XCTAssertTrue(app.staticTexts["Orange: C, home."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.radioButtons["Targets"].exists)
+    }
 }
