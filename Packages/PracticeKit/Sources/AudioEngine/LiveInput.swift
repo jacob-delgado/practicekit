@@ -94,9 +94,19 @@ public final class ReferenceTone {
     /// Strums the strings at `hertz`, lowest first, a little apart, as a
     /// chord: for hearing a chord shape or a change.
     public func strum(hertz: [Double]) {
-        guard !isSilent, let format, !hertz.isEmpty else { return }
-        let samples = Self.strum(hertz: hertz, sampleRate: format.sampleRate)
-        guard let buffer = Self.buffer(samples, format: format) else { return }
+        guard !hertz.isEmpty else { return }
+        play(Self.strum(hertz: hertz, sampleRate: rate))
+    }
+
+    /// The rate ``play(_:)`` expects its samples at.
+    public var rate: Double { format?.sampleRate ?? 48_000 }
+
+    /// Plays `samples`, rendered at ``rate``, once, in place of whatever
+    /// was playing: a scale over a drone, say.
+    public func play(_ samples: [Float]) {
+        guard !isSilent, let format, let buffer = Self.buffer(samples, format: format) else {
+            return
+        }
         if !engine.isRunning { try? engine.start() }
         player.stop()
         player.scheduleBuffer(buffer)

@@ -13,13 +13,21 @@ public struct Card: Hashable, Sendable, Identifiable {
         case intervalSizes = "Interval sizes"
         case majorScales = "Major scales"
         case circle = "Around the circle of fifths"
+        case modesByEar = "Modes by ear"
+        case modeColors = "What makes each mode"
+        case modesOnEveryHome = "Modes on every home"
     }
 
-    /// What *Play the sound* plays: notes one after another, or at once. Each
-    /// is a MIDI note number (60 is middle C).
+    /// What *Play the sound* plays: notes one after another or at once, a
+    /// scale over a drone, or chords in turn. Each note is a MIDI note
+    /// number (60 is middle C).
     public enum Sound: Hashable, Sendable {
         case melody([Int])
         case chord([Int])
+        /// A scale rising over a drone on its first note.
+        case overDrone([Int])
+        /// Chords strummed one after another.
+        case progression([[Int]])
     }
 
     /// The name its reviews are kept under; stable as long as the card is.
@@ -39,7 +47,7 @@ public enum Cards {
     /// Every card, deck by deck.
     public static let all: [Card] =
         fretboard + keySignatures + relativeMinors + chordsInKeys + chordNotes + intervals + scales
-        + circle
+        + circle + modeCards
 
     private static let stringNames = ["high E", "B", "G", "D", "A", "low E"]
     private static let intervalNames = [
@@ -47,7 +55,7 @@ public enum Cards {
         "perfect fifth", "minor sixth", "major sixth", "minor seventh", "major seventh", "octave",
     ]
 
-    private static func card(
+    static func card(
         _ deck: Card.Deck, _ id: String, _ prompt: String, _ answer: String, _ sound: Card.Sound?
     ) -> Card {
         Card(id: "\(deck)-\(id)", deck: deck, prompt: prompt, answer: answer, sound: sound)
