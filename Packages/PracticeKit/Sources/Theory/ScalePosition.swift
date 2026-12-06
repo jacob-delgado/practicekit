@@ -1,7 +1,7 @@
 /// Where on the neck a scale is played: the open position, or one of five
 /// positions up the neck.
 public enum ScalePosition: Hashable, Sendable {
-    /// Frets 0 to 3, with open strings.
+    /// Frets 0 to 4, with open strings: the first position.
     case open
     /// Positions 1 to 5. Position 1 starts on the root on the low E string;
     /// each next one starts on the next note of the scale.
@@ -116,15 +116,14 @@ public enum Fretboard {
         return [1, middle, frets[2] - first == 2 ? 3 : 4]
     }
 
-    /// Every note of the scale from the nut: frets 0 to 3 for a pentatonic
-    /// or the blues, and 0 to 4 for a seven-note scale, whose fourth fret
-    /// can hold a note no other string has there (A Dorian's F♯ on the D
-    /// string). The G string's fourth fret is left to the open B, the same
-    /// note, as first position plays it.
+    /// Every note of the scale from the nut to fret 4, the first position:
+    /// one finger a fret, the little finger on 4, which holds notes no other
+    /// string has there (A Dorian's F♯ on the D string, a G♯ on the low E).
+    /// The G string's fourth fret is left to the open B, the same note, as
+    /// first position plays it.
     private static func openPosition(_ scale: Scale) -> [FretNote] {
-        let lastFret = scale.type.intervals.count == 7 ? 4 : 3
-        return (1...6).flatMap { string in
-            (0...lastFret).filter { fret in
+        (1...6).flatMap { string in
+            (0...4).filter { fret in
                 scale.contains(pitch(string: string, fret: fret)) && !(string == 3 && fret == 4)
             }
             .map { FretNote(string: string, fret: $0, finger: nil) }
