@@ -360,8 +360,21 @@ extension PlayerModel {
         onPlayed?(start, Date.now.timeIntervalSince(start))
     }
 
-    /// Reads the play position from the audio thread; the view calls it on
-    /// every display frame while playing.
+    /// Whether the playhead moves between the position's updates: while
+    /// playing on speakers. Offline (under UI test) the position moves only
+    /// as audio is rendered, so there is nothing to draw in between.
+    var animatesPlayhead: Bool { isPlaying && Self.output == .speakers }
+
+    /// The play position as heard at this moment, read from the player each
+    /// time: for drawing the playhead on every display frame.
+    /// ``positionSeconds`` follows it less often, for everything else.
+    func livePositionSeconds() -> Double {
+        guard isPlaying, let player else { return positionSeconds }
+        return Double(player.position) / player.sampleRate
+    }
+
+    /// Reads the play position from the audio thread; the view calls it
+    /// about thirty times a second while playing.
     func refreshPosition() {
         guard let player else { return }
         advanceOfflinePlayback(player)

@@ -9,42 +9,54 @@ struct PlayerWaveform: View {
     @Bindable var model: PlayerModel
 
     var body: some View {
+        // Worked out here, not each display frame: they change only with the
+        // mixer and the zoom.
+        let mixed = model.zoom > 1 || model.showsStems ? model.mixedPeaks : model.peaks
         VStack(alignment: .leading, spacing: 6) {
-            if model.showsStems {
-                lanes
-            } else {
-                waveform(peaks: model.zoom > 1 ? model.mixedPeaks : model.peaks, height: 120)
+            // Redrawn on every display frame while playing, so the playhead,
+            // and a zoomed waveform scrolling under it, move smoothly.
+            TimelineView(.animation(paused: !model.animatesPlayhead)) { _ in
+                let position = model.livePositionSeconds()
+                if model.showsStems {
+                    lanes(mixed: mixed, at: position)
+                } else {
+                    waveform(peaks: mixed, at: position, height: 120)
+                }
             }
             controls
         }
     }
 
-    private var lanes: some View {
+    private func lanes(mixed: [Float], at position: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            lane("Mix as heard", peaks: model.mixedPeaks, height: 70, faded: false)
+            lane("Mix as heard", peaks: mixed, at: position, height: 70, faded: false)
             ForEach(Stem.allCases, id: \.self) { stem in
                 lane(
-                    stem.displayName, peaks: model.stemPeaks[stem] ?? [], height: 44,
-                    faded: !model.isHeard(stem))
+                    stem.displayName, peaks: model.stemPeaks[stem] ?? [], at: position,
+                    height: 44, faded: !model.isHeard(stem))
             }
         }
     }
 
-    private func lane(_ name: String, peaks: [Float], height: CGFloat, faded: Bool) -> some View {
+    private func lane(
+        _ name: String, peaks: [Float], at position: Double, height: CGFloat, faded: Bool
+    ) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(faded ? "\(name) (not heard)" : name)
                 .font(.caption).foregroundStyle(.secondary)
-            waveform(peaks: peaks, height: height, faded: faded)
+            waveform(peaks: peaks, at: position, height: height, faded: faded)
                 .accessibilityLabel("\(name) waveform")
         }
     }
 
-    private func waveform(peaks: [Float], height: CGFloat, faded: Bool = false) -> some View {
+    private func waveform(
+        peaks: [Float], at position: Double, height: CGFloat, faded: Bool = false
+    ) -> some View {
         WaveformView(
             peaks: peaks, durationSeconds: model.durationSeconds,
-            positionSeconds: model.positionSeconds, loop: model.loop,
+            positionSeconds: position, loop: model.loop,
             seek: { model.seek(toSeconds: $0) }, setLoop: { model.setLoop($0) },
-            window: model.window, minHeight: height, isFaded: faded)
+            window: model.window(around: position), minHeight: height, isFaded: faded)
     }
 
     private var controls: some View {
