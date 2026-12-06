@@ -115,8 +115,7 @@ struct ScaleChooser: View {
             ) {
                 ForEach(list, id: \.self) { item in
                     // One text, so the buttons stay one group that arrow keys move through.
-                    (Text(Self.title(item)) + Text("\n")
-                        + Text(description(of: item)).font(.callout))
+                    Text("\(Self.title(item))\n\(Text(description(of: item)).font(.callout))")
                         .tag(Optional(item))
                 }
             }
