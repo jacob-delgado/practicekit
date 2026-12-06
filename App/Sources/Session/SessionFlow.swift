@@ -42,7 +42,8 @@ final class SessionFlow {
         do {
             let plan = try draft.approve()
             session = try SessionModel(
-                journal: journal, person: person, plan: plan, songPath: today.songPath,
+                journal: journal, problems: today.problems, person: person, plan: plan,
+                songPath: today.songPath,
                 details: today.details(of: plan, songs: songs), rules: today.rules)
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {
