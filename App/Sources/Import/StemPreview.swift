@@ -13,6 +13,8 @@ final class StemPreviewModel {
     let folder: URL
     private(set) var peaks: [Stem: [Float]] = [:]
     private(set) var playing: Stem?
+    /// The stems whose sound couldn't be read, to say so in their rows.
+    private(set) var unreadable: Set<Stem> = []
     @ObservationIgnored private var player: AVAudioPlayer?
     private let files: StemFiles?
 
@@ -27,10 +29,14 @@ final class StemPreviewModel {
         guard let files else { return }
         for stem in Stem.allCases where peaks[stem] == nil {
             let url = files.url(for: stem)
-            let values = await Task.detached(priority: .utility) {
-                (try? AudioFile.load(url)).map { WaveformPeaks(of: $0, buckets: 200).values }
-            }.value
-            peaks[stem] = values ?? []
+            do {
+                peaks[stem] = try await Task.detached(priority: .utility) {
+                    WaveformPeaks(of: try AudioFile.load(url), buckets: 200).values
+                }.value
+            } catch {
+                peaks[stem] = []
+                unreadable.insert(stem)
+            }
         }
     }
 
@@ -48,9 +54,16 @@ final class StemPreviewModel {
                 return
             }
         #endif
-        player = try? AVAudioPlayer(contentsOf: files.url(for: stem))
-        player?.play()
-        playing = player == nil ? nil : stem
+        do {
+            let stemPlayer = try AVAudioPlayer(contentsOf: files.url(for: stem))
+            stemPlayer.play()
+            player = stemPlayer
+            playing = stem
+        } catch {
+            player = nil
+            playing = nil
+            unreadable.insert(stem)
+        }
     }
 
     func stop() {
@@ -69,9 +82,14 @@ struct StemPreviewView: View {
             ForEach(Stem.allCases, id: \.self) { stem in
                 HStack(spacing: 8) {
                     Text(stem.displayName).frame(width: 110, alignment: .leading)
-                    MiniWaveform(peaks: model.peaks[stem] ?? [])
-                        .frame(height: 22)
-                        .accessibilityHidden(true)
+                    if model.unreadable.contains(stem) {
+                        Text("Couldn't be read")
+                            .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+                    } else {
+                        MiniWaveform(peaks: model.peaks[stem] ?? [])
+                            .frame(height: 22)
+                            .accessibilityHidden(true)
+                    }
                     Button {
                         model.toggle(stem)
                     } label: {
