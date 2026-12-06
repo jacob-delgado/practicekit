@@ -103,6 +103,10 @@ Two strips stay visible on every screen, and the bar holds the click:
    - While a song plays on found beats, the click is the song's own,
      following the band where it speeds up or slows down; a running
      metronome hands over to it, so two clicks never play at once.
+   - The session's buttons never shrink for it: the click shows as much as
+     fits, from everything (with "Click off" in words) down to the tempo
+     alone and then the start button alone, an icon filled while it clicks
+     and orange when a step's click is off. ⌘K works in every form.
 
 ### People
 
