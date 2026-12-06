@@ -79,9 +79,11 @@ public final class TimeStretcher {
         let frames = input.first?.count ?? 0
         let source = Planar(input, frames: frames)
         let target = Planar(channels: channels, frames: outputFrames)
-        process(
-            input: source.readable, inputFrames: frames, output: target.writable,
-            outputFrames: outputFrames)
+        withExtendedLifetime(source) {
+            process(
+                input: source.readable, inputFrames: frames, output: target.writable,
+                outputFrames: outputFrames)
+        }
         return target.arrays()
     }
 
@@ -108,10 +110,14 @@ public final class TimeStretcher {
         let output = Planar(channels: buffer.channels.count, frames: outputLength + outLatency)
         let tail = output.pointers.map { UnsafeMutablePointer<Float>?($0 + outputLength) }
 
-        stretcher.seek(input: prime.readable, frames: primeLength, playbackRate: speed)
-        stretcher.process(
-            input: rest.readable, inputFrames: rest.frames, output: output.writable,
-            outputFrames: outputLength)
+        // The pointers are only borrowed: keep their storage alive past its
+        // last use in Swift's eyes, while the C side reads it.
+        withExtendedLifetime((prime, rest)) {
+            stretcher.seek(input: prime.readable, frames: primeLength, playbackRate: speed)
+            stretcher.process(
+                input: rest.readable, inputFrames: rest.frames, output: output.writable,
+                outputFrames: outputLength)
+        }
         pk_stretcher_flush(stretcher.handle, tail, Int32(outLatency))
         return AudioSamples(
             channels: output.arrays(from: outLatency), sampleRate: buffer.sampleRate)
