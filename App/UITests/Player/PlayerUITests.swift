@@ -248,16 +248,18 @@ final class PlayerUITests: XCTestCase {
         sleep(2)
         app.typeKey("r", modifierFlags: [])
 
-        // Assert: one take, heard; then muted, then deleted
+        // Assert: one take, heard; then muted, then deleted (each read back
+        // from disk off the main thread, so waited for)
         let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
             .firstMatch
         XCTAssertTrue(take.waitForExistence(timeout: 5))
         XCTAssertEqual(take.value as? Int, 1)
         take.click()
-        XCTAssertEqual(take.value as? Int, 0)
+        let muted = expectation(for: NSPredicate(format: "value == 0"), evaluatedWith: take)
+        wait(for: [muted], timeout: 5)
         try app.auditAccessibility()
         app.buttons["Delete Take 1"].click()
-        XCTAssertFalse(take.waitForExistence(timeout: 2))
+        XCTAssertTrue(take.waitForNonExistence(timeout: 5))
     }
 
 }

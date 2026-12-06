@@ -205,15 +205,18 @@ public final class PracticePlayer {
         if output == .speakers { recorder.drain(anchor: anchor) }
     }
 
-    /// Stops recording and returns the take, placed against the song, or nil
-    /// when nothing was recorded while the song played.
-    public func stopRecording() -> Take? {
+    /// Stops recording at once and returns what was recorded, placed against
+    /// the song, or nil when nothing was recorded while the song played. Its
+    /// ``Recording/take()`` brings the sound to the song's rate, which is
+    /// for off the main actor.
+    public func stopRecording() -> Recording? {
         guard output == .speakers else {
             defer { offlineTakeStart = nil }
             guard let start = offlineTakeStart, position > start else { return nil }
             let frames = Int(Double(position - start) / speed)
-            return Take(
-                samples: [Float](repeating: 0, count: frames), sourceStart: start, speed: speed)
+            return Recording(
+                samples: [Float](repeating: 0, count: frames), sampleRate: sampleRate,
+                songRate: sampleRate, sourceStart: start, speed: speed)
         }
         return recorder.stop(
             anchor: anchor, inputLatency: engine.inputNode.presentationLatency,

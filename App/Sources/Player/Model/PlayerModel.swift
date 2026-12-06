@@ -94,6 +94,8 @@ final class PlayerModel {
     var recordingProblem: String?
     /// The loop pass a recording started in: a take ends when the loop wraps.
     var recordingPass: Int?
+    /// Counts the takes' loads, so only the latest one asked for lands.
+    @ObservationIgnored var takesLoad = 0
     /// The click on the song's own beats: 0 is off.
     var clickVolume: Float = 0 {
         didSet {

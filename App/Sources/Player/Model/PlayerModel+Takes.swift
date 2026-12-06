@@ -36,13 +36,24 @@ extension PlayerModel {
         loadTakes()
     }
 
-    /// Reads the song's takes and plays the heard ones along; takes already
-    /// read keep their sound rather than read it again.
+    /// Reads the song's takes off the main actor and plays the heard ones
+    /// along; takes already read keep their sound rather than read it
+    /// again. A load asked for meanwhile lands instead of this one.
     func loadTakes() {
         guard let player else { return }
+        takesLoad += 1
+        let load = takesLoad
         let known = Dictionary(takes.map { ($0.take.id, $0.take) }) { first, _ in first }
-        takes = TakeFiles.load(from: song.folder, sampleRate: player.sampleRate, reusing: known)
-        player.use(TakeList(takes.filter(\.isHeard).map(\.take)))
+        let folder = song.folder
+        let rate = player.sampleRate
+        Task {
+            let loaded = await Task.detached(priority: .userInitiated) {
+                TakeFiles.load(from: folder, sampleRate: rate, reusing: known)
+            }.value
+            guard load == takesLoad, self.player === player else { return }
+            takes = loaded
+            player.use(TakeList(loaded.filter(\.isHeard).map(\.take)))
+        }
     }
 
     /// While recording, moves the input off its thread; a recording ends
@@ -55,12 +66,20 @@ extension PlayerModel {
         }
     }
 
+    /// Stops recording at once, then converts and saves the take off the
+    /// main actor and reads the takes again.
     private func finishRecording(_ player: PracticePlayer) {
         isRecording = false
         recordingPass = nil
-        guard let take = player.stopRecording() else { return }
-        try? TakeFiles.save(take, in: song.folder, sampleRate: player.sampleRate)
-        loadTakes()
+        guard let recording = player.stopRecording() else { return }
+        let folder = song.folder
+        let rate = player.sampleRate
+        Task {
+            try? await Task.detached(priority: .userInitiated) {
+                try TakeFiles.save(recording.take(), in: folder, sampleRate: rate)
+            }.value
+            loadTakes()
+        }
     }
 
     /// Mutes the guitar part (Guitar & Other) for this play only and plays,

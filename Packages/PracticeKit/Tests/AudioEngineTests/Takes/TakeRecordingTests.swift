@@ -43,7 +43,7 @@ struct TakeRecordingTests {
         try player.startRecording(channel: 0)
         let recording = player.isRecording
         _ = try player.renderOffline(frames: 44_100)
-        let take = try #require(player.stopRecording())
+        let take = try #require(player.stopRecording()).take()
 
         // Assert
         #expect(recording)

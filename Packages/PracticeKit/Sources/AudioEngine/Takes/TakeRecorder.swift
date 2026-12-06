@@ -63,11 +63,11 @@ final class TakeRecorder {
         if startAnchor == nil, capture.firstHostSeconds != nil { startAnchor = anchor }
     }
 
-    /// Stops and returns the take, placed and at `songRate`; nil when
-    /// nothing was heard or the song was not playing.
+    /// Stops and returns what was recorded, placed against the song; nil
+    /// when nothing was heard or the song was not playing.
     func stop(
         anchor: TakeAnchor?, inputLatency: Double, outputLatency: Double, songRate: Double
-    ) -> Take? {
+    ) -> Recording? {
         guard let capture else { return nil }
         capture.isOn.store(false, ordering: .relaxed)
         drain(anchor: anchor)
@@ -77,8 +77,27 @@ final class TakeRecorder {
         let start = TakeAnchor.sourceStart(
             capturedAt: first, inputLatency: inputLatency, outputLatency: outputLatency,
             anchor: placing)
-        let converted = Take.resampled(samples, from: capture.sampleRate, to: songRate)
-        return Take(samples: converted, sourceStart: start, speed: placing.speed)
+        return Recording(
+            samples: samples, sampleRate: capture.sampleRate, songRate: songRate,
+            sourceStart: start, speed: placing.speed)
+    }
+}
+
+/// A recording as the input heard it, placed against the song, before its
+/// sound is brought to the song's rate.
+public struct Recording: Sendable {
+    let samples: [Float]
+    let sampleRate: Double
+    let songRate: Double
+    let sourceStart: Int
+    let speed: Double
+
+    /// The take, its sound at the song's rate: work for off the main actor,
+    /// as a long take takes a while to convert.
+    public func take() -> Take {
+        Take(
+            samples: Take.resampled(samples, from: sampleRate, to: songRate),
+            sourceStart: sourceStart, speed: speed)
     }
 }
 
