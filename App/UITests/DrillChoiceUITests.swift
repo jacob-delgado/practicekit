@@ -93,8 +93,15 @@ final class DrillChoiceUITests: XCTestCase {
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
 
-        // Assert: the step is that mode
+        // Assert: the step is that mode, the note that makes it marked
         XCTAssertTrue(app.staticTexts["G Mixolydian"].waitForExistence(timeout: 10))
+        let marked = app.staticTexts.matching(
+            NSPredicate(
+                format: "value ENDSWITH %@ OR label ENDSWITH %@",
+                "The F that makes it Mixolydian, a diamond.",
+                "The F that makes it Mixolydian, a diamond."))
+        XCTAssertTrue(marked.firstMatch.exists)
+        try app.auditAccessibility()
     }
 
     @MainActor
