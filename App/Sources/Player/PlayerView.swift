@@ -232,7 +232,8 @@ struct PlayerView: View {
         return "\(Int(bpm.rounded())) BPM"
     }
 
-    /// Follows the play position on every display frame while playing.
+    /// Follows the play position while playing; the waveform's playhead
+    /// reads it on every display frame itself.
     private func followPlayback() async {
         while model.isPlaying, !Task.isCancelled {
             model.refreshPosition()

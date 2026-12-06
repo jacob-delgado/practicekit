@@ -11,12 +11,12 @@ extension PlayerModel {
     static let maximumZoom = 16.0
 
     /// The seconds shown at the current zoom, following the play position
-    /// (a quarter of the way in, so what's coming shows); nil for the whole
-    /// song.
-    var window: ClosedRange<Double>? {
+    /// `position` (a quarter of the way in, so what's coming shows); nil for
+    /// the whole song.
+    func window(around position: Double) -> ClosedRange<Double>? {
         guard zoom > 1, durationSeconds > 0 else { return nil }
         let width = durationSeconds / zoom
-        let start = min(max(0, positionSeconds - width / 4), durationSeconds - width)
+        let start = min(max(0, position - width / 4), durationSeconds - width)
         return start...(start + width)
     }
 

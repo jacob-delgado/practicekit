@@ -15,7 +15,7 @@ extension PlayerModel {
     /// The seconds the notes show: the waveform's window when zoomed in,
     /// otherwise twelve seconds following the play position.
     var notesWindow: ClosedRange<Double> {
-        if let window { return window }
+        if let window = window(around: positionSeconds) { return window }
         let width = min(12, max(durationSeconds, 1))
         let start = min(max(0, positionSeconds - width / 4), max(durationSeconds - width, 0))
         return start...(start + width)
