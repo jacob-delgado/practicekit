@@ -4,7 +4,9 @@ import Stretch
 
 /// Produces the player's audio, one block at a time: applies the latest
 /// ``PlaybackControl``, reads the next source ranges from the ``Transport``,
-/// mixes the stems and runs the mix through the time-stretcher.
+/// mixes the stems and runs the mix through the time-stretcher. It also
+/// keeps where each stretch it read sounds, through the stretcher's delay,
+/// so it can say which song frame is heard (``playhead(framesBehind:)``).
 ///
 /// Owned by the audio render thread. ``render(_:into:)`` never allocates or
 /// locks: every buffer is allocated once, here.
@@ -56,27 +58,62 @@ public final class PracticeRenderer {
     private var scratchPointers: [UnsafePointer<Float>?]
     private var outputPointers: [UnsafeMutablePointer<Float>?] = [nil, nil]
     private var pendingInput = 0.0
+    /// Where each stretch read sounds, for the playhead.
+    private var timeline = HeardTimeline(capacity: 128)
+    /// Output frames the stretcher has played; a pause plays none.
+    private var emitted = 0
+    /// Whether the latest block played, rather than paused or stopped.
+    private var isSounding = false
+    /// Whether the stretcher must be set at the transport's position before
+    /// it plays: at the start, after a jump, and after stopping by itself.
+    private var needsJump = true
+    /// How many of this block's reads, and how many input frames, set the
+    /// stretcher at a jump before the block's own input.
+    private var jumpReads = 0
+    private var jumpFrames = 0
     /// The generation of the latest seek taken up.
     public private(set) var appliedSeekGeneration = 0
     private var appliedLoop: Range<Int>?
     private var click: SongClick
     private var voice = TakeVoice()
     private var focus: BandFocus
-    /// The source ranges read this block and where each began in the block's
-    /// input, for placing the song's click; room for a loop wrapping twice.
-    private var reads = [(range: Range<Int>, offset: Int)](repeating: (0..<0, 0), count: readSlots)
+    /// The source ranges read this block, where each began in its input
+    /// (a jump's or the block's own), the loop's passes before it, and
+    /// whether it ends one: for placing the click, the takes and the
+    /// playhead. Room for a loop wrapping in a jump and in the block.
+    private var reads: [Read]
     private var readCount = 0
 
-    /// The next source frame to be read.
-    public var position: Int { transport.position }
+    private struct Read {
+        var range: Range<Int>
+        var offset: Int
+        var passes: Int
+        var endsPass: Bool
+    }
+
     /// The song's length in frames.
     public var length: Int { transport.length }
     /// This block's first source frame and the output frame (from the
     /// block's start, through the stretcher's delay) where it is heard: for
     /// placing a recording against the song. Nil when nothing was read.
     public private(set) var heard: (outputFrame: Int, source: Int)?
-    /// Times playback has wrapped around the loop.
-    public var completedLoopPasses: Int { transport.completedLoopPasses }
+    /// Times the loop has wrapped by the frame heard.
+    public var completedLoopPasses: Int { playhead().completedPasses }
+
+    /// What a listener `framesBehind` output frames behind the end of the
+    /// latest block hears: the song frame, and how fast it moves. A start
+    /// or a jump is heard from the next output frame; a stretch read is
+    /// heard after the stretcher's delay. While paused or stopped, the last
+    /// frame played, standing still.
+    public func playhead(framesBehind: Int = 0) -> Playhead {
+        guard isSounding else {
+            var held = timeline.heard(at: Double(emitted))
+            held.rate = 0
+            return held
+        }
+        return timeline.heard(at: Double(emitted - framesBehind))
+    }
+
     /// Why playback stopped by itself, while it stays stopped.
     public enum Halt: Equatable, Sendable {
         /// It ran off the end of the song; a seek starts it again.
@@ -100,7 +137,13 @@ public final class PracticeRenderer {
         self.transport = transport
         sampleRate = rate
         stretcher = TimeStretcher(channels: 2, sampleRate: rate)
-        let capacity = Int(Double(Self.maximumBlockFrames) * Self.speedRange.upperBound) + 2
+        // A jump takes the most input at the fastest speed.
+        let longestJump = stretcher.outputSeekLength(speed: Self.speedRange.upperBound)
+        let capacity = max(
+            Int(Double(Self.maximumBlockFrames) * Self.speedRange.upperBound) + 2, longestJump)
+        reads = Array(
+            repeating: Read(range: 0..<0, offset: 0, passes: 0, endsPass: false),
+            count: Self.readSlots + longestJump / Self.shortestLoop + 2)
         scratch = (0..<2).map { _ in
             let buffer = UnsafeMutableBufferPointer<Float>.allocate(capacity: capacity)
             buffer.initialize(repeating: 0)
@@ -140,8 +183,18 @@ public final class PracticeRenderer {
         destination.right.update(repeating: 0)
         apply(control)
         heard = nil
-        guard control.isPlaying, halt == nil else { return }
+        guard control.isPlaying, halt == nil else {
+            isSounding = false
+            return
+        }
+        if !isSounding {
+            timeline.resume(at: emitted)
+            isSounding = true
+        }
         let frames = min(destination.left.count, destination.right.count, Self.maximumBlockFrames)
+        readCount = 0
+        jumpReads = 0
+        if needsJump { jump(control) }
         pendingInput += Double(frames) * control.speed
         let inputFrames = Int(pendingInput)
         pendingInput -= Double(inputFrames)
@@ -155,13 +208,29 @@ public final class PracticeRenderer {
         // key; before the click and takes, which stay whole.
         focus.process(destination, frames: frames, band: control.focus)
         mixAlong(control, inputFrames: inputFrames, into: destination, frames: frames)
-        if transport.isAtEnd {
-            halt = .endOfSong
-        } else if let passes = control.stopAfterPasses, transport.loop != nil,
-            transport.completedLoopPasses >= passes
-        {
-            halt = .passesDone
-        }
+        emitted += frames
+        haltIfPlayedOut()
+    }
+
+    /// Sets the stretcher at the transport's position, fed the song from
+    /// there, so the sound starts with the next output frame at full level
+    /// instead of after the stretcher's delay, fading in from silence.
+    private func jump(_ control: PlaybackControl) {
+        jumpFrames = stretcher.outputSeekLength(speed: control.speed)
+        mixSource(frames: jumpFrames, settings: control.mix)
+        jumpReads = readCount
+        stretcher.outputSeek(input: scratchPointers, frames: jumpFrames)
+        pendingInput = 0
+        needsJump = false
+    }
+
+    /// Stops once the transport has nothing more to read and its last frame
+    /// has sounded: the song's end, or the end of the loop's last pass, is
+    /// heard rather than cut off by the stretcher's delay.
+    private func haltIfPlayedOut() {
+        guard transport.isFinished, timeline.heard(at: Double(emitted)).rate == 0 else { return }
+        halt = transport.isAtEnd ? .endOfSong : .passesDone
+        needsJump = true
     }
 
     /// What plays along with the song in the same block, placed through the
@@ -171,45 +240,60 @@ public final class PracticeRenderer {
         _ control: PlaybackControl, inputFrames: Int, into destination: StereoDestination,
         frames: Int
     ) {
-        // The song's sound comes out of the stretcher this many frames late.
+        // The block's own input comes out of the stretcher this many frames
+        // late; a jump's from the first frame on.
         let delay = Int(Double(stretcher.inputLatency) / control.speed) + stretcher.outputLatency
         let block = SongClick.Block(inputFrames: inputFrames, outputFrames: frames)
-        if control.clickVolume > 0 {
-            for index in 0..<readCount {
+        let jump = SongClick.Block(
+            inputFrames: jumpFrames,
+            outputFrames: Int((Double(jumpFrames) / control.speed).rounded()))
+        for index in 0..<readCount {
+            let (shape, late) = index < jumpReads ? (jump, 0) : (block, delay)
+            let read = reads[index]
+            guard shape.inputFrames > 0 else { continue }
+            let start = Double(read.offset) * Double(shape.outputFrames) / Double(shape.inputFrames)
+            timeline.add(
+                read.range, from: Double(emitted) + start + Double(late), rate: control.speed,
+                passes: read.passes, endsPass: read.endsPass)
+            if index == 0 { heard = (Int(start) + late, read.range.lowerBound) }
+            if control.clickVolume > 0 {
                 click.schedule(
-                    source: reads[index].range, inputOffset: reads[index].offset, block: block,
-                    delay: delay, beatsPerBar: control.beatsPerBar)
+                    source: read.range, inputOffset: read.offset, block: shape, delay: late,
+                    beatsPerBar: control.beatsPerBar)
             }
+            if voice.takes != nil {
+                voice.schedule(
+                    source: read.range, inputOffset: read.offset, block: shape, delay: late,
+                    speed: control.speed)
+            }
+        }
+        if control.clickVolume > 0 {
             click.render(into: destination, frames: frames, volume: control.clickVolume)
         }
-        if readCount > 0, inputFrames > 0 {
-            heard = (
-                Int(Double(reads[0].offset) * Double(frames) / Double(inputFrames)) + delay,
-                reads[0].range.lowerBound
-            )
-        }
         if voice.takes != nil {
-            for index in 0..<readCount {
-                voice.schedule(
-                    source: reads[index].range, inputOffset: reads[index].offset, block: block,
-                    delay: delay, speed: control.speed)
-            }
             voice.render(into: destination, frames: frames, volume: control.takeVolume)
         }
     }
 
-    /// Mixes the next `frames` source frames into the scratch buffers.
+    /// Mixes the next `frames` source frames into the scratch buffers, adding
+    /// each range read to ``reads``.
     private func mixSource(frames: Int, settings: MixSettings) {
         for buffer in scratch { buffer[0..<frames].update(repeating: 0) }
         var written = 0
-        readCount = 0
+        // The transport wraps when a read ends at the loop's end; it can't be
+        // asked while it advances.
+        let loopEnd = transport.loop?.upperBound
+        var passes = transport.completedLoopPasses
         transport.advance(
             by: frames,
             read: { range in
+                let endsPass = range.upperBound == loopEnd
                 if readCount < reads.count {
-                    reads[readCount] = (range, written)
+                    reads[readCount] = Read(
+                        range: range, offset: written, passes: passes, endsPass: endsPass)
                     readCount += 1
                 }
+                if endsPass { passes += 1 }
                 let destination = StereoDestination(
                     left: UnsafeMutableBufferPointer(
                         rebasing: scratch[0][written..<written + range.count]),
@@ -231,7 +315,9 @@ public final class PracticeRenderer {
         if let seek = control.seek, seek.generation != appliedSeekGeneration {
             appliedSeekGeneration = seek.generation
             if (try? transport.seek(to: seek.frame)) != nil {
-                stretcher.reset()
+                timeline.restart(
+                    at: seek.frame, passes: transport.completedLoopPasses, output: emitted)
+                needsJump = true
                 click.reset()
                 voice.reset()
                 halt = transport.isAtEnd ? .endOfSong : nil
@@ -239,6 +325,7 @@ public final class PracticeRenderer {
         }
         if control.stopAfterPasses != appliedStopAfter {
             appliedStopAfter = control.stopAfterPasses
+            transport.stopAfterPasses = control.stopAfterPasses
             if halt == .passesDone { halt = nil }
         }
         transport.restBetweenPasses = control.loopRest

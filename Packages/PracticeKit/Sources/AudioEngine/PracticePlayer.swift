@@ -65,8 +65,9 @@ public final class PracticePlayer {
         try engine.start()
     }
 
-    /// The next frame to be played: a seek's frame from the moment it is
-    /// asked for, though the audio thread takes it up a block later.
+    /// The frame coming out of the player, not the one the stretcher is
+    /// reading ahead of it: a seek's frame from the moment it is asked for,
+    /// though the audio thread takes it up a block later.
     public var position: Int {
         if let seek = control.seek,
             shared.appliedSeek.load(ordering: .acquiring) < seek.generation
@@ -76,7 +77,7 @@ public final class PracticePlayer {
         return shared.position.load(ordering: .relaxed)
     }
 
-    /// How many times the loop has played through.
+    /// How many times the loop has played through, as heard.
     public var completedLoopPasses: Int { shared.passes.load(ordering: .relaxed) }
 
     /// Whether playback stopped because the loop played ``stopAfterPasses``
@@ -349,10 +350,11 @@ private final class RenderShared: @unchecked Sendable {
                 into: StereoDestination(
                     left: UnsafeMutableBufferPointer(start: left, count: frames),
                     right: UnsafeMutableBufferPointer(start: right, count: frames)))
-            position.store(renderer.position, ordering: .relaxed)
+            let heard = renderer.playhead()
+            position.store(Int(heard.frame), ordering: .relaxed)
             appliedSeek.store(renderer.appliedSeekGeneration, ordering: .releasing)
             publishAnchor(at: timestamp.pointee)
-            passes.store(renderer.completedLoopPasses, ordering: .relaxed)
+            passes.store(heard.completedPasses, ordering: .relaxed)
             stoppedAfterPasses.store(renderer.halt == .passesDone, ordering: .relaxed)
             reachedEnd.store(renderer.halt == .endOfSong, ordering: .relaxed)
             return noErr

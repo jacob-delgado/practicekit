@@ -54,7 +54,7 @@ struct PracticeRendererTests {
 
         // Assert
         #expect(peak == 0)
-        #expect(renderer.position == 0)
+        #expect(renderer.playhead().frame == 0)
     }
 
     @Test func playingAtNormalSpeedAdvancesOneFramePerFrame() throws {
@@ -67,8 +67,38 @@ struct PracticeRendererTests {
         let peak = render(renderer, control, blocks: 20)
 
         // Assert
-        #expect(renderer.position == 20 * Self.block)
+        #expect(renderer.playhead().frame == Double(20 * Self.block))
         #expect(peak > 0.1)
+    }
+
+    @Test func playingSoundsFromItsFirstBlock() throws {
+        // Arrange
+        let renderer = try renderer()
+        var control = PlaybackControl()
+        control.isPlaying = true
+
+        // Act
+        let peak = render(renderer, control, blocks: 1)
+
+        // Assert: the tone (0.5), not the stretcher's delay in silence
+        #expect(peak > 0.4)
+    }
+
+    @Test(arguments: [1.0, 0.5])
+    func aJumpSoundsFromTheNextBlock(speed: Double) throws {
+        // Arrange: playing for a while
+        let renderer = try renderer()
+        var control = PlaybackControl()
+        control.isPlaying = true
+        control.speed = speed
+        render(renderer, control, blocks: 8)
+
+        // Act
+        control.seek = SeekRequest(frame: 44_100, generation: 1)
+        let peak = render(renderer, control, blocks: 1)
+
+        // Assert
+        #expect(peak > 0.3)
     }
 
     @Test func halfSpeedAdvancesHalfAsFast() throws {
@@ -82,7 +112,7 @@ struct PracticeRendererTests {
         render(renderer, control, blocks: 20)
 
         // Assert
-        #expect(renderer.position == 10 * Self.block)
+        #expect(renderer.playhead().frame == Double(10 * Self.block))
     }
 
     @Test func eachTimeTheLoopWrapsAPassIsCounted() throws {
@@ -97,7 +127,7 @@ struct PracticeRendererTests {
 
         // Assert
         #expect(renderer.completedLoopPasses == 5)
-        #expect(renderer.position < 2_048)
+        #expect(renderer.playhead().frame < 2_048)
     }
 
     @Test func aRestBetweenPassesTakesItsTimeInSilence() throws {
@@ -209,7 +239,7 @@ struct PracticeRendererTests {
         render(renderer, control, blocks: 4)
 
         // Assert
-        #expect(renderer.position == 44_100 + 4 * Self.block)
+        #expect(renderer.playhead().frame == Double(44_100 + 4 * Self.block))
     }
 
     @Test func reachingTheEndOfTheSongStopsThePlayback() throws {
@@ -223,7 +253,7 @@ struct PracticeRendererTests {
 
         // Assert
         #expect(renderer.halt == .endOfSong)
-        #expect(renderer.position == Int(0.1 * Self.sampleRate))
+        #expect(renderer.playhead().frame == (0.1 * Self.sampleRate).rounded(.down))
     }
 
     @Test func stemsOfDifferentLengthsAreRefused() {
@@ -252,7 +282,7 @@ struct PracticeRendererTests {
         render(renderer, control, blocks: 4)
 
         // Assert
-        #expect(renderer.position == Int(Double(4 * Self.block) * played))
+        #expect(renderer.playhead().frame == Double(4 * Self.block) * played)
     }
 
     @Test func aControlHoldsNothingOnTheHeap() {
