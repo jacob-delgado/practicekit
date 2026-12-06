@@ -9,8 +9,12 @@ import TestShapeCore
 let paths = CommandLine.arguments.dropFirst().filter { $0.hasSuffix(".swift") }
 var violations: [Violation] = []
 for path in paths {
-    guard let source = try? String(contentsOfFile: path, encoding: .utf8) else {
-        FileHandle.standardError.write(Data("testshape: cannot read \(path)\n".utf8))
+    let source: String
+    do {
+        source = try String(contentsOfFile: path, encoding: .utf8)
+    } catch {
+        FileHandle.standardError.write(
+            Data("testshape: cannot read \(path): \(error.localizedDescription)\n".utf8))
         exit(2)
     }
     violations += TestShape.check(source: source, path: path)

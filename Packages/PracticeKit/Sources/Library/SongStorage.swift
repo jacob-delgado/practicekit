@@ -51,9 +51,13 @@ public enum FolderSize {
         }
         var total: Int64 = 0
         for case let file as URL in files {
-            guard let values = try? file.resourceValues(forKeys: Set(keys)),
-                values.isRegularFile == true
-            else { continue }
+            let values: URLResourceValues
+            do {
+                values = try file.resourceValues(forKeys: Set(keys))
+            } catch {
+                continue  // Gone since it was listed, or unmeasurable: it takes no room to count.
+            }
+            guard values.isRegularFile == true else { continue }
             total += Int64(values.totalFileAllocatedSize ?? 0)
         }
         return total

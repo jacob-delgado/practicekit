@@ -116,17 +116,33 @@ public actor ModelStore {
         FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
     }
 
+    /// The size of the file at `url`; nil when there is none, or none that
+    /// can be measured, so it is downloaded again.
     private func size(of url: URL) -> Int64? {
-        let attributes = try? FileManager.default.attributesOfItem(
-            atPath: url.path(percentEncoded: false))
-        return (attributes?[.size] as? NSNumber)?.int64Value
+        do {
+            let attributes = try FileManager.default.attributesOfItem(
+                atPath: url.path(percentEncoded: false))
+            return (attributes[.size] as? NSNumber)?.int64Value
+        } catch {
+            return nil
+        }
+    }
+
+    /// Closes a file that was only read: reading is finished, so a close
+    /// that fails loses nothing.
+    private static func close(_ handle: FileHandle) {
+        do {
+            try handle.close()
+        } catch {
+            // Nothing to lose: see above.
+        }
     }
 
     /// The SHA-256 of a file, read in 4 MB pieces so a large model does not
     /// have to fit in memory.
     static func sha256(of url: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }  // reading is finished; nothing to lose
+        defer { Self.close(handle) }
         var hasher = SHA256()
         while let data = try handle.read(upToCount: 4 << 20), !data.isEmpty {
             hasher.update(data: data)

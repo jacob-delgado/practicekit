@@ -75,10 +75,11 @@ public struct CoverArtLookup: Sendable {
     private func search(_ song: Song) async throws -> [Track] {
         let (data, response) = try await fetch(request(for: song))
         try Self.check(response)
-        guard let answer = try? JSONDecoder().decode(Answer.self, from: data) else {
+        do {
+            return try JSONDecoder().decode(Answer.self, from: data).results
+        } catch {
             throw Failure.unreadable(status: 200)
         }
-        return answer.results
     }
 
     private func get(_ url: URL) -> URLRequest {
@@ -195,23 +196,37 @@ extension CoverArt {
     /// Saves looked-up artwork beside the song, as cover.jpg or cover.png.
     public static func save(_ data: Data, in songFolder: URL) throws {
         try data.write(to: songFolder.appending(path: fileName(for: data)), options: .atomic)
-        try? FileManager.default.removeItem(at: songFolder.appending(path: notFound))
+        do {
+            try FileManager.default.removeItem(at: songFolder.appending(path: notFound))
+        } catch {
+            // None noted, or a note left behind: it only delays looking up a
+            // song that has its cover now.
+        }
     }
 
     /// Notes that a lookup at `date` found no artwork for the song.
+    /// A note that can't be written means the song is looked up again
+    /// next time, which is all the note saves.
     public static func noteNotFound(in songFolder: URL, at date: Date) {
-        try? Data(ISO8601DateFormatter().string(from: date).utf8)
-            .write(to: songFolder.appending(path: notFound), options: .atomic)
+        do {
+            try Data(ISO8601DateFormatter().string(from: date).utf8)
+                .write(to: songFolder.appending(path: notFound), options: .atomic)
+        } catch {
+            // Looked up again next time: see above.
+        }
     }
 
     /// Whether the song should be looked up at `date`: none was found
     /// within ``retryAfter``, or it was never looked up.
+    /// A note that can't be read counts as none.
     public static func shouldLookUp(in songFolder: URL, at date: Date) -> Bool {
-        guard
-            let text = try? String(
-                contentsOf: songFolder.appending(path: notFound), encoding: .utf8),
-            let noted = ISO8601DateFormatter().date(from: text)
-        else { return true }
+        let text: String
+        do {
+            text = try String(contentsOf: songFolder.appending(path: notFound), encoding: .utf8)
+        } catch {
+            return true  // Never noted, or unreadable: look it up.
+        }
+        guard let noted = ISO8601DateFormatter().date(from: text) else { return true }
         return date.timeIntervalSince(noted) >= retryAfter
     }
 }

@@ -10,11 +10,15 @@ struct Spectrogram {
     let hop: Int
 
     init?(mono samples: [Float], sampleRate: Double, fftSize: Int, hop: Int) {
-        guard samples.count >= fftSize,
-            let transform = try? vDSP.DiscreteFourierTransform(
+        guard samples.count >= fftSize else { return nil }
+        let transform: vDSP.DiscreteFourierTransform<Float>
+        do {
+            transform = try vDSP.DiscreteFourierTransform(
                 count: fftSize, direction: .forward, transformType: .complexComplex,
                 ofType: Float.self)
-        else { return nil }
+        } catch {
+            return nil  // A size the transform can't take gives none, as too short a sound does.
+        }
         let window = vDSP.window(
             ofType: Float.self, usingSequence: .hanningDenormalized, count: fftSize,
             isHalfWindow: false)

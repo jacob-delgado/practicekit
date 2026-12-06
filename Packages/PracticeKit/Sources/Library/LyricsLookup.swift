@@ -81,7 +81,10 @@ public struct LyricsLookup: Sendable {
             throw Failure.busy(retryAfter: wait.flatMap(Double.init))
         default: throw Failure.unreadable(status: status)
         }
-        guard let record = try? JSONDecoder().decode(Record.self, from: data) else {
+        let record: Record
+        do {
+            record = try JSONDecoder().decode(Record.self, from: data)
+        } catch {
             throw Failure.unreadable(status: status)
         }
         if record.instrumental { return nil }

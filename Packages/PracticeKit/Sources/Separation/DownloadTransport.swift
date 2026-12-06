@@ -48,7 +48,11 @@ public struct URLSessionTransport: DownloadTransport {
             try handle.seekToEnd()
             try await Self.copy(bytes, to: handle, progress: progress)
         } catch {
-            try? handle.close()  // the copy's error is the one to report
+            do {
+                try handle.close()
+            } catch {
+                // The copy's error, thrown below, is the one to report.
+            }
             throw error
         }
         try handle.close()

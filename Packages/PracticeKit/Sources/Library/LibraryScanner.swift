@@ -55,8 +55,14 @@ public enum LibraryScanner {
         }
     }
 
+    /// Whether `url` is a folder. One gone since its folder was listed, or
+    /// whose kind can't be read, is no song folder to show.
     private static func isDirectory(_ url: URL) -> Bool {
-        (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        do {
+            return try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
+        } catch {
+            return false
+        }
     }
 
     private static func song(at folder: URL, root: URL, fileManager: FileManager) -> Song {
