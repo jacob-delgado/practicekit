@@ -3,22 +3,34 @@ import SwiftUI
 /// The click in the bar on every screen: start and stop (⌘K), slower and
 /// faster, tap a tempo, and the beat lights; the tempo opens the Metronome
 /// window for the rest. In a step played to the click, the bar says when
-/// it is off.
+/// it is off. While a song plays on found beats, the click is the song's.
 struct ClickControls: View {
     /// The tempo the session's step is played at, if it has one.
     let stepTempo: Int?
+    /// The song in the bar, whose beats the click follows while it plays.
+    let player: PlayerModel?
     @Environment(MetronomeModel.self) private var metronome
     @Environment(\.openWindow) private var openWindow
 
+    private var click: Click { Click(metronome: metronome, player: player) }
+
     var body: some View {
         HStack(spacing: 6) {
-            Button(
-                metronome.isRunning ? "Stop the Click" : "Start the Click", systemImage: "metronome"
-            ) {
-                metronome.toggle()
+            Button(click.isRunning ? "Stop the Click" : "Start the Click", systemImage: "metronome")
+            {
+                click.toggle()
             }
             .help("Start or stop the click (⌘K)")
-            metronomeTempo
+            switch click {
+            case .song(let song): songTempo(song)
+            case .metronome: metronomeTempo
+            }
+        }
+        // The song's beats take over a running click: two would fight.
+        .onChange(of: player?.isPlaying == true && player?.hasBeats == true) { _, songClicks in
+            guard songClicks, metronome.isRunning, let player else { return }
+            metronome.toggle()
+            player.clickVolume = Click.songLevel
         }
         .task(id: metronome.isRunning) {
             while metronome.isRunning, !Task.isCancelled {
@@ -28,6 +40,11 @@ struct ClickControls: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Metronome")
+    }
+
+    private func songTempo(_ song: PlayerModel) -> some View {
+        Text(song.playingTempoBPM.map { "\($0) BPM, on the song's beats" } ?? "On the song's beats")
+            .monospacedDigit()
     }
 
     @ViewBuilder
@@ -71,7 +88,7 @@ private struct BeatLights: View {
 }
 
 #Preview("A step's click, off") {
-    ClickControls(stepTempo: 80)
+    ClickControls(stepTempo: 80, player: nil)
         .environment(MetronomeModel(offline: true))
         .padding()
 }

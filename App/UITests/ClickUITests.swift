@@ -80,4 +80,27 @@ final class ClickUITests: XCTestCase {
                 timeout: 5))
     }
 
+    @MainActor
+    func testWhileTheSongPlaysTheClickFollowsItsBeats() throws {
+        // Arrange: a song with found beats, the metronome already clicking
+        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        let songClick = app.checkBoxes["Click on the song's beats"]
+        XCTAssertTrue(songClick.waitForExistence(timeout: 30))
+        bar(app).buttons["Start the Click"].click()
+
+        // Act: play, so the song's beats take over; then pause
+        app.typeKey(" ", modifierFlags: [])
+        let following = bar(app).staticTexts.matching(
+            NSPredicate(
+                format: "label ENDSWITH[c] %@ OR value ENDSWITH[c] %@", "on the song's beats",
+                "on the song's beats")
+        ).firstMatch.waitForExistence(timeout: 10)
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: one click, the song's: its own is on and the metronome is off
+        XCTAssertTrue(following)
+        XCTAssertEqual(songClick.value as? Int, 1)
+        XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 5))
+    }
 }

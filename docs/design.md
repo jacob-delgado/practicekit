@@ -100,6 +100,9 @@ Two strips stay visible on every screen, and the bar holds the click:
      session's end, stops a click the step started, never one the person
      started. Turned off in such a step, the bar says "Click off: this step
      plays at 80 BPM".
+   - While a song plays on found beats, the click is the song's own,
+     following the band where it speeds up or slows down; a running
+     metronome hands over to it, so two clicks never play at once.
 
 ### People
 
