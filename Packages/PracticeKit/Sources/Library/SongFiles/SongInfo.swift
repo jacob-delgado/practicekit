@@ -27,12 +27,12 @@ public struct SongInfo: Equatable, Sendable {
         self.album = album
     }
 
-    /// Reads `info.json`. A missing or unreadable file means nothing is known
-    /// yet, so the song is analyzed again rather than failing to load.
+    /// Reads `info.json`, for the library's list of songs. A missing,
+    /// unreadable or damaged file means nothing is known yet, so the song is
+    /// analyzed again rather than failing to load, and the file is left as
+    /// it is.
     public static func load(from url: URL) -> SongInfo {
-        guard let data = try? Data(contentsOf: url),
-            let stored = try? JSONDecoder().decode(Stored.self, from: data)
-        else { return SongInfo() }
+        guard let stored = SongFile.peek(Stored.self, from: url) else { return SongInfo() }
         return SongInfo(
             tempoBPM: stored.bpm, tuningOffset: stored.tuning.map(Semitones.init),
             title: stored.title, artist: stored.artist, album: stored.album)
@@ -40,13 +40,15 @@ public struct SongInfo: Equatable, Sendable {
 
     /// Writes the tempo and tuning into `info.json`, creating it and its
     /// folder if needed and keeping any other keys already there (the Python
-    /// script stored more than these). The file is replaced atomically.
+    /// script stored more than these). The file is replaced atomically. A
+    /// file that can't be read stops the save, so its other keys aren't lost;
+    /// a damaged one is set aside beside the song and the info starts afresh.
     public func save(to url: URL) throws {
         var stored: [String: Any] = [:]
-        if let data = try? Data(contentsOf: url),
-            let existing = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        {
-            stored = existing
+        do {
+            stored = try SongFile.read(from: url, parse: Self.keys) ?? [:]
+        } catch SongFile.Failure.damaged {
+            // Kept beside the song as info.damaged.json: nothing it held is lost.
         }
         stored["bpm"] = tempoBPM
         stored["tuning"] = tuningOffset?.value
@@ -58,6 +60,14 @@ public struct SongInfo: Equatable, Sendable {
         let data = try JSONSerialization.data(
             withJSONObject: stored, options: [.prettyPrinted, .sortedKeys])
         try data.write(to: url, options: .atomic)
+    }
+
+    /// Every key in `data`, a JSON object.
+    private static func keys(in data: Data) throws -> [String: Any] {
+        guard let keys = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return keys
     }
 
     /// The keys `make_practice_tracks.py` writes, and the tags the app adds.

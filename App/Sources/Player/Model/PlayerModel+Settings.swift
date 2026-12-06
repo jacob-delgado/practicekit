@@ -1,5 +1,7 @@
+import Audio
 import AudioEngine
 import Foundation
+import Library
 
 /// Keeping the song's setup (mix, speed, key, tuning, click) beside it in
 /// practice.json (#29), so it reopens as the person left it.
@@ -9,6 +11,20 @@ extension PlayerModel {
         SongSettings(
             mix: mix, speed: speed, keyShift: keyShift, correctsTuning: correctsTuning,
             clickVolume: clickVolume, beatsPerBar: beatsPerBar)
+    }
+
+    /// Applies the mix, speed and key saved beside the song, if any. The
+    /// stems' stored gain is applied first: a song whose setup can't be read
+    /// plays at the level of one never set up.
+    func applySavedSettings() throws(SongFile.Failure) {
+        mix.storedGain = song.stems?.storedGain ?? Decibels(0)
+        let saved = try SongSettings.load(from: song.folder)
+        mix = saved.apply(to: mix)
+        speed = saved.speed
+        keyShift = saved.keyShift
+        correctsTuning = saved.correctsTuning
+        clickVolume = saved.clickVolume
+        beatsPerBar = saved.beatsPerBar
     }
 
     /// Saves the setup half a second after the last change, so dragging a

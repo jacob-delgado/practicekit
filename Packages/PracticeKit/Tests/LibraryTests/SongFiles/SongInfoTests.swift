@@ -88,4 +88,33 @@ struct SongInfoTests {
         // Assert
         #expect(SongInfo.load(from: file) == info)
     }
+
+    @Test func savingOverADamagedFileSetsItAsideFirst() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = try folder.write("{not json", at: "info.json")
+
+        // Act
+        try SongInfo(tempoBPM: 120).save(to: file)
+
+        // Assert: what it held is kept beside it
+        #expect(SongInfo.load(from: file) == SongInfo(tempoBPM: 120))
+        #expect(
+            try String(contentsOf: folder.url.appending(path: "info.damaged.json"), encoding: .utf8)
+                == "{not json")
+    }
+
+    @Test func savingOverAFileThatCantBeReadStopsSoItsOtherKeysStay() throws {
+        // Arrange: a folder stands where the file would be
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = folder.url.appending(path: "info.json")
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+
+        // Act & Assert
+        #expect(throws: SongFile.Failure.unreadable) {
+            try SongInfo(tempoBPM: 120).save(to: file)
+        }
+    }
 }

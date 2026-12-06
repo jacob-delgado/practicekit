@@ -18,9 +18,17 @@ public enum SongFile {
     public static func read<Value: Decodable>(
         _ type: Value.Type, from url: URL, decoder: JSONDecoder = JSONDecoder()
     ) throws(Failure) -> Value? {
+        try read(from: url) { try decoder.decode(type, from: $0) }
+    }
+
+    /// What `parse` makes of the file at `url`, or nil when none was saved.
+    /// A file `parse` throws on is set aside as damaged.
+    static func read<Value>(
+        from url: URL, parse: (Data) throws -> Value
+    ) throws(Failure) -> Value? {
         guard let data = try contents(of: url) else { return nil }
         do {
-            return try decoder.decode(type, from: data)
+            return try parse(data)
         } catch {
             throw .damaged(setAside: try setAside(url))
         }
@@ -42,11 +50,12 @@ public enum SongFile {
 
     /// The text saved in the file at `url`, or nil when none was saved.
     public static func readText(from url: URL) throws(Failure) -> String? {
-        guard let data = try contents(of: url) else { return nil }
-        guard let text = String(data: data, encoding: .utf8) else {
-            throw .damaged(setAside: try setAside(url))
+        try read(from: url) { data in
+            guard let text = String(data: data, encoding: .utf8) else {
+                throw CocoaError(.fileReadInapplicableStringEncoding)
+            }
+            return text
         }
-        return text
     }
 
     private static func contents(of url: URL) throws(Failure) -> Data? {

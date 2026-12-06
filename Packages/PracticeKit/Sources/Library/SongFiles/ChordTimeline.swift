@@ -84,9 +84,8 @@ public struct ChordTimeline: Equatable, Sendable, Codable {
     }
 
     /// The timeline saved beside the song, or nil when there is none.
-    public static func load(from songFolder: URL) -> ChordTimeline? {
-        guard let data = try? Data(contentsOf: url(in: songFolder)) else { return nil }
-        return try? JSONDecoder().decode(ChordTimeline.self, from: data)
+    public static func load(from songFolder: URL) throws(SongFile.Failure) -> ChordTimeline? {
+        try SongFile.read(ChordTimeline.self, from: url(in: songFolder))
     }
 
     /// Saves the timeline beside the song, replacing the file atomically.

@@ -53,17 +53,32 @@ final class ChordStepModel {
         self.person = person
         self.source = source
         tone = ReferenceTone(silent: silent)
+        chords = SongChords()
         switch source {
-        case .song(let song):
-            chords = SongChords.load(from: song.folder)
-            songKey = SongKey.load(from: song.folder) ?? SongKey(heard: nil)
-            found = ChordTimeline.load(from: song.folder)?.changes.map(\.chord) ?? []
+        case .song(let song): readFiles(of: song)
         case .pair(let change):
-            chords = SongChords()
             chords.setProgression([change.from, change.to])
             drill.choose(change)
         }
         readScores()
+    }
+
+    /// Reads the song's chords, its key and the chords found in it. Made
+    /// once for the session's step, so it can say what couldn't be read.
+    private func readFiles(of song: Song) {
+        let folder = song.folder
+        problems.readSongFile("the song's chords") { [weak self] in
+            let chords = try SongChords.load(from: folder)
+            self?.chords = chords
+        }
+        problems.readSongFile("the song's key") { [weak self] in
+            let songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
+            self?.songKey = songKey
+        }
+        problems.readSongFile("the chords found in the song") { [weak self] in
+            let found = try ChordTimeline.load(from: folder)?.changes.map(\.chord) ?? []
+            self?.found = found
+        }
     }
 
     /// Reads how many clean changes the person has made of each change.

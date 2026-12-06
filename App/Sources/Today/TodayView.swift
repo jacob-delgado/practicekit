@@ -325,7 +325,7 @@ struct SongPickerSheet: View {
         .frame(width: 420)
         .task {
             sections = songs.reduce(into: [:]) { sections, song in
-                sections[song.id] = SongSections.load(from: song.folder).all.filter(\.isConfirmed)
+                sections[song.id] = SongSections.peek(from: song.folder).all.filter(\.isConfirmed)
             }
         }
     }

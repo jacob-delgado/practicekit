@@ -54,9 +54,15 @@ final class ExportModel {
                 var options = base
                 // A song recorded down-tuned or with a capo exports in
                 // standard tuning (transpose.txt is read once, into its tuning).
-                let tuning = SongTuning.resolve(
-                    songFolder: song.folder, relativePath: song.relativePath,
-                    libraryFolder: library.folder)
+                let tuning: SongTuning
+                do {
+                    tuning = try SongTuning.resolve(
+                        songFolder: song.folder, relativePath: song.relativePath,
+                        libraryFolder: library.folder)
+                } catch {
+                    state = .failed(Self.describe(error, readingTuningOf: song))
+                    return
+                }
                 options.transpose = Semitones(Double(tuning.standardShift() ?? 0))
                 let name = song.name
                 do {
@@ -94,6 +100,17 @@ final class ExportModel {
         options.loudness = matchesLoudness ? Loudness(-16) : nil
         options.replacesExisting = replacesExisting
         return options
+    }
+
+    /// What to say when `song`'s tuning couldn't be read for its export.
+    static func describe(_ error: any Error, readingTuningOf song: Song) -> String {
+        if case SongFile.Failure.damaged(let name) = error {
+            return "\(song.name)'s tuning was damaged, so nothing was exported. The damaged file "
+                + "is kept beside the song as \(name). Open the song to set its tuning, then "
+                + "export again."
+        }
+        return "\(song.name)'s tuning couldn't be read, so nothing was exported. Check that "
+            + "your library's drive is connected, then export again."
     }
 
     private func show(_ song: String, done: Int, total: Int) {

@@ -24,7 +24,7 @@ struct SongSettingsTests {
 
         // Act
         try saved.save(to: song)
-        let loaded = SongSettings.load(from: song)
+        let loaded = try SongSettings.load(from: song)
 
         // Assert
         #expect(loaded == saved)
@@ -52,7 +52,7 @@ struct SongSettingsTests {
         defer { try? FileManager.default.removeItem(at: song) }
 
         // Act
-        let loaded = SongSettings.load(from: song)
+        let loaded = try SongSettings.load(from: song)
 
         // Assert
         #expect(loaded == SongSettings())
@@ -69,7 +69,7 @@ struct SongSettingsTests {
 
         // Act
         try saved.save(to: song)
-        let loaded = SongSettings.load(from: song)
+        let loaded = try SongSettings.load(from: song)
 
         // Assert
         #expect(loaded.clickVolume == 0.5)
@@ -84,7 +84,7 @@ struct SongSettingsTests {
         try Data(older.utf8).write(to: SongSettings.url(in: song))
 
         // Act
-        let loaded = SongSettings.load(from: song)
+        let loaded = try SongSettings.load(from: song)
 
         // Assert: its speed and key are kept, not lost to the defaults
         #expect(loaded.speed == 0.75)
@@ -105,5 +105,17 @@ struct SongSettingsTests {
         // Assert
         #expect(settings.speed == read)
         #expect(SongSettings.speedRange.contains(settings.speed))
+    }
+
+    @Test func aDamagedFileIsSetAsideAndSaid() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        try Data("{not json".utf8).write(to: song.appending(path: "practice.json"))
+
+        // Act & Assert
+        #expect(throws: SongFile.Failure.damaged(setAside: "practice.damaged.json")) {
+            try SongSettings.load(from: song)
+        }
     }
 }

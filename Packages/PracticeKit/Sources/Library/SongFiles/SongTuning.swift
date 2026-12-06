@@ -41,9 +41,8 @@ public struct SongTuning: Equatable, Sendable, Codable {
     }
 
     /// The tuning saved beside the song, or nil when none was.
-    public static func load(from songFolder: URL) -> SongTuning? {
-        guard let data = try? Data(contentsOf: url(in: songFolder)) else { return nil }
-        return try? JSONDecoder().decode(SongTuning.self, from: data)
+    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongTuning? {
+        try SongFile.read(SongTuning.self, from: url(in: songFolder))
     }
 
     /// Saves the tuning beside the song, replacing the file atomically.
@@ -55,17 +54,17 @@ public struct SongTuning: Equatable, Sendable, Codable {
 
     /// The song's tuning: as saved, or, the first time, from the library's
     /// old `transpose.txt` (then saved, so the file is read only once),
-    /// or standard.
+    /// or standard. Throws when the song's tuning or the library's rules
+    /// can't be read, or the tuning found in them can't be saved.
     public static func resolve(
         songFolder: URL, relativePath: String, libraryFolder: URL
-    ) -> SongTuning {
-        if let saved = load(from: songFolder) { return saved }
-        let rules = try? TransposeRules.load(from: libraryFolder.appending(path: "transpose.txt"))
-        guard let semitones = rules?.semitones(for: relativePath, default: Semitones(0)).value,
-            semitones != 0
-        else { return SongTuning() }
+    ) throws -> SongTuning {
+        if let saved = try load(from: songFolder) { return saved }
+        let rules = try TransposeRules.load(from: libraryFolder.appending(path: "transpose.txt"))
+        let semitones = rules.semitones(for: relativePath, default: Semitones(0)).value
+        guard semitones != 0 else { return SongTuning() }
         let tuning = SongTuning(fromRule: Int(semitones.rounded()))
-        try? tuning.save(to: songFolder)
+        try tuning.save(to: songFolder)
         return tuning
     }
 }

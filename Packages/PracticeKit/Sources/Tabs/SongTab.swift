@@ -1,4 +1,5 @@
 import Foundation
+import Library
 
 /// A song's tab: the file imported (kept beside the song, as it came), the
 /// part chosen from it, and where bar 1 starts in the recording. Kept in
@@ -40,10 +41,13 @@ public struct SongTab: Equatable, Sendable, Codable {
         return (SongTab(fileName: fileName), tabs)
     }
 
-    /// The song's tab setting, or nil when it has no tab.
-    public static func load(from songFolder: URL) -> SongTab? {
-        guard let data = try? Data(contentsOf: songFolder.appending(path: settingsName)),
-            let setting = try? JSONDecoder().decode(SongTab.self, from: data),
+    /// The song's tab setting, or nil when it has no tab. A damaged setting
+    /// is set aside (``SongFile/read(_:from:decoder:)``); one naming a file
+    /// that isn't the song's tab is none.
+    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongTab? {
+        guard
+            let setting = try SongFile.read(
+                SongTab.self, from: songFolder.appending(path: settingsName)),
             setting.fileName.hasPrefix("tab."), !setting.fileName.contains("/")
         else { return nil }
         return setting

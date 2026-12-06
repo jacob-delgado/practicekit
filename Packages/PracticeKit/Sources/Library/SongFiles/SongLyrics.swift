@@ -46,11 +46,10 @@ public struct SongLyrics: Equatable, Sendable {
     static let longest = 86_400.0
 
     /// The lyrics saved beside the song, or nil when none were.
-    public static func load(from songFolder: URL) -> SongLyrics? {
-        guard
-            let text = try? String(
-                contentsOf: songFolder.appending(path: fileName), encoding: .utf8)
-        else { return nil }
+    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongLyrics? {
+        guard let text = try SongFile.readText(from: songFolder.appending(path: fileName)) else {
+            return nil
+        }
         let lyrics = SongLyrics(lrc: text)
         return lyrics.lines.isEmpty ? nil : lyrics
     }

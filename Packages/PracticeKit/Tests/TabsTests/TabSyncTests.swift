@@ -1,4 +1,5 @@
 import Foundation
+import Library
 import Tabs
 import Testing
 
@@ -89,10 +90,10 @@ struct SongTabTests {
 
         // Assert
         #expect(tabs.count == 1)
-        #expect(SongTab.load(from: song) == setting)
+        #expect(try SongTab.load(from: song) == setting)
         #expect(try SongTab.load(from: song)?.tabs(in: song) == tabs)
         try SongTab.remove(from: song)
-        #expect(SongTab.load(from: song) == nil)
+        #expect(try SongTab.load(from: song) == nil)
         #expect(!FileManager.default.fileExists(atPath: song.appending(path: "tab.musicxml").path))
     }
 
@@ -107,5 +108,18 @@ struct SongTabTests {
             try SongTab.adopt(Data("nope".utf8), named: "x.musicxml", in: song)
         }
         #expect(try FileManager.default.contentsOfDirectory(atPath: song.path).isEmpty)
+    }
+
+    @Test func aDamagedSettingIsSetAsideAndSaid() throws {
+        // Arrange
+        let song = FileManager.default.temporaryDirectory.appending(path: "SongTab-\(UUID())")
+        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: song) }
+        try Data("{not json".utf8).write(to: song.appending(path: "tab.json"))
+
+        // Act & Assert
+        #expect(throws: SongFile.Failure.damaged(setAside: "tab.damaged.json")) {
+            try SongTab.load(from: song)
+        }
     }
 }

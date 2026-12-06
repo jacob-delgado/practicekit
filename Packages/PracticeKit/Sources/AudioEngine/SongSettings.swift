@@ -71,12 +71,10 @@ public struct SongSettings: Equatable, Sendable, Codable {
     }
 
     /// The settings saved for the song in `songFolder`; the defaults when
-    /// none were saved or the file cannot be read.
-    public static func load(from songFolder: URL) -> SongSettings {
-        guard let data = try? Data(contentsOf: url(in: songFolder)),
-            let settings = try? JSONDecoder().decode(SongSettings.self, from: data)
-        else { return SongSettings() }
-        return settings
+    /// none were saved. A damaged file is set aside
+    /// (``SongFile/read(_:from:decoder:)``).
+    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongSettings {
+        try SongFile.read(SongSettings.self, from: url(in: songFolder)) ?? SongSettings()
     }
 
     /// Saves the settings beside the song, replacing the file atomically.

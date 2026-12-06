@@ -56,10 +56,10 @@ public struct SongChords: Equatable, Sendable, Codable {
     }
 
     /// The chords saved beside the song, or none.
-    public static func load(from songFolder: URL) -> SongChords {
-        guard let data = try? Data(contentsOf: url(in: songFolder)),
-            var chords = try? JSONDecoder().decode(SongChords.self, from: data)
-        else { return SongChords() }
+    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongChords {
+        guard var chords = try SongFile.read(SongChords.self, from: url(in: songFolder)) else {
+            return SongChords()
+        }
         // Shapes chosen under an older spelling ("A♭m") belong to the chord
         // as it is spelled now ("G♯m").
         chords.chosen = Dictionary(

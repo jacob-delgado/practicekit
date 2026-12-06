@@ -66,8 +66,9 @@ struct SongSectionsTests {
         try sections.save(to: folder.url)
 
         // Assert
-        #expect(SongSections.load(from: folder.url) == sections)
-        #expect(SongSections.load(from: folder.url.appending(path: "nothing")) == SongSections())
+        #expect(try SongSections.load(from: folder.url) == sections)
+        #expect(
+            try SongSections.load(from: folder.url.appending(path: "nothing")) == SongSections())
     }
 
     @Test func eachSectionCanHaveItsOwnRig() {
@@ -113,9 +114,9 @@ struct SongSectionsTests {
 
         // Act
         try sections.save(to: folder)
-        let saved = SongSections.load(from: folder)
+        let saved = try SongSections.load(from: folder)
         try Data(old.utf8).write(to: SongSections.url(in: folder))
-        let older = SongSections.load(from: folder)
+        let older = try SongSections.load(from: folder)
 
         // Assert
         #expect(saved == sections)
