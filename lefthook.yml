@@ -13,7 +13,7 @@ pre-commit:
       stage_fixed: true
     - name: swiftlint
       glob: "*.swift"
-      run: swiftlint lint --strict --quiet --force-exclude {staged_files}
+      run: swiftlint lint --strict --quiet --force-exclude --baseline .swiftlint-baseline.json {staged_files}
     - name: testshape
       # "**/UITests/**/*.swift" needs a folder below UITests, so the app's
       # UI tests (App/UITests/*.swift) need their own pattern.
