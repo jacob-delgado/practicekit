@@ -55,7 +55,8 @@ struct MainWindow: View {
         _today = State(initialValue: TodayModel(journal: journal, problems: problems))
         _journalScreen = State(initialValue: JournalModel(journal: journal, problems: problems))
         _progress = State(initialValue: ProgressModel(journal: journal, problems: problems))
-        _learn = State(initialValue: LearnModel(journal: journal, silent: Self.isUITest))
+        _learn = State(
+            initialValue: LearnModel(journal: journal, problems: problems, silent: Self.isUITest))
         _quiz = State(
             initialValue: QuizModel(journal: journal, problems: problems, silent: Self.isUITest))
         _setlists = State(initialValue: SetlistsModel(journal: journal))

@@ -66,7 +66,10 @@ struct KeyDetail: View {
 }
 
 #Preview("G major") {
-    KeyDetail(model: LearnModel(journal: nil, silent: true), songs: [], openSong: { _ in })
-        .frame(width: 280)
-        .padding()
+    KeyDetail(
+        model: LearnModel.preview(), songs: [],
+        openSong: { _ in }
+    )
+    .frame(width: 280)
+    .padding()
 }

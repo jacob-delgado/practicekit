@@ -55,7 +55,7 @@ struct FlashCard: View {
 }
 
 #Preview("A card") {
-    FlashCard(model: LearnModel(journal: nil, silent: true))
+    FlashCard(model: LearnModel.preview())
         .frame(width: 280)
         .padding()
 }
