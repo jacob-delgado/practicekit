@@ -152,8 +152,9 @@ struct TakePlaybackTests {
         // Act
         let output = Self.render(renderer, control, blocks: 20)
 
-        // Assert: the first sample heard is the take's 10,001st
-        let first = try #require(output.first { $0 != 0 })
-        #expect(abs(first - 10.001) < 0.0005)
+        // Assert: past the fade-in, the take's sample for the song frame
+        // heard, starting from its 10,001st
+        let faded = Int(PracticeRenderer.fadeSeconds * Self.rate)
+        #expect(abs(output[faded] - Float(10_001 + faded) / 1_000) < 0.0005)
     }
 }

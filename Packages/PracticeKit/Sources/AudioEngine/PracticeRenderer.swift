@@ -11,43 +11,6 @@ import Stretch
 /// Owned by the audio render thread. ``render(_:into:)`` never allocates or
 /// locks: every buffer is allocated once, here.
 public final class PracticeRenderer {
-    /// Why a renderer could not be built.
-    public enum Failure: Error, Equatable {
-        /// A stem is missing, empty, or differs from the others in length or rate.
-        case stemsDoNotMatch
-    }
-
-    /// The largest block ``render(_:into:)`` accepts.
-    public static let maximumBlockFrames = 4_096
-
-    /// The slowest and fastest the renderer plays; its buffers hold a
-    /// block's input at the fastest.
-    public static let speedRange = 0.25...2.0
-
-    /// How many source ranges a block keeps for placing the click and the
-    /// takes: a loop wrapping inside the block starts another.
-    private static let readSlots = 8
-
-    /// The fewest frames a loop plays: a block at the fastest speed then
-    /// wraps it few enough times for every pass to keep its click and takes.
-    public static let shortestLoop = Int(
-        (Double(maximumBlockFrames) * speedRange.upperBound / Double(readSlots - 1)).rounded(.up))
-
-    /// `loop` as the renderer plays it in a song `length` frames long: at
-    /// least ``shortestLoop`` frames, ending no later than the song.
-    public static func playable(_ loop: Range<Int>, in length: Int) -> Range<Int> {
-        guard loop.count < shortestLoop else { return loop }
-        let upper = min(length, max(loop.upperBound, loop.lowerBound + shortestLoop))
-        return max(0, min(loop.lowerBound, upper - shortestLoop))..<upper
-    }
-
-    /// `speed` as the renderer can play it: within ``speedRange``, and as
-    /// recorded when it isn't a number at all.
-    public static func playable(_ speed: Double) -> Double {
-        guard speed.isFinite else { return 1 }
-        return min(max(speed, speedRange.lowerBound), speedRange.upperBound)
-    }
-
     /// Samples per second of the stems and the output.
     public let sampleRate: Double
 
@@ -57,6 +20,11 @@ public final class PracticeRenderer {
     private let scratch: [UnsafeMutableBufferPointer<Float>]
     private var scratchPointers: [UnsafePointer<Float>?]
     private var outputPointers: [UnsafeMutablePointer<Float>?] = [nil, nil]
+    /// The output's gain, eased toward full or silence a frame at a time.
+    private var fade: Fade
+    /// A few milliseconds of where the song was before a jump, fading out
+    /// under the start of where it jumped to.
+    private let tail: JumpTail
     private var pendingInput = 0.0
     /// Where each stretch read sounds, for the playhead.
     private var timeline = HeardTimeline(capacity: 128)
@@ -84,13 +52,6 @@ public final class PracticeRenderer {
     private var reads: [Read]
     private var readCount = 0
 
-    private struct Read {
-        var range: Range<Int>
-        var offset: Int
-        var passes: Int
-        var endsPass: Bool
-    }
-
     /// The song's length in frames.
     public var length: Int { transport.length }
     /// This block's first source frame and the output frame (from the
@@ -112,15 +73,6 @@ public final class PracticeRenderer {
             return held
         }
         return timeline.heard(at: Double(emitted - framesBehind))
-    }
-
-    /// Why playback stopped by itself, while it stays stopped.
-    public enum Halt: Equatable, Sendable {
-        /// It ran off the end of the song; a seek starts it again.
-        case endOfSong
-        /// The loop played the chosen number of times; a new loop, a seek
-        /// or a new number of passes starts it again.
-        case passesDone
     }
 
     /// Why playback stopped by itself, or nil while it can play. One value,
@@ -150,6 +102,9 @@ public final class PracticeRenderer {
             return buffer
         }
         scratchPointers = scratch.map { UnsafePointer($0.baseAddress) }
+        let fadeFrames = max(1, Int(Self.fadeSeconds * rate))
+        fade = Fade(frames: fadeFrames)
+        tail = JumpTail(frames: fadeFrames)
         click = SongClick(sampleRate: rate)
         focus = BandFocus(sampleRate: rate)
     }
@@ -181,9 +136,15 @@ public final class PracticeRenderer {
         control.speed = Self.playable(control.speed)
         destination.left.update(repeating: 0)
         destination.right.update(repeating: 0)
+        let blockFrames = min(
+            destination.left.count, destination.right.count, Self.maximumBlockFrames)
+        let tailFrames =
+            isSounding && isNewJump(control) ? fadeOutBeforeJump(control, blockFrames) : 0
+        defer { tail.mix(tailFrames, into: destination) }
         apply(control)
         heard = nil
-        guard control.isPlaying, halt == nil else {
+        let wantsSound = control.isPlaying && halt == nil
+        guard wantsSound || fade.isAudible else {
             isSounding = false
             return
         }
@@ -191,7 +152,19 @@ public final class PracticeRenderer {
             timeline.resume(at: emitted)
             isSounding = true
         }
-        let frames = min(destination.left.count, destination.right.count, Self.maximumBlockFrames)
+        // Stopping, play on only until faded out.
+        let frames = wantsSound ? blockFrames : min(blockFrames, fade.framesToSilence)
+        play(control, frames: frames, into: destination)
+        fade.apply(to: destination, frames: frames, up: wantsSound)
+        emitted += frames
+        if !wantsSound, !fade.isAudible { isSounding = false }
+        haltIfPlayedOut()
+    }
+
+    /// Plays the next `frames` of the song through the stretcher into
+    /// `destination`, with the click and the takes.
+    private func play(_ control: PlaybackControl, frames: Int, into destination: StereoDestination)
+    {
         readCount = 0
         jumpReads = 0
         if needsJump { jump(control) }
@@ -208,8 +181,29 @@ public final class PracticeRenderer {
         // key; before the click and takes, which stay whole.
         focus.process(destination, frames: frames, band: control.focus)
         mixAlong(control, inputFrames: inputFrames, into: destination, frames: frames)
-        emitted += frames
-        haltIfPlayedOut()
+    }
+
+    /// Whether `control` asks for a jump not yet made.
+    private func isNewJump(_ control: PlaybackControl) -> Bool {
+        control.seek.map { $0.generation != appliedSeekGeneration } ?? false
+    }
+
+    /// Plays a few milliseconds more of where the song is, fading out, into
+    /// ``tail``, to lay under the start of where it jumps to: a jump then
+    /// crossfades instead of clicking. Returns the frames played.
+    private func fadeOutBeforeJump(_ control: PlaybackControl, _ blockFrames: Int) -> Int {
+        let frames = min(fade.frames, blockFrames)
+        let inputFrames = Int((Double(frames) * control.speed).rounded())
+        readCount = 0
+        mixSource(frames: inputFrames, settings: control.mix)
+        stretcher.process(
+            input: scratchPointers, inputFrames: inputFrames, output: tail.pointers,
+            outputFrames: frames)
+        let destination = tail.destination(frames: frames)
+        focus.process(destination, frames: frames, band: control.focus)
+        var fadingOut = fade
+        fadingOut.apply(to: destination, frames: frames, up: false)
+        return frames
     }
 
     /// Sets the stretcher at the transport's position, fed the song from
@@ -231,6 +225,8 @@ public final class PracticeRenderer {
         guard transport.isFinished, timeline.heard(at: Double(emitted)).rate == 0 else { return }
         halt = transport.isAtEnd ? .endOfSong : .passesDone
         needsJump = true
+        // Played out, so silent already: nothing to fade.
+        fade.silence()
     }
 
     /// What plays along with the song in the same block, placed through the
@@ -318,6 +314,7 @@ public final class PracticeRenderer {
                 timeline.restart(
                     at: seek.frame, passes: transport.completedLoopPasses, output: emitted)
                 needsJump = true
+                fade.silence()
                 click.reset()
                 voice.reset()
                 halt = transport.isAtEnd ? .endOfSong : nil
@@ -339,5 +336,137 @@ public final class PracticeRenderer {
             }
         }
         if control.transpose != stretcher.transpose { stretcher.transpose = control.transpose }
+    }
+}
+
+extension PracticeRenderer {
+    /// Why a renderer could not be built.
+    public enum Failure: Error, Equatable {
+        /// A stem is missing, empty, or differs from the others in length or rate.
+        case stemsDoNotMatch
+    }
+
+    /// The largest block ``render(_:into:)`` accepts.
+    public static let maximumBlockFrames = 4_096
+
+    /// The slowest and fastest the renderer plays; its buffers hold a
+    /// block's input at the fastest.
+    public static let speedRange = 0.25...2.0
+
+    /// How many source ranges a block keeps for placing the click and the
+    /// takes: a loop wrapping inside the block starts another.
+    private static let readSlots = 8
+
+    /// The fewest frames a loop plays: a block at the fastest speed then
+    /// wraps it few enough times for every pass to keep its click and takes.
+    public static let shortestLoop = Int(
+        (Double(maximumBlockFrames) * speedRange.upperBound / Double(readSlots - 1)).rounded(.up))
+
+    /// `loop` as the renderer plays it in a song `length` frames long: at
+    /// least ``shortestLoop`` frames, ending no later than the song.
+    public static func playable(_ loop: Range<Int>, in length: Int) -> Range<Int> {
+        guard loop.count < shortestLoop else { return loop }
+        let upper = min(length, max(loop.upperBound, loop.lowerBound + shortestLoop))
+        return max(0, min(loop.lowerBound, upper - shortestLoop))..<upper
+    }
+
+    /// `speed` as the renderer can play it: within ``speedRange``, and as
+    /// recorded when it isn't a number at all.
+    public static func playable(_ speed: Double) -> Double {
+        guard speed.isFinite else { return 1 }
+        return min(max(speed, speedRange.lowerBound), speedRange.upperBound)
+    }
+
+    /// Why playback stopped by itself, while it stays stopped.
+    public enum Halt: Equatable, Sendable {
+        /// It ran off the end of the song; a seek starts it again.
+        case endOfSong
+        /// The loop played the chosen number of times; a new loop, a seek
+        /// or a new number of passes starts it again.
+        case passesDone
+    }
+
+    /// How long the sound takes to fade in or out when it starts, stops or
+    /// jumps: short enough to feel immediate, long enough not to click.
+    public static let fadeSeconds = 0.005
+
+    /// A range read, where it began in its input, the loop's passes
+    /// before it, and whether it ends one.
+    fileprivate struct Read {
+        var range: Range<Int>
+        var offset: Int
+        var passes: Int
+        var endsPass: Bool
+    }
+}
+
+/// Where a jump's fade-out is played before it is laid under the jump.
+/// Allocated once, for the render thread.
+private final class JumpTail {
+    private let buffers: [UnsafeMutableBufferPointer<Float>]
+    /// The buffers' starts, for the stretcher to write to.
+    let pointers: [UnsafeMutablePointer<Float>?]
+
+    init(frames: Int) {
+        buffers = (0..<2).map { _ in
+            let buffer = UnsafeMutableBufferPointer<Float>.allocate(capacity: frames)
+            buffer.initialize(repeating: 0)
+            return buffer
+        }
+        pointers = buffers.map(\.baseAddress)
+    }
+
+    deinit {
+        buffers.forEach { $0.deallocate() }
+    }
+
+    /// The first `frames`, to work on.
+    func destination(frames: Int) -> StereoDestination {
+        StereoDestination(
+            left: UnsafeMutableBufferPointer(rebasing: buffers[0][0..<frames]),
+            right: UnsafeMutableBufferPointer(rebasing: buffers[1][0..<frames]))
+    }
+
+    /// Adds the first `frames` into `destination`.
+    func mix(_ frames: Int, into destination: StereoDestination) {
+        for frame in 0..<frames {
+            destination.left[frame] += buffers[0][frame]
+            destination.right[frame] += buffers[1][frame]
+        }
+    }
+}
+
+/// The output's gain, eased toward full or silence by a step each frame.
+/// Counted in whole steps, so it reaches silence exactly.
+private struct Fade {
+    /// Frames from silence to full.
+    let frames: Int
+    /// Steps up from silence, 0 through `frames`.
+    private var level = 0
+
+    init(frames: Int) {
+        self.frames = frames
+    }
+
+    /// Whether any sound gets through.
+    var isAudible: Bool { level > 0 }
+    /// Frames until silence, fading out from here.
+    var framesToSilence: Int { level }
+
+    /// Silences it at once.
+    mutating func silence() {
+        level = 0
+    }
+
+    /// Scales the first `count` frames of `destination`, easing toward full
+    /// sound when `up`, else toward silence.
+    mutating func apply(to destination: StereoDestination, frames count: Int, up: Bool) {
+        guard !(up && level == frames) else { return }
+        for frame in 0..<count {
+            level = up ? min(frames, level + 1) : max(0, level - 1)
+            let gain = Float(level) / Float(frames)
+            destination.left[frame] *= gain
+            destination.right[frame] *= gain
+        }
     }
 }

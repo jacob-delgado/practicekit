@@ -123,8 +123,9 @@ struct HeardPositionTests {
         control.isPlaying = false
         Self.play(renderer, control, blocks: 5)
 
-        // Assert
-        #expect(renderer.playhead() == Playhead(frame: playing.frame, rate: 0))
+        // Assert: on through the fade-out, then still
+        let faded = (PracticeRenderer.fadeSeconds * Self.sampleRate).rounded(.down)
+        #expect(renderer.playhead() == Playhead(frame: playing.frame + faded, rate: 0))
     }
 
     @Test func aListenerBehindTheOutputHearsThePauseUntilTheSoundResumes() throws {
