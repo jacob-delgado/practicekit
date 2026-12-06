@@ -84,6 +84,9 @@ struct PlayerView: View {
                 model.reportPlaying()
                 model.saveNow()
             }
+            .onReceive(
+                NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+            ) { _ in model.finishRecordingOnQuit() }
             .task(id: model.isPlaying) { await followPlayback() }
     }
 

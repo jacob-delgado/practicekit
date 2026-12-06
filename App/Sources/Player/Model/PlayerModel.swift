@@ -343,6 +343,13 @@ final class PlayerModel {
 
 /// Following playback as it goes.
 extension PlayerModel {
+    /// Pauses, if playing.
+    func pause() {
+        guard isPlaying else { return }
+        isPlaying = false
+        player?.pause()
+    }
+
     /// Reports the stretch of playing in progress, if any; the player is
     /// closing or paused.
     func reportPlaying() {

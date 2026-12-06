@@ -264,19 +264,21 @@ final class PlayerUITests: XCTestCase {
 
     @MainActor
     func testLeavingTheSongWhileRecordingKeepsTheTake() throws {
-        // Arrange: recording along with Song A
-        let app = try launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+        // Arrange: recording along with a 64-second song, long enough that
+        // it can't end (and the take with it) before the song is left
+        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 30))
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
         sleep(2)
+        XCTAssertTrue(app.buttons["Stop Recording"].exists, "still recording as the song is left")
 
         // Act: to Today and back, without stopping first
         app.outlines["Songs"].staticTexts["Today"].click()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
-        app.outlines["Songs"].staticTexts["Song A"].click()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
 
         // Assert: the take was kept as the song was left
         let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
