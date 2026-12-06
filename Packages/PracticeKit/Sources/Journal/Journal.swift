@@ -24,7 +24,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
             JournalSchemaV1.self, JournalSchemaV2.self, JournalSchemaV3.self, JournalSchemaV4.self,
             JournalSchemaV5.self, JournalSchemaV6.self, JournalSchemaV7.self, JournalSchemaV8.self,
             JournalSchemaV9.self, JournalSchemaV10.self, JournalSchemaV11.self,
-            JournalSchemaV12.self, JournalSchemaV13.self,
+            JournalSchemaV12.self, JournalSchemaV13.self, JournalSchemaV14.self,
         ]
     }
     /// The steps between them: each version so far only adds a model.
@@ -42,6 +42,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: JournalSchemaV10.self, toVersion: JournalSchemaV11.self),
             .lightweight(fromVersion: JournalSchemaV11.self, toVersion: JournalSchemaV12.self),
             .lightweight(fromVersion: JournalSchemaV12.self, toVersion: JournalSchemaV13.self),
+            .lightweight(fromVersion: JournalSchemaV13.self, toVersion: JournalSchemaV14.self),
         ]
     }
 }
@@ -63,7 +64,7 @@ public final class Journal {
 
     /// The journal stored at `url`, or kept in memory when `url` is nil.
     public init(url: URL?) throws {
-        let schema = Schema(versionedSchema: JournalSchemaV13.self)
+        let schema = Schema(versionedSchema: JournalSchemaV14.self)
         let configuration =
             if let url {
                 ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
@@ -118,6 +119,7 @@ public final class Journal {
         try removeLessonsAndRatings(of: person)
         try removeStepTimes(of: person)
         try removeCardReviews(of: person)
+        try removeTheoryLessonsDone(of: person)
         try removeReportReplies(of: person)
         try removeQuizzes(of: person)
         try removeSetlists(of: person)
