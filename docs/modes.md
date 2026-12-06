@@ -28,6 +28,21 @@ Drilled in the scale step.
 | B♭ Lydian | B♭ C D E F G A | 1 2 3 ♯4 5 6 7 | F major | B♭ | E for E♭ (♯4) | brightest | I B♭, II C, iii Dm, ♯iv° Edim, V F, vi Gm, vii Am | Imaj7 B♭maj7, II7 C7, iii7 Dm7, ♯ivø7 Em7♭5, Vmaj7 Fmaj7, vi7 Gm7, vii7 Am7 | B♭ – C/B♭ | B♭ major pentatonic + E A |
 | F Lydian | F G A B C D E | 1 2 3 ♯4 5 6 7 | C major | none | B for B♭ (♯4) | brightest | I F, II G, iii Am, ♯iv° Bdim, V C, vi Dm, vii Em | Imaj7 Fmaj7, II7 G7, iii7 Am7, ♯ivø7 Bm7♭5, Vmaj7 Cmaj7, vi7 Dm7, vii7 Em7 | F – G/F | F major pentatonic + B E |
 
+In words:
+
+- C Lydian is C major with F raised to F♯: the notes of G major.
+- G Lydian is G major with C raised to C♯: the notes of D major.
+- D Lydian is D major with G raised to G♯: the notes of A major.
+- A Lydian is A major with D raised to D♯: the notes of E major.
+- E Lydian is E major with A raised to A♯: the notes of B major.
+- B Lydian is B major with E raised to E♯: the notes of F♯ major.
+- G♭ Lydian is G♭ major with C♭ raised to C: the notes of D♭ major. Written G♭, not F♯: 5 flats instead of 7 sharps.
+- D♭ Lydian is D♭ major with G♭ raised to G: the notes of A♭ major. Written D♭, not C♯: C♯ Lydian would need a double sharp.
+- A♭ Lydian is A♭ major with D♭ raised to D: the notes of E♭ major. Written A♭, not G♯: G♯ Lydian would need a double sharp.
+- E♭ Lydian is E♭ major with A♭ raised to A: the notes of B♭ major. Written E♭, not D♯: D♯ Lydian would need a double sharp.
+- B♭ Lydian is B♭ major with E♭ raised to E: the notes of F major. Written B♭, not A♯: A♯ Lydian would need a double sharp.
+- F Lydian is F major with B♭ raised to B: the notes of C major.
+
 ## Ionian (major)
 
 Major itself: settled and bright. In a word: major.
@@ -48,6 +63,14 @@ Not drilled as a mode.
 | E♭ Ionian | E♭ F G A♭ B♭ C D | 1 2 3 4 5 6 7 | E♭ major | B♭ E♭ A♭ | the yardstick | from E♭ Lydian: A to A♭ | I E♭, ii Fm, iii Gm, IV A♭, V B♭, vi Cm, vii° Ddim | Imaj7 E♭maj7, ii7 Fm7, iii7 Gm7, IVmaj7 A♭maj7, V7 B♭7, vi7 Cm7, viiø7 Dm7♭5 | E♭ – A♭/E♭ – B♭/E♭ | E♭ major pentatonic + A♭ D |
 | B♭ Ionian | B♭ C D E♭ F G A | 1 2 3 4 5 6 7 | B♭ major | B♭ E♭ | the yardstick | from B♭ Lydian: E to E♭ | I B♭, ii Cm, iii Dm, IV E♭, V F, vi Gm, vii° Adim | Imaj7 B♭maj7, ii7 Cm7, iii7 Dm7, IVmaj7 E♭maj7, V7 F7, vi7 Gm7, viiø7 Am7♭5 | B♭ – E♭/B♭ – F/B♭ | B♭ major pentatonic + E♭ A |
 | F Ionian | F G A B♭ C D E | 1 2 3 4 5 6 7 | F major | B♭ | the yardstick | from F Lydian: B to B♭ | I F, ii Gm, iii Am, IV B♭, V C, vi Dm, vii° Edim | Imaj7 Fmaj7, ii7 Gm7, iii7 Am7, IVmaj7 B♭maj7, V7 C7, vi7 Dm7, viiø7 Em7♭5 | F – B♭/F – C/F | F major pentatonic + B♭ E |
+
+In words:
+
+- F♯ Ionian: Also written G♭ Ionian, with 6 flats instead of 6 sharps.
+- D♭ Ionian: Written D♭, not C♯: 5 flats instead of 7 sharps.
+- A♭ Ionian: Written A♭, not G♯: G♯ Ionian would need a double sharp.
+- E♭ Ionian: Written E♭, not D♯: D♯ Ionian would need a double sharp.
+- B♭ Ionian: Written B♭, not A♯: A♯ Ionian would need a double sharp.
 
 ## Mixolydian
 
@@ -72,6 +95,21 @@ Drilled in the scale step.
 | B♭ Mixolydian | B♭ C D E♭ F G A♭ | 1 2 3 4 5 6 ♭7 | E♭ major | B♭ E♭ A♭ | A♭ for A (♭7) | from B♭ Ionian: A to A♭ | I B♭, ii Cm, iii° Ddim, IV E♭, v Fm, vi Gm, ♭VII A♭ | I7 B♭7, ii7 Cm7, iiiø7 Dm7♭5, IVmaj7 E♭maj7, v7 Fm7, vi7 Gm7, ♭VIImaj7 A♭maj7 | B♭ – A♭/B♭ | B♭ major pentatonic + E♭ A♭ |
 | F Mixolydian | F G A B♭ C D E♭ | 1 2 3 4 5 6 ♭7 | B♭ major | B♭ E♭ | E♭ for E (♭7) | from F Ionian: E to E♭ | I F, ii Gm, iii° Adim, IV B♭, v Cm, vi Dm, ♭VII E♭ | I7 F7, ii7 Gm7, iiiø7 Am7♭5, IVmaj7 B♭maj7, v7 Cm7, vi7 Dm7, ♭VIImaj7 E♭maj7 | F – E♭/F | F major pentatonic + B♭ E♭ |
 
+In words:
+
+- C Mixolydian is C major with B lowered to B♭: the notes of F major.
+- G Mixolydian is G major with F♯ lowered to F: the notes of C major.
+- D Mixolydian is D major with C♯ lowered to C: the notes of G major.
+- A Mixolydian is A major with G♯ lowered to G: the notes of D major.
+- E Mixolydian is E major with D♯ lowered to D: the notes of A major.
+- B Mixolydian is B major with A♯ lowered to A: the notes of E major.
+- F♯ Mixolydian is F♯ major with E♯ lowered to E: the notes of B major. Written F♯, not G♭: 5 sharps instead of 7 flats.
+- D♭ Mixolydian is D♭ major with C lowered to C♭: the notes of G♭ major. Also written C♯ Mixolydian, with 6 sharps instead of 6 flats.
+- A♭ Mixolydian is A♭ major with G lowered to G♭: the notes of D♭ major. Written A♭, not G♯: 5 flats instead of 7 sharps.
+- E♭ Mixolydian is E♭ major with D lowered to D♭: the notes of A♭ major. Written E♭, not D♯: D♯ Mixolydian would need a double sharp.
+- B♭ Mixolydian is B♭ major with A lowered to A♭: the notes of E♭ major. Written B♭, not A♯: A♯ Mixolydian would need a double sharp.
+- F Mixolydian is F major with E lowered to E♭: the notes of B♭ major.
+
 ## Dorian
 
 Minor with a natural 6th (♮6, where minor has ♭6): minor, but warmer. In a word: warmer minor.
@@ -95,6 +133,21 @@ Drilled in the scale step.
 | B♭ Dorian | B♭ C D♭ E♭ F G A♭ | 1 2 ♭3 4 5 6 ♭7 | A♭ major | B♭ E♭ A♭ D♭ | G for G♭ (♮6) | from B♭ Mixolydian: D to D♭ | i B♭m, ii Cm, ♭III D♭, IV E♭, v Fm, vi° Gdim, ♭VII A♭ | i7 B♭m7, ii7 Cm7, ♭IIImaj7 D♭maj7, IV7 E♭7, v7 Fm7, viø7 Gm7♭5, ♭VIImaj7 A♭maj7 | B♭m – E♭/B♭ | B♭ minor pentatonic + C G |
 | F Dorian | F G A♭ B♭ C D E♭ | 1 2 ♭3 4 5 6 ♭7 | E♭ major | B♭ E♭ A♭ | D for D♭ (♮6) | from F Mixolydian: A to A♭ | i Fm, ii Gm, ♭III A♭, IV B♭, v Cm, vi° Ddim, ♭VII E♭ | i7 Fm7, ii7 Gm7, ♭IIImaj7 A♭maj7, IV7 B♭7, v7 Cm7, viø7 Dm7♭5, ♭VIImaj7 E♭maj7 | Fm – B♭/F | F minor pentatonic + G D |
 
+In words:
+
+- C Dorian is C minor with A♭ raised to A: the notes of B♭ major.
+- G Dorian is G minor with E♭ raised to E: the notes of F major.
+- D Dorian is D minor with B♭ raised to B: the notes of C major.
+- A Dorian is A minor with F raised to F♯: the notes of G major.
+- E Dorian is E minor with C raised to C♯: the notes of D major.
+- B Dorian is B minor with G raised to G♯: the notes of A major.
+- F♯ Dorian is F♯ minor with D raised to D♯: the notes of E major. Written F♯, not G♭: G♭ Dorian would need a double flat.
+- C♯ Dorian is C♯ minor with A raised to A♯: the notes of B major. Written C♯, not D♭: 5 sharps instead of 7 flats.
+- A♭ Dorian is A♭ minor with F♭ raised to F: the notes of G♭ major. Also written G♯ Dorian, with 6 sharps instead of 6 flats.
+- E♭ Dorian is E♭ minor with C♭ raised to C: the notes of D♭ major. Written E♭, not D♯: 5 flats instead of 7 sharps.
+- B♭ Dorian is B♭ minor with G♭ raised to G: the notes of A♭ major. Written B♭, not A♯: A♯ Dorian would need a double sharp.
+- F Dorian is F minor with D♭ raised to D: the notes of E♭ major.
+
 ## Aeolian (minor)
 
 Minor itself, the natural minor: sad and serious. In a word: minor.
@@ -115,6 +168,14 @@ Not drilled as a mode.
 | E♭ Aeolian | E♭ F G♭ A♭ B♭ C♭ D♭ | 1 2 ♭3 4 5 ♭6 ♭7 | G♭ major | B♭ E♭ A♭ D♭ G♭ C♭ | the yardstick | from E♭ Dorian: C to C♭ | i E♭m, ii° Fdim, ♭III G♭, iv A♭m, v B♭m, ♭VI C♭, ♭VII D♭ | i7 E♭m7, iiø7 Fm7♭5, ♭IIImaj7 G♭maj7, iv7 A♭m7, v7 B♭m7, ♭VImaj7 C♭maj7, ♭VII7 D♭7 | E♭m – C♭/E♭ – D♭/E♭ | E♭ minor pentatonic + F C♭ |
 | B♭ Aeolian | B♭ C D♭ E♭ F G♭ A♭ | 1 2 ♭3 4 5 ♭6 ♭7 | D♭ major | B♭ E♭ A♭ D♭ G♭ | the yardstick | from B♭ Dorian: G to G♭ | i B♭m, ii° Cdim, ♭III D♭, iv E♭m, v Fm, ♭VI G♭, ♭VII A♭ | i7 B♭m7, iiø7 Cm7♭5, ♭IIImaj7 D♭maj7, iv7 E♭m7, v7 Fm7, ♭VImaj7 G♭maj7, ♭VII7 A♭7 | B♭m – G♭/B♭ – A♭/B♭ | B♭ minor pentatonic + C G♭ |
 | F Aeolian | F G A♭ B♭ C D♭ E♭ | 1 2 ♭3 4 5 ♭6 ♭7 | A♭ major | B♭ E♭ A♭ D♭ | the yardstick | from F Dorian: D to D♭ | i Fm, ii° Gdim, ♭III A♭, iv B♭m, v Cm, ♭VI D♭, ♭VII E♭ | i7 Fm7, iiø7 Gm7♭5, ♭IIImaj7 A♭maj7, iv7 B♭m7, v7 Cm7, ♭VImaj7 D♭maj7, ♭VII7 E♭7 | Fm – D♭/F – E♭/F | F minor pentatonic + G D♭ |
+
+In words:
+
+- F♯ Aeolian: Written F♯, not G♭: G♭ Aeolian would need a double flat.
+- C♯ Aeolian: Written C♯, not D♭: D♭ Aeolian would need a double flat.
+- G♯ Aeolian: Written G♯, not A♭: 5 sharps instead of 7 flats.
+- E♭ Aeolian: Also written D♯ Aeolian, with 6 sharps instead of 6 flats.
+- B♭ Aeolian: Written B♭, not A♯: 5 flats instead of 7 sharps.
 
 ## Phrygian
 
@@ -139,6 +200,21 @@ Drilled in the scale step.
 | B♭ Phrygian | B♭ C♭ D♭ E♭ F G♭ A♭ | 1 ♭2 ♭3 4 5 ♭6 ♭7 | G♭ major | B♭ E♭ A♭ D♭ G♭ C♭ | C♭ for C (♭2) | from B♭ Aeolian: C to C♭ | i B♭m, ♭II C♭, ♭III D♭, iv E♭m, v° Fdim, ♭VI G♭, ♭vii A♭m | i7 B♭m7, ♭IImaj7 C♭maj7, ♭III7 D♭7, iv7 E♭m7, vø7 Fm7♭5, ♭VImaj7 G♭maj7, ♭vii7 A♭m7 | B♭m – C♭/B♭ | B♭ minor pentatonic + C♭ G♭ |
 | F Phrygian | F G♭ A♭ B♭ C D♭ E♭ | 1 ♭2 ♭3 4 5 ♭6 ♭7 | D♭ major | B♭ E♭ A♭ D♭ G♭ | G♭ for G (♭2) | from F Aeolian: G to G♭ | i Fm, ♭II G♭, ♭III A♭, iv B♭m, v° Cdim, ♭VI D♭, ♭vii E♭m | i7 Fm7, ♭IImaj7 G♭maj7, ♭III7 A♭7, iv7 B♭m7, vø7 Cm7♭5, ♭VImaj7 D♭maj7, ♭vii7 E♭m7 | Fm – G♭/F | F minor pentatonic + G♭ D♭ |
 
+In words:
+
+- C Phrygian is C minor with D lowered to D♭: the notes of A♭ major.
+- G Phrygian is G minor with A lowered to A♭: the notes of E♭ major.
+- D Phrygian is D minor with E lowered to E♭: the notes of B♭ major.
+- A Phrygian is A minor with B lowered to B♭: the notes of F major.
+- E Phrygian is E minor with F♯ lowered to F: the notes of C major.
+- B Phrygian is B minor with C♯ lowered to C: the notes of G major.
+- F♯ Phrygian is F♯ minor with G♯ lowered to G: the notes of D major. Written F♯, not G♭: G♭ Phrygian would need a double flat.
+- C♯ Phrygian is C♯ minor with D♯ lowered to D: the notes of A major. Written C♯, not D♭: D♭ Phrygian would need a double flat.
+- G♯ Phrygian is G♯ minor with A♯ lowered to A: the notes of E major. Written G♯, not A♭: A♭ Phrygian would need a double flat.
+- D♯ Phrygian is D♯ minor with E♯ lowered to E: the notes of B major. Written D♯, not E♭: 5 sharps instead of 7 flats.
+- B♭ Phrygian is B♭ minor with C lowered to C♭: the notes of G♭ major. Also written A♯ Phrygian, with 6 sharps instead of 6 flats.
+- F Phrygian is F minor with G lowered to G♭: the notes of D♭ major.
+
 ## Locrian
 
 Minor with a flat 2nd and a flat 5th (♭2, ♭5): its home chord is diminished, so it rarely feels like home. You hear it over m7♭5 chords, the ii of a minor key. In a word: unstable.
@@ -159,3 +235,18 @@ Not drilled as a mode.
 | D♯ Locrian | D♯ E F♯ G♯ A B C♯ | 1 ♭2 ♭3 4 ♭5 ♭6 ♭7 | E major | F♯ C♯ G♯ D♯ | E for E♯ (♭2), A for A♯ (♭5) | from D♯ Phrygian: A♯ to A | i° D♯dim, ♭II E, ♭iii F♯m, iv G♯m, ♭V A, ♭VI B, ♭vii C♯m | iø7 D♯m7♭5, ♭IImaj7 Emaj7, ♭iii7 F♯m7, iv7 G♯m7, ♭Vmaj7 Amaj7, ♭VI7 B7, ♭vii7 C♯m7 | D♯dim – E/D♯ | none |
 | A♯ Locrian | A♯ B C♯ D♯ E F♯ G♯ | 1 ♭2 ♭3 4 ♭5 ♭6 ♭7 | B major | F♯ C♯ G♯ D♯ A♯ | B for B♯ (♭2), E for E♯ (♭5) | from B♭ Phrygian: F to E, home rewritten | i° A♯dim, ♭II B, ♭iii C♯m, iv D♯m, ♭V E, ♭VI F♯, ♭vii G♯m | iø7 A♯m7♭5, ♭IImaj7 Bmaj7, ♭iii7 C♯m7, iv7 D♯m7, ♭Vmaj7 Emaj7, ♭VI7 F♯7, ♭vii7 G♯m7 | A♯dim – B/A♯ | none |
 | F Locrian | F G♭ A♭ B♭ C♭ D♭ E♭ | 1 ♭2 ♭3 4 ♭5 ♭6 ♭7 | G♭ major | B♭ E♭ A♭ D♭ G♭ C♭ | G♭ for G (♭2), C♭ for C (♭5) | from F Phrygian: C to C♭ | i° Fdim, ♭II G♭, ♭iii A♭m, iv B♭m, ♭V C♭, ♭VI D♭, ♭vii E♭m | iø7 Fm7♭5, ♭IImaj7 G♭maj7, ♭iii7 A♭m7, iv7 B♭m7, ♭Vmaj7 C♭maj7, ♭VI7 D♭7, ♭vii7 E♭m7 | Fdim – G♭/F | none |
+
+In words:
+
+- C Locrian is C minor with D lowered to D♭ and G lowered to G♭: the notes of D♭ major.
+- G Locrian is G minor with A lowered to A♭ and D lowered to D♭: the notes of A♭ major.
+- D Locrian is D minor with E lowered to E♭ and A lowered to A♭: the notes of E♭ major.
+- A Locrian is A minor with B lowered to B♭ and E lowered to E♭: the notes of B♭ major.
+- E Locrian is E minor with F♯ lowered to F and B lowered to B♭: the notes of F major.
+- B Locrian is B minor with C♯ lowered to C and F♯ lowered to F: the notes of C major.
+- F♯ Locrian is F♯ minor with G♯ lowered to G and C♯ lowered to C: the notes of G major. Written F♯, not G♭: G♭ Locrian would need a double flat.
+- C♯ Locrian is C♯ minor with D♯ lowered to D and G♯ lowered to G: the notes of D major. Written C♯, not D♭: D♭ Locrian would need a double flat.
+- G♯ Locrian is G♯ minor with A♯ lowered to A and D♯ lowered to D: the notes of A major. Written G♯, not A♭: A♭ Locrian would need a double flat.
+- D♯ Locrian is D♯ minor with E♯ lowered to E and A♯ lowered to A: the notes of E major. Written D♯, not E♭: E♭ Locrian would need a double flat.
+- A♯ Locrian is A♯ minor with B♯ lowered to B and E♯ lowered to E: the notes of B major. Written A♯, not B♭: 5 sharps instead of 7 flats.
+- F Locrian is F minor with G lowered to G♭ and C lowered to C♭: the notes of G♭ major.

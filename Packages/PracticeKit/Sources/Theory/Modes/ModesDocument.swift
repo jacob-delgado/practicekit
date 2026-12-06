@@ -26,6 +26,15 @@ public enum ModesDocument {
                 "|---|---|---|---|---|---|---|---|---|---|---|",
             ]
             lines += homes.map { row(ModalScale(home: $0, mode: mode)) }
+            let words = homes.map { ModalScale(home: $0, mode: mode) }.compactMap { scale in
+                switch (ModeGuide.bridge(of: scale), ModeGuide.respelling(of: scale)) {
+                case (let bridge?, let respelling?): "\(bridge) \(respelling)"
+                case (let bridge?, nil): bridge
+                case (nil, let respelling?): "\(scale.name): \(respelling)"
+                case (nil, nil): nil
+                }
+            }
+            if !words.isEmpty { lines += ["", "In words:", ""] + words.map { "- \($0)" } }
         }
         return lines.joined(separator: "\n") + "\n"
     }
@@ -98,6 +107,7 @@ public enum ModesDocument {
         let home: Int, mode: String, name: String, notes: [String], degrees: [String]
         let parent: String, signature: [String], changes: [[String]], step: [String: String]?
         let chords: [Chord], sevenths: [Chord], backing: [Backing], pentatonic: [String: [String]]?
+        let bridge: String?, respelling: String?
 
         init(_ scale: ModalScale) {
             home = scale.home.value
@@ -124,6 +134,8 @@ public enum ModesDocument {
                 Backing(symbol: $0.symbol, bars: $0.bars, root: $0.rootMIDI, tones: $0.tonesMIDI)
             }
             pentatonic = scale.fromPentatonic.map { ["name": [$0.name], "added": $0.added] }
+            bridge = ModeGuide.bridge(of: scale)
+            respelling = ModeGuide.respelling(of: scale)
         }
     }
 
