@@ -381,7 +381,7 @@ extension MainWindow {
         switch selection {
         case .today:
             if let session {
-                SessionView(model: session, songs: library.songs)
+                SessionView(model: session, problems: problems, songs: library.songs)
             } else {
                 TodayView(
                     model: today, person: people.current, songs: library.songs, start: startSession)
@@ -429,7 +429,7 @@ extension MainWindow {
         } else if let song = library.selectedSong {
             if song.isPlayable {
                 PlayerView(
-                    song: song, guitarOff: playingAlong == song.id,
+                    song: song, problems: problems, guitarOff: playingAlong == song.id,
                     learn: { key in
                         learn.choose(key)
                         library.selection = .learn

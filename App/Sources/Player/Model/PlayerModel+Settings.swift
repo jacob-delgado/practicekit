@@ -20,9 +20,7 @@ extension PlayerModel {
         pendingSave = Task {
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled else { return }
-            // A setup that cannot be saved is only not remembered; playing is
-            // unaffected, so there is nothing to show.
-            try? settings.save(to: folder)
+            save(settings, to: folder)
         }
     }
 
@@ -32,6 +30,12 @@ extension PlayerModel {
         guard pendingSave != nil else { return }
         pendingSave?.cancel()
         pendingSave = nil
-        try? currentSettings.save(to: song.folder)
+        save(currentSettings, to: song.folder)
+    }
+
+    private func save(_ settings: SongSettings, to folder: URL) {
+        problems.attempt(.notSaved("the song's mix and speed", of: folder)) {
+            try settings.save(to: folder)
+        }
     }
 }
