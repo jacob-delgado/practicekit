@@ -24,6 +24,7 @@ struct ScaleView: View {
                     header(step)
                     board(step)
                     HowToPlay(step: step)
+                    HearIt(scale: step.scale)
                 }
                 content
                 if let problem = model.problem {

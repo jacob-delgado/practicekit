@@ -24,6 +24,7 @@ struct MainWindow: View {
     @State private var play: PlayModel
     @State private var looper: LooperModel
     @State private var playAlong = PlayAlongModel(offline: Self.isUITest)
+    @State private var scaleListener = ScaleListener(offline: Self.isUITest)
     /// The song opened from Play to play along with, guitar part off.
     @State private var playingAlong: Song.ID?
     @State private var songStatus: SongStatusModel
@@ -176,6 +177,7 @@ struct MainWindow: View {
         .task { await prepare() }
         .task(id: people.current?.id) { songStatus.refresh(for: people.current) }
         .environment(songStatus)
+        .environment(scaleListener)
         // Focus puts the sidebar away; leaving Focus brings it back.
         .onChange(of: session?.isFocused) { _, focused in
             columns = focused == true ? .detailOnly : .all

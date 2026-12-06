@@ -62,6 +62,47 @@ final class DrillChoiceUITests: XCTestCase {
         XCTAssertTrue(line.firstMatch.waitForExistence(timeout: 5))
     }
 
+    /// Chooses `type` on `home` on Today and starts a five-minute session of it.
+    @MainActor
+    private func startSession(on home: String, _ type: String, in app: XCUIApplication) {
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.buttons["Choose Scale…"].click()
+        let homes = app.sheets.radioGroups.matching(identifier: "Key")
+        XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
+        homes.radioButtons[home].firstMatch.click()
+        app.sheets.radioButtons.matching(NSPredicate(format: "label BEGINSWITH %@", type))
+            .firstMatch
+            .click()
+        app.sheets.buttons["Choose"].click()
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+    }
+
+    @MainActor
+    func testAModesChordsTakeTheClickAndTheBarsClickLeavesTheDrone() throws {
+        // Arrange: G Mixolydian's step, its click started at the step's tempo
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        startSession(on: "G", "Mixolydian", in: app)
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 10))
+        let chords = app.descendants(matching: .any)["Backing Chords: G – F/G"]
+        let drone = app.descendants(matching: .any)["Drone on G"]
+
+        // Act: the chords, the drone under them, then the bar's click
+        chords.click()
+        let clickTaken = bar.buttons["Start the Click"].waitForExistence(timeout: 5)
+        drone.click()
+        app.typeKey("k", modifierFlags: .command)
+
+        // Assert: the chords clicked alone; the bar's click stopped them and
+        // left the drone
+        XCTAssertTrue(clickTaken)
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertEqual(chords.value as? Int, 0)
+        XCTAssertEqual(drone.value as? Int, 1)
+    }
+
     @MainActor
     func testAModeIsChosenByTheNoteItChanges() throws {
         // Arrange
@@ -111,6 +152,10 @@ final class DrillChoiceUITests: XCTestCase {
                 "Move your hand up 1 fret for the G string, then up 1 fret for the B string."
             ]
             .exists)
+        // Hear what makes it: after G major, and over its backing chords
+        let hear = app.groups["Hear what makes it Mixolydian"]
+        XCTAssertTrue(hear.buttons["Hear G Major, Then G Mixolydian"].exists)
+        XCTAssertTrue(hear.descendants(matching: .any)["Backing Chords: G – F/G"].exists)
         try app.auditAccessibility()
     }
 
