@@ -1,0 +1,50 @@
+import Testing
+import Theory
+
+struct ScaleSpellingTests {
+    private static func notes(_ home: String, _ type: ScaleType) throws -> [String] {
+        Scale(key: try #require(PitchClass(name: home)), type: type).notes
+    }
+
+    @Test func theBlueNoteIsTheFlatFifthUnlessThatNeedsAnOddName() throws {
+        // Act
+        let inA = try Self.notes("A", .blues)
+        let inF = try Self.notes("F", .blues)
+        let inEFlat = try Self.notes("E♭", .blues)
+
+        // Assert: E♭ in A; B, not C♭, in F; A, not B𝄫, in E♭
+        #expect(inA == ["A", "C", "D", "E♭", "E", "G"])
+        #expect(inF == ["F", "A♭", "B♭", "B", "C", "E♭"])
+        #expect(inEFlat == ["E♭", "G♭", "A♭", "A", "B♭", "D♭"])
+    }
+
+    @Test func pentatonicsAndModesAreSpelledLikeTheirName() throws {
+        // Act
+        let majorPentatonic = try Self.notes("D♭", .majorPentatonic)
+        let minorPentatonic = try Self.notes("F♯", .minorPentatonic)
+        let mixolydian = try Self.notes("D♭", .mixolydian)
+
+        // Assert
+        #expect(majorPentatonic == ["D♭", "E♭", "F", "A♭", "B♭"])
+        #expect(minorPentatonic == ["F♯", "A", "B", "C♯", "E"])
+        #expect(mixolydian == ["D♭", "E♭", "F", "G♭", "A♭", "B♭", "C♭"])
+    }
+
+    @Test(arguments: ScaleType.allCases)
+    func everyScaleStartsWithItsNameAndSpellsItsPitches(type: ScaleType) {
+        // Act
+        let scales = (0..<12).map { Scale(key: PitchClass($0), type: type) }
+
+        // Assert: one note a pitch, home first as its name says, one letter
+        // each (the blues' blue note shares a letter with the 4th or 5th)
+        let letters = type == .blues ? 5 : type.intervals.count
+        for scale in scales {
+            let pitches = scale.notes.compactMap { PitchClass(name: $0) }
+            #expect(pitches == scale.pitchClasses, "\(scale.name): \(scale.notes)")
+            #expect(
+                scale.name.hasPrefix((scale.notes.first ?? "?") + " "),
+                "\(scale.name): \(scale.notes)")
+            #expect(Set(scale.notes.map(\.first)).count == letters, "\(scale.name): \(scale.notes)")
+        }
+    }
+}
