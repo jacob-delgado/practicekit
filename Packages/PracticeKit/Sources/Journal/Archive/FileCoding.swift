@@ -24,8 +24,12 @@ public enum FileCoding {
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
             let text = try container.decode(String.self)
-            if let date = try? style.parse(text) ?? Date.ISO8601FormatStyle().parse(text) {
-                return date
+            for format in [style, Date.ISO8601FormatStyle()] {
+                do {
+                    return try format.parse(text)
+                } catch {
+                    continue  // Not in this form: the next may read it.
+                }
             }
             throw DecodingError.dataCorruptedError(
                 in: container, debugDescription: "\(text) is not an ISO 8601 date")

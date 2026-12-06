@@ -226,7 +226,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         for recording in recordings {
             guard let source = files[recording.id] else { continue }
             let destination = Self.file(of: recording, in: url)
-            try? FileManager.default.removeItem(at: destination)
+            do {
+                try FileManager.default.removeItem(at: destination)
+            } catch let error as CocoaError where error.code == .fileNoSuchFile {
+                // No earlier copy to replace.
+            }
             try FileManager.default.copyItem(at: source, to: destination)
         }
         try FileCoding.encoder.encode(self).write(
