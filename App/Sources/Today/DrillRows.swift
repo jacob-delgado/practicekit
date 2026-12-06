@@ -8,7 +8,6 @@ import Theory
 struct DrillRows: View {
     @Bindable var model: TodayModel
     @State private var isChoosingScale = false
-    @State private var isChoosingChords = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -26,9 +25,9 @@ struct DrillRows: View {
             }
             HStack {
                 toggle(.changes, "Chord changes", detail: changesDetail)
-                Button("Choose Changes…") { isChoosingChords = true }
+                Button("Choose Changes…") { model.isChoosingChords = true }
                     .fixedSize()
-                    .sheet(isPresented: $isChoosingChords) {
+                    .sheet(isPresented: $model.isChoosingChords) {
                         TwoChordsChooser(
                             initial: chosenPair, hasSong: model.songPath != nil, done: chose)
                     }
@@ -39,7 +38,7 @@ struct DrillRows: View {
     /// A choice from the chord changes sheet, or nil when cancelled.
     private func chose(_ drill: Drill?) {
         if let drill { model.choose(drill) }
-        isChoosingChords = false
+        model.isChoosingChords = false
     }
 
     /// A drill's switch. Turning on chord changes without a song asks for
@@ -48,13 +47,7 @@ struct DrillRows: View {
         Toggle(
             isOn: Binding(
                 get: { model.focus.drill(slot) != nil },
-                set: { isOn in
-                    if isOn, slot == .changes, model.songPath == nil {
-                        isChoosingChords = true
-                    } else {
-                        model.setDrill(slot, on: isOn)
-                    }
-                })
+                set: { isOn in model.setDrill(slot, on: isOn) })
         ) {
             Text(title)
             Text(detail)

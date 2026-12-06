@@ -34,6 +34,9 @@ final class TodayModel {
     private(set) var planState = PlanState.waiting(TodayModel.choosePrompt)
     /// Whether the Edit Plan sheet is open.
     var isEditingPlan = false
+    /// Whether the two-chord chooser is open: asked for, or chord changes
+    /// turned on with no song to take them from.
+    var isChoosingChords = false
     /// What a plan is suggested from; the same again keeps the plan as is.
     private struct PlanInputs: Equatable {
         let focus: PracticeFocus
@@ -172,13 +175,20 @@ final class TodayModel {
             case .scale: .scale(.nextOnPath)
             case .changes: .changes(.fromSong)
             }
-        try? focus.choose(drill)
+        choose(drill)
     }
 
     /// Chooses `drill`: which scale, or which chord changes. Changes from
-    /// the song need a song chosen first.
+    /// the song need a song chosen first; without one, two chords are asked
+    /// for instead.
     func choose(_ drill: Drill) {
-        try? focus.choose(drill)
+        do {
+            try focus.choose(drill)
+        } catch {
+            switch error {
+            case .needsSong: isChoosingChords = true
+            }
+        }
     }
 
     /// Drops a song that can no longer play (deleted, or its stems gone).
