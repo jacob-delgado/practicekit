@@ -9,6 +9,8 @@ extension PlayerModel {
         guard let stems = song.stems else { return }
         await chordLane.findDraft(
             stems: stems, key: keyGuess, tuningOffset: song.info.tuningOffset?.value ?? 0)
+        // The chords found weigh in the song's likely key.
+        readKey()
     }
 
     /// A chord's symbol as the song's key spells it: "B♭" in F, not "A♯".

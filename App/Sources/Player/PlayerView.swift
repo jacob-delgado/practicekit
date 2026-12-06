@@ -123,23 +123,24 @@ struct PlayerView: View {
                             .font(.callout)
                             .lineLimit(2)
                     }
-                    if let key = model.keyGuess {
+                    if let key = model.likelyKey, let line = model.keyLine {
                         HStack {
-                            Label(PlayerModel.describe(key), systemImage: "music.quarternote.3")
+                            Label(line, systemImage: "music.quarternote.3")
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .help(
-                                    "A guess from the song's sound: it can be wrong, most often naming the key a fifth away."
+                                    model.isKeyChosen
+                                        ? "The key you chose for the song."
+                                        : "A guess from the song's chords and sound: it can be wrong. Correct it in the song's chord changes, under Choose Shapes."
                                 )
                             if let learn {
-                                // A minor key is on the circle with its
-                                // relative major.
-                                Button("Learn This Key") {
-                                    learn(Key(PitchClass(key.tonic + (key.isMinor ? 3 : 0))))
-                                }
-                                .buttonStyle(.link)
-                                .help(
-                                    "Its key on the circle of fifths, the fretboard and its cards")
+                                // A minor key or a mode is on the circle
+                                // with the major key of its notes.
+                                Button("Learn This Key") { learn(key.parent) }
+                                    .buttonStyle(.link)
+                                    .help(
+                                        "Its key on the circle of fifths, the fretboard and its cards"
+                                    )
                             }
                         }
                     }

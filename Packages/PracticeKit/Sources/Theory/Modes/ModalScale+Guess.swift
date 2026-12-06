@@ -18,6 +18,9 @@ extension ModalScale {
         static let plain = 0.25
     }
 
+    /// The name people use: "G major", "A minor", "G Mixolydian".
+    public var everydayName: String { "\(notes[0]) \(mode.plainName ?? mode.name)" }
+
     /// Whether every note of `chord` is in the scale. Minor also holds its
     /// major V and V7, which raise its 7th as minor songs do.
     public func holds(_ chord: Chord) -> Bool {
