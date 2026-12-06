@@ -15,7 +15,7 @@ struct FlashCard: View {
             }
             if let card = model.currentCard {
                 Text("\(card.deck.rawValue), box \(model.box(of: card))")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption)
                 Text(card.prompt).font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
@@ -37,7 +37,6 @@ struct FlashCard: View {
                         ? "Nothing is due. Choose \(model.title(of: .shown)), Which Mode or Fretboard to learn new cards."
                         : "No cards here yet."
                 )
-                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
