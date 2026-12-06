@@ -26,7 +26,9 @@ public final class PracticePlayer {
         didSet { shared.control.withLock { $0 = control } }
     }
     private var seekGeneration = 0
-    private var keptTakes: [TakeList] = []
+    /// Every take list handed over that the audio thread may still hold.
+    private var keptTakes: [HandedTakes] = []
+    private var takesGeneration = 0
     private let output: Output
     private lazy var recorder = TakeRecorder(engine: engine)
     private var offlineTakeStart: Int?
@@ -147,12 +149,17 @@ public final class PracticePlayer {
         set { control.beatsPerBar = newValue }
     }
 
-    /// Hands the takes to play along to the audio thread. Every list handed
-    /// over is kept for the player's life, so the audio thread never frees
-    /// one when it moves to the next.
+    /// Hands the takes to play along to the audio thread. A list handed
+    /// over is kept until the audio thread has taken a later one, so it
+    /// never frees one when it moves to the next; lists it has moved past
+    /// are let go here.
     public func use(_ takes: TakeList) {
-        keptTakes.append(takes)
-        shared.takes.withLock { $0 = takes }
+        let taken = shared.takenGeneration.load(ordering: .acquiring)
+        keptTakes.removeAll { $0.generation < taken }
+        takesGeneration += 1
+        let handed = HandedTakes(list: takes, generation: takesGeneration)
+        keptTakes.append(handed)
+        shared.takes.withLock { $0 = handed }
     }
 
     /// The whole song's volume, under the person's own playing: 0 is
@@ -252,17 +259,28 @@ public final class PracticePlayer {
     }
 }
 
+/// A take list as handed to the audio thread, numbered in the order handed.
+private struct HandedTakes: Sendable {
+    let list: TakeList
+    let generation: Int
+}
+
 /// What the main actor and the audio thread share. Everything here is either
-/// synchronized (`control`, `position`, `appliedSeek`, `passes`,
-/// `stoppedAfterPasses`, `reachedEnd`) or touched only by the audio thread after
-/// initialization (`renderer`, `lastControl`), which is why the
+/// synchronized (`control`, `beats`, `takes`, `anchor`, `position`,
+/// `appliedSeek`, `takenGeneration`, `passes`, `stoppedAfterPasses`,
+/// `reachedEnd`) or touched only by the audio thread after initialization
+/// (`renderer`, `lastControl`, `usedTakes`), which is why the
 /// `@unchecked Sendable` is sound.
 private final class RenderShared: @unchecked Sendable {
     let control = Mutex(PlaybackControl())
     /// Set once from the main actor; read by reference on the audio thread.
     let beats = Mutex<BeatList?>(nil)
-    /// The latest takes; the main actor keeps every list it set alive.
-    let takes = Mutex<TakeList?>(nil)
+    /// The latest takes; the main actor keeps each list alive until the
+    /// audio thread has taken a later one.
+    let takes = Mutex<HandedTakes?>(nil)
+    /// The generation of the takes the audio thread plays from, published
+    /// once it has let go of every earlier list.
+    let takenGeneration = Atomic<Int>(0)
     /// Which song frame was heard when, from the latest block.
     let anchor = Mutex<TakeAnchor?>(nil)
     private var usedTakes: TakeList?
@@ -302,9 +320,12 @@ private final class RenderShared: @unchecked Sendable {
             if !renderer.hasBeats, let list = beats.withLockIfAvailable({ $0 }).flatMap({ $0 }) {
                 renderer.use(list)
             }
-            if let list = takes.withLockIfAvailable({ $0 }).flatMap({ $0 }), list !== usedTakes {
-                usedTakes = list
-                renderer.use(list)
+            if let handed = takes.withLockIfAvailable({ $0 }).flatMap({ $0 }),
+                handed.list !== usedTakes
+            {
+                usedTakes = handed.list
+                renderer.use(handed.list)
+                takenGeneration.store(handed.generation, ordering: .releasing)
             }
             let frames = Int(frameCount)
             renderer.render(

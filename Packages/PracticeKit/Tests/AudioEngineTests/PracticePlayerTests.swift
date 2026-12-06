@@ -136,4 +136,24 @@ struct PracticePlayerTests {
         // Assert
         #expect(PracticePlayer.speedRange.contains(player.speed))
     }
+
+    @Test func aTakeListIsLetGoOnceTheAudioThreadHasMovedPastIt() throws {
+        // Arrange: a list played from, then a second taken in its place
+        let player = try player()
+        player.play()
+        var first: TakeList? = TakeList([])
+        weak var handedFirst = first
+        player.use(try #require(first))
+        first = nil
+        _ = try player.renderOffline(frames: 512)
+        let second = TakeList([])
+        player.use(second)
+        _ = try player.renderOffline(frames: 512)
+
+        // Act
+        player.use(TakeList([]))
+
+        // Assert
+        #expect(handedFirst == nil)
+    }
 }

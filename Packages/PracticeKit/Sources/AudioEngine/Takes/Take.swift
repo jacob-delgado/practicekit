@@ -80,9 +80,10 @@ extension Take {
 }
 
 /// The takes to play along with the song, handed to the render thread. A
-/// new list replaces the old one; whoever hands them over keeps every list
-/// it handed over alive, so the render thread only ever drops a reference
-/// and never frees memory.
+/// new list replaces the old one; whoever hands them over keeps each list
+/// alive until the render thread has taken a later one, so the render
+/// thread only ever drops a reference and never frees memory. Lists share
+/// their takes, so a new list costs a few references, not their sound.
 public final class TakeList: Sendable {
     let takes: [Take]
 

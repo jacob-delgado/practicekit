@@ -24,9 +24,15 @@ public enum TakeFiles {
     }
 
     /// The song's takes, oldest first; a take whose sound can't be read is
-    /// left out.
-    public static func load(from songFolder: URL, sampleRate: Double) -> [Kept] {
+    /// left out. A take in `known` (loaded before at `sampleRate`) comes
+    /// back as itself, its sound shared rather than read again.
+    public static func load(
+        from songFolder: URL, sampleRate: Double, reusing known: [UUID: Take] = [:]
+    ) -> [Kept] {
         entries(in: songFolder).compactMap { entry in
+            if let take = known[entry.id] {
+                return Kept(take: take, isHeard: entry.isHeard, recordedAt: entry.recordedAt)
+            }
             guard let audio = try? AudioFile.load(sound(of: entry.id, in: songFolder)),
                 let samples = audio.channels.first
             else { return nil }
