@@ -103,4 +103,28 @@ struct KeyTests {
         // Assert
         #expect(written == signature)
     }
+
+    @Test(arguments: [
+        ("G", "D"), ("C", "Am"), ("E", "Am"), ("E7", "Am"), ("G7", "C"), ("E7", "A7"),
+        ("A7", "D7"), ("D7", "A7"), ("E7", "D7"), ("E", "D7"), ("D7", "A"), ("F", "E7"),
+    ])
+    func chordsInOneKeyOrABluesPairWell(first: String, second: String) throws {
+        // Arrange
+        let one = try #require(Chord(symbol: first))
+        let other = try #require(Chord(symbol: second))
+
+        // Act & Assert
+        #expect(one.pairsWell(with: other))
+        #expect(other.pairsWell(with: one))
+    }
+
+    @Test(arguments: [("G", "G"), ("C#m", "G"), ("C", "F#"), ("Am", "F#m"), ("B7", "F")])
+    func chordsThatShareNoKeyDoNotPairWell(first: String, second: String) throws {
+        // Arrange
+        let one = try #require(Chord(symbol: first))
+        let other = try #require(Chord(symbol: second))
+
+        // Act & Assert
+        #expect(!one.pairsWell(with: other))
+    }
 }
