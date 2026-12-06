@@ -254,4 +254,15 @@ struct PracticeRendererTests {
         // Assert
         #expect(renderer.position == Int(Double(4 * Self.block) * played))
     }
+
+    @Test func aControlHoldsNothingOnTheHeap() {
+        // Arrange: the control the audio thread keeps from block to block
+        let control = PlaybackControl.self
+
+        // Act
+        let plain = _isPOD(control)
+
+        // Assert: copying or dropping one never allocates or frees memory
+        #expect(plain)
+    }
 }
