@@ -12,7 +12,7 @@ import Theory
 @Observable
 final class LearnModel {
     /// What the fretboard shows on each note of the key.
-    enum Mode: String, CaseIterable, Identifiable {
+    enum NeckView: String, CaseIterable, Identifiable {
         case notes = "Notes"
         case degrees = "Degrees"
         case chordTones = "I Chord Tones"
@@ -65,7 +65,7 @@ final class LearnModel {
     ]
 
     var key = Key(PitchClass(7))
-    var mode = Mode.notes
+    var neckView = NeckView.notes
     var deck = Deck.due {
         didSet { position = 0; isShowingAnswer = false }
     }
@@ -105,7 +105,7 @@ final class LearnModel {
         return (1...6).flatMap { string in
             (0...12).compactMap { fret -> FretNote? in
                 let pitch = Fretboard.pitch(string: string, fret: fret)
-                guard scale.contains(pitch), mode != .chordTones || chordTones.contains(pitch)
+                guard scale.contains(pitch), neckView != .chordTones || chordTones.contains(pitch)
                 else {
                     return nil
                 }
@@ -122,7 +122,7 @@ final class LearnModel {
                 let pitch = Fretboard.pitch(string: note.string, fret: note.fret)
                 let degree = pitches.firstIndex(of: pitch) ?? 0
                 let label =
-                    switch mode {
+                    switch neckView {
                     case .notes: key.spelledScale[degree]
                     case .degrees: "\(degree + 1)"
                     case .chordTones: ["R", "", "3", "", "5", "", ""][degree]
