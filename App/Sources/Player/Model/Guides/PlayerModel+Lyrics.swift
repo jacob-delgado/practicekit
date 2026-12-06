@@ -11,7 +11,10 @@ extension PlayerModel {
     func importLyrics(from url: URL) {
         let opened = url.startAccessingSecurityScopedResource()
         defer { if opened { url.stopAccessingSecurityScopedResource() } }
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+        let text: String
+        do {
+            text = try String(contentsOf: url, encoding: .utf8)
+        } catch {
             lyricsProblem = "That file couldn't be read as text."
             return
         }
@@ -53,8 +56,12 @@ extension PlayerModel {
 
     /// Removes the song's lyrics.
     func removeLyrics() {
-        try? SongLyrics.remove(from: song.folder)
-        lyrics = nil
+        do {
+            try SongLyrics.remove(from: song.folder)
+            lyrics = nil
+        } catch {
+            lyricsProblem = "The lyrics couldn't be removed from beside the song."
+        }
     }
 
     private func keep(_ found: SongLyrics) {

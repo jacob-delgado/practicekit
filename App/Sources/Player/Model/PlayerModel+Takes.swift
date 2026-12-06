@@ -110,8 +110,11 @@ extension PlayerModel {
         isRecording = false
         recordingPass = nil
         guard let recording = player.stopRecording() else { return }
-        // Nowhere to say it failed as the app quits.
-        try? TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
+        do {
+            try TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
+        } catch {
+            // The app is quitting: there is no window left to say it in.
+        }
     }
 
     /// Stops recording at once, then converts and saves the take off the
