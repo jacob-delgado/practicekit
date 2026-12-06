@@ -284,4 +284,25 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(take.waitForExistence(timeout: 10))
     }
 
+    @MainActor
+    func testATakeThatCantBeSavedSaysSo() throws {
+        // Arrange: a song whose takes can't be written
+        let app = FixtureLibrary(songs: ["Song Unsaved"]).launch()
+        app.outlines["Songs"].staticTexts["Song Unsaved"].click()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+
+        // Act
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        sleep(1)
+        app.typeKey("r", modifierFlags: [])
+
+        // Assert
+        let problem = app.staticTexts.matching(
+            NSPredicate(
+                format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "Couldn't save the take",
+                "Couldn't save the take")
+        ).firstMatch
+        XCTAssertTrue(problem.waitForExistence(timeout: 10))
+    }
 }
