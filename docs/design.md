@@ -459,12 +459,28 @@ Every suggestion the user takes is recorded.
 
 One page with no scrolling:
 
-- **Circle of fifths** (major outer, relative minor inner); choosing a key
-  plays its chord. Beside it: the key, its sharps or flats, relative minor,
-  neighbors, the seven chords (each plays), the person's songs in the key,
-  *Play the scale*, *Play I, IV, V, I*.
-- **Fretboard** under the circle for the chosen key: notes, scale degrees or
-  chord tones; each note plays.
+- **Keys or Modes**, a switch in the title row; Keys comes first.
+- **Keys: circle of fifths** (major outer, relative minor inner); choosing
+  a key plays its chord. Beside it: the key, its sharps or flats, relative
+  minor, neighbors, the seven chords (each plays), the person's songs in
+  the key, *Play the scale*, *Play I, IV, V, I*, *Show Its Modes*.
+- **Modes: the key's family on the circle.** An arc covers the seven notes
+  of one major key, each captioned with the mode it starts (F Lydian, C
+  Ionian, G Mixolydian…); choosing one moves home and keeps the notes. The
+  center names home, the mode and whose notes they are. Beside it: the
+  mode's name and feel, what it is, and a ladder of the seven modes on the
+  same home, brighter to darker, each one note lower than the last (*One
+  step darker than G Ionian: F♯ becomes F.*); choosing a rung keeps home
+  and moves a note. Its chords, as triads or sevenths, with a diamond on
+  the chord that gives the mode away and a sentence naming the note it
+  holds. The same sounds as the scale step's *Hear what makes it* (backing
+  chords, drone, the scale over them, the comparison with major or minor),
+  sharing the click the same way, and *Practice G Mixolydian in Today*,
+  which sets Today's scale to it. Locrian is for understanding: it has no
+  practice button. Going back to Keys shows the mode's parent key.
+- **Fretboard** under the circle for the chosen key or mode: notes, scale
+  degrees or the home chord (a mode's changed notes marked with a
+  diamond); each note plays.
 - **Flash card** linked to everything: decks *Due*, *the key from the circle*,
   *Your songs*, *Fretboard*. *Play the sound* on every card; ear-training
   cards play an interval. Leitner boxes: box 1 daily, box 2 every 3 days,
