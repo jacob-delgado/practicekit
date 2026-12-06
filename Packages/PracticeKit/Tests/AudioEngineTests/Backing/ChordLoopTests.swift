@@ -71,4 +71,21 @@ struct ChordLoopTests {
         // Assert
         #expect((samples.map(abs).max() ?? 1) <= 0.9)
     }
+
+    /// At 80 BPM a bar is 144,000 frames: G holds frames 0 to 287,999, F/G
+    /// the next 288,000, and the loop starts again at 576,000.
+    @Test(arguments: [(0, 0), (287_999, 0), (288_000, 1), (575_999, 1), (576_000, 0)])
+    func theChordSoundingFollowsTheBars(frame: Int, chord: Int) {
+        // Act
+        let index = ChordLoop.index(
+            atFrame: frame, in: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate)
+
+        // Assert
+        #expect(index == chord)
+    }
+
+    @Test func noChordsSoundNone() {
+        // Act & Assert
+        #expect(ChordLoop.index(atFrame: 0, in: [], tempoBPM: 80, sampleRate: Self.rate) == nil)
+    }
 }
