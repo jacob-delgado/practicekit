@@ -61,7 +61,10 @@ struct ReviewView: View {
                     Text(
                         "\(recording.song), \(recording.recordedAt.formatted(date: .abbreviated, time: .shortened))"
                             + (recording.speed == 1
-                                ? "" : " at \(Int((recording.speed * 100).rounded()))%"))
+                                ? ""
+                                : " at "
+                                    + recording.speed.formatted(
+                                        .percent.precision(.fractionLength(0)))))
                     Spacer()
                     Button(
                         playing == recording.id ? "Stop" : "Play",
