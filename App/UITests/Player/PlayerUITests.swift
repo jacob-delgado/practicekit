@@ -262,4 +262,26 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(take.waitForNonExistence(timeout: 5))
     }
 
+    @MainActor
+    func testLeavingTheSongWhileRecordingKeepsTheTake() throws {
+        // Arrange: recording along with Song A
+        let app = try launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        sleep(2)
+
+        // Act: to Today and back, without stopping first
+        app.outlines["Songs"].staticTexts["Today"].click()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Song A"].click()
+
+        // Assert: the take was kept as the song was left
+        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
+            .firstMatch
+        XCTAssertTrue(take.waitForExistence(timeout: 10))
+    }
+
 }

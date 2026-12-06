@@ -80,6 +80,7 @@ struct PlayerView: View {
             }
             .task(id: model.isPlaying) { time = songStatus?.time(on: model.song) }
             .onDisappear {
+                model.finishRecordingOnLeaving()
                 model.reportPlaying()
                 model.saveNow()
             }
