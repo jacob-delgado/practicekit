@@ -1,0 +1,78 @@
+import Practice
+import SwiftUI
+import Theory
+
+/// How to play the scale step's shape, in words: a mode as its home's
+/// major or minor with a note changed, then where the hand starts, where
+/// it moves and where it stretches.
+struct HowToPlay: View {
+    let step: ScaleStep
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("How to play it").font(.headline)
+            ForEach(lines, id: \.self) { Text($0) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("How to play it")
+    }
+
+    private var lines: [String] {
+        [shapeLine, handLine, movesLine, stretchLine].compactMap(\.self) + [Self.routine]
+    }
+
+    /// A mode is its home's major or minor in the same shape, a note changed.
+    private var shapeLine: String? {
+        guard let mode = step.scale.type.mode, let yardstick = mode.yardstick.scaleType else {
+            return nil
+        }
+        let changes = ModalScale(home: step.scale.key, mode: mode).changes
+            .map { "\($0.note) in place of each \($0.instead)" }
+        return
+            "Play \(Scale(key: step.scale.key, type: yardstick).name)'s \(step.position.name) with "
+            + changes.joined(separator: " and ") + "."
+    }
+
+    private var hand: HandGuide { Fretboard.hand(for: step.scale, in: step.position) }
+
+    private var handLine: String {
+        if step.position == .open {
+            return
+                "Your first finger plays fret 1, the second fret 2, the third fret 3 and the pinky fret 4. Open strings ring."
+        }
+        return
+            "Start with your first finger at fret \(hand.start) on the \(Self.name(hand.startString)) string."
+    }
+
+    private var movesLine: String? {
+        guard !hand.moves.isEmpty else { return nil }
+        let moves = hand.moves.map { move in
+            let frets = abs(move.frets) == 1 ? "1 fret" : "\(abs(move.frets)) frets"
+            return
+                "\(move.frets > 0 ? "up" : "back") \(frets) for the \(Self.name(move.string)) string"
+        }
+        return "Move your hand " + moves.joined(separator: ", then ") + "."
+    }
+
+    private var stretchLine: String? {
+        guard !hand.stretches.isEmpty else { return nil }
+        let names = hand.stretches.map(Self.name)
+        let list =
+            names.count == 1
+            ? names[0] : names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")
+        let strings = names.count == 1 ? "string" : "strings"
+        return "Stretch two whole steps on the \(list) \(strings): fingers 1, 2 and 4."
+    }
+
+    private static let routine =
+        "Play it once or twice, rest 10 to 20 seconds, repeat. Last time through, eyes closed."
+
+    private static func name(_ string: Int) -> String {
+        ["high E", "B", "G", "D", "A", "low E"][min(max(string, 1), 6) - 1]
+    }
+}
+
+#Preview("G Mixolydian, position 1") {
+    HowToPlay(step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .number(1)))
+        .padding()
+}

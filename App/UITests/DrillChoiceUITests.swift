@@ -101,6 +101,16 @@ final class DrillChoiceUITests: XCTestCase {
                 "The F that makes it Mixolydian, a diamond.",
                 "The F that makes it Mixolydian, a diamond."))
         XCTAssertTrue(marked.firstMatch.exists)
+        // How to play it: G major's shape with F, the hand moving up a fret
+        // at the G string and again at the B
+        let howTo = app.groups["How to play it"]
+        XCTAssertTrue(
+            howTo.staticTexts["Play G major's position 1 with F in place of each F♯."].exists)
+        XCTAssertTrue(
+            howTo.staticTexts[
+                "Move your hand up 1 fret for the G string, then up 1 fret for the B string."
+            ]
+            .exists)
         try app.auditAccessibility()
     }
 
