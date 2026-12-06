@@ -102,6 +102,12 @@ struct TwoChordsChooser: View {
         "C", "A", "G", "E", "D", "Am", "Em", "Dm", "E7", "A7", "D7", "G7", "F",
     ]
 
+    /// The chords that make a change worth practicing with the From chord.
+    private var partners: [String] {
+        guard let first = Chord(symbol: from) else { return [] }
+        return Self.chords.filter { Chord(symbol: $0).map(first.pairsWell) ?? false }
+    }
+
     private var change: ChordChange? {
         guard from != to, let first = Chord(symbol: from), let second = Chord(symbol: to) else {
             return nil
@@ -113,8 +119,11 @@ struct TwoChordsChooser: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Choose Chord Changes").font(.headline)
             HStack(alignment: .top, spacing: 32) {
-                column("From", selection: $from)
-                column("To", selection: $to)
+                column("From", selection: $from, chords: Self.chords)
+                column("To", selection: $to, chords: partners)
+            }
+            .onChange(of: from) {
+                if !partners.contains(to), let first = partners.first { to = first }
             }
             Text(
                 change.map { "A minute changing \($0.from.symbol) to \($0.to.symbol) and back." }
@@ -138,11 +147,13 @@ struct TwoChordsChooser: View {
     }
 
     /// One chord of the two, as a column of radio buttons.
-    private func column(_ title: String, selection: Binding<String>) -> some View {
+    private func column(
+        _ title: String, selection: Binding<String>, chords: [String]
+    ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.subheadline.weight(.semibold))
             Picker(title, selection: selection) {
-                ForEach(Self.chords, id: \.self) { Text($0).tag($0) }
+                ForEach(chords, id: \.self) { Text($0).tag($0) }
             }
             .pickerStyle(.radioGroup)
             .labelsHidden()
