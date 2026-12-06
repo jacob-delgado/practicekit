@@ -306,4 +306,43 @@ final class LearnUITests: XCTestCase {
             chords.value as? Int, 1, "the chords play: \(String(describing: chords.value))")
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testALessonMarkedDoneMovesNextAlong() throws {
+        // Arrange
+        let app = openLearn()
+        let first = app.buttons["1. Notes and half steps"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertEqual(first.value as? String, "Next")
+        first.click()
+
+        // Act
+        app.checkBoxes["Done"].click()
+
+        // Assert
+        XCTAssertEqual(first.value as? String, "Done")
+        XCTAssertEqual(app.buttons["2. Intervals by sound and fret"].value as? String, "Next")
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testTheModesLessonsSayWhatTheyBuildOnAndStayOpen() {
+        // Arrange
+        let app = openLearn()
+
+        // Act
+        app.radioButtons["Modes"].click()
+        app.buttons["4. Find a song’s mode by one chord"].click()
+
+        // Assert: advice, not a lock
+        let advice =
+            "Best after the Keys lessons and position 1 of both pentatonic scales. Still to do: the Keys lessons, A minor pentatonic position 1 and G major pentatonic position 1."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", advice, advice)
+            ).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            text(beginning: "Find home first: the chord the song keeps coming back to.", in: app)
+                .waitForExistence(timeout: 5))
+    }
 }

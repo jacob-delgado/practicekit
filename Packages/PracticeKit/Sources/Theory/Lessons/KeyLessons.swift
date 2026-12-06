@@ -1,0 +1,35 @@
+extension TheoryLesson {
+    /// The Keys chapter, in order: notes, intervals, the circle's sharps
+    /// and flats, a key's chords, and finding a key on the neck.
+    public static let keys = [
+        TheoryLesson(
+            id: "keys.notes", chapter: .keys, title: "Notes and half steps",
+            text:
+                "Each fret is a half step. Name every note on the low E string up to fret 12, then check yourself with the Fretboard cards.",
+            hear: nil),
+        TheoryLesson(
+            id: "keys.intervals", chapter: .keys, title: "Intervals by sound and fret",
+            text:
+                "A perfect fifth is 7 frets; a major third is 4. Play them from the cards and say what you hear.",
+            hear: nil),
+        TheoryLesson(
+            id: "keys.sharps", chapter: .keys, title: "Each step clockwise adds a sharp",
+            text:
+                "Count five letter names starting on C (C D E F G) to reach G: G major is C major with F raised to F♯. Choose C, G, D and A on the circle and watch each new sharp appear on the neck below. After F♯'s six sharps the circle carries on in flats: D♭ major has five flats, the same notes as C♯ major's seven sharps.",
+            hear: nil),
+        TheoryLesson(
+            id: "keys.flats", chapter: .keys, title: "Flat keys go the other way",
+            text: "Counter-clockwise from C, each step adds a flat: F has B♭, B♭ adds E♭.",
+            hear: nil),
+        TheoryLesson(
+            id: "keys.chords", chapter: .keys, title: "Chords that live in a key",
+            text:
+                "The chord row shows the seven chords of the key you choose. Play I, IV, V, I to hear home, away and home again.",
+            hear: nil),
+        TheoryLesson(
+            id: "keys.find-any-key", chapter: .keys, title: "Find any key on the neck",
+            text:
+                "Show Degrees on the fretboard to see where 1 sits in every position, in any key.",
+            hear: nil),
+    ]
+}

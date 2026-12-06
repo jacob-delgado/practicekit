@@ -2,7 +2,7 @@ import Testing
 import Theory
 
 struct ModeLessonsTests {
-    private static let onG = ModeLesson.chapter(home: PitchClass(7))
+    private static let onG = TheoryLesson.modes(home: PitchClass(7))
 
     @Test func theChapterRunsFromOneNoteChangedToTheFamily() {
         // Act & Assert
@@ -20,7 +20,7 @@ struct ModeLessonsTests {
 
     @Test func mixolydianIsMajorWithItsSeventhLoweredOnTheHomeShown() {
         // Act
-        let onE = ModeLesson.chapter(home: PitchClass(4))
+        let onE = TheoryLesson.modes(home: PitchClass(4))
 
         // Assert
         #expect(
@@ -32,7 +32,7 @@ struct ModeLessonsTests {
 
     @Test func dorianIsMinorWithANaturalSixth() {
         // Act
-        let onE = ModeLesson.chapter(home: PitchClass(4))
+        let onE = TheoryLesson.modes(home: PitchClass(4))
 
         // Assert
         #expect(

@@ -498,7 +498,12 @@ One page with no scrolling:
   the circle, the fretboard or the songs. The seven Modes lessons run from
   one note changed on the same home to the family on the circle, told on
   the home shown; three have a button that shows the mode and plays it
-  after major or minor, or over its chords.
+  after major or minor, or over its chords. Keys then Modes is one path:
+  a lesson is done when the person ticks *Done* under its text (nothing
+  is inferred), the first lesson not done is *Next*, and each chapter
+  opens on its own first lesson not done. The Modes lessons never lock:
+  until the Keys lessons and position 1 of A minor and G major pentatonic
+  are done, a line over them says what is still to do.
 
 ### Setlists
 
@@ -648,7 +653,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `HelpTaken` | trigger (misses, stuck, tense, no progress), suggestion taken | `Step` |
 | `Card` | deck, prompt, answer, sound, generated from | the app (shared) |
 | `CardReview` | right or wrong, box after | `Person`, `Card` |
-| `TheoryLessonProgress` | lesson, started, finished | `Person` |
+| `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
 | `Comment` | author, target (day, song moment, session), text, from a report | `Person` |
 | `Recording` | file, song, section, length | `Person` |
 

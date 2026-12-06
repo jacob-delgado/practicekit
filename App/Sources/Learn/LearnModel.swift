@@ -25,46 +25,6 @@ final class LearnModel {
         var id: Self { self }
     }
 
-    /// One lesson: a title and its text, pointing at the circle or the
-    /// neck, and a sound to hear for some of the modes'.
-    struct Lesson: Identifiable {
-        let title: String
-        let text: String
-        var hear: ModeLesson.Hear?
-        var id: String { title }
-    }
-
-    /// The Keys chapter's lessons, in order, from the approved design.
-    static let keyLessons = [
-        Lesson(
-            title: "Notes and half steps",
-            text:
-                "Each fret is a half step. Name every note on the low E string up to fret 12, then check yourself with the Fretboard cards."
-        ),
-        Lesson(
-            title: "Intervals by sound and fret",
-            text:
-                "A perfect fifth is 7 frets; a major third is 4. Play them from the cards and say what you hear."
-        ),
-        Lesson(
-            title: "Each step clockwise adds a sharp",
-            text:
-                "Count five letter names starting on C (C D E F G) to reach G: G major is C major with F raised to F♯. Choose C, G, D and A on the circle and watch each new sharp appear on the neck below. After F♯'s six sharps the circle carries on in flats: D♭ major has five flats, the same notes as C♯ major's seven sharps."
-        ),
-        Lesson(
-            title: "Flat keys go the other way",
-            text: "Counter-clockwise from C, each step adds a flat: F has B♭, B♭ adds E♭."),
-        Lesson(
-            title: "Chords that live in a key",
-            text:
-                "The chord row shows the seven chords of the key you choose. Play I, IV, V, I to hear home, away and home again."
-        ),
-        Lesson(
-            title: "Find any key on the neck",
-            text: "Show Degrees on the fretboard to see where 1 sits in every position, in any key."
-        ),
-    ]
-
     var key = Key(PitchClass(7))
     private(set) var showing = Showing.keys
     /// The mode shown in the Modes view.
@@ -81,7 +41,13 @@ final class LearnModel {
     private(set) var isShowingAnswer = false
     private(set) var reviews: [String: CardReview] = [:]
     /// The lesson chosen in each chapter: Keys, then Modes.
-    private var chosenLessons: [Showing: Int] = [.keys: 2, .modes: 0]
+    private var chosenLessons: [Showing: Int] = [.keys: 0, .modes: 0]
+    /// The lessons the person marked done, by ID.
+    private(set) var lessonsDone: Set<String> = []
+    /// The scale path's steps the person passed, by ID.
+    private var scalesPassed: Set<String> = []
+    /// Why lesson progress couldn't be read or saved, in a sentence.
+    private(set) var lessonProblem: String?
     private let journal: Journal?
     private var person: Person?
     @ObservationIgnored private let tone: ReferenceTone
@@ -96,6 +62,32 @@ final class LearnModel {
         reviews = person.flatMap { try? journal?.cardReviews(for: $0) } ?? [:]
         position = 0
         isShowingAnswer = false
+        readLessonProgress()
+    }
+
+    /// Reads which lessons are done and which scales passed, and opens each
+    /// chapter on its first lesson not done.
+    private func readLessonProgress() {
+        lessonProblem = nil
+        guard let journal, let person else {
+            lessonsDone = []
+            scalesPassed = []
+            return
+        }
+        do {
+            lessonsDone = try journal.theoryLessonsDone(for: person)
+            scalesPassed = Set(
+                try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
+        } catch {
+            lessonProblem =
+                "Which lessons are done couldn't be read. Open Theory and Cards again to retry."
+        }
+        let chapters: [Showing: [TheoryLesson]] = [
+            .keys: TheoryLesson.keys, .modes: TheoryLesson.modes(home: modal.home),
+        ]
+        for (chapter, lessons) in chapters {
+            chosenLessons[chapter] = lessons.firstIndex { !lessonsDone.contains($0.id) } ?? 0
+        }
     }
 
     // MARK: Key and fretboard
@@ -153,13 +145,10 @@ final class LearnModel {
 
     /// The lessons of what the page shows; the modes' told on the home
     /// shown.
-    var lessons: [Lesson] {
+    var lessons: [TheoryLesson] {
         switch showing {
-        case .keys: Self.keyLessons
-        case .modes:
-            ModeLesson.chapter(home: modal.home).map {
-                Lesson(title: $0.title, text: $0.text, hear: $0.hear)
-            }
+        case .keys: TheoryLesson.keys
+        case .modes: TheoryLesson.modes(home: modal.home)
         }
     }
 
@@ -169,9 +158,45 @@ final class LearnModel {
         set { chosenLessons[showing] = newValue }
     }
 
+    /// Whether `lesson` is done, next, or neither.
+    func status(of lesson: TheoryLesson) -> TheoryLesson.Status {
+        TheoryLesson.status(of: lesson, done: lessonsDone)
+    }
+
+    /// Over the Modes lessons: what they build on that is still to do.
+    var modesAdvice: String? {
+        TheoryLesson.modesAdvice(done: lessonsDone, passedScales: scalesPassed)
+    }
+
+    /// Marks `lesson` done for the person.
+    func markDone(_ lesson: TheoryLesson) {
+        saveLessonProgress(failure: "That lesson couldn't be saved as done. Try again.") {
+            try $0.markTheoryLessonDone(lesson.id, for: $1, at: .now)
+            lessonsDone.insert(lesson.id)
+        }
+    }
+
+    /// Marks `lesson` not done again.
+    func markNotDone(_ lesson: TheoryLesson) {
+        saveLessonProgress(failure: "That lesson couldn't be saved as not done. Try again.") {
+            try $0.markTheoryLessonNotDone(lesson.id, for: $1)
+            lessonsDone.remove(lesson.id)
+        }
+    }
+
+    private func saveLessonProgress(failure: String, _ change: (Journal, Person) throws -> Void) {
+        guard let journal, let person else { return }
+        do {
+            try change(journal, person)
+            lessonProblem = nil
+        } catch {
+            lessonProblem = failure
+        }
+    }
+
     /// Shows the mode a lesson's button plays, without its chord: the
     /// button's own sound starts.
-    func showMode(for hear: ModeLesson.Hear) {
+    func showMode(for hear: TheoryLesson.Hear) {
         modal = hear.scale
         if deck == .shown { position = 0; isShowingAnswer = false }
     }

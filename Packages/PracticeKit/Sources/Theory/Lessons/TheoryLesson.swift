@@ -1,0 +1,60 @@
+/// One lesson on the Theory page (docs/design.md, *Theory and cards*). The
+/// lessons are one path, the Keys chapter then the Modes chapter, which a
+/// person marks done lesson by lesson; the Modes lessons are told on the
+/// home the page shows.
+public struct TheoryLesson: Hashable, Sendable, Identifiable {
+    /// Which chapter a lesson is in.
+    public enum Chapter: Hashable, Sendable {
+        /// The circle of fifths and the keys.
+        case keys
+        /// The seven modes.
+        case modes
+    }
+
+    /// Where a person is with a lesson.
+    public enum Status: Hashable, Sendable {
+        /// Marked done.
+        case done
+        /// The first lesson along the path not yet done.
+        case next
+        /// Neither.
+        case notStarted
+    }
+
+    /// What a lesson's button plays.
+    public enum Sound: Hashable, Sendable {
+        /// Home's major or minor, then the mode, over a drone.
+        case comparison
+        /// The mode's backing chords, looping.
+        case chords
+    }
+
+    /// A lesson's button: what it says, which mode it shows, and what it
+    /// plays.
+    public struct Hear: Hashable, Sendable {
+        /// "Hear G Major, Then G Mixolydian".
+        public let label: String
+        /// The mode it shows and plays.
+        public let scale: ModalScale
+        /// What it plays.
+        public let sound: Sound
+    }
+
+    /// Stable whatever the home, for the journal: "modes.mixolydian".
+    public let id: String
+    /// Its chapter.
+    public let chapter: Chapter
+    /// "Mixolydian: major with a flat 7th".
+    public let title: String
+    /// What the lesson says.
+    public let text: String
+    /// Its button, if it has one.
+    public let hear: Hear?
+
+    /// `lesson`'s status, given the IDs of the lessons marked done.
+    public static func status(of lesson: TheoryLesson, done: Set<String>) -> Status {
+        if done.contains(lesson.id) { return .done }
+        let next = (keys + modes(home: PitchClass(0))).first { !done.contains($0.id) }
+        return next?.id == lesson.id ? .next : .notStarted
+    }
+}
