@@ -91,4 +91,16 @@ struct KeyTests {
             try Self.key("F♯").symbol(Chord(root: PitchClass(5), quality: .diminished)) == "E♯dim")
         #expect(try Self.key("F♯").relativeMinorName == "D♯")
     }
+
+    @Test(arguments: [
+        ("E", ["F♯", "C♯", "G♯", "D♯"]), ("E♭", ["B♭", "E♭", "A♭"]),
+        ("C♭", ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭", "F♭"]), ("C", []),
+    ])
+    func theSignatureIsInTheOrderItIsWritten(key: String, signature: [String]) throws {
+        // Act
+        let written = try #require(Key(named: key)).signature
+
+        // Assert
+        #expect(written == signature)
+    }
 }
