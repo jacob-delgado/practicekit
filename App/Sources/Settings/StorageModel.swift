@@ -38,18 +38,17 @@ final class StorageModel {
     /// Reads the songs and measures them away from the main actor.
     func load() async {
         let location = location
-        let measured = await Task.detached {
-            try? LibraryScanner.songs(in: location).map {
-                Row(song: $0, storage: SongStorage.measure($0))
-            }
-        }.value
-        if let measured {
-            rows = measured
+        do {
+            rows = try await Task.detached {
+                try LibraryScanner.songs(in: location).map {
+                    Row(song: $0, storage: SongStorage.measure($0))
+                }
+            }.value
             problem = nil
-        } else {
+        } catch {
             problem = "The library folder could not be read."
         }
-        if let store = try? ModelStore.standard(),
+        if let store = SeparationModel.standardStore(),
             let folder = await store.installedURL(for: .htdemucsFT)
         {
             modelBytes = FolderSize.bytes(in: folder)
