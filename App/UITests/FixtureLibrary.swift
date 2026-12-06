@@ -20,6 +20,9 @@ struct FixtureLibrary {
     /// never below the main window's minimum (760 by 560), so a small
     /// screen gives the smallest window a 13-inch laptop could show.
     var screen = "1024x743"
+    /// Whether the library's journal can't be opened: a file stands where
+    /// its folder would go.
+    var journalWontOpen = false
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -38,6 +41,9 @@ struct FixtureLibrary {
             songs.joined(separator: ";") + "|" + songsWithoutStems.joined(separator: ";")
         if let lookedUpLyrics {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_LYRICS"] = lookedUpLyrics
+        }
+        if journalWontOpen {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_JOURNAL"] = "unopenable"
         }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")

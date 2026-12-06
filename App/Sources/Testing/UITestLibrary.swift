@@ -33,6 +33,11 @@
                 .appending(
                     path: "PracticeKitUITests-\(UUID().uuidString)", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // A journal that can't be opened: a file stands where its
+            // folder would go.
+            if environment["PRACTICEKIT_UI_TEST_JOURNAL"] == "unopenable" {
+                try? Data().write(to: folder.appending(path: ".practicekit"))
+            }
             for song in names(parts.first) {
                 // A name with "Long" in it gets a 64-second song whose drums
                 // are quiet, then loud, every 16 seconds: parts to suggest.

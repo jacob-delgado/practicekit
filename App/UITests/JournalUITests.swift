@@ -56,6 +56,29 @@ final class JournalUITests: XCTestCase {
     }
 
     @MainActor
+    func testAJournalThatCantOpenSaysNothingIsBeingSaved() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journalWontOpen = true
+
+        // Act
+        let app = library.launch()
+
+        // Assert: said in the window, with the way to another folder
+        let problem = app.groups["Journal problem"]
+        XCTAssertTrue(problem.waitForExistence(timeout: 10))
+        let said = problem.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
+                "Your practice journal couldn't be opened",
+                "Your practice journal couldn't be opened")
+        ).firstMatch
+        XCTAssertTrue(said.exists)
+        XCTAssertTrue(problem.buttons["Open Settings…"].exists)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
     func testTheJournalPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = practiceThenOpenJournal()
