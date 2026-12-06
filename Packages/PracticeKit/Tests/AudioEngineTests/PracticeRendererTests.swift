@@ -265,4 +265,18 @@ struct PracticeRendererTests {
         // Assert: copying or dropping one never allocates or frees memory
         #expect(plain)
     }
+
+    @Test func aControlsLoopTooShortForItsClicksPlaysLonger() throws {
+        // Arrange: ten frames looped, as no player would ask
+        let renderer = try renderer()
+        var control = PlaybackControl()
+        control.isPlaying = true
+        control.loop = 0..<10
+
+        // Act: 2,048 frames
+        render(renderer, control, blocks: 4)
+
+        // Assert: one pass of the shortest loop, not two hundred of ten frames
+        #expect(renderer.completedLoopPasses == 2_048 / PracticeRenderer.shortestLoop)
+    }
 }

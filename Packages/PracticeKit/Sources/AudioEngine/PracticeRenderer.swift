@@ -22,6 +22,23 @@ public final class PracticeRenderer {
     /// block's input at the fastest.
     public static let speedRange = 0.25...2.0
 
+    /// How many source ranges a block keeps for placing the click and the
+    /// takes: a loop wrapping inside the block starts another.
+    private static let readSlots = 8
+
+    /// The fewest frames a loop plays: a block at the fastest speed then
+    /// wraps it few enough times for every pass to keep its click and takes.
+    public static let shortestLoop = Int(
+        (Double(maximumBlockFrames) * speedRange.upperBound / Double(readSlots - 1)).rounded(.up))
+
+    /// `loop` as the renderer plays it in a song `length` frames long: at
+    /// least ``shortestLoop`` frames, ending no later than the song.
+    public static func playable(_ loop: Range<Int>, in length: Int) -> Range<Int> {
+        guard loop.count < shortestLoop else { return loop }
+        let upper = min(length, max(loop.upperBound, loop.lowerBound + shortestLoop))
+        return max(0, min(loop.lowerBound, upper - shortestLoop))..<upper
+    }
+
     /// `speed` as the renderer can play it: within ``speedRange``, and as
     /// recorded when it isn't a number at all.
     public static func playable(_ speed: Double) -> Double {
@@ -47,11 +64,13 @@ public final class PracticeRenderer {
     private var focus: BandFocus
     /// The source ranges read this block and where each began in the block's
     /// input, for placing the song's click; room for a loop wrapping twice.
-    private var reads = [(range: Range<Int>, offset: Int)](repeating: (0..<0, 0), count: 8)
+    private var reads = [(range: Range<Int>, offset: Int)](repeating: (0..<0, 0), count: readSlots)
     private var readCount = 0
 
     /// The next source frame to be read.
     public var position: Int { transport.position }
+    /// The song's length in frames.
+    public var length: Int { transport.length }
     /// This block's first source frame and the output frame (from the
     /// block's start, through the stretcher's delay) where it is heard: for
     /// placing a recording against the song. Nil when nothing was read.
@@ -227,7 +246,7 @@ public final class PracticeRenderer {
             appliedLoop = control.loop
             if halt == .passesDone { halt = nil }
             if let loop = control.loop {
-                try? transport.setLoop(loop)
+                try? transport.setLoop(Self.playable(loop, in: transport.length))
             } else {
                 transport.clearLoop()
             }

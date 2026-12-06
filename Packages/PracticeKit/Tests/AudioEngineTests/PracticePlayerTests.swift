@@ -156,4 +156,20 @@ struct PracticePlayerTests {
         // Assert
         #expect(handedFirst == nil)
     }
+
+    @Test func aLoopTooShortForItsClicksIsLengthened() throws {
+        // Arrange: the two-second song, 88,200 frames
+        let player = try player()
+        let shortest = PracticePlayer.shortestLoop
+
+        // Act
+        player.loop = 100..<110
+        let early = player.loop
+        player.loop = 88_190..<88_200
+        let atTheEnd = player.loop
+
+        // Assert: as long as it must be, ending where the song does at the end
+        #expect(early == 100..<100 + shortest)
+        #expect(atTheEnd == 88_200 - shortest..<88_200)
+    }
 }
