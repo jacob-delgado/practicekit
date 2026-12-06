@@ -139,10 +139,15 @@ final class ImportModel {
         {
             folder.deleteLastPathComponent()
         }
-        let values = try? folder.resourceValues(forKeys: [
-            .volumeAvailableCapacityForImportantUsageKey
-        ])
-        return values?.volumeAvailableCapacityForImportantUsage
+        do {
+            return try folder.resourceValues(forKeys: [
+                .volumeAvailableCapacityForImportantUsageKey
+            ]).volumeAvailableCapacityForImportantUsage
+        } catch {
+            // Unknown, the summary leaves the free space out; a disk that
+            // fills says so when the import writes.
+            return nil
+        }
     }
 
     private func run() {

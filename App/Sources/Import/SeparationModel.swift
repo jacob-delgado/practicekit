@@ -25,7 +25,7 @@ final class SeparationModel {
     private var separator: (any StemSeparating)?
 
     init(
-        store: ModelStore? = try? ModelStore.standard(), asset: ModelAsset = .htdemucsFT,
+        store: ModelStore? = SeparationModel.standardStore(), asset: ModelAsset = .htdemucsFT,
         makeSeparator: @escaping @Sendable (URL) async throws -> any StemSeparating = {
             try await StemSeparator(model: $0)
         }
@@ -82,8 +82,22 @@ final class SeparationModel {
     /// again.
     func discardDamagedModel() async {
         separator = nil
-        try? await store?.remove(asset)  // a model that cannot be removed is downloaded over
+        do {
+            try await store?.remove(asset)
+        } catch {
+            // A model that cannot be removed is downloaded over.
+        }
         state = .missing
+    }
+
+    /// The standard model store, or nil when there is no Application
+    /// Support folder, which ``refresh()`` says.
+    static func standardStore() -> ModelStore? {
+        do {
+            return try ModelStore.standard()
+        } catch {
+            return nil
+        }
     }
 
     private func showDownload(_ fraction: Double) {
