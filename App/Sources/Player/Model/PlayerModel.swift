@@ -4,6 +4,7 @@ import AudioEngine
 import Foundation
 import Library
 import Observation
+import Theory
 
 /// One open song: its player, its controls and what the views show.
 @MainActor
@@ -78,6 +79,11 @@ final class PlayerModel {
     var player: PracticePlayer?
     /// The song's key, guessed from its sound once the stems load.
     var keyGuess: KeyEstimate?
+    /// The song's likely key, from its chords and sound, or as the person
+    /// chose it; read once the sound is analyzed.
+    var likelyKey: ModalScale?
+    /// Whether the person chose ``likelyKey``.
+    var isKeyChosen = false
     /// How the song was recorded: its tuning and the band's capo.
     var songTuning = SongTuning() {
         didSet {

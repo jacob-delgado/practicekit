@@ -17,7 +17,9 @@ struct LearnView: View {
     /// Sets Today's scale and opens Today.
     var practice: (Drill) -> Void = { _ in }
     /// Each song's key, read from beside it once per visit.
-    @State private var keys: [Song.ID: SongKey] = [:]
+    /// Where each song's likely key sits on the circle of fifths: the major
+    /// key with its notes.
+    @State private var circleTonics: [Song.ID: Int] = [:]
 
     /// The page's width, which decides where the card goes.
     @State private var width: CGFloat = 0
@@ -92,8 +94,8 @@ struct LearnView: View {
         }
         .task(id: person?.id) { model.refresh(for: person) }
         .task(id: songs.map(\.id)) {
-            keys = songs.reduce(into: [:]) { keys, song in
-                keys[song.id] = SongKey.load(from: song.folder)
+            circleTonics = songs.reduce(into: [:]) { tonics, song in
+                tonics[song.id] = SongKey.likely(forSongIn: song.folder)?.parent.tonic.value
             }
         }
     }
@@ -131,7 +133,7 @@ struct LearnView: View {
         case .keys:
             KeyDetail(
                 model: model,
-                songs: songs.filter { keys[$0.id]?.circleTonic == model.key.tonic.value },
+                songs: songs.filter { circleTonics[$0.id] == model.key.tonic.value },
                 openSong: openSong)
         case .modes:
             ModePanel(model: model, practice: practice)

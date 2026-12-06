@@ -38,6 +38,22 @@ struct ModalScaleGuessTests {
         #expect(guess?.name == name)
     }
 
+    @Test(arguments: 0..<12, [Mode.ionian, .aeolian])
+    func aSongThatStartsEndsAndDwellsOnItsHomeKeepsItWhateverIsHeard(
+        heardHome: Int, heardMode: Mode
+    ) throws {
+        // Arrange: G D C F three times, ending on G, and a key heard that
+        // may be wrong, as a guess from the sound can be
+        let chords = try Self.chords("G D C F G D C F G D C F G")
+        let heard = ModalScale(home: PitchClass(heardHome), mode: heardMode)
+
+        // Act
+        let guess = ModalScale.likely(for: chords, heard: heard)
+
+        // Assert
+        #expect(guess?.name == "G Ionian")
+    }
+
     @Test func withNoChordsTheHeardKeyStands() throws {
         // Arrange
         let heard = try Self.scale("D", .aeolian)
@@ -71,5 +87,17 @@ struct ModalScaleGuessTests {
 
         // Act & Assert
         #expect(scale.holds(symbol) == holds)
+    }
+
+    @Test(arguments: [
+        ("G", Mode.ionian, "G major"), ("A", Mode.aeolian, "A minor"),
+        ("G", Mode.mixolydian, "G Mixolydian"), ("C#", Mode.dorian, "C♯ Dorian"),
+    ])
+    func aKeyIsNamedAsPeopleSayIt(home: String, mode: Mode, name: String) throws {
+        // Act
+        let everyday = try Self.scale(home, mode).everydayName
+
+        // Assert
+        #expect(everyday == name)
     }
 }

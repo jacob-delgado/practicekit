@@ -20,12 +20,18 @@ extension PlayerModel {
         }.value
         keyGuess = key
         // Kept beside the song, so Theory and Cards can list songs by key.
+        // A key the person chose stays: only what was heard is replaced.
         if let key {
-            let (songKey, folder) = (SongKey(tonic: key.tonic, isMinor: key.isMinor), song.folder)
+            let folder = song.folder
+            var songKey = SongKey.load(from: folder) ?? SongKey(heard: nil)
+            songKey.heard = ModalScale(
+                home: PitchClass(key.tonic), mode: key.isMinor ? .aeolian : .ionian)
+            let heard = songKey
             problems.attempt(.notSaved("the song's key", of: folder)) {
-                try songKey.save(to: folder)
+                try heard.save(to: folder)
             }
         }
+        readKey()
         guard let grid, let rate = stems[.drums]?.sampleRate ?? stems[.other]?.sampleRate,
             grid.beats.count > 1
         else { return }
@@ -35,12 +41,15 @@ extension PlayerModel {
         tabLane.beats = grid.beats
     }
 
-    /// "Probably G major", spelled as the key is written.
-    static func describe(_ key: KeyEstimate) -> String {
-        let name =
-            key.isMinor
-            ? Key(PitchClass(key.tonic + 3)).relativeMinorName + " minor"
-            : Key(PitchClass(key.tonic)).name
-        return "Probably \(name)"
+    /// Reads the song's likely key again: the one the person chose, or
+    /// else the one its chords and sound suggest.
+    func readKey() {
+        likelyKey = SongKey.likely(forSongIn: song.folder)
+        isKeyChosen = SongKey.load(from: song.folder)?.chosen != nil
+    }
+
+    /// "Probably G Mixolydian", or "Key: G Mixolydian" once chosen.
+    var keyLine: String? {
+        likelyKey.map { isKeyChosen ? "Key: \($0.everydayName)" : "Probably \($0.everydayName)" }
     }
 }
