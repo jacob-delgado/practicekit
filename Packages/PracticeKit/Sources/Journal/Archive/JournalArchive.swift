@@ -120,6 +120,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, sessionID: UUID, personID: UUID, order: Int, title: String, item: String?
     }
 
+    /// A Theory lesson marked done.
+    public struct TheoryLessonDoneRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, lessonID: String, doneAt: Date
+    }
+
     /// What a person lets PracticeKit look up online.
     public struct OnlineLookupsRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, coverArt: Bool, lyrics: Bool, chosenAt: Date
@@ -138,6 +143,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedOnlineLookups = "onlineLookups"
         case savedSessionEndings = "sessionEndings"
         case savedStepDetails = "stepDetails"
+        case savedTheoryLessonsDone = "theoryLessonsDone"
     }
 
     /// The format's version.
@@ -209,6 +215,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedStepDetails = newValue }
     }
     private var savedStepDetails: [StepDetailRecord]?
+    /// The Theory lessons marked done. Empty in a backup made before they
+    /// were kept.
+    public var theoryLessonsDone: [TheoryLessonDoneRecord] {
+        get { savedTheoryLessonsDone ?? [] }
+        set { savedTheoryLessonsDone = newValue }
+    }
+    private var savedTheoryLessonsDone: [TheoryLessonDoneRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
@@ -217,6 +230,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + songRatings.count
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
+            + theoryLessonsDone.count
     }
 }
 
@@ -368,6 +382,9 @@ extension Journal {
             .init(
                 id: $0.id, personID: $0.personID, coverArt: $0.coverArt, lyrics: $0.lyrics,
                 chosenAt: $0.chosenAt)
+        }
+        archive.theoryLessonsDone = try all(TheoryLessonDone.self).map {
+            .init(id: $0.id, personID: $0.personID, lessonID: $0.lessonID, doneAt: $0.doneAt)
         }
     }
 }

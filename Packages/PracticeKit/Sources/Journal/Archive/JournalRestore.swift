@@ -269,7 +269,7 @@ extension Journal {
         return added + (try restoreEndings(archive))
     }
 
-    /// How sessions ended, and what their steps were.
+    /// How sessions ended, what their steps were, and the lessons done.
     private func restoreEndings(_ archive: JournalArchive) throws -> Int {
         var added = 0
         func insert<T: PersistentModel, R>(
@@ -294,6 +294,13 @@ extension Journal {
                 title: record.title, item: record.item)
             detail.id = record.id
             return detail
+        }
+        let lessonsDone = archive.theoryLessonsDone
+        try insert(lessonsDone, TheoryLessonDone.self, id: \.id, existing: \.id) { record in
+            let done = TheoryLessonDone(
+                personID: record.personID, lessonID: record.lessonID, at: record.doneAt)
+            done.id = record.id
+            return done
         }
         return added
     }
