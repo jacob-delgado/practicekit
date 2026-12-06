@@ -114,13 +114,16 @@ public struct SongSections: Equatable, Sendable, Codable {
         songFolder.appending(path: "sections.json")
     }
 
-    /// The sections saved for the song in `songFolder`; none when there is
-    /// no file or it cannot be read.
-    public static func load(from songFolder: URL) -> SongSections {
-        guard let data = try? Data(contentsOf: url(in: songFolder)),
-            let sections = try? JSONDecoder().decode(SongSections.self, from: data)
-        else { return SongSections() }
-        return sections
+    /// The sections saved for the song in `songFolder`; none when none were
+    /// saved. A damaged file is set aside (``SongFile/read(_:from:decoder:)``).
+    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongSections {
+        try SongFile.read(SongSections.self, from: url(in: songFolder)) ?? SongSections()
+    }
+
+    /// The sections saved for the song in `songFolder`, for a list of songs:
+    /// none when none were saved or they can't be read.
+    public static func peek(from songFolder: URL) -> SongSections {
+        SongFile.peek(SongSections.self, from: url(in: songFolder)) ?? SongSections()
     }
 
     /// Saves the sections beside the song, replacing the file atomically.

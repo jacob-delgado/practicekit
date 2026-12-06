@@ -26,7 +26,11 @@ final class ChordLane {
 
     init(folder: URL) {
         self.folder = folder
-        timeline = ChordTimeline.load(from: folder)
+    }
+
+    /// Reads the chords kept beside the song.
+    func read() throws(SongFile.Failure) {
+        timeline = try ChordTimeline.load(from: folder)
     }
 
     /// Finds a first draft from the guitar and bass, replacing what's here.

@@ -61,7 +61,7 @@ struct SongChordsTests {
 
         // Act
         try chords.save(to: folder.url)
-        let loaded = SongChords.load(from: folder.url)
+        let loaded = try SongChords.load(from: folder.url)
 
         // Assert
         #expect(loaded == chords)
@@ -78,7 +78,7 @@ struct SongChordsTests {
         try Data(json.utf8).write(to: folder.url.appending(path: "chords.json"))
 
         // Act
-        let loaded = SongChords.load(from: folder.url)
+        let loaded = try SongChords.load(from: folder.url)
 
         // Assert
         let chord = try Self.chord("G♯m")
@@ -92,7 +92,7 @@ struct SongChordsTests {
         defer { folder.remove() }
 
         // Act & Assert
-        #expect(SongChords.load(from: folder.url).progression.isEmpty)
+        #expect(try SongChords.load(from: folder.url).progression.isEmpty)
     }
 
     @Test func replacingTheProgressionKeepsShapesOfChordsStillInIt() throws {

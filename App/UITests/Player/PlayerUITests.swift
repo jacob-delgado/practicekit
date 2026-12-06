@@ -307,4 +307,24 @@ final class PlayerUITests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(problem.waitForExistence(timeout: 10))
     }
+
+    @MainActor
+    func testADamagedFileBesideTheSongIsSetAsideAndSaid() throws {
+        // Arrange: a song whose sections file is damaged
+        let app = FixtureLibrary(songs: ["Song Damaged"]).launch()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Song Damaged"].click()
+
+        // Assert: said once, with where it is kept, and nothing to try again
+        let problem = app.groups["Library problem"]
+        XCTAssertTrue(problem.waitForExistence(timeout: 10))
+        let said = problem.staticTexts.matching(
+            NSPredicate(
+                format: "label CONTAINS %@ OR value CONTAINS %@", "sections.damaged.json",
+                "sections.damaged.json")
+        ).firstMatch
+        XCTAssertTrue(said.exists)
+        XCTAssertFalse(problem.buttons["Try Again"].exists)
+    }
 }

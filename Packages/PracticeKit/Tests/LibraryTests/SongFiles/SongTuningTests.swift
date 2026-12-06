@@ -45,10 +45,10 @@ struct SongTuningTests {
         try Data("+1 | Warning\n".utf8).write(to: library.url.appending(path: "transpose.txt"))
 
         // Act
-        let first = SongTuning.resolve(
+        let first = try SongTuning.resolve(
             songFolder: song, relativePath: "Warning", libraryFolder: library.url)
         try FileManager.default.removeItem(at: library.url.appending(path: "transpose.txt"))
-        let again = SongTuning.resolve(
+        let again = try SongTuning.resolve(
             songFolder: song, relativePath: "Warning", libraryFolder: library.url)
 
         // Assert: kept beside the song, so the file isn't needed again
@@ -62,11 +62,40 @@ struct SongTuningTests {
         defer { library.remove() }
 
         // Act
-        let tuning = SongTuning.resolve(
+        let tuning = try SongTuning.resolve(
             songFolder: library.url.appending(path: "Song"), relativePath: "Song",
             libraryFolder: library.url)
 
         // Assert
         #expect(tuning == SongTuning())
+    }
+
+    @Test func anOldTransposeFileThatCantBeReadIsSaid() throws {
+        // Arrange: a folder stands where the file would be
+        let library = try TemporaryFolder()
+        defer { library.remove() }
+        try FileManager.default.createDirectory(
+            at: library.url.appending(path: "transpose.txt"), withIntermediateDirectories: true)
+
+        // Act & Assert
+        #expect(throws: (any Error).self) {
+            try SongTuning.resolve(
+                songFolder: library.url.appending(path: "Song"), relativePath: "Song",
+                libraryFolder: library.url)
+        }
+    }
+
+    @Test func aTuningFoundInTheOldFileThatCantBeSavedIsSaid() throws {
+        // Arrange: the song's folder is gone, so nothing can be saved in it
+        let library = try TemporaryFolder()
+        defer { library.remove() }
+        try Data("+1 | Warning\n".utf8).write(to: library.url.appending(path: "transpose.txt"))
+
+        // Act & Assert
+        #expect(throws: (any Error).self) {
+            try SongTuning.resolve(
+                songFolder: library.url.appending(path: "Warning"), relativePath: "Warning",
+                libraryFolder: library.url)
+        }
     }
 }

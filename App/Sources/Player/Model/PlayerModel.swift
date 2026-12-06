@@ -184,28 +184,55 @@ final class PlayerModel {
     private(set) var sections = SongSections()
     @ObservationIgnored var pendingSave: Task<Void, Never>?
     @ObservationIgnored private var lastOfflineRender: Date?
+    /// The song's files that couldn't be read as the player was made, said
+    /// once it shows (``sayUnreadFiles()``).
+    @ObservationIgnored private var unreadFiles: [UnreadFile] = []
+
+    /// A song file that couldn't be read, and how to read it again.
+    private struct UnreadFile {
+        let what: String
+        let error: any Error
+        let read: @MainActor (PlayerModel) throws -> Void
+    }
 
     /// The player for `song`, set up as the person last left it (#29).
     init(song: Song, problems: LibraryProblems) {
         self.song = song
         self.problems = problems
-        var stored = MixSettings()
-        stored.storedGain = song.stems?.storedGain ?? Decibels(0)
-        sections = SongSections.load(from: song.folder)
-        lyrics = SongLyrics.load(from: song.folder)
         chordLane = ChordLane(folder: song.folder)
         tabLane = TabLane(folder: song.folder)
-        let saved = SongSettings.load(from: song.folder)
-        mix = saved.apply(to: stored)
-        speed = saved.speed
-        keyShift = saved.keyShift
-        correctsTuning = saved.correctsTuning
-        clickVolume = saved.clickVolume
-        beatsPerBar = saved.beatsPerBar
+        read("the song's sections") { $0.sections = try SongSections.load(from: $0.song.folder) }
+        read("the song's lyrics") { $0.lyrics = try SongLyrics.load(from: $0.song.folder) }
+        read("the song's chords") { try $0.chordLane.read() }
+        read("the song's tab") { try $0.tabLane.read() }
+        read("the song's mix and speed") { try $0.applySavedSettings() }
+    }
+
+    /// Reads one of the song's files with `read`, keeping a failure to say
+    /// once the player shows: the model is made in its view's init, which
+    /// SwiftUI reruns on every redraw, so it can't touch the window's notice.
+    private func read(_ what: String, _ read: @escaping @MainActor (PlayerModel) throws -> Void) {
+        do {
+            try read(self)
+        } catch {
+            unreadFiles.append(UnreadFile(what: what, error: error, read: read))
+        }
+    }
+
+    /// Says the song's files that couldn't be read as the player was made;
+    /// Try Again reads each afresh.
+    private func sayUnreadFiles() {
+        for file in unreadFiles {
+            problems.songFileFailed(file.what, file.error) { [weak self] in
+                if let self { try file.read(self) }
+            }
+        }
+        unreadFiles = []
     }
 
     /// Decodes the stems (off the main actor) and starts the player.
     func load() async {
+        sayUnreadFiles()
         loadTuning()
         guard let stems = song.stems else {
             phase = .failed("This song's stems were deleted.")

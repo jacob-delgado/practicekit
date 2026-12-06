@@ -28,7 +28,7 @@ struct SongKeyTests {
 
         // Act
         try key.save(to: song)
-        let loaded = SongKey.load(from: song)
+        let loaded = try SongKey.load(from: song)
 
         // Assert
         #expect(loaded == key)
@@ -93,6 +93,6 @@ struct SongKeyTests {
         defer { try? FileManager.default.removeItem(at: song) }
 
         // Act & Assert
-        #expect(SongKey.load(from: song) == nil)
+        #expect(try SongKey.load(from: song) == nil)
     }
 }

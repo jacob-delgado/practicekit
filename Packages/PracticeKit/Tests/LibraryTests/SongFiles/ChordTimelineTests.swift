@@ -87,8 +87,8 @@ struct ChordTimelineTests {
         try timeline.save(to: song.url)
 
         // Assert
-        #expect(ChordTimeline.load(from: song.url) == timeline)
+        #expect(try ChordTimeline.load(from: song.url) == timeline)
         try ChordTimeline.remove(from: song.url)
-        #expect(ChordTimeline.load(from: song.url) == nil)
+        #expect(try ChordTimeline.load(from: song.url) == nil)
     }
 }

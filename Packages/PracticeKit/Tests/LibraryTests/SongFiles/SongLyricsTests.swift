@@ -107,7 +107,7 @@ struct SongLyricsTests {
         try lyrics.save(to: song.url)
 
         // Assert
-        #expect(SongLyrics.load(from: song.url) == lyrics)
+        #expect(try SongLyrics.load(from: song.url) == lyrics)
         #expect(lyrics.lrc == "[00:05.25]Line one\n[01:05.50]\n[01:10.00]Line two\n")
     }
 
@@ -121,6 +121,6 @@ struct SongLyricsTests {
         try SongLyrics.remove(from: song.url)
 
         // Assert
-        #expect(SongLyrics.load(from: song.url) == nil)
+        #expect(try SongLyrics.load(from: song.url) == nil)
     }
 }

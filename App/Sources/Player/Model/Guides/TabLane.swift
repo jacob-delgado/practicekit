@@ -1,4 +1,5 @@
 import Foundation
+import Library
 import Observation
 import Tabs
 
@@ -27,7 +28,11 @@ final class TabLane {
 
     init(folder: URL) {
         self.folder = folder
-        setting = SongTab.load(from: folder)
+    }
+
+    /// Reads the tab kept beside the song.
+    func read() throws(SongFile.Failure) {
+        setting = try SongTab.load(from: folder)
         if let setting {
             do {
                 parts = try setting.tabs(in: folder)

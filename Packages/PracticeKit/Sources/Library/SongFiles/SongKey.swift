@@ -26,11 +26,15 @@ public struct SongKey: Equatable, Sendable {
     }
 
     /// The likely key of the song in `songFolder`, from its key file and
-    /// its chords typed or found; nil when there is nothing to go on.
+    /// its chords typed or found; nil when there is nothing to go on. For a
+    /// list of songs: a file that can't be read counts as none, and is left
+    /// for the song's own screen to say.
     public static func likely(forSongIn songFolder: URL) -> ModalScale? {
-        (load(from: songFolder) ?? SongKey(heard: nil)).likely(
-            typed: SongChords.load(from: songFolder).progression,
-            found: ChordTimeline.load(from: songFolder)?.changes.map(\.chord) ?? [])
+        let key = SongFile.peek(SongKey.self, from: url(in: songFolder)) ?? SongKey(heard: nil)
+        let typed = SongFile.peek(SongChords.self, from: SongChords.url(in: songFolder))
+        let found = SongFile.peek(ChordTimeline.self, from: ChordTimeline.url(in: songFolder))
+        return key.likely(
+            typed: typed?.progression ?? [], found: found?.changes.map(\.chord) ?? [])
     }
 
     /// The file in a song's folder.
@@ -39,9 +43,8 @@ public struct SongKey: Equatable, Sendable {
     }
 
     /// The key saved for the song in `songFolder`, if it was worked out.
-    public static func load(from songFolder: URL) -> SongKey? {
-        guard let data = try? Data(contentsOf: url(in: songFolder)) else { return nil }
-        return try? JSONDecoder().decode(SongKey.self, from: data)
+    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongKey? {
+        try SongFile.read(SongKey.self, from: url(in: songFolder))
     }
 
     /// Saves the key beside the song, replacing the file atomically.

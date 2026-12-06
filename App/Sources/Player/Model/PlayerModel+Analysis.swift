@@ -22,14 +22,9 @@ extension PlayerModel {
         // Kept beside the song, so Theory and Cards can list songs by key.
         // A key the person chose stays: only what was heard is replaced.
         if let key {
-            let folder = song.folder
-            var songKey = SongKey.load(from: folder) ?? SongKey(heard: nil)
-            songKey.heard = ModalScale(
-                home: PitchClass(key.tonic), mode: key.isMinor ? .aeolian : .ionian)
-            let heard = songKey
-            problems.attempt(.notSaved("the song's key", of: folder)) {
-                try heard.save(to: folder)
-            }
+            keep(
+                heard: ModalScale(
+                    home: PitchClass(key.tonic), mode: key.isMinor ? .aeolian : .ionian))
         }
         readKey()
         guard let grid, let rate = stems[.drums]?.sampleRate ?? stems[.other]?.sampleRate,
@@ -41,11 +36,27 @@ extension PlayerModel {
         tabLane.beats = grid.beats
     }
 
+    /// Keeps the key heard in the song beside it, with any the person
+    /// chose. A key file that can't be read isn't saved over; a damaged one
+    /// is set aside, and the key heard is kept the next time the song opens.
+    private func keep(heard: ModalScale) {
+        let (folder, problems) = (song.folder, problems)
+        problems.readSongFile("the song's key") {
+            var songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
+            songKey.heard = heard
+            let changed = songKey
+            problems.attempt(.notSaved("the song's key", of: folder)) {
+                try changed.save(to: folder)
+            }
+        }
+    }
+
     /// Reads the song's likely key again: the one the person chose, or
-    /// else the one its chords and sound suggest.
+    /// else the one its chords and sound suggest. Only shown: a key file
+    /// that can't be read was said as it was read.
     func readKey() {
         likelyKey = SongKey.likely(forSongIn: song.folder)
-        isKeyChosen = SongKey.load(from: song.folder)?.chosen != nil
+        isKeyChosen = SongFile.peek(SongKey.self, from: SongKey.url(in: song.folder))?.chosen != nil
     }
 
     /// "Probably G Mixolydian", or "Key: G Mixolydian" once chosen.

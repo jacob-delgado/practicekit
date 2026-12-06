@@ -81,6 +81,11 @@
             if song.hasSuffix("Chorded") {
                 Self.writeFoundChords(in: folder.appending(path: song))
             }
+            // A name ending in "Damaged" has a sections file that isn't
+            // what PracticeKit saves.
+            if song.hasSuffix("Damaged") {
+                try? Data("{".utf8).write(to: folder.appending(path: "\(song)/sections.json"))
+            }
             // A name ending in "Unsaved" can't keep a take: a file
             // stands where its takes folder would go.
             if song.hasSuffix("Unsaved") {

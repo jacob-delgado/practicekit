@@ -55,9 +55,12 @@ public struct StemFiles: Equatable, Sendable {
         enum CodingKeys: String, CodingKey { case gainDB = "gain_db" }
     }
 
+    /// The gain the stems were written at. A file that can't be read counts
+    /// as none, for the library's list: the stems play as written.
     private static func storedGain(in folder: URL) -> Decibels {
-        guard let data = try? Data(contentsOf: folder.appending(path: "headroom.json")),
-            let headroom = try? JSONDecoder().decode(Headroom.self, from: data)
+        guard
+            let headroom = SongFile.peek(
+                Headroom.self, from: folder.appending(path: "headroom.json"))
         else { return Decibels(0) }
         return Decibels(headroom.gainDB)
     }
