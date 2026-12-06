@@ -42,8 +42,12 @@ public enum Fretboard {
     ) -> (inPosition: [FretNote], outside: [FretNote]) {
         let fretted = Set(
             position == .open ? openPosition(scale) : box(scale, number: position.number ?? 1))
+        // The open position is one finger a fret from fret 1, whatever the
+        // scale has there; a box counts from its own lowest fret.
+        let lowest = position == .open ? 1 : fretted.map(\.fret).filter { $0 > 0 }.min() ?? 1
         let fingers = fingering(
-            fretted, stringByString: position != .open && scale.type.intervals.count == 7)
+            fretted, from: lowest,
+            stringByString: position != .open && scale.type.intervals.count == 7)
         let inPosition = fretted.map { note in
             FretNote(
                 string: note.string, fret: note.fret,
@@ -74,9 +78,8 @@ public enum Fretboard {
     /// whole step, or two whole steps, is 1-2-4; a whole step then a half
     /// step is 1-3-4.
     private static func fingering(
-        _ notes: Set<FretNote>, stringByString: Bool
+        _ notes: Set<FretNote>, from lowest: Int, stringByString: Bool
     ) -> [[Int]: Int?] {
-        let lowest = notes.map(\.fret).filter { $0 > 0 }.min() ?? 1
         var fingers: [[Int]: Int?] = [:]
         for string in 1...6 {
             let frets = notes.filter { $0.string == string }.map(\.fret).sorted()
@@ -113,11 +116,18 @@ public enum Fretboard {
         return [1, middle, frets[2] - first == 2 ? 3 : 4]
     }
 
-    /// Frets 0 to 3: every note of the scale there.
+    /// Every note of the scale from the nut: frets 0 to 3 for a pentatonic
+    /// or the blues, and 0 to 4 for a seven-note scale, whose fourth fret
+    /// can hold a note no other string has there (A Dorian's F♯ on the D
+    /// string). The G string's fourth fret is left to the open B, the same
+    /// note, as first position plays it.
     private static func openPosition(_ scale: Scale) -> [FretNote] {
-        (1...6).flatMap { string in
-            (0...3).filter { scale.contains(pitch(string: string, fret: $0)) }
-                .map { FretNote(string: string, fret: $0, finger: nil) }
+        let lastFret = scale.type.intervals.count == 7 ? 4 : 3
+        return (1...6).flatMap { string in
+            (0...lastFret).filter { fret in
+                scale.contains(pitch(string: string, fret: fret)) && !(string == 3 && fret == 4)
+            }
+            .map { FretNote(string: string, fret: $0, finger: nil) }
         }
     }
 
