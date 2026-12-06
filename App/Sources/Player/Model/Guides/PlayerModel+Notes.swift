@@ -43,12 +43,12 @@ extension PlayerModel {
         // Read from disk for this: the player holds its own copy of the
         // song, which it never shares.
         Task {
-            let roll = await Task.detached(priority: .userInitiated) { () -> NoteRoll? in
-                guard let audio = try? AudioFile.load(stems.url(for: stem)) else { return nil }
-                return NoteRoll.analyze(audio, voices: voices, tuningOffset: offset)
-            }.value
-            noteRolls[stem] = roll
-            if roll == nil {
+            do {
+                noteRolls[stem] = try await Task.detached(priority: .userInitiated) {
+                    let audio = try AudioFile.load(stems.url(for: stem))
+                    return NoteRoll.analyze(audio, voices: voices, tuningOffset: offset)
+                }.value
+            } catch {
                 noteProblems[stem] = "This part's sound couldn't be read to find its notes."
             }
             findingNotes.remove(stem)

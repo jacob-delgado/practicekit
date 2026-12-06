@@ -35,14 +35,16 @@ final class ChordLane {
         isFinding = true
         defer { isFinding = false }
         let beats = beats
-        let guesses = await Task.detached(priority: .userInitiated) { () -> [ChordGuess]? in
-            guard let harmony = try? AudioFile.load(stems.url(for: .other)),
-                let bass = try? AudioFile.load(stems.url(for: .bass))
-            else { return nil }
-            return ChordFinder.find(
-                harmony: harmony, bass: bass, beats: beats, key: key, tuningOffset: tuningOffset)
-        }.value
-        guard let guesses else {
+        let guesses: [ChordGuess]
+        do {
+            guesses = try await Task.detached(priority: .userInitiated) {
+                let harmony = try AudioFile.load(stems.url(for: .other))
+                let bass = try AudioFile.load(stems.url(for: .bass))
+                return ChordFinder.find(
+                    harmony: harmony, bass: bass, beats: beats, key: key, tuningOffset: tuningOffset
+                )
+            }.value
+        } catch {
             problem = "The song's stems couldn't be read to find its chords."
             return
         }
@@ -72,8 +74,12 @@ final class ChordLane {
 
     /// Removes every chord.
     func clear() {
-        try? ChordTimeline.remove(from: folder)
-        timeline = nil
+        do {
+            try ChordTimeline.remove(from: folder)
+            timeline = nil
+        } catch {
+            problem = "The chords couldn't be removed from beside the song."
+        }
     }
 
     private func keep(_ timeline: ChordTimeline) {
