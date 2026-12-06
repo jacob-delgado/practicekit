@@ -24,6 +24,9 @@ public struct Transport: Equatable, Sendable {
     public var restBetweenPasses = 0
     /// Rest still to come before the loop plays again.
     private var restRemaining = 0
+    /// Stop reading once the loop has played this many times; nil loops
+    /// forever.
+    public var stopAfterPasses: Int?
 
     /// A transport at the start of a song `length` frames long.
     public init(length: Int) throws(Failure) {
@@ -33,6 +36,16 @@ public struct Transport: Equatable, Sendable {
 
     /// Whether playback has reached the end of the song.
     public var isAtEnd: Bool { position >= length }
+
+    /// Whether there is nothing more to read: the song has ended, or the
+    /// loop has played its passes.
+    public var isFinished: Bool { isAtEnd || hasPlayedItsPasses }
+
+    /// Whether the loop has played the ``stopAfterPasses`` asked for.
+    private var hasPlayedItsPasses: Bool {
+        guard loop != nil, let stopAfterPasses else { return false }
+        return completedLoopPasses >= stopAfterPasses
+    }
 
     /// Moves to `frame`.
     public mutating func seek(to frame: Int) throws(Failure) {
@@ -59,8 +72,8 @@ public struct Transport: Equatable, Sendable {
     }
 
     /// The ranges to read for the next `frames` frames, in order, advancing the
-    /// position. Fewer frames come back at the end of the song; rests between
-    /// passes are left out.
+    /// position. Fewer frames come back at the end of the song or of the
+    /// loop's last pass; rests between passes are left out.
     public mutating func advance(by frames: Int) -> [Range<Int>] {
         var reads: [Range<Int>] = []
         advance(by: frames, read: { reads.append($0) })
@@ -75,7 +88,7 @@ public struct Transport: Equatable, Sendable {
         by frames: Int, read: (Range<Int>) -> Void, rest: (Int) -> Void = { _ in }
     ) {
         var remaining = frames
-        while remaining > 0, !isAtEnd {
+        while remaining > 0, !isFinished {
             if restRemaining > 0 {
                 let count = min(remaining, restRemaining)
                 rest(count)
