@@ -83,9 +83,7 @@ public final class ReferenceTone {
         guard !isSilent, let format, let buffer = Self.pluck(hertz: hertz, format: format) else {
             return
         }
-        // With no sound device the engine cannot start; the tone is simply not
-        // heard, and nothing else depends on it.
-        if !engine.isRunning { try? engine.start() }
+        guard startEngine() else { return }
         player.stop()
         player.scheduleBuffer(buffer)
         player.play()
@@ -107,10 +105,23 @@ public final class ReferenceTone {
         guard !isSilent, let format, let buffer = Self.buffer(samples, format: format) else {
             return
         }
-        if !engine.isRunning { try? engine.start() }
+        guard startEngine() else { return }
         player.stop()
         player.scheduleBuffer(buffer)
         player.play()
+    }
+
+    /// Starts the engine if it isn't running; false when it can't. With no
+    /// sound device it can't start: the tone is simply not heard, and
+    /// nothing else depends on it. A player started then would stop the app.
+    private func startEngine() -> Bool {
+        guard !engine.isRunning else { return true }
+        do {
+            try engine.start()
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// The samples of a strum: each string plucked `spread` seconds after the
