@@ -67,7 +67,6 @@ custom_rules:
   # above, so the ways left to drop an error are `try?` and an empty catch.
   # Where dropping one is right, say why on the line before, after
   # `// swiftlint:disable:next no_silent_try`. A cancelled sleep is fine.
-  # Older code is listed in .swiftlint-baseline.json until it is fixed.
   # Tests and the UI-test fixtures are exempt: there a dropped error fails
   # the test that needed the work, and cleanup in `defer` is the convention.
   no_silent_try:
