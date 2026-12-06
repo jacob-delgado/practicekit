@@ -101,4 +101,33 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Reset to Suggested"].exists)
     }
+
+    @MainActor
+    func testTheSongsChangesNeedNoSongStep() throws {
+        // Arrange: Song A and its changes, then every song step taken out
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.chooseSong("Song A")
+        app.chooseDrill("Chord changes")
+        app.descendants(matching: .any)["30 min"].firstMatch.click()
+        app.buttons["Edit Plan…"].click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
+        for step in ["Tune", "Hear it first", "Song", "Eyes closed"] {
+            let remove = sheet.buttons["Remove \(step)"]
+            if remove.exists { remove.click() }
+        }
+        sheet.buttons["Done"].click()
+
+        // Act
+        app.toolbars.buttons["Start Session"].click()
+
+        // Assert: the changes step (first, now) drills the song's chords
+        XCTAssertTrue(app.radioButtons["2. Practice Changes"].waitForExistence(timeout: 10))
+        let missing = app.staticTexts.matching(
+            NSPredicate(
+                format: "value CONTAINS 'chord changes isn' OR label CONTAINS 'chord changes isn'"))
+        XCTAssertFalse(missing.firstMatch.exists)
+    }
 }
