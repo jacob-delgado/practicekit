@@ -28,7 +28,14 @@ final class TabLane {
     init(folder: URL) {
         self.folder = folder
         setting = SongTab.load(from: folder)
-        if let setting { parts = (try? setting.tabs(in: folder)) ?? [] }
+        if let setting {
+            do {
+                parts = try setting.tabs(in: folder)
+            } catch {
+                problem =
+                    "The tab beside the song couldn't be read. Choose Import Tab… to bring it in again."
+            }
+        }
         place()
     }
 
@@ -74,7 +81,12 @@ final class TabLane {
 
     /// Removes the song's tab.
     func remove() {
-        try? SongTab.remove(from: folder)
+        do {
+            try SongTab.remove(from: folder)
+        } catch {
+            problem = "The tab couldn't be removed from beside the song."
+            return
+        }
         setting = nil
         parts = []
         place()
