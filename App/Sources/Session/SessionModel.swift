@@ -237,6 +237,7 @@ final class SessionModel {
     func cancelStop() {
         let date = Date.now
         guard (try? run.cancelStop(at: date)) != nil else { return }
+        wakeLock.hold(run.isRunning)
         now = date
     }
 
