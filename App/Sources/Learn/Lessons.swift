@@ -98,9 +98,6 @@ struct Lessons: View {
                     }
                     Toggle("Done", isOn: done(lesson)).toggleStyle(.checkbox)
                 }
-                if let problem = model.lessonProblem {
-                    Text(problem).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
-                }
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -128,7 +125,7 @@ struct Lessons: View {
 }
 
 #Preview("Modes lessons") {
-    let model = LearnModel(journal: nil, silent: true)
+    let model = LearnModel.preview()
     model.show(.modes)
     return Lessons(model: model)
         .environment(ScaleListener(offline: true))

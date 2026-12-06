@@ -179,7 +179,7 @@ struct LearnView: View {
 }
 
 #Preview("Modes, from the pentatonic") {
-    let model = LearnModel(journal: nil, silent: true)
+    let model = LearnModel.preview()
     model.show(.modes)
     model.chooseMode(.mixolydian)
     model.neckView = .fromPentatonic

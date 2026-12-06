@@ -46,42 +46,42 @@ final class LearnModel {
     private(set) var lessonsDone: Set<String> = []
     /// The scale path's steps the person passed, by ID.
     private var scalesPassed: Set<String> = []
-    /// Why lesson progress couldn't be read or saved, in a sentence.
-    private(set) var lessonProblem: String?
     private let journal: Journal?
+    private let problems: JournalProblems
     private var person: Person?
     @ObservationIgnored private let tone: ReferenceTone
 
-    init(journal: Journal?, silent: Bool) {
+    init(journal: Journal?, problems: JournalProblems, silent: Bool) {
         self.journal = journal
+        self.problems = problems
         tone = ReferenceTone(silent: silent)
     }
 
     func refresh(for person: Person?) {
         self.person = person
-        reviews = person.flatMap { try? journal?.cardReviews(for: $0) } ?? [:]
         position = 0
         isShowingAnswer = false
-        readLessonProgress()
+        reviews = [:]
+        lessonsDone = []
+        scalesPassed = []
+        openChapters()
+        guard let journal, let person else { return }
+        problems.attempt(.notRead("your flash cards and lessons")) { [self] in
+            try load(for: person, from: journal)
+            openChapters()
+        }
     }
 
-    /// Reads which lessons are done and which scales passed, and opens each
-    /// chapter on its first lesson not done.
-    private func readLessonProgress() {
-        lessonProblem = nil
-        guard let journal, let person else {
-            lessonsDone = []
-            scalesPassed = []
-            return
-        }
-        do {
-            lessonsDone = try journal.theoryLessonsDone(for: person)
-            scalesPassed = Set(
-                try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
-        } catch {
-            lessonProblem =
-                "Which lessons are done couldn't be read. Open Theory and Cards again to retry."
-        }
+    /// Reads `person`'s card reviews, the lessons done and the scales passed.
+    private func load(for person: Person, from journal: Journal) throws {
+        reviews = try journal.cardReviews(for: person)
+        lessonsDone = try journal.theoryLessonsDone(for: person)
+        scalesPassed = Set(
+            try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
+    }
+
+    /// Opens each chapter on its first lesson not done.
+    private func openChapters() {
         let chapters: [Showing: [TheoryLesson]] = [
             .keys: TheoryLesson.keys, .modes: TheoryLesson.modes(home: modal.home),
         ]
@@ -170,27 +170,20 @@ final class LearnModel {
 
     /// Marks `lesson` done for the person.
     func markDone(_ lesson: TheoryLesson) {
-        saveLessonProgress(failure: "That lesson couldn't be saved as done. Try again.") {
-            try $0.markTheoryLessonDone(lesson.id, for: $1, at: .now)
+        guard let journal, let person else { return }
+        let date = Date.now
+        problems.attempt(.notSaved("that you finished the lesson")) { [self] in
+            try journal.markTheoryLessonDone(lesson.id, for: person, at: date)
             lessonsDone.insert(lesson.id)
         }
     }
 
     /// Marks `lesson` not done again.
     func markNotDone(_ lesson: TheoryLesson) {
-        saveLessonProgress(failure: "That lesson couldn't be saved as not done. Try again.") {
-            try $0.markTheoryLessonNotDone(lesson.id, for: $1)
-            lessonsDone.remove(lesson.id)
-        }
-    }
-
-    private func saveLessonProgress(failure: String, _ change: (Journal, Person) throws -> Void) {
         guard let journal, let person else { return }
-        do {
-            try change(journal, person)
-            lessonProblem = nil
-        } catch {
-            lessonProblem = failure
+        problems.attempt(.notSaved("that the lesson isn't done")) { [self] in
+            try journal.markTheoryLessonNotDone(lesson.id, for: person)
+            lessonsDone.remove(lesson.id)
         }
     }
 
@@ -311,12 +304,24 @@ final class LearnModel {
         guard let card = currentCard, isShowingAnswer else { return }
         if let journal, let person {
             let box = Leitner.box(after: box(of: card), wasRight: knewIt)
-            try? journal.review(card: card.id, wasRight: knewIt, box: box, for: person, at: .now)
-            reviews = (try? journal.cardReviews(for: person)) ?? reviews
+            let date = Date.now
+            problems.attempt(.notSaved("the flash card's review")) {
+                try journal.review(card: card.id, wasRight: knewIt, box: box, for: person, at: date)
+            }
+            problems.attempt(.notRead("your flash cards")) { [self] in
+                reviews = try journal.cardReviews(for: person)
+            }
         }
         isShowingAnswer = false
         // A card just reviewed leaves the Due deck, so the same position is
         // already the next card there.
         if deck != .due { position += 1 }
+    }
+}
+
+extension LearnModel {
+    /// A model with no journal and no sound, for previews.
+    static func preview() -> LearnModel {
+        LearnModel(journal: nil, problems: JournalProblems(), silent: true)
     }
 }

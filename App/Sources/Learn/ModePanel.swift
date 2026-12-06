@@ -207,7 +207,7 @@ private struct Ladder: View {
 }
 
 #Preview("G Mixolydian") {
-    let model = LearnModel(journal: nil, silent: true)
+    let model = LearnModel.preview()
     model.show(.modes)
     model.chooseMode(.mixolydian)
     return ModePanel(model: model) { _ in }
