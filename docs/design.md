@@ -80,7 +80,7 @@ Icons follow the Listening Room style (SF Symbols in the app).
 
 ### Bottom of every screen
 
-Two strips stay visible on every screen:
+Two strips stay visible on every screen, and the bar holds the click:
 
 1. **Rig strip:** the current rig with ‹ and › to switch, a hint of what is
    next ("Chorus coming: B, Crunch"), **Guitar** volume with a live input
@@ -89,6 +89,17 @@ Two strips stay visible on every screen:
    stop; a display with the song or current step, a progress strip, BPM, key
    and clean count. During a session it adds *Pause/Resume* for the session
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
+3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
+   Playback menu), *Slower* and *Faster* by 5 BPM, *Tap*, and a light for
+   each beat of the bar. The tempo opens the Metronome window for the meter,
+   accents and spoken count. Practicing to a click is how slow and right
+   becomes fast and right, and beginners skip it because it's harder, so it
+   is never more than a key away:
+   - A step with a tempo starts the click at it: the warm-up at 60, the
+     scale at 80 (the first part of its gate). The next step, or the
+     session's end, stops a click the step started, never one the person
+     started. Turned off in such a step, the bar says "Click off: this step
+     plays at 80 BPM".
 
 ### People
 
