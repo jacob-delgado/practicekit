@@ -30,18 +30,18 @@ final class ChordLane {
     }
 
     /// Finds a first draft from the guitar and bass, replacing what's here.
-    func findDraft(
-        stems: [Stem: AudioSamples], key: KeyEstimate?, tuningOffset: Double
-    ) async {
-        guard let harmony = stems[.other], !isFinding else { return }
+    func findDraft(stems: StemFiles, key: KeyEstimate?, tuningOffset: Double) async {
+        guard !isFinding else { return }
         isFinding = true
         defer { isFinding = false }
-        let bass = stems[.bass]
         let beats = beats
-        let guesses = await Task.detached(priority: .userInitiated) {
-            ChordFinder.find(
+        let guesses = await Task.detached(priority: .userInitiated) { () -> [ChordGuess]? in
+            guard let harmony = try? AudioFile.load(stems.url(for: .other)) else { return nil }
+            let bass = try? AudioFile.load(stems.url(for: .bass))
+            return ChordFinder.find(
                 harmony: harmony, bass: bass, beats: beats, key: key, tuningOffset: tuningOffset)
         }.value
+        guard let guesses else { return }
         keep(ChordTimeline(changes: guesses.map(Self.change)))
     }
 

@@ -44,8 +44,6 @@ final class PlayerModel {
     var noteRolls: [Stem: NoteRoll] = [:]
     /// The parts whose notes are being found now.
     var findingNotes: Set<Stem> = []
-    /// The stems as decoded, kept for finding notes when asked.
-    @ObservationIgnored var stemAudio: [Stem: AudioSamples] = [:]
     /// The song's chords in time.
     let chordLane: ChordLane
     /// The song's tab.
@@ -234,7 +232,6 @@ final class PlayerModel {
             self.player = player
             peaks = decoded.peaks
             stemPeaks = decoded.stemPeaks
-            stemAudio = decoded.stems
             durationSeconds = decoded.durationSeconds
             applyPitch()
             phase = .ready
@@ -329,16 +326,18 @@ final class PlayerModel {
     nonisolated private static func decode(_ files: StemFiles) throws -> Decoded {
         var stems: [Stem: AudioSamples] = [:]
         for stem in Stem.allCases { stems[stem] = try AudioFile.load(files.url(for: stem)) }
-        let all = AudioSamples(
-            channels: Stem.allCases.flatMap { stems[$0]?.channels ?? [] },
-            sampleRate: stems[.drums]?.sampleRate ?? 44_100)
         var stemPeaks: [Stem: [Float]] = [:]
         for (stem, samples) in stems {
             stemPeaks[stem] = WaveformPeaks(of: samples, buckets: peakBuckets).values
         }
+        // The whole song's shape from the stems' finer peaks: reading every
+        // sample again would only find the same largest ones.
+        let peaks = WaveformPeaks(
+            combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800)
+        let drums = stems[.drums]
         return Decoded(
-            stems: stems, peaks: WaveformPeaks(of: all, buckets: 800).values, stemPeaks: stemPeaks,
-            durationSeconds: Double(all.frameCount) / all.sampleRate)
+            stems: stems, peaks: peaks.values, stemPeaks: stemPeaks,
+            durationSeconds: Double(drums?.frameCount ?? 0) / (drums?.sampleRate ?? 44_100))
     }
 }
 
