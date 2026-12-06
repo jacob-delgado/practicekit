@@ -77,9 +77,11 @@ test-cover:
     scripts/package-coverage.sh {{ package }}/.build/out/Products/Debug > tmp/package-coverage.json
     scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
-# UI tests, including Apple's accessibility audit
+# UI tests, including Apple's accessibility audit. A test that runs past
+# five minutes has hung: it fails on its own, with a spindump of the app in
+# the result bundle, instead of holding the whole run until the job's limit.
 test-ui: check-launch
-    {{ xcodebuild }} test -quiet
+    {{ xcodebuild }} test -quiet -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300
     xcrun xccov view --report --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
     scripts/check-app-coverage.sh tmp/app-coverage.json {{ app_coverage_min_lines }}
     scripts/check-ui-test-leftovers.sh
