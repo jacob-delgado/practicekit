@@ -182,6 +182,10 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(
             app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
 
+        // The rig plays through it, so ending it starts free play for Sam
+        app.outlines["Songs"].staticTexts["Play"].click()
+        app.buttons["Start Playing"].click()
+
         // Act: Sam is removed in Settings mid-session
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
@@ -190,10 +194,43 @@ final class SettingsUITests: XCTestCase {
         app.sheets.buttons["Remove Sam"].firstMatch.click()
         Self.closeSettings(in: app)
 
-        // Assert: the session ended with them, and the window carries on
+        // Assert: the session ended with them, the rig stops without
+        // recording for the removed person, and the window carries on
         XCTAssertTrue(
             app.groups["PlayerBar"].buttons["Start a Session…"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["How long do you plan to practice?"].exists)
+        app.buttons["Stop Playing"].click()
+        XCTAssertTrue(app.buttons["Start Playing"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Count This as Practice"].exists)
+    }
+
+    @MainActor
+    func testAPersonAddedMidSessionWaitsForTheSessionToEnd() throws {
+        // Arrange: Sam practicing
+        let app = openSettings(songs: ["Song A"])
+        Self.addPerson("Sam", in: app)
+        Self.closeSettings(in: app)
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+
+        // Act: Alex is added in Settings, which makes Alex the one practicing
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
+        Self.addPerson("Alex", in: app)
+        Self.closeSettings(in: app)
+
+        // Assert: Sam's session stays Sam's; Alex comes once it ends
+        let practicing = { (name: String) in
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label == %@", "Who's practicing: \(name)"))
+                .firstMatch
+        }
+        XCTAssertTrue(practicing("Sam").waitForExistence(timeout: 5))
+        app.stopSession()
+        app.sheets.buttons["Done"].click()
+        XCTAssertTrue(practicing("Alex").waitForExistence(timeout: 10))
     }
 
     /// Closes the Settings window with its close button: Command-W could

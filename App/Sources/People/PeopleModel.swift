@@ -100,6 +100,12 @@ final class PeopleModel {
         NotificationCenter.default.post(name: .peopleChanged, object: self)
     }
 
+    /// Whether this window's session holds its person: set while one runs.
+    /// Ending it reads the people again, taking up any change made meanwhile.
+    var isHeld = false {
+        didSet { if oldValue, !isHeld { reload() } }
+    }
+
     /// Reads the people again after another window changed them.
     func reload() {
         load()
@@ -113,6 +119,12 @@ final class PeopleModel {
         }
         do {
             people = try journal.peopleAddingFirst(named: Self.firstName())
+            // A window mid-session keeps its person; another window's
+            // choice waits until the session ends.
+            if isHeld, let held = people.first(where: { $0.id == current?.id }) {
+                current = held
+                return
+            }
             let saved = UserDefaults.standard.string(forKey: Self.currentKey)
             current = people.first { $0.id.uuidString == saved } ?? people.first
         } catch {

@@ -86,7 +86,7 @@ struct MainWindow: View {
         // An object, never a closure: a closure is new on every redraw and
         // would redraw the menu bar and the window without end.
         .focusedSceneValue(\.rigs, play)
-        .onChange(of: sessions.isUnderway) { _, underway in play.sessionChanged(running: underway) }
+        .modifier(FollowsSession(isUnderway: sessions.isUnderway, people: people, play: play))
         // Playing along with a song is for that visit only.
         .onChange(of: library.selection) { _, selection in
             if let song = playingAlong, selection != .song(song) { playingAlong = nil }
@@ -144,9 +144,6 @@ struct MainWindow: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
             library.reload()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
-            if (note.object as? PeopleModel) !== people { people.reload() }
         }
         .dropDestination(for: URL.self) { files, _ in
             queue(files)
