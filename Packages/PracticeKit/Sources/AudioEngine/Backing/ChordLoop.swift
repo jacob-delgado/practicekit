@@ -22,6 +22,25 @@ public enum ChordLoop {
         }
     }
 
+    /// Which of `chords` sounds `frame` frames into their loop at
+    /// `tempoBPM`, as ``samples(chords:tempoBPM:sampleRate:droneMIDI:)``
+    /// lays them out; nil for no chords.
+    public static func index(
+        atFrame frame: Int, in chords: [Chord], tempoBPM: Double, sampleRate: Double
+    ) -> Int? {
+        guard tempoBPM > 0, !chords.isEmpty else { return nil }
+        let bar = Int((sampleRate * 60 / tempoBPM).rounded()) * 4
+        let loop = chords.map(\.bars).reduce(0, +) * bar
+        guard loop > 0 else { return nil }
+        var start = 0
+        let into = frame % loop
+        for (index, chord) in chords.enumerated() {
+            start += chord.bars * bar
+            if into < start { return index }
+        }
+        return nil
+    }
+
     /// The loop of `chords` at `tempoBPM`, over a drone on `droneMIDI` when given.
     public static func samples(
         chords: [Chord], tempoBPM: Double, sampleRate: Double, droneMIDI: Int? = nil

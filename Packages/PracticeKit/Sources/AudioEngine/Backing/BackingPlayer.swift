@@ -10,6 +10,10 @@ public final class BackingPlayer {
     private let node = AVAudioPlayerNode()
     private let sampleRate: Double
     private let isSilent: Bool
+    /// The length of the loop playing, in frames.
+    private var loopFrames = 0
+    /// When a silent player started its loop, to say where it would be.
+    private var silentStart: ContinuousClock.Instant?
 
     /// Why playing failed.
     public enum Failure: Error {
@@ -38,10 +42,26 @@ public final class BackingPlayer {
     /// Whether a loop is playing.
     public private(set) var isPlaying = false
 
+    /// How far into the loop it is, in frames at ``rate``, while one
+    /// plays; a silent player says where it would be.
+    public var framesIntoLoop: Int? {
+        guard isPlaying, loopFrames > 0 else { return nil }
+        if let silentStart {
+            let elapsed = (ContinuousClock.now - silentStart) / .seconds(1)
+            return Int(elapsed * sampleRate) % loopFrames
+        }
+        guard let renderTime = node.lastRenderTime,
+            let playerTime = node.playerTime(forNodeTime: renderTime)
+        else { return nil }
+        return Int(max(playerTime.sampleTime, 0)) % loopFrames
+    }
+
     /// Replaces whatever was playing with `samples` (rendered at ``rate``),
     /// looped.
     public func loop(_ samples: [Float]) throws {
+        loopFrames = samples.count
         guard !isSilent else {
+            silentStart = .now
             isPlaying = true
             return
         }
@@ -68,6 +88,7 @@ public final class BackingPlayer {
     public func stop() {
         guard isPlaying else { return }
         isPlaying = false
+        silentStart = nil
         guard !isSilent else { return }
         node.stop()
         engine.stop()
