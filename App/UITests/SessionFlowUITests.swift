@@ -177,6 +177,24 @@ final class SessionFlowUITests: XCTestCase {
     }
 
     @MainActor
+    func testCommandPeriodInAnotherSheetCancelsThatSheetNotTheSession() throws {
+        // Arrange: practicing, with Export open over Song A
+        let app = startSession()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.typeKey("e", modifierFlags: .command)
+        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].waitForExistence(timeout: 10))
+
+        // Act
+        app.typeKey(".", modifierFlags: .command)
+
+        // Assert: Export closed, and the session didn't ask to stop
+        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Stop the session?"].exists)
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Pause Session"].isEnabled)
+    }
+
+    @MainActor
     func testWhoIsPracticingCantChangeMidSession() throws {
         // Act
         let app = startSession()
