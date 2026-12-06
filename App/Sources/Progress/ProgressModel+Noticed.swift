@@ -10,8 +10,8 @@ extension ProgressModel {
     func noticed(
         sessions: [PracticeSession], lessonDays: [Date], for person: Person,
         in interval: DateInterval
-    ) -> [String] {
-        let slowDowns = ((try? journal?.helpTaken(for: person, in: interval)) ?? [])
+    ) throws -> [String] {
+        let slowDowns = (try journal?.helpTaken(for: person, in: interval) ?? [])
             .filter { $0.suggestion.hasPrefix("Slow down") }.map(\.at)
         let reps = sessions.flatMap(Self.reps).map {
             Noticed.Rep(at: $0.playedAt, isClean: $0.isClean, isColdRun: $0.isColdRun)
