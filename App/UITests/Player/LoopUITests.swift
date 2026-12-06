@@ -106,12 +106,18 @@ final class LoopUITests: XCTestCase {
 
     /// The end of the loop a "Loop 0:00.0–0:01.2" label shows, in seconds.
     private static func loopEnd(of label: XCUIElement) -> Double {
+        loopTimes(of: label).last ?? -1
+    }
+
+    /// The start and end a "Loop 0:00.0–0:01.2" label shows, in seconds.
+    private static func loopTimes(of label: XCUIElement) -> [Double] {
         let text = (label.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? label.label
-        guard let end = text.split(separator: "–").last else { return -1 }
-        let parts = end.split(separator: ":")
-        guard parts.count == 2, let minutes = Double(parts[0]), let seconds = Double(parts[1])
-        else { return -1 }
-        return minutes * 60 + seconds
+        return text.dropFirst("Loop ".count).split(separator: "–").compactMap { time in
+            let parts = time.split(separator: ":")
+            guard parts.count == 2, let minutes = Double(parts[0]), let seconds = Double(parts[1])
+            else { return nil }
+            return minutes * 60 + seconds
+        }
     }
 
     @MainActor
@@ -136,13 +142,19 @@ final class LoopUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
         app.menuBars.menuBarItems["Playback"].click()
         app.menuItems["Start Loop a Bar Early"].click()
-        // A bar before a loop from 0:02 or 0:03 reads 0:00 or 0:01; without
-        // the lead-in the clock stays at 0:02 or later.
-        let beforeTheLoop = clock(["0:00", "0:01"])
+        // Without the lead-in the clock never reads earlier than the loop's
+        // start; with it, it reads a whole second before it until the bar
+        // has nearly played, however late a slow runner's pause lands.
+        let label = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Loop ' OR value BEGINSWITH 'Loop '")
+        ).firstMatch
+        XCTAssertTrue(label.waitForExistence(timeout: 5))
+        let start = try XCTUnwrap(Self.loopTimes(of: label).first)
+        let beforeTheLoop = clock((0..<Int(start)).map { String(format: "0:%02d", $0) })
         XCTAssertFalse(beforeTheLoop.exists)
 
         // Act: play, and pause at once, so the clock stays in the lead-in
-        // (it shows there for only a bar, which a slow runner can miss)
+        // (it shows there for only a bar)
         app.typeKey(" ", modifierFlags: [])
         app.typeKey(" ", modifierFlags: [])
 
