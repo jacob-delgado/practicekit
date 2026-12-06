@@ -76,7 +76,10 @@ final class ScaleModel {
     }
 
     private func load(_ choice: Drill.ScaleChoice, on date: Date) {
-        guard let progress = try? journal.scaleProgress(for: person) else {
+        let progress: [String: ScaleProgress]
+        do {
+            progress = try journal.scaleProgress(for: person)
+        } catch {
             mode = .failed("Your scale progress couldn't be read.")
             return
         }
