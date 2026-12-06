@@ -36,19 +36,49 @@ extension XCUIApplication {
     func auditAccessibility() throws {
         activate()
         waitForStillWindow()
-        let window = windows.firstMatch.frame
-        let sidebar = outlines.firstMatch.exists ? outlines.firstMatch.frame : .null
-        let sheet = sheets.firstMatch.exists ? sheets.firstMatch : nil
-        let lowResolution = Self.screenScale() < 2
-        let charts = descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'Chart: '"))
-            .allElementsBoundByIndex.map(\.frame)
-        try performAccessibilityAudit { issue in
+        // The sheet is read once: asking it about each issue's element in
+        // turn took one query per element of the sheet, minutes on CI.
+        let filter = AuditFilter(
+            window: windows.firstMatch.frame,
+            sidebar: outlines.firstMatch.exists ? outlines.firstMatch.frame : .null,
+            sheet: sheets.firstMatch.exists ? try Self.identities(in: sheets.firstMatch) : nil,
+            lowResolution: Self.screenScale() < 2,
+            charts: descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH 'Chart: '"))
+                .allElementsBoundByIndex.map(\.frame))
+        try performAccessibilityAudit { try filter.ignores($0) }
+    }
+
+    /// The issues ``auditAccessibility()`` ignores, as its documentation
+    /// lists them.
+    private struct AuditFilter {
+        let window: CGRect
+        let sidebar: CGRect
+        /// The sheet's elements, when one is up.
+        let sheet: Set<Identity>?
+        let lowResolution: Bool
+        let charts: [CGRect]
+
+        @MainActor
+        func ignores(_ issue: XCUIAccessibilityAuditIssue) throws -> Bool {
             guard let element = issue.element else { return issue.auditType == .parentChild }
-            if let sheet, !Self.element(element, isIn: sheet) { return true }
+            // Checked before anything that queries the element: cheap.
+            if issue.auditType == .contrast, lowResolution { return true }
+            if let sheet, !sheet.contains(Identity(try element.snapshot())) { return true }
             // A tooltip the pointer left showing (it stays where the last test
             // put it) is the system's, and its text is the control's help.
             if element.elementType == .helpTag { return true }
+            return isExpected(issue, on: element)
+        }
+
+        /// The chart marks, unlabeled layout groups, slider thumbs and
+        /// unmeasurable contrast the app cannot change.
+        @MainActor
+        private func isExpected(
+            _ issue: XCUIAccessibilityAuditIssue, on element: XCUIElement
+        )
+            -> Bool
+        {
             if issue.compactDescription == "Unknown role",
                 charts.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(element.frame) })
             {
@@ -62,21 +92,37 @@ extension XCUIApplication {
                 default: return false
                 }
             case .contrast:
-                return lowResolution || !window.contains(element.frame)
-                    || sidebar.contains(element.frame)
-
+                return !window.contains(element.frame) || sidebar.contains(element.frame)
             default:
                 return false
             }
         }
     }
 
-    /// Whether `element` is part of `sheet`, by its type, frame and label.
-    @MainActor
-    private static func element(_ element: XCUIElement, isIn sheet: XCUIElement) -> Bool {
-        sheet.descendants(matching: element.elementType).allElementsBoundByIndex.contains {
-            $0.frame == element.frame && $0.label == element.label
+    /// What tells an element of a sheet from one behind it: its type, frame
+    /// and label.
+    private struct Identity: Hashable {
+        let type: XCUIElement.ElementType
+        let frame: String
+        let label: String
+
+        init(_ snapshot: any XCUIElementSnapshot) {
+            type = snapshot.elementType
+            frame = "\(snapshot.frame)"
+            label = snapshot.label
         }
+    }
+
+    /// Every element of `sheet`, read in one snapshot.
+    @MainActor
+    private static func identities(in sheet: XCUIElement) throws -> Set<Identity> {
+        var found: Set<Identity> = []
+        func add(_ snapshot: any XCUIElementSnapshot) {
+            found.insert(Identity(snapshot))
+            snapshot.children.forEach(add)
+        }
+        add(try sheet.snapshot())
+        return found
     }
 
     /// Pixels per point of the main screen: 1 on CI's runner, 2 on Retina.
