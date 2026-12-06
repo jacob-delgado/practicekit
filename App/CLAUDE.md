@@ -25,7 +25,28 @@ anything that can be tested without a window belongs in
   audio work or parsing.
 - **Main actor by default.** Views and view models are `@MainActor`; long
   work runs in the package's async APIs, never blocking the main thread.
-- **Previews** for every view, with sample data that needs no files.
+- **Previews** for every view; *Previews* below says what they cover.
+
+## Previews
+
+A preview is how a change to a view gets looked at: Claude renders it
+through Xcode (`RenderPreview`, root `CLAUDE.md`, *Working through Xcode*)
+and checks the picture against the HIG. A view without one ships unseen.
+
+- **Every file that declares a `View` has at least one `#Preview`**, named
+  for the state it shows (`#Preview("Empty library")`).
+- **Cover the states a person can reach**: empty, typical, and long content
+  (a long song title, many sections), plus any error or busy state the view
+  draws. A screen's main view also gets a dark-appearance preview.
+- **Sample data is code, never files.** No library on disk, network, audio
+  device or model download: build models with their offline or silent
+  initializers, as `ModePanel`'s preview does. Sample data two features
+  share goes in `App/Sources/Previews/`.
+- **Frame what isn't a window.** A row, panel or sheet gets the size it has
+  in the app (`.frame(width:)`), so the preview shows its real layout.
+- **A preview that cannot render is a bug in the view**: it reaches for
+  something it should be handed. Inject the dependency rather than skip the
+  preview.
 
 ## HIG, made concrete for this app
 
