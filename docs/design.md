@@ -205,7 +205,9 @@ by the input and output latency; tempo and length lock once a loop exists.
     ("G major with F, not F♯"); the shape by its frets, up the neck; and
     what is chosen, with its notes, how a mode reaches its parent key's
     notes and why a black-key home is written as it is. *Chord changes*, the song's own or two chosen chords, which
-    need no song (*Choose Changes…*). Turning on chord changes with no song
+    need no song (*Choose Changes…*); *To* offers only chords that sound right
+    with *From*: both in one major key (with its relative minor's V and V7),
+    a seventh chord and the chord a fourth up, or two of a blues' I, IV and V. Turning on chord changes with no song
     asks for the two. Each is a sheet, like the song picker: Return
     chooses, Escape cancels, and VoiceOver reaches every pop-up button.
 - **How long do you plan to practice?** 5, 10, 15, 20, 30, 45, 60 minutes or
@@ -340,10 +342,17 @@ Every suggestion the user takes is recorded.
   order. The scale is not tied to the song's key. A scale chosen
   on Today runs through the same gate, and once passed is a minute's
   review.
-- **Chord changes,** in two tabs. *1. Choose shapes:* each chord of the song
-  with its ways to play it (full barre, smaller shape, easier voicing, capo
-  with open shapes), a diagram, frets, a note and a difficulty; the choice is
-  saved per song and plays when picked. *2. Practice changes:* the song's
+- **Chord changes,** in two tabs. *1. Choose shapes:* the song's key first,
+  "Key: G Mixolydian (probably)", with *Confirm Key* and *Change Key…* (home
+  note; major, minor, Mixolydian or Dorian). The guess weighs the song's
+  chords (typed, or else found) against the key heard in its sound; a key
+  chosen is kept beside the song, backed up, and never replaced by analysis.
+  With no chords typed, the loop the found chords repeat most is offered
+  (*Use These Chords*), any chord in it outside the key marked to check by
+  ear, as songs borrow chords and finding them can be wrong. Then each chord
+  of the song with its ways to play it (full barre, smaller shape, easier
+  voicing, capo with open shapes), a diagram, frets, a note and a
+  difficulty; the choice is saved per song and plays when picked. *2. Practice changes:* the song's
   changes ranked by need (frequency and the person's slowest), each showing
   the chosen shapes, and a **one-minute changes** drill (timer, count, last
   and best, *Hear the change*). The minute holds while the session is
