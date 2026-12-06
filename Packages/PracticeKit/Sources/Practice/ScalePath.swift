@@ -66,7 +66,9 @@ public enum GatePart: String, CaseIterable, Sendable {
 public enum ScalePath {
     /// The order, easiest first: the minor pentatonic box most players learn
     /// first, then open shapes, the blues, the major scale, and the rest of
-    /// the pentatonic boxes.
+    /// the pentatonic boxes. Then the four modes, most played first, each
+    /// in a shape already known: its home's major or minor with one note
+    /// changed (G Mixolydian is the open G major shape with F for F♯).
     public static let beginner: [ScaleStep] = [
         ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1)),
         ScaleStep(Scale(key: PitchClass(4), type: .minorPentatonic), .open),
@@ -80,6 +82,10 @@ public enum ScalePath {
         ScaleStep(Scale(key: PitchClass(4), type: .blues), .open),
         ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(4)),
         ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(5)),
+        ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .open),
+        ScaleStep(Scale(key: PitchClass(9), type: .dorian), .number(1)),
+        ScaleStep(Scale(key: PitchClass(0), type: .lydian), .number(1)),
+        ScaleStep(Scale(key: PitchClass(9), type: .phrygian), .number(1)),
     ]
 
     /// The first scale on `path` not yet passed; nil once every one is.
