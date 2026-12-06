@@ -29,7 +29,7 @@ struct RigStoreTests {
         mine[0].name = "Sam's Clean"
 
         // Act
-        store.save(mine, for: sam)
+        try store.save(mine, for: sam)
 
         // Assert
         #expect(store.rigs(for: sam) == mine)
@@ -43,12 +43,12 @@ struct RigStoreTests {
         let (sam, alex) = (UUID(), UUID())
         var newer = Rig.starters
         newer[0].name = "Newer"
-        here.save(newer, for: sam)
+        try here.save(newer, for: sam)
         let elsewhere = RigStore(defaults: try Self.defaults())
         var older = Rig.starters
         older[0].name = "Older"
-        elsewhere.save(older, for: sam)
-        elsewhere.save(older, for: alex)
+        try elsewhere.save(older, for: sam)
+        try elsewhere.save(older, for: alex)
 
         // Act
         let added = here.restore(elsewhere.saved())
@@ -94,5 +94,22 @@ struct RigStoreTests {
 
         // Assert: slots A to D always exist
         #expect(rigs.count == 4)
+    }
+
+    @Test func rigsThatCantBeSavedLeaveTheSavedOnesAlone() throws {
+        // Arrange: Sam's rigs saved, then a knob that is no number
+        let store = RigStore(defaults: try Self.defaults())
+        let sam = UUID()
+        var mine = Rig.starters
+        mine[0].name = "Sam's Clean"
+        try store.save(mine, for: sam)
+        var broken = mine
+        broken[1].drive.drive = .nan
+
+        // Act
+        #expect(throws: (any Error).self) { try store.save(broken, for: sam) }
+
+        // Assert
+        #expect(store.rigs(for: sam) == mine)
     }
 }

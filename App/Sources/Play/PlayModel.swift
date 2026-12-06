@@ -189,6 +189,7 @@ final class PlayModel {
     }
 
     private func save() {
-        store.save(rigs, for: person?.id)
+        let (store, rigs, person) = (store, rigs, person?.id)
+        problems.attempt(.notSaved("your rigs", of: person)) { try store.save(rigs, for: person) }
     }
 }
