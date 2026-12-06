@@ -24,6 +24,10 @@ final class ChordStepModel {
     let source: Source
     var tab = Tab.shapes
     private(set) var chords: SongChords
+    /// The song's key file: the key heard in its sound, and the one chosen.
+    private(set) var songKey = SongKey(heard: nil)
+    /// The chords Find Chords found through the song, in order.
+    private(set) var found: [Chord] = []
     private(set) var scores: [String: ChangeScore] = [:]
     /// The minute: the change chosen and where its minute is.
     private(set) var drill = MinuteDrill.none
@@ -52,6 +56,8 @@ final class ChordStepModel {
         switch source {
         case .song(let song):
             chords = SongChords.load(from: song.folder)
+            songKey = SongKey.load(from: song.folder) ?? SongKey(heard: nil)
+            found = ChordTimeline.load(from: song.folder)?.changes.map(\.chord) ?? []
         case .pair(let change):
             chords = SongChords()
             chords.setProgression([change.from, change.to])
@@ -184,6 +190,54 @@ final class ChordStepModel {
             try chords.save(to: song.folder)
         } catch {
             problem = "The chords could not be saved beside the song."
+        }
+    }
+}
+
+/// The song's key, and the chords suggested from those found in it.
+extension ChordStepModel {
+    /// The song's likely key: the one chosen, or else the one its chords
+    /// (typed, or else found) and its sound suggest.
+    var key: ModalScale? { songKey.likely(typed: chords.progression, found: found) }
+
+    /// Whether the person chose the key.
+    var isKeyChosen: Bool { songKey.chosen != nil }
+
+    /// "Key: G Mixolydian (probably)", without "probably" once chosen.
+    var keyLine: String? {
+        key.map { "Key: \($0.everydayName)" + (isKeyChosen ? "" : " (probably)") }
+    }
+
+    /// The loop the found chords repeat most, offered while none are typed.
+    var suggestion: [Chord]? {
+        guard chords.progression.isEmpty else { return nil }
+        return ChordChanges.mostRepeatedLoop(in: found)
+    }
+
+    /// The suggested chords outside the key, each once: to check by ear, as
+    /// songs borrow chords and finding them can be wrong.
+    var toCheckByEar: [Chord] {
+        guard let key, let suggestion else { return [] }
+        return suggestion.filter { !key.holds($0) }.reduce(into: []) { unique, chord in
+            if !unique.contains(chord) { unique.append(chord) }
+        }
+    }
+
+    /// Takes the suggested chords as the song's progression.
+    func useSuggestion() {
+        guard let suggestion else { return }
+        chords.setProgression(suggestion)
+        problem = nil
+        save()
+    }
+
+    /// Keeps `scale` as the song's key, as the person chose it.
+    func chooseKey(_ scale: ModalScale) {
+        guard let song else { return }
+        songKey.chosen = scale
+        let (chosen, folder) = (songKey, song.folder)
+        problems.attempt(.notSaved("the song's key", of: folder)) {
+            try chosen.save(to: folder)
         }
     }
 }

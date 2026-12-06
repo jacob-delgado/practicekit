@@ -162,4 +162,47 @@ final class DrillStepUITests: XCTestCase {
         XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testFoundChordsAreSuggestedWithTheKeyToConfirmOrChange() throws {
+        // Arrange: a song whose chords were found, G D C F three times
+        // ending on G, in a session
+        let app = FixtureLibrary(songs: ["Song Chorded"]).launch()
+        app.startSession("15 min", song: "Song Chorded", drills: ["Chord changes"])
+
+        // Act: on to its chord changes step
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+
+        // Assert: the key guessed, the loop found, and F, outside G major,
+        // to check by ear
+        XCTAssertTrue(app.staticTexts["Key: G major (probably)"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Found in the song: G D C F"].exists)
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(
+                    format: "label BEGINSWITH 'Check F by ear' OR value BEGINSWITH 'Check F by ear'"
+                )
+            ).firstMatch.exists)
+        try app.auditAccessibility()
+
+        // Act: take them as the song's chords
+        app.buttons["Use These Chords"].click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Chords: G D C F"].waitForExistence(timeout: 5))
+
+        // Act: it's G Mixolydian, the F being its own
+        app.buttons["Change Key…"].click()
+        let chooser = app.popovers.firstMatch
+        XCTAssertTrue(chooser.waitForExistence(timeout: 5))
+        chooser.popUpButtons["Home note"].click()
+        app.menuItems["G"].click()
+        chooser.popUpButtons["Mode"].click()
+        app.menuItems["Mixolydian"].click()
+        chooser.buttons["Use This Key"].click()
+
+        // Assert: chosen, so no longer a guess
+        XCTAssertTrue(app.staticTexts["Key: G Mixolydian"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Confirm Key"].exists)
+    }
 }

@@ -3,6 +3,7 @@
     import AppKit
     import Library
     import Tabs
+    import Theory
     import Foundation
 
     /// A synthesized song library for UI tests, built by the app itself.
@@ -60,6 +61,14 @@
                 // four bars of quarter notes at 120.
                 if song.hasSuffix("Tabbed") {
                     Self.writeTab(in: folder.appending(path: song))
+                }
+                // A name ending in "Chorded" has had its chords found, G D
+                // C F three times and an end on G, F being the rock song's
+                // borrowed chord, and its key heard as G major. Opening the
+                // song hears its tones again, as A, at a time a test can't
+                // know; on G at both ends and most often, it stays G major.
+                if song.hasSuffix("Chorded") {
+                    Self.writeFoundChords(in: folder.appending(path: song))
                 }
                 // A name ending in "Unsaved" can't keep a take: a file
                 // stands where its takes folder would go.
@@ -146,6 +155,17 @@
 
         /// A two-part, four-bar MusicXML tab beside the song, bar 1 at the
         /// start.
+        private static func writeFoundChords(in song: URL) {
+            let symbols = Array(repeating: ["G", "D", "C", "F"], count: 3).joined() + ["G"]
+            let changes = symbols.enumerated().compactMap { index, symbol in
+                Chord(symbol: symbol).map {
+                    ChordTimeline.Change(time: Double(index) * 2, chord: $0)
+                }
+            }
+            try? ChordTimeline(changes: changes).save(to: song)
+            try? SongKey(heard: ModalScale(home: PitchClass(7), mode: .ionian)).save(to: song)
+        }
+
         private static func writeTab(in song: URL) {
             func part(_ id: String, frets: [Int]) -> String {
                 let bars = (1...4).map { number in
