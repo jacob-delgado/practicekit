@@ -1,0 +1,72 @@
+import Testing
+import Theory
+
+struct ModeLessonsTests {
+    private static let onG = ModeLesson.chapter(home: PitchClass(7))
+
+    @Test func theChapterRunsFromOneNoteChangedToTheFamily() {
+        // Act & Assert
+        #expect(
+            Self.onG.map(\.title) == [
+                "Same home, one note changed",
+                "Mixolydian: major with a flat 7th",
+                "Dorian: minor with a natural 6th",
+                "Find a song’s mode by one chord",
+                "Lydian and Phrygian: the brightest and darkest you’ll drill",
+                "Locrian, explained",
+                "The family on the circle",
+            ])
+    }
+
+    @Test func mixolydianIsMajorWithItsSeventhLoweredOnTheHomeShown() {
+        // Act
+        let onE = ModeLesson.chapter(home: PitchClass(4))
+
+        // Assert
+        #expect(
+            Self.onG[1].text
+                == "G Mixolydian is G major with F instead of F♯. With no leading note pulling up to G, it sounds relaxed and bluesy: rock, blues and folk. Loop the backing chords (G – F/G) and land on F over the G chord."
+        )
+        #expect(onE[1].text.hasPrefix("E Mixolydian is E major with D instead of D♯."))
+    }
+
+    @Test func dorianIsMinorWithANaturalSixth() {
+        // Act
+        let onE = ModeLesson.chapter(home: PitchClass(4))
+
+        // Assert
+        #expect(
+            Self.onG[2].text
+                == "G Dorian is G minor with E instead of E♭, a natural 6th. Still minor, but warmer: funk and soul grooves between i and IV (Gm – C/G)."
+        )
+        #expect(onE[2].text.hasPrefix("E Dorian is E minor with C♯ instead of C, a natural 6th."))
+    }
+
+    @Test func lydianAndPhrygianNameTheirNotesOnTheHomeShown() {
+        // Act & Assert
+        #expect(
+            Self.onG[4].text
+                == "Lydian raises major’s 4th: bright and floating (G Lydian has C♯). Phrygian lowers minor’s 2nd: dark and tense (G Phrygian has A♭). Locrian, darker still, comes next."
+        )
+    }
+
+    @Test func theFamilyNamesTheParentKey() {
+        // Act & Assert
+        #expect(
+            Self.onG[6].text.hasPrefix(
+                "A shortcut for spelling, not for the sound: G Mixolydian has the same notes as C major,"
+            ))
+    }
+
+    @Test func threeLessonsCanBeHeard() {
+        // Act
+        let labels = Self.onG.map { $0.hear?.label }
+
+        // Assert
+        #expect(
+            labels == [
+                "Hear G Major, Then G Mixolydian", "Hear G Mixolydian Over Its Chords",
+                "Hear G Minor, Then G Dorian", nil, nil, nil, nil,
+            ])
+    }
+}
