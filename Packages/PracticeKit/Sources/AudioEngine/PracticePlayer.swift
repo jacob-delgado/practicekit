@@ -34,12 +34,15 @@ public final class PracticePlayer {
     private var offlineTakeStart: Int?
     /// Samples per second of the song.
     public let sampleRate: Double
+    /// The song's length in frames.
+    private let length: Int
 
     /// A player for the four stems, which must match in length and rate.
     public init(stems: [Stem: AudioSamples], output: Output = .speakers) throws {
         self.output = output
         let renderer = try PracticeRenderer(stems: stems)
         sampleRate = renderer.sampleRate
+        length = renderer.length
         shared = RenderShared(renderer: renderer)
         guard
             let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)
@@ -112,10 +115,13 @@ public final class PracticePlayer {
         set { control.mix = newValue }
     }
 
-    /// The looped range in frames, if any.
+    /// The fewest frames a loop plays; a shorter one is lengthened.
+    public static let shortestLoop = PracticeRenderer.shortestLoop
+
+    /// The looped range in frames, if any; at least ``shortestLoop`` long.
     public var loop: Range<Int>? {
         get { control.loop }
-        set { control.loop = newValue }
+        set { control.loop = newValue.map { PracticeRenderer.playable($0, in: length) } }
     }
 
     /// Frames of rest after each pass of the loop.
