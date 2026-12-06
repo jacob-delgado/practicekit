@@ -43,6 +43,17 @@ struct JournalProblemsTests {
             problems.message?.hasPrefix("Couldn't read today's goals from your journal.") == true)
     }
 
+    @Test func otherWorkSaysWhatCouldNotBeDone() {
+        // Arrange
+        let problems = JournalProblems()
+
+        // Act
+        problems.attempt(.couldNot("remove your goal")) { throw DiskFull() }
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't remove your goal. ") == true)
+    }
+
     @Test func tryingAgainRedoesTheWorkAndClearsTheProblemWhenItWorks() {
         // Arrange: a save that fails once, then works
         let problems = JournalProblems()
