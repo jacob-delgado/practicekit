@@ -239,4 +239,19 @@ struct PracticeRendererTests {
             try PracticeRenderer(stems: stems)
         }
     }
+
+    @Test(arguments: [(0.0, 0.25), (8.0, 2.0), (-1.0, 0.25), (Double.nan, 1.0)])
+    func aControlsSpeedPlaysAsTheNearestItCan(asked: Double, played: Double) throws {
+        // Arrange: a control made without the player, which would clamp it
+        let renderer = try renderer()
+        var control = PlaybackControl()
+        control.isPlaying = true
+        control.speed = asked
+
+        // Act
+        render(renderer, control, blocks: 4)
+
+        // Assert
+        #expect(renderer.position == Int(Double(4 * Self.block) * played))
+    }
 }

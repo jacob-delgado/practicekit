@@ -19,6 +19,10 @@ public struct SongSettings: Equatable, Sendable, Codable {
     /// Beats in a bar, so the click accents the first: 3 for a waltz.
     public var beatsPerBar = 4
 
+    /// The speeds the player's slider offers; a saved speed outside them
+    /// (a hand-edited or damaged file) reads as the nearest.
+    public static let speedRange = 0.5...1.25
+
     /// The defaults: everything as recorded.
     public init() {}
 
@@ -44,7 +48,8 @@ public struct SongSettings: Equatable, Sendable, Codable {
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         strips = try values.decodeIfPresent([String: StemSettings].self, forKey: .strips) ?? [:]
-        speed = try values.decodeIfPresent(Double.self, forKey: .speed) ?? 1
+        let saved = try values.decodeIfPresent(Double.self, forKey: .speed) ?? 1
+        speed = min(max(saved, Self.speedRange.lowerBound), Self.speedRange.upperBound)
         keyShift = try values.decodeIfPresent(Int.self, forKey: .keyShift) ?? 0
         correctsTuning = try values.decodeIfPresent(Bool.self, forKey: .correctsTuning) ?? true
         clickVolume = try values.decodeIfPresent(Float.self, forKey: .clickVolume) ?? 0

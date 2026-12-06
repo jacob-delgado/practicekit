@@ -88,10 +88,14 @@ public final class PracticePlayer {
         set { control.stopAfterPasses = newValue }
     }
 
-    /// 1 is as recorded; 0.5 is half speed. Pitch does not change.
+    /// The slowest and fastest the player plays.
+    public static let speedRange = PracticeRenderer.speedRange
+
+    /// 1 is as recorded; 0.5 is half speed. Pitch does not change. Kept
+    /// within ``speedRange``, whatever is asked.
     public var speed: Double {
         get { control.speed }
-        set { control.speed = newValue }
+        set { control.speed = PracticeRenderer.playable(newValue) }
     }
 
     /// Pitch shift, including any tuning correction.

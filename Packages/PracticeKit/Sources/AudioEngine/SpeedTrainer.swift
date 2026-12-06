@@ -22,7 +22,7 @@ public struct SpeedTrainer: Equatable, Sendable {
     }
 
     /// The slowest and fastest speeds the player supports.
-    public static let speedRange = 0.25...2.0
+    public static let speedRange = PracticeRenderer.speedRange
 
     /// The speed to play at now.
     public private(set) var speed: Double

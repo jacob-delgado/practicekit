@@ -262,7 +262,8 @@ final class PlayerModel {
     }
 
     func changeSpeed(by step: Double) {
-        speed = min(max(speed + step, 0.5), 1.25)
+        let range = SongSettings.speedRange
+        speed = min(max(speed + step, range.lowerBound), range.upperBound)
     }
 
     /// The section playing now, if any.
