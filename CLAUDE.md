@@ -35,6 +35,7 @@ cloning: `mise trust && mise install && just setup`.
 | --- | --- |
 | `just` | every recipe, with descriptions |
 | `just run` | build and open the app |
+| `just xcode` | regenerate the project and open it in Xcode |
 | `just test` | unit tests (package and TestShape) and the gate scripts' tests |
 | `just test-cover` | package unit tests with the coverage floors |
 | `just test-ui` | UI tests and Apple's accessibility audit |
@@ -183,6 +184,47 @@ holds its screen for that hour, so CI runs it on every pull request onto
 `main` that changes more than documents, and nightly on `main`; run `just
 test-ui` locally only to chase what CI found. Never present
 work as complete while the build is red; say what's broken and why.
+
+## Working through Xcode
+
+When Xcode's MCP server is connected (`xcrun mcpbridge`, or Apple's Claude
+Code plugin from `xcrun agent plugin path --plugin-format claude`), build, read diagnostics and
+render previews through it: it answers with structured errors and a picture
+of the view instead of a build log. `just` stays the gate.
+
+- **Open the project first**: `just xcode`. Keep only this project open;
+  call `XcodeListWindows` and pass its `tabIdentifier` to each tool that
+  takes one.
+- **Create, move and delete files with ordinary edits, then `just gen`**;
+  Xcode reloads the regenerated project. Not Xcode's file-structure tools
+  (`XcodeMakeDir`, `XcodeMV`, `XcodeRM`, or `XcodeWrite` for a new file):
+  `project.yml` is the project, and `just gen` rebuilds it from that, so
+  the groups and target membership those tools set are lost. Reading and
+  editing existing files through Xcode is fine.
+- **After each change**: `BuildProject`, then `XcodeListNavigatorIssues`; fix
+  every error and new warning before the next change.
+- **A view change is looked at, not assumed**: `RenderPreview` the view's
+  previews (`App/CLAUDE.md`, *Previews*), open the image, and check it
+  against the HIG before calling the change done.
+- **Never `RunAllTests`.** The scheme's test action is the whole UI suite: an
+  hour that holds the screen (*Testing*). Run the touched screens' suites
+  with `just test-ui-only`, which first checks the app settles after launch
+  and stops a hung test after five minutes; Xcode's `RunSomeTests` does
+  neither. Unit tests live in the package, outside the Xcode scheme: `just
+  test` and `just test-cover` run them.
+- **Done means what *Testing* says**: `just check`, and for a change a person
+  can see, the touched screens' UI suites. Xcode builds into its own
+  DerivedData, apart from `just`'s, and runs none of the lint gates. A
+  rendered preview shows a view, not that it settles or works.
+- **2027 SDK APIs postdate most training data.** Load Apple's
+  `swiftui-whats-new-27` and `swiftui-specialist` skills (prefixed
+  `xcode-integration:` from the plugin) before using a new API, or check it
+  with `DocumentationSearch`; don't write one from memory.
+- **Unattended sessions**: builds, unit tests and previews run with the
+  screen locked; UI tests do not, so don't start them unless told the Mac is
+  set up for it, and report a change whose UI suites didn't run as
+  unverified, not done. If Xcode's tools hang as a session starts, Xcode is waiting
+  for its connection prompt: say so instead of retrying.
 
 ## UX: Apple's Human Interface Guidelines are binding
 
