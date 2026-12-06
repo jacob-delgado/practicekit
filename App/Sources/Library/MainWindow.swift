@@ -63,7 +63,7 @@ struct MainWindow: View {
         let play = PlayModel(journal: journal, offline: Self.isUITest)
         _play = State(initialValue: play)
         _looper = State(initialValue: LooperModel(play: play, offline: Self.isUITest))
-        _songStatus = State(initialValue: SongStatusModel(journal: journal))
+        _songStatus = State(initialValue: SongStatusModel(journal: journal, problems: problems))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )

@@ -11,22 +11,29 @@ final class SongStatusModel {
     private(set) var statuses: [String: SongProgress.Status] = [:]
     /// When each song reached its status.
     private(set) var since: [String: Date] = [:]
+    /// The person's time with each song read so far, by its path.
+    private(set) var times: [String: SongTime] = [:]
     private(set) var person: Person?
     private let journal: Journal?
+    private let problems: JournalProblems
 
-    init(journal: Journal?) {
+    init(journal: Journal?, problems: JournalProblems) {
         self.journal = journal
+        self.problems = problems
     }
 
     func refresh(for person: Person?) {
+        if person?.id != self.person?.id { times = [:] }
         self.person = person
         guard let journal, let person else {
             statuses = [:]
             since = [:]
             return
         }
-        statuses = (try? journal.statuses(for: person)) ?? [:]
-        since = (try? journal.statusDates(for: person)) ?? [:]
+        problems.attempt(.notRead("your songs' progress")) { [self] in
+            statuses = try journal.statuses(for: person)
+            since = try journal.statusDates(for: person)
+        }
     }
 
     func status(of song: Song) -> SongProgress.Status? {
@@ -48,19 +55,29 @@ final class SongStatusModel {
 
     func set(_ status: SongProgress.Status, for song: Song) {
         guard let journal, let person else { return }
-        try? journal.setStatus(status, of: song.relativePath, for: person)
-        refresh(for: person)
+        let path = song.relativePath
+        problems.attempt(.notSaved("the song's group", of: path)) { [self] in
+            try journal.setStatus(status, of: path, for: person)
+            refresh(for: person)
+        }
     }
 
-    func time(on song: Song) -> SongTime? {
-        guard let journal, let person else { return nil }
-        return try? journal.time(on: song.relativePath, for: person)
+    /// Reads the person's time with `song` into ``times``.
+    func readTime(on song: Song) {
+        guard let journal, let person else { return }
+        let path = song.relativePath
+        problems.attempt(.notRead("your time with this song")) { [self] in
+            times[path] = try journal.time(on: path, for: person)
+        }
     }
 
     /// Records time just playing `song` outside a session.
     func recordPlay(of song: Song, from start: Date, seconds: Double) {
         guard let journal, let person else { return }
-        try? journal.recordPlay(of: song.relativePath, for: person, from: start, seconds: seconds)
+        let path = song.relativePath
+        problems.attempt(.notSaved("your time just playing")) {
+            try journal.recordPlay(of: path, for: person, from: start, seconds: seconds)
+        }
     }
 
     /// The sidebar's groups in order, each with its songs; empty groups are

@@ -11,7 +11,6 @@ struct PlayerView: View {
     @State private var renaming: SongSection?
 
     @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
-    @State private var time: SongTime?
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
 
@@ -78,7 +77,7 @@ struct PlayerView: View {
                 }
                 await model.load()
             }
-            .task(id: model.isPlaying) { time = songStatus?.time(on: model.song) }
+            .task(id: model.isPlaying) { songStatus?.readTime(on: model.song) }
             .onDisappear {
                 model.finishRecordingOnLeaving()
                 model.reportPlaying()
@@ -119,7 +118,7 @@ struct PlayerView: View {
                     Label(recording.text, systemImage: recording.symbol)
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                    if let time {
+                    if let time = songStatus?.times[model.song.relativePath] {
                         Text(Self.describe(time))
                             .font(.callout)
                             .lineLimit(2)
