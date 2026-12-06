@@ -122,7 +122,7 @@ extension Journal {
                     sessionID: session.id, personID: person.id, order: order, title: title,
                     item: step.item))
         }
-        try context.save()
+        try commit()
         return session
     }
 
@@ -138,7 +138,7 @@ extension Journal {
         session.pausedSeconds = pausedSeconds
         let id = session.id
         guard let person = session.person else {
-            try context.save()
+            try commit()
             return
         }
         try context.delete(model: SessionEnding.self, where: #Predicate { $0.sessionID == id })
@@ -153,7 +153,7 @@ extension Journal {
                     personID: person.id, sessionID: id, order: step.order, kind: step.kind,
                     plannedSeconds: Double(step.plannedMinutes * 60), actualSeconds: spent))
         }
-        try context.save()
+        try commit()
     }
 
     /// How each of `sessions` ended, by session; one with no record (from
@@ -196,7 +196,7 @@ extension Journal {
                         sessionID: session.id, personID: person.id, reason: .interrupted, at: last))
             }
         }
-        try context.save()
+        try commit()
         return open.count
     }
 

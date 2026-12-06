@@ -66,7 +66,7 @@ extension Journal {
         if progress.passedAt == nil, allParts.isSubset(of: Set(progress.partsPassed)) {
             progress.passedAt = date
         }
-        try context.save()
+        try commit()
         return progress
     }
 
@@ -74,7 +74,7 @@ extension Journal {
     public func review(_ scaleID: String, for person: Person, at date: Date) throws {
         guard let progress = try scaleProgress(for: person)[scaleID] else { return }
         progress.reviewedAt = date
-        try context.save()
+        try commit()
     }
 
     /// Removes `person`'s scale progress, with the person.

@@ -58,7 +58,7 @@ extension Journal {
     ) throws {
         context.insert(
             HelpShown(personID: person.id, sessionID: session.id, reason: reason, at: date))
-        try context.save()
+        try commit()
     }
 
     /// Each time help appeared in `session`, in order, with the suggestions

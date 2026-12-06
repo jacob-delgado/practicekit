@@ -97,7 +97,7 @@ extension Journal {
         } else if !isLesson, let existing {
             context.delete(existing)
         }
-        try context.save()
+        try commit()
     }
 
     /// `person`'s lesson on `date`'s day, if it was a lesson day.
@@ -133,7 +133,7 @@ extension Journal {
         guard let lesson = try lesson(on: date, for: person, calendar: calendar) else { return }
         lesson.feeling = feeling
         lesson.note = note
-        try context.save()
+        try commit()
     }
 
     /// Records that `person` took `suggestion` during `session`.
@@ -142,7 +142,7 @@ extension Journal {
     ) throws {
         context.insert(
             HelpTaken(personID: person.id, sessionID: session.id, suggestion: suggestion, at: date))
-        try context.save()
+        try commit()
     }
 
     /// The suggestions taken in `session`, in the order they were taken.
@@ -179,7 +179,7 @@ extension Journal {
         for rating in existing { context.delete(rating) }
         context.insert(
             SongRating(personID: person.id, sessionID: id, songPath: songPath, feeling: feeling))
-        try context.save()
+        try commit()
     }
 
     /// Each song's rating in `session`, by song.

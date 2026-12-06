@@ -98,21 +98,21 @@ extension Journal {
         let quiz = QuizDay(
             personID: person.id, day: calendar.startOfDay(for: date), startedAt: date)
         context.insert(quiz)
-        try context.save()
+        try commit()
         return quiz
     }
 
     /// Keeps `answer`, as soon as it is given.
     public func record(_ answer: QuizAnswer) throws {
         context.insert(answer)
-        try context.save()
+        try commit()
     }
 
     /// Ends `quiz` at `date`.
     public func endQuiz(_ quiz: QuizDay, early: Bool, at date: Date) throws {
         quiz.endedAt = date
         quiz.endedEarly = early
-        try context.save()
+        try commit()
     }
 
     /// Ends every quiz of `person`'s left under way on a day before
@@ -129,7 +129,7 @@ extension Journal {
             quiz.endedAt = quiz.startedAt
             quiz.endedEarly = true
         }
-        if !open.isEmpty { try context.save() }
+        if !open.isEmpty { try commit() }
     }
 
     /// `person`'s quiz days in `interval`, oldest first.

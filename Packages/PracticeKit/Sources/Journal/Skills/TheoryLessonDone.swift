@@ -42,7 +42,7 @@ extension Journal {
     public func markTheoryLessonDone(_ lessonID: String, for person: Person, at date: Date) throws {
         guard try !theoryLessonsDone(for: person).contains(lessonID) else { return }
         context.insert(TheoryLessonDone(personID: person.id, lessonID: lessonID, at: date))
-        try context.save()
+        try commit()
     }
 
     /// Marks `lessonID` not done for `person` again.
@@ -50,7 +50,7 @@ extension Journal {
         for done in try lessonsDone(by: person) where done.lessonID == lessonID {
             context.delete(done)
         }
-        try context.save()
+        try commit()
     }
 
     /// Removes `person`'s lessons done, with the person.

@@ -56,26 +56,26 @@ extension Journal {
     ) throws -> Setlist {
         let setlist = Setlist(personID: person.id, name: name, at: date)
         context.insert(setlist)
-        try context.save()
+        try commit()
         return setlist
     }
 
     /// Sets `setlist`'s songs, in order.
     public func setSongs(_ paths: [String], of setlist: Setlist) throws {
         setlist.songPaths = paths
-        try context.save()
+        try commit()
     }
 
     /// Renames `setlist`.
     public func rename(_ setlist: Setlist, to name: String) throws {
         setlist.name = name
-        try context.save()
+        try commit()
     }
 
     /// Deletes `setlist`; its songs stay in the library.
     public func remove(_ setlist: Setlist) throws {
         context.delete(setlist)
-        try context.save()
+        try commit()
     }
 
     /// Removes `person`'s setlists, with the person.
