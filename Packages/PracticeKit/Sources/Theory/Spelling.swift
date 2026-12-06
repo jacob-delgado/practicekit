@@ -66,3 +66,30 @@ extension Key {
         return marked.sorted { rank($0) < rank($1) }
     }
 }
+
+extension Scale {
+    /// Its notes spelled by letter, home first as its name writes it. The
+    /// blues' blue note is the flat fifth (E♭ in A) unless that needs C♭,
+    /// F♭ or a double flat; then it is the sharp fourth (B in F).
+    public var notes: [String] {
+        if let mode = type.mode { return ModalScale(home: key, mode: mode).notes }
+        let home = key.name(flats: type.flatRoots.contains(key.value))
+        let seven = (type.isMinor ? ScaleType.naturalMinor : .major).intervals.enumerated().map {
+            Spelling.name(PitchClass(key.value + $1), stepsAbove: home, steps: $0)
+        }
+        switch type {
+        case .majorPentatonic: return [0, 1, 2, 4, 5].map { seven[$0] }
+        case .minorPentatonic: return [0, 2, 3, 4, 6].map { seven[$0] }
+        case .blues:
+            return [seven[0], seven[2], seven[3], blueNote(home: home), seven[4], seven[6]]
+        default: return seven
+        }
+    }
+
+    private func blueNote(home: String) -> String {
+        let pitch = PitchClass(key.value + 6)
+        let flatFifth = Spelling.name(pitch, stepsAbove: home, steps: 4)
+        let awkward = ["C♭", "F♭"].contains(flatFifth) || flatFifth.contains("𝄫")
+        return awkward ? Spelling.name(pitch, stepsAbove: home, steps: 3) : flatFifth
+    }
+}
