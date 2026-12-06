@@ -22,6 +22,8 @@ struct ReviewView: View {
     @AppStorage("reviewerName") private var reviewer = ""
     @State private var player: AVAudioPlayer?
     @State private var playing: UUID?
+    /// The take whose sound couldn't be read, when Play was pressed.
+    @State private var unplayable: UUID?
 
     var body: some View {
         Group {
@@ -35,8 +37,14 @@ struct ReviewView: View {
         }
         .frame(minWidth: 620, minHeight: 520)
         .task {
-            report = try? PracticeReport.read(from: url)
-            reply = report.map { $0.reply(by: reviewer) }
+            do {
+                let read = try PracticeReport.read(from: url)
+                report = read
+                reply = read.reply(by: reviewer)
+            } catch {
+                // With no report, the window says Can't Read This Report.
+                report = nil
+            }
         }
     }
 
@@ -51,59 +59,6 @@ struct ReviewView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Review: \(report.personName)")
-    }
-
-    /// The person's takes, each to play; heard here, never imported.
-    private func recordings(_ report: PracticeReport) -> some View {
-        Section("Recordings") {
-            ForEach(report.recordings) { recording in
-                HStack {
-                    Text(
-                        "\(recording.song), \(recording.recordedAt.formatted(date: .abbreviated, time: .shortened))"
-                            + (recording.speed == 1
-                                ? ""
-                                : " at "
-                                    + recording.speed.formatted(
-                                        .percent.precision(.fractionLength(0)))))
-                    Spacer()
-                    Button(
-                        playing == recording.id ? "Stop" : "Play",
-                        systemImage: playing == recording.id ? "stop.fill" : "play.fill"
-                    ) {
-                        toggle(recording)
-                    }
-                    .accessibilityLabel(
-                        "\(playing == recording.id ? "Stop" : "Play") \(recording.song) take")
-                    if playing == recording.id {
-                        Button("Comment on This Moment", systemImage: "text.bubble") {
-                            commentOnMoment(of: recording)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Starts a comment on where the take is playing, on the take's day:
-    /// "At 0:42 in the Song A take: ".
-    private func commentOnMoment(of recording: PracticeReport.Recording) {
-        let seconds = Int(player?.currentTime ?? 0)
-        let moment =
-            "At \(seconds / 60):\(String(format: "%02d", seconds % 60)) in the \(recording.song) take: "
-        let day = Calendar.current.startOfDay(for: recording.recordedAt)
-        let earlier = dayComments[day, default: ""]
-        dayComments[day] = earlier.isEmpty ? moment : earlier + "\n" + moment
-    }
-
-    private func toggle(_ recording: PracticeReport.Recording) {
-        if playing == recording.id {
-            player?.stop()
-            playing = nil
-            return
-        }
-        player = try? AVAudioPlayer(contentsOf: PracticeReport.file(of: recording, in: url))
-        player?.play()
-        playing = player == nil ? nil : recording.id
     }
 
     private func header(_ report: PracticeReport) -> some View {
@@ -274,6 +229,73 @@ struct ReviewView: View {
             alert.messageText = "Couldn't Save the Reply"
             alert.informativeText = error.localizedDescription
             alert.runModal()
+        }
+    }
+}
+
+/// The takes that came with the report: played, and commented on by moment.
+extension ReviewView {
+    /// The person's takes, each to play; heard here, never imported.
+    private func recordings(_ report: PracticeReport) -> some View {
+        Section("Recordings") {
+            ForEach(report.recordings) { recording in
+                HStack {
+                    Text(
+                        "\(recording.song), \(recording.recordedAt.formatted(date: .abbreviated, time: .shortened))"
+                            + (recording.speed == 1
+                                ? ""
+                                : " at "
+                                    + recording.speed.formatted(
+                                        .percent.precision(.fractionLength(0)))))
+                    Spacer()
+                    Button(
+                        playing == recording.id ? "Stop" : "Play",
+                        systemImage: playing == recording.id ? "stop.fill" : "play.fill"
+                    ) {
+                        toggle(recording)
+                    }
+                    .accessibilityLabel(
+                        "\(playing == recording.id ? "Stop" : "Play") \(recording.song) take")
+                    if playing == recording.id {
+                        Button("Comment on This Moment", systemImage: "text.bubble") {
+                            commentOnMoment(of: recording)
+                        }
+                    }
+                }
+                if unplayable == recording.id {
+                    Text("This take's sound couldn't be read from the report.")
+                }
+            }
+        }
+    }
+
+    /// Starts a comment on where the take is playing, on the take's day:
+    /// "At 0:42 in the Song A take: ".
+    private func commentOnMoment(of recording: PracticeReport.Recording) {
+        let seconds = Int(player?.currentTime ?? 0)
+        let moment =
+            "At \(seconds / 60):\(String(format: "%02d", seconds % 60)) in the \(recording.song) take: "
+        let day = Calendar.current.startOfDay(for: recording.recordedAt)
+        let earlier = dayComments[day, default: ""]
+        dayComments[day] = earlier.isEmpty ? moment : earlier + "\n" + moment
+    }
+
+    private func toggle(_ recording: PracticeReport.Recording) {
+        if playing == recording.id {
+            player?.stop()
+            playing = nil
+            return
+        }
+        unplayable = nil
+        do {
+            let take = try AVAudioPlayer(contentsOf: PracticeReport.file(of: recording, in: url))
+            take.play()
+            player = take
+            playing = recording.id
+        } catch {
+            player = nil
+            playing = nil
+            unplayable = recording.id
         }
     }
 }

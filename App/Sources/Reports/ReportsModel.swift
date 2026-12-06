@@ -25,7 +25,10 @@ enum ReportFiles {
     }
 
     static func open(_ url: URL, reviewReport: (URL) -> Void) {
-        guard let file = try? PracticeReport.read(from: url) else {
+        let file: PracticeReport
+        do {
+            file = try PracticeReport.read(from: url)
+        } catch {
             return alert("This isn't a PracticeKit report this version can read.")
         }
         switch file.kind {
@@ -34,7 +37,16 @@ enum ReportFiles {
         case .reply:
             let open = OpenLibrary.current()
             guard let journal = open.journal else { return }
-            let paths = ((try? LibraryScanner.songs(in: open.location)) ?? []).map(\.relativePath)
+            let paths: [String]
+            do {
+                paths = try LibraryScanner.songs(in: open.location).map(\.relativePath)
+            } catch {
+                // Without the songs, suggestions would lose the song they
+                // name: better not taken in than taken in wrong.
+                return alert(
+                    "Your library's songs couldn't be read, so this reply wasn't taken in. Check that your library's drive is connected, then open the reply again."
+                )
+            }
             do {
                 let added = try file.takeIn(to: journal, songPaths: paths)
                 NotificationCenter.default.post(name: .peopleChanged, object: nil)
