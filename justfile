@@ -82,8 +82,8 @@ test-cover:
 # the result bundle, instead of holding the whole run until the job's limit.
 test-ui: check-launch
     {{ xcodebuild }} test -quiet -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300
-    xcrun xccov view --report --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
-    scripts/check-app-coverage.sh tmp/app-coverage.json {{ app_coverage_min_lines }}
+    xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
+    scripts/check-app-coverage.sh {{ app_coverage_min_lines }} tmp/app-coverage.json
     scripts/check-ui-test-leftovers.sh
 
 # Every linter (each lint-* recipe)
