@@ -32,14 +32,24 @@ final class SessionModel {
     /// The moment the views show the session at, advanced each second.
     private(set) var now: Date
     /// Today's goals met and set, for the summary; nil on a day with none.
+    /// Read as the summary draws, so goals ticked off as the session ended
+    /// count.
     var goalsToday: (met: Int, total: Int)? {
-        guard let person = record.person,
-            let goals = try? journal.goals(for: person, on: record.startedAt), !goals.isEmpty
+        guard let person = record.person else { return nil }
+        // Read while the summary draws, where saying a problem would change
+        // state mid-draw; the line is left out, and the session's own saves
+        // say when the journal fails.
+        // swiftlint:disable:next no_silent_try
+        guard let goals = try? journal.goals(for: person, on: record.startedAt), !goals.isEmpty
         else { return nil }
         return (goals.filter(\.isDone).count, goals.count)
     }
+    /// Whether the session is on one of the person's lesson days, so the
+    /// summary asks how the lesson went.
+    private(set) var isLessonDay = false
 
     private let journal: Journal
+    private let problems: JournalProblems
     /// The scale step's scale and gate, when the plan has a scale step.
     let scales: ScaleModel?
     /// Each chord changes step's model, by the song's path or the pair's
@@ -50,10 +60,11 @@ final class SessionModel {
     var isFocused = false
 
     init(
-        journal: Journal, person: Person, plan: ApprovedPlan, songPath: String?,
-        details: [String?], rules: PracticeRules, at date: Date = .now
+        journal: Journal, problems: JournalProblems, person: Person, plan: ApprovedPlan,
+        songPath: String?, details: [String?], rules: PracticeRules, at date: Date = .now
     ) throws {
         self.journal = journal
+        self.problems = problems
         record = try journal.startSession(
             for: person, plannedMinutes: plan.totalMinutes, songPath: songPath,
             steps: zip(plan.steps, details).map { step, detail in
@@ -70,8 +81,26 @@ final class SessionModel {
         scales = plan.steps.lazy.compactMap(\.step.scaleChoice).first.map {
             ScaleModel(journal: journal, person: person, choice: $0, on: date)
         }
-        if let first = record.orderedSteps.first { try? journal.enter(first, at: date) }
+        if let first = record.orderedSteps.first {
+            problems.attempt(.notSaved("the start of the first step")) {
+                try journal.enter(first, at: date)
+            }
+        }
+        problems.attempt(.notRead("whether today is a lesson day")) { [self] in
+            isLessonDay = try journal.lesson(on: date, for: person) != nil
+        }
         wakeLock.hold(true)
+    }
+
+    /// What a move the run refused needs: nothing. The run refuses one it
+    /// isn't in a state for, such as a key pressed as the session ended,
+    /// or Pause while Stop awaits an answer, and the session stays as it is.
+    private static func nothingToDo(_ error: SessionRun.Failure) {
+        switch error {
+        case .notRunning, .notPaused, .notUnderway, .notAskingToStop, .ended, .noSuchStep,
+            .notLastStep, .noReps:
+            break
+        }
     }
 
     var index: Int { run.index }
@@ -167,10 +196,15 @@ final class SessionModel {
     /// or on a step that counts none.
     func record(_ rep: Rep) {
         let step = record.orderedSteps[run.index]
-        guard let recorded = try? run.record(rep) else { return }
-        try? journal.recordRep(
-            clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: songTempoBPM,
-            in: step, at: .now)
+        let recorded: RepCoach.Recorded
+        do { recorded = try run.record(rep) } catch { return Self.nothingToDo(error) }
+        let tempo = songTempoBPM
+        let date = Date.now
+        problems.attempt(.notSaved("your rep")) { [journal] in
+            try journal.recordRep(
+                clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: tempo, in: step,
+                at: date)
+        }
         if recorded.broughtHelp { noteHelpShown() }
     }
 
@@ -184,7 +218,7 @@ final class SessionModel {
 
     /// The person asked for help.
     func askForHelp(_ reason: HelpReason) {
-        guard (try? run.askForHelp(reason)) != nil else { return }
+        do { try run.askForHelp(reason) } catch { return Self.nothingToDo(error) }
         noteHelpShown()
     }
 
@@ -195,34 +229,46 @@ final class SessionModel {
     /// Records that the person is trying `suggestion` (docs/design.md:
     /// every suggestion taken is recorded).
     func take(_ suggestion: Suggestion) {
-        guard let person = record.person, (try? run.take(suggestion)) != nil else { return }
-        try? journal.recordHelpTaken(suggestion.text, in: record, for: person, at: .now)
+        guard let person = record.person else { return }
+        do {
+            try run.take(suggestion)
+        } catch {
+            // The help has gone (put away, or the session ended) or never
+            // offered it: there is nothing to take.
+            return
+        }
+        let date = Date.now
+        problems.attempt(.notSaved("the help you tried")) { [journal, record] in
+            try journal.recordHelpTaken(suggestion.text, in: record, for: person, at: date)
+        }
     }
 
     /// Each time help appears, why is recorded (docs/design.md, *Coach per
     /// step*).
     private func noteHelpShown() {
         guard let help, let person = record.person else { return }
-        try? journal.recordHelpShown(help.title, in: record, for: person, at: .now)
-    }
-
-    /// Whether the session is on one of the person's lesson days.
-    var isLessonDay: Bool {
-        guard let person = record.person else { return false }
-        return (try? journal.lesson(on: record.startedAt, for: person)) != nil
+        let date = Date.now
+        problems.attempt(.notSaved("why help was offered")) { [journal, record] in
+            try journal.recordHelpShown(help.title, in: record, for: person, at: date)
+        }
     }
 
     /// Goes to step `step` now; nothing once the session has ended.
     func go(to step: Int) {
         let date = Date.now
         let from = run.index
-        guard (try? run.go(to: step, at: date)) != nil, from != run.index else { return }
+        do { try run.go(to: step, at: date) } catch { return Self.nothingToDo(error) }
+        guard from != run.index else { return }
         now = date
         // While paused, at the moment the pause began: no activity falls
         // inside a pause, should the session be ended at launch instead.
         let moment = run.standing(at: date)
-        try? journal.leave(record.orderedSteps[from], at: moment)
-        try? journal.enter(record.orderedSteps[step], at: moment)
+        let left = record.orderedSteps[from]
+        let entered = record.orderedSteps[step]
+        problems.attempt(.notSaved("the move to another step")) { [journal] in
+            try journal.leave(left, at: moment)
+            try journal.enter(entered, at: moment)
+        }
     }
 
     func next() { go(to: index + 1) }
@@ -236,15 +282,29 @@ final class SessionModel {
     func togglePause() {
         let date = Date.now
         let resuming = isPaused
-        let changed =
-            resuming ? (try? run.resume(at: date)) != nil : (try? run.pause(at: date)) != nil
-        guard changed else { return }
+        do {
+            if resuming { try run.resume(at: date) } else { try run.pause(at: date) }
+        } catch {
+            return Self.nothingToDo(error)
+        }
         holdMinutes(at: date)
         wakeLock.hold(run.isRunning)
-        if resuming { try? journal.savePaused(record, seconds: run.paused(at: date)) }
+        if resuming {
+            let paused = run.paused(at: date)
+            problems.attempt(.notSaved("the time paused")) { [journal, record] in
+                try journal.savePaused(record, seconds: paused)
+            }
+        }
         now = date
     }
 
+    /// The cold run of the first step that has one.
+    var coldRun: Rep? { run.coaches.compactMap(\.coldRun).first }
+    var bestStreak: Int { run.coaches.map(\.bestStreak).max() ?? 0 }
+}
+
+/// Stopping, finishing and saving how it went.
+extension SessionModel {
     /// Whether Stop was asked and awaits an answer.
     var isAskingToStop: Bool {
         if case .askingToStop = run.state { true } else { false }
@@ -261,7 +321,7 @@ final class SessionModel {
     /// Asks to stop: time stands still until the person answers.
     func askToStop() {
         let date = Date.now
-        guard (try? run.askToStop(at: date)) != nil else { return }
+        do { try run.askToStop(at: date) } catch { return Self.nothingToDo(error) }
         holdMinutes(at: date)
         now = date
     }
@@ -269,7 +329,7 @@ final class SessionModel {
     /// Keeps practicing, as it was before Stop was asked.
     func cancelStop() {
         let date = Date.now
-        guard (try? run.cancelStop(at: date)) != nil else { return }
+        do { try run.cancelStop(at: date) } catch { return Self.nothingToDo(error) }
         wakeLock.hold(run.isRunning)
         holdMinutes(at: date)
         now = date
@@ -277,7 +337,7 @@ final class SessionModel {
 
     /// Stops as of the moment Stop was asked; what was practiced is kept.
     func stop() {
-        guard (try? run.stop()) != nil else { return }
+        do { try run.stop() } catch { return Self.nothingToDo(error) }
         end(at: .now)
     }
 
@@ -285,7 +345,7 @@ final class SessionModel {
     /// away; what was practiced is kept.
     func interrupt() {
         let date = Date.now
-        guard (try? run.interrupt(at: date)) != nil else { return }
+        do { try run.interrupt(at: date) } catch { return Self.nothingToDo(error) }
         end(at: date)
     }
 
@@ -293,7 +353,7 @@ final class SessionModel {
     /// pauses, saying why, until the person resumes it.
     func macWillSleep() {
         let date = Date.now
-        guard (try? run.pause(.macSlept, at: date)) != nil else { return }
+        do { try run.pause(.macSlept, at: date) } catch { return Self.nothingToDo(error) }
         holdMinutes(at: date)
         wakeLock.hold(false)
         now = date
@@ -302,7 +362,7 @@ final class SessionModel {
     /// Finishes on the last step and saves; the summary asks how it felt.
     func finish() {
         let date = Date.now
-        guard (try? run.finish(at: date)) != nil else { return }
+        do { try run.finish(at: date) } catch { return Self.nothingToDo(error) }
         end(at: date)
     }
 
@@ -311,10 +371,15 @@ final class SessionModel {
     private func end(at date: Date) {
         guard case .ended(let ending, let endedAt) = run.state else { return }
         now = date
-        try? journal.leave(record.orderedSteps[run.index], at: endedAt)
-        try? journal.end(
-            record, as: PracticeSession.Ending(rawValue: ending.rawValue) ?? .finished,
-            at: endedAt, pausedSeconds: run.paused(at: endedAt), stepSeconds: run.pacedSeconds)
+        let left = record.orderedSteps[run.index]
+        let paused = run.paused(at: endedAt)
+        let paced = run.pacedSeconds
+        problems.attempt(.notSaved("the end of the session")) { [journal, record] in
+            try journal.leave(left, at: endedAt)
+            try journal.end(
+                record, as: PracticeSession.Ending(rawValue: ending.rawValue) ?? .finished,
+                at: endedAt, pausedSeconds: paused, stepSeconds: paced)
+        }
         wakeLock.hold(false)
     }
 
@@ -324,17 +389,20 @@ final class SessionModel {
         feeling: PracticeSession.Feeling?, note: String, song: PracticeSession.Feeling? = nil,
         lesson: PracticeSession.Feeling? = nil
     ) {
-        try? journal.rate(record, feeling: feeling, note: note)
+        problems.attempt(.notSaved("how the session felt")) { [journal, record] in
+            try journal.rate(record, feeling: feeling, note: note)
+        }
         guard let person = record.person else { return }
         if let song, let path = record.songPath {
-            try? journal.rate(song: path, in: record, for: person, feeling: song)
+            problems.attempt(.notSaved("how the song went")) { [journal, record] in
+                try journal.rate(song: path, in: record, for: person, feeling: song)
+            }
         }
         if let lesson {
-            try? journal.rateLesson(on: record.startedAt, for: person, feeling: lesson, note: "")
+            problems.attempt(.notSaved("how the lesson went")) { [journal, record] in
+                try journal.rateLesson(
+                    on: record.startedAt, for: person, feeling: lesson, note: "")
+            }
         }
     }
-
-    /// The cold run of the first step that has one.
-    var coldRun: Rep? { run.coaches.compactMap(\.coldRun).first }
-    var bestStreak: Int { run.coaches.map(\.bestStreak).max() ?? 0 }
 }
