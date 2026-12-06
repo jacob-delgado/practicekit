@@ -134,7 +134,7 @@ final class ProgressModel {
         try refreshTempo(sessions, for: person, in: span)
         scaleStages = Self.scaleStages(try journal.scaleProgress(for: person))
         cards = Self.cardTally(Array(try journal.cardReviews(for: person).values))
-        let quiz = QuizRecords.all(in: journal, for: person)
+        let quiz = try QuizRecords.all(in: journal, for: person)
         quizRatings = QuizRecords.ratingPoints(quiz, from: start)
         quizStandings = QuizRating.standings(from: quiz)
         changeDays = Self.changeDays(

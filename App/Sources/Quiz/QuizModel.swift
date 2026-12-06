@@ -47,6 +47,7 @@ final class QuizModel {
     var summary = QuizSummary()
 
     @ObservationIgnored private let journal: Journal?
+    @ObservationIgnored private let problems: JournalProblems
     @ObservationIgnored private let sounds: QuizSounds
     @ObservationIgnored private var person: Person?
     @ObservationIgnored private var planner: QuizPlanner?
@@ -55,8 +56,9 @@ final class QuizModel {
     @ObservationIgnored private var shownAt = Date.now
     @ObservationIgnored let calendar = Calendar.current
 
-    init(journal: Journal?, silent: Bool) {
+    init(journal: Journal?, problems: JournalProblems, silent: Bool) {
         self.journal = journal
+        self.problems = problems
         sounds = QuizSounds(silent: silent)
         // Build the bank off the main thread now, not when the row opens.
         Task.detached(priority: .utility) { _ = QuizBank.all.count }
@@ -71,23 +73,33 @@ final class QuizModel {
     // MARK: The day
 
     /// Loads `person`'s quizzes: today's results if taken, else ready.
-    func refresh(for person: Person?, now: Date = .now) {
+    func refresh(for person: Person?) {
         guard person?.id != self.person?.id || phase != .asking else { return }
         self.person = person
         planner = nil
         quizDay = nil
         asked = []
-        guard let journal, let person else {
-            phase = .ready
-            return
+        phase = .ready
+        guard let journal, let person else { return }
+        problems.attempt(.notSaved("the end of an unfinished quiz")) { [calendar] in
+            try journal.endUnfinishedQuizzes(for: person, before: .now, calendar: calendar)
         }
-        try? journal.endUnfinishedQuizzes(for: person, before: now, calendar: calendar)
-        history = records(journal, person)
+        problems.attempt(.notRead("your quizzes")) { [self] in
+            // A quiz started since shows its own questions.
+            guard phase != .asking else { return }
+            try load(for: person, from: journal, now: .now)
+        }
+    }
+
+    /// Reads `person`'s ratings, and today's results if the quiz was taken.
+    private func load(for person: Person, from journal: Journal, now: Date) throws {
+        history = try QuizRecords.all(in: journal, for: person)
         let today = calendar.startOfDay(for: now)
         startingStandings = QuizRating.standings(from: history.filter { $0.day < today })
         standings = QuizRating.standings(from: history)
-        if (try? journal.quizDay(for: person, on: now, calendar: calendar)) != nil {
-            asked = todaysQuestions(today)
+        if try journal.quizDay(for: person, on: now, calendar: calendar) != nil {
+            asked = try todaysQuestions(
+                in: DateInterval(start: today, duration: 86_400), of: person, from: journal)
             phase = .done
         } else {
             phase = .ready
@@ -95,13 +107,24 @@ final class QuizModel {
     }
 
     /// Starts today's quiz, which uses up the day.
-    func start(now: Date = .now) {
-        guard phase == .ready, let journal, let person,
-            let quiz = try? journal.startQuiz(for: person, at: now, calendar: calendar)
+    func start() {
+        guard phase == .ready, let journal, let person else { return }
+        problems.attempt(.couldNot("start today's quiz")) { [self] in
+            guard phase == .ready, self.person?.id == person.id else { return }
+            try begin(for: person, in: journal, at: .now)
+        }
+    }
+
+    /// Reads `person`'s quizzes afresh and, if today's hasn't been taken,
+    /// starts it. Starting is the last step, so a failure before it leaves
+    /// the day unused.
+    private func begin(for person: Person, in journal: Journal, at now: Date) throws {
+        try load(for: person, from: journal, now: now)
+        let learned = Set(try journal.cardReviews(for: person).filter { $0.value.box >= 2 }.keys)
+        guard phase == .ready,
+            let quiz = try journal.startQuiz(for: person, at: now, calendar: calendar)
         else { return }
         quizDay = quiz
-        let learned = Set(
-            ((try? journal.cardReviews(for: person)) ?? [:]).filter { $0.value.box >= 2 }.keys)
         var planner = QuizPlanner(
             history: history, learnedCards: learned, today: quiz.day,
             seed: QuizRandom.seed(day: quiz.day, person: person.id))
@@ -174,8 +197,16 @@ final class QuizModel {
     }
 
     private func finish(early: Bool, now: Date) {
-        if let journal, let quizDay { try? journal.endQuiz(quizDay, early: early, at: now) }
-        if let journal, let person { history = records(journal, person) }
+        if let journal, let quizDay {
+            problems.attempt(.notSaved("the end of today's quiz")) {
+                try journal.endQuiz(quizDay, early: early, at: now)
+            }
+        }
+        if let journal, let person {
+            problems.attempt(.notRead("your quizzes")) { [self] in
+                history = try QuizRecords.all(in: journal, for: person)
+            }
+        }
         phase = .done
     }
 
@@ -191,32 +222,35 @@ final class QuizModel {
     private func keep(_ question: Asked) {
         guard let journal, let person, let quizDay else { return }
         let asked = question.item.question
-        try? journal.record(
-            QuizAnswer(
-                personID: person.id, day: quizDay.day, order: question.order, questionID: asked.id,
-                topic: asked.topic.rawValue, rank: asked.rank.rawValue,
-                outcome: (question.outcome ?? .unanswered).rawValue,
-                choice: question.choice.map { question.item.choices[$0] } ?? "",
-                seconds: question.seconds))
+        let (personID, day, order) = (person.id, quizDay.day, question.order)
+        let outcome = (question.outcome ?? .unanswered).rawValue
+        let choice = question.choice.map { question.item.choices[$0] } ?? ""
+        let seconds = question.seconds
+        problems.attempt(.notSaved("your answer")) {
+            try journal.record(
+                QuizAnswer(
+                    personID: personID, day: day, order: order, questionID: asked.id,
+                    topic: asked.topic.rawValue, rank: asked.rank.rawValue, outcome: outcome,
+                    choice: choice, seconds: seconds))
+        }
     }
 
     /// Moves the matching flash card's box, as answering it in Cards would.
     private func reviewCard(of question: QuizQuestion, right: Bool) {
         guard let journal, let person, let card = question.cardID else { return }
-        let reviews = (try? journal.cardReviews(for: person)) ?? [:]
-        let box = Leitner.box(after: reviews[card]?.box ?? 1, wasRight: right)
-        try? journal.review(card: card, wasRight: right, box: box, for: person, at: .now)
-    }
-
-    private func records(_ journal: Journal, _ person: Person) -> [QuizAnswerRecord] {
-        QuizRecords.all(in: journal, for: person)
+        let date = Date.now
+        problems.attempt(.notSaved("the flash card's review")) {
+            let reviews = try journal.cardReviews(for: person)
+            let box = Leitner.box(after: reviews[card]?.box ?? 1, wasRight: right)
+            try journal.review(card: card, wasRight: right, box: box, for: person, at: date)
+        }
     }
 
     /// Today's questions as answered, for the results after a relaunch.
-    private func todaysQuestions(_ today: Date) -> [Asked] {
-        guard let journal, let person else { return [] }
-        let day = DateInterval(start: today, duration: 86_400)
-        return ((try? journal.quizAnswers(for: person, in: day)) ?? []).compactMap { answer in
+    private func todaysQuestions(
+        in day: DateInterval, of person: Person, from journal: Journal
+    ) throws -> [Asked] {
+        try journal.quizAnswers(for: person, in: day).compactMap { answer in
             guard let question = Self.bank[answer.questionID] else { return nil }
             let choices =
                 question.format == .trueFalse ? ["True", "False"] : Array(question.choices)
