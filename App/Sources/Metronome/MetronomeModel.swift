@@ -63,6 +63,25 @@ final class MetronomeModel {
         }
     }
 
+    /// Whether a session step started the click, so leaving it stops it.
+    @ObservationIgnored private var startedForStep = false
+
+    /// Keeps time for a session step: a step with a tempo starts the click
+    /// at it; leaving it stops a click the step started, never one the
+    /// person started themselves.
+    func follow(stepTempo: Int?) {
+        if let stepTempo {
+            settings.tempoBPM = Double(stepTempo)
+            if !isRunning {
+                toggle()
+                startedForStep = isRunning
+            }
+        } else if startedForStep {
+            if isRunning { toggle() }
+            startedForStep = false
+        }
+    }
+
     func tap() {
         if let tempo = tapper.tap(at: ProcessInfo.processInfo.systemUptime) {
             settings.tempoBPM = tempo

@@ -13,11 +13,17 @@ struct SessionPresentation: ViewModifier {
     @Binding var selection: SidebarItem?
     /// Whether a row is still there to return to (a song may be gone).
     let exists: (SidebarItem) -> Bool
+    @Environment(MetronomeModel.self) private var metronome
 
     func body(content: Content) -> some View {
         content
             .focusedSceneValue(\.session, flow.session)
             .task(id: flow.session.map(ObjectIdentifier.init)) { await flow.keepTime() }
+            // A step with a tempo starts the click at it; the next step, or
+            // the session's end, stops a click the step started.
+            .onChange(of: flow.session?.clickTempo, initial: true) { _, tempo in
+                metronome.follow(stepTempo: tempo)
+            }
             .onChange(of: flow.session?.isEnded == true) { _, isEnded in
                 guard isEnded else { return }
                 // The song stops under the summary, and goals this session

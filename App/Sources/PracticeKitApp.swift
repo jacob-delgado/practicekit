@@ -40,6 +40,7 @@ struct PracticeKitApp: App {
                 .id(libraryFolder)
                 .environment(tuner)
                 .environment(pedals)
+                .environment(metronome)
                 .onAppear {
                     Appearance.saved.apply()
                     // Mapped pedals work from launch; with none, MIDI waits
@@ -53,7 +54,7 @@ struct PracticeKitApp: App {
         .commands {
             UpdateCommands(updates: updates)
             LibraryCommands()
-            PlaybackCommands()
+            PlaybackCommands(metronome: metronome)
             RigCommands()
             SessionCommands()
         }

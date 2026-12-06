@@ -75,6 +75,9 @@ final class SessionModel {
     }
 
     var index: Int { run.index }
+    /// The tempo this step is played to the click at, if any, while the
+    /// session is underway.
+    var clickTempo: Int? { isEnded ? nil : run.step.step.clickTempo(on: record.startedAt) }
     var step: StepKind { run.step.kind }
     /// The step on now, with what it works on.
     var practiceStep: PracticeStep { run.step.step }

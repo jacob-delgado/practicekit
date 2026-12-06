@@ -9,6 +9,8 @@ extension FocusedValues {
 /// The Playback menu. Every playback action is here with its shortcut (HIG:
 /// "The menu bar"); page-turner pedals send these same keys.
 struct PlaybackCommands: Commands {
+    /// The metronome every window's bar shows, started and stopped with ⌘K.
+    let metronome: MetronomeModel
     @FocusedValue(\.player) private var player
     @AppStorage(PlayerModel.LoopSetting.leadIn) private var leadIn = false
     @AppStorage(PlayerModel.LoopSetting.rest) private var rest = 0.0
@@ -42,6 +44,11 @@ struct PlaybackCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Playback") {
+            Button(metronome.isRunning ? "Stop the Click" : "Start the Click") {
+                metronome.toggle()
+            }
+            .keyboardShortcut("k", modifiers: .command)
+            Divider()
             // Disabled with no song open, so Space reaches the metronome's
             // Start in its own window.
             Button(player?.isPlaying == true ? "Pause" : "Play") { player?.togglePlay() }

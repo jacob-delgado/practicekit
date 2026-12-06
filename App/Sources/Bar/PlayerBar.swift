@@ -15,6 +15,7 @@ struct PlayerBar: View {
     var body: some View {
         HStack(spacing: 14) {
             Transport(player: player)
+            ClickControls(stepTempo: session?.clickTempo)
             Display(player: player, session: session)
                 .frame(minWidth: 0, maxWidth: .infinity)
             if rig.isPlaying {
