@@ -49,7 +49,7 @@ struct PracticePlayerTests {
         #expect(!player.hasReachedEnd)
     }
 
-    @Test func pausingStopsTheSoundAndThePosition() throws {
+    @Test func pausingFadesTheSoundOutAndStopsThePosition() throws {
         // Arrange
         let player = try player()
         player.play()
@@ -58,10 +58,15 @@ struct PracticePlayerTests {
 
         // Act
         let rendered = try player.renderOffline(frames: 4_096)
+        let paused = player.position
+        _ = try player.renderOffline(frames: 4_096)
 
-        // Assert
-        #expect(rendered.channels[0].allSatisfy { $0 == 0 })
-        #expect(player.position == 4_096)
+        // Assert: silent once faded out, and the position played through
+        // the fade, then held
+        let faded = Int(PracticeRenderer.fadeSeconds * 44_100)
+        #expect(rendered.channels[0].dropFirst(faded).allSatisfy { $0 == 0 })
+        #expect(paused == 4_096 + faded)
+        #expect(player.position == paused)
     }
 
     @Test func seekingMovesThePositionBeforeTheNextBlock() throws {
