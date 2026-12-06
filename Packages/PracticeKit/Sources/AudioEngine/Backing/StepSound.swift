@@ -10,6 +10,9 @@ public enum StepSound: Hashable, Sendable {
     case chords(drone: Bool)
     /// A drone on home, under the bar's click if it runs.
     case drone
+    /// An ear check's round: the scale, or its home's major or minor when
+    /// `yardstick`, alone over a drone with its own click.
+    case alone(yardstick: Bool)
 
     /// What happens to the bar's click as the sound changes.
     public enum Handover: Hashable, Sendable {
@@ -26,7 +29,12 @@ public enum StepSound: Hashable, Sendable {
     public var hasDrone: Bool { self == .drone || self == .chords(drone: true) }
 
     /// Whether it clicks the beat itself.
-    public var clicks: Bool { self == .comparison || hasChords }
+    public var clicks: Bool {
+        switch self {
+        case .comparison, .chords, .alone: true
+        case .silent, .drone: false
+        }
+    }
 
     /// After pressing the comparison: it starts, or stops if it was playing.
     public func togglingComparison() -> StepSound { self == .comparison ? .silent : .comparison }
@@ -36,7 +44,7 @@ public enum StepSound: Hashable, Sendable {
         switch self {
         case .chords(let drone): drone ? .drone : .silent
         case .drone: .chords(drone: true)
-        case .silent, .comparison: .chords(drone: false)
+        case .silent, .comparison, .alone: .chords(drone: false)
         }
     }
 
@@ -45,7 +53,7 @@ public enum StepSound: Hashable, Sendable {
         switch self {
         case .chords(let drone): .chords(drone: !drone)
         case .drone: .silent
-        case .silent, .comparison: .drone
+        case .silent, .comparison, .alone: .drone
         }
     }
 
