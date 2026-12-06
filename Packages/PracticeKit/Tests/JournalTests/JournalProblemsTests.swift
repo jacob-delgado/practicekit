@@ -162,6 +162,46 @@ struct JournalProblemsTests {
         #expect(problems.message == nil)
     }
 
+    @Test func aLaterSaveOfTheSameThingReplacesAnEarlierFailedOne() {
+        // Arrange: one order of a setlist failed to save, the next saved
+        let problems = JournalProblems()
+        var isFull = true
+        var order = ["B", "A"]
+        problems.attempt(.notSaved("your setlist's songs", of: 1)) {
+            if isFull { throw DiskFull() }
+            order = ["A", "B"]
+        }
+        isFull = false
+        problems.attempt(.notSaved("your setlist's songs", of: 1)) { order = ["C", "A"] }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(order == ["C", "A"])
+        #expect(problems.message == nil)
+    }
+
+    @Test func failedSavesOfDifferentThingsAreEachTriedAgain() {
+        // Arrange: two setlists' songs failed to save
+        let problems = JournalProblems()
+        var isFull = true
+        var saved: [Int] = []
+        for setlist in [1, 2] {
+            problems.attempt(.notSaved("your setlist's songs", of: setlist)) {
+                if isFull { throw DiskFull() }
+                saved.append(setlist)
+            }
+        }
+        isFull = false
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(saved == [1, 2])
+    }
+
     @Test func aReadThatWorksLaterClearsItsProblem() {
         // Arrange: a read failed, as a screen refreshed
         let problems = JournalProblems()
