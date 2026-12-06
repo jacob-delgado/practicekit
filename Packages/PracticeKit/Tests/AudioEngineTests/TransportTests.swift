@@ -28,6 +28,38 @@ struct TransportTests {
         #expect(transport.isAtEnd)
     }
 
+    @Test func aLoopToldToStopAfterItsPassesReadsNoFurther() throws {
+        // Arrange: a loop to play twice
+        var transport = try Transport(length: 1_000)
+        try transport.setLoop(200..<300)
+        try transport.seek(to: 200)
+        transport.stopAfterPasses = 2
+
+        // Act
+        let reads = transport.advance(by: 500)
+
+        // Assert: two passes, then nothing, though the song goes on
+        #expect(reads == [200..<300, 200..<300])
+        #expect(transport.isFinished)
+        #expect(!transport.isAtEnd)
+    }
+
+    @Test func moreFinishedPassesLetTheLoopPlayOn() throws {
+        // Arrange: a loop that played its one pass
+        var transport = try Transport(length: 1_000)
+        try transport.setLoop(200..<300)
+        try transport.seek(to: 200)
+        transport.stopAfterPasses = 1
+        _ = transport.advance(by: 500)
+
+        // Act
+        transport.stopAfterPasses = 2
+        let reads = transport.advance(by: 500)
+
+        // Assert: from the loop's start, once more
+        #expect(reads == [200..<300])
+    }
+
     @Test func aLoopWrapsBackToItsStartAndCountsThePass() throws {
         // Arrange
         var transport = try Transport(length: 1_000)
