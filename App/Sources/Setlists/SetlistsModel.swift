@@ -70,7 +70,7 @@ final class SetlistsModel {
         }
         if setup.settings.keyShift != .none {
             parts.append(
-                "Key: \(HeardKey(recorded: setup.key, shift: setup.settings.keyShift).shown)")
+                "Key: \(HeardKey(recorded: setup.key, shift: setup.settings.keyShift).phrase)")
         }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
