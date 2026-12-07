@@ -17,7 +17,7 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
         case .standard: "Standard"
         case .halfStepDown: "E♭ standard (half step down)"
         case .wholeStepDown: "D standard (whole step down)"
-        case .cSharpStandard: "C♯ standard"
+        case .cSharpStandard: "C♯ standard (step and a half down)"
         case .dropD: "Drop D"
         case .dropCSharp: "Drop C♯"
         case .dropC: "Drop C"
