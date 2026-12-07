@@ -10,6 +10,11 @@ struct MetronomeView: View {
             Section {
                 tempo
                 lights
+                if model.settings.noteValue == 8 {
+                    Text(
+                        "In \(model.settings.beatsPerBar)/8 each beat is an eighth note: the tempo counts eighths."
+                    )
+                }
             }
             Section("Rhythm") {
                 Picker("Time signature", selection: meter) {
@@ -18,19 +23,20 @@ struct MetronomeView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                Picker("Clicks per beat", selection: $model.settings.clicksPerBeat) {
-                    Text("Quarters").tag(1)
-                    Text("Eighths").tag(2)
-                    Text("Triplets").tag(3)
-                    Text("Sixteenths").tag(4)
+                // Counted against the beat, whatever note gets it: in 6/8
+                // "eighths" would be sixteenths.
+                Picker("Clicks", selection: $model.settings.clicksPerBeat) {
+                    ForEach(1...4, id: \.self) { Text("\($0) per beat").tag($0) }
                 }
                 .pickerStyle(.segmented)
                 HStack {
                     Text("Emphasis")
                     Spacer()
-                    Button("Accent on 1") { model.settings.accentOnOne() }
+                    Button(accentTitle) { model.settings.accentGroupStarts() }
                     Button("All even") { model.settings.allEven() }
-                    Button("2 and 4 only") { model.settings.twoAndFourOnly() }
+                    if model.settings.hasBackbeat {
+                        Button("2 and 4 only") { model.settings.twoAndFourOnly() }
+                    }
                 }
             }
             Section("Sound") {
@@ -115,6 +121,13 @@ struct MetronomeView: View {
                 .keyboardShortcut(.space, modifiers: [])
                 .buttonStyle(.borderedProminent)
         }
+    }
+
+    /// "Accent on 1", or "Accent 1 and 4" in 6/8: the beats each group starts on.
+    private var accentTitle: String {
+        let beats = model.settings.groupStarts.map { String($0 + 1) }
+        guard let last = beats.last, beats.count > 1 else { return "Accent on 1" }
+        return "Accent \(beats.dropLast().joined(separator: ", ")) and \(last)"
     }
 
     private var lights: some View {
