@@ -81,7 +81,10 @@ struct ReviewView: View {
             .foregroundStyle(.secondary)
             TextField(
                 "Your name", text: $reviewer,
-                prompt: Text("Your name, as it appears in the reply"))
+                prompt: Text("Your name, as it appears in the reply")
+            )
+            // A grouped form shows no title for it, so name it for VoiceOver.
+            .accessibilityLabel("Your name")
         }
     }
 
@@ -128,6 +131,7 @@ struct ReviewView: View {
             DatePicker("For", selection: $goalDay, displayedComponents: .date)
             HStack {
                 TextField("Goal", text: $goalText, prompt: Text("Verse at 90 BPM"))
+                    .accessibilityLabel("Goal")
                 Button("Add") {
                     reply?.suggestedGoals.append(.init(day: goalDay, text: goalText))
                     goalText = ""
