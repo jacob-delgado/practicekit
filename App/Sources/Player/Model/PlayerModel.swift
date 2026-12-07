@@ -13,7 +13,7 @@ final class PlayerModel {
     enum Phase: Equatable {
         case loading
         case ready
-        case failed(String)
+        case failed(LoadFailure)
     }
 
     let song: Song
@@ -236,6 +236,17 @@ final class PlayerModel {
         unreadFiles = []
     }
 
+    /// How many times the person asked to load the song again; the view
+    /// loads it each time this changes.
+    private(set) var attempts = 0
+
+    /// Loads a song that couldn't load once more, showing it loading.
+    func tryAgain() {
+        guard case .failed = phase else { return }
+        phase = .loading
+        attempts += 1
+    }
+
     /// Decodes the stems (off the main actor) and starts the player; a
     /// player already loaded stays as it is.
     func load() async {
@@ -243,14 +254,20 @@ final class PlayerModel {
         sayUnreadFiles()
         loadTuning()
         guard let stems = song.stems else {
-            phase = .failed("This song's stems were deleted.")
+            phase = .failed(.tracksDeleted)
+            return
+        }
+        let decoded: Decoded
+        do {
+            decoded = try await Task.detached(priority: .userInitiated) {
+                try Self.decode(stems)
+            }.value
+        } catch {
+            phase = .failed(.tracksUnreadable)
             return
         }
         do {
-            let decoded = try await Task.detached(priority: .userInitiated) {
-                try Self.decode(stems)
-            }.value
-            let player = try PracticePlayer(stems: decoded.stems, output: Self.output)
+            let player = try Self.makePlayer(decoded.stems)
             player.mix = mix
             player.speed = speed
             player.clickVolume = clickVolume
@@ -266,8 +283,11 @@ final class PlayerModel {
             await suggestSections(from: decoded.stems)
             loadTakes()
             await analyze(decoded.stems, into: player)
+        } catch PracticeRenderer.Failure.stemsDoNotMatch {
+            // Each track read, but they differ in length or rate.
+            phase = .failed(.tracksUnreadable)
         } catch {
-            phase = .failed("The stems could not be read.")
+            phase = .failed(.soundUnavailable)
         }
     }
 
@@ -306,15 +326,6 @@ final class PlayerModel {
     private func applyPitch() {
         let correction = correctsTuning ? -(song.info.tuningOffset?.value ?? 0) : 0
         player?.transpose = Semitones(Double(keyShift.semitones) + correction)
-    }
-
-    /// Speakers, except under UI test, where the player renders offline so
-    /// tests never need a sound device.
-    private static var output: PracticePlayer.Output {
-        #if DEBUG
-            if UITestLibrary.isActive { return .offline }
-        #endif
-        return .speakers
     }
 
     private struct Decoded: Sendable {
@@ -492,5 +503,62 @@ extension PlayerModel {
         model.sections = SongSections(sections)
         model.phase = .ready
         return model
+    }
+
+    /// A player for `song` that couldn't load, for `failure`. For previews.
+    static func failed(_ song: Song, _ failure: LoadFailure) -> PlayerModel {
+        let model = PlayerModel(song: song, problems: LibraryProblems())
+        model.phase = .failed(failure)
+        return model
+    }
+}
+
+extension PlayerModel {
+    /// Why a song couldn't load.
+    enum LoadFailure: Equatable {
+        /// Its separated tracks were deleted.
+        case tracksDeleted
+        /// Its separated tracks are there but couldn't be read.
+        case tracksUnreadable
+        /// Its tracks were read, but the sound output wouldn't start.
+        case soundUnavailable
+
+        /// What happened and what to do, in a sentence or two.
+        var message: String {
+            switch self {
+            case .tracksDeleted:
+                "This song's separated tracks were deleted. Import it again to play it."
+            case .tracksUnreadable:
+                "This song's separated tracks couldn't be read. Check that your library's drive is "
+                    + "connected and try again, or import the song again."
+            case .soundUnavailable:
+                "This song couldn't reach your speakers or headphones. Check Sound settings, "
+                    + "then try again."
+            }
+        }
+    }
+}
+
+extension PlayerModel {
+    /// The player for `stems`, on `output`.
+    private static func makePlayer(_ stems: [Stem: AudioSamples]) throws -> PracticePlayer {
+        #if DEBUG
+            if UITestLibrary.soundUnavailable { throw NoSoundOutput() }
+        #endif
+        return try PracticePlayer(stems: stems, output: output)
+    }
+
+    #if DEBUG
+        /// A UI test's stand-in for a sound output that won't start.
+        private struct NoSoundOutput: Error {}
+    #endif
+
+    /// Speakers, except under UI test, where the player renders offline so
+    /// tests never need a sound device.
+    private static var output: PracticePlayer.Output {
+        #if DEBUG
+            if UITestLibrary.isActive { return .offline }
+        #endif
+        return .speakers
     }
 }

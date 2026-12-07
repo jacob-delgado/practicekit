@@ -56,7 +56,7 @@ struct SessionView: View {
             if let song = song(focus) {
                 PlayerView(
                     song: song, problems: problems, recordsPlaying: false,
-                    loop: focus.part?.seconds
+                    loop: focus.part?.seconds, importAgain: importAgain
                 )
                 .id(song.id)
             } else {

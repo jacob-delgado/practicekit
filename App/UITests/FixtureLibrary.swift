@@ -26,6 +26,9 @@ struct FixtureLibrary {
     /// Whether the app is refused the microphone, as System Settings'
     /// Privacy pane can refuse it.
     var microphoneRefused = false
+    /// Whether a song's player can't start its sound output, as when the
+    /// chosen output device is gone.
+    var soundUnavailable = false
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -50,6 +53,9 @@ struct FixtureLibrary {
         }
         if microphoneRefused {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_MICROPHONE"] = "refused"
+        }
+        if soundUnavailable {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_SOUND"] = "unavailable"
         }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")

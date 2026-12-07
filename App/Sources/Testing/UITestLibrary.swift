@@ -28,6 +28,11 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "refused"
         }
 
+        /// Whether the test makes a song's sound output fail to start.
+        static var soundUnavailable: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"] == "unavailable"
+        }
+
         /// The requested library's folder, built once per launch so every
         /// window and Settings see the same songs; nil when not under UI test.
         static let folder: URL? = make(from: ProcessInfo.processInfo.environment)
@@ -96,6 +101,17 @@
             // damaged.
             if song.hasSuffix("Unplayable") {
                 Self.writeUnplayableTake(in: folder.appending(path: song))
+            }
+            // A name ending in "Unreadable" has its drums damaged, so its
+            // separated tracks are there but can't be read.
+            if song.hasSuffix("Unreadable") {
+                try? Data("not audio".utf8).write(
+                    to: folder.appending(path: "\(song)/stems/drums.wav"))
+            }
+            // A name ending in "Mismatched" has drums a second long beside
+            // four-second tracks: each reads, but they don't line up.
+            if song.hasSuffix("Mismatched") {
+                try? writeShortDrums(in: folder.appending(path: "\(song)/stems"))
             }
             // A name ending in "Unsaved" can't keep a take: a file
             // stands where its takes folder would go.
@@ -170,6 +186,17 @@
                     forWriting: folder.appending(path: "\(stem).wav"), settings: format.settings)
                 try file.write(from: buffer)
             }
+        }
+
+        /// A second of silent drums in `folder`, over the drums there.
+        private static func writeShortDrums(in folder: URL) throws {
+            guard let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2),
+                let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 44_100)
+            else { throw CocoaError(.featureUnsupported) }
+            buffer.frameLength = 44_100
+            let file = try AVAudioFile(
+                forWriting: folder.appending(path: "drums.wav"), settings: format.settings)
+            try file.write(from: buffer)
         }
 
         /// A two-part, four-bar MusicXML tab beside the song, bar 1 at the
