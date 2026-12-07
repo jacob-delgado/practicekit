@@ -62,12 +62,20 @@ struct QuizRatingTests {
     }
 
     @Test(arguments: [
-        (899.0, QuizRank.beginner), (900, .novice), (1_299, .intermediate), (1_300, .advanced),
+        (899.0, QuizRank.beginner), (900, .developing), (1_299, .intermediate), (1_300, .advanced),
         (1_500, .expert),
     ])
     func ratingsFallInBands(rating: Double, rank: QuizRank) {
         // Act & Assert
         #expect(QuizStanding.band(rating) == rank)
+    }
+
+    @Test func theRanksReadInOrderOfSkill() {
+        // Act
+        let titles = QuizRank.allCases.map(\.title)
+
+        // Assert: no two names a guitarist reads as the same level
+        #expect(titles == ["Beginner", "Developing", "Intermediate", "Advanced", "Expert"])
     }
 
     @Test func aBadDayDropsTheShownRankOneAtMost() {

@@ -71,7 +71,7 @@ public struct QuizStanding: Hashable, Sendable {
     public static func band(_ rating: Double) -> QuizRank {
         switch rating {
         case ..<900: .beginner
-        case ..<1100: .novice
+        case ..<1100: .developing
         case ..<1300: .intermediate
         case ..<1500: .advanced
         default: .expert

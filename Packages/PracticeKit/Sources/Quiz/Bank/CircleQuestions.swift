@@ -5,7 +5,7 @@ import Theory
 /// keys, the V of V and distances around the circle.
 ///
 /// - Beginner: C's neighbors; relative minors of C, G and F.
-/// - Novice: neighbors and relative minors of keys with up to two
+/// - Developing: neighbors and relative minors of keys with up to two
 ///   sharps or flats.
 /// - Intermediate: every neighbor, relative minor and relative major; the
 ///   first four sharps and flats.
@@ -20,7 +20,7 @@ extension QuizBank {
     private static func circleRank(_ key: Key) -> QuizRank {
         switch abs(key.accidentals) {
         case 0: .beginner
-        case 1...2: .novice
+        case 1...2: .developing
         default: .intermediate
         }
     }
@@ -85,7 +85,7 @@ extension QuizBank {
     private static var relativeTrueFalse: [QuizQuestion] {
         let statements: [QuizRank: [(String, String)]] = [
             .beginner: [("C", "A"), ("C", "E"), ("F", "D"), ("G", "B")],
-            .novice: [("D", "A"), ("D", "B"), ("B♭", "G"), ("B♭", "D")],
+            .developing: [("D", "A"), ("D", "B"), ("B♭", "G"), ("B♭", "D")],
             .intermediate: [("A", "F♯"), ("E", "G♯"), ("E♭", "C"), ("A♭", "C")],
         ]
         let ranked = statements.sorted { $0.key < $1.key }.flatMap { rank, pairs in

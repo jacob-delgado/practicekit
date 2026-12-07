@@ -31,7 +31,7 @@ private struct TopicRatingChart: View {
 
     /// Where each rank above Beginner begins.
     private static let bands: [(QuizRank, Double)] = [
-        (.novice, 900), (.intermediate, 1_100), (.advanced, 1_300), (.expert, 1_500),
+        (.developing, 900), (.intermediate, 1_100), (.advanced, 1_300), (.expert, 1_500),
     ]
 
     private var domain: ClosedRange<Double> {

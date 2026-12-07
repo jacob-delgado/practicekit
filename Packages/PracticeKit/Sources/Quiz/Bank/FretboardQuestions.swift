@@ -4,7 +4,7 @@ import Theory
 /// between two dots.
 ///
 /// - Beginner: natural notes on the low E and A strings, frets 0–5.
-/// - Novice: natural notes on every string, frets 0–7.
+/// - Developing: natural notes on every string, frets 0–7.
 /// - Intermediate: every note to fret 12, sharps and flats included;
 ///   octave and fifth shapes.
 /// - Advanced: thirds, fourths, fifths and octaves between strings to fret
@@ -19,7 +19,7 @@ extension QuizBank {
     private static func noteRank(string: Int, fret: Int, natural: Bool) -> QuizRank? {
         switch fret {
         case ...5 where natural && string >= 5: .beginner
-        case ...7 where natural: .novice
+        case ...7 where natural: .developing
         case ...12: .intermediate
         case ...ChordLibrary.lastFret: .advanced
         default: nil
@@ -35,7 +35,7 @@ extension QuizBank {
                 else { return nil }
                 let answer = noteName(pitch)
                 let pool =
-                    natural && rank <= .novice
+                    natural && rank <= .developing
                     ? [1, -1, 2, -2].map { letterNeighbor(of: pitch, by: $0) }
                     : [1, -1, 2, -2, 3].map { noteName(PitchClass(pitch.value + $0)) }
                 let prompt =

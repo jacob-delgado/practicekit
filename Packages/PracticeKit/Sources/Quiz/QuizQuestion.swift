@@ -28,7 +28,7 @@ public enum QuizTopic: String, CaseIterable, Sendable, Codable, Comparable {
 /// How hard a question is, and how far a student has come in a topic.
 public enum QuizRank: Int, CaseIterable, Sendable, Codable, Comparable {
     case beginner = 1
-    case novice
+    case developing
     case intermediate
     case advanced
     case expert
@@ -37,7 +37,7 @@ public enum QuizRank: Int, CaseIterable, Sendable, Codable, Comparable {
     public var title: String {
         switch self {
         case .beginner: "Beginner"
-        case .novice: "Novice"
+        case .developing: "Developing"
         case .intermediate: "Intermediate"
         case .advanced: "Advanced"
         case .expert: "Expert"
