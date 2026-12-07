@@ -16,16 +16,22 @@ paths:
   the script (zizmor checks).
 - **`ci-gate` is the one required check.** A new job in `ci.yml` goes in its
   `needs:`; a job may be skipped only if `ci-gate` says so by name
-  (`commit-lint` is pull-request-only; the macOS `test` and `ui-test`, and
-  `ui-coverage`, only when `scope` decides a light run).
+  (`commit-lint` is pull-request-only; the macOS `test` only when `scope`
+  decides a light run; `ui-test` and `ui-coverage` only when `scope` decides
+  the UI suite needn't run).
 - **The UI tests run in parts.** `ui-test` is a matrix of runners, each
   running the suites `scripts/ui-test-shard.sh` deals it, and `ui-coverage`
   checks the app's coverage across all the parts. To change how many,
   change the matrix; the shard count follows `strategy.job-total`.
-- **Stacks run the macOS jobs at their ends.** `scope` runs them in full on
-  `main`, on a pull request onto `main` (a stack's bottom) and on one labeled
-  `full-ci` (its top, which holds every commit). Label a stack's top PR
+- **Stacks run the macOS jobs at their ends.** `scope` runs them on `main`
+  (the UI suite nightly, below), on a pull request onto `main` (a stack's
+  bottom) and on one labeled `full-ci` (its top, which holds every commit). Label a stack's top PR
   `full-ci` after `gh stack submit`; the PRs between run the Linux checks.
+- **The UI suite runs before a merge, not after.** A full pull request runs
+  it; `main` runs it nightly and by hand
+  (`workflow_dispatch`), never on a push, since a run there held all five
+  macOS runners while the next pull request waited. A nightly failure is
+  two pull requests that passed alone and break together: fix it first.
 - **CodeQL's Swift scan runs where the macOS jobs do:** on `main`, weekly,
   and on a pull request onto `main` or labeled `full-ci` (a stack's ends), so
   every change is scanned before it merges. The PRs between scan Actions
