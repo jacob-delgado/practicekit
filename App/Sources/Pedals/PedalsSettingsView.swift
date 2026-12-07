@@ -24,7 +24,15 @@ struct PedalAssignments: View {
     var body: some View {
         Section {
             ForEach(ControlAction.allCases, id: \.self) { action in
-                LabeledContent(action.title) { row(action) }
+                // What the pedal is goes under the action, where a long one
+                // ("CC 64, channel 1") has the row's width, not the half a
+                // form gives its controls.
+                LabeledContent {
+                    controls(action)
+                } label: {
+                    Text(action.title)
+                    Text(status(of: action))
+                }
             }
         } header: {
             Text("Pedals")
@@ -52,18 +60,20 @@ struct PedalAssignments: View {
         }
     }
 
-    @ViewBuilder
-    private func row(_ action: ControlAction) -> some View {
+    /// The pedal that does `action`, or that one is awaited.
+    private func status(of action: ControlAction) -> String {
+        if model.learning == action { return "Press the pedal…" }
+        return model.map.assignment(for: action) ?? "Not assigned"
+    }
+
+    private func controls(_ action: ControlAction) -> some View {
         HStack {
             if model.learning == action {
-                Text("Press the pedal…").foregroundStyle(.secondary)
                 Button("Cancel") { model.cancelLearning() }
             } else {
-                let assignment = model.map.assignment(for: action)
-                Text(assignment ?? "Not assigned").foregroundStyle(.secondary)
                 Button("Assign…") { model.learn(action) }
                     .accessibilityLabel("Assign a pedal to \(action.title)")
-                if assignment != nil {
+                if model.map.assignment(for: action) != nil {
                     Button("Clear") { model.clear(action) }
                         .accessibilityLabel("Clear the pedal for \(action.title)")
                 }
