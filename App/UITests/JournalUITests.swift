@@ -79,10 +79,11 @@ final class JournalUITests: XCTestCase {
                 "Your practice journal couldn't be opened")
         ).firstMatch
         XCTAssertTrue(said.exists)
+        XCTAssertFalse(problem.buttons["Dismiss"].exists, "nothing is saved until it opens")
         try app.auditAccessibility()
 
         // Act: the way to another folder
-        problem.buttons["Open Library Settings…"].click()
+        problem.buttons["Choose Library Folder…"].click()
 
         // Assert: Settings, on the library's pane
         XCTAssertTrue(app.windows["Library"].waitForExistence(timeout: 10))

@@ -267,6 +267,33 @@ struct LibraryProblemsTests {
         #expect(problems.isNotOpened)
     }
 
+    @Test func aJournalThatCouldNotOpenStaysSaidWhenDismissed() {
+        // Arrange: a failed save beside it
+        let problems = LibraryProblems()
+        problems.noteNotOpened()
+        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
+        let couldDismiss = problems.canDismiss
+
+        // Act
+        problems.dismiss()
+
+        // Assert: nothing is being saved until another folder is chosen
+        #expect(!couldDismiss)
+        #expect(problems.isNotOpened)
+        #expect(problems.message?.contains("isn't being saved") == true)
+    }
+
+    @Test func aFailedSaveCanBeDismissed() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
+
+        // Assert
+        #expect(problems.canDismiss)
+    }
+
     /// Each kind of work, as test arguments must be sendable.
     enum Work: CaseIterable, Sendable {
         case read, saveOfAThing, save

@@ -94,7 +94,7 @@ public final class LibraryProblems {
         if isNotOpened {
             return "Your practice journal couldn't be opened, so what you practice isn't being "
                 + "saved. Connect the drive your library is on and reopen PracticeKit, or choose "
-                + "another library folder in Settings."
+                + "another library folder."
         }
         guard let latest = failed.last else {
             guard !setAside.isEmpty else { return nil }
@@ -142,16 +142,21 @@ public final class LibraryProblems {
         for item in redo { attempt(item.problem, item.work) }
     }
 
+    /// Whether what is said can be put away: not while the journal isn't
+    /// open, since nothing practiced is saved until it is.
+    public var canDismiss: Bool { !isNotOpened }
+
     /// Stops saying what is said: the failures and the work that failed,
     /// or, once none is left, the song files set aside, so a file set aside
-    /// behind a failure is still said before it is forgotten.
+    /// behind a failure is still said before it is forgotten. A journal
+    /// that didn't open stays said.
     public func dismiss() {
-        guard isNotOpened || !failed.isEmpty else {
+        guard canDismiss else { return }
+        guard !failed.isEmpty else {
             setAside = []
             return
         }
         failed = []
-        isNotOpened = false
     }
 
     /// Says that reading `what`, one of a song's files, failed with `error`
