@@ -108,17 +108,26 @@ public enum TakeFiles {
     }
 
     /// Saves `take` (at `sampleRate`), heard, after the song's other takes.
-    public static func save(_ take: Take, in songFolder: URL, sampleRate: Double) throws {
+    /// A list of takes found damaged is set aside and the take starts a new
+    /// one, rather than being lost: returns the name the damaged list was
+    /// kept under, nil when the list was sound.
+    public static func save(
+        _ take: Take, in songFolder: URL, sampleRate: Double
+    ) throws -> String? {
         try FileManager.default.createDirectory(
             at: folder(in: songFolder), withIntermediateDirectories: true)
         try AudioFile.write(
             AudioSamples(channels: [take.samples], sampleRate: sampleRate),
             to: sound(of: take.id, in: songFolder), as: .flac)
-        try changeList(in: songFolder) { all in
-            all.append(
-                Entry(
-                    id: take.id, sourceStart: take.sourceStart, speed: take.speed,
-                    recordedAt: .now, isHeard: true))
+        let entry = Entry(
+            id: take.id, sourceStart: take.sourceStart, speed: take.speed,
+            recordedAt: .now, isHeard: true)
+        do {
+            try changeList(in: songFolder) { $0.append(entry) }
+            return nil
+        } catch SongFile.Failure.damaged(let setAside) {
+            try changeList(in: songFolder) { $0.append(entry) }
+            return setAside
         }
     }
 

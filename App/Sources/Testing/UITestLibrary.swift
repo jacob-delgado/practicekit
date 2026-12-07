@@ -182,7 +182,7 @@
 
         private static func writeUnplayableTake(in song: URL) {
             let take = Take(samples: [Float](repeating: 0, count: 4_410), sourceStart: 0, speed: 1)
-            try? TakeFiles.save(take, in: song, sampleRate: 44_100)
+            _ = try? TakeFiles.save(take, in: song, sampleRate: 44_100)
             try? Data("not a sound".utf8).write(to: song.appending(path: "takes/\(take.id).flac"))
         }
 
