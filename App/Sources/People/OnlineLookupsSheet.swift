@@ -38,7 +38,6 @@ struct OnlineLookupToggles: View {
 /// Asked the first time each person uses PracticeKit: may it look things up
 /// online for their songs? Both are off until they say yes.
 struct OnlineLookupsSheet: View {
-    let name: String
     let save: (OnlineChoice) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var choice = OnlineChoice()
@@ -47,7 +46,7 @@ struct OnlineLookupsSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Look Things Up Online?").font(.title2.bold())
             Text(
-                "\(name), PracticeKit can fill in what your songs are missing by asking two free services. Nothing about you is sent, only about the song."
+                "PracticeKit can fill in what your songs are missing by asking two free services. Nothing about you is sent, only about the song."
             )
             .fixedSize(horizontal: false, vertical: true)
             Form {
@@ -95,17 +94,13 @@ struct AsksAboutOnlineLookups: ViewModifier {
                 asking = person
             }
             .sheet(item: $asking) { person in
-                OnlineLookupsSheet(name: person.name) { people.setLookups($0, for: person) }
+                OnlineLookupsSheet { people.setLookups($0, for: person) }
             }
     }
 }
 
 #Preview("First use") {
-    OnlineLookupsSheet(name: "Sam") { _ in }
-}
-
-#Preview("First use, a long name") {
-    OnlineLookupsSheet(name: "Alexandra Montgomery-Rivera") { _ in }
+    OnlineLookupsSheet { _ in }
 }
 
 #Preview("In a profile, both on") {
