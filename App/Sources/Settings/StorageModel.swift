@@ -28,9 +28,17 @@ final class StorageModel {
     /// What the installed separation model takes, or nil with none installed.
     typealias ModelSizer = @MainActor () async -> Int64?
 
+    /// The library's songs: not read yet, read, or not readable.
+    enum Reading: Equatable {
+        case pending
+        case read([Row])
+        case failed
+    }
+
     let location: LibraryLocation
-    private(set) var rows: [Row] = []
+    private(set) var reading = Reading.pending
     private(set) var modelBytes: Int64 = 0
+    /// Why the last deletion didn't happen, to say so.
     private(set) var problem: String?
     var pending: Deletion?
     @ObservationIgnored private let readSongs: SongsReader
@@ -48,6 +56,11 @@ final class StorageModel {
         self.sizeModel = sizeModel
     }
 
+    /// The songs read; none until they are, or if they can't be.
+    var rows: [Row] {
+        if case .read(let rows) = reading { rows } else { [] }
+    }
+
     var stemBytes: Int64 { rows.map(\.storage.stems).reduce(0, +) }
     var mixBytes: Int64 { rows.map(\.storage.mixes).reduce(0, +) }
 
@@ -55,10 +68,10 @@ final class StorageModel {
     func load() async {
         let (location, readSongs) = (location, readSongs)
         do {
-            rows = try await Task.detached { try readSongs(location) }.value
-            problem = nil
+            reading = .read(try await Task.detached { try readSongs(location) }.value)
         } catch {
-            problem = "The library folder could not be read."
+            // Said in place of the songs, with Try Again.
+            reading = .failed
         }
         if let bytes = await sizeModel() { modelBytes = bytes }
     }
@@ -80,6 +93,7 @@ final class StorageModel {
 
     /// Deletes what `deletion` names, then tells the windows the library changed.
     func delete(_ deletion: Deletion) {
+        problem = nil
         do {
             switch deletion.part {
             case .stems: try SongStorage.deleteStems(of: deletion.row.song)
@@ -88,8 +102,11 @@ final class StorageModel {
         } catch {
             problem = "\(deletion.row.song.name) could not be changed. Check the folder in Finder."
         }
-        if let index = rows.firstIndex(where: { $0.id == deletion.row.id }) {
+        if case .read(var rows) = reading,
+            let index = rows.firstIndex(where: { $0.id == deletion.row.id })
+        {
             rows[index].storage = SongStorage.measure(deletion.row.song)
+            reading = .read(rows)
         }
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }

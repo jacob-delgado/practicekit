@@ -31,17 +31,12 @@ struct StorageSettingsView: View {
                 Toggle("Keep the Mac awake while importing", isOn: $keepAwake)
             }
             Section("Space Used") {
-                LabeledContent("Stems", value: Self.bytes(model.stemBytes))
-                LabeledContent("Practice mixes", value: Self.bytes(model.mixBytes))
+                LabeledContent("Stems", value: songBytes(model.stemBytes))
+                LabeledContent("Practice mixes", value: songBytes(model.mixBytes))
                 LabeledContent("Separation model", value: Self.bytes(model.modelBytes))
             }
             Section {
-                if model.rows.isEmpty {
-                    Text("No songs yet.").foregroundStyle(.secondary)
-                }
-                ForEach(model.rows) { row in
-                    SongStorageRow(row: row) { model.pending = .init(row: row, part: $0) }
-                }
+                songs
             } header: {
                 Text("Songs")
             } footer: {
@@ -70,6 +65,37 @@ struct StorageSettingsView: View {
             }
         } message: { deletion in
             Text(Self.consequence(of: deletion))
+        }
+    }
+
+    @ViewBuilder private var songs: some View {
+        switch model.reading {
+        case .pending:
+            Text("Reading the library…")
+        case .read(let rows) where rows.isEmpty:
+            Text("No songs yet.")
+        case .read(let rows):
+            ForEach(rows) { row in
+                SongStorageRow(row: row) { model.pending = .init(row: row, part: $0) }
+            }
+        case .failed:
+            HStack {
+                Text(
+                    "PracticeKit can't read the library folder. Check that it's there in Finder, or choose another."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Try Again") { Task { await model.load() } }
+            }
+        }
+    }
+
+    /// What the songs' files take, once they are read.
+    private func songBytes(_ count: Int64) -> String {
+        switch model.reading {
+        case .pending: "Measuring…"
+        case .read: Self.bytes(count)
+        case .failed: "Unknown"
         }
     }
 
