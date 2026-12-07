@@ -42,7 +42,8 @@ struct PlayAlongView: View {
             case .drone:
                 Picker("Key", selection: $model.droneKey) {
                     ForEach(0..<12, id: \.self) { value in
-                        Text(PitchClass(value).name()).tag(PitchClass(value))
+                        // Named as the key is: E♭ and B♭, not D♯ and A♯.
+                        Text(Key(PitchClass(value)).tonicName).tag(PitchClass(value))
                     }
                 }
                 .pickerStyle(.segmented)
