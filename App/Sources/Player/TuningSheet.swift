@@ -36,12 +36,20 @@ struct TuningSheet: View {
                         }
                     }
                 }
+            }
+            .formStyle(.grouped)
+            // Pinned under the scrolling choices, above Done: the ways to
+            // play along are always in sight, however long the list of
+            // tunings.
+            Form {
                 Section("Play along") {
                     standardRow
                     retuneRow
                 }
             }
             .formStyle(.grouped)
+            .scrollDisabled(true)
+            .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
@@ -56,6 +64,8 @@ struct TuningSheet: View {
         .presentationSizing(.page)
     }
 
+    /// Shifting the song to standard tuning, when a shift can match it:
+    /// the button, then why.
     @ViewBuilder private var standardRow: some View {
         if let shift = model.standardShift {
             VStack(alignment: .leading, spacing: 4) {
@@ -67,11 +77,6 @@ struct TuningSheet: View {
                 )
                 .font(.callout).foregroundStyle(.secondary)
             }
-        } else {
-            Text(
-                "\(model.songTuning.tuning.name) can't be matched by shifting the song: retune to play along."
-            )
-            .foregroundStyle(.secondary)
         }
     }
 
@@ -84,6 +89,9 @@ struct TuningSheet: View {
         return "Shift the Song \(shift > .none ? "Up" : "Down") \(frets)"
     }
 
+    /// Retuning to the song's tuning, when it isn't standard: the button,
+    /// then the strings it tunes to, and why it's the only way when a
+    /// shift can't match the song.
     @ViewBuilder private var retuneRow: some View {
         let tuning = model.songTuning.tuning
         if tuning != .standard {
@@ -93,7 +101,10 @@ struct TuningSheet: View {
                     retune(tuning)
                 }
                 Text(
-                    "Opens the tuner with the song's strings: \(tuning.stringNames.joined(separator: " "))."
+                    (model.standardShift == nil
+                        ? "\(tuning.name) can't be matched by shifting the song. " : "")
+                        + "Opens the tuner with the song's strings: "
+                        + "\(tuning.stringNames.joined(separator: " "))."
                 )
                 .font(.callout).foregroundStyle(.secondary)
             }
