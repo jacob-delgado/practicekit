@@ -57,6 +57,39 @@ public struct Voicing: Hashable, Sendable, Identifiable {
         }
     }
 
+    /// One finger laid flat across neighboring strings at one fret.
+    public struct Barre: Hashable, Sendable {
+        /// The finger laid flat.
+        public let finger: Int
+        /// The fret it presses.
+        public let fret: Int
+        /// The strings it covers, low E as 0.
+        public let strings: ClosedRange<Int>
+
+        /// `finger` across `strings` at `fret`.
+        public init(finger: Int, fret: Int, strings: ClosedRange<Int>) {
+            self.finger = finger
+            self.fret = fret
+            self.strings = strings
+        }
+    }
+
+    /// Each finger that presses more than one string at the same fret,
+    /// across the strings from its lowest to its highest, first finger first.
+    public var barres: [Barre] {
+        let pressed = zip(frets, fingers).enumerated().compactMap { string, press in
+            press.0.flatMap { fret in press.1.map { (string: string, fret: fret, finger: $0) } }
+        }
+        let byFinger = Dictionary(grouping: pressed) { [$0.finger, $0.fret] }
+        return byFinger.values.compactMap { presses -> Barre? in
+            guard presses.count > 1, let first = presses.first,
+                let low = presses.map(\.string).min(), let high = presses.map(\.string).max()
+            else { return nil }
+            return Barre(finger: first.finger, fret: first.fret, strings: low...high)
+        }
+        .sorted { ($0.finger, $0.fret) < ($1.finger, $1.fret) }
+    }
+
     /// The fret the capo sits at; 0 without one.
     public var capo: Int {
         if case .capo(let fret, _) = kind { fret } else { 0 }
