@@ -87,7 +87,9 @@ struct PlayerWaveform: View {
     let model = PlayerModel.preview()
     model.showsStems = true
     model.zoom = 4
-    model.setLoop(48...80)
+    let chorus = PlayerModel.previewChorus
+    model.setLoop(chorus.start...chorus.end)
+    model.seek(toSeconds: chorus.start)
     return PlayerWaveform(model: model)
         .frame(width: 720)
         .padding()
