@@ -1,4 +1,5 @@
 import Journal
+import Library
 import Practice
 import SwiftUI
 
@@ -184,6 +185,65 @@ struct Face: View {
         case .sad: Color("FeelingSad")
         case .okay: Color("FeelingOK")
         case .happy: Color("FeelingHappy")
+        }
+    }
+}
+
+#Preview("Finished, with a song") {
+    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.playableSongs.first) {
+        $0.finish()
+    }
+}
+
+#Preview("Stopped early") {
+    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.playableSongs.first) {
+        $0.askToStop()
+        $0.stop()
+    }
+}
+
+#Preview("Drills only, a goal met") {
+    let library = PreviewLibrary.practiced()
+    if let journal = library.journal, let person = library.person {
+        library.problems.attempt(.notSaved("today's goal")) {
+            let goal = try journal.addGoal(
+                "Warm up slowly", kind: .text, source: .person, for: person, on: .now)
+            try journal.setDone(goal, true)
+        }
+    }
+    return savedPreview(library, song: nil) { $0.finish() }
+}
+
+#Preview("A lesson day, a long song title") {
+    let library = PreviewLibrary.practiced()
+    if let journal = library.journal, let person = library.person {
+        library.problems.attempt(.notSaved("the lesson day")) {
+            try journal.setLessonDay(true, on: .now, for: person)
+        }
+    }
+    return savedPreview(library, song: PreviewLibrary.playableSongs.last) { $0.finish() }
+}
+
+/// The summary of a 15-minute session on `song` with a warm-up: a clean
+/// cold run and a streak on the song step when there is one, then `end`
+/// on the last step.
+@MainActor
+private func savedPreview(
+    _ library: PreviewLibrary, song: Song?, end: (SessionModel) -> Void
+) -> some View {
+    let flow = SessionFlow.preview(library, song: song)
+    if let session = flow.session {
+        let practiced = session.kinds.firstIndex(of: .song) ?? session.kinds.firstIndex(of: .warmUp)
+        session.go(to: practiced ?? 0)
+        for rep in [Rep.clean, .miss, .clean, .clean, .clean] { session.record(rep) }
+        session.go(to: session.kinds.count - 1)
+        end(session)
+    }
+    return Group {
+        if let session = flow.session {
+            SessionSavedSheet(model: session) {}
+        } else {
+            Text(flow.problem ?? "The session didn't start.").padding()
         }
     }
 }

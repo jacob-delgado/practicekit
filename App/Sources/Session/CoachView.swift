@@ -84,3 +84,57 @@ private struct HelpCard: View {
         .accessibilityLabel(help.title)
     }
 }
+
+#Preview("Cold run first") {
+    coachPreview(on: .song)
+}
+
+#Preview("Two clean in a row") {
+    coachPreview(on: .warmUp) { session in
+        session.record(.clean)
+        session.record(.clean)
+    }
+}
+
+#Preview("Passed") {
+    coachPreview(on: .warmUp) { session in
+        for _ in 0..<session.coach.target { session.record(.clean) }
+    }
+}
+
+#Preview("Stuck, one suggestion tried") {
+    coachPreview(on: .warmUp) { session in
+        session.askForHelp(.stuck)
+        if let first = session.help?.suggestions.first { session.take(first) }
+    }
+}
+
+#Preview("Paused") {
+    coachPreview(on: .warmUp) { session in
+        session.record(.clean)
+        session.togglePause()
+    }
+}
+
+/// The coach on the first `kind` step of a 15-minute session on a song
+/// with a warm-up, after `act`, as wide as the current step's card.
+@MainActor
+private func coachPreview(
+    on kind: StepKind, _ act: (SessionModel) -> Void = { _ in }
+) -> some View {
+    let library = PreviewLibrary.practiced()
+    let flow = SessionFlow.preview(library, song: PreviewLibrary.playableSongs.first)
+    if let session = flow.session {
+        session.go(to: session.kinds.firstIndex(of: kind) ?? 0)
+        act(session)
+    }
+    return Group {
+        if let session = flow.session {
+            CoachView(model: session)
+        } else {
+            Text(flow.problem ?? "The session didn't start.")
+        }
+    }
+    .frame(width: 244, alignment: .leading)
+    .padding()
+}
