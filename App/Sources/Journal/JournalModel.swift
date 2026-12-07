@@ -154,3 +154,15 @@ struct SessionDetails: Equatable {
     /// What each step was, by its order, where it says more than its kind.
     let titles: [Int: String]
 }
+
+extension JournalModel {
+    /// A model read for `library`'s person, showing the month that held
+    /// ten days ago: the middle of the preview journal's three weeks.
+    static func preview(_ library: PreviewLibrary) -> JournalModel {
+        let tenDaysAgo = Calendar.current.date(byAdding: .day, value: -10, to: .now) ?? .now
+        let model = JournalModel(
+            journal: library.journal, problems: library.problems, now: tenDaysAgo)
+        model.refresh(for: library.person)
+        return model
+    }
+}
