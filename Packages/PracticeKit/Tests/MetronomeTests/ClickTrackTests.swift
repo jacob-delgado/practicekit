@@ -106,11 +106,26 @@ struct ClickTrackTests {
         #expect(clicks[1].peak < clicks[2].peak)
     }
 
+    @Test func sixEightClicksItsEighthsUnderTwoBigBeats() {
+        // Arrange: a dotted quarter a second, so an eighth every third
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 60
+        settings.setMeter(Meter(beats: 6, noteValue: 8))
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 1.9)
+
+        // Assert: 1 accented, 4 a plain beat, the eighths between softer
+        #expect(clicks.map(\.frame) == [0, 16_000, 32_000, 48_000, 64_000, 80_000])
+        #expect(clicks[0].peak > clicks[3].peak * 1.2)
+        #expect(clicks[1].peak < clicks[3].peak && clicks[4].peak < clicks[3].peak)
+    }
+
     @Test func theGapClickLeavesBarsSilent() {
         // Arrange: 2/4 at 240 BPM is a bar every half second
         var settings = MetronomeSettings()
         settings.tempoBPM = 240
-        settings.setMeter(beats: 2, noteValue: 4)
+        settings.setMeter(Meter(beats: 2, noteValue: 4))
         settings.gapBarsOn = 1
         settings.gapBarsOff = 1
 
@@ -125,7 +140,7 @@ struct ClickTrackTests {
         // Arrange: 2/4 at 240 BPM, backbeat only, one bar counted in
         var settings = MetronomeSettings()
         settings.tempoBPM = 240
-        settings.setMeter(beats: 2, noteValue: 4)
+        settings.setMeter(Meter(beats: 2, noteValue: 4))
         settings.twoAndFourOnly()
         settings.countInBars = 1
 
@@ -140,7 +155,7 @@ struct ClickTrackTests {
         // Arrange: 2/4 at 240 BPM, one bar on and one off, one bar counted in
         var settings = MetronomeSettings()
         settings.tempoBPM = 240
-        settings.setMeter(beats: 2, noteValue: 4)
+        settings.setMeter(Meter(beats: 2, noteValue: 4))
         settings.gapBarsOn = 1
         settings.gapBarsOff = 1
         settings.countInBars = 1

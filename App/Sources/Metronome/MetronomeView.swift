@@ -10,21 +10,17 @@ struct MetronomeView: View {
             Section {
                 tempo
                 lights
-                if model.settings.noteValue == 8 {
-                    Text(
-                        "In \(model.settings.beatsPerBar)/8 each beat is an eighth note: the tempo counts eighths."
-                    )
+                if let counting = Self.counting(model.settings.meter) {
+                    Text(counting)
                 }
             }
             Section("Rhythm") {
                 Picker("Time signature", selection: meter) {
-                    ForEach(Self.meterNames.indices, id: \.self) { index in
-                        Text(Self.meterNames[index]).tag(index)
-                    }
+                    ForEach(Meter.offered, id: \.self) { Text($0.name).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 // Counted against the beat, whatever note gets it: in 6/8
-                // "eighths" would be sixteenths.
+                // "eighths" would be sixteenths, and 3 per beat clicks them.
                 Picker("Clicks", selection: $model.settings.clicksPerBeat) {
                     ForEach(1...4, id: \.self) { Text("\($0) per beat").tag($0) }
                 }
@@ -32,10 +28,12 @@ struct MetronomeView: View {
                 HStack {
                     Text("Emphasis")
                     Spacer()
-                    Button(accentTitle) { model.settings.accentGroupStarts() }
+                    Button("Accent on 1") { model.settings.accentOnOne() }
                     Button("All even") { model.settings.allEven() }
                     if model.settings.hasBackbeat {
-                        Button("2 and 4 only") { model.settings.twoAndFourOnly() }
+                        Button(model.settings.meter.beats == 2 ? "2 only" : "2 and 4 only") {
+                            model.settings.twoAndFourOnly()
+                        }
                     }
                 }
             }
@@ -145,11 +143,14 @@ struct MetronomeView: View {
             })
     }
 
-    /// "Accent on 1", or "Accent 1 and 4" in 6/8: the beats each group starts on.
-    private var accentTitle: String {
-        let beats = model.settings.groupStarts.map { String($0 + 1) }
-        guard let last = beats.last, beats.count > 1 else { return "Accent on 1" }
-        return "Accent \(beats.dropLast().joined(separator: ", ")) and \(last)"
+    /// What a beat is in a meter counted in eighths; nil in quarters.
+    private static func counting(_ meter: Meter) -> String? {
+        if meter.isCompound {
+            return "In \(meter.name) a beat is a dotted quarter note, \(meter.countedBeats) to a "
+                + "bar, each three eighths: the tempo counts dotted quarters."
+        }
+        return meter.noteValue == 8
+            ? "In \(meter.name) each beat is an eighth note: the tempo counts eighths." : nil
     }
 
     private var lights: some View {
@@ -174,17 +175,8 @@ struct MetronomeView: View {
         }
     }
 
-    private var meter: Binding<Int> {
-        Binding(
-            get: {
-                MetronomeSettings.meters.firstIndex {
-                    $0.0 == model.settings.beatsPerBar && $0.1 == model.settings.noteValue
-                } ?? 2
-            },
-            set: { index in
-                let meter = MetronomeSettings.meters[index]
-                model.settings.setMeter(beats: meter.0, noteValue: meter.1)
-            })
+    private var meter: Binding<Meter> {
+        Binding(get: { model.settings.meter }, set: { model.settings.setMeter($0) })
     }
 
     private var gap: Binding<Bool> {
@@ -205,8 +197,6 @@ struct MetronomeView: View {
                     model.settings.trainerCapBPM, model.settings.tempoBPM + 20)
             })
     }
-
-    private static let meterNames = MetronomeSettings.meters.map { "\($0.0)/\($0.1)" }
 
     private static func color(_ emphasis: BeatEmphasis) -> Color {
         switch emphasis {
@@ -239,7 +229,7 @@ struct MetronomeView: View {
 
 #Preview("Gap click and speed trainer on, 6/8") {
     let model = MetronomeModel(offline: true)
-    model.settings.setMeter(beats: 6, noteValue: 8)
+    model.settings.setMeter(Meter(beats: 6, noteValue: 8))
     model.settings.gapBarsOn = 2
     model.settings.gapBarsOff = 1
     model.settings.trainerStepBPM = 5

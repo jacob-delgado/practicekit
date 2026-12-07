@@ -21,21 +21,18 @@ public enum ClickSound: String, CaseIterable, Sendable {
 public struct MetronomeSettings: Equatable, Sendable {
     /// The slowest and fastest tempos offered.
     public static let tempoRange = 30.0...240.0
-    /// The time signatures offered, as (beats, note value).
-    public static let meters = [(2, 4), (3, 4), (4, 4), (5, 4), (6, 8), (7, 8)]
 
-    /// Beats per minute, kept within ``tempoRange``.
+    /// Beats per minute, kept within ``tempoRange``; in 6/8 a beat is a
+    /// dotted quarter.
     public var tempoBPM = 100.0 {
         didSet {
             tempoBPM = min(max(tempoBPM, Self.tempoRange.lowerBound), Self.tempoRange.upperBound)
         }
     }
-    /// Beats in a bar, 1 to 8.
-    public private(set) var beatsPerBar = 4
-    /// The note that gets a beat (4 or 8), for display.
-    public private(set) var noteValue = 4
-    /// Clicks per beat: 1 quarter, 2 eighths, 3 triplets, 4 sixteenths.
-    /// The extra clicks are softer.
+    /// The time signature.
+    public private(set) var meter = Meter(beats: 4, noteValue: 4)
+    /// Clicks per beat: in 4/4, 1 the quarters, 2 eighths, 3 triplets, 4
+    /// sixteenths; in 6/8, 3 the eighths. The extra clicks are softer.
     public var clicksPerBeat = 1 {
         didSet { clicksPerBeat = min(max(clicksPerBeat, 1), 4) }
     }
@@ -62,25 +59,25 @@ public struct MetronomeSettings: Equatable, Sendable {
 
     /// 4/4 at 100 BPM, accent on 1.
     public init() {
-        setMeter(beats: 4, noteValue: 4)
+        accentOnOne()
     }
 
-    /// Changes the time signature, with the start of each group accented.
-    public mutating func setMeter(beats: Int, noteValue: Int) {
-        beatsPerBar = min(max(beats, 1), 8)
-        self.noteValue = noteValue
-        accentGroupStarts()
-    }
+    /// Beats counted in a bar, 1 to 8: 2 in 6/8, each three eighths.
+    public var beatsPerBar: Int { min(max(meter.countedBeats, 1), 8) }
 
-    /// The beats (from 0) that start a group: 1 and 4 in 6/8, felt as two
-    /// groups of three eighths; 1 alone otherwise.
-    public var groupStarts: [Int] {
-        beatsPerBar == 6 && noteValue == 8 ? [0, 3] : [0]
+    /// Changes the time signature, with beat 1 accented. Into 6/8 its
+    /// eighths click under the two beats; out of it, the beat alone.
+    public mutating func setMeter(_ meter: Meter) {
+        if meter.isCompound != self.meter.isCompound {
+            clicksPerBeat = meter.isCompound ? 3 : 1
+        }
+        self.meter = meter
+        accentOnOne()
     }
 
     /// Whether the bar has a backbeat to click alone: 2/4 and 4/4.
     public var hasBackbeat: Bool {
-        noteValue == 4 && (beatsPerBar == 2 || beatsPerBar == 4)
+        meter.noteValue == 4 && (meter.beats == 2 || meter.beats == 4)
     }
 
     /// How beat `beat` (from 0) is played.
@@ -94,11 +91,9 @@ public struct MetronomeSettings: Equatable, Sendable {
         emphasisBits = (emphasisBits & ~(0b11 << shift)) | (emphasis.rawValue << shift)
     }
 
-    /// Preset: the start of each group accented (``groupStarts``), the
-    /// rest normal.
-    public mutating func accentGroupStarts() {
-        let starts = groupStarts
-        for beat in 0..<8 { setEmphasis(starts.contains(beat) ? .accent : .normal, ofBeat: beat) }
+    /// Preset: beat 1 accented, the rest normal.
+    public mutating func accentOnOne() {
+        for beat in 0..<8 { setEmphasis(beat == 0 ? .accent : .normal, ofBeat: beat) }
     }
 
     /// Preset: every beat the same.

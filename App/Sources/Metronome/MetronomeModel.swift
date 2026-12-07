@@ -65,13 +65,16 @@ final class MetronomeModel {
 
     /// Whether a session step started the click, so leaving it stops it.
     @ObservationIgnored private var startedForStep = false
+    /// The clicks a beat the steps set aside, to give back.
+    @ObservationIgnored private var stepTime = StepTime()
 
     /// Keeps time for a session step: a step with a tempo starts the click
-    /// at it; leaving it stops a click the step started, never one the
-    /// person started themselves.
+    /// at it, once a beat; leaving it stops a click the step started, never
+    /// one the person started themselves, and gives back the clicks a beat
+    /// they chose.
     func follow(stepTempo: Int?) {
-        if let stepTempo {
-            settings.tempoBPM = Double(stepTempo)
+        stepTime.follow(stepTempo, in: &settings)
+        if stepTempo != nil {
             if !isRunning {
                 toggle()
                 startedForStep = isRunning
