@@ -333,8 +333,11 @@ private struct TakesList: View {
     let model: PlayerModel
 
     var body: some View {
-        ForEach([model.recordingProblem, model.takeProblem].compactMap { $0 }, id: \.self) {
-            Text($0).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+        if let problem = model.recordingProblem {
+            InputProblemView(problem: problem)
+        }
+        if let problem = model.takeProblem {
+            Text(problem).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
         }
         if !model.takes.isEmpty || !model.unreadableTakes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
@@ -430,8 +433,7 @@ private struct UnreadableTakeRow: View {
 
 #Preview("Takes: nothing to record from") {
     let model = PlayerModel.preview()
-    model.recordingProblem =
-        "Nothing to record from. Plug in your audio interface or choose an input in System Settings > Sound."
+    model.recordingProblem = .noInput
     return TakesList(model: model)
         .frame(width: 720)
         .padding()

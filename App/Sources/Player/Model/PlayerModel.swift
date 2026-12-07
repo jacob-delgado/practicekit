@@ -106,7 +106,7 @@ final class PlayerModel {
     /// Whether a take is being recorded.
     var isRecording = false
     /// Why recording could not start, to say so.
-    var recordingProblem: String?
+    var recordingProblem: InputProblem?
     /// Why a take couldn't be saved, muted or deleted, to say so.
     var takeProblem: String?
     /// The loop pass a recording started in: a take ends when the loop wraps.

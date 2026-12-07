@@ -17,7 +17,7 @@ final class TunerModel {
     enum State: Equatable {
         case idle
         case listening(TunerReading?)
-        case unavailable(String)
+        case unavailable(InputProblem)
     }
 
     private(set) var state = State.idle
@@ -32,7 +32,7 @@ final class TunerModel {
     }
 
     /// Why the tuner cannot listen, if it cannot.
-    var problem: String? {
+    var problem: InputProblem? {
         if case .unavailable(let problem) = state { problem } else { nil }
     }
     /// The pitch of A; 440 Hz unless the person changes it.
@@ -63,9 +63,7 @@ final class TunerModel {
     func start() async {
         guard !isListening else { return }
         guard await mayListen() else {
-            state = .unavailable(
-                "PracticeKit can't hear your guitar. Allow it in System Settings > Privacy & Security > Microphone."
-            )
+            state = .unavailable(.microphoneNotAllowed)
             return
         }
         let detector = Detector()
@@ -76,9 +74,7 @@ final class TunerModel {
             }
             state = .listening(nil)
         } catch {
-            state = .unavailable(
-                "No input is connected. Plug in your guitar or choose an input in System Settings > Sound."
-            )
+            state = .unavailable(.noInput)
         }
     }
 
@@ -106,6 +102,7 @@ final class TunerModel {
     }
 
     static func microphoneAllowed() async -> Bool {
+        guard InputProblem.refusedMicrophone == nil else { return false }
         #if DEBUG
             if UITestLibrary.isActive { return true }
         #endif
