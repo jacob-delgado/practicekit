@@ -25,3 +25,19 @@ struct LaunchTunerView: View {
         .onDisappear { model.stop() }
     }
 }
+
+#Preview("Tuning up, A string sharp") {
+    LaunchTunerView(model: .preview(.aString(cents: 8))) { _ in }
+        .frame(width: 960, height: 760)
+}
+
+#Preview("Microphone not allowed") {
+    LaunchTunerView(model: .preview(.silence, allowed: false)) { _ in }
+        .frame(width: 960, height: 760)
+}
+
+#Preview("Tuning up, dark") {
+    LaunchTunerView(model: .preview(.aString(cents: 8))) { _ in }
+        .frame(width: 960, height: 760)
+        .preferredColorScheme(.dark)
+}

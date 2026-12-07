@@ -1,3 +1,4 @@
+import AudioEngine
 import SwiftUI
 import Theory
 import Tuner
@@ -123,4 +124,103 @@ private struct Needle: View {
                 } ?? "no note")
         }
     }
+}
+
+/// What a tuner hears in a preview: a synthesized string, silence, or no
+/// input at all, so a preview needs no microphone or sound device.
+@MainActor
+final class PreviewInput: SampleSource {
+    enum Signal {
+        /// An open string sounding at `hertz`.
+        case string(hertz: Double)
+        /// Nothing played.
+        case silence
+        /// Nothing connected: starting fails.
+        case unplugged
+
+        /// The A string (110 Hz) played `cents` sharp, or flat when negative.
+        static func aString(cents: Double) -> Signal {
+            .string(hertz: 110 * pow(2, cents / 1_200))
+        }
+    }
+
+    private struct Unplugged: Error {}
+
+    private let signal: Signal
+    private var task: Task<Void, Never>?
+
+    init(_ signal: Signal) {
+        self.signal = signal
+    }
+
+    func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws {
+        let hertz: Double
+        switch signal {
+        case .string(let sounding): hertz = sounding
+        case .silence: hertz = 0
+        case .unplugged: throw Unplugged()
+        }
+        let rate = 48_000.0
+        task = Task {
+            var start = 0
+            while !Task.isCancelled {
+                let block = (start..<start + 2_048).map { frame in
+                    Float(0.3 * sin(2 * .pi * hertz * Double(frame) / rate))
+                }
+                start += 2_048
+                receive(block, rate)
+                try? await Task.sleep(for: .milliseconds(40))
+            }
+        }
+    }
+
+    func stop() {
+        task?.cancel()
+    }
+}
+
+extension TunerModel {
+    /// A tuner for previews hearing `signal`, its reference strings silent;
+    /// `allowed` false is a person who hasn't allowed the microphone.
+    static func preview(_ signal: PreviewInput.Signal, allowed: Bool = true) -> TunerModel {
+        TunerModel(source: PreviewInput(signal), silentReference: true, mayListen: { allowed })
+    }
+}
+
+#Preview("A string, 8 cents sharp") {
+    TunerView(model: .preview(.aString(cents: 8)))
+        .frame(width: 560, height: 480)
+}
+
+#Preview("A string in tune") {
+    TunerView(model: .preview(.aString(cents: 1)))
+        .frame(width: 560, height: 480)
+}
+
+#Preview("Waiting for a string") {
+    TunerView(model: .preview(.silence))
+        .frame(width: 560, height: 480)
+}
+
+#Preview("Drop D, low string flat, with own tuner") {
+    let model = TunerModel.preview(.string(hertz: 73.42 * pow(2, -30.0 / 1_200)))
+    model.tuning = .dropD
+    return TunerView(model: model, ownTuner: {})
+        .frame(width: 560, height: 480)
+}
+
+#Preview("Microphone not allowed") {
+    TunerView(model: .preview(.silence, allowed: false))
+        .frame(width: 560, height: 480)
+}
+
+#Preview("No input connected") {
+    TunerView(model: .preview(.unplugged))
+        .frame(width: 560, height: 480)
+}
+
+#Preview("A string sharp, dark") {
+    TunerView(model: .preview(.aString(cents: 8)))
+        .frame(width: 560, height: 480)
+        .preferredColorScheme(.dark)
 }
