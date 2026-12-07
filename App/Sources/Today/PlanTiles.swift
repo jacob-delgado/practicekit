@@ -61,14 +61,14 @@ struct PlanTiles: View {
     planTilesPreview(
         TodayModel.preview(
             PreviewLibrary.practiced(), length: .preset(30),
-            song: PreviewLibrary.playableSongs.first, drills: [.warmUp, .scale, .changes]))
+            song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes]))
 }
 
 #Preview("Two hours, wrapped onto rows") {
     planTilesPreview(
         TodayModel.preview(
             PreviewLibrary.practiced(), length: .other(120),
-            song: PreviewLibrary.playableSongs.last, drills: [.warmUp, .scale, .changes]))
+            song: PreviewLibrary.longTitleSong, drills: [.warmUp, .scale, .changes]))
 }
 
 #Preview("Five minutes of drills") {

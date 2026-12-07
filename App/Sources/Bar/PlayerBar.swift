@@ -353,7 +353,7 @@ private struct RigOn: View {
 
 #Preview("A long title, the narrowest window") {
     PlayerBar(
-        player: .preview(PreviewLibrary.songs[2]), session: nil,
+        player: .preview(PreviewLibrary.longTitleSong), session: nil,
         rig: PlayModel(journal: nil, problems: LibraryProblems(), offline: true),
         startSession: {}, showPlay: {}
     )

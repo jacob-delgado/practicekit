@@ -143,8 +143,8 @@ struct TuningSheetPresenter: ViewModifier {
 
 #Preview("Drop D: retune to play along") {
     let model = PlayerModel.preview()
-    // Its save beside the song fails: the preview song's folder doesn't
-    // exist, and nothing is written.
+    // Its save beside the song fails, as every save into the sample
+    // library does (PreviewLibrary.folder): nothing is written.
     model.songTuning = SongTuning(tuning: .dropD)
     return TuningSheet(model: model) { _ in }
 }

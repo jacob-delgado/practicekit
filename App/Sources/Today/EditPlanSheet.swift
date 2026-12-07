@@ -189,14 +189,14 @@ struct EditPlanSheet: View {
     editPlanPreview(
         TodayModel.preview(
             PreviewLibrary.practiced(), length: .preset(30),
-            song: PreviewLibrary.playableSongs.first, drills: [.warmUp, .scale, .changes]))
+            song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes]))
 }
 
 #Preview("Two hours, with breaks") {
     editPlanPreview(
         TodayModel.preview(
             PreviewLibrary.practiced(), length: .other(120),
-            song: PreviewLibrary.playableSongs.last, drills: [.warmUp, .scale, .changes]))
+            song: PreviewLibrary.longTitleSong, drills: [.warmUp, .scale, .changes]))
 }
 
 /// Edit Plan on `model`'s plan, or Today's sentence when there is none.

@@ -74,10 +74,11 @@ final class StemPreviewModel {
 
 extension StemPreviewModel {
     /// For previews: a song's stems as if `peaks` had been read from them
-    /// and `unreadable` couldn't be; nothing is read or played.
+    /// and `unreadable` couldn't be. Nothing is played, and the stems are
+    /// looked for in a sample song's folder, which has none
+    /// (``PreviewLibrary/folder``).
     static func preview(peaks: [Stem: [Float]], unreadable: Set<Stem> = []) -> StemPreviewModel {
-        let model = StemPreviewModel(
-            folder: URL(filePath: "/Previews/Library/Harbor Road", directoryHint: .isDirectory))
+        let model = StemPreviewModel(folder: PreviewLibrary.typicalSong.folder)
         model.peaks = peaks
         model.unreadable = unreadable
         return model

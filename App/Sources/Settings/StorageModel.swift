@@ -116,6 +116,5 @@ extension StorageModel {
             readSongs: { _ in throw CocoaError(.fileReadNoPermission) }, sizeModel: { nil })
     }
 
-    private static let previewLocation = LibraryLocation(
-        folder: URL(filePath: "/Previews/Library", directoryHint: .isDirectory))
+    private static let previewLocation = LibraryLocation(folder: PreviewLibrary.folder)
 }

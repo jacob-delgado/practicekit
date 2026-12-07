@@ -123,7 +123,7 @@ private func coachPreview(
     on kind: StepKind, _ act: (SessionModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
-    let flow = SessionFlow.preview(library, song: PreviewLibrary.playableSongs.first)
+    let flow = SessionFlow.preview(library, song: PreviewLibrary.typicalSong)
     if let session = flow.session {
         session.go(to: session.kinds.firstIndex(of: kind) ?? 0)
         act(session)

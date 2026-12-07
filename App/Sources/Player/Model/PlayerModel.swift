@@ -475,7 +475,9 @@ extension PlayerModel {
 extension PlayerModel {
     /// The player as it is once `song`'s stems have loaded, drawn from each
     /// stem's `stemPeaks` rather than decoded audio: no player and no sound
-    /// device. For previews, which never read a song's files.
+    /// device. For previews. Like any player it looks beside `song` for its
+    /// sections, lyrics, chords, tab and mix as it is made; a sample song's
+    /// folder has none (``PreviewLibrary/folder``).
     static func loaded(
         _ song: Song, problems: LibraryProblems, stemPeaks: [Stem: [Float]],
         durationSeconds: Double, sections: [SongSection] = []

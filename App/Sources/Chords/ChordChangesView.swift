@@ -305,11 +305,11 @@ private func chordStepPreview(
 }
 
 #Preview("A song with no chords yet") {
-    chordStepPreview(.song(PreviewLibrary.playableSongs[0]))
+    chordStepPreview(.song(PreviewLibrary.typicalSong))
 }
 
 #Preview("A chord it doesn't know") {
-    chordStepPreview(.song(PreviewLibrary.playableSongs[0])) { model in
+    chordStepPreview(.song(PreviewLibrary.typicalSong)) { model in
         model.setProgression("G D H C")
     }
 }

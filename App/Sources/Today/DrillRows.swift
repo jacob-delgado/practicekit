@@ -171,7 +171,7 @@ struct TwoChordsChooser: View {
 #Preview("All three, from a song") {
     DrillRows(
         model: TodayModel.preview(
-            PreviewLibrary.practiced(), song: PreviewLibrary.playableSongs.first,
+            PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong,
             drills: [.warmUp, .scale, .changes])
     )
     .frame(width: 592)
