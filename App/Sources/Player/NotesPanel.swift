@@ -30,11 +30,15 @@ struct NotesPanel: View {
             if let roll = model.noteRoll {
                 NoteRollCanvas(model: model, roll: roll)
             } else if let problem = model.noteProblems[model.notesStem] {
-                VStack(spacing: 8) {
-                    Text(problem).foregroundStyle(.red)
-                    Button("Try Again", action: model.findNotes)
-                }
-                .frame(maxWidth: .infinity, minHeight: 160)
+                EmptyStateView(
+                    title: "Can't Find This Part's Notes", symbol: "music.note.slash",
+                    message: problem,
+                    actions: [.init(title: "Try Again", perform: model.findNotes)]
+                )
+                // As tall as it needs, not all the player has: the panel
+                // shares the window with the waveform.
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 160)
             } else {
                 ProgressView("Finding notes…")
                     .frame(maxWidth: .infinity, minHeight: 160)
@@ -166,7 +170,9 @@ private struct NoteRollCanvas: View {
 
 #Preview("A part that couldn't be read") {
     let model = PlayerModel.preview()
-    model.noteProblems[.other] = "This part's sound couldn't be read to find its notes."
+    model.noteProblems[.other] =
+        "This part's sound couldn't be read. The song still plays: work its notes out by ear, "
+        + "or try again."
     return NotesPanel(model: model)
         .frame(width: 720)
         .padding()
