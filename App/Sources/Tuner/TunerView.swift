@@ -126,14 +126,6 @@ private struct Needle: View {
     }
 }
 
-extension TunerModel {
-    /// A tuner for previews hearing `signal`, its reference strings silent;
-    /// `allowed` false is a person who hasn't allowed the microphone.
-    static func preview(_ signal: SynthesizedInput.Signal, allowed: Bool = true) -> TunerModel {
-        TunerModel(source: SynthesizedInput(signal), silentReference: true, mayListen: { allowed })
-    }
-}
-
 #Preview("A string, 8 cents sharp") {
     TunerView(model: .preview(.aString(cents: 8)))
         .frame(width: 560, height: 480)
@@ -150,10 +142,11 @@ extension TunerModel {
 }
 
 #Preview("Drop D, low string flat, with own tuner") {
-    let model = TunerModel.preview(.string(hertz: 73.42 * pow(2, -30.0 / 1_200)))
-    model.tuning = .dropD
-    return TunerView(model: model, ownTuner: {})
-        .frame(width: 560, height: 480)
+    TunerView(
+        model: .preview(.string(hertz: 73.42 * pow(2, -30.0 / 1_200)), tuning: .dropD),
+        ownTuner: {}
+    )
+    .frame(width: 560, height: 480)
 }
 
 #Preview("Microphone not allowed") {

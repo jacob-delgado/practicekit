@@ -117,6 +117,27 @@ final class TunerModel {
     }
 }
 
+extension TunerModel {
+    /// A tuner for previews in `tuning`, its reference strings silent, that
+    /// hears `signal`; `allowed` false is a person who hasn't allowed the
+    /// microphone. A string's reading shows from the first frame, already
+    /// listening, so its input is never started: heard, the reading would
+    /// arrive a few blocks after listening starts, after Xcode has taken
+    /// its picture.
+    static func preview(
+        _ signal: SynthesizedInput.Signal, tuning: GuitarTuning = .standard, allowed: Bool = true
+    ) -> TunerModel {
+        let model = TunerModel(
+            source: SynthesizedInput(signal), silentReference: true, mayListen: { allowed })
+        model.tuning = tuning
+        if allowed, case .string(let hertz) = signal {
+            model.state = .listening(
+                TunerReading(hertz: hertz, reference: model.reference, strings: model.strings))
+        }
+        return model
+    }
+}
+
 /// Collects the latest samples on the input's thread and detects their
 /// pitch there, so the main actor only receives the answer.
 private final class Detector: Sendable {
