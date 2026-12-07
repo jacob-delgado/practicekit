@@ -74,9 +74,20 @@ struct PedalAssignments: View {
 
 // The pane's assignments without its onAppear, which starts listening for
 // MIDI: a preview needs no device.
-#Preview("No MIDI devices connected") {
+#Preview("Nothing assigned, no MIDI devices") {
     Form {
-        PedalAssignments(model: PedalsModel())
+        PedalAssignments(model: PedalsModel.preview(ControllerMap()))
+    }
+    .settingsPane()
+}
+
+#Preview("A page turner and a MIDI pedal assigned") {
+    var map = ControllerMap()
+    map.map(KeyTrigger(keyCode: 121, name: "Page Down"), to: .clean)
+    map.map(KeyTrigger(keyCode: 116, name: "Page Up"), to: .miss)
+    map.map(MIDITrigger(kind: .controlChange, channel: 1, number: 64), to: .playPause)
+    return Form {
+        PedalAssignments(model: PedalsModel.preview(map))
     }
     .settingsPane()
 }
