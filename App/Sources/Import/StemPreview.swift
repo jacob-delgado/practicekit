@@ -72,6 +72,25 @@ final class StemPreviewModel {
     }
 }
 
+extension StemPreviewModel {
+    /// For previews: a song's stems as if `peaks` had been read from them
+    /// and `unreadable` couldn't be; nothing is read or played.
+    static func preview(peaks: [Stem: [Float]], unreadable: Set<Stem> = []) -> StemPreviewModel {
+        let model = StemPreviewModel(
+            folder: URL(filePath: "/Previews/Library/Harbor Road", directoryHint: .isDirectory))
+        model.peaks = peaks
+        model.unreadable = unreadable
+        return model
+    }
+
+    /// A stem's sample shape: a swell every `beat` peaks, as loud as `level`.
+    static func previewPeaks(beat: Double, level: Float) -> [Float] {
+        (0..<200).map { index in
+            level * Float(0.35 + 0.65 * abs(sin(Double(index) * .pi / beat)))
+        }
+    }
+}
+
 /// The four instruments of an imported song, each with its waveform.
 struct StemPreviewView: View {
     @State var model: StemPreviewModel
@@ -127,4 +146,44 @@ private struct MiniWaveform: View {
             }
         }
     }
+}
+
+#Preview("Four stems read") {
+    StemPreviewView(
+        model: .preview(
+            peaks: [
+                .drums: StemPreviewModel.previewPeaks(beat: 4, level: 0.9),
+                .bass: StemPreviewModel.previewPeaks(beat: 8, level: 0.6),
+                .other: StemPreviewModel.previewPeaks(beat: 13, level: 0.7),
+                .vocals: StemPreviewModel.previewPeaks(beat: 21, level: 0.8),
+            ]),
+        song: "Harbor Road"
+    )
+    .frame(width: 560)
+    .padding()
+}
+
+#Preview("Reading the stems") {
+    StemPreviewView(
+        model: .preview(peaks: [.drums: StemPreviewModel.previewPeaks(beat: 4, level: 0.9)]),
+        song: "Harbor Road"
+    )
+    .frame(width: 560)
+    .padding()
+}
+
+#Preview("A stem that couldn't be read") {
+    StemPreviewView(
+        model: .preview(
+            peaks: [
+                .drums: StemPreviewModel.previewPeaks(beat: 4, level: 0.9),
+                .bass: StemPreviewModel.previewPeaks(beat: 8, level: 0.6),
+                .other: StemPreviewModel.previewPeaks(beat: 13, level: 0.7),
+                .vocals: [],
+            ],
+            unreadable: [.vocals]),
+        song: "Harbor Road"
+    )
+    .frame(width: 560)
+    .padding()
 }
