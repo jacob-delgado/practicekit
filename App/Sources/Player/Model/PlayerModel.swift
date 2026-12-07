@@ -471,3 +471,22 @@ extension PlayerModel {
         }
     }
 }
+
+extension PlayerModel {
+    /// The player as it is once `song`'s stems have loaded, drawn from each
+    /// stem's `stemPeaks` rather than decoded audio: no player and no sound
+    /// device. For previews, which never read a song's files.
+    static func loaded(
+        _ song: Song, problems: LibraryProblems, stemPeaks: [Stem: [Float]],
+        durationSeconds: Double, sections: [SongSection] = []
+    ) -> PlayerModel {
+        let model = PlayerModel(song: song, problems: problems)
+        model.stemPeaks = stemPeaks
+        model.peaks =
+            WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
+        model.durationSeconds = durationSeconds
+        model.sections = SongSections(sections)
+        model.phase = .ready
+        return model
+    }
+}
