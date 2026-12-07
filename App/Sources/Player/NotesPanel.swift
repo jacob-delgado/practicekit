@@ -147,6 +147,14 @@ private struct NoteRollCanvas: View {
     }
 }
 
+#Preview("The guitar's notes") {
+    let model = PlayerModel.preview()
+    model.noteRolls[.other] = PlayerModel.previewNoteRoll
+    return NotesPanel(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
 #Preview("Finding notes") {
     NotesPanel(model: .preview())
         .frame(width: 720)

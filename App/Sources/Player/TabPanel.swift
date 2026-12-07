@@ -270,6 +270,19 @@ private struct LoopBarsSheet: View {
         .padding()
 }
 
+#Preview("A tab, the play position in its first bar") {
+    let model = PlayerModel.preview(withFilesIn: "Tab") { folder in
+        let (setting, _) = try SongTab.adopt(
+            Data(PlayerModel.previewTab.utf8), named: "Harbor Road.musicxml", in: folder)
+        try setting.save(to: folder)
+    }
+    model.tabLane.beats = PlayerModel.previewBeats
+    return TabPanel(model: model)
+        .frame(width: 720)
+        .padding()
+        .showingProblems(of: model)
+}
+
 #Preview("Loop bars") {
     LoopBarsSheet(bars: 32) { _, _ in }
 }
