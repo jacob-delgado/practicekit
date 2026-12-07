@@ -1,3 +1,4 @@
+import Controllers
 import SwiftUI
 
 extension FocusedValues {
@@ -42,6 +43,11 @@ struct LibraryCommands: Commands {
             #if DEBUG
                 if UITestLibrary.isActive {
                     Button("Review This Week’s Report") { reportSharing?.reviewsThisWeek = true }
+                    // What a MIDI pedal sends, which no key press can.
+                    Button("Pedal: Clean") {
+                        NotificationCenter.default.post(
+                            name: .controlAction, object: ControlAction.clean.rawValue)
+                    }
                 }
             #endif
         }

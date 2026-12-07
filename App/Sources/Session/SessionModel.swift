@@ -61,10 +61,12 @@ final class SessionModel {
 
     init(
         journal: Journal, problems: LibraryProblems, person: Person, plan: ApprovedPlan,
-        songPath: String?, details: [String?], rules: PracticeRules, at date: Date = .now
+        songPath: String?, details: [String?], rules: PracticeRules,
+        playableSongPaths: Set<String>, at date: Date = .now
     ) throws {
         self.journal = journal
         self.problems = problems
+        self.playableSongPaths = playableSongPaths
         record = try journal.startSession(
             for: person, plannedMinutes: plan.totalMinutes, songPath: songPath,
             steps: zip(plan.steps, details).map { step, detail in
@@ -116,13 +118,19 @@ final class SessionModel {
     /// Whether a rep can be counted now: running, on a step that counts
     /// them, whose song can play.
     var canRecordRep: Bool { run.canRecordRep && !stepSongCantPlay }
-    /// The library's songs that can play, by path; the session's view keeps
-    /// it current, so a song whose files go mid-session stops taking runs.
-    var playableSongPaths: Set<String> = []
+    /// The library's songs that can play, by path: those at the start, kept
+    /// current by the session's view, so a song whose files go mid-session
+    /// stops taking runs.
+    var playableSongPaths: Set<String>
+    /// Songs the player couldn't open, by path: tracks that can't be read,
+    /// or sound that won't start.
+    private var failedSongPaths: Set<String> = []
     /// Whether the step plays a song that can't play now: its separated
-    /// tracks are gone, or the song is.
+    /// tracks are gone, the player couldn't open it, or the song is gone.
     var stepSongCantPlay: Bool {
-        practiceStep.song.map { !playableSongPaths.contains($0.path) } ?? false
+        practiceStep.song.map {
+            !playableSongPaths.contains($0.path) || failedSongPaths.contains($0.path)
+        } ?? false
     }
     /// Why the session is paused, or nil while it runs.
     var pause: SessionRun.Pause? { run.pause }
@@ -202,9 +210,21 @@ final class SessionModel {
     /// The session's song, by its path in the library.
     var songPath: String? { record.songPath }
 
+    /// Notes what the player made of the song at `path`: one it couldn't
+    /// read takes no runs, until it loads.
+    func playerOpened(_ path: String, phase: PlayerModel.Phase) {
+        switch phase {
+        case .failed: failedSongPaths.insert(path)
+        case .ready: failedSongPaths.remove(path)
+        case .loading: break
+        }
+    }
+
     /// Records a rep in the current step; nothing while paused or ended,
-    /// or on a step that counts none.
+    /// on a step that counts none, or on a song that can't play, however
+    /// it was asked for (a button, a key or a pedal).
     func record(_ rep: Rep) {
+        guard !stepSongCantPlay else { return }
         let step = record.orderedSteps[run.index]
         let recorded: RepCoach.Recorded
         do { recorded = try run.record(rep) } catch { return Self.nothingToDo(error) }
