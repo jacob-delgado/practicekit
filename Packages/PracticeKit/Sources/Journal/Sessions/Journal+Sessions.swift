@@ -94,16 +94,20 @@ extension Journal {
         return best.sorted { $0.key < $1.key }.map { DayTempo(day: $0.key, bpm: $0.value) }
     }
 
-    /// The days in `interval` on which `person` finished a session or played
-    /// and counted it as practice, each at the start of its day. A short
-    /// session still counts.
+    /// The days in `interval` that count as practice for `person`, each at
+    /// the start of its day, and whether it was full or short: a day with a
+    /// finished session, however short, or playing counted as practice; and
+    /// a lesson day, which is full.
     public func practiceDays(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
-    ) throws -> Set<Date> {
-        let starts =
-            try sessions(for: person, in: interval).map(\.startedAt)
-            + countedPlays(for: person, in: interval).map(\.startedAt)
-        return Set(starts.map { calendar.startOfDay(for: $0) })
+    ) throws -> [Date: JournalDay.Kind] {
+        var kinds = Dictionary(
+            uniqueKeysWithValues: try days(for: person, in: interval, calendar: calendar)
+                .map { ($0.day, $0.kind) })
+        for lesson in try lessonDays(for: person, in: interval) {
+            kinds[calendar.startOfDay(for: lesson)] = .full
+        }
+        return kinds
     }
 }
 

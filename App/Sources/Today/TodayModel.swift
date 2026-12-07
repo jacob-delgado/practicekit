@@ -226,9 +226,9 @@ final class TodayModel {
         suggestions = try journal.pendingSuggestions(for: person)
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: now) else { return }
         week = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
-        practicedDays = try journal.practiceDays(for: person, in: interval)
-        fullDays = Set(
-            try journal.days(for: person, in: interval).filter { $0.kind == .full }.map(\.day))
+        let practice = try journal.practiceDays(for: person, in: interval)
+        practicedDays = Set(practice.keys)
+        fullDays = Set(practice.filter { $0.value == .full }.keys)
         today = calendar.startOfDay(for: now)
         lessonDays = try journal.lessonDays(for: person, in: interval)
         let passed = try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }

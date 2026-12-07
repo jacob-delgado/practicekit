@@ -446,8 +446,9 @@ Every suggestion the user takes is recorded.
 ### Journal
 
 - **Left:** a month calendar (dot size is minutes; lesson days marked;
-  *Add a lesson…*), then the **12-week block** (full and short days, best
-  scale and song tempo per week, weeks that hit the goal circled).
+  *Add a lesson…*), then the **12-week block** (full and short days, a
+  lesson day counting as full, best scale and song tempo per week, weeks
+  that hit the goal circled).
 - **Right:** days newest first, each **collapsible**. Collapsed: date,
   *Lesson* badge, minutes against plan, a colored dot and words for how it
   felt, goals met, songs. Expanded: summary, key numbers, goals, what
@@ -615,6 +616,7 @@ setting can change them. None are hard-coded in views.
 | Tempo down when it falls apart | −10 BPM |
 | Break | 5 minutes after about 25 minutes, off the guitar and phone |
 | Short session | 5 minutes, what was chosen, still a practice day |
+| Lesson day | a full practice day, for the streak, the week and the block |
 | Streak rule | one day off a week is fine; a second within seven days ends it |
 | Weekly target | 5 practice days |
 | Block | 12 weeks |

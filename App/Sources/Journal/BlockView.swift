@@ -50,6 +50,9 @@ private struct BlockLegend: View {
                     Text("\(goalDays) or more practice days")
                 }
             }
+            Text(
+                "A full day is 10 minutes or more, or a lesson. Any practice counts, even 5 minutes."
+            )
             Text("The number: that week's fastest clean rep of any step, in BPM.")
         }
         .font(.caption)

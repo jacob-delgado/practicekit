@@ -59,6 +59,30 @@ struct BlockWeeksTests {
         #expect(weeks[2].fullDays == 0 && weeks[2].bestTempo == nil && !weeks[2].metGoal)
     }
 
+    @Test func lessonDaysCountAsFullDaysTowardTheGoal() throws {
+        // Arrange: three full days of practice and two lesson days in week 1
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for offset in 0..<3 {
+            try Self.practice(
+                journal, sam, at: Self.monday + Double(offset) * Self.day + 3_600, minutes: 15)
+        }
+        for offset in 3..<5 {
+            try journal.setLessonDay(
+                true, on: Self.monday + Double(offset) * Self.day, for: sam,
+                calendar: Self.calendar)
+        }
+
+        // Act
+        let weeks = try journal.blockWeeks(
+            for: sam, at: Self.monday + 5 * Self.day, blockWeeks: 12, goalDays: 5,
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(weeks.first?.fullDays == 5 && weeks.first?.shortDays == 0)
+        #expect(weeks.first?.metGoal == true)
+    }
+
     @Test func thereIsNoBlockBeforeTheFirstSession() throws {
         // Arrange
         let journal = try Journal(url: nil)

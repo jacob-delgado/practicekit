@@ -127,7 +127,7 @@ final class ProgressModel {
         minutesPracticed = Int((days.map(\.practicedSeconds).reduce(0, +) / 60).rounded())
         sessionCount = sessions.count
         streak = Streak.days(
-            practiced: try journal.practiceDays(for: person, in: all), today: now,
+            practiced: Set(try journal.practiceDays(for: person, in: all).keys), today: now,
             calendar: calendar)
         let lessonDays = try journal.lessonDays(for: person, in: span)
         lessons = lessonDays.count

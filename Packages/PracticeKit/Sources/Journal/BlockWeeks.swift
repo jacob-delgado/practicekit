@@ -50,14 +50,15 @@ extension Journal {
             guard let start = calendar.date(byAdding: .day, value: index * 7, to: blockStart),
                 let end = calendar.date(byAdding: .day, value: 7, to: start)
             else { return nil }
-            let days = try days(
-                for: person, in: DateInterval(start: start, end: end), calendar: calendar)
-            let full = days.filter { $0.kind == .full }.count
-            let tempos = days.flatMap(\.sessions).flatMap(\.orderedSteps).flatMap(\.orderedReps)
+            let week = DateInterval(start: start, end: end)
+            let practice = try practiceDays(for: person, in: week, calendar: calendar)
+            let full = practice.values.filter { $0 == .full }.count
+            let tempos = try days(for: person, in: week, calendar: calendar)
+                .flatMap(\.sessions).flatMap(\.orderedSteps).flatMap(\.orderedReps)
                 .filter(\.isClean).compactMap(\.tempoBPM)
             return BlockWeek(
-                number: index + 1, start: start, fullDays: full, shortDays: days.count - full,
-                bestTempo: tempos.max(), metGoal: goalDays > 0 && days.count >= goalDays)
+                number: index + 1, start: start, fullDays: full, shortDays: practice.count - full,
+                bestTempo: tempos.max(), metGoal: goalDays > 0 && practice.count >= goalDays)
         }
     }
 }
