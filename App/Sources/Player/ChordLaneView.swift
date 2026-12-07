@@ -18,7 +18,7 @@ struct ChordLaneView: View {
             HStack {
                 Text("Chords").font(.headline)
                 if let now {
-                    Text(now).monospacedDigit().foregroundStyle(.secondary)
+                    Text("Now: \(now)").monospacedDigit().foregroundStyle(.secondary)
                         .accessibilityLabel("Chord now")
                         .accessibilityValue(now)
                 }
