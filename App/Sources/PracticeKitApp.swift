@@ -64,8 +64,12 @@ struct PracticeKitApp: App {
             if let url { ReviewView(url: url) }
         }
         Settings {
-            SettingsView(open: .current(), pedals: pedals, updates: updates)
-                .id(libraryFolder)
+            let open = OpenLibrary.current()
+            SettingsView(
+                storage: StorageModel(location: open.location), journal: open.journal,
+                problems: open.problems, pedals: pedals, updates: updates
+            )
+            .id(libraryFolder)
         }
         // In the Window menu, with Shift-Command-M; Space starts and stops it.
         Window("Metronome", id: "metronome") {
