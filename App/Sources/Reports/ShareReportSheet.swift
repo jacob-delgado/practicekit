@@ -3,6 +3,7 @@ import AudioEngine
 import Journal
 import Library
 import Observation
+import Practice
 import Reports
 import SwiftUI
 
@@ -34,10 +35,10 @@ struct ShareReportSheet: View {
     let person: Person
     /// The library's songs, whose takes can go along.
     var songs: [Song] = []
-    @Environment(\.dismiss) private var dismiss
     /// Finds the songs' takes recorded in some days; a preview hands over
     /// takes instead of reading the songs' folders.
     var findTakes: ([Song], DateInterval) -> [ReportDraft.Take] = ReportDraft.takes(of:in:)
+    @Environment(\.dismiss) private var dismiss
     @State private var range = Range.week
     /// The first and last days of a range the person chooses.
     @State private var from = Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now
@@ -283,4 +284,60 @@ private struct ShareAnchor: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+#Preview("Nothing to share yet") {
+    let library = PreviewLibrary.empty()
+    return Group {
+        if let journal = library.journal, let person = library.person {
+            ShareReportSheet(journal: journal, person: person)
+        } else {
+            LibraryProblemBanner(problems: library.problems)
+        }
+    }
+}
+
+#Preview("A note and takes to share") {
+    let library = previewWithNote()
+    return Group {
+        if let journal = library.journal, let person = library.person {
+            ShareReportSheet(
+                journal: journal, person: person, songs: PreviewLibrary.songs,
+                findTakes: previewTakes(of:in:))
+        } else {
+            LibraryProblemBanner(problems: library.problems)
+        }
+    }
+}
+
+/// The preview journal with a session from an hour ago that has a note,
+/// so the sheet has a day's notes to offer.
+@MainActor
+private func previewWithNote() -> PreviewLibrary {
+    let library = PreviewLibrary.practiced()
+    guard let journal = library.journal, let person = library.person else { return library }
+    library.problems.attempt(.notSaved("the preview's note")) {
+        let session = try journal.startSession(
+            for: person, plannedMinutes: 15,
+            songPath: PreviewLibrary.playableSongs.first?.relativePath,
+            steps: [(kind: StepKind.song.rawValue, minutes: 15)],
+            at: .now.addingTimeInterval(-3_600))
+        try journal.finish(session, at: .now.addingTimeInterval(-2_700), pausedSeconds: 0)
+        try journal.rate(session, feeling: .happy, note: "The chorus finally stopped rushing.")
+    }
+    return library
+}
+
+/// Two takes of the first playable song from the last half hour, in
+/// `interval`; their files are never read.
+private func previewTakes(of songs: [Song], in interval: DateInterval) -> [ReportDraft.Take] {
+    guard let song = songs.first(where: \.isPlayable) else { return [] }
+    return [600.0, 1_200.0].map { secondsAgo in
+        (
+            recording: PracticeReport.Recording(
+                song: song.name, recordedAt: .now.addingTimeInterval(-secondsAgo), speed: 0.8),
+            file: song.folder.appending(path: "takes/\(Int(secondsAgo)).flac")
+        )
+    }
+    .filter { interval.contains($0.recording.recordedAt) }
 }
