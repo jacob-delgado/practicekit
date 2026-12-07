@@ -44,18 +44,25 @@ final class TunerModel {
         GuitarString.tuning(midi: tuning.midi, names: tuning.stringNames)
     }
     private let source: any SampleSource
+    /// Whether `source` may be heard: by default, whether the person allows
+    /// the microphone, asked the first time.
+    private let mayListen: @MainActor () async -> Bool
     private let tone: ReferenceTone
     private var quietBlocks = 0
 
-    init(source: any SampleSource, silentReference: Bool = false) {
+    init(
+        source: any SampleSource, silentReference: Bool = false,
+        mayListen: @escaping @MainActor () async -> Bool = TunerModel.microphoneAllowed
+    ) {
         self.source = source
+        self.mayListen = mayListen
         tone = ReferenceTone(silent: silentReference)
     }
 
     /// Starts listening, asking for the microphone the first time.
     func start() async {
         guard !isListening else { return }
-        guard await Self.microphoneAllowed() else {
+        guard await mayListen() else {
             state = .unavailable(
                 "PracticeKit can't hear your guitar. Allow it in System Settings > Privacy & Security > Microphone."
             )
@@ -98,7 +105,7 @@ final class TunerModel {
         }
     }
 
-    private static func microphoneAllowed() async -> Bool {
+    static func microphoneAllowed() async -> Bool {
         #if DEBUG
             if UITestLibrary.isActive { return true }
         #endif
