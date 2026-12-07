@@ -132,7 +132,11 @@ final class ChordStepModel {
         let parsed = symbols.map { Chord(symbol: $0) }
         if let bad = zip(symbols, parsed).first(where: { $0.1 == nil })?.0 {
             problem =
-                "PracticeKit doesn't know \(bad). Use chords like G, Am, F♯m7, B♭maj7, Dsus2 or E5."
+                if let meant = Chord.suggestion(for: bad) {
+                    "PracticeKit doesn't know \(bad). Did you mean \(meant.symbol)? H is the German name for B."
+                } else {
+                    "PracticeKit doesn't know \(bad). Use chords like G, Am, F♯m7, B♭maj7, Dsus2 or E5."
+                }
             return false
         }
         chords.setProgression(parsed.compactMap { $0 })

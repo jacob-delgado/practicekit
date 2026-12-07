@@ -48,6 +48,14 @@ public struct Chord: Hashable, Sendable, Codable {
         self.init(root: root, quality: quality)
     }
 
+    /// The chord `symbol` likely means when it isn't one: H, the German
+    /// name for B, read as B ("H7" is B7). Nil for a chord or for nonsense.
+    public static func suggestion(for symbol: String) -> Chord? {
+        let text = symbol.trimmingCharacters(in: .whitespaces)
+        guard Chord(symbol: text) == nil, text.first?.uppercased() == "H" else { return nil }
+        return Chord(symbol: "B" + text.dropFirst())
+    }
+
     /// "F♯m7": the root as chord charts usually write it, then the quality.
     public var symbol: String { rootName + quality.rawValue }
 
