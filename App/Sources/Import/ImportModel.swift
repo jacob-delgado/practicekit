@@ -174,14 +174,13 @@ final class ImportModel {
             try await importer.importSong(
                 from: item.file,
                 stage: { stage in
-                    Task { @MainActor [weak self] in self?.show(stage, for: id) }
+                    Task { @MainActor in self.show(stage, for: id) }
                 },
                 found: { info in
-                    Task { @MainActor [weak self] in self?.found[id] = info }
+                    Task { @MainActor in self.found[id] = info }
                 },
                 stemSaved: { stem in
-                    Task { @MainActor [weak self] in self?.savedStems[id, default: []].append(stem)
-                    }
+                    Task { @MainActor in self.savedStems[id, default: []].append(stem) }
                 })
         }
         current = (id, work)
