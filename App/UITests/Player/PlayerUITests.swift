@@ -154,8 +154,9 @@ final class PlayerUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Song C"].click()
 
-        // Assert
+        // Assert: and offers to import it again
         XCTAssertTrue(app.staticTexts["Stems Not Found"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Import Again…"].exists)
     }
 
     @MainActor
