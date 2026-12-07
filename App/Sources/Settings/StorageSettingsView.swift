@@ -33,7 +33,7 @@ struct StorageSettingsView: View {
             Section("Space Used") {
                 LabeledContent("Stems", value: songBytes(model.stemBytes))
                 LabeledContent("Practice mixes", value: songBytes(model.mixBytes))
-                LabeledContent("Separation model", value: Self.bytes(model.modelBytes))
+                LabeledContent("Separation model", value: modelSize)
             }
             Section {
                 songs
@@ -90,6 +90,14 @@ struct StorageSettingsView: View {
         }
     }
 
+    private var modelSize: String {
+        switch model.modelSize {
+        case .measuring: "Measuring…"
+        case .notDownloaded: "Not downloaded"
+        case .bytes(let count): Self.bytes(count)
+        }
+    }
+
     /// What the songs' files take, once they are read.
     private func songBytes(_ count: Int64) -> String {
         switch model.reading {
@@ -142,10 +150,21 @@ private struct SongStorageRow: View {
             }
         } label: {
             Text(row.song.name)
-            Text(
-                "Stems \(StorageSettingsView.bytes(row.storage.stems)), mixes \(StorageSettingsView.bytes(row.storage.mixes))"
-            )
+            Text(Self.sizes(of: row.storage))
         }
+    }
+}
+
+extension SongStorageRow {
+    /// "Stems 140 MB, mixes 48 MB", or "No stems, no mixes".
+    fileprivate static func sizes(of storage: SongStorage) -> String {
+        let line = "\(part("stems", storage.stems)), \(part("mixes", storage.mixes))"
+        return line.prefix(1).uppercased() + line.dropFirst()
+    }
+
+    /// "stems 140 MB", or "no stems".
+    private static func part(_ name: String, _ bytes: Int64) -> String {
+        bytes == 0 ? "no \(name)" : "\(name) \(StorageSettingsView.bytes(bytes))"
     }
 }
 
