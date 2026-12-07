@@ -1,6 +1,7 @@
 import AudioEngine
 import Library
 import SwiftUI
+import Theory
 
 /// The song's controls under the waveform: speed, key, recording, the click
 /// on its beats, and how rigs change.
@@ -26,11 +27,12 @@ struct PlayerControls: View {
                     }
                     .labelStyle(.iconOnly)
                     .disabled(model.keyShift == -12)
-                    Text(model.keyShift == 0 ? "Original" : String(format: "%+d", model.keyShift))
+                    Text(PlayerView.shownKey(model.keyShift, of: model.likelyKey))
                         .monospacedDigit()
-                        .frame(minWidth: 64)
+                        .frame(minWidth: 80)
                         .accessibilityLabel("Key")
-                        .accessibilityValue(PlayerView.spokenKey(model.keyShift))
+                        .accessibilityValue(
+                            PlayerView.spokenKey(model.keyShift, of: model.likelyKey))
                     Button("Raise Key", systemImage: "plus") {
                         model.keyShift = min(model.keyShift + 1, 12)
                     }
@@ -111,6 +113,16 @@ extension PlayerControls {
 
 #Preview("A song just opened") {
     PlayerControls(model: .preview(sections: []))
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("A song in G, up two to A, slowed") {
+    let model = PlayerModel.preview()
+    model.likelyKey = ModalScale(home: PitchClass(7), mode: .ionian)
+    model.keyShift = 2
+    model.speed = 0.85
+    return PlayerControls(model: model)
         .frame(width: 720)
         .padding()
 }

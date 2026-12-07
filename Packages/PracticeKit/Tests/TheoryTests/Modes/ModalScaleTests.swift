@@ -15,6 +15,25 @@ struct ModalScaleTests {
         #expect(scale.name == "G Mixolydian")
     }
 
+    @Test(arguments: [
+        (home: "G", mode: Mode.ionian, semitones: 2, heard: "A Ionian"),
+        (home: "E", mode: Mode.aeolian, semitones: -2, heard: "D Aeolian"),
+        (home: "G", mode: Mode.ionian, semitones: 1, heard: "A♭ Ionian"),
+        (home: "C", mode: Mode.dorian, semitones: -1, heard: "B Dorian"),
+    ])
+    func aShiftedSongIsInTheKeyItsNotesAreHeardIn(
+        home: String, mode: Mode, semitones: Int, heard: String
+    ) throws {
+        // Arrange
+        let scale = ModalScale(home: try #require(PitchClass(name: home)), mode: mode)
+
+        // Act
+        let shifted = scale.shifted(by: semitones)
+
+        // Assert
+        #expect(shifted.name == heard)
+    }
+
     @Test(arguments: Mode.allCases)
     func everyHomeIsSevenLettersWithItsParentsNotes(mode: Mode) {
         // Act
