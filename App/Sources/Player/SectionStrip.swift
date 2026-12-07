@@ -71,11 +71,11 @@ struct SectionStrip: View {
 }
 
 extension SectionStrip {
-    /// "Verse", "Chorus?" while suggested, and its rig's letter when it has
-    /// one: "Verse (B)".
+    /// "Verse", "Chorus?" while suggested, and its rig when it has one:
+    /// "Solo · Rig B".
     static func title(of section: SongSection) -> String {
         (section.isConfirmed ? section.name : section.name + "?")
-            + (section.rigSlot.map { " (\(PlayModel.slotNames[$0]))" } ?? "")
+            + (section.rigSlot.map { " · Rig \(PlayModel.slotNames[$0])" } ?? "")
     }
 
     private func rigBinding(_ section: SongSection) -> Binding<Int?> {
