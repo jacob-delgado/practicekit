@@ -63,7 +63,8 @@ struct PracticeKitApp: App {
         WindowGroup("Review", id: "review", for: URL.self) { $url in
             if let url {
                 ReviewView(
-                    url: url, checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
+                    url: url, readPeople: OpenLibrary.current().people,
+                    checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
             }
         }
         Settings {

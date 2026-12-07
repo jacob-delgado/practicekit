@@ -14,6 +14,12 @@ final class OpenLibrary {
     /// What couldn't be done with the journal, said in every window.
     let problems = LibraryProblems()
 
+    /// Why the library's records couldn't be read.
+    enum Failure: Error {
+        /// The journal didn't open; ``problems`` says so in every window.
+        case journalNotOpened
+    }
+
     private static var open: OpenLibrary?
 
     private init(location: LibraryLocation) {
@@ -25,6 +31,12 @@ final class OpenLibrary {
             problems.noteNotOpened()
         }
         if let journal { tidy(journal) }
+    }
+
+    /// The people who practice here.
+    func people() throws -> [Person] {
+        guard let journal else { throw Failure.journalNotOpened }
+        return try journal.people()
     }
 
     /// What opening the journal puts right from earlier versions and runs.
