@@ -31,9 +31,14 @@ struct SessionSavedSheet: View {
                         Duration.seconds(model.elapsed.rounded()).formatted(
                             .units(allowed: [.minutes, .seconds])))
                 }
-                GridRow {
-                    Text("Cold run")
-                    Text(model.coldRun.map { $0 == .clean ? "Clean" : "Not clean" } ?? "Not played")
+                // Only a song has a cold run: the first play of the day.
+                if model.record.songPath != nil {
+                    GridRow {
+                        Text("Cold run")
+                        Text(
+                            model.coldRun.map { $0 == .clean ? "Clean" : "Not clean" }
+                                ?? "Not played")
+                    }
                 }
                 GridRow {
                     Text("Best streak")
@@ -99,6 +104,7 @@ private struct Faces: View {
 
     var body: some View {
         Text(question).font(.headline)
+            .fixedSize(horizontal: false, vertical: true)
         HStack(spacing: 16) {
             ForEach(PracticeSession.Feeling.allCases, id: \.self) { option in
                 FaceButton(feeling: option, isChosen: choice == option, subject: subject) {
