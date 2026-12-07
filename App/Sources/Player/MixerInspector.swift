@@ -78,7 +78,9 @@ extension FocusBand {
     /// How the band reads in the mixer and the Playback menu.
     var title: String {
         switch self {
-        case .bass: "Bass"
+        // Not "Bass": the band holds the kick and every part's low notes,
+        // and the mixer's Bass is the bass part alone.
+        case .lows: "Lows"
         case .lowMids: "Low Mids"
         case .highMids: "High Mids"
         case .highs: "Highs"
@@ -99,9 +101,9 @@ extension FocusBand {
         .frame(width: 300, height: 760)
 }
 
-#Preview("Hearing only the bass") {
+#Preview("Hearing only the lows") {
     let model = PlayerModel.preview()
-    model.focus = .bass
+    model.focus = .lows
     // Scrolled to the end, near which Hear Only is, at the inspector's size.
     return MixerInspector(model: model)
         .defaultScrollAnchor(.bottom)
