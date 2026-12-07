@@ -82,16 +82,19 @@ struct SessionView: View {
             } else {
                 unavailable("These chord changes can't be recorded without someone practicing.")
             }
-        case .review, .rest:
-            instructions
+        case .review:
+            instructions("Play something you learned before, start to finish.")
+        case .rest:
+            instructions(
+                "Put the guitar down. Stretch your hands and shoulders, and stay off your phone.")
         }
     }
 
     /// The step's title and what to do, where its screen is the person's.
-    private var instructions: some View {
+    private func instructions(_ sentence: String) -> some View {
         VStack(spacing: 12) {
             Text(model.step.title).font(.pageTitle)
-            Text(model.step.instructions)
+            Text(sentence)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
         }
