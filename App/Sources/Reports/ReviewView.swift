@@ -353,15 +353,18 @@ private struct UnreadableReport: View {
             EmptyStateView(
                 title: "Can't Read This Report", symbol: "doc.questionmark",
                 message: "It may have been made by a newer PracticeKit: update to open it.",
-                action: checkForUpdates.map { .init(title: "Check for Updates…", perform: $0) })
+                actions: checkForUpdates.map { [.init(title: "Check for Updates…", perform: $0)] }
+                    ?? [])
         case .notOpened:
             EmptyStateView(
                 title: "Can't Open This Report", symbol: "doc.questionmark",
                 message:
                     "Part of it is missing, or PracticeKit isn't allowed to open it. Look at it in Finder, or ask for the report again.",
-                action: .init(title: "Show in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([url])
-                })
+                actions: [
+                    .init(title: "Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    }
+                ])
         }
     }
 }

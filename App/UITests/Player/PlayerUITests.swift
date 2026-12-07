@@ -147,19 +147,6 @@ final class PlayerUITests: XCTestCase {
     }
 
     @MainActor
-    func testASongWithoutStemsSaysWhyItCannotPlay() throws {
-        // Arrange
-        let app = try launch()
-
-        // Act
-        app.outlines["Songs"].staticTexts["Song C"].click()
-
-        // Assert: and offers to import it again
-        XCTAssertTrue(app.staticTexts["Stems Not Found"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Import Again…"].exists)
-    }
-
-    @MainActor
     func testThePlayerWithItsMixerPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = try launch()

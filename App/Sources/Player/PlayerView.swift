@@ -21,27 +21,34 @@ struct PlayerView: View {
     init(
         song: Song, problems: LibraryProblems, recordsPlaying: Bool = true,
         guitarOff: Bool = false, loop: ClosedRange<Double>? = nil,
+        importAgain: (() -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         self.init(
             model: PlayerModel(song: song, problems: problems), recordsPlaying: recordsPlaying,
-            guitarOff: guitarOff, loop: loop, learn: learn, practice: practice)
+            guitarOff: guitarOff, loop: loop, importAgain: importAgain, learn: learn,
+            practice: practice)
     }
 
     /// The player for `model`'s song, as above. A model already loaded (a
     /// preview's sample) is shown as it is.
     init(
         model: PlayerModel, recordsPlaying: Bool = true, guitarOff: Bool = false,
-        loop: ClosedRange<Double>? = nil, learn: ((Key) -> Void)? = nil,
-        practice: (() -> Void)? = nil
+        loop: ClosedRange<Double>? = nil, importAgain: (() -> Void)? = nil,
+        learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         _model = State(initialValue: model)
         self.recordsPlaying = recordsPlaying
         self.guitarOff = guitarOff
         startLoop = loop
+        self.importAgain = importAgain
         self.learn = learn
         self.practice = practice
     }
+
+    /// Opens the files to import, for a song whose tracks are gone or
+    /// can't be read.
+    private let importAgain: (() -> Void)?
 
     /// Opens Theory and Cards on a key ("Learn with this song").
     private let learn: ((Key) -> Void)?
@@ -82,7 +89,7 @@ struct PlayerView: View {
                     model.saveLoop(as: $0)
                 }
             }
-            .task {
+            .task(id: model.attempts) {
                 if recordsPlaying {
                     model.onPlayed = { [song = model.song, songStatus] start, seconds in
                         songStatus?.recordPlay(of: song, from: start, seconds: seconds)
@@ -106,16 +113,19 @@ struct PlayerView: View {
     private var content: some View {
         switch model.phase {
         case .loading:
-            ProgressView("Loading stems…")
+            ProgressView("Loading the song…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .failed(let message):
+        case .failed(let failure):
             EmptyStateView(
-                title: "Can’t Play This Song", symbol: "exclamationmark.triangle", message: message)
+                title: "Can't Play This Song", symbol: "waveform.slash", message: failure.message,
+                actions: actions(for: failure))
         case .ready:
             ready
         }
     }
 
+    /// The ways on from `failure`: unreadable tracks can be tried again
+    /// or found in Finder; either can be imported again.
     private var ready: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 16) {
@@ -367,6 +377,38 @@ private struct UnreadableTakeRow: View {
     }
 }
 
+extension PlayerView {
+    /// What a song that can't load offers: a way on for each reason.
+    fileprivate func actions(for failure: PlayerModel.LoadFailure) -> [EmptyStateView.Action] {
+        let tryAgain = EmptyStateView.Action(title: "Try Again", perform: model.tryAgain)
+        let importing = importAgain.map {
+            EmptyStateView.Action(title: "Import Again…", perform: $0)
+        }
+        switch failure {
+        case .tracksDeleted:
+            return [importing].compactMap { $0 }
+        case .tracksUnreadable:
+            let showInFinder = model.song.stems.map { stems in
+                EmptyStateView.Action(title: "Show in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([stems.url(for: .drums)])
+                }
+            }
+            return [tryAgain, showInFinder, importing].compactMap { $0 }
+        case .soundUnavailable:
+            return [
+                tryAgain,
+                EmptyStateView.Action(title: "Open Sound Settings…") {
+                    if let sound = URL(
+                        string: "x-apple.systempreferences:com.apple.preference.sound?output")
+                    {
+                        NSWorkspace.shared.open(sound)
+                    }
+                },
+            ]
+        }
+    }
+}
+
 #Preview("A song, loaded") {
     NavigationStack {
         PlayerView(model: .preview(), learn: { _ in }, practice: {})
@@ -390,24 +432,27 @@ private struct UnreadableTakeRow: View {
     .frame(width: 900, height: 640)
 }
 
-#Preview("Stems deleted") {
+#Preview("Tracks deleted") {
     NavigationStack {
-        PlayerView(song: PreviewLibrary.stemsDeletedSong, problems: LibraryProblems())
+        PlayerView(
+            model: .failed(PreviewLibrary.stemsDeletedSong, .tracksDeleted), importAgain: {})
     }
     .frame(width: 900, height: 640)
 }
 
-#Preview("Stems deleted, dark") {
+#Preview("Tracks deleted, dark") {
     NavigationStack {
-        PlayerView(song: PreviewLibrary.stemsDeletedSong, problems: LibraryProblems())
+        PlayerView(
+            model: .failed(PreviewLibrary.stemsDeletedSong, .tracksDeleted), importAgain: {})
     }
     .frame(width: 900, height: 640)
     .preferredColorScheme(.dark)
 }
 
-#Preview("Stems that can't be read, a long title") {
+#Preview("Tracks that can't be read, a long title") {
     NavigationStack {
-        PlayerView(song: PreviewLibrary.longTitleSong, problems: LibraryProblems())
+        PlayerView(
+            model: .failed(PreviewLibrary.longTitleSong, .tracksUnreadable), importAgain: {})
     }
     .frame(width: 900, height: 640)
 }

@@ -7,13 +7,14 @@ struct EmptyStateView: View {
     let title: String
     let symbol: String
     let message: String
-    /// The button that does what the message says to, when there is one.
-    var action: Action?
+    /// The buttons that do what the message says to, the likeliest first.
+    var actions: [Action] = []
 
     /// A button's title and what it does.
-    struct Action {
+    struct Action: Identifiable {
         let title: String
         let perform: () -> Void
+        var id: String { title }
     }
 
     var body: some View {
@@ -27,8 +28,8 @@ struct EmptyStateView: View {
             // Primary, not secondary: the secondary gray falls just short of the
             // accessibility audit's contrast minimum for body-size text.
             Text(message)
-            if let action {
-                Button(action.title, action: action.perform)
+            HStack {
+                ForEach(actions) { Button($0.title, action: $0.perform) }
             }
         }
         .multilineTextAlignment(.center)
@@ -49,5 +50,5 @@ struct EmptyStateView: View {
     EmptyStateView(
         title: "Can't Read This Report", symbol: "doc.questionmark",
         message: "It may have been made by a newer PracticeKit: update to open it.",
-        action: .init(title: "Check for Updates…") {})
+        actions: [.init(title: "Check for Updates…") {}])
 }

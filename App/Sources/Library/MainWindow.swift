@@ -457,6 +457,7 @@ extension MainWindow {
             if song.isPlayable {
                 PlayerView(
                     song: song, problems: problems, guitarOff: playingAlong == song.id,
+                    importAgain: { imports.isChoosingFiles = true },
                     learn: { key in
                         learn.choose(key)
                         library.selection = .learn
@@ -470,9 +471,9 @@ extension MainWindow {
                 .id(song.id)
             } else {
                 EmptyStateView(
-                    title: "Stems Not Found", symbol: "waveform.slash",
-                    message: "This song's stems were deleted. Import it again to play it.",
-                    action: .init(title: "Import Again…") { imports.isChoosingFiles = true })
+                    title: "Can't Play This Song", symbol: "waveform.slash",
+                    message: PlayerModel.LoadFailure.tracksDeleted.message,
+                    actions: [.init(title: "Import Again…") { imports.isChoosingFiles = true }])
             }
         } else {
             EmptyStateView(

@@ -102,7 +102,7 @@ final class SettingsUITests: XCTestCase {
 
         // Assert
         XCTAssertTrue(asked, "deleting stems asks first")
-        XCTAssertTrue(app.staticTexts["Stems Not Found"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play This Song"].waitForExistence(timeout: 10))
     }
 
     @MainActor
