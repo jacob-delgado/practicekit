@@ -15,6 +15,8 @@ struct PlayView: View {
     let songs: [Song]
     /// Opens a song with its guitar part off.
     let playSong: (Song) -> Void
+    /// Asks for songs to import, when there are none to play along with.
+    let importSongs: () -> Void
     /// Goes to Today to start a session.
     let startSession: () -> Void
     @AppStorage("rigControlsAsSliders") private var asSlider = false
@@ -50,7 +52,8 @@ struct PlayView: View {
                     .fixedSize()
                 }
                 controls
-                PlayAlongView(model: along, songs: songs, playSong: playSong)
+                PlayAlongView(
+                    model: along, songs: songs, playSong: playSong, importSongs: importSongs)
                 LooperView(model: looper, starting: { along.choice = .nothing })
                     .onChange(of: along.choice) { if along.choice != .nothing { looper.stop() } }
                 board.disabled(model.passesThrough).opacity(model.passesThrough ? 0.45 : 1)
@@ -226,7 +229,8 @@ private func playPreview(setUp: (PlayModel) -> Void = { _ in }) -> some View {
     return PlayView(
         model: play, along: PlayAlongModel(offline: true),
         looper: LooperModel(play: play, offline: true), person: library.person,
-        songs: PreviewLibrary.playableSongs, playSong: { _ in }, startSession: {}
+        songs: PreviewLibrary.playableSongs, playSong: { _ in }, importSongs: {},
+        startSession: {}
     )
     .frame(width: 960, height: 760)
 }

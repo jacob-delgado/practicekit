@@ -418,6 +418,7 @@ extension MainWindow {
                     playingAlong = song.id
                     library.selection = .song(song.id)
                 },
+                importSongs: { imports.isChoosingFiles = true },
                 startSession: planSession)
         case .learn:
             LearnView(
@@ -468,7 +469,8 @@ extension MainWindow {
             } else {
                 EmptyStateView(
                     title: "Stems Not Found", symbol: "waveform.slash",
-                    message: "This song's stems were deleted. Import it again to play it.")
+                    message: "This song's stems were deleted. Import it again to play it.",
+                    action: .init(title: "Import Again…") { imports.isChoosingFiles = true })
             }
         } else {
             EmptyStateView(

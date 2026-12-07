@@ -10,6 +10,8 @@ struct PlayAlongView: View {
     let songs: [Song]
     /// Opens a song with its guitar part off, to play it yourself.
     let playSong: (Song) -> Void
+    /// Asks for songs to import, when there are none.
+    let importSongs: () -> Void
     @State private var chosenSong: Song.ID?
     @Environment(\.openWindow) private var openWindow
 
@@ -80,7 +82,10 @@ struct PlayAlongView: View {
     @ViewBuilder
     private var songPicker: some View {
         if songs.isEmpty {
-            Text("Import a song to play along with it.").foregroundStyle(.secondary)
+            HStack {
+                Text("Import a song to play along with it.")
+                Button("Import Songs…", action: importSongs)
+            }
         } else {
             List(songs, selection: $chosenSong) { song in
                 Text(song.name).tag(song.id)
@@ -105,15 +110,17 @@ struct PlayAlongView: View {
 }
 
 #Preview("Nothing to play along with") {
-    PlayAlongView(model: PlayAlongModel(offline: true), songs: [], playSong: { _ in })
-        .frame(width: 720, alignment: .leading)
-        .padding()
+    PlayAlongView(
+        model: PlayAlongModel(offline: true), songs: [], playSong: { _ in }, importSongs: {}
+    )
+    .frame(width: 720, alignment: .leading)
+    .padding()
 }
 
 #Preview("A drone in E") {
     let model = PlayAlongModel(offline: true)
     model.choice = .drone
-    return PlayAlongView(model: model, songs: [], playSong: { _ in })
+    return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
         .frame(width: 720, alignment: .leading)
         .padding()
 }
@@ -122,7 +129,7 @@ struct PlayAlongView: View {
     let model = PlayAlongModel(offline: true)
     model.choice = .groove
     model.toggle()
-    return PlayAlongView(model: model, songs: [], playSong: { _ in })
+    return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
         .frame(width: 720, alignment: .leading)
         .padding()
 }
@@ -130,15 +137,17 @@ struct PlayAlongView: View {
 #Preview("Songs to play along with") {
     let model = PlayAlongModel(offline: true)
     model.choice = .song
-    return PlayAlongView(model: model, songs: PreviewLibrary.playableSongs, playSong: { _ in })
-        .frame(width: 720, alignment: .leading)
-        .padding()
+    return PlayAlongView(
+        model: model, songs: PreviewLibrary.playableSongs, playSong: { _ in }, importSongs: {}
+    )
+    .frame(width: 720, alignment: .leading)
+    .padding()
 }
 
 #Preview("No songs to play along with") {
     let model = PlayAlongModel(offline: true)
     model.choice = .song
-    return PlayAlongView(model: model, songs: [], playSong: { _ in })
+    return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
         .frame(width: 720, alignment: .leading)
         .padding()
 }
