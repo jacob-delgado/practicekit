@@ -48,15 +48,28 @@ struct PracticeProgressView: View {
                     }
                 }
                 ChartCard(title: "Steps on time", isEmpty: model.paces.isEmpty) {
+                    // Each pace's name just above its bar, as in StagesChart:
+                    // as axis labels, a bar sat nearer the next pace's name.
                     Chart(StepPace.allCases, id: \.self) { pace in
                         BarMark(
                             x: .value("Steps", model.paces[pace] ?? 0),
-                            y: .value("Pace", Self.name(pace))
+                            y: .value("Pace", Self.name(pace)), height: .fixed(10)
                         )
                         .foregroundStyle(
-                            pace == .over ? Color.red : pace == .onTime ? .green : .accentColor)
+                            pace == .over ? Color.red : pace == .onTime ? .green : .accentColor
+                        )
+                        .annotation(position: .top, alignment: .leading, spacing: 2) {
+                            Text(Self.name(pace)).font(.caption)
+                        }
+                        .annotation(position: .trailing) {
+                            Text("\(model.paces[pace] ?? 0)").font(.caption)
+                        }
                     }
-                    .frame(height: 120)
+                    .chartXAxis(.hidden)
+                    .chartYAxis(.hidden)
+                    .chartXScale(range: .plotDimension(endPadding: 24))
+                    .frame(height: CGFloat(StepPace.allCases.count) * 34)
+                    .padding(.top, 4)
                 } values: {
                     ForEach(StepPace.allCases, id: \.self) { pace in
                         LabeledContent(Self.name(pace), value: "\(model.paces[pace] ?? 0) steps")
@@ -197,6 +210,9 @@ struct ChartCard<ChartContent: View, Values: View>: View {
                 }
             }
         }
+        // Its own height, whatever it's offered: a chart of fixed-height
+        // rows offered less drew over the title and the values.
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
