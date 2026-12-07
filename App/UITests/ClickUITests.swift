@@ -86,12 +86,13 @@ final class ClickUITests: XCTestCase {
 
     @MainActor
     func testWhileTheSongPlaysTheClickFollowsItsBeats() throws {
-        // Arrange: a song with found beats, the metronome already clicking
+        // Arrange: the metronome clicking, then a song with found beats
         let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 10))
+        bar(app).buttons["Start the Click"].click()
         app.outlines["Songs"].staticTexts["Song Long"].click()
         let songClick = app.checkBoxes["Click on the song's beats"]
         XCTAssertTrue(songClick.waitForExistence(timeout: 30))
-        bar(app).buttons["Start the Click"].click()
 
         // Act: play, so the song's beats take over; then pause
         app.typeKey(" ", modifierFlags: [])
@@ -102,9 +103,49 @@ final class ClickUITests: XCTestCase {
         ).firstMatch.waitForExistence(timeout: 10)
         app.typeKey(" ", modifierFlags: [])
 
-        // Assert: one click, the song's: its own is on and the metronome is off
+        // Assert: one click, the song's, on while paused too
         XCTAssertTrue(following)
         XCTAssertEqual(songClick.value as? Int, 1)
+        XCTAssertTrue(bar(app).buttons["Stop the Click"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAPausedSongWithBeatsShowsItsClickNotTheMetronomes() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+
+        // Act: the song open, its beats found, not playing
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(app.checkBoxes["Click on the song's beats"].waitForExistence(timeout: 30))
+
+        // Assert: one tempo on the bar, the song's
+        let songs = bar(app).staticTexts.matching(
+            NSPredicate(
+                format: "label ENDSWITH %@ OR value ENDSWITH %@", "on the song's beats)",
+                "on the song's beats)")
+        ).firstMatch
+        XCTAssertTrue(songs.waitForExistence(timeout: 5))
+        XCTAssertFalse(bar(app).buttons["Click off (100 BPM)"].exists)
+    }
+
+    @MainActor
+    func testStoppingTheMetronomeOverAPausedSongStopsEveryClick() throws {
+        // Arrange: the song's own click on, the song paused, and the
+        // metronome started from its window
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        let songClick = app.checkBoxes["Click on the song's beats"]
+        XCTAssertTrue(songClick.waitForExistence(timeout: 30))
+        songClick.click()
+        app.typeKey("m", modifierFlags: [.command, .shift])
+        app.windows["Metronome"].buttons["Start"].click()
+        let stop = bar(app).buttons["Stop the Click"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+
+        // Act
+        stop.click()
+
+        // Assert: one press, and no click is left on
         XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 5))
     }
 

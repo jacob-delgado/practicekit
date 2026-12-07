@@ -4,15 +4,19 @@
 @MainActor
 enum Click {
     case song(PlayerModel)
-    case metronome(MetronomeModel)
+    /// The metronome, and a paused song with beats whose own click stops
+    /// with it, so one press of Stop leaves no click on.
+    case metronome(MetronomeModel, pausedSong: PlayerModel?)
 
-    /// The song's click when `player` is playing on found beats, else the
-    /// metronome.
+    /// The song's click when `player` has found beats, playing or paused,
+    /// so the bar shows one tempo, the song's; the metronome when there is
+    /// no such song, or while the song is paused with the metronome
+    /// running, which the person started and the song takes over on play.
     init(metronome: MetronomeModel, player: PlayerModel?) {
-        if let player, player.isPlaying, player.hasBeats {
+        if let player, player.hasBeats, player.isPlaying || !metronome.isRunning {
             self = .song(player)
         } else {
-            self = .metronome(metronome)
+            self = .metronome(metronome, pausedSong: player?.hasBeats == true ? player : nil)
         }
     }
 
@@ -22,14 +26,20 @@ enum Click {
     var isRunning: Bool {
         switch self {
         case .song(let player): player.clickVolume > 0
-        case .metronome(let metronome): metronome.isRunning
+        case .metronome(let metronome, _): metronome.isRunning
         }
     }
 
     func toggle() {
         switch self {
         case .song(let player): player.clickVolume = isRunning ? 0 : Self.songLevel
-        case .metronome(let metronome): metronome.toggle()
+        case .metronome(let metronome, let pausedSong):
+            // Only a click that's on is turned off: each change is saved
+            // beside the song.
+            if metronome.isRunning, let pausedSong, pausedSong.clickVolume > 0 {
+                pausedSong.clickVolume = 0
+            }
+            metronome.toggle()
         }
     }
 }
