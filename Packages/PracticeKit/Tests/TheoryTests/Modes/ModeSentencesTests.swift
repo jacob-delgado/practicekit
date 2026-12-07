@@ -60,4 +60,20 @@ struct ModeSentencesTests {
         #expect(double == "Written E♭, not D♯: D♯ Lydian would need a double sharp.")
         #expect(whiteKey == nil)
     }
+
+    @Test func inBriefAModeIsItsMajorOrMinorWithTheNotesItChanges() throws {
+        // Act
+        let mixolydian = ModeGuide.brief(of: try Self.scale("G", .mixolydian))
+        let dorian = ModeGuide.brief(of: try Self.scale("G", .dorian))
+        let flatHome = ModeGuide.brief(of: try Self.scale("A♭", .dorian))
+        let major = ModeGuide.brief(of: try Self.scale("G", .ionian))
+        let minor = ModeGuide.brief(of: try Self.scale("G", .aeolian))
+
+        // Assert: major and minor are the yardsticks themselves
+        #expect(mixolydian == "G major with F, not F♯.")
+        #expect(dorian == "G minor with E, not E♭.")
+        #expect(flatHome == "A♭ minor with F, not F♭.")
+        #expect(major == "The everyday bright scale.")
+        #expect(minor == "The everyday dark scale.")
+    }
 }
