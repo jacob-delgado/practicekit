@@ -68,7 +68,7 @@ struct ReviewView: View {
             Text("\(report.personName)'s practice").font(
                 .system(.title, design: .serif, weight: .bold))
             Text(
-                "\(report.from.formatted(date: .abbreviated, time: .omitted)) to \(report.to.formatted(date: .abbreviated, time: .omitted)), \(report.sessions.count) sessions, \(report.lessons.count) lessons"
+                "\(report.from.formatted(date: .abbreviated, time: .omitted)) to \(report.to.formatted(date: .abbreviated, time: .omitted)), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
             )
             .foregroundStyle(.secondary)
             TextField(

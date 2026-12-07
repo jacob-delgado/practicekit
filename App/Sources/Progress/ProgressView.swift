@@ -72,7 +72,9 @@ struct PracticeProgressView: View {
                     .padding(.top, 4)
                 } values: {
                     ForEach(StepPace.allCases, id: \.self) { pace in
-                        LabeledContent(Self.name(pace), value: "\(model.paces[pace] ?? 0) steps")
+                        let steps = model.paces[pace] ?? 0
+                        LabeledContent(
+                            Self.name(pace), value: steps == 1 ? "1 step" : "\(steps) steps")
                     }
                 }
                 FeelingsChart(weeks: model.feelingsByWeek)

@@ -58,7 +58,8 @@ struct MetronomeView: View {
                 Toggle("Gap click: play some bars, then leave some silent", isOn: gap)
                 if model.settings.gapBarsOn > 0 {
                     Stepper(
-                        "Play \(model.settings.gapBarsOn) bars", value: $model.settings.gapBarsOn,
+                        "Play ^[\(model.settings.gapBarsOn) bar](inflect: true)",
+                        value: $model.settings.gapBarsOn,
                         in: 1...8)
                     Stepper(
                         "Then \(model.settings.gapBarsOff) silent",
@@ -70,7 +71,7 @@ struct MetronomeView: View {
                         "Add \(model.settings.trainerStepBPM) BPM",
                         value: $model.settings.trainerStepBPM, in: 1...20)
                     Stepper(
-                        "Every \(model.settings.trainerEveryBars) bars",
+                        "Every ^[\(model.settings.trainerEveryBars) bar](inflect: true)",
                         value: $model.settings.trainerEveryBars,
                         in: 1...16)
                     Stepper(
