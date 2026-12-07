@@ -191,18 +191,45 @@ final class DrillStepUITests: XCTestCase {
         // Assert
         XCTAssertTrue(app.staticTexts["Chords: G D C F"].waitForExistence(timeout: 5))
 
-        // Act: it's G Mixolydian, the F being its own
+        // Act: change the key
         app.buttons["Change Key…"].click()
-        let chooser = app.popovers.firstMatch
+
+        // Assert: the chooser, which passes the audit
+        let chooser = app.sheets.firstMatch
         XCTAssertTrue(chooser.waitForExistence(timeout: 5))
-        chooser.popUpButtons["Home note"].click()
-        app.menuItems["G"].click()
-        chooser.popUpButtons["Mode"].click()
-        app.menuItems["Mixolydian"].click()
+        try app.auditAccessibility()
+
+        // Act: it's G Mixolydian, the F being its own
+        chooser.radioButtons["G"].click()
+        chooser.radioGroups["Mode"].radioButtons
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Mixolydian")).firstMatch.click()
         chooser.buttons["Use This Key"].click()
 
         // Assert: chosen, so no longer a guess
         XCTAssertTrue(app.staticTexts["Key: G Mixolydian"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Confirm Key"].exists)
+    }
+
+    @MainActor
+    func testTheKeyChooserStillWorksWhileTheSessionIsPaused() throws {
+        // Arrange: the key chooser open on the song's chord changes
+        let app = FixtureLibrary(songs: ["Song Chorded"]).launch()
+        app.startSession("15 min", song: "Song Chorded", drills: ["Chord changes"])
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        XCTAssertTrue(app.staticTexts["Key: G major (probably)"].waitForExistence(timeout: 5))
+        app.buttons["Change Key…"].click()
+        let chooser = app.sheets.firstMatch
+        XCTAssertTrue(chooser.waitForExistence(timeout: 5))
+
+        // Act: the session pauses, as it does when the Mac sleeps; then E,
+        // across the rows from G
+        app.typeKey("p", modifierFlags: [.option, .command])
+        XCTAssertTrue(app.buttons["Resume Session"].waitForExistence(timeout: 5))
+        chooser.radioButtons["E"].click()
+        chooser.buttons["Use This Key"].click()
+
+        // Assert: chosen, and the session still paused
+        XCTAssertTrue(app.staticTexts["Key: E major"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Resume Session"].exists)
     }
 }

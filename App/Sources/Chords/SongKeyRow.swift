@@ -16,59 +16,88 @@ struct SongKeyRow: View {
                     .help("Keep \(key.everydayName) as the song's key")
             }
             Button(model.key == nil ? "Choose Key…" : "Change Key…") { isChoosing = true }
-                .popover(isPresented: $isChoosing, arrowEdge: .bottom) {
+                .sheet(isPresented: $isChoosing) {
                     KeyChooser(initial: model.key) { chosen in
                         if let chosen { model.chooseKey(chosen) }
                         isChoosing = false
                     }
+                    // A paused session disables its step, and a sheet would
+                    // inherit that and trap the person in it. Choosing a key
+                    // saves only the song's key, never the session's minutes
+                    // or journal, so it works while paused.
+                    .environment(\.isEnabled, true)
                 }
         }
     }
 }
 
-/// Choosing a song's key: its home note, and major, minor, Mixolydian or
-/// Dorian.
+/// Choosing a song's key, as Choose Scale chooses a scale: its home note,
+/// and major, Mixolydian, Dorian or minor, each with what it changes.
 private struct KeyChooser: View {
-    /// The modes a song's key is chosen among, as they are guessed.
-    private static let modes: [Mode] = [.ionian, .aeolian, .mixolydian, .dorian]
+    /// The modes a song's key is guessed among, brightest first.
+    private static let modes: [Mode] = [.ionian, .mixolydian, .dorian, .aeolian]
 
     /// The key chosen, or nil when cancelled.
     let done: (ModalScale?) -> Void
-    @State private var home: Int
+    @State private var home: PitchClass
     @State private var mode: Mode
 
     init(initial: ModalScale?, done: @escaping (ModalScale?) -> Void) {
         self.done = done
-        _home = State(initialValue: initial?.home.value ?? 0)
+        _home = State(initialValue: initial?.home ?? PitchClass(0))
         _mode = State(initialValue: initial?.mode ?? .ionian)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("The song's key").font(.headline)
-            Picker("Home note", selection: $home) {
-                ForEach(0..<12, id: \.self) { Text(Key(PitchClass($0)).tonicName).tag($0) }
-            }
-            .accessibilityLabel("Home note")
-            Picker("Mode", selection: $mode) {
-                ForEach(Self.modes, id: \.self) { mode in
-                    Text(mode.plainName?.capitalized ?? mode.name).tag(mode)
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Choose the Song's Key").font(.headline)
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 16) {
+                GridRow {
+                    Text("Home note").gridColumnAlignment(.trailing)
+                    HomeNotePicker(selection: $home)
+                }
+                GridRow {
+                    Text("Mode")
+                    Picker("Mode", selection: $mode) {
+                        ForEach(Self.modes, id: \.self) { mode in
+                            // One text, so the buttons stay one group that arrow keys move through.
+                            Text("\(Self.title(mode))\n\(Text(brief(of: mode)).font(.callout))")
+                                .tag(mode)
+                        }
+                    }
+                    .pickerStyle(.radioGroup)
+                    .labelsHidden()
+                    .accessibilityIdentifier("Mode")
                 }
             }
-            .accessibilityLabel("Mode")
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { done(nil) }
                     .keyboardShortcut(.cancelAction)
-                Button("Use This Key") { done(ModalScale(home: PitchClass(home), mode: mode)) }
+                Button("Use This Key") { done(ModalScale(home: home, mode: mode)) }
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .padding()
-        .frame(width: 280)
+        .padding(20)
+        .fixedSize()
+    }
+
+    /// "Major", "Mixolydian": the mode as the song's key line names it.
+    private static func title(_ mode: Mode) -> String {
+        mode.plainName?.capitalized ?? mode.name
+    }
+
+    /// What the mode changes on the chosen home note.
+    private func brief(of mode: Mode) -> String {
+        ModeGuide.brief(of: ModalScale(home: home, mode: mode))
     }
 }
 
-#Preview {
+#Preview("G Mixolydian") {
     KeyChooser(initial: ModalScale(home: PitchClass(7), mode: .mixolydian)) { _ in }
+}
+
+#Preview("No key yet, dark") {
+    KeyChooser(initial: nil) { _ in }
+        .preferredColorScheme(.dark)
 }
