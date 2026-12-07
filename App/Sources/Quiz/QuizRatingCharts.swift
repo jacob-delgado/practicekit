@@ -54,14 +54,6 @@ private struct TopicRatingChart: View {
                 }
             }
             Chart {
-                ForEach(Self.bands.filter { domain.contains($0.1) }, id: \.1) { band in
-                    RuleMark(y: .value("Rank begins", band.1))
-                        .foregroundStyle(.secondary.opacity(0.3))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        .annotation(position: .top, alignment: .leading, spacing: 0) {
-                            Text(band.0.title).font(.caption2).foregroundStyle(.secondary)
-                        }
-                }
                 ForEach(points) { point in
                     LineMark(
                         x: .value("Day", point.day, unit: .day), y: .value("Rating", point.rating)
@@ -75,7 +67,15 @@ private struct TopicRatingChart: View {
                 }
             }
             .chartYScale(domain: domain)
-            .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) }
+            .chartYAxis {
+                AxisMarks(position: .trailing, values: .automatic(desiredCount: 3))
+                // Where each rank begins, named beside the plot rather than
+                // in it, where a name ran into the title or under the line.
+                AxisMarks(position: .leading, values: shownBands.map(\.1)) { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    AxisValueLabel { Text(rankName(at: value)) }
+                }
+            }
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) }
             .frame(height: 130)
             // One element with the rating in words: Swift Charts' data
@@ -86,6 +86,16 @@ private struct TopicRatingChart: View {
             .accessibilityLabel("\(topic.title) rating over time")
             .accessibilityValue(summary)
         }
+    }
+
+    private var shownBands: [(QuizRank, Double)] {
+        Self.bands.filter { domain.contains($0.1) }
+    }
+
+    /// The rank that begins at the axis mark `value`.
+    private func rankName(at value: AxisValue) -> String {
+        let rating = value.as(Double.self)
+        return Self.bands.first { $0.1 == rating }?.0.title ?? ""
     }
 
     private var summary: String {
