@@ -99,12 +99,13 @@ struct ClickControls: View {
         return "Click off: this step plays at \(stepTempo) BPM"
     }
 
+    /// "Click: 92 BPM, on the song's beats", or "Click off (…)" while
+    /// the song's click is off.
     private func songTempo(_ song: PlayerModel) -> some View {
-        Text(
-            song.playingTempoBPM.map { "Click: \($0) BPM, on the song's beats" }
-                ?? "Click: on the song's beats"
-        )
-        .monospacedDigit()
+        let beats =
+            song.playingTempoBPM.map { "\($0) BPM, on the song's beats" } ?? "on the song's beats"
+        return Text(song.clickVolume > 0 ? "Click: \(beats)" : "Click off (\(beats))")
+            .monospacedDigit()
     }
 
     @ViewBuilder

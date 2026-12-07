@@ -100,9 +100,11 @@ Two strips stay visible on every screen, and the bar holds the click:
      session's end, stops a click the step started, never one the person
      started. Turned off, the tempo reads "Click off (80 BPM)", and in
      such a step the bar adds "This step plays at 80 BPM".
-   - While a song plays on found beats, the click is the song's own,
-     following the band where it speeds up or slows down; a running
-     metronome hands over to it, so two clicks never play at once.
+   - On a song with found beats, the click is the song's own, following
+     the band where it speeds up or slows down, and the bar shows the
+     song's tempo alone, paused or playing. A metronome the person started
+     keeps clicking while the song is paused and hands over to the song's
+     click when it plays, so two clicks never play at once.
    - The session's buttons never shrink for it: the click shows as much as
      fits, from everything (with the step's tempo in words) down to the
      tempo alone and then the start button alone, an icon filled while it
