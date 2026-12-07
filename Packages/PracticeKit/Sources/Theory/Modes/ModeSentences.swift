@@ -16,6 +16,20 @@ extension ModeGuide {
             "\(scale.name) is \(yardstick) with \(moves.joined(separator: " and ")): the notes of \(scale.parent.name)."
     }
 
+    /// The mode in one line, as a chooser lists it under its name: "G major
+    /// with F, not F♯." Major and minor are the everyday bright and dark
+    /// scales.
+    public static func brief(of scale: ModalScale) -> String {
+        switch scale.mode {
+        case .ionian: return "The everyday bright scale."
+        case .aeolian: return "The everyday dark scale."
+        default:
+            let yardstick = "\(scale.notes[0]) \(scale.mode.isMajor ? "major" : "minor")"
+            let changes = scale.changes.map { "\($0.note), not \($0.instead)" }
+            return "\(yardstick) with \(changes.joined(separator: " and "))."
+        }
+    }
+
     /// Why a mode on a black key is written as it is, against its other
     /// name: "Written C♯, not D♭: 5 sharps instead of 7 flats." When both
     /// need as many, the circle's name is kept and the other is offered.

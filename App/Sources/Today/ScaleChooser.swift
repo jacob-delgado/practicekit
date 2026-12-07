@@ -131,19 +131,22 @@ struct ScaleChooser: View {
 
     /// What a type is, the modes named with their notes on this home.
     private func description(of type: ScaleType) -> String {
-        if let mode = type.mode {
-            let scale = ModalScale(home: key, mode: mode)
-            let changes = scale.changes.map { "\($0.note), not \($0.instead)" }
-            return "\(scale.notes[0]) \(mode.isMajor ? "major" : "minor") with "
-                + changes.joined(separator: " and ") + "."
-        }
-        return switch type {
-        case .major: "The everyday bright scale."
-        case .naturalMinor: "The everyday dark scale."
+        switch type {
         case .majorPentatonic: "Five notes of major, with no half steps."
         case .minorPentatonic: "Five notes of minor: the rock and blues box."
-        default: "Minor pentatonic with the blue note added."
+        case .blues: "Minor pentatonic with the blue note added."
+        case .major: brief(of: .ionian)
+        case .naturalMinor: brief(of: .aeolian)
+        case .lydian: brief(of: .lydian)
+        case .mixolydian: brief(of: .mixolydian)
+        case .dorian: brief(of: .dorian)
+        case .phrygian: brief(of: .phrygian)
         }
+    }
+
+    /// The mode in one line on the chosen home note.
+    private func brief(of mode: Mode) -> String {
+        ModeGuide.brief(of: ModalScale(home: key, mode: mode))
     }
 
     private static func frets(_ scale: Scale, _ shape: ScalePosition) -> ClosedRange<Int> {
