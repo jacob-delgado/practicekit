@@ -1,0 +1,133 @@
+import Audio
+import Foundation
+import Journal
+import Library
+import Practice
+
+/// Sample data for previews: a journal kept in memory and songs that are
+/// only values, so a preview needs no library on disk, network or sound.
+@MainActor
+struct PreviewLibrary {
+    /// Where a failed save or read in a preview is said.
+    let problems = LibraryProblems()
+    /// The journal, kept in memory; nil if it couldn't be made, which
+    /// ``problems`` says.
+    let journal: Journal?
+    /// The person practicing.
+    let person: Person?
+
+    /// A journal with one student who has practiced nothing yet.
+    static func empty() -> PreviewLibrary {
+        PreviewLibrary { _, _ in }
+    }
+
+    /// A journal with three weeks of practice: sessions with reps at rising
+    /// tempos, chord-change minutes, and the songs' statuses.
+    static func practiced() -> PreviewLibrary {
+        PreviewLibrary { journal, person in
+            try PreviewHistory(journal: journal, person: person).record()
+        }
+    }
+
+    private init(history: (Journal, Person) throws -> Void) {
+        do {
+            let journal = try Journal(url: nil)
+            let person = try journal.addPerson(named: "Sam", role: .student)
+            try history(journal, person)
+            self.journal = journal
+            self.person = person
+        } catch {
+            journal = nil
+            person = nil
+            problems.noteNotOpened()
+        }
+    }
+
+    /// A typical library: playable songs, one with a long title, and one
+    /// whose stems were deleted.
+    static let songs: [Song] = [
+        song("Harbor Road", tempoBPM: 92, artist: "The Lanterns"),
+        song("Morning Light", tempoBPM: 76, artist: "June Avery"),
+        song(
+            "The Long Way Back Home Through the Valley (Live at the Village Hall, Acoustic)",
+            tempoBPM: 120, artist: "The Hollow Pines"),
+        song("Old Demo", tempoBPM: nil, artist: nil, isPlayable: false),
+    ]
+
+    /// The songs whose stems are all there.
+    static var playableSongs: [Song] { songs.filter(\.isPlayable) }
+
+    private static func song(
+        _ name: String, tempoBPM: Double?, artist: String?, isPlayable: Bool = true
+    ) -> Song {
+        let folder = URL(filePath: "/Previews/Library/\(name)", directoryHint: .isDirectory)
+        func stem(_ stem: Stem) -> URL { folder.appending(path: "stems/\(stem.rawValue).flac") }
+        let stems =
+            isPlayable
+            ? StemFiles(
+                drums: stem(.drums), bass: stem(.bass), other: stem(.other),
+                vocals: stem(.vocals), storedGain: Decibels(0))
+            : nil
+        return Song(
+            name: name, relativePath: name, folder: folder, stems: stems,
+            info: SongInfo(tempoBPM: tempoBPM, title: name, artist: artist), coverArt: nil)
+    }
+}
+
+/// Three weeks of practice, written into a journal for previews.
+@MainActor
+private struct PreviewHistory {
+    let journal: Journal
+    let person: Person
+
+    /// Days ago that had a session, oldest first.
+    private static let practiceDays = [20, 19, 17, 16, 14, 12, 11, 9, 7, 6, 4, 3, 2, 1]
+
+    func record() throws {
+        let songs = PreviewLibrary.playableSongs
+        for (index, daysAgo) in Self.practiceDays.enumerated() {
+            let song = songs[index % songs.count]
+            try session(daysAgo: daysAgo, on: song, tempoBPM: 60 + index * 3)
+        }
+        try journal.setStatus(.ableToPlay, of: songs[0].relativePath, for: person)
+        try journal.setStatus(.workingOn, of: songs[1].relativePath, for: person)
+        try journal.setStatus(.wantToLearn, of: songs[2].relativePath, for: person)
+    }
+
+    private func session(daysAgo: Int, on song: Song, tempoBPM: Int) throws {
+        let start = Self.day(daysAgo).addingTimeInterval(18 * 3600)
+        let steps: [(kind: String, minutes: Int)] = [
+            (StepKind.warmUp.rawValue, 5), (StepKind.chordChanges.rawValue, 5),
+            (StepKind.song.rawValue, 15),
+        ]
+        let session = try journal.startSession(
+            for: person, plannedMinutes: 25, songPath: song.relativePath, steps: steps, at: start)
+        var clock = start
+        for step in session.orderedSteps {
+            try journal.enter(step, at: clock)
+            if step.kind == StepKind.song.rawValue {
+                for rep in 0..<6 {
+                    try journal.recordRep(
+                        clean: rep % 3 != 0, coldRun: rep == 0, tempoBPM: tempoBPM + rep,
+                        in: step, at: clock.addingTimeInterval(Double(rep) * 90))
+                }
+            }
+            if step.kind == StepKind.chordChanges.rawValue {
+                try journal.recordChanges(
+                    18 + daysAgo % 5, of: "G→C", in: song.relativePath, for: person, at: clock)
+            }
+            clock = clock.addingTimeInterval(Double(step.plannedMinutes * 60))
+            try journal.leave(step, at: clock)
+        }
+        try journal.end(
+            session, as: .finished, at: clock, pausedSeconds: 0,
+            stepSeconds: session.orderedSteps.map { Double($0.plannedMinutes * 60) })
+        let feelings = PracticeSession.Feeling.allCases
+        try journal.rate(session, feeling: feelings[daysAgo % feelings.count], note: "")
+    }
+
+    private static func day(_ daysAgo: Int) -> Date {
+        let today = Calendar.current.startOfDay(for: .now)
+        return Calendar.current.date(byAdding: .day, value: -daysAgo, to: today) ?? today
+    }
+}
