@@ -7,13 +7,20 @@ enum AppEntry {
     @MainActor
     static func main() {
         #if DEBUG
-            if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+            if hostsPreviews {
                 PreviewHost.main()
                 return
             }
         #endif
         PracticeKitApp.main()
     }
+
+    #if DEBUG
+        /// Whether Xcode runs the app only to host its previews.
+        static var hostsPreviews: Bool {
+            ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+        }
+    #endif
 }
 
 #if DEBUG
