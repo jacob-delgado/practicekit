@@ -113,8 +113,17 @@ final class SessionModel {
     var coach: RepCoach { run.coach }
     var canGoBack: Bool { run.canGoBack }
     var canGoForward: Bool { run.canGoForward }
-    /// Whether a rep can be counted now: running, on a step that counts them.
-    var canRecordRep: Bool { run.canRecordRep }
+    /// Whether a rep can be counted now: running, on a step that counts
+    /// them, whose song can play.
+    var canRecordRep: Bool { run.canRecordRep && !stepSongCantPlay }
+    /// The library's songs that can play, by path; the session's view keeps
+    /// it current, so a song whose files go mid-session stops taking runs.
+    var playableSongPaths: Set<String> = []
+    /// Whether the step plays a song that can't play now: its separated
+    /// tracks are gone, or the song is.
+    var stepSongCantPlay: Bool {
+        practiceStep.song.map { !playableSongPaths.contains($0.path) } ?? false
+    }
     /// Why the session is paused, or nil while it runs.
     var pause: SessionRun.Pause? { run.pause }
     var isPaused: Bool { pause != nil }

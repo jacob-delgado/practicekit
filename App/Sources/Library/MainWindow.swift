@@ -405,7 +405,9 @@ extension MainWindow {
         switch selection {
         case .today:
             if let session {
-                SessionView(model: session, problems: problems, songs: library.songs)
+                SessionView(
+                    model: session, problems: problems, songs: library.songs,
+                    importAgain: { imports.isChoosingFiles = true })
             } else {
                 TodayView(
                     model: today, person: people.current, songs: library.songs, start: startSession)

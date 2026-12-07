@@ -50,4 +50,24 @@ final class CoachUITests: XCTestCase {
         // Assert: a loop now, which can be cleared
         XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testASongThatCanNoLongerPlayTakesNoRunsAndOffersItsImport() throws {
+        // Arrange: a session on Song A's step
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: "Song A")
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+
+        // Act: Song A's separated tracks deleted in Settings
+        app.typeKey(",", modifierFlags: .command)
+        app.toolbars.buttons["Library"].click()
+        app.buttons["Delete Stems of Song A"].click()
+        app.buttons["Delete Stems"].click()
+        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+
+        // Assert: a way forward, and no run of a song that can't play
+        XCTAssertTrue(app.buttons["Import Again…"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["It was clean"].isEnabled)
+        XCTAssertFalse(app.buttons["I'm stuck"].isEnabled)
+    }
 }

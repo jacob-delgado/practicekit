@@ -10,6 +10,8 @@ struct SessionView: View {
     let problems: LibraryProblems
     /// The library's songs, for the steps that play one.
     let songs: [Song]
+    /// Opens the files to import, for a song step whose song can't play.
+    let importAgain: () -> Void
     @Environment(TunerModel.self) private var tuner: TunerModel?
 
     var body: some View {
@@ -34,6 +36,9 @@ struct SessionView: View {
         }
         .navigationTitle("Session")
         .toolbar { controls }
+        .onChange(of: songs, initial: true) {
+            model.playableSongPaths = Set(songs.filter(\.isPlayable).map(\.relativePath))
+        }
     }
 
     /// The step's own screen. One that can't show what it needs says why
@@ -55,7 +60,8 @@ struct SessionView: View {
                 )
                 .id(song.id)
             } else {
-                unavailable(missing(focus))
+                unavailable(
+                    missing(focus), importing: songs.contains { $0.relativePath == focus.path })
             }
         case .drill(.warmUp):
             WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
@@ -103,17 +109,27 @@ struct SessionView: View {
         .accessibilityLabel(model.step.title)
     }
 
-    private func unavailable(_ sentence: String) -> some View {
+    /// Why the step can't show what it needs, and the ways on: importing
+    /// the song again when `importing`, else skipping or finishing.
+    private func unavailable(_ sentence: String, importing: Bool = false) -> some View {
         VStack(spacing: 12) {
             Text(model.step.title).font(.pageTitle)
-            Label(sentence, systemImage: "exclamationmark.triangle")
+            Image(systemName: "exclamationmark.triangle")
+                .font(.title)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(sentence)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
-            if model.isOnLastStep {
-                Button("Finish and Save", action: model.finish)
-            } else {
-                Text("Skip it and go on, or stop the session.")
-                Button("Skip This Step", action: model.next)
+            HStack {
+                if importing {
+                    Button("Import Again…", action: importAgain)
+                }
+                if model.isOnLastStep {
+                    Button("Finish and Save", action: model.finish)
+                } else {
+                    Button("Skip This Step", action: model.next)
+                }
             }
         }
         .padding()
@@ -130,7 +146,8 @@ struct SessionView: View {
         guard let song = songs.first(where: { $0.relativePath == focus.path }) else {
             return "\(URL(filePath: focus.path).lastPathComponent) isn't in the library anymore."
         }
-        return "\(song.name) can't play: its stems aren't in the library. Import it again."
+        return "\(song.name) can't play: its separated tracks are gone from the library. "
+            + "Import it again, or skip this step."
     }
 
     @ToolbarContentBuilder
@@ -381,7 +398,8 @@ private func sessionPreview(
     return Group {
         if let session = flow.session {
             SessionView(
-                model: session, problems: library.problems, songs: songs ?? PreviewLibrary.songs)
+                model: session, problems: library.problems, songs: songs ?? PreviewLibrary.songs,
+                importAgain: {})
         } else {
             Text(flow.problem ?? "The session didn't start.")
         }
