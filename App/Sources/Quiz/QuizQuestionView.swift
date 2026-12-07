@@ -177,3 +177,40 @@ struct QuizPresentationView: View {
         .joined(separator: ", ")
     }
 }
+
+#Preview("A question") {
+    let quiz = QuizModel.preview()
+    quiz.model.start()
+    return QuizQuestionView(model: quiz.model)
+        .frame(width: 712)
+        .padding()
+}
+
+#Preview("Answered right") {
+    let quiz = QuizModel.preview()
+    quiz.model.start()
+    quiz.model.previewAnswer(right: true)
+    return QuizQuestionView(model: quiz.model)
+        .frame(width: 712)
+        .padding()
+}
+
+#Preview("Answered wrong") {
+    let quiz = QuizModel.preview()
+    quiz.model.start()
+    quiz.model.previewAnswer(right: false)
+    return QuizQuestionView(model: quiz.model)
+        .frame(width: 712)
+        .padding()
+}
+
+#Preview("Dots on the neck to name") {
+    QuizPresentationView(
+        presentation: .fretboard([
+            FretNote(string: 6, fret: 3, finger: nil), FretNote(string: 5, fret: 5, finger: nil),
+        ]),
+        replay: {}
+    )
+    .frame(width: 712)
+    .padding()
+}

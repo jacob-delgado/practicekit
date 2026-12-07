@@ -96,3 +96,22 @@ private struct TopicRatingChart: View {
         return text
     }
 }
+
+#Preview("No answers yet") {
+    QuizRatingCharts(points: [], standings: [:])
+        .frame(width: 712)
+        .padding()
+}
+
+#Preview("Two weeks of ratings, today's change") {
+    let model = QuizModel.preview(pastDays: 14).model
+    model.start()
+    model.previewFinish()
+    return QuizRatingCharts(
+        points: model.summary.ratingPoints, standings: model.standings,
+        changes: Dictionary(
+            uniqueKeysWithValues: QuizTopic.allCases.map { ($0, model.change(in: $0)) })
+    )
+    .frame(width: 712)
+    .padding()
+}

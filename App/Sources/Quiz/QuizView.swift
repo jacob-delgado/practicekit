@@ -108,3 +108,37 @@ struct RankBadge: View {
             .background(.tint.opacity(0.08 + 0.06 * Double(rank.rawValue)), in: .capsule)
     }
 }
+
+#Preview("A person's first quiz") {
+    let quiz = QuizModel.preview()
+    return QuizView(model: quiz.model, person: quiz.person)
+        .frame(width: 960, height: 760)
+}
+
+#Preview("Ready, two weeks in") {
+    let quiz = QuizModel.preview(pastDays: 14)
+    return QuizView(model: quiz.model, person: quiz.person)
+        .frame(width: 960, height: 760)
+}
+
+#Preview("A question") {
+    let quiz = QuizModel.preview(pastDays: 14)
+    quiz.model.start()
+    return QuizView(model: quiz.model, person: quiz.person)
+        .frame(width: 960, height: 760)
+}
+
+#Preview("Today's results") {
+    let quiz = QuizModel.preview(pastDays: 14)
+    quiz.model.start()
+    quiz.model.previewFinish()
+    return QuizView(model: quiz.model, person: quiz.person)
+        .frame(width: 960, height: 760)
+}
+
+#Preview("Ready, two weeks in, dark") {
+    let quiz = QuizModel.preview(pastDays: 14)
+    return QuizView(model: quiz.model, person: quiz.person)
+        .frame(width: 960, height: 760)
+        .preferredColorScheme(.dark)
+}
