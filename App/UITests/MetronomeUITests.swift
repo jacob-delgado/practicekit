@@ -61,11 +61,26 @@ final class MetronomeUITests: XCTestCase {
         let window = app.windows["Metronome"]
 
         // Act
-        window.buttons["2 and 4 only"].click()
+        window.radioButtons["2 and 4 Only"].click()
 
         // Assert
         XCTAssertTrue(window.buttons["Beat 1: silent"].exists)
         XCTAssertTrue(window.buttons["Beat 2: normal"].exists)
+        XCTAssertEqual(window.radioButtons["2 and 4 Only"].value as? Int, 1)
+    }
+
+    @MainActor
+    func testABeatSetByHandShowsTheEmphasisAsCustom() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+
+        // Act: beat 3 from normal to silent
+        window.buttons["Beat 3: normal"].click()
+
+        // Assert
+        XCTAssertEqual(window.radioButtons["Custom"].value as? Int, 1)
+        XCTAssertEqual(window.radioButtons["Accent on 1"].value as? Int, 0)
     }
 
     @MainActor

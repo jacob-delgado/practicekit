@@ -83,7 +83,7 @@ struct ClickTrackTests {
         // Arrange
         var settings = MetronomeSettings()
         settings.tempoBPM = 120
-        settings.twoAndFourOnly()
+        settings.apply(.backbeat)
 
         // Act
         let clicks = Self.clicks(settings, seconds: 2.1)
@@ -141,7 +141,7 @@ struct ClickTrackTests {
         var settings = MetronomeSettings()
         settings.tempoBPM = 240
         settings.setMeter(Meter(beats: 2, noteValue: 4))
-        settings.twoAndFourOnly()
+        settings.apply(.backbeat)
         settings.countInBars = 1
 
         // Act

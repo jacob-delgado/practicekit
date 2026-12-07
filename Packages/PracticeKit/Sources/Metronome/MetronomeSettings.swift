@@ -8,6 +8,16 @@ public enum BeatEmphasis: UInt16, CaseIterable, Sendable {
     case silent
 }
 
+/// A way to set every beat at once.
+public enum EmphasisPreset: Hashable, Sendable, CaseIterable {
+    /// Beat 1 accented, the rest normal.
+    case accentOnOne
+    /// Every beat the same.
+    case allEven
+    /// Only the backbeat (2, and 4 in 4/4), the rest silent.
+    case backbeat
+}
+
 /// The sound of the clicks.
 public enum ClickSound: String, CaseIterable, Sendable {
     case click, woodblock, hiHat
@@ -59,7 +69,7 @@ public struct MetronomeSettings: Equatable, Sendable {
 
     /// 4/4 at 100 BPM, accent on 1.
     public init() {
-        accentOnOne()
+        apply(.accentOnOne)
     }
 
     /// Beats counted in a bar, 1 to 8: 2 in 6/8, each three eighths.
@@ -72,7 +82,7 @@ public struct MetronomeSettings: Equatable, Sendable {
             clicksPerBeat = meter.isCompound ? 3 : 1
         }
         self.meter = meter
-        accentOnOne()
+        apply(.accentOnOne)
     }
 
     /// Whether the bar has a backbeat to click alone: 2/4 and 4/4.
@@ -91,19 +101,31 @@ public struct MetronomeSettings: Equatable, Sendable {
         emphasisBits = (emphasisBits & ~(0b11 << shift)) | (emphasis.rawValue << shift)
     }
 
-    /// Preset: beat 1 accented, the rest normal.
-    public mutating func accentOnOne() {
-        for beat in 0..<8 { setEmphasis(beat == 0 ? .accent : .normal, ofBeat: beat) }
+    /// The presets this meter has: the backbeat only where there is one.
+    public var presets: [EmphasisPreset] {
+        hasBackbeat ? EmphasisPreset.allCases : [.accentOnOne, .allEven]
     }
 
-    /// Preset: every beat the same.
-    public mutating func allEven() {
-        for beat in 0..<8 { setEmphasis(.normal, ofBeat: beat) }
+    /// Sets every beat as `preset` does.
+    public mutating func apply(_ preset: EmphasisPreset) {
+        for beat in 0..<8 {
+            let emphasis: BeatEmphasis =
+                switch preset {
+                case .accentOnOne: beat == 0 ? .accent : .normal
+                case .allEven: .normal
+                case .backbeat: beat % 2 == 1 ? .normal : .silent
+                }
+            setEmphasis(emphasis, ofBeat: beat)
+        }
     }
 
-    /// Preset: only beats 2 and 4 (the backbeat), the rest silent.
-    public mutating func twoAndFourOnly() {
-        for beat in 0..<8 { setEmphasis(beat % 2 == 1 ? .normal : .silent, ofBeat: beat) }
+    /// The preset the bar's beats match; nil when they were set by hand.
+    public var preset: EmphasisPreset? {
+        presets.first { preset in
+            var set = self
+            set.apply(preset)
+            return (0..<beatsPerBar).allSatisfy { set.emphasis(ofBeat: $0) == emphasis(ofBeat: $0) }
+        }
     }
 
     /// The tempo in bar `bar` (from 0), with the speed trainer's steps.

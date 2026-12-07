@@ -168,9 +168,11 @@ practice*, with *Count this as practice* and *Start today's session*.
   which.
 - Clicks: 1 to 4 per beat, whatever note gets the beat (subdivisions
   softer). Choosing 6/8 sets 3 per beat, its eighths; leaving it, 1.
-- Per-beat emphasis (accent, normal, silent) with presets: *Accent on 1*,
-  *All even*, and the backbeat alone in the meters that have one (*2 only*
-  in 2/4, *2 and 4 only* in 4/4).
+- Per-beat emphasis (accent, normal, silent), set by clicking a beat's
+  light, with presets in a segmented control: *Accent on 1*, *All Even*,
+  and the backbeat alone in the meters that have one (*2 Only* in 2/4,
+  *2 and 4 Only* in 4/4). It shows the preset the beats match, or
+  *Custom* when they were set by hand.
 - Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1, 2 bars.
 - Gap click (2 bars on, 1 silent). Speed trainer (+N BPM every M bars up to a
   cap the user sets). Click volume.

@@ -65,4 +65,54 @@ struct MetronomeSettingsTests {
         // Assert
         #expect(settings.hasBackbeat == hasBackbeat)
     }
+
+    @Test(arguments: [
+        (Meter(beats: 4, noteValue: 4), [EmphasisPreset.accentOnOne, .allEven, .backbeat]),
+        (Meter(beats: 3, noteValue: 4), [.accentOnOne, .allEven]),
+    ])
+    func theBackbeatIsOfferedOnlyWhereThereIsOne(meter: Meter, presets: [EmphasisPreset]) {
+        // Arrange
+        var settings = MetronomeSettings()
+
+        // Act
+        settings.setMeter(meter)
+
+        // Assert
+        #expect(settings.presets == presets)
+    }
+
+    @Test(arguments: EmphasisPreset.allCases)
+    func theBeatsSayWhichPresetSetThem(preset: EmphasisPreset) {
+        // Arrange
+        var settings = MetronomeSettings()
+
+        // Act
+        settings.apply(preset)
+
+        // Assert
+        #expect(settings.preset == preset)
+    }
+
+    @Test func aBeatSetByHandIsNoPreset() {
+        // Arrange
+        var settings = MetronomeSettings()
+
+        // Act: beat 3 silenced
+        settings.setEmphasis(.silent, ofBeat: 2)
+
+        // Assert
+        #expect(settings.preset == nil)
+    }
+
+    @Test func theBackbeatInTwoFourIsBeatTwo() {
+        // Arrange
+        var settings = MetronomeSettings()
+        settings.setMeter(Meter(beats: 2, noteValue: 4))
+
+        // Act
+        settings.apply(.backbeat)
+
+        // Assert
+        #expect((0..<2).map(settings.emphasis(ofBeat:)) == [.silent, .normal])
+    }
 }
