@@ -24,7 +24,7 @@ struct QuizProgress: View {
         (0..<10).map { offset in
             RatingPoint(
                 day: Calendar.current.date(byAdding: .day, value: offset - 9, to: today) ?? today,
-                topic: topic, rating: 800 + Double(offset * (10 + index * 12)))
+                topic: topic, rating: 820 + Double(index * 70 + offset * (6 + index * 3)))
         }
     }
     let standings = Dictionary(

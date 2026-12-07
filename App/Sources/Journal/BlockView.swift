@@ -99,8 +99,12 @@ private struct DaysBar: View {
         .padding()
 }
 
+/// The days a week the sample person means to practice.
+private let previewGoalDays = 5
+
 /// A 12-week block whose first `practiced` weeks have practice, the
-/// others ahead.
+/// others ahead; a week meets the goal on five days, as
+/// ``Journal/blockWeeks(for:at:blockWeeks:goalDays:calendar:)`` judges.
 private func previewWeeks(practiced: Int) -> [BlockWeek] {
     let start = Calendar.current.date(byAdding: .weekOfYear, value: 1 - practiced, to: .now) ?? .now
     return (1...12).map { number in
@@ -111,8 +115,9 @@ private func previewWeeks(practiced: Int) -> [BlockWeek] {
                 number: number, start: week, fullDays: 0, shortDays: 0, bestTempo: nil,
                 metGoal: false)
         }
+        let (fullDays, shortDays) = (2 + number % 4, number % 2)
         return BlockWeek(
-            number: number, start: week, fullDays: 2 + number % 4, shortDays: number % 2,
-            bestTempo: 70 + number * 3, metGoal: number % 4 != 1)
+            number: number, start: week, fullDays: fullDays, shortDays: shortDays,
+            bestTempo: 70 + number * 3, metGoal: fullDays + shortDays >= previewGoalDays)
     }
 }

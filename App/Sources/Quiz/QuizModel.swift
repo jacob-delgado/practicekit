@@ -287,24 +287,34 @@ extension QuizModel {
         return (model, library.person)
     }
 
-    /// Answers the question showing with its right answer.
-    func previewAnswerRight() {
+    /// Answers the question showing with its right choice, `seconds`
+    /// after it showed.
+    func previewAnswerRight(after seconds: Double = 8) {
         guard let asked = current else { return }
-        answer(asked.item.answerIndex)
+        answer(asked.item.answerIndex, now: shownAt.addingTimeInterval(seconds))
     }
 
-    /// Answers the question showing with the choice after the right one.
-    func previewAnswerWrong() {
+    /// Answers the question showing with the choice after the right one,
+    /// `seconds` after it showed.
+    func previewAnswerWrong(after seconds: Double = 12) {
         guard let asked = current else { return }
-        answer((asked.item.answerIndex + 1) % max(asked.item.choices.count, 1))
+        answer(
+            (asked.item.answerIndex + 1) % max(asked.item.choices.count, 1),
+            now: shownAt.addingTimeInterval(seconds))
     }
 
-    /// Answers the rest of today's quiz, every third question wrong.
+    /// Answers the rest of today's quiz, every third question wrong, taking
+    /// 6 to 18 seconds over each and 2 more to read its answer.
     func previewFinish() {
         for _ in 0..<QuizPlanner.length {
             guard let asked = current else { return }
-            if asked.order % 3 == 2 { previewAnswerWrong() } else { previewAnswerRight() }
-            next()
+            let seconds = 6 + Double(asked.order % 5) * 3
+            if asked.order % 3 == 2 {
+                previewAnswerWrong(after: seconds)
+            } else {
+                previewAnswerRight(after: seconds)
+            }
+            next(now: shownAt.addingTimeInterval(seconds + 2))
         }
     }
 

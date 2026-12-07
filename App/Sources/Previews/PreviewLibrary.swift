@@ -131,13 +131,24 @@ private struct PreviewHistory {
         let songs = PreviewLibrary.playableSongs
         for (index, daysAgo) in Self.practiceDays.enumerated() {
             let song = songs[index % songs.count]
-            try session(daysAgo: daysAgo, on: song, tempoBPM: 60 + index * 3)
+            let progress = Double(index) / Double(Self.practiceDays.count - 1)
+            try session(daysAgo: daysAgo, on: song, tempoBPM: Self.tempo(of: song, at: progress))
         }
         try journal.setStatus(.ableToPlay, of: PreviewLibrary.typicalSong.relativePath, for: person)
         try journal.setStatus(
             .workingOn, of: PreviewLibrary.lessFamiliarSong.relativePath, for: person)
         try journal.setStatus(
-            .wantToLearn, of: PreviewLibrary.longTitleSong.relativePath, for: person)
+            .workingOn, of: PreviewLibrary.longTitleSong.relativePath, for: person)
+        try journal.setStatus(
+            .wantToLearn, of: PreviewLibrary.stemsDeletedSong.relativePath, for: person)
+    }
+
+    /// A tempo that climbs from 65% of the song's own toward full speed as
+    /// the three weeks go by, as a student's would. A session's reps go up
+    /// to 5 faster still, so the tempo stays 5 below the song's own.
+    private static func tempo(of song: Song, at progress: Double) -> Int {
+        let full = song.info.tempoBPM ?? 90
+        return min(Int((full * (0.65 + 0.3 * progress)).rounded()), Int(full) - 5)
     }
 
     private func session(daysAgo: Int, on song: Song, tempoBPM: Int) throws {
