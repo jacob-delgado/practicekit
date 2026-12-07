@@ -31,6 +31,19 @@ struct HandGuideTests {
         #expect(hand.stretches.isEmpty)
     }
 
+    @Test func theOpenPositionNamesOnlyTheFingersItUses() throws {
+        // Arrange
+        let aMajor = Scale(key: try #require(PitchClass(name: "A")), type: .major)
+
+        // Act
+        let gMixolydian = Fretboard.hand(for: try Self.mixolydian(), in: .open)
+        let major = Fretboard.hand(for: aMajor, in: .open)
+
+        // Assert: G Mixolydian's open notes reach fret 3; A major's fret 4
+        #expect(gMixolydian.fingers == [1, 2, 3])
+        #expect(major.fingers == [1, 2, 3, 4])
+    }
+
     @Test(arguments: ScaleType.allCases)
     func everyMoveAndStretchMatchesTheFingers(type: ScaleType) {
         // Act & Assert: wherever the hand is said to be, the first fretted
