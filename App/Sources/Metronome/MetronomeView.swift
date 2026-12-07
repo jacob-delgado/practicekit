@@ -188,3 +188,32 @@ struct MetronomeView: View {
         }
     }
 }
+
+#Preview("Stopped, 4/4") {
+    MetronomeView(model: MetronomeModel(offline: true))
+        .frame(width: 560, height: 780)
+}
+
+#Preview("Clicking") {
+    let model = MetronomeModel(offline: true)
+    model.toggle()
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
+}
+
+#Preview("Gap click and speed trainer on, 6/8") {
+    let model = MetronomeModel(offline: true)
+    model.settings.setMeter(beats: 6, noteValue: 8)
+    model.settings.gapBarsOn = 2
+    model.settings.gapBarsOff = 1
+    model.settings.trainerStepBPM = 5
+    model.settings.trainerCapBPM = model.settings.tempoBPM + 20
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
+}
+
+#Preview("Stopped, dark") {
+    MetronomeView(model: MetronomeModel(offline: true))
+        .frame(width: 560, height: 780)
+        .preferredColorScheme(.dark)
+}

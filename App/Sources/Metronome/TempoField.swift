@@ -59,3 +59,16 @@ struct TempoField: View {
         isEditing = false
     }
 }
+
+#Preview("A tempo to click") {
+    @Previewable @State var bpm = 96.0
+    TempoField(bpm: $bpm, range: 40...220)
+        .padding()
+}
+
+#Preview("The metronome's large tempo") {
+    @Previewable @State var bpm = 120.0
+    TempoField(bpm: $bpm, range: 40...220, font: .system(size: 32, weight: .semibold))
+        .frame(minWidth: 140)
+        .padding()
+}
