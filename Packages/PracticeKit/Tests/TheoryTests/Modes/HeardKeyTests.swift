@@ -1,0 +1,169 @@
+import Testing
+import Theory
+
+struct HeardKeyTests {
+    private static func key(_ home: String, _ mode: Mode) throws -> ModalScale {
+        ModalScale(home: try #require(PitchClass(name: home)), mode: mode)
+    }
+
+    @Test(arguments: [
+        ("G", Mode.ionian, -2, "C", "B♭"),
+        ("G", Mode.ionian, -2, "G", "F"),
+        ("E", Mode.aeolian, 1, "C", "D♭"),
+        ("E", Mode.aeolian, 1, "Em", "Fm"),
+        ("E♭", Mode.ionian, 1, "A♭", "A"),
+        ("G", Mode.ionian, 0, "B♭", "B♭"),
+        ("D", Mode.ionian, 0, "B♭", "B♭"),
+        ("C", Mode.ionian, 0, "A♭", "A♭"),
+        ("C", Mode.ionian, 0, "E♭", "E♭"),
+        ("A", Mode.aeolian, 0, "G♯", "G♯"),
+        ("G", Mode.ionian, 0, "C♯", "C♯"),
+    ])
+    func aRecordedChordIsNamedAsHeardAndSpelledInTheHeardKey(
+        home: String, mode: Mode, shift: Int, recorded: String, heard: String
+    ) throws {
+        // Arrange
+        let key = HeardKey(recorded: try Self.key(home, mode), shift: shift)
+        let chord = try #require(Chord(symbol: recorded))
+
+        // Act
+        let name = key.name(of: chord)
+
+        // Assert
+        #expect(name == heard)
+    }
+
+    @Test func withTheKeyUnknownAChordIsStillMoved() throws {
+        // Arrange
+        let key = HeardKey(recorded: nil, shift: 2)
+
+        // Act
+        let name = key.name(of: try #require(Chord(symbol: "Am7")))
+
+        // Assert
+        #expect(name == "Bm7")
+    }
+
+    @Test func aChordNamedByEarIsKeptAsTheRecordingHasIt() throws {
+        // Arrange: G major up 1, heard in A♭
+        let key = HeardKey(recorded: try Self.key("G", .ionian), shift: 1)
+
+        // Act
+        let recorded = key.recorded(try #require(Chord(symbol: "A♭7")))
+
+        // Assert
+        #expect(recorded == Chord(symbol: "G7"))
+        #expect(key.name(of: recorded) == "A♭7")
+    }
+
+    @Test(arguments: [
+        ("D", 0, 66, "F♯4"),
+        ("D♭", 0, 66, "G♭4"),
+        ("G", -2, 72, "B♭4"),
+        ("A", 1, 59, "C4"),
+        ("G", 0, 70, "B♭4"),
+        ("A♭", 0, 71, "C♭5"),
+    ])
+    func aRecordedNoteIsNamedAsHeardWithItsOctave(
+        home: String, shift: Int, midi: Int, heard: String
+    )
+        throws
+    {
+        // Arrange
+        let key = HeardKey(recorded: try Self.key(home, .ionian), shift: shift)
+
+        // Act
+        let name = key.name(ofNote: midi)
+
+        // Assert
+        #expect(name == heard)
+    }
+
+    @Test func aStringIsNamedAsTunedWhateverTheShift() throws {
+        // Arrange: a song in E♭ shifted up 1
+        let key = HeardKey(recorded: try Self.key("E♭", .ionian), shift: 1)
+
+        // Act
+        let name = key.recordedName(ofNote: 63)
+
+        // Assert
+        #expect(name == "E♭4")
+    }
+
+    @Test func aMinorKeysOutsideNoteIsNamedByItsDegreeAgainstMajor() throws {
+        // Arrange: A minor, whose V chord has G♯
+        let key = HeardKey(recorded: try Self.key("A", .aeolian), shift: 0)
+
+        // Act
+        let name = key.name(ofNote: 68)
+
+        // Assert
+        #expect(name == "G♯4")
+    }
+
+    @Test(arguments: [
+        ("G", Mode.ionian, 2, "A (up 2 frets)", "A, up 2 frets"),
+        ("G", Mode.ionian, 1, "A♭ (up 1 fret)", "A♭, up 1 fret"),
+        ("E", Mode.aeolian, 1, "F minor (up 1 fret)", "F minor, up 1 fret"),
+        ("G", Mode.mixolydian, 2, "A Mixolydian (up 2 frets)", "A Mixolydian, up 2 frets"),
+        ("G", Mode.ionian, 0, "Original", "Original"),
+    ])
+    func theKeyIsShownAndSpokenAsHeard(
+        home: String, mode: Mode, shift: Int, shown: String, spoken: String
+    ) throws {
+        // Arrange
+        let recorded = try Self.key(home, mode)
+
+        // Act
+        let key = HeardKey(recorded: recorded, shift: shift)
+
+        // Assert
+        #expect(key.shown == shown)
+        #expect(key.spoken == spoken)
+    }
+
+    @Test(arguments: [
+        ("G", Mode.ionian, 2, "A"),
+        ("E", Mode.aeolian, 1, "Fm"),
+        ("G", Mode.mixolydian, 2, "A"),
+        ("D", Mode.dorian, 0, "Dm"),
+        ("G", Mode.ionian, 0, "G"),
+    ])
+    func theKeyIsShortenedToItsChordSymbol(
+        home: String, mode: Mode, shift: Int, short: String
+    )
+        throws
+    {
+        // Arrange
+        let recorded = try Self.key(home, mode)
+
+        // Act
+        let key = HeardKey(recorded: recorded, shift: shift)
+
+        // Assert
+        #expect(key.short == short)
+    }
+
+    @Test(arguments: [(-1, "Down 1 fret", "−1"), (2, "Up 2 frets", "+2"), (0, "Original", "Orig.")])
+    func anUnknownKeyIsShownByItsShift(shift: Int, shown: String, short: String) {
+        // Act
+        let key = HeardKey(recorded: nil, shift: shift)
+
+        // Assert
+        #expect(key.shown == shown)
+        #expect(key.spoken == shown)
+        #expect(key.short == short)
+    }
+
+    @Test(arguments: [(2, "C"), (0, "D")])
+    func behindACapoChordsAreNamedByTheShapesPlayed(capo: Int, shape: String) throws {
+        // Arrange: a song in G shifted up 2, heard in A
+        let key = HeardKey(recorded: try Self.key("G", .ionian), shift: 2)
+
+        // Act
+        let name = key.behind(capo: capo).name(of: try #require(Chord(symbol: "C")))
+
+        // Assert: with the capo on 2, the C shape the recording has
+        #expect(name == shape)
+    }
+}

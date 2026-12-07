@@ -28,6 +28,20 @@ public enum Spelling {
         return letters[letter] + accidental
     }
 
+    /// A note named by its degree against the major scale on `home`
+    /// (written `homeName`): the scale's own letter where it has the note,
+    /// G♯ in A minor; else ♭2, ♭3, ♭6 or ♭7, as rock's borrowed chords are
+    /// written (B♭ in G, not A♯), or ♯4. Nil where that takes a double
+    /// sharp or flat.
+    public static func degreeName(
+        _ pitch: PitchClass, home: PitchClass, homeName: String
+    ) -> String? {
+        let steps = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6]
+        let offset = PitchClass(pitch.value - home.value).value
+        let written = name(pitch, stepsAbove: homeName, steps: steps[offset])
+        return written.contains("𝄪") || written.contains("𝄫") ? nil : written
+    }
+
     /// The notes of `quality` on the root named `root`, by letter: a second
     /// (or ninth) is one letter up, a third two, a fourth three, a fifth
     /// four, a sixth five, a seventh six.

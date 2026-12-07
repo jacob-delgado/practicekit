@@ -27,12 +27,12 @@ struct PlayerControls: View {
                     }
                     .labelStyle(.evenIcon)
                     .disabled(model.keyShift == -12)
-                    Text(PlayerView.shownKey(model.keyShift, of: model.likelyKey))
+                    Text(model.heardKey.shown)
                         .monospacedDigit()
                         .frame(minWidth: 80)
                         .accessibilityLabel("Key")
                         .accessibilityValue(
-                            PlayerView.spokenKey(model.keyShift, of: model.likelyKey))
+                            model.heardKey.spoken)
                     Button("Raise Key", systemImage: "plus") {
                         model.keyShift = min(model.keyShift + 1, 12)
                     }

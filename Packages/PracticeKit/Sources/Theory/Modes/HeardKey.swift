@@ -1,0 +1,106 @@
+/// A song's key as heard with the player's Key shift: the recording's
+/// chords and notes named as they sound, spelled as the key heard writes
+/// them, and that key named for the Key control.
+public struct HeardKey: Equatable, Sendable {
+    /// The recording's key, if known.
+    public let recorded: ModalScale?
+    /// Semitones the song is shifted: up when positive.
+    public let shift: Int
+
+    /// The song in `recorded`, shifted `shift` semitones.
+    public init(recorded: ModalScale?, shift: Int) {
+        self.recorded = recorded
+        self.shift = shift
+    }
+
+    /// The key heard; nil when the recording's isn't known.
+    public var heard: ModalScale? { recorded?.shifted(by: shift) }
+
+    /// A recorded chord as heard: Am7 up 2 is "Bm7", and a song in G down 2
+    /// has "B♭" where the recording has C.
+    public func name(of chord: Chord) -> String {
+        let moved = chord.transposed(by: shift)
+        guard let heard else { return moved.symbol }
+        return heard.spell(moved.root) + moved.quality.rawValue
+    }
+
+    /// The song's chords as a guitar with a capo on fret `capo` plays
+    /// them: named by their shapes, as a chart for a capo is written. A
+    /// song in G shifted up 2 to A is G shapes behind a capo on 2.
+    public func behind(capo: Int) -> HeardKey {
+        HeardKey(recorded: recorded, shift: shift - capo)
+    }
+
+    /// The chord the recording has where `heard` is heard: what a chord
+    /// named by ear is kept as, whatever the shift.
+    public func recorded(_ heard: Chord) -> Chord {
+        heard.transposed(by: -shift)
+    }
+
+    /// A recorded note (a MIDI number) as heard, with its octave: B3 up 1
+    /// is "C4".
+    public func name(ofNote midi: Int) -> String {
+        Self.spell(midi + shift, in: heard)
+    }
+
+    /// A note as the recording has it, with its octave: a guitar string's,
+    /// which the shift leaves alone, since it moves the song, not the
+    /// strings.
+    public func recordedName(ofNote midi: Int) -> String {
+        Self.spell(midi, in: recorded)
+    }
+
+    /// The key for the Key control, its shift counted in frets as a
+    /// guitarist moves a shape: "Original", "A (up 2 frets)" for a song in
+    /// G, "F minor (up 1 fret)" for one in E minor, or "Up 2 frets" when
+    /// the recording's key isn't known.
+    public var shown: String {
+        guard shift != 0 else { return "Original" }
+        guard let heard else { return move.capitalizedFirst }
+        return "\(Self.name(of: heard)) (\(move))"
+    }
+
+    /// The key for VoiceOver: "Original", "A, up 2 frets" for a song in G,
+    /// or "Down 1 fret" when the recording's key isn't known.
+    public var spoken: String {
+        guard shift != 0 else { return "Original" }
+        guard let heard else { return move.capitalizedFirst }
+        return "\(Self.name(of: heard)), \(move)"
+    }
+
+    /// The key heard in a chord symbol's few letters, for a crowded bar:
+    /// "A", "F♯m"; or with the key unknown the shift, "+2", or "Orig.".
+    public var short: String {
+        guard let heard else {
+            return shift == 0 ? "Orig." : shift > 0 ? "+\(shift)" : "−\(-shift)"
+        }
+        return heard.notes[0] + (heard.isMinor ? "m" : "")
+    }
+
+    private var move: String {
+        let frets = abs(shift) == 1 ? "1 fret" : "\(abs(shift)) frets"
+        return "\(shift > 0 ? "up" : "down") \(frets)"
+    }
+
+    /// "A" for a major key, "F minor", "A Mixolydian".
+    private static func name(of key: ModalScale) -> String {
+        switch key.mode {
+        case .ionian: key.notes[0]
+        case .aeolian: "\(key.notes[0]) minor"
+        default: key.name
+        }
+    }
+
+    /// The octave goes with the letter: B4 written as the ♭3 of A♭ is C♭5.
+    private static func spell(_ midi: Int, in key: ModalScale?) -> String {
+        let pitch = PitchClass(midi)
+        let name = key?.spell(pitch) ?? pitch.name(flats: false)
+        let octave = midi / 12 - 1 + (name.hasPrefix("C♭") ? 1 : name.hasPrefix("B♯") ? -1 : 0)
+        return name + "\(octave)"
+    }
+}
+
+extension String {
+    /// "Up 2" from "up 2".
+    fileprivate var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+}

@@ -31,12 +31,12 @@ final class TuningUITests: XCTestCase {
         choose(app, tuning: "E♭ standard (half step down)")
 
         // Act
-        app.sheets.buttons["Shift the Song Up 1"].click()
+        app.sheets.buttons["Shift the Song Up 1 Fret"].click()
         app.sheets.buttons["Done"].click()
 
         // Assert
         let key = app.staticTexts.matching(
-            NSPredicate(format: "label == 'Key' AND value ENDSWITH[c] 'up 1 semitone'"))
+            NSPredicate(format: "label == 'Key' AND value ENDSWITH[c] 'up 1 fret'"))
         XCTAssertTrue(key.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Tuning and capo: E♭ standard (half step down)"].exists)
     }

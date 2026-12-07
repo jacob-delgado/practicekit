@@ -218,7 +218,9 @@ private struct TabStaff: View {
         guard tab.tuning.indices.contains(string) else { return "" }
         // The name without its octave: "B♭2" is "B♭".
         return String(
-            model.stringNoteName(tab.tuning[string]).prefix { !$0.isNumber && $0 != "-" })
+            model.heardKey.recordedName(ofNote: tab.tuning[string]).prefix {
+                !$0.isNumber && $0 != "-"
+            })
     }
 
     /// The bars and notes in view, for VoiceOver: "Bar 3: E string 0, A string 2…".

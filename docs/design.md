@@ -398,7 +398,7 @@ Every suggestion the user takes is recorded.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
   (standard, E♭/D/C♯ standard, Drop D/C♯/C, Open G/D, DADGAD) and the
   band's capo, in `tuning.json` beside it; an old `transpose.txt` rule is
-  read into it once. *Shift the Song Up 2* shifts the song so the band's
+  read into it once. *Shift the Song Up 2 Frets* shifts the song so the band's
   shapes fit the person's guitar and capo (by −offset − band's capo +
   your capo), and says what it makes up for (the song's tuning, the
   band's capo, the person's); *Retune* opens the tuner on the song's tuning. Drop
