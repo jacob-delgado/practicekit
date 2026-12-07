@@ -1,21 +1,77 @@
+import AudioEngine
 import Foundation
 import Journal
 import Library
 import Observation
+import Theory
 
 /// The person's setlists: making, naming, filling and ordering them.
 @MainActor
 @Observable
 final class SetlistsModel {
+    /// How a song was last set up in the player, and its likely key.
+    typealias Setup = (settings: SongSettings, key: ModalScale?)
+
     private(set) var setlists: [Setlist] = []
     var selectedID: UUID?
+    /// How each song was last set up in the player, by its path, as its
+    /// row says it: "Speed 85%, Key A (up 2)". A song as recorded has none.
+    private(set) var setups: [String: String] = [:]
     @ObservationIgnored private let journal: Journal?
     @ObservationIgnored private let problems: LibraryProblems
+    @ObservationIgnored private let readSetup: @Sendable (Song) -> Setup?
     @ObservationIgnored private var person: Person?
 
-    init(journal: Journal?, problems: LibraryProblems) {
+    /// Setlists kept in `journal`; `readSetup` gives a song's saved setup,
+    /// from beside the song unless a preview hands over its own.
+    init(
+        journal: Journal?, problems: LibraryProblems,
+        readSetup: @escaping @Sendable (Song) -> Setup? = SetlistsModel.savedSetup
+    ) {
         self.journal = journal
         self.problems = problems
+        self.readSetup = readSetup
+    }
+
+    /// Those of `songs` a setlist holds: the ones whose setup a row shows.
+    func listed(in songs: [Song]) -> [Song] {
+        let paths = Set(setlists.flatMap(\.songPaths))
+        return songs.filter { paths.contains($0.relativePath) }
+    }
+
+    /// Reads how each of `songs` was last set up in the player, away from
+    /// the main actor: each song's setup is a few files beside it.
+    func readSetups(of songs: [Song]) async {
+        let readSetup = readSetup
+        let lines = await Task.detached(priority: .userInitiated) {
+            songs.compactMap { song in
+                readSetup(song).flatMap(Self.line).map { (song.relativePath, $0) }
+            }
+        }.value
+        // A newer read, for other songs, has taken over.
+        guard !Task.isCancelled else { return }
+        setups = Dictionary(lines, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The setup saved beside `song`, if one was and can be read: only
+    /// shown, so a damaged file is left for the player to set aside.
+    nonisolated static func savedSetup(_ song: Song) -> Setup? {
+        SongFile.peek(SongSettings.self, from: SongSettings.url(in: song.folder)).map {
+            ($0, SongKey.likely(forSongIn: song.folder))
+        }
+    }
+
+    /// "Speed 85%, Key A (up 2)", in the words of the player's controls;
+    /// nil for a song as recorded.
+    private nonisolated static func line(_ setup: Setup) -> String? {
+        var parts: [String] = []
+        if setup.settings.speed != 1 {
+            parts.append("Speed \(Int((setup.settings.speed * 100).rounded()))%")
+        }
+        if setup.settings.keyShift != 0 {
+            parts.append("Key \(PlayerView.shownKey(setup.settings.keyShift, of: setup.key))")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
     var selected: Setlist? { setlists.first { $0.id == selectedID } ?? setlists.first }
