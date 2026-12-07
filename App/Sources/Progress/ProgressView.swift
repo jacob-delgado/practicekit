@@ -116,11 +116,11 @@ struct PracticeProgressView: View {
             GridRow {
                 Total(value: "\(model.minutesPracticed) min", label: "Practiced")
                 // Not "in a row": the method lets a run survive one
-                // missed day (Streak.days).
+                // day off a week (Streak.days).
                 Total(
                     value: "\(model.streak.current)",
                     label: "Day streak (longest \(model.streak.longest))",
-                    note: "One day off allowed")
+                    note: "One day off a week")
                 Total(value: "\(model.sessionCount)", label: "Sessions")
                 Total(value: "\(model.lessons)", label: "Lessons")
                 Total(value: "\(model.cards.learned)", label: "Cards learned")
