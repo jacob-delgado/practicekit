@@ -11,19 +11,25 @@ struct SettingsView: View {
     let problems: LibraryProblems
     let pedals: PedalsModel
     let updates: AppUpdates
+    @State private var pane = Pane.general
+
+    enum Pane { case general, library, people, pedals }
 
     var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") {
+        TabView(selection: $pane) {
+            Tab("General", systemImage: "gearshape", value: .general) {
                 GeneralSettingsView(updates: updates).settingsPane()
             }
-            Tab("Library", systemImage: "externaldrive") {
+            Tab("Library", systemImage: "externaldrive", value: .library) {
                 StorageSettingsView(model: storage).settingsPane()
             }
-            Tab("People", systemImage: "person.2") {
-                PeopleSettingsView(journal: journal, problems: problems).settingsPane()
+            Tab("People", systemImage: "person.2", value: .people) {
+                PeopleSettingsView(
+                    journal: journal, problems: problems, showLibrary: { pane = .library }
+                )
+                .settingsPane()
             }
-            Tab("Pedals", systemImage: "pedal.accelerator") {
+            Tab("Pedals", systemImage: "pedal.accelerator", value: .pedals) {
                 PedalsSettingsView(model: pedals).settingsPane()
             }
         }

@@ -6,6 +6,8 @@ import SwiftUI
 struct PeopleSettingsView: View {
     let journal: Journal?
     let problems: LibraryProblems
+    /// Shows the Library pane, where another library folder is chosen.
+    let showLibrary: () -> Void
     /// Made once the pane shows, not as it is made: SwiftUI makes the pane
     /// again whenever Settings redraws, and the model reads the journal.
     @State private var model: PeopleModel?
@@ -16,7 +18,7 @@ struct PeopleSettingsView: View {
         // frame, and Settings opened empty.
         ZStack {
             if let model {
-                PeoplePane(model: model, problems: problems)
+                PeoplePane(model: model, problems: problems, showLibrary: showLibrary)
             }
         }
         .task {
@@ -29,6 +31,7 @@ struct PeopleSettingsView: View {
 private struct PeoplePane: View {
     @Bindable var model: PeopleModel
     let problems: LibraryProblems
+    let showLibrary: () -> Void
     @State private var editing: Person?
     @State private var removing: Person?
 
@@ -61,7 +64,7 @@ private struct PeoplePane: View {
                     Button("Add Person…") { model.isAdding = true }
                 }
             }
-            LibraryProblemBanner(problems: problems)
+            LibraryProblemBanner(problems: problems, showLibrary: showLibrary)
         }
         .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
             if (note.object as? PeopleModel) !== model { model.reload() }
@@ -98,7 +101,7 @@ private struct PeoplePane: View {
 
 #Preview("One student") {
     let library = PreviewLibrary.empty()
-    return PeopleSettingsView(journal: library.journal, problems: library.problems)
+    return PeopleSettingsView(journal: library.journal, problems: library.problems, showLibrary: {})
         .settingsPane()
 }
 
@@ -107,12 +110,12 @@ private struct PeoplePane: View {
     library.problems.attempt(.notSaved("the teacher")) {
         _ = try library.journal?.addPerson(named: "Alexandra Montgomery-Rivera", role: .teacher)
     }
-    return PeopleSettingsView(journal: library.journal, problems: library.problems)
+    return PeopleSettingsView(journal: library.journal, problems: library.problems, showLibrary: {})
         .settingsPane()
 }
 
 #Preview("Journal didn't open") {
     let problems = LibraryProblems()
     problems.noteNotOpened()
-    return PeopleSettingsView(journal: nil, problems: problems).settingsPane()
+    return PeopleSettingsView(journal: nil, problems: problems, showLibrary: {}).settingsPane()
 }
