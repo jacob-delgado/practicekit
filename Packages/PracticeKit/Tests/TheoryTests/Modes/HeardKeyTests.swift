@@ -155,6 +155,20 @@ struct HeardKeyTests {
         #expect(key.short == short)
     }
 
+    @Test(arguments: [
+        (nil, -1, "down 1 fret"), ("G", 2, "A (up 2 frets)"), (nil, 0, "original"),
+    ])
+    func theKeyAfterALabelReadsAsAPhrase(home: String?, shift: Int, phrase: String) throws {
+        // Arrange
+        let recorded = try home.map { try Self.key($0, .ionian) }
+
+        // Act
+        let key = HeardKey(recorded: recorded, shift: KeyShift(semitones: shift))
+
+        // Assert: "Key: down 1 fret", as a sentence goes on
+        #expect(key.phrase == phrase)
+    }
+
     @Test(arguments: [(2, "C"), (0, "D")])
     func behindACapoChordsAreNamedByTheShapesPlayed(capo: Int, shape: String) throws {
         // Arrange: a song in G shifted up 2, heard in A

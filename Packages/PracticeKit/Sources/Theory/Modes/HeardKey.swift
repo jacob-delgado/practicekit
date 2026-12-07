@@ -54,9 +54,14 @@ public struct HeardKey: Equatable, Sendable {
     /// guitarist moves a shape: "Original", "A (up 2 frets)" for a song in
     /// G, "F minor (up 1 fret)" for one in E minor, or "Up 2 frets" when
     /// the recording's key isn't known.
-    public var shown: String {
-        guard shift != .none else { return "Original" }
-        guard let heard else { return move.capitalizedFirst }
+    public var shown: String { phrase.capitalizedFirst }
+
+    /// The key after a label, as a sentence goes on: "Key: A (up 2 frets)",
+    /// "Key: down 1 fret" when the recording's key isn't known, or
+    /// "Key: original".
+    public var phrase: String {
+        guard shift != .none else { return "original" }
+        guard let heard else { return move }
         return "\(Self.name(of: heard)) (\(move))"
     }
 
