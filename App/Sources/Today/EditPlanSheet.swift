@@ -37,7 +37,10 @@ struct EditPlanSheet: View {
             }
             List(selection: $selection) {
                 ForEach(draft.steps) { step in
-                    row(step).tag(step.id)
+                    // In a stack of its own: a preview crashes in SwiftUI's
+                    // list when a row's type is an opaque view declared in
+                    // the file it previews (App/CLAUDE.md, Previews).
+                    HStack { row(step) }.tag(step.id)
                 }
                 .onMove(perform: move)
             }

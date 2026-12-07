@@ -98,7 +98,10 @@ private struct SetlistDetail: View {
             }
             List {
                 ForEach(Array(setlist.songPaths.enumerated()), id: \.offset) { index, path in
-                    row(index: index, path: path)
+                    // In a stack of its own: a preview crashes in SwiftUI's
+                    // list when a row's type is an opaque view declared in
+                    // the file it previews (App/CLAUDE.md, Previews).
+                    HStack { row(index: index, path: path) }
                 }
                 .onMove { model.move(in: setlist, from: $0, to: $1) }
             }
