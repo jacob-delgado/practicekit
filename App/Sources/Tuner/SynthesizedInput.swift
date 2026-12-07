@@ -37,6 +37,7 @@ final class SynthesizedInput: SampleSource {
         case .unplugged: throw Unplugged()
         }
         let rate = 48_000.0
+        task?.cancel()
         task = Task {
             var start = 0
             while !Task.isCancelled {
@@ -51,6 +52,10 @@ final class SynthesizedInput: SampleSource {
     }
 
     func stop() {
+        task?.cancel()
+    }
+
+    isolated deinit {
         task?.cancel()
     }
 }
