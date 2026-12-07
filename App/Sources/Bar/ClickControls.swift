@@ -22,7 +22,9 @@ struct ClickControls: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 full
-                if let offInStep { Text(offInStep).foregroundStyle(.orange) }
+                if let stepTempo, !metronome.isRunning {
+                    Text("This step plays at \(stepTempo) BPM")
+                }
             }
             .fixedSize()
             full
@@ -61,7 +63,8 @@ struct ClickControls: View {
     }
 
     /// Start or stop: an icon, like the transport beside it, filled while
-    /// it clicks; orange when a step's click is off.
+    /// it clicks and outlined while it doesn't. No color of its own: an
+    /// orange off read as on, or as a warning.
     private var toggle: some View {
         Button(
             click.isRunning ? "Stop the Click" : "Start the Click",
@@ -70,23 +73,24 @@ struct ClickControls: View {
             click.toggle()
         }
         .labelStyle(.iconOnly)
-        .foregroundStyle(isOffInStep ? Color.orange : Color.primary)
         .help(offInStep ?? "Start or stop the click (⌘K)")
         .accessibilityValue(offInStep ?? "")
         .fixedSize()
     }
 
     /// The click's tempo, named so it isn't read as the song's beside it,
-    /// opening the Metronome window for the rest. A button, not a pop-up
-    /// menu, which assistive apps can't press.
+    /// and saying when the click is off, opening the Metronome window for
+    /// the rest. A button, not a pop-up menu, which assistive apps can't
+    /// press.
     private var tempoButton: some View {
-        Button("Click: \(Int(metronome.settings.tempoBPM)) BPM") { openWindow(id: "metronome") }
-            .monospacedDigit()
-            .fixedSize()
-            .help(offInStep ?? "Open the Metronome window")
+        let tempo = Int(metronome.settings.tempoBPM)
+        return Button(metronome.isRunning ? "Click: \(tempo) BPM" : "Click off (\(tempo) BPM)") {
+            openWindow(id: "metronome")
+        }
+        .monospacedDigit()
+        .fixedSize()
+        .help(offInStep ?? "Open the Metronome window")
     }
-
-    private var isOffInStep: Bool { offInStep != nil }
 
     /// "Click off: this step plays at 80 BPM", in a step with a tempo
     /// whose click is off.
@@ -140,5 +144,6 @@ private struct BeatLights: View {
 #Preview("A step's click, off") {
     ClickControls(stepTempo: 80, player: nil)
         .environment(MetronomeModel(offline: true))
+        .frame(width: 720, alignment: .leading)
         .padding()
 }
