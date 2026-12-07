@@ -270,3 +270,65 @@ final class QuizModel {
     static let bank = Dictionary(
         QuizBank.all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 }
+
+/// Quizzes for previews: silent, on an in-memory journal.
+extension QuizModel {
+    /// Before today's quiz, after `pastDays` days of quizzes (none for a
+    /// person's first), and the person it is for.
+    static func preview(pastDays: Int = 0) -> (model: QuizModel, person: Person?) {
+        let library = PreviewLibrary.empty()
+        if let journal = library.journal, let person = library.person {
+            library.problems.attempt(.notSaved("the preview's past quizzes")) {
+                try QuizModel.recordPastQuizzes(pastDays, in: journal, for: person)
+            }
+        }
+        let model = QuizModel(journal: library.journal, problems: library.problems, silent: true)
+        model.refresh(for: library.person)
+        return (model, library.person)
+    }
+
+    /// Answers the question showing, rightly or not.
+    func previewAnswer(right: Bool) {
+        guard let asked = current else { return }
+        let rightIndex = asked.item.answerIndex
+        answer(right ? rightIndex : (rightIndex + 1) % max(asked.item.choices.count, 1))
+    }
+
+    /// Answers the rest of today's quiz, every third question wrong.
+    func previewFinish() {
+        for _ in 0..<QuizPlanner.length {
+            guard let asked = current else { return }
+            previewAnswer(right: asked.order % 3 != 2)
+            next()
+        }
+    }
+
+    /// A quiz on each of the `days` days before today, most answers right.
+    private static func recordPastQuizzes(
+        _ days: Int, in journal: Journal, for person: Person
+    ) throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let byTopic = Dictionary(grouping: QuizBank.all, by: \.topic)
+        for daysAgo in stride(from: days, to: 0, by: -1) {
+            guard let evening = calendar.date(byAdding: .hour, value: 19 - 24 * daysAgo, to: today),
+                let quiz = try journal.startQuiz(for: person, at: evening)
+            else { continue }
+            for order in 0..<QuizPlanner.length {
+                let topic = QuizTopic.allCases[order % QuizTopic.allCases.count]
+                guard let questions = byTopic[topic], !questions.isEmpty else { continue }
+                let question = questions[(daysAgo * 3 + order) % questions.count]
+                let right = (order + daysAgo) % 4 != 0
+                try journal.record(
+                    QuizAnswer(
+                        personID: person.id, day: quiz.day, order: order,
+                        questionID: question.id, topic: topic.rawValue,
+                        rank: question.rank.rawValue,
+                        outcome: (right ? QuizOutcome.right : .wrong).rawValue,
+                        choice: right ? question.answer : question.choices.last ?? "",
+                        seconds: 6 + Double(order % 5) * 3))
+            }
+            try journal.endQuiz(quiz, early: false, at: evening.addingTimeInterval(240))
+        }
+    }
+}

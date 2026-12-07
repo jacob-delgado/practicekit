@@ -148,3 +148,34 @@ private struct QuestionList: View {
         }
     }
 }
+
+#Preview("Today's results, two weeks in") {
+    let quiz = QuizModel.preview(pastDays: 14)
+    quiz.model.start()
+    quiz.model.previewFinish()
+    return ScrollView {
+        QuizResults(model: quiz.model).frame(width: 712).padding()
+    }
+    .frame(height: 760)
+}
+
+#Preview("A first quiz's results") {
+    let quiz = QuizModel.preview()
+    quiz.model.start()
+    quiz.model.previewFinish()
+    return ScrollView {
+        QuizResults(model: quiz.model).frame(width: 712).padding()
+    }
+    .frame(height: 760)
+}
+
+#Preview("Left after one question") {
+    let quiz = QuizModel.preview(pastDays: 3)
+    quiz.model.start()
+    quiz.model.previewAnswer(right: true)
+    quiz.model.leave()
+    return ScrollView {
+        QuizResults(model: quiz.model).frame(width: 712).padding()
+    }
+    .frame(height: 760)
+}
