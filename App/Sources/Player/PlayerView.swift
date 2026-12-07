@@ -233,11 +233,23 @@ struct PlayerView: View {
         }
     }
 
-    /// "Original", or "Up 2 semitones" / "Down 1 semitone", for VoiceOver.
-    static func spokenKey(_ shift: Int) -> String {
+    /// The key as it sounds after `shift`: "Original", "A (up 2)" for a
+    /// song in G, or "Up 2" when the song's key isn't known.
+    static func shownKey(_ shift: Int, of key: ModalScale?) -> String {
+        guard shift != 0 else { return "Original" }
+        let direction = shift > 0 ? "up" : "down"
+        guard let key else { return "\(direction.capitalized) \(abs(shift))" }
+        return "\(key.shifted(by: shift).notes[0]) (\(direction) \(abs(shift)))"
+    }
+
+    /// The key for VoiceOver: "Original", "A, up 2 semitones" for a song in
+    /// G, or "Down 1 semitone" when the song's key isn't known.
+    static func spokenKey(_ shift: Int, of key: ModalScale?) -> String {
         guard shift != 0 else { return "Original" }
         let steps = abs(shift) == 1 ? "1 semitone" : "\(abs(shift)) semitones"
-        return (shift > 0 ? "Up " : "Down ") + steps
+        let direction = shift > 0 ? "up" : "down"
+        guard let key else { return "\(direction.capitalized) \(steps)" }
+        return "\(key.shifted(by: shift).notes[0]), \(direction) \(steps)"
     }
 
     private var subtitle: String {

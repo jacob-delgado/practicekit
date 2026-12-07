@@ -36,7 +36,7 @@ final class TuningUITests: XCTestCase {
 
         // Assert
         let key = app.staticTexts.matching(
-            NSPredicate(format: "label == 'Key' AND value == 'Up 1 semitone'"))
+            NSPredicate(format: "label == 'Key' AND value ENDSWITH[c] 'up 1 semitone'"))
         XCTAssertTrue(key.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Tuning and capo: E♭ standard (half step down)"].exists)
     }

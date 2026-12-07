@@ -151,7 +151,7 @@ private struct Display: View {
 
     private var key: String {
         guard let player else { return "–" }
-        return player.keyShift == 0 ? "Orig." : String(format: "%+d", player.keyShift)
+        return PlayerView.shownKey(player.keyShift, of: player.likelyKey)
     }
 }
 
