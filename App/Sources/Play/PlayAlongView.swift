@@ -42,14 +42,12 @@ struct PlayAlongView: View {
                     openWindow(id: "metronome")
                 }
             case .drone:
-                Picker("Key", selection: $model.droneKey) {
-                    ForEach(0..<12, id: \.self) { value in
-                        // Named as the key is: E♭ and B♭, not D♯ and A♯.
-                        Text(Key(PitchClass(value)).tonicName).tag(PitchClass(value))
-                    }
+                // Both names of a black key where they fit; where not, each
+                // named as its key is written (E♭ and B♭, not D♯ and A♯).
+                ViewThatFits(in: .horizontal) {
+                    droneKeys(named: Self.droneName)
+                    droneKeys { Key($0).tonicName }
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
                 startButton
             case .song:
                 songPicker
@@ -107,6 +105,25 @@ struct PlayAlongView: View {
             model.toggle()
         }
     }
+
+    /// The twelve drone keys, as segments named by `name`.
+    private func droneKeys(named name: @escaping (PitchClass) -> String) -> some View {
+        Picker("Key", selection: $model.droneKey) {
+            ForEach(0..<12, id: \.self) { value in
+                Text(name(PitchClass(value))).tag(PitchClass(value))
+            }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+    }
+
+    /// "E", or both names of a black key, "C♯/D♭": a song in C♯ minor
+    /// and one in D♭ major find their note either way.
+    private static func droneName(_ pitch: PitchClass) -> String {
+        let sharp = pitch.name(flats: false)
+        let flat = pitch.name(flats: true)
+        return sharp == flat ? sharp : "\(sharp)/\(flat)"
+    }
 }
 
 #Preview("Nothing to play along with") {
@@ -122,6 +139,14 @@ struct PlayAlongView: View {
     model.choice = .drone
     return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
         .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("A drone in E, narrow") {
+    let model = PlayAlongModel(offline: true)
+    model.choice = .drone
+    return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
+        .frame(width: 560, alignment: .leading)
         .padding()
 }
 
