@@ -40,7 +40,20 @@ struct ModalScaleTests {
         // Act
         let scale = ModalScale(home: PitchClass(home), mode: mode)
 
-        // Assert: a tie keeps the circle's spelling
+        // Assert
+        #expect(scale.name == name)
+    }
+
+    @Test(arguments: [
+        (8, Mode.dorian, "G♯ Dorian"), (10, Mode.phrygian, "B♭ Phrygian"),
+        (3, Mode.aeolian, "E♭ Aeolian"), (1, Mode.mixolydian, "D♭ Mixolydian"),
+    ])
+    func aTieIsWrittenAsTheModesOwnMajorOrMinorKey(home: Int, mode: Mode, name: String) {
+        // Act
+        let scale = ModalScale(home: PitchClass(home), mode: mode)
+
+        // Assert: the dark modes as the minor keys are written (G♯, not A♭,
+        // minor), the bright ones as the major keys
         #expect(scale.name == name)
     }
 
