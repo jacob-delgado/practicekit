@@ -41,7 +41,9 @@ extension PlayerModel {
                     return NoteRoll.analyze(audio, voices: voices, tuningOffset: offset)
                 }.value
             } catch {
-                noteProblems[stem] = "This part's sound couldn't be read to find its notes."
+                noteProblems[stem] =
+                    "This part's sound couldn't be read. The song still plays: work its notes out "
+                    + "by ear, or try again."
             }
             findingNotes.remove(stem)
         }
