@@ -28,6 +28,7 @@ struct EmptyStateView: View {
             // Primary, not secondary: the secondary gray falls just short of the
             // accessibility audit's contrast minimum for body-size text.
             Text(message)
+                .frame(maxWidth: 480)
             HStack {
                 ForEach(actions) { Button($0.title, action: $0.perform) }
             }
