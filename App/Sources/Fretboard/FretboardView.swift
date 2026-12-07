@@ -83,12 +83,18 @@ struct FretboardView: View {
         var inset: CGFloat { 24 }
         /// Room under the neck for the fret numbers, clear of the dots.
         var bottom: CGFloat { 44 }
+        /// Room left of the first fret line: on a board from the nut, the
+        /// widest open string's ring (a dot's radius is at most 0.36 of a
+        /// string gap) and its gap to the nut.
+        var leading: CGFloat {
+            frets.lowerBound == 0 ? max(inset, stringGap * 0.72 + 8) : inset
+        }
         var spaces: Int { frets.count - 1 }
-        var fretWidth: CGFloat { (size.width - inset * 2) / CGFloat(max(spaces, 1)) }
+        var fretWidth: CGFloat { (size.width - leading - inset) / CGFloat(max(spaces, 1)) }
         var stringGap: CGFloat { (size.height - inset - bottom) / 5 }
 
         func x(fretLine fret: Int) -> CGFloat {
-            inset + CGFloat(fret - frets.lowerBound) * fretWidth
+            leading + CGFloat(fret - frets.lowerBound) * fretWidth
         }
 
         /// The middle of the space behind `fret`, where a finger goes.
