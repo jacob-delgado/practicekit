@@ -102,6 +102,8 @@ extension FocusBand {
 #Preview("Hearing only the bass") {
     let model = PlayerModel.preview()
     model.focus = .bass
+    // Scrolled to the end, near which Hear Only is, at the inspector's size.
     return MixerInspector(model: model)
+        .defaultScrollAnchor(.bottom)
         .frame(width: 300, height: 760)
 }
