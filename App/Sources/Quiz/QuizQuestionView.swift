@@ -189,7 +189,7 @@ struct QuizPresentationView: View {
 #Preview("Answered right") {
     let quiz = QuizModel.preview()
     quiz.model.start()
-    quiz.model.previewAnswer(right: true)
+    quiz.model.previewAnswerRight()
     return QuizQuestionView(model: quiz.model)
         .frame(width: 712)
         .padding()
@@ -198,7 +198,7 @@ struct QuizPresentationView: View {
 #Preview("Answered wrong") {
     let quiz = QuizModel.preview()
     quiz.model.start()
-    quiz.model.previewAnswer(right: false)
+    quiz.model.previewAnswerWrong()
     return QuizQuestionView(model: quiz.model)
         .frame(width: 712)
         .padding()

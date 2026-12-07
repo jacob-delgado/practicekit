@@ -287,18 +287,23 @@ extension QuizModel {
         return (model, library.person)
     }
 
-    /// Answers the question showing, rightly or not.
-    func previewAnswer(right: Bool) {
+    /// Answers the question showing with its right answer.
+    func previewAnswerRight() {
         guard let asked = current else { return }
-        let rightIndex = asked.item.answerIndex
-        answer(right ? rightIndex : (rightIndex + 1) % max(asked.item.choices.count, 1))
+        answer(asked.item.answerIndex)
+    }
+
+    /// Answers the question showing with the choice after the right one.
+    func previewAnswerWrong() {
+        guard let asked = current else { return }
+        answer((asked.item.answerIndex + 1) % max(asked.item.choices.count, 1))
     }
 
     /// Answers the rest of today's quiz, every third question wrong.
     func previewFinish() {
         for _ in 0..<QuizPlanner.length {
             guard let asked = current else { return }
-            previewAnswer(right: asked.order % 3 != 2)
+            if asked.order % 3 == 2 { previewAnswerWrong() } else { previewAnswerRight() }
             next()
         }
     }

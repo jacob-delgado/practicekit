@@ -172,7 +172,7 @@ private struct QuestionList: View {
 #Preview("Left after one question") {
     let quiz = QuizModel.preview(pastDays: 3)
     quiz.model.start()
-    quiz.model.previewAnswer(right: true)
+    quiz.model.previewAnswerRight()
     quiz.model.leave()
     return ScrollView {
         QuizResults(model: quiz.model).frame(width: 712).padding()
