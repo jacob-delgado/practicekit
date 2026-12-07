@@ -106,10 +106,10 @@ struct ClickControls: View {
     @ViewBuilder
     private var metronomeTempo: some View {
         Button("Slower", systemImage: "minus") { metronome.nudge(-5) }
-            .labelStyle(.iconOnly)
+            .labelStyle(.evenIcon)
         tempoButton
         Button("Faster", systemImage: "plus") { metronome.nudge(5) }
-            .labelStyle(.iconOnly)
+            .labelStyle(.evenIcon)
         Button("Tap") { metronome.tap() }
         BeatLights(
             beats: metronome.settings.beatsPerBar, beat: metronome.isRunning ? metronome.beat : nil)
