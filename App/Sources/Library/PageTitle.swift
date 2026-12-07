@@ -141,3 +141,27 @@ struct FlowLayout: Layout {
         return rows
     }
 }
+
+#Preview("Title beside its controls") {
+    PageHeader(title: "Progress") {
+        Picker("Range", selection: .constant(0)) {
+            Text("Week").tag(0)
+            Text("Month").tag(1)
+            Text("Year").tag(2)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+    .frame(width: 760)
+    .padding()
+}
+
+#Preview("Long title over its controls") {
+    PageHeader(title: "Import Songs from Your Music Folder") {
+        Button("Choose Files…") {}
+        Button("Get the Separation Model") {}
+    }
+    .frame(width: 360)
+    .padding()
+}
