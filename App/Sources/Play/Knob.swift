@@ -120,3 +120,21 @@ private struct ScrollWheelCatcher: NSViewRepresentable {
         }
     }
 }
+
+#Preview("An amp knob at 6.5") {
+    @Previewable @State var value = 6.5
+    Knob(label: "Gain", value: $value)
+        .padding()
+}
+
+#Preview("Off, fully left") {
+    @Previewable @State var value = 0.0
+    Knob(label: "Treble", value: $value)
+        .padding()
+}
+
+#Preview("A pedal's small knob, turned up full") {
+    @Previewable @State var value = 10.0
+    Knob(label: "Guitar Volume", value: $value, size: 34)
+        .padding()
+}

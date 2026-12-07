@@ -1,4 +1,5 @@
 import AudioEngine
+import Library
 import SwiftUI
 
 /// Play's looper: what it keeps time with, the loop's length, and Record,
@@ -75,4 +76,20 @@ struct LooperView: View {
             "Looping \(model.bars) bar\(model.bars == 1 ? "" : "s"), \(model.layers) layer\(model.layers == 1 ? "" : "s")."
         }
     }
+}
+
+#Preview("Looper off") {
+    let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
+    return LooperView(model: LooperModel(play: play, offline: true), starting: {})
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("Looper on, ready to record") {
+    let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
+    let looper = LooperModel(play: play, offline: true)
+    looper.start()
+    return LooperView(model: looper, starting: {})
+        .frame(width: 720, alignment: .leading)
+        .padding()
 }
