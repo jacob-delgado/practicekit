@@ -1,6 +1,7 @@
 import AVFoundation
 import AppKit
 import Journal
+import Practice
 import Reports
 import SwiftUI
 
@@ -93,6 +94,11 @@ struct ReviewView: View {
                 ForEach(sessions(of: report, on: day)) { session in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(heading(session)).fontWeight(.medium)
+                        ForEach(Array(session.namedSteps.enumerated()), id: \.offset) { _, step in
+                            Text(
+                                step.tally.line.map { "\(Self.title(of: step)): \($0)" }
+                                    ?? Self.title(of: step))
+                        }
                         if !session.note.isEmpty {
                             Text("“\(session.note)”").foregroundStyle(.secondary)
                         }
@@ -161,18 +167,22 @@ struct ReviewView: View {
         }
     }
 
+    /// "Monday, December 7: 22 of 30 min, Basket Case, stopped early".
     private func heading(_ session: PracticeReport.Session) -> String {
-        let reps = session.steps.reduce((0, 0)) { ($0.0 + $1.clean, $0.1 + $1.missed) }
         let ended =
             switch session.ending {
             case "stopped": ", stopped early"
             case "interrupted": ", cut short"
             default: ""
             }
-        let worked = session.steps.compactMap(\.title)
-        let what = worked.isEmpty ? "" : " (\(worked.joined(separator: "; ")))"
         return
-            "\(session.startedAt.formatted(.dateTime.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(session.song.map { ", \($0)" } ?? "")\(what), \(reps.0) clean, \(reps.1) missed\(ended)"
+            "\(session.startedAt.formatted(.dateTime.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(session.song.map { ", \($0)" } ?? "")\(ended)"
+    }
+
+    /// "Scale, F major, position 3": the step's kind, and what it worked on.
+    private static func title(of step: PracticeReport.Step) -> String {
+        let kind = StepKind(rawValue: step.kind)?.title ?? step.kind
+        return step.title.map { "\(kind), \($0)" } ?? kind
     }
 
     private func sessions(

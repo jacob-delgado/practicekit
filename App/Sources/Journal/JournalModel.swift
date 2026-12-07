@@ -110,8 +110,10 @@ final class JournalModel {
         details = [:]
         for session in sessions {
             let titles = try journal.details(of: session).mapValues(\.title)
+            let tallies = try session.orderedSteps.map { ($0.order, try journal.tally(of: $0)) }
             details[session.id] = SessionDetails(
-                ending: endings[session.id] ?? .finished, titles: titles)
+                ending: endings[session.id] ?? .finished, titles: titles,
+                tallies: Dictionary(tallies, uniquingKeysWith: { first, _ in first }))
         }
         block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
         blockWeeks = try journal.blockWeeks(
@@ -153,6 +155,8 @@ struct SessionDetails: Equatable {
     let ending: PracticeSession.Ending
     /// What each step was, by its order, where it says more than its kind.
     let titles: [Int: String]
+    /// What each step came to, by its order.
+    let tallies: [Int: StepTally]
 }
 
 extension JournalModel {

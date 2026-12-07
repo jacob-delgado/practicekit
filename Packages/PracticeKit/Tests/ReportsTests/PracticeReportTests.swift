@@ -188,6 +188,57 @@ struct PracticeReportTests {
         #expect(report.sessions.first?.steps.first?.title == "F major, position 3")
     }
 
+    @Test func aSessionNamesEachStepThatWorkedOnSomethingOrCameToSomething() throws {
+        // Arrange: a scale with nothing counted, a rest, and a song with reps
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 15, songPath: "Song A",
+            steps: [
+                .init(kind: "scale", minutes: 5, title: "F major, position 3"),
+                .init(kind: "rest", minutes: 5, title: nil),
+                .init(kind: "song", minutes: 5, title: nil),
+            ],
+            at: Self.monday)
+        let song = session.orderedSteps[2]
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: nil, in: song, at: Self.monday + 700)
+        try journal.finish(session, at: Self.monday + 900, pausedSeconds: 0)
+
+        // Act
+        let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+
+        // Assert: the scale by its title, the song by its reps, no rest
+        let named = try #require(report.sessions.first).namedSteps
+        #expect(named.map(\.kind) == ["scale", "song"])
+    }
+
+    @Test func aReportSaysTheTempoOfEachStepsCleanRepsAndItsChordChanges() throws {
+        // Arrange: clean reps at 80 and 88, and a minute of changes
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("chordChanges", 10)],
+            at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        try journal.enter(step, at: Self.monday)
+        for (offset, tempo) in [80, 88].enumerated() {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: tempo, in: step,
+                at: Self.monday + Double(offset + 1) * 30)
+        }
+        try journal.recordChanges(21, of: "G→C", in: "Song A", for: sam, at: Self.monday + 200)
+        try journal.leave(step, at: Self.monday + 300)
+        try journal.finish(session, at: Self.monday + 300, pausedSeconds: 0)
+
+        // Act
+        let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+
+        // Assert
+        let reported = try #require(report.sessions.first?.steps.first)
+        #expect(reported.tally.line == "2 clean at 80–88 BPM, 0 missed; G→C: 21 in a minute")
+    }
+
     @Test func aReportFromBeforeEndingsAndTitlesStillOpens() throws {
         // Arrange: report.json without a session's ending or a step's title
         let (journal, sam) = try Self.journal()
