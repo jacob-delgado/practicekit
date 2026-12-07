@@ -50,14 +50,14 @@ final class ClickUITests: XCTestCase {
     func testFasterSlowerAndTheMetronomeWindow() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"], screen: Self.wide).launch()
-        XCTAssertTrue(bar(app).buttons["100 BPM"].waitForExistence(timeout: 10))
+        XCTAssertTrue(bar(app).buttons["Click: 100 BPM"].waitForExistence(timeout: 10))
 
         // Act: faster twice, slower once, then the tempo opens the window
         bar(app).buttons["Faster"].click()
         bar(app).buttons["Faster"].click()
         bar(app).buttons["Slower"].click()
-        let tempo = bar(app).buttons["105 BPM"].waitForExistence(timeout: 5)
-        bar(app).buttons["105 BPM"].click()
+        let tempo = bar(app).buttons["Click: 105 BPM"].waitForExistence(timeout: 5)
+        bar(app).buttons["Click: 105 BPM"].click()
 
         // Assert
         XCTAssertTrue(tempo)
@@ -72,7 +72,7 @@ final class ClickUITests: XCTestCase {
         // Act: a session of only the scale
         app.startSession(song: nil, drills: ["Scale"])
         let clicking = bar(app).buttons["Stop the Click"].waitForExistence(timeout: 5)
-        let atEighty = bar(app).buttons["80 BPM"].exists
+        let atEighty = bar(app).buttons["Click: 80 BPM"].exists
         bar(app).buttons["Stop the Click"].click()
 
         // Assert: started at the gate's tempo; turned off, the bar says so
