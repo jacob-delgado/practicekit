@@ -4,9 +4,10 @@ import Foundation
 import Observation
 
 /// Pedals and controllers for the whole app: which press does what, for
-/// each person (kept in the app's settings), learning a new one, and
-/// sending each action to the window in front. MIDI pedals send presses;
-/// page-turner pedals type keys, which can be learned the same way.
+/// each person (kept in the defaults it is handed: the app's settings, or
+/// a preview's own), learning a new one, and sending each action to the
+/// window in front. MIDI pedals send presses; page-turner pedals type
+/// keys, which can be learned the same way.
 @MainActor
 @Observable
 final class PedalsModel {
@@ -21,6 +22,8 @@ final class PedalsModel {
     /// Whose pedals these are; nil before a person is known.
     private(set) var personID: UUID?
     @ObservationIgnored private let listener = MIDIListener()
+    /// Where each person's pedals are kept.
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var keyMonitor: Any?
     @ObservationIgnored private var learnTimeout: Task<Void, Never>?
 
@@ -34,8 +37,11 @@ final class PedalsModel {
         return 10
     }
 
-    init() {
-        map = Self.load(key: Self.settingsKey)
+    /// The pedals kept in `defaults`, the app's settings unless a preview
+    /// hands it others.
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        map = Self.load(key: Self.settingsKey, from: defaults)
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             return self.handle(event) ? nil : event
@@ -60,7 +66,8 @@ final class PedalsModel {
         personID = id
         cancelLearning()
         map =
-            id.flatMap { Self.stored(key: Self.key(for: $0)) } ?? Self.load(key: Self.settingsKey)
+            id.flatMap { Self.stored(key: Self.key(for: $0), from: defaults) }
+            ?? Self.load(key: Self.settingsKey, from: defaults)
     }
 
     /// Waits for the next press or key and makes it do `action`, for at
@@ -146,7 +153,7 @@ final class PedalsModel {
     private func save() {
         let key = personID.map(Self.key(for:)) ?? Self.settingsKey
         do {
-            UserDefaults.standard.set(try JSONEncoder().encode(map), forKey: key)
+            defaults.set(try JSONEncoder().encode(map), forKey: key)
         } catch {
             // A map of keys and actions always encodes; were it ever not
             // to, the map saved before stays, rather than none.
@@ -155,8 +162,8 @@ final class PedalsModel {
 
     private static func key(for person: UUID) -> String { "\(settingsKey).\(person.uuidString)" }
 
-    private static func stored(key: String) -> ControllerMap? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+    private static func stored(key: String, from defaults: UserDefaults) -> ControllerMap? {
+        guard let data = defaults.data(forKey: key) else { return nil }
         do {
             return try JSONDecoder().decode(ControllerMap.self, from: data)
         } catch {
@@ -167,7 +174,9 @@ final class PedalsModel {
         }
     }
 
-    private static func load(key: String) -> ControllerMap { stored(key: key) ?? ControllerMap() }
+    private static func load(key: String, from defaults: UserDefaults) -> ControllerMap {
+        stored(key: key, from: defaults) ?? ControllerMap()
+    }
 }
 
 extension Notification.Name {

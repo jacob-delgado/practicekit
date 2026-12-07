@@ -1,3 +1,4 @@
+import Controllers
 import Journal
 import Library
 import SwiftUI
@@ -87,14 +88,16 @@ struct GeneralSettingsView: View {
     let library = PreviewLibrary.practiced()
     return SettingsView(
         storage: .preview(songs: PreviewLibrary.songs), journal: library.journal,
-        problems: library.problems, pedals: PedalsModel(), updates: AppUpdates(enabled: false))
+        problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
+        updates: AppUpdates(enabled: false))
 }
 
 #Preview("General, dark") {
     let library = PreviewLibrary.practiced()
     return SettingsView(
         storage: .preview(songs: PreviewLibrary.songs), journal: library.journal,
-        problems: library.problems, pedals: PedalsModel(), updates: AppUpdates(enabled: false)
+        problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
+        updates: AppUpdates(enabled: false)
     )
     .preferredColorScheme(.dark)
 }
