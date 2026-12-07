@@ -35,6 +35,9 @@ struct ShareReportSheet: View {
     /// The library's songs, whose takes can go along.
     var songs: [Song] = []
     @Environment(\.dismiss) private var dismiss
+    /// Finds the songs' takes recorded in some days; a preview hands over
+    /// takes instead of reading the songs' folders.
+    var findTakes: ([Song], DateInterval) -> [ReportDraft.Take] = ReportDraft.takes(of:in:)
     @State private var range = Range.week
     /// The first and last days of a range the person chooses.
     @State private var from = Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now
@@ -183,7 +186,7 @@ struct ShareReportSheet: View {
 
     /// The takes recorded in these days, with their songs.
     private var takesInRange: [ReportDraft.Take] {
-        ReportDraft.takes(of: songs, in: interval)
+        findTakes(songs, interval)
     }
 
     /// The file name a report is saved or shared under.
