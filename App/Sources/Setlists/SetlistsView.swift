@@ -11,6 +11,8 @@ struct SetlistsView: View {
     let person: Person?
     let songs: [Song]
     let play: (Setlist) -> Void
+    /// Opens the files to import, for a song in a setlist that can't play.
+    let importAgain: () -> Void
     @State private var naming: NamingSheet?
 
     /// Naming a new setlist, or renaming one.
@@ -64,7 +66,7 @@ struct SetlistsView: View {
         if let setlist = model.selected {
             SetlistDetail(
                 model: model, setlist: setlist, songs: songs, play: { play(setlist) },
-                rename: { naming = .rename(setlist) })
+                rename: { naming = .rename(setlist) }, importAgain: importAgain)
         } else {
             EmptyStateView(
                 title: "No Setlists Yet", symbol: "music.note.list",
@@ -85,6 +87,7 @@ private struct SetlistDetail: View {
     let songs: [Song]
     let play: () -> Void
     let rename: () -> Void
+    let importAgain: () -> Void
     @State private var adding = false
 
     var body: some View {
@@ -125,29 +128,43 @@ private struct SetlistDetail: View {
         }
     }
 
+    /// A song of the setlist, with its setup; one that can't play says why
+    /// and offers to import it again, and Play Setlist passes over it.
     private func row(index: Int, path: String) -> some View {
         let song = songs.first { $0.relativePath == path }
+        let canPlay = song?.isPlayable == true
         return HStack {
-            Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(width: 24)
-            Text(song?.name ?? "Missing: \(path)")
-                .foregroundStyle(song?.isPlayable == true ? .primary : .secondary)
-            Spacer()
-            if let setup = model.setups[path] {
-                Text(setup).monospacedDigit()
+            HStack {
+                Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary)
+                    .frame(width: 24)
+                Text(song?.name ?? URL(filePath: path).lastPathComponent)
+                Spacer()
+                if !canPlay {
+                    Label(
+                        song == nil ? "Not in the library" : "Can't play",
+                        systemImage: "exclamationmark.triangle")
+                } else if let setup = model.setups[path] {
+                    Text(setup).monospacedDigit()
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAction(named: "Move Up") { model.move(in: setlist, at: index, by: -1) }
+            .accessibilityAction(named: "Move Down") { model.move(in: setlist, at: index, by: 1) }
+            .accessibilityAction(named: "Remove from Setlist") {
+                model.removeSong(at: index, from: setlist)
+            }
+            if !canPlay {
+                Button("Import Again…", action: importAgain)
             }
         }
+        // The separator runs the row's width, not from its first text.
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .contextMenu {
             Button("Move Up") { model.move(in: setlist, at: index, by: -1) }
             Button("Move Down") { model.move(in: setlist, at: index, by: 1) }
             Button("Remove from Setlist", role: .destructive) {
                 model.removeSong(at: index, from: setlist)
             }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAction(named: "Move Up") { model.move(in: setlist, at: index, by: -1) }
-        .accessibilityAction(named: "Move Down") { model.move(in: setlist, at: index, by: 1) }
-        .accessibilityAction(named: "Remove from Setlist") {
-            model.removeSong(at: index, from: setlist)
         }
     }
 }
@@ -240,7 +257,8 @@ private func setlistsPreview(
     model.refresh(for: library.person)
     make(model)
     return SetlistsView(
-        model: model, person: library.person, songs: songs ?? PreviewLibrary.songs, play: { _ in }
+        model: model, person: library.person, songs: songs ?? PreviewLibrary.songs, play: { _ in },
+        importAgain: {}
     )
     .frame(width: 900, height: 560)
 }

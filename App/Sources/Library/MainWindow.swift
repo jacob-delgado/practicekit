@@ -433,7 +433,7 @@ extension MainWindow {
         case .setlists:
             SetlistsView(
                 model: setlists, person: people.current, songs: library.songs,
-                play: { playThrough($0) })
+                play: { playThrough($0) }, importAgain: { imports.isChoosingFiles = true })
         case .quiz:
             QuizView(model: quiz, person: people.current)
         case .progress:
