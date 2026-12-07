@@ -68,8 +68,7 @@ public struct ClickTrack: Sendable {
     }
 
     private func framesPerClick() -> Double {
-        sampleRate * 60 / settings.tempo(inBar: max(bar - countIn, 0))
-            / Double(settings.clicksPerBeat)
+        sampleRate * 60 / settings.tempoBPM / Double(settings.clicksPerBeat)
     }
 
     private mutating func startClick() {

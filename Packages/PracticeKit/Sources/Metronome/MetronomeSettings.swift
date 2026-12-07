@@ -54,14 +54,17 @@ public struct MetronomeSettings: Equatable, Sendable {
     public var gapBarsOn = 0
     /// Gap click: bars left silent after ``gapBarsOn`` bars.
     public var gapBarsOff = 0
-    /// Speed trainer: BPM added every ``trainerEveryBars`` bars (0 for off).
+    /// Speed trainer: BPM added after ``trainerCleanRuns`` clean runs in a
+    /// row (0 for off). ``MetronomeTrainer`` counts them.
     public var trainerStepBPM = 0
-    /// Speed trainer: how many bars between steps.
-    public var trainerEveryBars = 4
+    /// Speed trainer: the clean runs in a row before each step.
+    public var trainerCleanRuns = 1 {
+        didSet { trainerCleanRuns = max(trainerCleanRuns, 1) }
+    }
     /// Speed trainer: the tempo it stops at.
     public var trainerCapBPM = 160.0
     /// Bars counted in before the rhythm starts: 0, 1 or 2. Every beat of a
-    /// count-in clicks; the gap click and speed trainer count from after it.
+    /// count-in clicks; the gap click counts from after it.
     public var countInBars = 0 {
         didSet { countInBars = min(max(countInBars, 0), 2) }
     }
@@ -126,13 +129,6 @@ public struct MetronomeSettings: Equatable, Sendable {
             set.apply(preset)
             return (0..<beatsPerBar).allSatisfy { set.emphasis(ofBeat: $0) == emphasis(ofBeat: $0) }
         }
-    }
-
-    /// The tempo in bar `bar` (from 0), with the speed trainer's steps.
-    public func tempo(inBar bar: Int) -> Double {
-        guard trainerStepBPM > 0, trainerEveryBars > 0 else { return tempoBPM }
-        let stepped = tempoBPM + Double(trainerStepBPM * (bar / trainerEveryBars))
-        return min(max(stepped, tempoBPM), max(trainerCapBPM, tempoBPM))
     }
 
     /// Whether bar `bar` (from 0) is a silent bar of the gap click.

@@ -6,14 +6,19 @@ extension FocusedValues {
     @Entry var session: SessionModel?
     /// Today in the window in front, for Edit Plan….
     @Entry var today: TodayModel?
+    /// The Metronome window, when it's in front: its speed trainer takes
+    /// Clean and Miss.
+    @Entry var metronome: MetronomeModel?
 }
 
 /// The Session menu: Clean and Miss on Return and Delete, so a page-turner
 /// pedal can send them, and the step and timer controls (HIG: every shortcut
-/// in the menu bar).
+/// in the menu bar). With the Metronome in front, Clean and Miss go to its
+/// speed trainer.
 struct SessionCommands: Commands {
     @FocusedValue(\.session) private var session
     @FocusedValue(\.today) private var today
+    @FocusedValue(\.metronome) private var metronome
 
     var body: some Commands {
         CommandMenu("Session") {
@@ -21,12 +26,16 @@ struct SessionCommands: Commands {
             Button("Edit Plan…") { today?.editPlan() }
                 .disabled(today?.draft == nil || session != nil)
             Divider()
-            Button("Clean") { session?.record(.clean) }
-                .keyboardShortcut(.return, modifiers: [])
-                .disabled(session?.canRecordRep != true)
-            Button("Miss") { session?.record(.miss) }
-                .keyboardShortcut(.delete, modifiers: [])
-                .disabled(session?.canRecordRep != true)
+            Button("Clean") {
+                if let session { session.record(.clean) } else { metronome?.clean() }
+            }
+            .keyboardShortcut(.return, modifiers: [])
+            .disabled(!canRecord)
+            Button("Miss") {
+                if let session { session.record(.miss) } else { metronome?.miss() }
+            }
+            .keyboardShortcut(.delete, modifiers: [])
+            .disabled(!canRecord)
             Divider()
             Button("Previous Step") { session?.previous() }
                 .keyboardShortcut(.leftArrow, modifiers: .command)
@@ -62,5 +71,12 @@ struct SessionCommands: Commands {
             .keyboardShortcut(".", modifiers: .command)
             .disabled(session == nil || session?.isEnded == true)
         }
+    }
+
+    /// Whether Clean and Miss count: in a session, or with the Metronome in
+    /// front and its speed trainer clicking.
+    private var canRecord: Bool {
+        if let session { return session.canRecordRep }
+        return metronome?.canRecordRun == true
     }
 }
