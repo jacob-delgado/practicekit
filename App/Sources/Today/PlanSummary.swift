@@ -40,6 +40,7 @@ struct PlanSummary: View {
                         systemImage: "clock"
                     )
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .contain)
