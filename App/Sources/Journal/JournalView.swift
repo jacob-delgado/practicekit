@@ -310,14 +310,8 @@ private struct SessionSummary: View {
                 Text(heading)
             }
             ForEach(session.orderedSteps) { step in
-                let reps = step.orderedReps.filter { !$0.isColdRun }
                 if step.startedAt != nil {
-                    Text(
-                        "\(title(of: step)): "
-                            + (reps.isEmpty
-                                ? "done"
-                                : "\(reps.filter(\.isClean).count) clean, \(reps.filter { !$0.isClean }.count) missed")
-                    )
+                    Text("\(title(of: step)): \(details?.tallies[step.order]?.line ?? "done")")
                 }
             }
             if !session.note.isEmpty {

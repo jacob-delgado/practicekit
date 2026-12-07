@@ -30,6 +30,13 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// How it ended: "finished", "stopped" or "interrupted"; nil in a
         /// report from before endings were kept.
         public var ending: String?
+
+        /// The steps worth telling a reader about: each that worked on
+        /// something ("F major, position 3") or came to something. A step
+        /// with neither, a rest or a tuning, says nothing.
+        public var namedSteps: [Step] {
+            steps.filter { $0.title != nil || $0.tally.line != nil }
+        }
     }
 
     /// One step of a shared session.
@@ -39,6 +46,18 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// What it worked on ("F major, position 3"); nil when its kind says
         /// it all, or in a report from before titles were kept.
         public var title: String?
+        /// The slowest and fastest tempo of its clean reps; nil when none
+        /// had a tempo, or in a report from before tempos were kept.
+        public var cleanTempos: ClosedRange<Int>?
+        /// The minutes of chord changes timed in it; nil in a report from
+        /// before they were kept.
+        public var changes: [StepTally.Changes]?
+
+        /// Its reps, their tempos and its chord changes, to say in a line.
+        public var tally: StepTally {
+            StepTally(
+                clean: clean, missed: missed, cleanTempos: cleanTempos, changes: changes ?? [])
+        }
     }
 
     /// A lesson day in the report.
@@ -178,12 +197,12 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 song: session.songPath.map { URL(filePath: $0).lastPathComponent },
-                steps: session.orderedSteps.map { step in
-                    let reps = step.orderedReps.filter { !$0.isColdRun }
+                steps: try session.orderedSteps.map { step in
+                    let tally = try journal.tally(of: step)
                     return Step(
-                        kind: step.kind, plannedMinutes: step.plannedMinutes,
-                        clean: reps.filter(\.isClean).count,
-                        missed: reps.filter { !$0.isClean }.count, title: titles[step.order])
+                        kind: step.kind, plannedMinutes: step.plannedMinutes, clean: tally.clean,
+                        missed: tally.missed, title: titles[step.order],
+                        cleanTempos: tally.cleanTempos, changes: tally.changes)
                 },
                 feeling: session.feelingValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
