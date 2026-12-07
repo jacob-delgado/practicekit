@@ -10,6 +10,8 @@ import SwiftUI
 /// journal.
 struct ReviewView: View {
     let url: URL
+    /// Reads the report at `url`; a preview hands over one made in memory.
+    var readReport: (URL) throws -> PracticeReport = PracticeReport.read(from:)
     @State private var report: PracticeReport?
     @State private var reply: PracticeReport?
     @State private var comments: [UUID: String] = [:]
@@ -38,7 +40,7 @@ struct ReviewView: View {
         .frame(minWidth: 620, minHeight: 520)
         .task {
             do {
-                let read = try PracticeReport.read(from: url)
+                let read = try readReport(url)
                 report = read
                 reply = read.reply(by: reviewer)
             } catch {
