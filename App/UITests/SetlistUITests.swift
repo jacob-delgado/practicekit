@@ -102,4 +102,23 @@ final class SetlistUITests: XCTestCase {
         // Act & Assert
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testASongThatCanNoLongerPlaySaysSoInItsSetlist() throws {
+        // Arrange: Song B in a setlist
+        let app = openSetlists()
+        makeSetlist(app, "Friday", songs: ["Song A", "Song B"])
+        XCTAssertTrue(text(app, containing: "2, Song B").waitForExistence(timeout: 5))
+
+        // Act: Song B's separated tracks deleted in Settings
+        app.typeKey(",", modifierFlags: .command)
+        app.toolbars.buttons["Library"].click()
+        app.buttons["Delete Stems of Song B"].click()
+        app.buttons["Delete Stems"].click()
+        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+
+        // Assert: why it is dimmed, and a way to play it again
+        XCTAssertTrue(text(app, containing: "2, Song B, Can't play").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Import Again…"].exists)
+    }
 }
