@@ -152,6 +152,12 @@ final class ChordStepModel {
         save()
     }
 
+    /// Plays every chord behind a capo on `fret`, or none for 0.
+    func useCapo(_ fret: Int) {
+        chords.useCapo(fret)
+        save()
+    }
+
     /// Strums `change`'s first chord, then its second.
     func hear(_ change: ChordChange) {
         guard let first = chords.voicing(for: change.from),
