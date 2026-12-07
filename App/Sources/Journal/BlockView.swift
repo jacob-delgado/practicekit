@@ -10,13 +10,24 @@ struct BlockView: View {
     let current: Int?
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 6)], spacing: 10) {
-            ForEach(weeks, id: \.number) { week in
-                WeekCell(week: week, isCurrent: week.number == current, isAhead: isAhead(week))
+        VStack(alignment: .leading, spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 6)], spacing: 10) {
+                ForEach(weeks, id: \.number) { week in
+                    WeekCell(
+                        week: week, isCurrent: week.number == current, isAhead: isAhead(week))
+                }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Block")
+            // The cells are too narrow to label their figures, and each
+            // reads them out in full to VoiceOver.
+            Text(
+                "Under each week: its days, a full day full height and a short day half, then its best clean tempo in BPM. A ring marks a week that met your goal."
+            )
+            .font(.caption)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Block")
     }
 
     private func isAhead(_ week: BlockWeek) -> Bool {
