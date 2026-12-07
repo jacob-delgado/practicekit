@@ -57,6 +57,35 @@ struct PlanTiles: View {
     }
 }
 
+#Preview("A 30-minute plan") {
+    planTilesPreview(
+        TodayModel.preview(
+            PreviewLibrary.practiced(), length: .preset(30),
+            song: PreviewLibrary.playableSongs.first, drills: [.warmUp, .scale, .changes]))
+}
+
+#Preview("Two hours, wrapped onto rows") {
+    planTilesPreview(
+        TodayModel.preview(
+            PreviewLibrary.practiced(), length: .other(120),
+            song: PreviewLibrary.playableSongs.last, drills: [.warmUp, .scale, .changes]))
+}
+
+#Preview("Five minutes of drills") {
+    planTilesPreview(
+        TodayModel.preview(PreviewLibrary.practiced(), length: .preset(5), drills: [.warmUp]))
+}
+
+/// The tiles of `model`'s plan, as wide as Today's column.
+@MainActor
+private func planTilesPreview(_ model: TodayModel) -> some View {
+    PlanTiles(steps: model.draft?.steps ?? []) {
+        $0.detail(pathScale: model.pathScale, on: .now, songs: PreviewLibrary.songs)
+    }
+    .frame(width: 592)
+    .padding()
+}
+
 /// A tile's share of its row.
 private struct TileWeight: LayoutValueKey {
     static let defaultValue = 1.0

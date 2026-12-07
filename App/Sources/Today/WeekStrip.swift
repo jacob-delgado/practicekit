@@ -1,3 +1,6 @@
+import Journal
+import Library
+import Practice
 import SwiftUI
 
 /// Today's "This week": each day full, short, a rest day or still to come,
@@ -64,5 +67,34 @@ struct WeekStrip: View {
         if model.fullDays.contains(day) { return .full }
         if model.practicedDays.contains(day) { return .short }
         return day < model.today ? .rest : .ahead
+    }
+}
+
+#Preview("Practiced today, a lesson day") {
+    let library = PreviewLibrary.practiced()
+    practiceToday(in: library)
+    return WeekStrip(model: TodayModel.preview(library))
+        .frame(width: 592, alignment: .leading)
+        .padding()
+}
+
+#Preview("A new week, nothing practiced") {
+    WeekStrip(model: TodayModel.preview(PreviewLibrary.empty()))
+        .frame(width: 592, alignment: .leading)
+        .padding()
+}
+
+/// A five-minute session today, and today marked a lesson day, so the
+/// week shows a practiced day whatever day the preview is drawn on.
+@MainActor
+private func practiceToday(in library: PreviewLibrary) {
+    guard let journal = library.journal, let person = library.person else { return }
+    library.problems.attempt(.notSaved("today's practice")) {
+        let start = Date.now.addingTimeInterval(-600)
+        let session = try journal.startSession(
+            for: person, plannedMinutes: 5, songPath: nil,
+            steps: [(kind: StepKind.warmUp.rawValue, minutes: 5)], at: start)
+        try journal.finish(session, at: start.addingTimeInterval(300), pausedSeconds: 0)
+        try journal.setLessonDay(true, on: .now, for: person)
     }
 }

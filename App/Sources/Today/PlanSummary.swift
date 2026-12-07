@@ -51,3 +51,32 @@ struct PlanSummary: View {
         step.detail(pathScale: pathScale, on: .now, songs: songs)
     }
 }
+
+#Preview("Waiting for a choice") {
+    planSummaryPreview(TodayModel.preview(PreviewLibrary.empty()))
+}
+
+#Preview("A 30-minute plan") {
+    planSummaryPreview(
+        TodayModel.preview(
+            PreviewLibrary.practiced(), length: .preset(30),
+            song: PreviewLibrary.playableSongs.first, drills: [.warmUp, .scale, .changes]))
+}
+
+#Preview("Two hours, past an hour and a half") {
+    planSummaryPreview(
+        TodayModel.preview(
+            PreviewLibrary.practiced(), length: .other(120),
+            song: PreviewLibrary.playableSongs.last, drills: [.warmUp, .scale, .changes]))
+}
+
+/// The summary of `model`'s plan, as wide as Today's column.
+@MainActor
+private func planSummaryPreview(_ model: TodayModel) -> some View {
+    PlanSummary(
+        state: model.planState, pathScale: model.pathScale, songs: PreviewLibrary.songs,
+        edit: {}, reset: {}
+    )
+    .frame(width: 592, alignment: .leading)
+    .padding()
+}
