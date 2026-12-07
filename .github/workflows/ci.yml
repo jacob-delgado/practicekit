@@ -6,39 +6,56 @@ on:
   pull_request:
     # labeled: adding full-ci to a stack's top pull request runs it in full
     types: [opened, synchronize, reopened, labeled]
+  # The UI suite on main runs nightly, not after every merge: each pull
+  # request ran it before merging, and a run on main held all five macOS
+  # runners for twenty minutes while the next pull request's CI waited.
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # By event too, so a merge doesn't cancel the nightly run on main.
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
-  # Which pull requests run the macOS jobs. A stack's pull requests each
-  # hold every commit below them, so running all of them on every one queued
-  # about 52 macOS jobs for a 13-PR stack against five macOS runners at once.
-  # In full: main, a pull request onto main (a stack's bottom), and one
-  # labeled full-ci (its top, which holds every commit). The pull requests
-  # between run only the Linux checks; every commit still passed the local
-  # pre-commit checks, and every push the unit tests.
+  # Which runs use the macOS jobs. A stack's pull requests each hold every
+  # commit below them, so running all of them on every one queued about 52
+  # macOS jobs for a 13-PR stack against five macOS runners at once.
+  # full (lint and unit tests): main, a pull request onto main (a stack's
+  # bottom), and one labeled full-ci (its top, which holds every commit).
+  # The pull requests between run only the Linux checks; every commit still
+  # passed the local pre-commit checks, and every push the unit tests.
+  # ui (the UI suite): the full pull requests, and main nightly or when run
+  # by hand, never on a push.
   scope:
     name: Scope
     runs-on: ubuntu-latest
     timeout-minutes: 2
     outputs:
       full: ${{ steps.decide.outputs.full }}
+      ui: ${{ steps.decide.outputs.ui }}
     steps:
-      - name: Decide whether the macOS jobs run
+      - name: Decide which macOS jobs run
         id: decide
         env:
           FULL: >-
             ${{ github.event_name != 'pull_request'
             || github.event.pull_request.base.ref == 'main'
             || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          EVENT: ${{ github.event_name }}
         run: |
+          set -euo pipefail
+          ui="${FULL}"
+          if [ "${EVENT}" = push ]; then
+            ui=false
+          fi
           echo "full=${FULL}" >> "${GITHUB_OUTPUT}"
-          echo "Full macOS CI: ${FULL}"
+          echo "ui=${ui}" >> "${GITHUB_OUTPUT}"
+          echo "Full macOS CI: ${FULL}; UI suite: ${ui}"
 
   # Lint rides with the unit tests: one macOS runner set up instead of two.
   test:
@@ -63,7 +80,7 @@ jobs:
   ui-test:
     name: UI tests and accessibility audit (${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: scope
-    if: needs.scope.outputs.full == 'true'
+    if: needs.scope.outputs.ui == 'true'
     runs-on: xcode-27
     timeout-minutes: 50
     strategy:
@@ -116,7 +133,7 @@ jobs:
   ui-coverage:
     name: UI test coverage
     needs: [scope, ui-test]
-    if: needs.scope.outputs.full == 'true'
+    if: needs.scope.outputs.ui == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -209,17 +226,21 @@ jobs:
           set -euo pipefail
           echo "${RESULTS}" | jq -r 'to_entries[] | "  \(.key): \(.value.result)"'
           # `skipped` passes for commit-lint, which is pull-request-only by
-          # design, and for the macOS jobs and the UI coverage only when Scope
-          # decided a light run (a pull request in the middle of a stack). A
-          # skip anywhere else is a mistyped `if:` and fails.
+          # design; for the lint and unit tests only when Scope decided a light
+          # run (a pull request in the middle of a stack); and for the UI
+          # suite and its coverage only when Scope decided it needn't run (a
+          # light run, or a push to main). A skip anywhere else is a mistyped
+          # `if:` and fails.
           if echo "${RESULTS}" | jq -e '
             (.scope.outputs.full == "false") as $light
+            | (.scope.outputs.ui == "false") as $noui
             | to_entries
             | map(select(.value.result != "success"
                 and (.value.result != "skipped"
                   or (.key != "commit-lint"
-                    and ((.key != "test" and .key != "ui-test" and .key != "ui-coverage")
-                      or ($light | not))))))
+                    and (.key != "test" or ($light | not))
+                    and ((.key != "ui-test" and .key != "ui-coverage")
+                      or ($noui | not))))))
             | length > 0' >/dev/null; then
             echo "::error::A required job did not succeed; see the list above."
             exit 1

@@ -180,7 +180,8 @@ docs, formatter passes, dependency bumps, config-only changes, scaffolding.
 can see, the UI suites of the screens it touches (`just test-ui-only
 LearnUITests PlanUITests`). The whole UI suite takes an hour on one Mac and
 holds its screen for that hour, so CI runs it on every pull request onto
-`main`; run `just test-ui` locally only to chase what CI found. Never present
+`main`, and nightly on `main`; run `just test-ui` locally only to chase
+what CI found. Never present
 work as complete while the build is red; say what's broken and why.
 
 ## UX: Apple's Human Interface Guidelines are binding
