@@ -99,3 +99,20 @@ struct AsksAboutOnlineLookups: ViewModifier {
             }
     }
 }
+
+#Preview("First use") {
+    OnlineLookupsSheet(name: "Sam") { _ in }
+}
+
+#Preview("First use, a long name") {
+    OnlineLookupsSheet(name: "Alexandra Montgomery-Rivera") { _ in }
+}
+
+#Preview("In a profile, both on") {
+    @Previewable @State var choice = OnlineChoice(coverArt: true, lyrics: true)
+    Form {
+        OnlineLookupToggles(choice: $choice)
+    }
+    .formStyle(.grouped)
+    .frame(width: 460)
+}
