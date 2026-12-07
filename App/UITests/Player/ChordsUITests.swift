@@ -64,6 +64,30 @@ final class ChordsUITests: XCTestCase {
     }
 
     @MainActor
+    func testChordsAreNamedAsHeardWithTheKeyShifted() throws {
+        // Arrange: the song up 2, and a chord named as it's heard there
+        let app = openChords()
+        app.buttons["Raise Key"].click()
+        app.buttons["Raise Key"].click()
+        app.typeKey("k", modifierFlags: [.command, .control])
+        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].waitForExistence(timeout: 5))
+        name("Bm7", in: app)
+        XCTAssertTrue(
+            blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Bm7,'")).firstMatch
+                .waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Lower Key"].click()
+        app.buttons["Lower Key"].click()
+
+        // Assert: back in the recording's key, it's the chord recorded
+        let recorded = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Am7,'"))
+            .firstMatch
+        XCTAssertTrue(recorded.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "Am7")
+    }
+
+    @MainActor
     func testAChordCanBeRenamedFromItsMenu() throws {
         // Arrange
         let app = openChords()

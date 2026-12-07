@@ -73,6 +73,12 @@ public struct Chord: Hashable, Sendable, Codable {
         return root.name(flats: flats.contains(root.value))
     }
 
+    /// The same chord `semitones` higher (lower when negative): Am7 up 2
+    /// is Bm7.
+    public func transposed(by semitones: Int) -> Chord {
+        Chord(root: PitchClass(root.value + semitones), quality: quality)
+    }
+
     /// Semitones above the root, lowest first.
     public var intervalsFromRoot: [Int] { intervals.sorted() }
 

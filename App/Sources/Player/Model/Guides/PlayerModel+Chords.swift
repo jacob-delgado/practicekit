@@ -13,9 +13,17 @@ extension PlayerModel {
         readKey()
     }
 
-    /// A chord's symbol as the song's key spells it: "B♭" in F, not "A♯".
+    /// A recorded chord's symbol as it's heard with the key shifted, and
+    /// as that key spells it: "B♭" in F, not "A♯".
     func chordName(_ chord: Chord) -> String {
-        guard let key = keyGuess else { return chord.symbol }
-        return Key(PitchClass(key.tonic + (key.isMinor ? 3 : 0))).symbol(chord)
+        let heard = chord.transposed(by: keyShift)
+        guard let key = keyGuess else { return heard.symbol }
+        return Key(PitchClass(key.tonic + keyShift + (key.isMinor ? 3 : 0))).symbol(heard)
+    }
+
+    /// The chord the recording has where `heard` is heard with the key
+    /// shifted: what the chord lane keeps, whatever the shift.
+    func recordedChord(_ heard: Chord) -> Chord {
+        heard.transposed(by: -keyShift)
     }
 }
