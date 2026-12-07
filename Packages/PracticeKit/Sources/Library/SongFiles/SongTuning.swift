@@ -36,6 +36,22 @@ public struct SongTuning: Equatable, Sendable, Codable {
         tuning.offsetFromStandard.map { -$0 - recordedCapo + capo }
     }
 
+    /// What ``standardShift(capo:)`` makes up for, as a sentence: "The song
+    /// is in E♭ standard (half step down) and your capo is at fret 2." Two
+    /// capos at the same fret cancel and go unsaid. Nil when the song needs
+    /// no shift, or only retuning matches it.
+    public func standardShiftReason(capo: Int = 0) -> String? {
+        guard let shift = standardShift(capo: capo), shift != 0 else { return nil }
+        var reasons: [String] = []
+        if tuning != .standard { reasons.append("the song is in \(tuning.name)") }
+        if recordedCapo != capo {
+            if recordedCapo != 0 { reasons.append("the band's capo is at fret \(recordedCapo)") }
+            if capo != 0 { reasons.append("your capo is at fret \(capo)") }
+        }
+        let sentence = reasons.formatted(.list(type: .and))
+        return sentence.prefix(1).uppercased() + sentence.dropFirst() + "."
+    }
+
     static func url(in songFolder: URL) -> URL {
         songFolder.appending(path: "tuning.json")
     }

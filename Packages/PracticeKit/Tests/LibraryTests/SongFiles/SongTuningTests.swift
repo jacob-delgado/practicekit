@@ -31,6 +31,52 @@ struct SongTuningTests {
         )
     }
 
+    @Test(arguments: [
+        (
+            tuning: GuitarTuning.standard, recordedCapo: 0, capo: 2,
+            reason: "Your capo is at fret 2."
+        ),
+        (
+            tuning: .halfStepDown, recordedCapo: 0, capo: 0,
+            reason: "The song is in E♭ standard (half step down)."
+        ),
+        (tuning: .standard, recordedCapo: 3, capo: 0, reason: "The band's capo is at fret 3."),
+        (
+            tuning: .halfStepDown, recordedCapo: 2, capo: 2,
+            reason: "The song is in E♭ standard (half step down)."
+        ),
+        (
+            tuning: .wholeStepDown, recordedCapo: 0, capo: 1,
+            reason: "The song is in D standard (whole step down) and your capo is at fret 1."
+        ),
+    ])
+    func aShiftSaysWhatItMatches(
+        tuning: GuitarTuning, recordedCapo: Int, capo: Int, reason: String
+    ) {
+        // Arrange
+        let song = SongTuning(tuning: tuning, recordedCapo: recordedCapo)
+
+        // Act
+        let said = song.standardShiftReason(capo: capo)
+
+        // Assert
+        #expect(said == reason)
+    }
+
+    @Test(arguments: [
+        (tuning: GuitarTuning.standard, recordedCapo: 0, capo: 0),
+        (tuning: .standard, recordedCapo: 2, capo: 2),
+        (tuning: .dropD, recordedCapo: 0, capo: 0),
+    ])
+    func noShiftSaysNothing(tuning: GuitarTuning, recordedCapo: Int, capo: Int) {
+        // Act
+        let said = SongTuning(tuning: tuning, recordedCapo: recordedCapo).standardShiftReason(
+            capo: capo)
+
+        // Assert
+        #expect(said == nil)
+    }
+
     @Test func dropAndOpenTuningsCanOnlyBeMatchedByRetuning() {
         // Act & Assert
         #expect(SongTuning(tuning: .dropD).standardShift() == nil)

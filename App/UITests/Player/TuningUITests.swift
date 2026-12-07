@@ -31,7 +31,7 @@ final class TuningUITests: XCTestCase {
         choose(app, tuning: "E♭ standard (half step down)")
 
         // Act
-        app.sheets.buttons["Play in Standard Tuning (+1)"].click()
+        app.sheets.buttons["Shift the Song Up 1"].click()
         app.sheets.buttons["Done"].click()
 
         // Assert

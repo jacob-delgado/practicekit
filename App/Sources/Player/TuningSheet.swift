@@ -59,17 +59,11 @@ struct TuningSheet: View {
     @ViewBuilder private var standardRow: some View {
         if let shift = model.standardShift {
             VStack(alignment: .leading, spacing: 4) {
-                Button(
-                    shift == 0
-                        ? "Play As Recorded"
-                        : "Play in Standard Tuning (\(String(format: "%+d", shift)))"
-                ) {
-                    model.playInStandardTuning()
-                }
+                Button(Self.shiftTitle(shift)) { model.playInStandardTuning() }
                 Text(
-                    shift == 0
-                        ? "Your guitar already matches the recording."
-                        : "Shifts the song so the shapes the band played work on your guitar as it is."
+                    model.songTuning.standardShiftReason(capo: model.yourCapo).map {
+                        "\($0) Shifting the song lets the band's shapes work on your guitar as it is."
+                    } ?? "Your guitar already matches the recording."
                 )
                 .font(.callout).foregroundStyle(.secondary)
             }
@@ -79,6 +73,12 @@ struct TuningSheet: View {
             )
             .foregroundStyle(.secondary)
         }
+    }
+
+    /// "Shift the Song Up 2", or "Play As Recorded" when no shift is needed.
+    private static func shiftTitle(_ shift: Int) -> String {
+        guard shift != 0 else { return "Play As Recorded" }
+        return "Shift the Song \(shift > 0 ? "Up" : "Down") \(abs(shift))"
     }
 
     @ViewBuilder private var retuneRow: some View {
