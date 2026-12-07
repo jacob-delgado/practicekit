@@ -4,11 +4,11 @@
 public struct HeardKey: Equatable, Sendable {
     /// The recording's key, if known.
     public let recorded: ModalScale?
-    /// Semitones the song is shifted: up when positive.
-    public let shift: Int
+    /// How far the song is moved.
+    public let shift: KeyShift
 
-    /// The song in `recorded`, shifted `shift` semitones.
-    public init(recorded: ModalScale?, shift: Int) {
+    /// The song in `recorded`, moved by `shift`.
+    public init(recorded: ModalScale?, shift: KeyShift) {
         self.recorded = recorded
         self.shift = shift
     }
@@ -28,19 +28,19 @@ public struct HeardKey: Equatable, Sendable {
     /// them: named by their shapes, as a chart for a capo is written. A
     /// song in G shifted up 2 to A is G shapes behind a capo on 2.
     public func behind(capo: Int) -> HeardKey {
-        HeardKey(recorded: recorded, shift: shift - capo)
+        HeardKey(recorded: recorded, shift: shift.down(by: capo))
     }
 
     /// The chord the recording has where `heard` is heard: what a chord
     /// named by ear is kept as, whatever the shift.
     public func recorded(_ heard: Chord) -> Chord {
-        heard.transposed(by: -shift)
+        heard.transposed(by: shift.reversed)
     }
 
     /// A recorded note (a MIDI number) as heard, with its octave: B3 up 1
     /// is "C4".
     public func name(ofNote midi: Int) -> String {
-        Self.spell(midi + shift, in: heard)
+        Self.spell(midi + shift.semitones, in: heard)
     }
 
     /// A note as the recording has it, with its octave: a guitar string's,
@@ -55,7 +55,7 @@ public struct HeardKey: Equatable, Sendable {
     /// G, "F minor (up 1 fret)" for one in E minor, or "Up 2 frets" when
     /// the recording's key isn't known.
     public var shown: String {
-        guard shift != 0 else { return "Original" }
+        guard shift != .none else { return "Original" }
         guard let heard else { return move.capitalizedFirst }
         return "\(Self.name(of: heard)) (\(move))"
     }
@@ -63,7 +63,7 @@ public struct HeardKey: Equatable, Sendable {
     /// The key for VoiceOver: "Original", "A, up 2 frets" for a song in G,
     /// or "Down 1 fret" when the recording's key isn't known.
     public var spoken: String {
-        guard shift != 0 else { return "Original" }
+        guard shift != .none else { return "Original" }
         guard let heard else { return move.capitalizedFirst }
         return "\(Self.name(of: heard)), \(move)"
     }
@@ -72,14 +72,16 @@ public struct HeardKey: Equatable, Sendable {
     /// "A", "F♯m"; or with the key unknown the shift, "+2", or "Orig.".
     public var short: String {
         guard let heard else {
-            return shift == 0 ? "Orig." : shift > 0 ? "+\(shift)" : "−\(-shift)"
+            let semitones = shift.semitones
+            return semitones == 0 ? "Orig." : semitones > 0 ? "+\(semitones)" : "−\(-semitones)"
         }
         return heard.notes[0] + (heard.isMinor ? "m" : "")
     }
 
     private var move: String {
-        let frets = abs(shift) == 1 ? "1 fret" : "\(abs(shift)) frets"
-        return "\(shift > 0 ? "up" : "down") \(frets)"
+        let count = abs(shift.semitones)
+        let frets = count == 1 ? "1 fret" : "\(count) frets"
+        return "\(shift > .none ? "up" : "down") \(frets)"
     }
 
     /// "A" for a major key, "F minor", "A Mixolydian".

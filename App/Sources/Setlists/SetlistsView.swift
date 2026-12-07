@@ -256,11 +256,11 @@ private func previewSetup(
         var settings = SongSettings()
         if song.id == typical.id {
             settings.speed = 0.85
-            settings.keyShift = 2
+            settings.keyShift = .up(2)
             return (settings, ModalScale(home: PitchClass(7), mode: .ionian))
         }
         guard song.id == other else { return nil }
-        settings.keyShift = -1
+        settings.keyShift = .down(1)
         return (settings, nil)
     }
 }

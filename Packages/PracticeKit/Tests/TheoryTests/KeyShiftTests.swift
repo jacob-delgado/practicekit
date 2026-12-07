@@ -1,0 +1,42 @@
+import Foundation
+import Testing
+import Theory
+
+struct KeyShiftTests {
+    @Test(arguments: [
+        (KeyShift.up(2), 2), (KeyShift.down(1), -1), (KeyShift.none, 0),
+        (KeyShift.up(2).down(by: 3), -1), (KeyShift.down(1).reversed, 1),
+    ])
+    func aShiftCountsWholeSemitonesUpOrDown(shift: KeyShift, semitones: Int) {
+        // Act
+        let counted = shift.semitones
+
+        // Assert
+        #expect(counted == semitones)
+    }
+
+    @Test func keyUpAndDownMoveASongAtMostAnOctaveEitherWay() {
+        // Act
+        let past = (KeyShift.up(12).raised, KeyShift.down(12).lowered)
+        let within = (KeyShift.up(2).raised, KeyShift.none.lowered)
+
+        // Assert
+        #expect(KeyShift.playable == KeyShift.down(12)...KeyShift.up(12))
+        #expect(past == (.up(12), .down(12)))
+        #expect(within == (.up(3), .down(1)))
+    }
+
+    @Test func aShiftIsSavedAsTheBareNumberItAlwaysWas() throws {
+        // Arrange
+        struct Saved: Codable, Equatable { var keyShift: KeyShift }
+
+        // Act
+        let json = String(
+            bytes: try JSONEncoder().encode(Saved(keyShift: .down(2))), encoding: .utf8)
+        let read = try JSONDecoder().decode(Saved.self, from: Data(#"{"keyShift":3}"#.utf8))
+
+        // Assert
+        #expect(json == #"{"keyShift":-2}"#)
+        #expect(read == Saved(keyShift: .up(3)))
+    }
+}

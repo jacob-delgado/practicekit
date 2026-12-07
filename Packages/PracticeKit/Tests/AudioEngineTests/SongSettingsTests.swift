@@ -3,6 +3,7 @@ import AudioEngine
 import Foundation
 import Library
 import Testing
+import Theory
 
 struct SongSettingsTests {
     private static func folder() throws -> URL {
@@ -20,7 +21,7 @@ struct SongSettingsTests {
         mix[.other].isMuted = true
         mix[.drums].volume = 0.5
         mix[.vocals].placement = .left
-        let saved = SongSettings(mix: mix, speed: 0.75, keyShift: -2, correctsTuning: false)
+        let saved = SongSettings(mix: mix, speed: 0.75, keyShift: .down(2), correctsTuning: false)
 
         // Act
         try saved.save(to: song)
@@ -56,7 +57,7 @@ struct SongSettingsTests {
 
         // Assert
         #expect(loaded == SongSettings())
-        #expect(loaded.speed == 1 && loaded.keyShift == 0 && loaded.correctsTuning)
+        #expect(loaded.speed == 1 && loaded.keyShift == .none && loaded.correctsTuning)
     }
 
     @Test func theClickKeepsItsVolumeAndTimeSignature() throws {
@@ -64,7 +65,7 @@ struct SongSettingsTests {
         let song = try Self.folder()
         defer { try? FileManager.default.removeItem(at: song) }
         let saved = SongSettings(
-            mix: MixSettings(), speed: 1, keyShift: 0, correctsTuning: true, clickVolume: 0.5,
+            mix: MixSettings(), speed: 1, keyShift: .none, correctsTuning: true, clickVolume: 0.5,
             beatsPerBar: 3)
 
         // Act
@@ -88,7 +89,7 @@ struct SongSettingsTests {
 
         // Assert: its speed and key are kept, not lost to the defaults
         #expect(loaded.speed == 0.75)
-        #expect(loaded.keyShift == -2)
+        #expect(loaded.keyShift == .down(2))
         #expect(!loaded.correctsTuning)
         #expect(loaded.clickVolume == 0)
         #expect(loaded.beatsPerBar == 4)

@@ -63,7 +63,8 @@ final class ExportModel {
                     state = .failed(Self.describe(error, readingTuningOf: song))
                     return
                 }
-                options.transpose = Semitones(Double(tuning.standardShift() ?? 0))
+                options.transpose = Semitones(
+                    Double((tuning.standardShift() ?? .none).semitones))
                 let name = song.name
                 do {
                     made += try await SongExporter(options: options).export(song) { done, total in

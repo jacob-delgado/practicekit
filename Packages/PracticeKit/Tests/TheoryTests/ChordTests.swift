@@ -144,7 +144,7 @@ struct ChordShapesTests {
         let chord = try #require(Chord(symbol: symbol))
 
         // Act
-        let transposed = chord.transposed(by: semitones)
+        let transposed = chord.transposed(by: KeyShift(semitones: semitones))
 
         // Assert
         #expect(transposed == Chord(symbol: moved))

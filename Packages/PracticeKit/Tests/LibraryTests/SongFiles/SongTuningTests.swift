@@ -27,7 +27,7 @@ struct SongTuningTests {
         // Act & Assert: a capo on your guitar raises it, so the song goes up too
         #expect(
             SongTuning(tuning: tuning, recordedCapo: recordedCapo).standardShift(capo: capo)
-                == shift
+                == KeyShift(semitones: shift)
         )
     }
 

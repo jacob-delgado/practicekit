@@ -23,10 +23,10 @@ struct PlayerControls: View {
                 // and the Stepper's gray arrows fail the contrast audit.
                 HStack(spacing: 8) {
                     Button("Lower Key", systemImage: "minus") {
-                        model.keyShift = max(model.keyShift - 1, -12)
+                        model.keyShift = model.keyShift.lowered
                     }
                     .labelStyle(.evenIcon)
-                    .disabled(model.keyShift == -12)
+                    .disabled(model.keyShift == KeyShift.playable.lowerBound)
                     Text(model.heardKey.shown)
                         .monospacedDigit()
                         .frame(minWidth: 80)
@@ -34,10 +34,10 @@ struct PlayerControls: View {
                         .accessibilityValue(
                             model.heardKey.spoken)
                     Button("Raise Key", systemImage: "plus") {
-                        model.keyShift = min(model.keyShift + 1, 12)
+                        model.keyShift = model.keyShift.raised
                     }
                     .labelStyle(.evenIcon)
-                    .disabled(model.keyShift == 12)
+                    .disabled(model.keyShift == KeyShift.playable.upperBound)
                 }
             }
             GridRow {
@@ -120,7 +120,7 @@ extension PlayerControls {
 #Preview("A song in G, up two to A, slowed") {
     let model = PlayerModel.preview()
     model.likelyKey = ModalScale(home: PitchClass(7), mode: .ionian)
-    model.keyShift = 2
+    model.keyShift = .up(2)
     model.speed = 0.85
     return PlayerControls(model: model)
         .frame(width: 720)

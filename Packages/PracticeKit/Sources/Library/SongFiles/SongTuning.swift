@@ -32,8 +32,8 @@ public struct SongTuning: Equatable, Sendable, Codable {
     /// play the song's own shapes: up a half step for a song a half step
     /// down, down two for one played with capo 2. Nil for drop and open
     /// tunings, which only retuning matches.
-    public func standardShift(capo: Int = 0) -> Int? {
-        tuning.offsetFromStandard.map { -$0 - recordedCapo + capo }
+    public func standardShift(capo: Int = 0) -> KeyShift? {
+        tuning.offsetFromStandard.map { KeyShift(semitones: -$0 - recordedCapo + capo) }
     }
 
     /// What ``standardShift(capo:)`` makes up for, as a sentence: "The song
@@ -41,7 +41,7 @@ public struct SongTuning: Equatable, Sendable, Codable {
     /// capos at the same fret cancel and go unsaid. Nil when the song needs
     /// no shift, or only retuning matches it.
     public func standardShiftReason(capo: Int = 0) -> String? {
-        guard let shift = standardShift(capo: capo), shift != 0 else { return nil }
+        guard let shift = standardShift(capo: capo), shift != .none else { return nil }
         var reasons: [String] = []
         if tuning != .standard { reasons.append("the song is in \(tuning.name)") }
         if recordedCapo != capo {

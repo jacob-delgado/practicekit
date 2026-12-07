@@ -63,10 +63,10 @@ public struct ModalScale: Hashable, Sendable {
     /// "G Mixolydian".
     public var name: String { "\(notes[0]) \(mode.name)" }
 
-    /// The same mode `semitones` higher (lower when negative), spelled as
-    /// any scale is: a song in G played up 2 is in A, up 1 in A♭.
-    public func shifted(by semitones: Int) -> ModalScale {
-        ModalScale(home: PitchClass(home.value + semitones), mode: mode)
+    /// The same mode moved by `shift`, spelled as any scale is: a song in
+    /// G played up 2 is in A, up 1 in A♭.
+    public func shifted(by shift: KeyShift) -> ModalScale {
+        ModalScale(home: PitchClass(home.value + shift.semitones), mode: mode)
     }
 
     /// The pitches, home first.

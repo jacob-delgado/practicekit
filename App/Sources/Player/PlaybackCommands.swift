@@ -114,9 +114,9 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("-", modifiers: [])
             Button("Faster") { player?.changeSpeed(by: 0.05) }
                 .keyboardShortcut("=", modifiers: [])
-            Button("Key Down") { player.map { $0.keyShift = max($0.keyShift - 1, -12) } }
+            Button("Key Down") { player.map { $0.keyShift = $0.keyShift.lowered } }
                 .keyboardShortcut(.downArrow, modifiers: .option)
-            Button("Key Up") { player.map { $0.keyShift = min($0.keyShift + 1, 12) } }
+            Button("Key Up") { player.map { $0.keyShift = $0.keyShift.raised } }
                 .keyboardShortcut(.upArrow, modifiers: .option)
             Button("Tuning and Capo…") { player?.isShowingTuning = true }
                 .keyboardShortcut("t", modifiers: [.command, .option])
