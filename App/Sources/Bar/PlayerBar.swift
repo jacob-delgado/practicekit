@@ -1,3 +1,4 @@
+import Library
 import Practice
 import SwiftUI
 
@@ -328,4 +329,34 @@ private struct RigOn: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Rig")
     }
+}
+
+#Preview("Nothing playing") {
+    PlayerBar(
+        player: nil, session: nil,
+        rig: PlayModel(journal: nil, problems: LibraryProblems(), offline: true),
+        startSession: {}, showPlay: {}
+    )
+    .environment(MetronomeModel(offline: true))
+    .frame(width: 1000)
+}
+
+#Preview("A song open") {
+    PlayerBar(
+        player: .preview(), session: nil,
+        rig: PlayModel(journal: nil, problems: LibraryProblems(), offline: true),
+        startSession: {}, showPlay: {}
+    )
+    .environment(MetronomeModel(offline: true))
+    .frame(width: 1000)
+}
+
+#Preview("A long title, the narrowest window") {
+    PlayerBar(
+        player: .preview(PreviewLibrary.songs[2]), session: nil,
+        rig: PlayModel(journal: nil, problems: LibraryProblems(), offline: true),
+        startSession: {}, showPlay: {}
+    )
+    .environment(MetronomeModel(offline: true))
+    .frame(width: 760)
 }
