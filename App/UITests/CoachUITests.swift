@@ -70,4 +70,27 @@ final class CoachUITests: XCTestCase {
         XCTAssertFalse(app.buttons["It was clean"].isEnabled)
         XCTAssertFalse(app.buttons["I'm stuck"].isEnabled)
     }
+
+    @MainActor
+    func testASongWhoseTracksCantBeReadTakesNoRuns() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song Unreadable"]).launch()
+
+        // Act: a session on its step
+        app.startSession(song: "Song Unreadable")
+
+        // Assert: it says so, and takes no cold run by button
+        XCTAssertTrue(app.staticTexts["Can't Play This Song"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["It was clean"].isEnabled)
+
+        // Act: Clean by key, as a page-turner pedal sends it, and as a
+        // MIDI pedal sends it
+        app.typeKey(.return, modifierFlags: [])
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Pedal: Clean"].click()
+
+        // Assert: the cold run is still to come, so nothing was recorded
+        XCTAssertFalse(app.buttons["Clean"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["It was clean"].exists)
+    }
 }

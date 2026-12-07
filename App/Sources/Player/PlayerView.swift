@@ -21,13 +21,13 @@ struct PlayerView: View {
     init(
         song: Song, problems: LibraryProblems, recordsPlaying: Bool = true,
         guitarOff: Bool = false, loop: ClosedRange<Double>? = nil,
-        importAgain: (() -> Void)? = nil,
+        importAgain: (() -> Void)? = nil, loaded: ((PlayerModel.Phase) -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         self.init(
             model: PlayerModel(song: song, problems: problems), recordsPlaying: recordsPlaying,
-            guitarOff: guitarOff, loop: loop, importAgain: importAgain, learn: learn,
-            practice: practice)
+            guitarOff: guitarOff, loop: loop, importAgain: importAgain, loaded: loaded,
+            learn: learn, practice: practice)
     }
 
     /// The player for `model`'s song, as above. A model already loaded (a
@@ -35,9 +35,11 @@ struct PlayerView: View {
     init(
         model: PlayerModel, recordsPlaying: Bool = true, guitarOff: Bool = false,
         loop: ClosedRange<Double>? = nil, importAgain: (() -> Void)? = nil,
+        loaded: ((PlayerModel.Phase) -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         _model = State(initialValue: model)
+        self.loaded = loaded
         self.recordsPlaying = recordsPlaying
         self.guitarOff = guitarOff
         startLoop = loop
@@ -50,6 +52,9 @@ struct PlayerView: View {
     /// can't be read.
     private let importAgain: (() -> Void)?
 
+    /// Told each time the song loads or fails to: a session takes no runs
+    /// of a song that can't play.
+    private let loaded: ((PlayerModel.Phase) -> Void)?
     /// Opens Theory and Cards on a key ("Learn with this song").
     private let learn: ((Key) -> Void)?
 
@@ -79,6 +84,7 @@ struct PlayerView: View {
                 if ready, guitarOff { model.playWithGuitarOff() }
                 if ready, let startLoop { model.setLoop(startLoop) }
             }
+            .onChange(of: model.phase, initial: true) { loaded?(model.phase) }
             .sheet(item: $renaming) { section in
                 SectionNameSheet(title: "Rename Section", initial: section.name) {
                     model.rename(section, to: $0)
