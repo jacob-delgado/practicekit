@@ -10,6 +10,12 @@ public struct SongStorage: Equatable, Sendable {
     /// Bytes on disk taken by the practice mixes.
     public var mixes: Int64
 
+    /// The space a song's stems and mixes take, in bytes.
+    public init(stems: Int64, mixes: Int64) {
+        self.stems = stems
+        self.mixes = mixes
+    }
+
     /// The space `song` takes now.
     public static func measure(_ song: Song, fileManager: FileManager = .default) -> SongStorage {
         SongStorage(
