@@ -23,7 +23,19 @@ struct PlayerView: View {
         guitarOff: Bool = false, loop: ClosedRange<Double>? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
-        _model = State(initialValue: PlayerModel(song: song, problems: problems))
+        self.init(
+            model: PlayerModel(song: song, problems: problems), recordsPlaying: recordsPlaying,
+            guitarOff: guitarOff, loop: loop, learn: learn, practice: practice)
+    }
+
+    /// The player for `model`'s song, as above. A model already loaded (a
+    /// preview's sample) is shown as it is.
+    init(
+        model: PlayerModel, recordsPlaying: Bool = true, guitarOff: Bool = false,
+        loop: ClosedRange<Double>? = nil, learn: ((Key) -> Void)? = nil,
+        practice: (() -> Void)? = nil
+    ) {
+        _model = State(initialValue: model)
         self.recordsPlaying = recordsPlaying
         self.guitarOff = guitarOff
         startLoop = loop
@@ -359,10 +371,28 @@ private struct UnreadableTakeRow: View {
     }
 }
 
-// The song as it plays (its waveform, sections, controls) needs its stems
-// decoded: `load()` runs as the view appears and reads them from disk, and
-// sample songs have none to read. The panels it is made of each preview
-// that state from a loaded sample model.
+#Preview("A song, loaded") {
+    NavigationStack {
+        PlayerView(model: .preview(), learn: { _ in }, practice: {})
+    }
+    .frame(width: 900, height: 640)
+}
+
+#Preview("A song, loaded, dark") {
+    NavigationStack {
+        PlayerView(model: .preview(), learn: { _ in }, practice: {})
+    }
+    .frame(width: 900, height: 640)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("A song with a long title, loaded") {
+    NavigationStack {
+        PlayerView(
+            model: .preview(PreviewLibrary.longTitleSong), learn: { _ in }, practice: {})
+    }
+    .frame(width: 900, height: 640)
+}
 
 #Preview("Stems deleted") {
     NavigationStack {
