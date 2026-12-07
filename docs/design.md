@@ -453,8 +453,8 @@ Every suggestion the user takes is recorded.
   cards right first time. Each says *Clearly better*, *Better* or *About the
   same* (within the person's normal ups and downs) and what it is built from.
   Below the evidence floor it says *Not enough yet*.
-- **Totals:** practiced, days in a row (and longest), sessions, songs by
-  status, cards learned, lessons.
+- **Totals:** practiced, the day streak (one day off allowed; and the
+  longest), sessions, songs by status, cards learned, lessons.
 - **Charts** (hover for values; a table view for each): best clean tempo over
   time with the goal line; minutes per day against the usual plan; clean reps
   over a rolling 5 sessions with events marked; how sessions felt by week;

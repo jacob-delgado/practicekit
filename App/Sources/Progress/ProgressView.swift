@@ -112,12 +112,15 @@ struct PracticeProgressView: View {
     }
 
     private var totals: some View {
-        Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 10) {
+        Grid(alignment: .topLeading, horizontalSpacing: 28, verticalSpacing: 10) {
             GridRow {
                 Total(value: "\(model.minutesPracticed) min", label: "Practiced")
+                // Not "in a row": the method lets a run survive one
+                // missed day (Streak.days).
                 Total(
                     value: "\(model.streak.current)",
-                    label: "Days in a row (longest \(model.streak.longest))")
+                    label: "Day streak (longest \(model.streak.longest))",
+                    note: "One day off allowed")
                 Total(value: "\(model.sessionCount)", label: "Sessions")
                 Total(value: "\(model.lessons)", label: "Lessons")
                 Total(value: "\(model.cards.learned)", label: "Cards learned")
@@ -176,15 +179,21 @@ struct PracticeProgressView: View {
 private struct Total: View {
     let value: String
     let label: String
+    /// A line under the label on how it is counted.
+    var note: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value).font(.title.weight(.semibold)).monospacedDigit()
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            // Primary: secondary gray is for large text only.
+            Text(label).font(.caption)
+            if let note {
+                Text(note).font(.caption)
+            }
         }
         // Read as "Sessions, 1": what it counts, then the count.
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(label)
+        .accessibilityLabel([label, note].compactMap { $0 }.joined(separator: ", "))
         .accessibilityValue(value)
     }
 }
