@@ -21,6 +21,15 @@ public struct StemFiles: Equatable, Sendable {
     /// The gain applied to every stem when it was stored (0 dB for WAV).
     public let storedGain: Decibels
 
+    /// The four stems' files, stored scaled by `storedGain`.
+    public init(drums: URL, bass: URL, other: URL, vocals: URL, storedGain: Decibels) {
+        self.drums = drums
+        self.bass = bass
+        self.other = other
+        self.vocals = vocals
+        self.storedGain = storedGain
+    }
+
     /// The file holding one stem.
     public func url(for stem: Stem) -> URL {
         switch stem {
