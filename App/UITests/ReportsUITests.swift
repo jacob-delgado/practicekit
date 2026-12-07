@@ -68,6 +68,33 @@ final class ReportsUITests: XCTestCase {
     }
 
     @MainActor
+    func testAReviewOpensWithNoFieldTakingTheKeyboard() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        XCTAssertTrue(review.waitForExistence(timeout: 10))
+        XCTAssertTrue(review.textFields["Your name"].waitForExistence(timeout: 5))
+        let typedIn = review.textFields.matching(NSPredicate(format: "value CONTAINS 'q'"))
+
+        // Act: a key pressed as the window opens
+        app.typeKey("q", modifierFlags: [])
+
+        // Assert: it went into no field
+        XCTAssertEqual(typedIn.count, 0)
+
+        // Act: a field chosen (the goal, which isn't kept), then the key
+        review.textFields["Goal"].click()
+        app.typeKey("q", modifierFlags: [])
+
+        // Assert: now it goes in
+        XCTAssertEqual(typedIn.count, 1)
+    }
+
+    @MainActor
     func testAReviewerSeesTheSessionsAndHearsTheTakes() throws {
         // Arrange: a session finished and a take of Song A recorded today
         let app = FixtureLibrary(songs: ["Song A"]).launch()
