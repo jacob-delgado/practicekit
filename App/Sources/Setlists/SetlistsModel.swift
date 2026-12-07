@@ -15,7 +15,7 @@ final class SetlistsModel {
     private(set) var setlists: [Setlist] = []
     var selectedID: UUID?
     /// How each song was last set up in the player, by its path, as its
-    /// row says it: "Speed 85%, Key A (up 2)". A song as recorded has none.
+    /// row says it: "Speed: 85%, Key: A (up 2 frets)". A song as recorded has none.
     private(set) var setups: [String: String] = [:]
     @ObservationIgnored private let journal: Journal?
     @ObservationIgnored private let problems: LibraryProblems
@@ -61,16 +61,16 @@ final class SetlistsModel {
         }
     }
 
-    /// "Speed 85%, Key A (up 2)", in the words of the player's controls;
+    /// "Speed: 85%, Key: A (up 2 frets)", in the words of the player's controls;
     /// nil for a song as recorded.
     private nonisolated static func line(_ setup: Setup) -> String? {
         var parts: [String] = []
         if setup.settings.speed != 1 {
-            parts.append("Speed \(Int((setup.settings.speed * 100).rounded()))%")
+            parts.append("Speed: \(Int((setup.settings.speed * 100).rounded()))%")
         }
         if setup.settings.keyShift != 0 {
             parts.append(
-                "Key \(HeardKey(recorded: setup.key, shift: setup.settings.keyShift).shown)")
+                "Key: \(HeardKey(recorded: setup.key, shift: setup.settings.keyShift).shown)")
         }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
