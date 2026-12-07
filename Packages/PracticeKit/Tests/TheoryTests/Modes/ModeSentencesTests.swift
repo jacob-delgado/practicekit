@@ -11,7 +11,8 @@ struct ModeSentencesTests {
         let mixolydian = ModeGuide.bridge(of: try Self.scale("G", .mixolydian))
         let dorian = ModeGuide.bridge(of: try Self.scale("D", .dorian))
         let locrian = ModeGuide.bridge(of: try Self.scale("B", .locrian))
-        let flatHome = ModeGuide.bridge(of: try Self.scale("A♭", .dorian))
+        let flatHome = ModeGuide.bridge(of: try Self.scale("D♭", .mixolydian))
+        let tie = ModeGuide.bridge(of: try Self.scale("G♯", .dorian))
 
         // Assert
         #expect(mixolydian == "G Mixolydian is G major with F♯ lowered to F: the notes of C major.")
@@ -20,7 +21,9 @@ struct ModeSentencesTests {
             locrian
                 == "B Locrian is B minor with C♯ lowered to C and F♯ lowered to F: the notes of C major."
         )
-        #expect(flatHome == "A♭ Dorian is A♭ minor with F♭ raised to F: the notes of G♭ major.")
+        #expect(
+            flatHome == "D♭ Mixolydian is D♭ major with C lowered to C♭: the notes of G♭ major.")
+        #expect(tie == "G♯ Dorian is G♯ minor with E raised to E♯: the notes of F♯ major.")
     }
 
     @Test(arguments: Mode.allCases)
@@ -65,14 +68,16 @@ struct ModeSentencesTests {
         // Act
         let mixolydian = ModeGuide.brief(of: try Self.scale("G", .mixolydian))
         let dorian = ModeGuide.brief(of: try Self.scale("G", .dorian))
-        let flatHome = ModeGuide.brief(of: try Self.scale("A♭", .dorian))
+        let flatHome = ModeGuide.brief(of: try Self.scale("D♭", .mixolydian))
+        let tie = ModeGuide.brief(of: try Self.scale("G♯", .dorian))
         let major = ModeGuide.brief(of: try Self.scale("G", .ionian))
         let minor = ModeGuide.brief(of: try Self.scale("G", .aeolian))
 
         // Assert: major and minor are the yardsticks themselves
         #expect(mixolydian == "G major with F, not F♯.")
         #expect(dorian == "G minor with E, not E♭.")
-        #expect(flatHome == "A♭ minor with F, not F♭.")
+        #expect(flatHome == "D♭ major with C♭, not C.")
+        #expect(tie == "G♯ minor with E♯, not E.")
         #expect(major == "The everyday bright scale.")
         #expect(minor == "The everyday dark scale.")
     }

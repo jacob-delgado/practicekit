@@ -1,7 +1,7 @@
 /// A mode on a home note, spelled the way it is written: one letter a
 /// note, and the spelling with fewer sharps and flats when a home can be
-/// written two ways (G♭ Lydian, not F♯ Lydian's seven sharps); a tie keeps
-/// the circle of fifths' name.
+/// written two ways (G♭ Lydian, not F♯ Lydian's seven sharps); a tie is
+/// written as the mode's own major or minor key is (G♯ Dorian, as G♯ minor).
 public struct ModalScale: Hashable, Sendable {
     /// What makes a mode differ from major or minor on its home.
     public struct Change: Hashable, Sendable {
@@ -157,9 +157,15 @@ extension ModalScale {
     }
 
     /// The spelling with the fewest sharps and flats and no double ones; a
-    /// tie keeps the name the circle of fifths gives the home.
+    /// tie takes the name of the mode's own key: the major key's for the
+    /// bright modes, the minor key's for the dark ones. A teacher and a
+    /// musician agree that "A♭ minor with F", seven flats and an F♭ beside
+    /// "G♯ minor", is a key nobody writes.
     static func spell(home: PitchClass, mode: Mode) -> [String] {
         let circleName = Key(home).tonicName
+        let keyName =
+            mode.isMajor
+            ? circleName : home.name(flats: ScaleType.naturalMinor.flatRoots.contains(home.value))
         let candidates = [
             circleName, Key(home).enharmonic?.tonicName, home.name(flats: true),
             home.name(flats: false),
@@ -172,7 +178,7 @@ extension ModalScale {
         }
         return spellings.min {
             marks($0) < marks($1)
-                || (marks($0) == marks($1) && $0[0] == circleName && $1[0] != circleName)
+                || (marks($0) == marks($1) && $0[0] == keyName && $1[0] != keyName)
         }
             ?? notes(from: circleName, mode: mode)
     }
