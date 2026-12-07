@@ -82,8 +82,8 @@ public final class LibraryProblems {
         let name: String
     }
 
-    /// The latest song file set aside, said once until dismissed.
-    private var setAside: SetAside?
+    /// The song files set aside, each said until dismissed.
+    private var setAside: [SetAside] = []
 
     /// Nothing has gone wrong.
     public init() {}
@@ -97,10 +97,12 @@ public final class LibraryProblems {
                 + "another library folder in Settings."
         }
         guard let latest = failed.last else {
+            guard !setAside.isEmpty else { return nil }
             return setAside.map {
                 "Couldn't read \($0.what): its file was damaged, so that part starts empty. "
                     + "The damaged file is kept beside the song as \($0.name)."
             }
+            .joined(separator: " ")
         }
         return latest.problem.sentence
             + " Check that your Mac has free space and your library's drive is connected, "
@@ -140,11 +142,16 @@ public final class LibraryProblems {
         for item in redo { attempt(item.problem, item.work) }
     }
 
-    /// Stops saying the problem, and forgets the work that failed.
+    /// Stops saying what is said: the failures and the work that failed,
+    /// or, once none is left, the song files set aside, so a file set aside
+    /// behind a failure is still said before it is forgotten.
     public func dismiss() {
+        guard isNotOpened || !failed.isEmpty else {
+            setAside = []
+            return
+        }
         failed = []
         isNotOpened = false
-        setAside = nil
     }
 
     /// Says that reading `what`, one of a song's files, failed with `error`
@@ -172,9 +179,16 @@ public final class LibraryProblems {
             do {
                 try read()
             } catch SongFile.Failure.damaged(let name) {
-                self?.setAside = SetAside(what: what, name: name)
+                self?.noteDamaged(what, keptAs: name)
             }
         }
+    }
+
+    /// Says that `what`, one of a song's files, was damaged and set aside
+    /// beside the song as `name`, found by work that went on without it:
+    /// saving a take over a damaged list of takes, say.
+    public func noteDamaged(_ what: String, keptAs name: String) {
+        setAside.append(SetAside(what: what, name: name))
     }
 
     /// Notes that the journal couldn't be opened: nothing will be saved

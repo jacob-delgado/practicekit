@@ -5,6 +5,8 @@ import Testing
 /// can't be read is tried again; one damaged is set aside and named.
 @MainActor
 struct SongFileProblemsTests {
+    private struct DiskFull: Error {}
+
     @Test func aSongFileThatCantBeReadIsSaidToTryAgain() {
         // Arrange
         let problems = LibraryProblems()
@@ -51,6 +53,51 @@ struct SongFileProblemsTests {
                 == "Couldn't read the song's sections: its file was damaged, so that part starts "
                 + "empty. The damaged file is kept beside the song as sections.damaged.json.")
         #expect(!problems.canTryAgain)
+    }
+
+    @Test func everyDamagedSongFileSetAsideIsNamed() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act: two of the song's files were damaged
+        problems.readSongFile("the song's sections") {
+            throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
+        }
+        problems.readSongFile("the song's mix and speed") {
+            throw SongFile.Failure.damaged(setAside: "practice.damaged.json")
+        }
+
+        // Assert: neither name is lost
+        #expect(problems.message?.contains("as sections.damaged.json.") == true)
+        #expect(problems.message?.contains("as practice.damaged.json.") == true)
+    }
+
+    @Test func aDamagedFileSetAsideOutsideAReadIsSaid() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act: saving a take found its list damaged, set it aside and went on
+        problems.noteDamaged("the song's takes", keptAs: "takes.damaged.json")
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't read the song's takes: its file was damaged, so that part starts "
+                + "empty. The damaged file is kept beside the song as takes.damaged.json.")
+        #expect(!problems.canTryAgain)
+    }
+
+    @Test func dismissingAFailureSaysAFileSetAsideBehindIt() {
+        // Arrange: a save failed, and a damaged file was set aside meanwhile
+        let problems = LibraryProblems()
+        problems.attempt(.notSaved("the song's sections")) { throw DiskFull() }
+        problems.noteDamaged("the song's takes", keptAs: "takes.damaged.json")
+
+        // Act
+        problems.dismiss()
+
+        // Assert: the file set aside, never said, is said now
+        #expect(problems.message?.hasSuffix("as takes.damaged.json.") == true)
     }
 
     @Test func aDamagedSongFileSaidIsDismissed() {
