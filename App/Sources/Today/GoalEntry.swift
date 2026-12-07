@@ -1,4 +1,5 @@
 import Journal
+import Library
 import SwiftUI
 
 /// Adding a goal: free text, or a number to reach today (a tempo to play
@@ -56,4 +57,28 @@ struct GoalEntry: View {
             Spacer()
         }
     }
+}
+
+#Preview("A goal in words, empty") {
+    GoalEntry(model: TodayModel(journal: nil, problems: LibraryProblems())) {}
+}
+
+#Preview("A goal in words, typed") {
+    let model = TodayModel(journal: nil, problems: LibraryProblems())
+    model.newGoal = "Play the bridge without looking, then the outro at full speed"
+    return GoalEntry(model: model) {}
+}
+
+#Preview("A tempo goal") {
+    let model = TodayModel(journal: nil, problems: LibraryProblems())
+    model.newGoalKind = .tempo
+    model.newGoalTarget = 80
+    return GoalEntry(model: model) {}
+}
+
+#Preview("Minutes of practice") {
+    let model = TodayModel(journal: nil, problems: LibraryProblems())
+    model.newGoalKind = .time
+    model.newGoalTarget = 20
+    return GoalEntry(model: model) {}
 }

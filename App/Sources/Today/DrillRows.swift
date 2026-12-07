@@ -161,3 +161,40 @@ struct TwoChordsChooser: View {
         }
     }
 }
+
+#Preview("Nothing chosen") {
+    DrillRows(model: TodayModel.preview(PreviewLibrary.empty()))
+        .frame(width: 592)
+        .padding()
+}
+
+#Preview("All three, from a song") {
+    DrillRows(
+        model: TodayModel.preview(
+            PreviewLibrary.practiced(), song: PreviewLibrary.playableSongs.first,
+            drills: [.warmUp, .scale, .changes])
+    )
+    .frame(width: 592)
+    .padding()
+}
+
+#Preview("Drills only, two chords chosen") {
+    let model = TodayModel.preview(PreviewLibrary.practiced(), drills: [.warmUp, .scale])
+    if let change = previewChange { model.choose(.changes(.pair(change))) }
+    return DrillRows(model: model)
+        .frame(width: 592)
+        .padding()
+}
+
+#Preview("Choosing changes, with a song") {
+    TwoChordsChooser(initial: nil, hasSong: true) { _ in }
+}
+
+#Preview("Choosing changes, no song") {
+    TwoChordsChooser(initial: previewChange, hasSong: false) { _ in }
+}
+
+/// Am to E, a change the chooser offers.
+private let previewChange = Chord(symbol: "Am").flatMap { from in
+    Chord(symbol: "E").map { ChordChange(from: from, to: $0) }
+}

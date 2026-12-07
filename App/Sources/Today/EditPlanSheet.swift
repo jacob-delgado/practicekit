@@ -184,3 +184,34 @@ struct EditPlanSheet: View {
         }
     }
 }
+
+#Preview("A 30-minute plan") {
+    editPlanPreview(
+        TodayModel.preview(
+            PreviewLibrary.practiced(), length: .preset(30),
+            song: PreviewLibrary.playableSongs.first, drills: [.warmUp, .scale, .changes]))
+}
+
+#Preview("Two hours, with breaks") {
+    editPlanPreview(
+        TodayModel.preview(
+            PreviewLibrary.practiced(), length: .other(120),
+            song: PreviewLibrary.playableSongs.last, drills: [.warmUp, .scale, .changes]))
+}
+
+/// Edit Plan on `model`'s plan, or Today's sentence when there is none.
+@MainActor
+private func editPlanPreview(_ model: TodayModel) -> some View {
+    Group {
+        if let draft = model.draft {
+            EditPlanSheet(
+                draft: draft, offered: model.offeredSteps,
+                detail: { step in
+                    step.detail(pathScale: model.pathScale, on: .now, songs: PreviewLibrary.songs)
+                },
+                done: { _ in })
+        } else if case .waiting(let sentence) = model.planState {
+            Text(sentence).padding()
+        }
+    }
+}

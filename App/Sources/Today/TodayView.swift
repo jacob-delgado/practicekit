@@ -335,3 +335,104 @@ struct SongPickerSheet: View {
         }
     }
 }
+
+#Preview("Nothing chosen yet") {
+    let library = PreviewLibrary.practiced()
+    return todayPreview(TodayModel.preview(library), library, songs: PreviewLibrary.songs)
+}
+
+#Preview("A plan, goals and a teacher's suggestion") {
+    let library = PreviewLibrary.practiced()
+    addGoalsAndSuggestion(to: library)
+    let model = TodayModel.preview(
+        library, length: .preset(30), song: PreviewLibrary.playableSongs.first,
+        drills: [.warmUp, .scale, .changes])
+    return todayPreview(model, library, songs: PreviewLibrary.songs)
+}
+
+#Preview("A plan, dark") {
+    let library = PreviewLibrary.practiced()
+    let model = TodayModel.preview(
+        library, length: .preset(30), song: PreviewLibrary.playableSongs.last,
+        drills: [.warmUp, .scale, .changes])
+    return todayPreview(model, library, songs: PreviewLibrary.songs)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Not moving yet") {
+    let library = PreviewLibrary.empty()
+    let song = PreviewLibrary.playableSongs.first
+    if let song { practiceWithoutProgress(on: song, in: library) }
+    let model = TodayModel.preview(library, length: .preset(15), song: song)
+    return todayPreview(model, library, songs: PreviewLibrary.songs)
+}
+
+#Preview("No songs yet") {
+    let library = PreviewLibrary.empty()
+    return todayPreview(TodayModel.preview(library), library, songs: [])
+}
+
+#Preview("Songs and their parts") {
+    SongPickerSheet(
+        songs: PreviewLibrary.playableSongs, choose: { _, _ in },
+        parts: { song in
+            guard song == PreviewLibrary.playableSongs.first else { return [] }
+            return [
+                SongSection(name: "Verse", start: 12, end: 41),
+                SongSection(name: "Chorus", start: 41, end: 63),
+            ]
+        })
+}
+
+#Preview("No song can play yet") {
+    SongPickerSheet(songs: [], choose: { _, _ in })
+}
+
+/// Today on `model`, for `library`'s person, as the main window shows it.
+@MainActor
+private func todayPreview(
+    _ model: TodayModel, _ library: PreviewLibrary, songs: [Song]
+) -> some View {
+    TodayView(model: model, person: library.person, songs: songs, start: {})
+        .frame(width: 760, height: 900)
+}
+
+/// Two goals for today, one done, and a teacher's suggestion waiting for
+/// an answer.
+@MainActor
+private func addGoalsAndSuggestion(to library: PreviewLibrary) {
+    guard let journal = library.journal, let person = library.person else { return }
+    library.problems.attempt(.notSaved("today's goals")) {
+        let verse = try journal.addGoal(
+            "Verse at 80 BPM", kind: .text, source: .person, for: person, on: .now)
+        try journal.setDone(verse, true)
+        try journal.addGoal(
+            "Clean at 90 BPM", kind: .tempo, target: 90, source: .teacher, for: person,
+            on: .now)
+        let suggestion = ReportSuggestion(
+            id: UUID(), personID: person.id, author: "Ms. Rivera", kind: .goal)
+        suggestion.text = "Play the chorus with the click at 70 BPM"
+        suggestion.day = .now
+        try journal.receive(suggestion)
+    }
+}
+
+/// Six practice days on `song` at the same best tempo: the method's sign
+/// that it isn't moving.
+@MainActor
+private func practiceWithoutProgress(on song: Song, in library: PreviewLibrary) {
+    guard let journal = library.journal, let person = library.person else { return }
+    library.problems.attempt(.notSaved("the song's practice")) {
+        for daysAgo in 1...6 {
+            let start = Date.now.addingTimeInterval(Double(-daysAgo) * 86_400)
+            let session = try journal.startSession(
+                for: person, plannedMinutes: 10, songPath: song.relativePath,
+                steps: [(kind: StepKind.song.rawValue, minutes: 10)], at: start)
+            for step in session.orderedSteps {
+                try journal.recordRep(
+                    clean: true, coldRun: false, tempoBPM: 70, in: step, at: start)
+            }
+            try journal.finish(session, at: start.addingTimeInterval(600), pausedSeconds: 0)
+        }
+    }
+}
