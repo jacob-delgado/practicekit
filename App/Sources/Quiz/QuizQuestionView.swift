@@ -48,27 +48,39 @@ private struct Choices: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(asked.item.choices.enumerated()), id: \.offset) { index, choice in
                 let key = isTrueFalse ? (index == 0 ? "T" : "F") : "\(index + 1)"
-                Button {
-                    model.answer(index)
-                } label: {
-                    HStack(spacing: 10) {
-                        Text(key).font(.callout.monospaced().weight(.semibold)).foregroundStyle(
-                            .secondary
-                        )
-                        .frame(width: 18)
-                        Text(choice).frame(maxWidth: .infinity, alignment: .leading)
-                        mark(index)
+                if asked.outcome == nil {
+                    Button {
+                        model.answer(index)
+                    } label: {
+                        row(key, choice, index)
                     }
-                    .padding(.vertical, 4)
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(KeyEquivalent(Character(key.lowercased())), modifiers: [])
+                    .accessibilityLabel(choice)
+                    .accessibilityHint("Key \(key)")
+                    .accessibilityIdentifier(identifier(index))
+                } else {
+                    // Answered, the choices stay as readable as before: a
+                    // disabled button would dim them below the contrast
+                    // text needs. The model takes one answer only.
+                    row(key, choice, index)
+                        .padding(.horizontal, 8)
+                        .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 6))
+                        .accessibilityElement(children: .combine)
                 }
-                .buttonStyle(.bordered)
-                .keyboardShortcut(KeyEquivalent(Character(key.lowercased())), modifiers: [])
-                .disabled(asked.outcome != nil)
-                .accessibilityLabel(choice)
-                .accessibilityHint("Key \(key)")
-                .accessibilityIdentifier(identifier(index))
             }
         }
+    }
+
+    private func row(_ key: String, _ choice: String, _ index: Int) -> some View {
+        HStack(spacing: 10) {
+            Text(key).font(.callout.monospaced().weight(.semibold)).foregroundStyle(.secondary)
+                .frame(width: 18)
+                .accessibilityHidden(true)
+            Text(choice).frame(maxWidth: .infinity, alignment: .leading)
+            mark(index)
+        }
+        .padding(.vertical, 4)
     }
 
     @ViewBuilder private func mark(_ index: Int) -> some View {

@@ -190,9 +190,19 @@ struct FretboardView: View {
                 Text(text).font(
                     .system(size: radius * (text.count > 1 ? 0.8 : 1.1), weight: .semibold)
                 )
-                .foregroundStyle(.white),
+                .foregroundStyle(Self.labelStyle(for: note)),
                 at: center)
         }
+    }
+}
+
+extension FretboardView {
+    /// A label's color: an open string's ring is empty, so its label is in
+    /// the window's text color; on a filled dot, white, except on orange,
+    /// where white is about 2:1 and dark text reads.
+    fileprivate static func labelStyle(for note: FretNote) -> Color {
+        if note.fret == 0 { return .primary }
+        return note.isRoot ? .black : .white
     }
 }
 
