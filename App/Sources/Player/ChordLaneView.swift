@@ -33,8 +33,11 @@ struct ChordLaneView: View {
                 if lane.isFinding {
                     ProgressView().controlSize(.small)
                 } else {
-                    Button(lane.timeline == nil ? "Find Chords" : "Find Again…", action: findDraft)
-                        .help("A first draft from the guitar and bass, to correct by ear")
+                    Button(
+                        lane.timeline == nil ? "Find Chords" : "Find Chords Again…",
+                        action: findDraft
+                    )
+                    .help("A first draft from the guitar and bass, to correct by ear")
                 }
             }
             if let timeline = lane.timeline {
@@ -61,7 +64,7 @@ struct ChordLaneView: View {
             }
         }
         .confirmationDialog("Replace your corrected chords?", isPresented: $isConfirmingDraft) {
-            Button("Find Again", role: .destructive) { Task { await model.findChords() } }
+            Button("Find Chords Again", role: .destructive) { Task { await model.findChords() } }
         } message: {
             Text("A new draft from the sound replaces the chords you've corrected.")
         }
