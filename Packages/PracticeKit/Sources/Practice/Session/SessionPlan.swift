@@ -48,7 +48,8 @@ public struct PlannedStep: Hashable, Sendable, Identifiable {
 /// have (docs/design.md, *Plan templates by length*). The plan is built
 /// from exactly what was chosen, with the method's own steps around it:
 /// tuning; and with a song, hearing it first, a review and eyes closed.
-/// Long sessions take a break about every 25 minutes. The plan is an
+/// Long sessions are split evenly by breaks into stretches of at most
+/// ``PracticeRules/longestStretchMinutes``. The plan is an
 /// intention: going over or under is fine and both are recorded.
 public enum SessionPlan {
     /// Why no plan could be suggested.
@@ -71,8 +72,8 @@ public enum SessionPlan {
     ) throws(Failure) -> [PlannedStep] {
         guard focus.isChosen else { throw .nothingChosen }
         guard minutes >= shortest else { throw .tooShort(minimum: shortest) }
-        let stretch = rules.minutesBeforeBreak + rules.breakMinutes
-        guard minutes > 30, rules.takesBreaks, stretch > 0 else {
+        let stretch = rules.longestStretchMinutes
+        guard minutes > rules.longSessionMinutes, rules.takesBreaks, stretch > 0 else {
             return allocate(steps(of: focus, for: minutes, first: true, last: true), minutes)
         }
         let breaks = max(1, Int((Double(minutes) / Double(stretch)).rounded(.up)) - 1)

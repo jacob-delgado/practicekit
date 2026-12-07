@@ -624,7 +624,7 @@ eyes closed, review, tune); a chosen item never does.
 | 5 min | Only what was chosen: song 3, scale 2, chord changes 2, warm-up 1 |
 | 6–10 min | Tune 1, hear it first 1, warm-up 2, scale 3, song 5, chord changes 3, eyes closed 1 |
 | 11–30 min | Tune 2, hear it first 1, warm-up 3, scale 3, song 6, chord changes 4, review 4, eyes closed 2 |
-| Over 30 min | A 5-minute break about every 25 minutes (one up to 60, two up to 90, and so on), splitting practice into even stretches; tuning, hearing it and the warm-up open the first, review and eyes closed close the last, the scale, song and chord changes are in each |
+| Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, review and eyes closed close the last, the scale, song and chord changes are in each |
 
 ## Data model
 
