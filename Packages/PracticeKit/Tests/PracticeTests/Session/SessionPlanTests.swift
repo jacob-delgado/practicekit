@@ -131,27 +131,29 @@ struct SessionPlanTests {
     }
 
     @Test(arguments: [(31, 1), (45, 1), (60, 1), (61, 2), (90, 2), (91, 3), (180, 5)])
-    func longSessionsBreakAboutEveryTwentyFiveMinutes(minutes: Int, breaks: Int) throws {
+    func longSessionsSplitIntoEvenStretchesOfAtMostHalfAnHour(minutes: Int, breaks: Int) throws {
         // Arrange
         var focus = PracticeFocus()
         focus.choose(Self.song)
+        let rules = PracticeRules()
 
         // Act
-        let plan = try SessionPlan.suggest(minutes: minutes, focus: focus)
+        let plan = try SessionPlan.suggest(minutes: minutes, focus: focus, rules: rules)
 
-        // Assert: the breaks split the practice into even stretches of at
-        // most thirty minutes
+        // Assert: the breaks split the practice into even stretches no
+        // longer than the rules' longest, thirty minutes
+        #expect(rules.longestStretchMinutes == 30)
         #expect(plan.filter { $0.step == .rest }.count == breaks)
         var stretch = 0
         for step in plan {
             if step.step == .rest {
-                #expect(stretch <= 30)
+                #expect(stretch <= rules.longestStretchMinutes)
                 stretch = 0
             } else {
                 stretch += step.minutes
             }
         }
-        #expect(stretch <= 30)
+        #expect(stretch <= rules.longestStretchMinutes)
     }
 
     @Test func aLongSessionTunesOnceAndClosesOnce() throws {

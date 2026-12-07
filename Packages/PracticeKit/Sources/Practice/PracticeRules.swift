@@ -16,6 +16,8 @@ public struct PracticeRules: Equatable, Sendable, Codable {
     public var weeklyDays = 5
     /// Weeks in a practice block.
     public var blockWeeks = 12
+    /// A session planned for longer than this many minutes takes breaks.
+    public var longSessionMinutes = 30
     /// Minutes of practice before a break.
     public var minutesBeforeBreak = 25
     /// Minutes of the break, off the guitar.
@@ -23,6 +25,11 @@ public struct PracticeRules: Equatable, Sendable, Codable {
     /// Whether a long session plans a break; the person can turn it off in
     /// Settings.
     public var takesBreaks = true
+
+    /// The longest stretch of practice a long session plans between
+    /// breaks: its practice is split evenly into stretches no longer than
+    /// the practice before a break and the break together.
+    public var longestStretchMinutes: Int { minutesBeforeBreak + breakMinutes }
 
     /// The method's defaults.
     public init() {}

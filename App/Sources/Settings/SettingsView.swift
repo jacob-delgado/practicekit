@@ -1,6 +1,7 @@
 import Controllers
 import Journal
 import Library
+import Practice
 import SwiftUI
 
 /// The Settings window (⌘,), one tab per kind of setting (HIG: "Settings").
@@ -73,8 +74,10 @@ struct GeneralSettingsView: View {
                 .accessibilityLabel("Chime when a step's time is up")
             Toggle(isOn: $plansBreaks) {
                 Text("Plan a break in long sessions")
+                // As SessionPlan.suggest places breaks, by the person's rules.
+                let rules = AppSettings.rules
                 Text(
-                    "Sessions over 30 minutes take five minutes off the guitar after the first fifteen."
+                    "Sessions over \(rules.longSessionMinutes) minutes are split into even stretches of up to \(rules.longestStretchMinutes) minutes, with \(rules.breakMinutes) minutes off the guitar between them."
                 )
             }
             // A grouped form's switch shows its name beside it, not on it:
