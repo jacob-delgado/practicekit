@@ -10,7 +10,7 @@ struct QuizProgress: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Daily Quiz ratings").font(.headline)
             if ratings.isEmpty {
-                Text("Nothing to show yet.").foregroundStyle(.secondary)
+                Text("Not enough practice yet to draw this.")
             } else {
                 QuizRatingCharts(points: ratings, standings: standings)
             }
