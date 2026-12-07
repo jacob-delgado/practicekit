@@ -37,8 +37,7 @@ struct HowToPlay: View {
 
     private var handLine: String {
         if step.position == .open {
-            return
-                "Your first finger plays fret 1, the second fret 2, the third fret 3 and the pinky fret 4. Open strings ring."
+            return "\(Self.fretsLine(hand.fingers)). Open strings ring."
         }
         return
             "Start with your first finger at fret \(hand.start) on the \(Self.name(hand.startString)) string."
@@ -64,12 +63,30 @@ struct HowToPlay: View {
         return "Stretch two whole steps on the \(list) \(strings): fingers 1, 2 and 4."
     }
 
+    /// "Your first finger plays fret 1, the second fret 2 and the third
+    /// fret 3": one finger a fret, only those the position uses.
+    private static func fretsLine(_ fingers: [Int]) -> String {
+        let names = ["first", "second", "third", "pinky"]
+        let clauses = fingers.map { finger in
+            let name = names[min(max(finger, 1), 4) - 1]
+            return finger == fingers.first
+                ? "Your \(name) finger plays fret \(finger)" : "the \(name) fret \(finger)"
+        }
+        guard let last = clauses.last, clauses.count > 1 else { return clauses.first ?? "" }
+        return clauses.dropLast().joined(separator: ", ") + " and " + last
+    }
+
     private static let routine =
         "Play it once or twice, rest 10 to 20 seconds, repeat. Last time through, eyes closed."
 
     private static func name(_ string: Int) -> String {
         ["high E", "B", "G", "D", "A", "low E"][min(max(string, 1), 6) - 1]
     }
+}
+
+#Preview("G Mixolydian, open position") {
+    HowToPlay(step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .open))
+        .padding()
 }
 
 #Preview("G Mixolydian, position 1") {

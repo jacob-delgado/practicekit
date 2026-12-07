@@ -25,6 +25,9 @@ public struct HandGuide: Hashable, Sendable {
     public let moves: [Move]
     /// The strings, low to high, whose three notes span two whole steps.
     public let stretches: [Int]
+    /// The fingers the position uses, first finger first: in the open
+    /// position, the frets it reaches.
+    public let fingers: [Int]
 }
 
 extension Fretboard {
@@ -50,6 +53,9 @@ extension Fretboard {
             let frets = notes.filter { $0.string == string }.map(\.fret).sorted()
             return frets.count == 3 && frets[2] - frets[0] == 4
         }
-        return HandGuide(startString: startString, start: start, moves: moves, stretches: stretches)
+        let fingers = Set(notes.compactMap(\.finger)).sorted()
+        return HandGuide(
+            startString: startString, start: start, moves: moves, stretches: stretches,
+            fingers: fingers)
     }
 }
