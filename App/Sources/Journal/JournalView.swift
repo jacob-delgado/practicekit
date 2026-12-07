@@ -367,3 +367,36 @@ private struct QuizDayRow: View {
         return "Daily Quiz: \(quiz.score) of 10 right, \(quiz.points) points, \(minutes) min"
     }
 }
+
+#Preview("A month of practice") {
+    let library = PreviewLibrary.practiced()
+    return JournalView(
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+    )
+    .frame(width: 760, height: 900)
+}
+
+#Preview("A month of practice, dark") {
+    let library = PreviewLibrary.practiced()
+    return JournalView(
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+    )
+    .frame(width: 760, height: 900)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Every day open") {
+    let library = PreviewLibrary.practiced()
+    let model = JournalModel.preview(library)
+    model.expandAll()
+    return JournalView(model: model, person: library.person, songs: PreviewLibrary.songs)
+        .frame(width: 760, height: 900)
+}
+
+#Preview("No practice yet") {
+    let library = PreviewLibrary.empty()
+    return JournalView(
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+    )
+    .frame(width: 760, height: 900)
+}

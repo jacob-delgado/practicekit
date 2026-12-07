@@ -86,3 +86,33 @@ private struct DaysBar: View {
         .frame(height: 10, alignment: .bottom)
     }
 }
+
+#Preview("Week 3 of 12") {
+    BlockView(weeks: previewWeeks(practiced: 3), current: 3)
+        .frame(width: 632)
+        .padding()
+}
+
+#Preview("A whole block") {
+    BlockView(weeks: previewWeeks(practiced: 12), current: 12)
+        .frame(width: 632)
+        .padding()
+}
+
+/// A 12-week block whose first `practiced` weeks have practice, the
+/// others ahead.
+private func previewWeeks(practiced: Int) -> [BlockWeek] {
+    let start = Calendar.current.date(byAdding: .weekOfYear, value: 1 - practiced, to: .now) ?? .now
+    return (1...12).map { number in
+        let week =
+            Calendar.current.date(byAdding: .weekOfYear, value: number - 1, to: start) ?? start
+        guard number <= practiced else {
+            return BlockWeek(
+                number: number, start: week, fullDays: 0, shortDays: 0, bestTempo: nil,
+                metGoal: false)
+        }
+        return BlockWeek(
+            number: number, start: week, fullDays: 2 + number % 4, shortDays: number % 2,
+            bestTempo: 70 + number * 3, metGoal: number % 4 != 1)
+    }
+}
