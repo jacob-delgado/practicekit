@@ -11,7 +11,7 @@ struct HowToPlay: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("How to play it").font(.headline)
-            ForEach(lines, id: \.self) { Text($0) }
+            ForEach(lines, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("How to play it")
@@ -37,7 +37,8 @@ struct HowToPlay: View {
 
     private var handLine: String {
         if step.position == .open {
-            return "\(Self.fretsLine(hand.fingers)). Open strings ring."
+            return "\(Self.fretsLine(hand.fingers)). Play the open strings too (the circles at "
+                + "the left), stopping each note as the next begins."
         }
         return
             "Start with your first finger at fret \(hand.start) on the \(Self.name(hand.startString)) string."
@@ -86,10 +87,12 @@ struct HowToPlay: View {
 
 #Preview("G Mixolydian, open position") {
     HowToPlay(step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .open))
+        .frame(width: 600, alignment: .leading)
         .padding()
 }
 
 #Preview("G Mixolydian, position 1") {
     HowToPlay(step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .number(1)))
+        .frame(width: 600, alignment: .leading)
         .padding()
 }
