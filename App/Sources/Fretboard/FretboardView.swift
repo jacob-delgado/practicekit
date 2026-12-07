@@ -30,13 +30,13 @@ struct FretboardView: View {
 
     var body: some View {
         Canvas { context, size in
-            let layout = Layout(size: size, frets: frets)
+            let layout = FretboardLayout(size: size, frets: frets)
             drawNeck(in: &context, layout)
             for note in faded where frets.contains(note.fret) {
-                drawNote(note, in: &context, layout, faded: true)
+                drawNote(note, in: &context, layout, as: .faded)
             }
             for note in notes where frets.contains(note.fret) {
-                drawNote(note, in: &context, layout, faded: false)
+                drawNote(note, in: &context, layout, as: .shown)
             }
         }
         .overlay {
@@ -45,7 +45,10 @@ struct FretboardView: View {
                     Color.clear
                         .contentShape(Rectangle())
                         .onTapGesture { location in
-                            if let note = note(at: location, size: geometry.size) { play?(note) }
+                            let layout = FretboardLayout(size: geometry.size, frets: frets)
+                            if let note = layout.note(at: location, shown: notes, faded: faded) {
+                                play?(note)
+                            }
                         }
                 }
             }
@@ -56,54 +59,7 @@ struct FretboardView: View {
         .accessibilityLabel(summary)
     }
 
-    /// The drawn note nearest `point`, if the click is close to one.
-    private func note(at point: CGPoint, size: CGSize) -> FretNote? {
-        let layout = Layout(size: size, frets: frets)
-        let candidates = (notes + faded).filter { frets.contains($0.fret) }
-        func center(_ note: FretNote) -> CGPoint {
-            let x =
-                note.fret == 0
-                ? layout.x(fretLine: frets.lowerBound) - 10 : layout.x(space: note.fret)
-            return CGPoint(x: x, y: layout.y(string: note.string))
-        }
-        let nearest = candidates.min {
-            hypot(center($0).x - point.x, center($0).y - point.y)
-                < hypot(center($1).x - point.x, center($1).y - point.y)
-        }
-        guard let nearest,
-            hypot(center(nearest).x - point.x, center(nearest).y - point.y)
-                < min(layout.fretWidth, layout.stringGap) * 0.6
-        else { return nil }
-        return nearest
-    }
-
-    private struct Layout {
-        let size: CGSize
-        let frets: ClosedRange<Int>
-        var inset: CGFloat { 24 }
-        /// Room under the neck for the fret numbers, clear of the dots.
-        var bottom: CGFloat { 44 }
-        /// Room left of the first fret line: on a board from the nut, the
-        /// widest open string's ring (a dot's radius is at most 0.36 of a
-        /// string gap) and its gap to the nut.
-        var leading: CGFloat {
-            frets.lowerBound == 0 ? max(inset, stringGap * 0.72 + 8) : inset
-        }
-        var spaces: Int { frets.count - 1 }
-        var fretWidth: CGFloat { (size.width - leading - inset) / CGFloat(max(spaces, 1)) }
-        var stringGap: CGFloat { (size.height - inset - bottom) / 5 }
-
-        func x(fretLine fret: Int) -> CGFloat {
-            leading + CGFloat(fret - frets.lowerBound) * fretWidth
-        }
-
-        /// The middle of the space behind `fret`, where a finger goes.
-        func x(space fret: Int) -> CGFloat { x(fretLine: fret) - fretWidth / 2 }
-
-        func y(string: Int) -> CGFloat { inset + CGFloat(string - 1) * stringGap }
-    }
-
-    private func drawNeck(in context: inout GraphicsContext, _ layout: Layout) {
+    private func drawNeck(in context: inout GraphicsContext, _ layout: FretboardLayout) {
         let neck = CGRect(
             x: layout.x(fretLine: frets.lowerBound), y: layout.y(string: 1),
             width: layout.x(fretLine: frets.upperBound) - layout.x(fretLine: frets.lowerBound),
@@ -142,7 +98,7 @@ struct FretboardView: View {
     /// Where the inlay dots of `fret` sit across the neck: one in the
     /// middle, two at an octave (between the B and G strings and between
     /// the D and A), none on other frets.
-    private static func markerHeights(at fret: Int, _ layout: Layout) -> [CGFloat] {
+    private static func markerHeights(at fret: Int, _ layout: FretboardLayout) -> [CGFloat] {
         if octaveMarkers.contains(fret) {
             return [
                 (layout.y(string: 2) + layout.y(string: 3)) / 2,
@@ -163,14 +119,12 @@ struct FretboardView: View {
     }
 
     private func drawNote(
-        _ note: FretNote, in context: inout GraphicsContext, _ layout: Layout, faded: Bool
+        _ note: FretNote, in context: inout GraphicsContext, _ layout: FretboardLayout,
+        as dot: FretboardLayout.Dot
     ) {
-        let radius = min(layout.stringGap, layout.fretWidth) * (faded ? 0.24 : 0.36)
-        // An open string sits just left of the nut line.
-        let x =
-            note.fret == 0
-            ? layout.x(fretLine: frets.lowerBound) - radius - 4 : layout.x(space: note.fret)
-        let center = CGPoint(x: x, y: layout.y(string: note.string))
+        let radius = layout.radius(of: dot)
+        let center = layout.center(of: note, as: dot)
+        let faded = dot == .faded
         let dot = CGRect(
             x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
         let place = "\(note.string)-\(note.fret)"
