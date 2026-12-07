@@ -464,7 +464,7 @@ Every suggestion the user takes is recorded.
   cards right first time. Each says *Clearly better*, *Better* or *About the
   same* (within the person's normal ups and downs) and what it is built from.
   Below the evidence floor it says *Not enough yet*.
-- **Totals:** practiced, the day streak (one day off allowed; and the
+- **Totals:** practiced, the day streak (one day off a week; and the
   longest), sessions, songs by status, cards learned, lessons.
 - **Charts** (hover for values; a table view for each): best clean tempo over
   time with the goal line; minutes per day against the usual plan; clean reps
@@ -615,7 +615,7 @@ setting can change them. None are hard-coded in views.
 | Tempo down when it falls apart | −10 BPM |
 | Break | 5 minutes after about 25 minutes, off the guitar and phone |
 | Short session | 5 minutes, what was chosen, still a practice day |
-| Streak rule | missing one day is fine; never miss twice |
+| Streak rule | one day off a week is fine; a second within seven days ends it |
 | Weekly target | 5 practice days |
 | Block | 12 weeks |
 | Scale gate | 80 BPM one per click; 60 BPM two per click; eyes-closed run |

@@ -70,6 +70,45 @@ struct StreakTests {
         #expect(streak.current == 2 && streak.longest == 2)
     }
 
+    @Test func practicingEveryOtherDayEndsTheRunAtItsSecondMiss() {
+        // Act: days 1, 3, 5 and 7; 2 and 4 missed within a week, then 6
+        let streak = Streak.days(
+            practiced: [Self.day(1), Self.day(3), Self.day(5), Self.day(7)], today: Self.day(7),
+            calendar: Self.calendar)
+
+        // Assert: 1 and 3, ended by the miss on 4; then 5 and 7
+        #expect(streak.current == 2 && streak.longest == 2)
+    }
+
+    @Test func oneDayOffAWeekKeepsTheRun() {
+        // Act: days 1 to 14 but 3 and 10, a week apart
+        let practiced = (1...14).filter { $0 != 3 && $0 != 10 }.map(Self.day)
+        let streak = Streak.days(
+            practiced: Set(practiced), today: Self.day(14), calendar: Self.calendar)
+
+        // Assert
+        #expect(streak.current == 12 && streak.longest == 12)
+    }
+
+    @Test func twoDaysOffInAWeekEndTheRun() {
+        // Act: days 1 to 10 but 3 and 8, five days apart
+        let practiced = (1...10).filter { $0 != 3 && $0 != 8 }.map(Self.day)
+        let streak = Streak.days(
+            practiced: Set(practiced), today: Self.day(10), calendar: Self.calendar)
+
+        // Assert: 1, 2, 4, 5, 6 and 7, ended on 8; then 9 and 10
+        #expect(streak.current == 2 && streak.longest == 6)
+    }
+
+    @Test func todayIsNotMissedBeforeItEnds() {
+        // Act: days 1 and 2 practiced, 3 missed, today 4 not yet
+        let streak = Streak.days(
+            practiced: [Self.day(1), Self.day(2)], today: Self.day(4), calendar: Self.calendar)
+
+        // Assert
+        #expect(streak.current == 2)
+    }
+
     @Test func aRunLongPastIsOnlyTheLongest() {
         // Act
         let streak = Streak.days(
