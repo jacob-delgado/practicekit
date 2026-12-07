@@ -98,15 +98,16 @@ Two strips stay visible on every screen, and the bar holds the click:
    - A step with a tempo starts the click at it: the warm-up at 60, the
      scale at 80 (the first part of its gate). The next step, or the
      session's end, stops a click the step started, never one the person
-     started. Turned off in such a step, the bar says "Click off: this step
-     plays at 80 BPM".
+     started. Turned off, the tempo reads "Click off (80 BPM)", and in
+     such a step the bar adds "This step plays at 80 BPM".
    - While a song plays on found beats, the click is the song's own,
      following the band where it speeds up or slows down; a running
      metronome hands over to it, so two clicks never play at once.
    - The session's buttons never shrink for it: the click shows as much as
-     fits, from everything (with "Click off" in words) down to the tempo
-     alone and then the start button alone, an icon filled while it clicks
-     and orange when a step's click is off. ⌘K works in every form.
+     fits, from everything (with the step's tempo in words) down to the
+     tempo alone and then the start button alone, an icon filled while it
+     clicks and outlined while it doesn't, never colored: an orange off
+     read as on. ⌘K works in every form.
 
 ### People
 
