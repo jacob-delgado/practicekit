@@ -95,3 +95,24 @@ private struct PeoplePane: View {
         }
     }
 }
+
+#Preview("One student") {
+    let library = PreviewLibrary.empty()
+    return PeopleSettingsView(journal: library.journal, problems: library.problems)
+        .settingsPane()
+}
+
+#Preview("A student and a teacher") {
+    let library = PreviewLibrary.empty()
+    library.problems.attempt(.notSaved("the teacher")) {
+        _ = try library.journal?.addPerson(named: "Alexandra Montgomery-Rivera", role: .teacher)
+    }
+    return PeopleSettingsView(journal: library.journal, problems: library.problems)
+        .settingsPane()
+}
+
+#Preview("Journal didn't open") {
+    let problems = LibraryProblems()
+    problems.noteNotOpened()
+    return PeopleSettingsView(journal: nil, problems: problems).settingsPane()
+}
