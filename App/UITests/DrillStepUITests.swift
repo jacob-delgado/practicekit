@@ -22,6 +22,20 @@ final class DrillStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testASessionOfDrillsAloneHasNoColdRunToReport() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+
+        // Act
+        app.finishSession()
+
+        // Assert
+        XCTAssertTrue(app.sheets.staticTexts["Best streak"].exists)
+        XCTAssertFalse(app.sheets.staticTexts["Cold run"].exists)
+    }
+
+    @MainActor
     func testTheScalesDotsShowFingersNotesOrDegrees() throws {
         // Arrange: the path's first scale
         let app = FixtureLibrary(songs: ["Song A"]).launch()
