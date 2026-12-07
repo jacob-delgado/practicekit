@@ -10,8 +10,8 @@ struct StorageSettingsView: View {
     @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
     @State private var isChoosingFolder = false
 
-    init(location: LibraryLocation) {
-        _model = State(initialValue: StorageModel(location: location))
+    init(model: StorageModel) {
+        _model = State(initialValue: model)
     }
 
     var body: some View {
