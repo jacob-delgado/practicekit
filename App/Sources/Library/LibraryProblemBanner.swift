@@ -15,36 +15,64 @@ struct LibraryProblemBanner: View {
 
     var body: some View {
         if let message = problems.message {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.yellow)
-                    .accessibilityHidden(true)
-                Text(message)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if problems.canTryAgain {
-                    Button("Try Again") { problems.tryAgain() }
+            // Beside the sentence where there's room, under it where not
+            // (a Settings pane, a sheet).
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    symbol
+                    sentence(message)
+                        .frame(
+                            minWidth: 0, idealWidth: 420, maxWidth: .infinity, alignment: .leading)
+                    buttons
                 }
-                if problems.isNotOpened {
-                    if let showLibrary {
-                        Button("Show Library Settings", action: showLibrary)
-                    } else {
-                        Button("Open Library Settings…") {
-                            settingsPane = .library
-                            openSettings()
-                        }
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    symbol
+                    VStack(alignment: .leading, spacing: 8) {
+                        sentence(message)
+                        HStack { buttons }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Button("Dismiss", systemImage: "xmark") { problems.dismiss() }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .help("Dismiss")
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(.yellow.opacity(0.15))
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Library problem")
+        }
+    }
+
+    private var symbol: some View {
+        Image(systemName: "exclamationmark.triangle.fill")
+            .foregroundStyle(.yellow)
+            .accessibilityHidden(true)
+    }
+
+    private func sentence(_ message: String) -> some View {
+        Text(message).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Try Again for failed work; the library folder for a journal that
+    /// didn't open, which stays said until it opens.
+    @ViewBuilder private var buttons: some View {
+        if problems.canTryAgain {
+            Button("Try Again") { problems.tryAgain() }
+        }
+        if problems.isNotOpened {
+            Button("Choose Library Folder…") {
+                if let showLibrary {
+                    showLibrary()
+                } else {
+                    settingsPane = .library
+                    openSettings()
+                }
+            }
+        }
+        if problems.canDismiss {
+            Button("Dismiss", systemImage: "xmark") { problems.dismiss() }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .help("Dismiss")
         }
     }
 }
@@ -59,4 +87,10 @@ struct LibraryProblemBanner: View {
     let problems = LibraryProblems()
     problems.noteNotOpened()
     return LibraryProblemBanner(problems: problems).frame(width: 760)
+}
+
+#Preview("A journal that didn't open, narrow") {
+    let problems = LibraryProblems()
+    problems.noteNotOpened()
+    return LibraryProblemBanner(problems: problems).frame(width: 460)
 }

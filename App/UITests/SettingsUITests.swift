@@ -170,7 +170,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(problem.waitForExistence(timeout: 10))
 
         // Act
-        problem.buttons["Show Library Settings"].click()
+        problem.buttons["Choose Library Folder…"].click()
 
         // Assert
         XCTAssertTrue(app.buttons["Choose…"].waitForExistence(timeout: 5))
