@@ -122,3 +122,15 @@ private struct SongStorageRow: View {
         }
     }
 }
+
+#Preview("Songs and the separation model") {
+    StorageSettingsView(model: .preview(songs: PreviewLibrary.songs)).settingsPane()
+}
+
+#Preview("No songs yet") {
+    StorageSettingsView(model: .preview(songs: [])).settingsPane()
+}
+
+#Preview("Library folder unreadable") {
+    StorageSettingsView(model: .previewUnreadable()).settingsPane()
+}

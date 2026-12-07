@@ -82,3 +82,19 @@ struct GeneralSettingsView: View {
         }
     }
 }
+
+#Preview("General") {
+    let library = PreviewLibrary.practiced()
+    return SettingsView(
+        storage: .preview(songs: PreviewLibrary.songs), journal: library.journal,
+        problems: library.problems, pedals: PedalsModel(), updates: AppUpdates(enabled: false))
+}
+
+#Preview("General, dark") {
+    let library = PreviewLibrary.practiced()
+    return SettingsView(
+        storage: .preview(songs: PreviewLibrary.songs), journal: library.journal,
+        problems: library.problems, pedals: PedalsModel(), updates: AppUpdates(enabled: false)
+    )
+    .preferredColorScheme(.dark)
+}

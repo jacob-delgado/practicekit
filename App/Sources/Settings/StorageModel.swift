@@ -94,3 +94,28 @@ final class StorageModel {
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
 }
+
+extension StorageModel {
+    /// For previews: `songs` at sample sizes beside a downloaded separation
+    /// model, read from nothing on disk.
+    static func preview(songs: [Song]) -> StorageModel {
+        let rows = songs.enumerated().map { index, song in
+            let stems: Int64 = song.isPlayable ? Int64(140 + index * 35) * 1_000_000 : 0
+            let mixes: Int64 = index.isMultiple(of: 2) ? 48_000_000 : 0
+            return Row(song: song, storage: SongStorage(stems: stems, mixes: mixes))
+        }
+        return StorageModel(
+            location: previewLocation, readSongs: { _ in rows }, sizeModel: { 318_000_000 })
+    }
+
+    /// For previews: a library folder that can't be read, and no
+    /// separation model downloaded yet.
+    static func previewUnreadable() -> StorageModel {
+        StorageModel(
+            location: previewLocation,
+            readSongs: { _ in throw CocoaError(.fileReadNoPermission) }, sizeModel: { nil })
+    }
+
+    private static let previewLocation = LibraryLocation(
+        folder: URL(filePath: "/Previews/Library", directoryHint: .isDirectory))
+}
