@@ -111,16 +111,38 @@ struct MetronomeView: View {
             .frame(minWidth: 140)
             Button("Faster", systemImage: "plus") { model.nudge(1) }
                 .labelStyle(.evenIcon)
-            Slider(value: $model.settings.tempoBPM, in: MetronomeSettings.tempoRange, step: 1) {
+            // Whole BPM without `step`: a step draws a tick mark for every
+            // tempo, 211 of them, which run together into a bar.
+            Slider(value: wholeTempo, in: MetronomeSettings.tempoRange) {
                 Text("Tempo")
             }
             .labelsHidden()
             .accessibilityLabel("Tempo")
+            // A step a press, as the − and + buttons: the slider has no
+            // step of its own (see wholeTempo).
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: model.nudge(1)
+                case .decrement: model.nudge(-1)
+                @unknown default: break
+                }
+            }
             Button("Tap Tempo", action: model.tap)
             Button(model.isRunning ? "Stop" : "Start", action: model.toggle)
                 .keyboardShortcut(.space, modifiers: [])
                 .buttonStyle(.borderedProminent)
         }
+    }
+
+    private var wholeTempo: Binding<Double> {
+        Binding(
+            get: { model.settings.tempoBPM },
+            set: { value in
+                // Written only when the whole BPM changes: each write
+                // reaches the audio engine.
+                let whole = value.rounded()
+                if whole != model.settings.tempoBPM { model.settings.tempoBPM = whole }
+            })
     }
 
     /// "Accent on 1", or "Accent 1 and 4" in 6/8: the beats each group starts on.
