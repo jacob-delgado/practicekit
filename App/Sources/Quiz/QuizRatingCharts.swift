@@ -46,11 +46,18 @@ private struct TopicRatingChart: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(topic.title).font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text(standing.rank.title).foregroundStyle(.secondary)
+                Text(standing.rank.title)
+                // Words in the text color, which green and gray at this
+                // size fall short of; the arrow carries the color.
                 if let change, change != 0 {
-                    Text(change > 0 ? "+\(change)" : "\(change)")
-                        .monospacedDigit()
-                        .foregroundStyle(change > 0 ? .green : .secondary)
+                    Label {
+                        Text("\(abs(change))").monospacedDigit()
+                    } icon: {
+                        Image(systemName: change > 0 ? "arrow.up" : "arrow.down")
+                            .foregroundStyle(change > 0 ? Color.green : Color.secondary)
+                    }
+                    .labelStyle(.titleAndIcon)
+                    .accessibilityLabel(change > 0 ? "up \(change) today" : "down \(-change) today")
                 }
             }
             Chart {
