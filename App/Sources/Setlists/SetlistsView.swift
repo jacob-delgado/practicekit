@@ -180,3 +180,53 @@ private struct AddSongsSheet: View {
         .frame(width: 380)
     }
 }
+
+#Preview("No setlists yet") {
+    setlistsPreview(PreviewLibrary.empty())
+}
+
+#Preview("A setlist, a song's stems gone") {
+    setlistsPreview(PreviewLibrary.practiced()) { model in
+        model.add(named: "Warm-up Set", songs: Array(PreviewLibrary.playableSongs.prefix(2)))
+        model.add(named: "Friday Night", songs: PreviewLibrary.songs)
+    }
+}
+
+#Preview("A setlist, dark") {
+    setlistsPreview(PreviewLibrary.practiced()) { model in
+        model.add(named: "Friday Night", songs: PreviewLibrary.playableSongs)
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("A new setlist, no songs yet") {
+    setlistsPreview(PreviewLibrary.practiced()) { model in
+        model.add(named: "Friday Night", songs: PreviewLibrary.playableSongs)
+        model.add(named: "Saturday")
+    }
+}
+
+#Preview("Long names, a song no longer in the library") {
+    let library = Array(PreviewLibrary.songs.dropFirst())
+    return setlistsPreview(PreviewLibrary.practiced(), songs: library) { model in
+        model.add(
+            named: "Songs for the Open Mic at the Village Hall, Second Set",
+            songs: PreviewLibrary.songs)
+    }
+}
+
+/// Setlists for `library`'s person after `make` adds some, with `songs`
+/// as the library's (all the sample songs when nil), in the main window.
+@MainActor
+private func setlistsPreview(
+    _ library: PreviewLibrary, songs: [Song]? = nil,
+    _ make: (SetlistsModel) -> Void = { _ in }
+) -> some View {
+    let model = SetlistsModel(journal: library.journal, problems: library.problems)
+    model.refresh(for: library.person)
+    make(model)
+    return SetlistsView(
+        model: model, person: library.person, songs: songs ?? PreviewLibrary.songs, play: { _ in }
+    )
+    .frame(width: 900, height: 560)
+}

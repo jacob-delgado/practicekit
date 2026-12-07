@@ -67,3 +67,44 @@ private struct SetlistBanner: View {
         return "Next: \(next.name)"
     }
 }
+
+#Preview("The first song, a long title next") {
+    let songs = PreviewLibrary.playableSongs
+    let run = SetlistRun(
+        name: "Friday Night", songs: [songs.first, songs.last].compactMap { $0 }
+    ) { _ in }
+    return bannerPreview(run)
+}
+
+#Preview("Counting down to the next song") {
+    let run = SetlistRun(name: "Friday Night", songs: PreviewLibrary.playableSongs) { _ in }
+    run.songEnded()
+    return bannerPreview(run)
+}
+
+#Preview("The last song") {
+    bannerPreview(onLastSong())
+}
+
+#Preview("Played through") {
+    let run = onLastSong()
+    run.songEnded()
+    return bannerPreview(run)
+}
+
+/// The banner over a player as wide as the window's main area.
+@MainActor
+private func bannerPreview(_ run: SetlistRun) -> some View {
+    SetlistBanner(run: run).frame(width: 700)
+}
+
+/// A run through the sample songs, moved on to its last song.
+@MainActor
+private func onLastSong() -> SetlistRun {
+    let run = SetlistRun(name: "Friday Night", songs: PreviewLibrary.playableSongs) { _ in }
+    while run.next != nil {
+        run.songEnded()
+        run.skipCountdown()
+    }
+    return run
+}
