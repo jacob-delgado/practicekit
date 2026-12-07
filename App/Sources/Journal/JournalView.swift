@@ -275,7 +275,7 @@ private struct DayRow: View {
     /// "Felt good. Song A, Song B": the day's last rating and its songs.
     private var details: String? {
         let feeling = day.sessions.compactMap(\.feeling).last.map {
-            "Felt \(FaceButton.word($0).lowercased())."
+            "Felt \(FaceButton.wordInSentence($0))."
         }
         let names = Array(Set(day.sessions.compactMap { songName($0.songPath) })).sorted()
         let parts = [feeling, names.isEmpty ? nil : names.joined(separator: ", ")].compactMap { $0 }

@@ -143,6 +143,11 @@ struct FaceButton: View {
         case .happy: "Good"
         }
     }
+
+    /// The word as it reads inside a sentence: "Felt good.", "Felt OK."
+    static func wordInSentence(_ feeling: PracticeSession.Feeling) -> String {
+        feeling == .okay ? word(feeling) : word(feeling).lowercased()
+    }
 }
 
 struct Face: View {
