@@ -9,17 +9,19 @@ struct HomeNotePicker: View {
 
     var body: some View {
         let chosen = selection
-        VStack(alignment: .trailing) {
+        VStack(alignment: .leading) {
             row(0..<6, chosen: chosen)
             row(6..<12, chosen: chosen)
         }
     }
 
-    /// The home notes in `pitches`, as segments of one row.
+    /// The home notes in `pitches`, as segments of one row, named by its
+    /// ends so that VoiceOver tells the two rows apart.
     private func row(_ pitches: Range<Int>, chosen: PitchClass) -> some View {
         let homes = pitches.map(PitchClass.init)
+        let ends = [homes.first, homes.last].compactMap { $0.map { Key($0).tonicName } }
         return Picker(
-            "Home note",
+            "Home note, \(ends.joined(separator: " to "))",
             selection: Binding<PitchClass?>(
                 get: { homes.contains(chosen) ? chosen : nil },
                 set: { if let new = $0 { selection = new } })
@@ -28,7 +30,9 @@ struct HomeNotePicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(width: 400)
+        // At the width it draws: a wider frame centers the segments in it,
+        // and what sits beside the rows then misses their edge.
+        .fixedSize()
         .accessibilityIdentifier("Key")
     }
 
