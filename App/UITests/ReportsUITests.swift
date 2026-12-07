@@ -77,17 +77,23 @@ final class ReportsUITests: XCTestCase {
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
             .firstMatch
         XCTAssertTrue(review.waitForExistence(timeout: 10))
-        XCTAssertTrue(review.textFields["Goal"].waitForExistence(timeout: 5))
-        let typedIn = review.textFields.matching(NSPredicate(format: "value CONTAINS 'q'"))
+        let suggest = review.buttons["Suggest a Goal…"]
+        XCTAssertTrue(suggest.waitForExistence(timeout: 5))
+        let typedIn = app.textFields.matching(NSPredicate(format: "value CONTAINS 'q'"))
 
-        // Act: a key pressed as the window opens
+        // Act: keys pressed as the window opens
         app.typeKey("q", modifierFlags: [])
+        app.typeKey(.upArrow, modifierFlags: [])
 
-        // Assert: it went into no field
+        // Assert: they went into no field, and no date waits for them
         XCTAssertEqual(typedIn.count, 0)
+        XCTAssertEqual(review.datePickers.count, 0)
 
-        // Act: a field chosen (the goal, which isn't kept), then the key
-        review.textFields["Goal"].click()
+        // Act: the goal's fields asked for, the goal chosen, then the key
+        suggest.click()
+        let goal = app.popovers.textFields["Goal"]
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+        goal.click()
         app.typeKey("q", modifierFlags: [])
 
         // Assert: now it goes in

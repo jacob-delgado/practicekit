@@ -25,8 +25,6 @@ struct ReviewView: View {
     /// Comments on whole days, by the start of the day; a comment on a
     /// moment in a take goes on its day.
     @State private var dayComments: [Date: String] = [:]
-    @State private var goalText = ""
-    @State private var goalDay = Date.now
     @State private var marks: [String: String] = [:]
     @State private var player: AVAudioPlayer?
     @State private var playing: UUID?
@@ -93,7 +91,9 @@ struct ReviewView: View {
             header(report)
             sessions(report)
             if !report.recordings.isEmpty { recordings(report) }
-            suggestGoal
+            SuggestedGoalsSection(
+                goals: Binding(
+                    get: { reply?.suggestedGoals ?? [] }, set: { reply?.suggestedGoals = $0 }))
             marks(report)
             sendSection(report)
         }
@@ -146,24 +146,6 @@ struct ReviewView: View {
                 )
                 .accessibilityLabel(
                     "Comment on \(day.formatted(.dateTime.weekday(.wide).month().day()))")
-            }
-        }
-    }
-
-    private var suggestGoal: some View {
-        Section("Suggest a goal") {
-            DatePicker("For", selection: $goalDay, displayedComponents: .date)
-            HStack {
-                TextField("Goal", text: $goalText, prompt: Text("Verse at 90 BPM"))
-                    .accessibilityLabel("Goal")
-                Button("Add") {
-                    reply?.suggestedGoals.append(.init(day: goalDay, text: goalText))
-                    goalText = ""
-                }
-                .disabled(goalText.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-            ForEach(reply?.suggestedGoals ?? []) { goal in
-                Text("\(goal.day.formatted(date: .abbreviated, time: .omitted)): \(goal.text)")
             }
         }
     }
