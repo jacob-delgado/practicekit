@@ -77,7 +77,7 @@ final class ReportsUITests: XCTestCase {
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
             .firstMatch
         XCTAssertTrue(review.waitForExistence(timeout: 10))
-        XCTAssertTrue(review.textFields["Your name"].waitForExistence(timeout: 5))
+        XCTAssertTrue(review.textFields["Goal"].waitForExistence(timeout: 5))
         let typedIn = review.textFields.matching(NSPredicate(format: "value CONTAINS 'q'"))
 
         // Act: a key pressed as the window opens
@@ -92,6 +92,36 @@ final class ReportsUITests: XCTestCase {
 
         // Assert: now it goes in
         XCTAssertEqual(typedIn.count, 1)
+    }
+
+    @MainActor
+    func testAReplyIsSignedAsWhoeverIsPracticingWithNoNameToType() throws {
+        // Arrange: who's practicing, as the person menu says
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        let menu = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")
+        ).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        let name = menu.label.replacingOccurrences(of: "Who's practicing: ", with: "")
+
+        // Act
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+
+        // Assert: signed as them, nothing asks for a name, and it can go
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        XCTAssertTrue(review.waitForExistence(timeout: 10))
+        let send = review.buttons["Send Reply…"]
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        let signed = review.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Signed as \(name).",
+                "Signed as \(name)."))
+        XCTAssertTrue(signed.firstMatch.waitForExistence(timeout: 5), "signed as \(name)")
+        XCTAssertFalse(review.textFields["Your name"].exists)
+        XCTAssertTrue(send.isEnabled)
     }
 
     @MainActor

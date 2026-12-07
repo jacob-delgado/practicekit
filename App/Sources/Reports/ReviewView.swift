@@ -11,6 +11,9 @@ import SwiftUI
 /// journal.
 struct ReviewView: View {
     let url: URL
+    /// Reads the people who practice on this Mac, to sign the reply as
+    /// the one chosen in the person menu. Read only: nobody is added.
+    let readPeople: () throws -> [Person]
     /// Reads the report at `url`; a preview hands over one made in memory.
     var readReport: (URL) throws -> PracticeReport = PracticeReport.read(from:)
     /// Checks for a newer PracticeKit, which may read a report this one
@@ -25,11 +28,15 @@ struct ReviewView: View {
     @State private var goalText = ""
     @State private var goalDay = Date.now
     @State private var marks: [String: String] = [:]
-    @AppStorage("reviewerName") private var reviewer = ""
     @State private var player: AVAudioPlayer?
     @State private var playing: UUID?
     /// The take whose sound couldn't be read, when Play was pressed.
     @State private var unplayable: UUID?
+    /// Who's practicing, as the person menu chose: the reply is from them,
+    /// and follows a change made while the window is open.
+    @AppStorage(PeopleModel.currentKey) private var currentPersonID = ""
+    @State private var people: [Person] = []
+    @State private var peopleUnreadable = false
     /// Why the report couldn't be read, once reading it failed.
     @State private var unread: UnreadableReport.Reason?
 
@@ -46,6 +53,7 @@ struct ReviewView: View {
         }
         .frame(minWidth: 620, minHeight: 520)
         .task {
+            readThePeople()
             do {
                 let read = try readReport(url)
                 report = read
@@ -55,6 +63,28 @@ struct ReviewView: View {
                 report = nil
                 unread = error is DecodingError ? .notUnderstood : .notOpened
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { _ in
+            readThePeople()
+        }
+    }
+
+    /// The name the reply is signed with: the person chosen in the person
+    /// menu, else the first, else the Mac user's first name, as the first
+    /// profile would be.
+    private var reviewer: String {
+        let chosen = people.first { $0.id.uuidString == currentPersonID } ?? people.first
+        return chosen?.name ?? PeopleModel.firstName()
+    }
+
+    private func readThePeople() {
+        do {
+            people = try readPeople()
+            peopleUnreadable = false
+        } catch {
+            // Signed with the Mac user's name instead, and the footer says why.
+            people = []
+            peopleUnreadable = true
         }
     }
 
@@ -79,12 +109,6 @@ struct ReviewView: View {
                 "\(report.from.formatted(date: .abbreviated, time: .omitted)) to \(report.to.formatted(date: .abbreviated, time: .omitted)), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
             )
             .foregroundStyle(.secondary)
-            TextField(
-                "Your name", text: $reviewer,
-                prompt: Text("Your name, as it appears in the reply")
-            )
-            // A grouped form shows no title for it, so name it for VoiceOver.
-            .accessibilityLabel("Your name")
         }
     }
 
@@ -163,10 +187,15 @@ struct ReviewView: View {
     private func sendSection(_ report: PracticeReport) -> some View {
         Section {
             HStack {
+                Text(
+                    peopleUnreadable
+                        ? "Signed as \(reviewer). The people who practice here couldn't be read."
+                        : "Signed as \(reviewer). To sign as someone else, choose them in the main window's person menu."
+                )
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button("Send Reply…") { send(report) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(reviewer.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
     }
@@ -357,26 +386,45 @@ private struct UnreadableReport: View {
 
 #Preview("A month of practice, with takes") {
     let report = previewReport(.practiced(), takes: 2)
-    return ReviewView(url: previewReportURL, readReport: { _ in try report.get() })
-        .frame(width: 680, height: 800)
+    return ReviewView(
+        url: previewReportURL, readPeople: { [previewReviewer] },
+        readReport: { _ in try report.get() }
+    )
+    .frame(width: 680, height: 800)
 }
 
 #Preview("A month of practice, dark") {
     let report = previewReport(.practiced(), takes: 2)
-    return ReviewView(url: previewReportURL, readReport: { _ in try report.get() })
-        .frame(width: 680, height: 800)
-        .preferredColorScheme(.dark)
+    return ReviewView(
+        url: previewReportURL, readPeople: { [previewReviewer] },
+        readReport: { _ in try report.get() }
+    )
+    .frame(width: 680, height: 800)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Signed when the people couldn't be read") {
+    let report = previewReport(.practiced())
+    return ReviewView(
+        url: previewReportURL,
+        readPeople: { throw CocoaError(.fileReadCorruptFile) },
+        readReport: { _ in try report.get() }
+    )
+    .frame(width: 680, height: 800)
 }
 
 #Preview("No sessions in these days") {
     let report = previewReport(.empty())
-    return ReviewView(url: previewReportURL, readReport: { _ in try report.get() })
-        .frame(width: 680, height: 800)
+    return ReviewView(
+        url: previewReportURL, readPeople: { [previewReviewer] },
+        readReport: { _ in try report.get() }
+    )
+    .frame(width: 680, height: 800)
 }
 
 #Preview("A report this version can't read") {
     ReviewView(
-        url: previewReportURL,
+        url: previewReportURL, readPeople: { [previewReviewer] },
         readReport: { _ in
             throw DecodingError.dataCorrupted(
                 .init(codingPath: [], debugDescription: "A newer report's field"))
@@ -388,7 +436,8 @@ private struct UnreadableReport: View {
 
 #Preview("A report whose file is missing") {
     ReviewView(
-        url: previewReportURL, readReport: { _ in throw CocoaError(.fileReadNoSuchFile) },
+        url: previewReportURL, readPeople: { [previewReviewer] },
+        readReport: { _ in throw CocoaError(.fileReadNoSuchFile) },
         checkForUpdates: {}
     )
     .frame(width: 680, height: 800)
@@ -421,3 +470,5 @@ private func previewReport(
         return report
     }
 }
+
+@MainActor private let previewReviewer = Person(name: "Ms. Lee", role: .teacher, color: "blue")

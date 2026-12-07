@@ -139,7 +139,7 @@ final class PeopleModel {
     }
 
     /// The Mac user's first name, for the first profile.
-    private static func firstName() -> String {
+    static func firstName() -> String {
         NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
     }
 }
