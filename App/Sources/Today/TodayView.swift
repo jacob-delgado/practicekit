@@ -421,18 +421,9 @@ private func addGoalsAndSuggestion(to library: PreviewLibrary) {
 /// that it isn't moving.
 @MainActor
 private func practiceWithoutProgress(on song: Song, in library: PreviewLibrary) {
-    guard let journal = library.journal, let person = library.person else { return }
-    library.problems.attempt(.notSaved("the song's practice")) {
-        for daysAgo in 1...6 {
-            let start = Date.now.addingTimeInterval(Double(-daysAgo) * 86_400)
-            let session = try journal.startSession(
-                for: person, plannedMinutes: 10, songPath: song.relativePath,
-                steps: [(kind: StepKind.song.rawValue, minutes: 10)], at: start)
-            for step in session.orderedSteps {
-                try journal.recordRep(
-                    clean: true, coldRun: false, tempoBPM: 70, in: step, at: start)
-            }
-            try journal.finish(session, at: start.addingTimeInterval(600), pausedSeconds: 0)
-        }
+    for daysAgo in 1...6 {
+        library.practice(
+            .song, minutes: 10, on: song, at: .now.addingTimeInterval(Double(-daysAgo) * 86_400),
+            cleanReps: 1, tempoBPM: 70)
     }
 }

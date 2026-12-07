@@ -315,16 +315,9 @@ private struct ShareAnchor: NSViewRepresentable {
 @MainActor
 private func previewWithNote() -> PreviewLibrary {
     let library = PreviewLibrary.practiced()
-    guard let journal = library.journal, let person = library.person else { return library }
-    library.problems.attempt(.notSaved("the preview's note")) {
-        let session = try journal.startSession(
-            for: person, plannedMinutes: 15,
-            songPath: PreviewLibrary.playableSongs.first?.relativePath,
-            steps: [(kind: StepKind.song.rawValue, minutes: 15)],
-            at: .now.addingTimeInterval(-3_600))
-        try journal.finish(session, at: .now.addingTimeInterval(-2_700), pausedSeconds: 0)
-        try journal.rate(session, feeling: .happy, note: "The chorus finally stopped rushing.")
-    }
+    library.practice(
+        .song, minutes: 15, on: PreviewLibrary.typicalSong, at: .now.addingTimeInterval(-3_600),
+        feeling: .happy, note: "The chorus finally stopped rushing.")
     return library
 }
 

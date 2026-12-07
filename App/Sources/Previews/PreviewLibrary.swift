@@ -88,6 +88,36 @@ struct PreviewLibrary {
     }
 }
 
+extension PreviewLibrary {
+    /// Saves a finished session of one `kind` step to the journal:
+    /// `minutes` long from `start`, on `song`, with `cleanReps` reps at
+    /// `tempoBPM` in it, rated `feeling` with `note` when one is given. A
+    /// failure is said through ``problems``.
+    func practice(
+        _ kind: StepKind, minutes: Int, on song: Song? = nil, at start: Date,
+        cleanReps: Int = 0, tempoBPM: Int? = nil,
+        feeling: PracticeSession.Feeling? = nil, note: String = ""
+    ) {
+        guard let journal, let person else { return }
+        problems.attempt(.notSaved("a preview's practice")) {
+            let session = try journal.startSession(
+                for: person, plannedMinutes: minutes, songPath: song?.relativePath,
+                steps: [(kind: kind.rawValue, minutes: minutes)], at: start)
+            for step in session.orderedSteps {
+                for _ in 0..<cleanReps {
+                    try journal.recordRep(
+                        clean: true, coldRun: false, tempoBPM: tempoBPM, in: step, at: start)
+                }
+            }
+            let end = start.addingTimeInterval(Double(minutes * 60))
+            try journal.finish(session, at: end, pausedSeconds: 0)
+            if feeling != nil || !note.isEmpty {
+                try journal.rate(session, feeling: feeling, note: note)
+            }
+        }
+    }
+}
+
 /// Three weeks of practice, written into a journal for previews.
 @MainActor
 private struct PreviewHistory {
