@@ -48,6 +48,10 @@ final class PedalsModel {
         }
     }
 
+    isolated deinit {
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+    }
+
     /// Starts listening; MIDI is not used until Settings or a pedal asks.
     func start() {
         listener.onPress = { [weak self] in self?.pressed($0) }
