@@ -67,15 +67,15 @@ final class ChordStepModel {
     /// once for the session's step, so it can say what couldn't be read.
     private func readFiles(of song: Song) {
         let folder = song.folder
-        problems.readSongFile("the song's chords") { [weak self] in
+        problems.readSongFile("\(song.name)'s chords") { [weak self] in
             let chords = try SongChords.load(from: folder)
             self?.chords = chords
         }
-        problems.readSongFile("the song's key") { [weak self] in
+        problems.readSongFile("\(song.name)'s key") { [weak self] in
             let songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
             self?.songKey = songKey
         }
-        problems.readSongFile("the chords found in the song") { [weak self] in
+        problems.readSongFile("the chords found in \(song.name)") { [weak self] in
             let found = try ChordTimeline.load(from: folder)?.changes.map(\.chord) ?? []
             self?.found = found
         }
@@ -251,7 +251,7 @@ extension ChordStepModel {
         guard let song else { return }
         songKey.chosen = scale
         let (chosen, folder) = (songKey, song.folder)
-        problems.attempt(.notSaved("the song's key", of: folder)) {
+        problems.attempt(.notSaved("\(song.name)'s key", of: folder)) {
             try chosen.save(to: folder)
         }
     }

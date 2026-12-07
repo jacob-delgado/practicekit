@@ -88,7 +88,7 @@ final class PlayerModel {
     var songTuning = SongTuning() {
         didSet {
             let (tuning, folder) = (songTuning, song.folder)
-            problems.attempt(.notSaved("the song's tuning", of: folder)) {
+            problems.attempt(.notSaved("\(song.name)'s tuning", of: folder)) {
                 try tuning.save(to: folder)
             }
         }
@@ -206,11 +206,12 @@ final class PlayerModel {
         self.problems = problems
         chordLane = ChordLane(folder: song.folder)
         tabLane = TabLane(folder: song.folder)
-        read("the song's sections") { $0.sections = try SongSections.load(from: $0.song.folder) }
-        read("the song's lyrics") { $0.lyrics = try SongLyrics.load(from: $0.song.folder) }
-        read("the song's chords") { try $0.chordLane.read() }
-        read("the song's tab") { try $0.tabLane.read() }
-        read("the song's mix and speed") { try $0.applySavedSettings() }
+        let name = song.name
+        read("\(name)'s sections") { $0.sections = try SongSections.load(from: $0.song.folder) }
+        read("\(name)'s lyrics") { $0.lyrics = try SongLyrics.load(from: $0.song.folder) }
+        read("\(name)'s chords") { try $0.chordLane.read() }
+        read("\(name)'s tab") { try $0.tabLane.read() }
+        read("\(name)'s mix and speed") { try $0.applySavedSettings() }
     }
 
     /// Reads one of the song's files with `read`, keeping a failure to say
@@ -393,7 +394,7 @@ extension PlayerModel {
     /// Keeps the sections beside the song.
     private func saveSections() {
         let (sections, folder) = (sections, song.folder)
-        problems.attempt(.notSaved("the song's sections", of: folder)) {
+        problems.attempt(.notSaved("\(song.name)'s sections", of: folder)) {
             try sections.save(to: folder)
         }
     }
