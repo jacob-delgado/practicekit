@@ -67,9 +67,10 @@ final class ExportModel {
                     Double((tuning.standardShift() ?? .none).semitones))
                 let name = song.name
                 do {
+                    // The export's task holds the model until it ends, so its
+                    // progress can too.
                     made += try await SongExporter(options: options).export(song) { done, total in
-                        Task { @MainActor [weak self] in self?.show(name, done: done, total: total)
-                        }
+                        Task { @MainActor in self.show(name, done: done, total: total) }
                     }.count
                 } catch is CancellationError {
                     break
