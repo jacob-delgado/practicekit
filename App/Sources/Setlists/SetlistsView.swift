@@ -207,7 +207,7 @@ private struct AddSongsSheet: View {
 }
 
 #Preview("Long names, a song no longer in the library") {
-    let library = Array(PreviewLibrary.songs.dropFirst())
+    let library = PreviewLibrary.songs.filter { $0.id != PreviewLibrary.typicalSong.id }
     return setlistsPreview(PreviewLibrary.practiced(), songs: library) { model in
         model.add(
             named: "Songs for the Open Mic at the Village Hall, Second Set",

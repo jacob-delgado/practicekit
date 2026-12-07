@@ -345,7 +345,7 @@ struct SongPickerSheet: View {
     let library = PreviewLibrary.practiced()
     addGoalsAndSuggestion(to: library)
     let model = TodayModel.preview(
-        library, length: .preset(30), song: PreviewLibrary.playableSongs.first,
+        library, length: .preset(30), song: PreviewLibrary.typicalSong,
         drills: [.warmUp, .scale, .changes])
     return todayPreview(model, library, songs: PreviewLibrary.songs)
 }
@@ -353,7 +353,7 @@ struct SongPickerSheet: View {
 #Preview("A plan, dark") {
     let library = PreviewLibrary.practiced()
     let model = TodayModel.preview(
-        library, length: .preset(30), song: PreviewLibrary.playableSongs.last,
+        library, length: .preset(30), song: PreviewLibrary.longTitleSong,
         drills: [.warmUp, .scale, .changes])
     return todayPreview(model, library, songs: PreviewLibrary.songs)
         .preferredColorScheme(.dark)
@@ -361,8 +361,8 @@ struct SongPickerSheet: View {
 
 #Preview("Not moving yet") {
     let library = PreviewLibrary.empty()
-    let song = PreviewLibrary.playableSongs.first
-    if let song { practiceWithoutProgress(on: song, in: library) }
+    let song = PreviewLibrary.typicalSong
+    practiceWithoutProgress(on: song, in: library)
     let model = TodayModel.preview(library, length: .preset(15), song: song)
     return todayPreview(model, library, songs: PreviewLibrary.songs)
 }
@@ -376,7 +376,7 @@ struct SongPickerSheet: View {
     SongPickerSheet(
         songs: PreviewLibrary.playableSongs, choose: { _, _ in },
         parts: { song in
-            guard song == PreviewLibrary.playableSongs.first else { return [] }
+            guard song == PreviewLibrary.typicalSong else { return [] }
             return [
                 SongSection(name: "Verse", start: 12, end: 41),
                 SongSection(name: "Chorus", start: 41, end: 63),

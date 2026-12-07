@@ -60,14 +60,14 @@ struct PlanSummary: View {
     planSummaryPreview(
         TodayModel.preview(
             PreviewLibrary.practiced(), length: .preset(30),
-            song: PreviewLibrary.playableSongs.first, drills: [.warmUp, .scale, .changes]))
+            song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes]))
 }
 
 #Preview("Two hours, past an hour and a half") {
     planSummaryPreview(
         TodayModel.preview(
             PreviewLibrary.practiced(), length: .other(120),
-            song: PreviewLibrary.playableSongs.last, drills: [.warmUp, .scale, .changes]))
+            song: PreviewLibrary.longTitleSong, drills: [.warmUp, .scale, .changes]))
 }
 
 /// The summary of `model`'s plan, as wide as Today's column.

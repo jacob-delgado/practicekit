@@ -347,7 +347,7 @@ private struct PausedBanner: View {
 }
 
 #Preview("Song's stems gone") {
-    sessionPreview(on: .song, song: PreviewLibrary.songs.last)
+    sessionPreview(on: .song, song: PreviewLibrary.stemsDeletedSong)
 }
 
 #Preview("A step over its time") {
@@ -366,7 +366,7 @@ private func sessionPreview(
 ) -> some View {
     let library = PreviewLibrary.practiced()
     let flow = SessionFlow.preview(
-        library, song: song ?? PreviewLibrary.playableSongs.first, drills: drills)
+        library, song: song ?? PreviewLibrary.typicalSong, drills: drills)
     if let session = flow.session {
         session.go(to: session.kinds.firstIndex(of: kind) ?? 0)
         act(session)

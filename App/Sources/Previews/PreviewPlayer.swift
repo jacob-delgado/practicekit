@@ -9,7 +9,7 @@ extension PlayerModel {
 
     /// `song` loaded with sample shapes and `sections`.
     static func preview(
-        _ song: Song = PreviewLibrary.songs[0], sections: [SongSection] = previewSections
+        _ song: Song = PreviewLibrary.typicalSong, sections: [SongSection] = previewSections
     ) -> PlayerModel {
         loaded(
             song, problems: LibraryProblems(), stemPeaks: previewStemPeaks,

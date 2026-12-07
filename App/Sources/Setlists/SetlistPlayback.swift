@@ -69,9 +69,8 @@ private struct SetlistBanner: View {
 }
 
 #Preview("The first song, a long title next") {
-    let songs = PreviewLibrary.playableSongs
     let run = SetlistRun(
-        name: "Friday Night", songs: [songs.first, songs.last].compactMap { $0 }
+        name: "Friday Night", songs: [PreviewLibrary.typicalSong, PreviewLibrary.longTitleSong]
     ) { _ in }
     return bannerPreview(run)
 }

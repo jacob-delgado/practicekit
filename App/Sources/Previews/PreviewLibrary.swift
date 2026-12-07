@@ -43,15 +43,27 @@ struct PreviewLibrary {
         }
     }
 
+    /// Where the sample songs' folders would be: at the top of the startup
+    /// disk, where nothing can be made. A song's files there read as none
+    /// and a save beside a song fails, so no preview depends on or changes
+    /// anything on disk, and each renders the same every time.
+    static let folder = URL(filePath: "/Previews/Library", directoryHint: .isDirectory)
+
+    /// A playable song with a short title, the one most previews show.
+    static let typicalSong = song("Harbor Road", tempoBPM: 92, artist: "The Lanterns")
+    /// A second playable song, slower, so a history holds more than one.
+    static let lessFamiliarSong = song("Morning Light", tempoBPM: 76, artist: "June Avery")
+    /// A playable song whose title is long enough to wrap or be cut short.
+    static let longTitleSong = song(
+        "The Long Way Back Home Through the Valley (Live at the Village Hall, Acoustic)",
+        tempoBPM: 120, artist: "The Hollow Pines")
+    /// A song whose stems were deleted, so it can't be played.
+    static let stemsDeletedSong = song("Old Demo", tempoBPM: nil, artist: nil, isPlayable: false)
+
     /// A typical library: playable songs, one with a long title, and one
     /// whose stems were deleted.
     static let songs: [Song] = [
-        song("Harbor Road", tempoBPM: 92, artist: "The Lanterns"),
-        song("Morning Light", tempoBPM: 76, artist: "June Avery"),
-        song(
-            "The Long Way Back Home Through the Valley (Live at the Village Hall, Acoustic)",
-            tempoBPM: 120, artist: "The Hollow Pines"),
-        song("Old Demo", tempoBPM: nil, artist: nil, isPlayable: false),
+        typicalSong, lessFamiliarSong, longTitleSong, stemsDeletedSong,
     ]
 
     /// The songs whose stems are all there.
@@ -60,7 +72,7 @@ struct PreviewLibrary {
     private static func song(
         _ name: String, tempoBPM: Double?, artist: String?, isPlayable: Bool = true
     ) -> Song {
-        let folder = URL(filePath: "/Previews/Library/\(name)", directoryHint: .isDirectory)
+        let folder = Self.folder.appending(path: name, directoryHint: .isDirectory)
         func stem(_ stem: Stem) -> URL { folder.appending(path: "stems/\(stem.rawValue).flac") }
         let stems =
             isPlayable
@@ -89,9 +101,11 @@ private struct PreviewHistory {
             let song = songs[index % songs.count]
             try session(daysAgo: daysAgo, on: song, tempoBPM: 60 + index * 3)
         }
-        try journal.setStatus(.ableToPlay, of: songs[0].relativePath, for: person)
-        try journal.setStatus(.workingOn, of: songs[1].relativePath, for: person)
-        try journal.setStatus(.wantToLearn, of: songs[2].relativePath, for: person)
+        try journal.setStatus(.ableToPlay, of: PreviewLibrary.typicalSong.relativePath, for: person)
+        try journal.setStatus(
+            .workingOn, of: PreviewLibrary.lessFamiliarSong.relativePath, for: person)
+        try journal.setStatus(
+            .wantToLearn, of: PreviewLibrary.longTitleSong.relativePath, for: person)
     }
 
     private func session(daysAgo: Int, on song: Song, tempoBPM: Int) throws {

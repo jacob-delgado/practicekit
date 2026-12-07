@@ -190,13 +190,13 @@ struct Face: View {
 }
 
 #Preview("Finished, with a song") {
-    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.playableSongs.first) {
+    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong) {
         $0.finish()
     }
 }
 
 #Preview("Stopped early") {
-    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.playableSongs.first) {
+    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong) {
         $0.askToStop()
         $0.stop()
     }
@@ -221,7 +221,7 @@ struct Face: View {
             try journal.setLessonDay(true, on: .now, for: person)
         }
     }
-    return savedPreview(library, song: PreviewLibrary.playableSongs.last) { $0.finish() }
+    return savedPreview(library, song: PreviewLibrary.longTitleSong) { $0.finish() }
 }
 
 /// The summary of a 15-minute session on `song` with a warm-up: a clean

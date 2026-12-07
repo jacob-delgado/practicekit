@@ -100,7 +100,7 @@ struct BestTempoChart: View {
 #Preview("A long song title") {
     let library = PreviewLibrary.practiced()
     let model = ProgressModel.preview(library)
-    model.tempoSong = PreviewLibrary.songs.max { $0.name.count < $1.name.count }?.relativePath
+    model.tempoSong = PreviewLibrary.longTitleSong.relativePath
     model.refresh(for: library.person)
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
         model.refresh(for: library.person)

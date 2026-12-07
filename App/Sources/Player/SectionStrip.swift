@@ -130,11 +130,7 @@ struct SectionNameSheet: View {
     let sections = starts.enumerated().map { index, start in
         SongSection(name: names[index % names.count], start: start, end: start + 12)
     }
-    let model = PlayerModel.loaded(
-        PreviewLibrary.songs[0], problems: LibraryProblems(),
-        stemPeaks: PlayerModel.previewStemPeaks, durationSeconds: PlayerModel.previewSeconds,
-        sections: sections)
-    return SectionStrip(model: model, renaming: .constant(nil))
+    return SectionStrip(model: .preview(sections: sections), renaming: .constant(nil))
         .frame(width: 720)
         .padding()
 }

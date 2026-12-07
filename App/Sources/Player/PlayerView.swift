@@ -366,14 +366,14 @@ private struct UnreadableTakeRow: View {
 
 #Preview("Stems deleted") {
     NavigationStack {
-        PlayerView(song: PreviewLibrary.songs[3], problems: LibraryProblems())
+        PlayerView(song: PreviewLibrary.stemsDeletedSong, problems: LibraryProblems())
     }
     .frame(width: 900, height: 640)
 }
 
 #Preview("Stems deleted, dark") {
     NavigationStack {
-        PlayerView(song: PreviewLibrary.songs[3], problems: LibraryProblems())
+        PlayerView(song: PreviewLibrary.stemsDeletedSong, problems: LibraryProblems())
     }
     .frame(width: 900, height: 640)
     .preferredColorScheme(.dark)
@@ -381,7 +381,7 @@ private struct UnreadableTakeRow: View {
 
 #Preview("Stems that can't be read, a long title") {
     NavigationStack {
-        PlayerView(song: PreviewLibrary.songs[2], problems: LibraryProblems())
+        PlayerView(song: PreviewLibrary.longTitleSong, problems: LibraryProblems())
     }
     .frame(width: 900, height: 640)
 }
