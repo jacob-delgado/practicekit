@@ -12,7 +12,11 @@ struct TunerView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            note
+            if let problem = model.problem {
+                unheard(problem)
+            } else {
+                note
+            }
             // One button stepping through the tunings: plainer than a long
             // menu, and an ordinary button to VoiceOver.
             Button("Tuning: \(model.tuning.name)") {
@@ -34,9 +38,6 @@ struct TunerView: View {
                     Button("I'll Use My Own Tuner", action: ownTuner)
                 }
             }
-            if let problem = model.problem {
-                InputProblemView(problem: problem, alignment: .center)
-            }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -56,6 +57,19 @@ struct TunerView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(model.reading.map { "\($0.note) \($0.octave)" } ?? "No note")
         .accessibilityAddTraits(.isStaticText)
+    }
+
+    /// In the note's place, where the eye goes first: why the tuner can't
+    /// hear, and the way to let it.
+    private func unheard(_ problem: InputProblem) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: "mic.slash")
+                .font(.system(size: 48))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            InputProblemView(problem: problem, alignment: .center)
+                .frame(maxWidth: 420)
+        }
     }
 
     private var strings: some View {
