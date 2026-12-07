@@ -118,6 +118,10 @@ private struct TabStaff: View {
 
     private static let gutter: CGFloat = 22
     private static let spacing: CGFloat = 16
+    /// How far before its first beat a bar's line is drawn: clear of a
+    /// note on that beat, which otherwise sits on the line and reads as
+    /// the bar before's.
+    private static let barLead: CGFloat = 10
 
     var body: some View {
         let window = Self.window(around: model.positionSeconds, length: model.durationSeconds)
@@ -160,33 +164,36 @@ private struct TabStaff: View {
         func y(_ string: Int) -> CGFloat {
             CGFloat(strings - string) * Self.spacing + 4
         }
+        func barX(_ seconds: Double) -> CGFloat { max(Self.gutter, x(seconds) - Self.barLead) }
         let playing = sync.bar(at: model.positionSeconds)
         for (index, bar) in sync.bars.enumerated()
         where bar.end > window.lowerBound && bar.start < window.upperBound {
             if index == playing {
                 let rect = CGRect(
-                    x: x(bar.start), y: 0, width: x(bar.end) - x(bar.start), height: size.height)
+                    x: barX(bar.start), y: 0, width: barX(bar.end) - barX(bar.start),
+                    height: size.height)
                 context.fill(Path(rect), with: .color(.accentColor.opacity(0.1)))
             }
             let line = CGRect(
-                x: x(bar.start), y: y(strings - 1), width: 1, height: y(0) - y(strings - 1))
+                x: barX(bar.start), y: y(strings - 1), width: 1, height: y(0) - y(strings - 1))
             context.fill(Path(line), with: .color(.secondary))
             context.draw(
                 Text("\(bar.number)").font(.caption2).foregroundStyle(.secondary),
-                at: CGPoint(x: x(bar.start) + 3, y: size.height - 6), anchor: .leading)
+                at: CGPoint(x: barX(bar.start) + 3, y: size.height - 6), anchor: .leading)
         }
         for string in 0..<strings {
             let line = CGRect(
                 x: Self.gutter, y: y(string), width: size.width - Self.gutter, height: 0.5)
             context.fill(Path(line), with: .color(.secondary.opacity(0.6)))
             context.draw(
-                Text(stringName(string))
+                Text(drawnName(string))
                     .font(.caption2).foregroundStyle(.secondary),
                 at: CGPoint(x: 4, y: y(string)), anchor: .leading)
         }
-        drawNotes(in: &context, window: window, x: x, y: y)
+        // Behind the notes, whose knockouts it passes under.
         let position = CGRect(x: x(model.positionSeconds), y: 0, width: 1, height: size.height)
         context.fill(Path(position), with: .color(.primary))
+        drawNotes(in: &context, window: window, x: x, y: y)
     }
 
     /// Each note's fret on its string, the ones sounding bold.
@@ -211,6 +218,15 @@ private struct TabStaff: View {
                     at: point)
             }
         }
+    }
+
+    /// A string's name as tab writes it beside its line: the top string
+    /// in lowercase when a lower one shares its name, "e" above "E".
+    private func drawnName(_ string: Int) -> String {
+        let name = stringName(string)
+        let isTop = string == tab.tuning.count - 1
+        let sharesName = (0..<string).contains { stringName($0) == name }
+        return isTop && sharesName ? name.lowercased() : name
     }
 
     /// A string's name from its tuning: "E", "B♭".
