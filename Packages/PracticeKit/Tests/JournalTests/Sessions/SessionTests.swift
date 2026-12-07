@@ -87,7 +87,46 @@ struct SessionTests {
             calendar: Self.calendar)
 
         // Assert
-        #expect(days == [Self.monday, Self.monday + 2 * day])
+        #expect(Set(days.keys) == [Self.monday, Self.monday + 2 * day])
+    }
+
+    @Test func fiveMinutesMakeAShortPracticeDay() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.finish(
+            try Self.start(journal, sam, at: Self.monday + 3_600), at: Self.monday + 3_900,
+            pausedSeconds: 0)
+
+        // Act
+        let days = try journal.practiceDays(
+            for: sam, in: DateInterval(start: Self.monday, duration: 86_400),
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(days == [Self.monday: .short])
+    }
+
+    @Test func aLessonDayIsAFullPracticeDay() throws {
+        // Arrange: a lesson on Tuesday with no practice, and one on
+        // Wednesday after five minutes of practice
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let day = 86_400.0
+        try journal.setLessonDay(true, on: Self.monday + day, for: sam, calendar: Self.calendar)
+        try journal.finish(
+            try Self.start(journal, sam, at: Self.monday + 2 * day),
+            at: Self.monday + 2 * day + 300,
+            pausedSeconds: 0)
+        try journal.setLessonDay(true, on: Self.monday + 2 * day, for: sam, calendar: Self.calendar)
+
+        // Act
+        let days = try journal.practiceDays(
+            for: sam, in: DateInterval(start: Self.monday, duration: 7 * day),
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(days == [Self.monday + day: .full, Self.monday + 2 * day: .full])
     }
 
     @Test func goalsBelongToTheirDayAndPerson() throws {
