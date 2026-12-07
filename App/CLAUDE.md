@@ -47,6 +47,15 @@ and checks the picture against the HIG. A view without one ships unseen.
 - **A preview that cannot render is a bug in the view**: it reaches for
   something it should be handed. Inject the dependency rather than skip the
   preview.
+- **A preview runs inside the app.** Xcode launches the whole app to host
+  it, so app startup runs first; under previews `AppEntry` starts a bare
+  host instead of `PracticeKitApp`, which keeps a preview from opening the
+  person's library or the microphone. If every preview fails, look at
+  startup before the views.
+- **The preview build swaps every literal for a value Xcode can edit live**,
+  which makes long expressions slower to type-check. A body that builds can
+  still fail in a preview with "unable to type-check this expression in
+  reasonable time": split its modifier chain.
 
 ## HIG, made concrete for this app
 
