@@ -191,7 +191,9 @@ private func scaleStepPreview(
     }
     .environment(ScaleListener(offline: true))
     .environment(MetronomeModel(offline: true))
-    .frame(width: 900, height: 1000)
+    // The size of a session's step beside its list, at the window's
+    // default size.
+    .frame(width: 700, height: 680)
 }
 
 extension ScaleStep {
