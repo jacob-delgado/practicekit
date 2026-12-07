@@ -32,6 +32,9 @@ extension XCUIApplication {
     ///   hierarchy, and the audit cannot even name it. The Add a Person sheet
     ///   showed it with its text field and not without one. An issue naming a
     ///   real element is still a failure.
+    /// - Anything on a tooltip: one the pointer left showing (it stays where
+    ///   the last test put it) is the system's, and its text is the control's
+    ///   help.
     ///
     /// A running session is paused for the audit and resumed after it: its
     /// clocks change every second, and an element that changed after the
