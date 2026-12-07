@@ -42,7 +42,7 @@ final class ChordsUITests: XCTestCase {
         app.buttons["Find Chords"].click()
 
         // Assert
-        XCTAssertTrue(app.buttons["Find Again…"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Find Chords Again…"].waitForExistence(timeout: 20))
         XCTAssertGreaterThan(blocks(app).count, 0)
         try app.auditAccessibility()
     }
@@ -138,10 +138,10 @@ final class ChordsUITests: XCTestCase {
         let app = openChords()
         app.typeKey("k", modifierFlags: [.command, .control])
         name("D", in: app)
-        XCTAssertTrue(app.buttons["Find Again…"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Find Chords Again…"].waitForExistence(timeout: 5))
 
         // Act
-        app.buttons["Find Again…"].click()
+        app.buttons["Find Chords Again…"].click()
 
         // Assert
         XCTAssertTrue(
