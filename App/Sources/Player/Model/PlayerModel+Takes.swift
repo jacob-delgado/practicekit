@@ -73,7 +73,7 @@ extension PlayerModel {
             case .failure(let failure):
                 // A damaged list was set aside: the song has no takes now.
                 if case .damaged = failure { show([], unreadable: [], in: player) }
-                problems.songFileFailed("the song's takes", failure) { [weak self] in
+                problems.songFileFailed("\(song.name)'s takes", failure) { [weak self] in
                     self?.loadTakes()
                 }
             }
@@ -113,7 +113,7 @@ extension PlayerModel {
         Task {
             do {
                 if let setAside = try await saving.value {
-                    problems.noteDamaged("the song's takes", keptAs: setAside)
+                    problems.noteDamaged("\(song.name)'s takes", keptAs: setAside)
                 }
             } catch {
                 let alert = NSAlert()
@@ -150,7 +150,7 @@ extension PlayerModel {
         Task {
             do {
                 if let setAside = try await saving.value {
-                    problems.noteDamaged("the song's takes", keptAs: setAside)
+                    problems.noteDamaged("\(song.name)'s takes", keptAs: setAside)
                 }
                 takeProblem = nil
             } catch {
