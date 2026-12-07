@@ -12,6 +12,9 @@ struct ReviewView: View {
     let url: URL
     /// Reads the report at `url`; a preview hands over one made in memory.
     var readReport: (URL) throws -> PracticeReport = PracticeReport.read(from:)
+    /// Checks for a newer PracticeKit, which may read a report this one
+    /// can't; nil in a build that can't update itself.
+    var checkForUpdates: (() -> Void)?
     @State private var report: PracticeReport?
     @State private var reply: PracticeReport?
     @State private var comments: [UUID: String] = [:]
@@ -26,15 +29,18 @@ struct ReviewView: View {
     @State private var playing: UUID?
     /// The take whose sound couldn't be read, when Play was pressed.
     @State private var unplayable: UUID?
+    /// Why the report couldn't be read, once reading it failed.
+    @State private var unread: UnreadableReport.Reason?
 
     var body: some View {
         Group {
             if let report {
                 content(report)
+            } else if let unread {
+                UnreadableReport(reason: unread, url: url, checkForUpdates: checkForUpdates)
             } else {
-                ContentUnavailableView(
-                    "Can't Read This Report", systemImage: "doc.questionmark",
-                    description: Text("It may have been made by a newer PracticeKit."))
+                // Until the report is read: the window keeps its size.
+                Color.clear
             }
         }
         .frame(minWidth: 620, minHeight: 520)
@@ -44,8 +50,9 @@ struct ReviewView: View {
                 report = read
                 reply = read.reply(by: reviewer)
             } catch {
-                // With no report, the window says Can't Read This Report.
+                // With no report, the window says why and what to do.
                 report = nil
+                unread = error is DecodingError ? .notUnderstood : .notOpened
             }
         }
     }
@@ -303,6 +310,37 @@ extension ReviewView {
     }
 }
 
+/// Why a report couldn't be read, and what to do about it.
+private struct UnreadableReport: View {
+    /// What it says can't be understood, which a newer PracticeKit may, or
+    /// its file can't be opened at all.
+    enum Reason {
+        case notUnderstood, notOpened
+    }
+
+    let reason: Reason
+    let url: URL
+    let checkForUpdates: (() -> Void)?
+
+    var body: some View {
+        switch reason {
+        case .notUnderstood:
+            EmptyStateView(
+                title: "Can't Read This Report", symbol: "doc.questionmark",
+                message: "It may have been made by a newer PracticeKit: update to open it.",
+                action: checkForUpdates.map { .init(title: "Check for Updates…", perform: $0) })
+        case .notOpened:
+            EmptyStateView(
+                title: "Can't Open This Report", symbol: "doc.questionmark",
+                message:
+                    "Part of it is missing, or PracticeKit isn't allowed to open it. Look at it in Finder, or ask for the report again.",
+                action: .init(title: "Show in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                })
+        }
+    }
+}
+
 #Preview("A month of practice, with takes") {
     let report = previewReport(.practiced(), takes: 2)
     return ReviewView(url: previewReportURL, readReport: { _ in try report.get() })
@@ -323,8 +361,23 @@ extension ReviewView {
 }
 
 #Preview("A report this version can't read") {
-    ReviewView(url: previewReportURL, readReport: { _ in throw CocoaError(.fileReadCorruptFile) })
-        .frame(width: 680, height: 800)
+    ReviewView(
+        url: previewReportURL,
+        readReport: { _ in
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: [], debugDescription: "A newer report's field"))
+        },
+        checkForUpdates: {}
+    )
+    .frame(width: 680, height: 800)
+}
+
+#Preview("A report whose file is missing") {
+    ReviewView(
+        url: previewReportURL, readReport: { _ in throw CocoaError(.fileReadNoSuchFile) },
+        checkForUpdates: {}
+    )
+    .frame(width: 680, height: 800)
 }
 
 /// Where a preview's report would be; nothing is read there.
