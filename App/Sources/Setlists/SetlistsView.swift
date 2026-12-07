@@ -1,6 +1,8 @@
+import AudioEngine
 import Journal
 import Library
 import SwiftUI
+import Theory
 
 /// Library → Setlists: the person's setlists and the songs in each, in
 /// order, to play through one after another.
@@ -28,6 +30,7 @@ struct SetlistsView: View {
             detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .task(id: person?.id) { model.refresh(for: person) }
+        .task(id: listedSongs.map(\.relativePath)) { await model.readSetups(of: listedSongs) }
         .sheet(item: $naming) { sheet in
             switch sheet {
             case .new:
@@ -70,6 +73,9 @@ struct SetlistsView: View {
             )
         }
     }
+
+    /// The library's songs a setlist holds.
+    private var listedSongs: [Song] { model.listed(in: songs) }
 }
 
 /// One setlist's songs in order, with Play Setlist and Add Songs.
@@ -126,6 +132,9 @@ private struct SetlistDetail: View {
             Text(song?.name ?? "Missing: \(path)")
                 .foregroundStyle(song?.isPlayable == true ? .primary : .secondary)
             Spacer()
+            if let setup = model.setups[path] {
+                Text(setup).monospacedDigit()
+            }
         }
         .contextMenu {
             Button("Move Up") { model.move(in: setlist, at: index, by: -1) }
@@ -225,11 +234,33 @@ private func setlistsPreview(
     _ library: PreviewLibrary, songs: [Song]? = nil,
     _ make: (SetlistsModel) -> Void = { _ in }
 ) -> some View {
-    let model = SetlistsModel(journal: library.journal, problems: library.problems)
+    let model = SetlistsModel(
+        journal: library.journal, problems: library.problems,
+        readSetup: previewSetup(typical: PreviewLibrary.typicalSong, in: PreviewLibrary.songs))
     model.refresh(for: library.person)
     make(model)
     return SetlistsView(
         model: model, person: library.person, songs: songs ?? PreviewLibrary.songs, play: { _ in }
     )
     .frame(width: 900, height: 560)
+}
+
+/// The `typical` song slowed and raised from G to A, and the first other
+/// of `songs` lowered a half step in a key not found yet; the rest as
+/// recorded.
+private func previewSetup(
+    typical: Song, in songs: [Song]
+) -> @Sendable (Song) -> SetlistsModel.Setup? {
+    let other = songs.first { $0.id != typical.id }?.id
+    return { song in
+        var settings = SongSettings()
+        if song.id == typical.id {
+            settings.speed = 0.85
+            settings.keyShift = 2
+            return (settings, ModalScale(home: PitchClass(7), mode: .ionian))
+        }
+        guard song.id == other else { return nil }
+        settings.keyShift = -1
+        return (settings, nil)
+    }
 }
