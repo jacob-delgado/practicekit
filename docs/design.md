@@ -177,8 +177,10 @@ practice*, with *Count this as practice* and *Start today's session*.
   *2 and 4 Only* in 4/4). It shows the preset the beats match, or
   *Custom* when they were set by hand.
 - Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1, 2 bars.
-- Gap click (2 bars on, 1 silent). Speed trainer (+N BPM every M bars up to a
-  cap the user sets). Click volume.
+- Gap click (2 bars on, 1 silent). Speed trainer: +N BPM after M clean runs
+  in a row, up to a cap the user sets. It never steps up on its own: after
+  each run the person presses Clean or Miss (Return or Delete, or a pedal,
+  as in a session), and a miss holds the tempo. Click volume.
 - With a song it can follow the song's beat grid (issue #2).
 
 **Saved rigs and songs:** the person's rigs with contents and use counts; per

@@ -116,6 +116,33 @@ final class MetronomeUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheSpeedTrainerStepsUpOnlyForACleanRun() throws {
+        // Arrange: the trainer on, adding 5 BPM after each clean run, clicking
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+        let name = "Speed trainer: faster after clean runs"
+        let toggle = window.switches[name]
+        (toggle.waitForExistence(timeout: 2) ? toggle : window.checkBoxes[name]).click()
+        window.buttons["Start"].click()
+        let tempo = { window.buttons["Tempo"].value as? String }
+
+        // Act: a miss
+        app.typeKey(.delete, modifierFlags: [])
+
+        // Assert: the tempo holds
+        XCTAssertEqual(tempo(), "100 BPM")
+
+        // Act: a clean run
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: one step up
+        let stepped = window.buttons.matching(
+            NSPredicate(format: "label == 'Tempo' AND value == '105 BPM'"))
+        XCTAssertTrue(stepped.firstMatch.waitForExistence(timeout: 5))
+        window.buttons["Stop"].click()
+    }
+
+    @MainActor
     func testTheSpokenCountCanBeChosenAndPlayed() throws {
         // Arrange
         let app = openMetronome()

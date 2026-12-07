@@ -31,6 +31,12 @@ final class MetronomeModel {
     var problem: String? {
         if case .unavailable(let problem) = state { problem } else { nil }
     }
+    /// The speed trainer's count of clean runs in a row.
+    private(set) var trainer = MetronomeTrainer()
+    /// Whether Clean and Miss count now: the speed trainer is on and the
+    /// metronome is clicking.
+    var canRecordRun: Bool { isRunning && settings.trainerStepBPM > 0 }
+
     private let player: MetronomePlayer?
     private var tapper = TapTempo()
     @ObservationIgnored private var isPreparingWords = false
@@ -48,6 +54,18 @@ final class MetronomeModel {
 
     /// The measured delay before a click is heard, for display.
     var latency: Duration? { player?.outputLatency }
+
+    /// A clean run: after enough in a row, the trainer steps the tempo up.
+    func clean() {
+        guard canRecordRun else { return }
+        trainer.clean(&settings)
+    }
+
+    /// A run with a mistake: the tempo holds and the count starts again.
+    func miss() {
+        guard canRecordRun else { return }
+        trainer.miss()
+    }
 
     func toggle() {
         guard let player else { return }

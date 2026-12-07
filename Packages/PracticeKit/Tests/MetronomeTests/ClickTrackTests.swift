@@ -178,21 +178,6 @@ struct ClickTrackTests {
         #expect(settings.countInBars == 2)
     }
 
-    @Test func theSpeedTrainerStepsUpToItsCap() {
-        // Arrange
-        var settings = MetronomeSettings()
-        settings.tempoBPM = 100
-        settings.trainerStepBPM = 5
-        settings.trainerEveryBars = 2
-        settings.trainerCapBPM = 110
-
-        // Act
-        let tempos = (0..<8).map { settings.tempo(inBar: $0) }
-
-        // Assert
-        #expect(tempos == [100, 100, 105, 105, 110, 110, 110, 110])
-    }
-
     @Test func tempoStaysWithinRange() {
         // Arrange
         var settings = MetronomeSettings()

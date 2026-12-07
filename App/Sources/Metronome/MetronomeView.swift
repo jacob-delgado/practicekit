@@ -67,19 +67,23 @@ struct MetronomeView: View {
                         "Then \(model.settings.gapBarsOff) silent",
                         value: $model.settings.gapBarsOff, in: 1...8)
                 }
-                Toggle("Speed trainer: get faster as you go", isOn: trainer)
+                Toggle("Speed trainer: faster after clean runs", isOn: trainer)
+                    // A grouped form draws the title apart from the switch;
+                    // the switch carries it too, so it's found by name.
+                    .accessibilityLabel("Speed trainer: faster after clean runs")
                 if model.settings.trainerStepBPM > 0 {
                     Stepper(
                         "Add \(model.settings.trainerStepBPM) BPM",
                         value: $model.settings.trainerStepBPM, in: 1...20)
                     Stepper(
-                        "Every ^[\(model.settings.trainerEveryBars) bar](inflect: true)",
-                        value: $model.settings.trainerEveryBars,
-                        in: 1...16)
+                        "After ^[\(model.settings.trainerCleanRuns) clean run](inflect: true) in a row",
+                        value: $model.settings.trainerCleanRuns,
+                        in: 1...10)
                     Stepper(
                         "Up to \(Int(model.settings.trainerCapBPM)) BPM",
                         value: $model.settings.trainerCapBPM,
                         in: MetronomeSettings.tempoRange, step: 5)
+                    trainerRuns
                 }
             }
             if let problem = model.problem {
@@ -88,6 +92,7 @@ struct MetronomeView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 520, minHeight: 560)
+        .focusedSceneValue(\.metronome, model)
         .task {
             while !Task.isCancelled {
                 model.pollBeat()
@@ -200,6 +205,25 @@ struct MetronomeView: View {
             })
     }
 
+    /// Clean and Miss for each run, and the count toward the next step.
+    private var trainerRuns: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Button("Clean") { model.clean() }
+                Button("Miss") { model.miss() }
+                Text(
+                    "\(model.trainer.cleanInARow) of \(model.settings.trainerCleanRuns) clean in a row"
+                )
+                .monospacedDigit()
+            }
+            .disabled(!model.canRecordRun)
+            Text(
+                "After each run, press Clean (Return) or Miss (Delete). Clean: every note rings, in time, no stops. Unsure? Call it a miss. A miss holds the tempo."
+            )
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var trainer: Binding<Bool> {
         Binding(
             get: { model.settings.trainerStepBPM > 0 },
@@ -248,6 +272,18 @@ struct MetronomeView: View {
     model.settings.trainerCapBPM = model.settings.tempoBPM + 20
     return MetronomeView(model: model)
         .frame(width: 560, height: 780)
+}
+
+#Preview("Speed trainer counting clean runs") {
+    let model = MetronomeModel(offline: true)
+    model.settings.trainerStepBPM = 5
+    model.settings.trainerCleanRuns = 3
+    model.settings.trainerCapBPM = model.settings.tempoBPM + 20
+    model.toggle()
+    model.clean()
+    // Tall enough to show the Practice section below the fold.
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 1_100)
 }
 
 #Preview("Stopped, dark") {
