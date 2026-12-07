@@ -20,6 +20,21 @@ struct ChordTests {
         #expect(Chord(symbol: symbol) == nil)
     }
 
+    @Test(arguments: [("H", "B"), ("H7", "B7"), ("hm", "Bm")])
+    func aGermanHIsSuggestedAsB(written: String, meant: String) {
+        // Act
+        let suggestion = Chord.suggestion(for: written)
+
+        // Assert
+        #expect(suggestion?.symbol == meant)
+    }
+
+    @Test(arguments: ["G", "Q", "Hmaj9", ""])
+    func nothingIsSuggestedForAChordOrForNonsense(symbol: String) {
+        // Act & Assert
+        #expect(Chord.suggestion(for: symbol) == nil)
+    }
+
     @Test(arguments: [
         (8, ChordQuality.minor, "G♯m"), (1, .minor, "C♯m"), (3, .minor, "E♭m"),
         (10, .minor7, "B♭m7"), (6, .minor, "F♯m"), (8, .major, "A♭"), (1, .dominant7, "D♭7"),
