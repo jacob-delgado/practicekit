@@ -27,8 +27,11 @@ paths:
   (the UI suite nightly, below), on a pull request onto `main` (a stack's
   bottom) and on one labeled `full-ci` (its top, which holds every commit). Label a stack's top PR
   `full-ci` after `gh stack submit`; the PRs between run the Linux checks.
-- **The UI suite runs before a merge, not after.** A full pull request runs
-  it; `main` runs it nightly and by hand
+- **The UI suite runs before a merge, not after.** A pull request onto
+  `main` runs it unless it changes only documents (Markdown, or anything in
+  `docs/`: `scripts/needs-ui-tests.sh`), counting a renamed file's old path;
+  a stack's `full-ci` top always runs it, since its files are listed against
+  the pull request below. `main` runs it nightly and by hand
   (`workflow_dispatch`), never on a push, since a run there held all five
   macOS runners while the next pull request waited. A nightly failure is
   two pull requests that passed alone and break together: fix it first.
