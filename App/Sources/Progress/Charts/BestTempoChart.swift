@@ -86,3 +86,35 @@ struct BestTempoChart: View {
         songs.first { $0.relativePath == path }?.name ?? path
     }
 }
+
+#Preview("Three songs with tempos") {
+    let library = PreviewLibrary.practiced()
+    let model = ProgressModel.preview(library)
+    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
+        model.refresh(for: library.person)
+    }
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("A long song title") {
+    let library = PreviewLibrary.practiced()
+    let model = ProgressModel.preview(library)
+    model.tempoSong = PreviewLibrary.songs.max { $0.name.count < $1.name.count }?.relativePath
+    model.refresh(for: library.person)
+    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
+        model.refresh(for: library.person)
+    }
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("No tempos yet") {
+    let library = PreviewLibrary.empty()
+    let model = ProgressModel.preview(library)
+    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
+        model.refresh(for: library.person)
+    }
+    .frame(width: 812)
+    .padding()
+}

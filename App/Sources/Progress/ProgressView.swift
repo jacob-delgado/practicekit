@@ -199,3 +199,28 @@ struct ChartCard<ChartContent: View, Values: View>: View {
         }
     }
 }
+
+#Preview("Three weeks of practice") {
+    let library = PreviewLibrary.practiced()
+    return PracticeProgressView(
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+    )
+    .frame(width: 900, height: 900)
+}
+
+#Preview("Three weeks of practice, dark") {
+    let library = PreviewLibrary.practiced()
+    return PracticeProgressView(
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+    )
+    .frame(width: 900, height: 900)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("No practice yet") {
+    let library = PreviewLibrary.empty()
+    return PracticeProgressView(
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+    )
+    .frame(width: 900, height: 900)
+}

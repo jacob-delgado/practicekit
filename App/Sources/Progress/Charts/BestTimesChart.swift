@@ -46,3 +46,23 @@ struct BestTimesChart: View {
         }
     }
 }
+
+#Preview("Evenings and mornings all week") {
+    let slots: [ProgressModel.BestSlot] = (1...7).flatMap { weekday in
+        [
+            ProgressModel.BestSlot(
+                weekday: weekday, part: .evening, share: 0.5 + Double(weekday) * 0.06),
+            ProgressModel.BestSlot(
+                weekday: weekday, part: .morning, share: 0.3 + Double(weekday % 3) * 0.1),
+        ]
+    }
+    return BestTimesChart(slots: slots)
+        .frame(width: 812)
+        .padding()
+}
+
+#Preview("Not enough yet") {
+    BestTimesChart(slots: [ProgressModel.BestSlot(weekday: 2, part: .evening, share: 0.8)])
+        .frame(width: 812)
+        .padding()
+}
