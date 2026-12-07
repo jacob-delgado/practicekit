@@ -51,6 +51,8 @@ struct CoachView: View {
                 // Borderless, not link: these are actions, and a link tells
                 // VoiceOver it goes somewhere.
                 .buttonStyle(.borderless)
+                // Help with a song that can't play would be help with nothing.
+                .disabled(model.stepSongCantPlay)
             }
         }
     }
