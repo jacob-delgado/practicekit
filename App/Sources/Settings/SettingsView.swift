@@ -12,7 +12,7 @@ struct SettingsView: View {
                 GeneralSettingsView(updates: updates).settingsPane()
             }
             Tab("Library", systemImage: "externaldrive") {
-                StorageSettingsView(location: open.location).settingsPane()
+                StorageSettingsView(model: StorageModel(location: open.location)).settingsPane()
             }
             Tab("People", systemImage: "person.2") {
                 PeopleSettingsView(journal: open.journal, problems: open.problems).settingsPane()

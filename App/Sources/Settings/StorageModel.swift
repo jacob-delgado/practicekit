@@ -22,14 +22,30 @@ final class StorageModel {
         var id: String { "\(row.id)-\(part)" }
     }
 
+    /// Reads the songs in a library and what each takes, away from the
+    /// main actor.
+    typealias SongsReader = @Sendable (LibraryLocation) throws -> [Row]
+    /// What the installed separation model takes, or nil with none installed.
+    typealias ModelSizer = @MainActor () async -> Int64?
+
     let location: LibraryLocation
     private(set) var rows: [Row] = []
     private(set) var modelBytes: Int64 = 0
     private(set) var problem: String?
     var pending: Deletion?
+    @ObservationIgnored private let readSongs: SongsReader
+    @ObservationIgnored private let sizeModel: ModelSizer
 
-    init(location: LibraryLocation) {
+    /// The library at `location`, its songs read by `readSongs` and the
+    /// separation model measured by `sizeModel`: the disk, unless a preview
+    /// hands it figures.
+    init(
+        location: LibraryLocation, readSongs: @escaping SongsReader = StorageModel.songsOnDisk,
+        sizeModel: @escaping ModelSizer = StorageModel.modelSizeOnDisk
+    ) {
         self.location = location
+        self.readSongs = readSongs
+        self.sizeModel = sizeModel
     }
 
     var stemBytes: Int64 { rows.map(\.storage.stems).reduce(0, +) }
@@ -37,22 +53,29 @@ final class StorageModel {
 
     /// Reads the songs and measures them away from the main actor.
     func load() async {
-        let location = location
+        let (location, readSongs) = (location, readSongs)
         do {
-            rows = try await Task.detached {
-                try LibraryScanner.songs(in: location).map {
-                    Row(song: $0, storage: SongStorage.measure($0))
-                }
-            }.value
+            rows = try await Task.detached { try readSongs(location) }.value
             problem = nil
         } catch {
             problem = "The library folder could not be read."
         }
-        if let store = SeparationModel.standardStore(),
-            let folder = await store.installedURL(for: .htdemucsFT)
-        {
-            modelBytes = FolderSize.bytes(in: folder)
+        if let bytes = await sizeModel() { modelBytes = bytes }
+    }
+
+    /// The songs in the library at `location`, each measured on disk.
+    nonisolated static func songsOnDisk(in location: LibraryLocation) throws -> [Row] {
+        try LibraryScanner.songs(in: location).map {
+            Row(song: $0, storage: SongStorage.measure($0))
         }
+    }
+
+    /// What the installed separation model takes on disk.
+    static func modelSizeOnDisk() async -> Int64? {
+        guard let store = SeparationModel.standardStore(),
+            let folder = await store.installedURL(for: .htdemucsFT)
+        else { return nil }
+        return FolderSize.bytes(in: folder)
     }
 
     /// Deletes what `deletion` names, then tells the windows the library changed.
