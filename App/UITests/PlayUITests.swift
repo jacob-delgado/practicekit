@@ -75,6 +75,24 @@ final class PlayUITests: XCTestCase {
     }
 
     @MainActor
+    func testPlayingWithTheMicrophoneRefusedSaysHowToAllowIt() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.microphoneRefused = true
+        let app = library.launch()
+        let play = app.outlines["Songs"].staticTexts["Play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        play.click()
+
+        // Act
+        app.buttons["Start Playing"].click()
+
+        // Assert: not playing to silence, and the way to allow it
+        XCTAssertTrue(app.buttons["Open Privacy Settings…"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Stop Playing"].exists)
+    }
+
+    @MainActor
     func testAfterPlayingStartTodaysSessionGoesToToday() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()

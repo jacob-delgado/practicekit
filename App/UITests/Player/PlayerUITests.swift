@@ -263,6 +263,23 @@ final class PlayerUITests: XCTestCase {
     }
 
     @MainActor
+    func testRecordingWithTheMicrophoneRefusedSaysHowToAllowIt() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.microphoneRefused = true
+        let app = library.launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+
+        // Act
+        app.typeKey("r", modifierFlags: [])
+
+        // Assert: not recording silence, and the way to allow it
+        XCTAssertTrue(app.buttons["Open Privacy Settings…"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Stop Recording"].exists)
+    }
+
+    @MainActor
     func testLeavingTheSongWhileRecordingKeepsTheTake() throws {
         // Arrange: recording along with a 64-second song, long enough that
         // it can't end (and the take with it) before the song is left

@@ -23,6 +23,9 @@ struct FixtureLibrary {
     /// Whether the library's journal can't be opened: a file stands where
     /// its folder would go.
     var journalWontOpen = false
+    /// Whether the app is refused the microphone, as System Settings'
+    /// Privacy pane can refuse it.
+    var microphoneRefused = false
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -44,6 +47,9 @@ struct FixtureLibrary {
         }
         if journalWontOpen {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_JOURNAL"] = "unopenable"
+        }
+        if microphoneRefused {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_MICROPHONE"] = "refused"
         }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")

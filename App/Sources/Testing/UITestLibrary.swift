@@ -23,6 +23,11 @@
             ProcessInfo.processInfo.environment[variable] != nil
         }
 
+        /// Whether the test refuses the app the microphone.
+        static var microphoneRefused: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "refused"
+        }
+
         /// The requested library's folder, built once per launch so every
         /// window and Settings see the same songs; nil when not under UI test.
         static let folder: URL? = make(from: ProcessInfo.processInfo.environment)

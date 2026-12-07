@@ -35,7 +35,7 @@ struct TunerView: View {
                 }
             }
             if let problem = model.problem {
-                Text(problem).multilineTextAlignment(.center)
+                InputProblemView(problem: problem, alignment: .center)
             }
         }
         .padding(24)

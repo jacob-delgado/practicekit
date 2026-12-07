@@ -173,7 +173,7 @@ struct PlayView: View {
     @ViewBuilder
     private var notice: some View {
         if case .unavailable(let problem) = model.state {
-            Text(problem).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            InputProblemView(problem: problem)
         } else if model.needsHeadphones {
             Label(
                 "Use headphones: the Mac's microphone would hear its own speakers.",

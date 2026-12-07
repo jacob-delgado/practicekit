@@ -13,6 +13,10 @@ extension PlayerModel {
             finishRecording(player)
             return
         }
+        if let refused = InputProblem.refusedMicrophone {
+            recordingProblem = refused
+            return
+        }
         do {
             try player.startRecording(
                 channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
@@ -21,8 +25,7 @@ extension PlayerModel {
             recordingPass = player.completedLoopPasses
             if !isPlaying { togglePlay() }
         } catch {
-            recordingProblem =
-                "Nothing to record from. Plug in your audio interface or choose an input in System Settings > Sound."
+            recordingProblem = .noInput
         }
     }
 

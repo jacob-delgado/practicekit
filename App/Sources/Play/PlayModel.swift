@@ -15,7 +15,7 @@ final class PlayModel {
     /// never playing with a problem showing.
     enum State: Equatable {
         case stopped, playing
-        case unavailable(String)
+        case unavailable(InputProblem)
     }
 
     private(set) var state = State.stopped
@@ -99,9 +99,7 @@ final class PlayModel {
             try change(player)
         } catch {
             guard isPlaying else { return }
-            state = .unavailable(
-                "Your guitar's sound stopped. Check that your audio interface is connected, then "
-                    + "choose Start Playing.")
+            state = .unavailable(.inputStopped)
             if let stretch = timing.rigStopped(at: .now) { recordPlaying(stretch) }
         }
     }
@@ -126,6 +124,10 @@ final class PlayModel {
             return
         }
         lastPlay = nil
+        if let refused = InputProblem.refusedMicrophone {
+            state = .unavailable(refused)
+            return
+        }
         if offline {
             begin()
             return
@@ -134,9 +136,7 @@ final class PlayModel {
             try player.start()
             begin()
         } catch {
-            state = .unavailable(
-                "No guitar input is connected. Plug in your audio interface or choose an input in System Settings > Sound."
-            )
+            state = .unavailable(.noInput)
         }
     }
 
