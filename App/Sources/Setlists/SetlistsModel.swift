@@ -68,7 +68,7 @@ final class SetlistsModel {
         if setup.settings.speed != 1 {
             parts.append("Speed: \(Int((setup.settings.speed * 100).rounded()))%")
         }
-        if setup.settings.keyShift != 0 {
+        if setup.settings.keyShift != .none {
             parts.append(
                 "Key: \(HeardKey(recorded: setup.key, shift: setup.settings.keyShift).shown)")
         }

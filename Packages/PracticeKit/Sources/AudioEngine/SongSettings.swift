@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import Theory
 
 /// How a song was last set up in the player: each stem's fader strip, the
 /// speed, the key and tuning correction. Kept beside the song in
@@ -10,8 +11,8 @@ public struct SongSettings: Equatable, Sendable, Codable {
     public var strips: [String: StemSettings] = [:]
     /// The playback speed; 1 is as recorded.
     public var speed = 1.0
-    /// The key change in semitones.
-    public var keyShift = 0
+    /// How far the song is moved from its recorded key.
+    public var keyShift = KeyShift.none
     /// Whether the recording's tuning is corrected to A440.
     public var correctsTuning = true
     /// The click on the song's own beats: 0 is off, 1 full.
@@ -28,7 +29,7 @@ public struct SongSettings: Equatable, Sendable, Codable {
 
     /// The settings of `mix` and the rest.
     public init(
-        mix: MixSettings, speed: Double, keyShift: Int, correctsTuning: Bool,
+        mix: MixSettings, speed: Double, keyShift: KeyShift, correctsTuning: Bool,
         clickVolume: Float = 0, beatsPerBar: Int = 4
     ) {
         strips = Dictionary(uniqueKeysWithValues: Stem.allCases.map { ($0.rawValue, mix[$0]) })
@@ -50,7 +51,7 @@ public struct SongSettings: Equatable, Sendable, Codable {
         strips = try values.decodeIfPresent([String: StemSettings].self, forKey: .strips) ?? [:]
         let saved = try values.decodeIfPresent(Double.self, forKey: .speed) ?? 1
         speed = min(max(saved, Self.speedRange.lowerBound), Self.speedRange.upperBound)
-        keyShift = try values.decodeIfPresent(Int.self, forKey: .keyShift) ?? 0
+        keyShift = try values.decodeIfPresent(KeyShift.self, forKey: .keyShift) ?? .none
         correctsTuning = try values.decodeIfPresent(Bool.self, forKey: .correctsTuning) ?? true
         clickVolume = try values.decodeIfPresent(Float.self, forKey: .clickVolume) ?? 0
         beatsPerBar = try values.decodeIfPresent(Int.self, forKey: .beatsPerBar) ?? 4

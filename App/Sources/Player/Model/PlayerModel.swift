@@ -150,7 +150,7 @@ final class PlayerModel {
     }
 
     /// The user's key change in semitones; tuning correction is added on top.
-    var keyShift = 0 {
+    var keyShift = KeyShift.none {
         didSet {
             applyPitch()
             saveSettings()
@@ -305,7 +305,7 @@ final class PlayerModel {
 
     private func applyPitch() {
         let correction = correctsTuning ? -(song.info.tuningOffset?.value ?? 0) : 0
-        player?.transpose = Semitones(Double(keyShift) + correction)
+        player?.transpose = Semitones(Double(keyShift.semitones) + correction)
     }
 
     /// Speakers, except under UI test, where the player renders offline so

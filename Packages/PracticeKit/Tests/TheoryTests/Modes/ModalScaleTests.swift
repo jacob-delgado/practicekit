@@ -28,7 +28,7 @@ struct ModalScaleTests {
         let scale = ModalScale(home: try #require(PitchClass(name: home)), mode: mode)
 
         // Act
-        let shifted = scale.shifted(by: semitones)
+        let shifted = scale.shifted(by: KeyShift(semitones: semitones))
 
         // Assert
         #expect(shifted.name == heard)

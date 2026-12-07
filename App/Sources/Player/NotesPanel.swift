@@ -115,7 +115,7 @@ private struct NoteRollCanvas: View {
             CGFloat(rows.upperBound - midi) * rowHeight
         }
         // Each C heard, named in the gutter.
-        let shift = model.keyShift
+        let shift = model.keyShift.semitones
         for midi in rows where (midi + shift).isMultiple(of: 12) {
             let line = Path(
                 CGRect(x: Self.gutter, y: y(midi) + rowHeight - 0.5, width: width, height: 0.5))
