@@ -88,13 +88,9 @@ struct WeekStrip: View {
 /// week shows a practiced day whatever day the preview is drawn on.
 @MainActor
 private func practiceToday(in library: PreviewLibrary) {
+    library.practice(.warmUp, minutes: 5, at: .now.addingTimeInterval(-600))
     guard let journal = library.journal, let person = library.person else { return }
-    library.problems.attempt(.notSaved("today's practice")) {
-        let start = Date.now.addingTimeInterval(-600)
-        let session = try journal.startSession(
-            for: person, plannedMinutes: 5, songPath: nil,
-            steps: [(kind: StepKind.warmUp.rawValue, minutes: 5)], at: start)
-        try journal.finish(session, at: start.addingTimeInterval(300), pausedSeconds: 0)
+    library.problems.attempt(.notSaved("today's lesson")) {
         try journal.setLessonDay(true, on: .now, for: person)
     }
 }
