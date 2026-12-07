@@ -76,3 +76,19 @@ struct PlayerWaveform: View {
         }
     }
 }
+
+#Preview("Whole song") {
+    PlayerWaveform(model: .preview())
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Stems, a loop, zoomed in 4×") {
+    let model = PlayerModel.preview()
+    model.showsStems = true
+    model.zoom = 4
+    model.setLoop(48...80)
+    return PlayerWaveform(model: model)
+        .frame(width: 720)
+        .padding()
+}

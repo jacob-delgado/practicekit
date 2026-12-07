@@ -200,3 +200,17 @@ struct ChordNameSheet: View {
         dismiss()
     }
 }
+
+#Preview("No chords yet") {
+    ChordLaneView(model: .preview())
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Add a chord") {
+    ChordNameSheet(naming: .add(at: 48), initial: "") { _ in }
+}
+
+#Preview("Rename a chord") {
+    ChordNameSheet(naming: .rename(0), initial: "Am7") { _ in }
+}

@@ -146,3 +146,17 @@ private struct NoteRollCanvas: View {
         return names.isEmpty ? "No notes in view" : names.joined(separator: ", ")
     }
 }
+
+#Preview("Finding notes") {
+    NotesPanel(model: .preview())
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("A part that couldn't be read") {
+    let model = PlayerModel.preview()
+    model.noteProblems[.other] = "This part's sound couldn't be read to find its notes."
+    return NotesPanel(model: model)
+        .frame(width: 720)
+        .padding()
+}

@@ -117,3 +117,32 @@ struct SectionNameSheet: View {
         dismiss()
     }
 }
+
+#Preview("Sections, one suggested") {
+    SectionStrip(model: .preview(), renaming: .constant(nil))
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Many short sections") {
+    let names = ["Intro", "Verse", "Pre-chorus build-up", "Chorus", "Instrumental break"]
+    let starts = stride(from: 0.0, to: PlayerModel.previewSeconds, by: 12)
+    let sections = starts.enumerated().map { index, start in
+        SongSection(name: names[index % names.count], start: start, end: start + 12)
+    }
+    let model = PlayerModel.loaded(
+        PreviewLibrary.songs[0], problems: LibraryProblems(),
+        stemPeaks: PlayerModel.previewStemPeaks, durationSeconds: PlayerModel.previewSeconds,
+        sections: sections)
+    return SectionStrip(model: model, renaming: .constant(nil))
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Save the loop as a section") {
+    SectionNameSheet(title: "Save Loop as Section", initial: "") { _ in }
+}
+
+#Preview("Rename a section") {
+    SectionNameSheet(title: "Rename Section", initial: "Chorus") { _ in }
+}
