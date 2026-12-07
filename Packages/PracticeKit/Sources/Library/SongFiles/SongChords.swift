@@ -40,15 +40,61 @@ public struct SongChords: Equatable, Sendable, Codable {
         chosen = chosen.filter { symbols.contains($0.key) }
     }
 
-    /// Plays `chord` with the way named `voicingID`.
+    /// Plays `chord` with the way named `voicingID`. A shape behind a capo
+    /// moves every chord behind it, since a capo stays put for the whole
+    /// song; a capo some chord has no shape for isn't chosen.
     public mutating func choose(_ voicingID: String, for chord: Chord) {
+        guard let way = ChordShapes.ways(toPlay: chord).first(where: { $0.id == voicingID }),
+            capos.contains(way.capo)
+        else { return }
+        if way.capo != capo { useCapo(way.capo) }
         chosen[chord.symbol] = voicingID
     }
 
-    /// The way chosen for `chord`, or its easiest way if none was chosen.
+    /// The way chosen for `chord`, or its easiest way behind the capo if
+    /// none was chosen.
     public func voicing(for chord: Chord) -> Voicing? {
-        let ways = ChordShapes.ways(toPlay: chord)
+        let ways = ways(toPlay: chord)
         return ways.first { $0.id == chosen[chord.symbol] } ?? ways.first
+    }
+
+    /// The fret of the capo every chord is played behind; 0 for none. It
+    /// is the capo of the first chord with a shape chosen, so a chord added
+    /// in front doesn't take it off, when every chord has a shape there.
+    public var capo: Int {
+        let chosenWay = chords.lazy.compactMap { chord in
+            ChordShapes.ways(toPlay: chord).first { $0.id == chosen[chord.symbol] }
+        }.first
+        let fret = chosenWay?.capo ?? 0
+        return capos.contains(fret) ? fret : 0
+    }
+
+    /// No capo, then each fret where every chord has a shape behind a capo.
+    public var capos: [Int] {
+        let frets = chords.map { chord in
+            Set(ChordShapes.ways(toPlay: chord).map(\.capo).filter { $0 > 0 })
+        }
+        let shared = frets.dropFirst().reduce(frets.first ?? []) { $0.intersection($1) }
+        return [0] + shared.sorted()
+    }
+
+    /// Plays every chord behind a capo on `fret`, or none for 0, each in its
+    /// easiest shape there.
+    public mutating func useCapo(_ fret: Int) {
+        for chord in chords { chosen[chord.symbol] = ways(toPlay: chord, capo: fret).first?.id }
+    }
+
+    /// The ways to play `chord` behind the song's one capo.
+    public func ways(toPlay chord: Chord) -> [Voicing] {
+        ways(toPlay: chord, capo: capo)
+    }
+
+    /// `chord`'s ways behind a capo on `fret`; all of them if it has none
+    /// there, so a chord is never left without a way to play it.
+    private func ways(toPlay chord: Chord, capo fret: Int) -> [Voicing] {
+        let all = ChordShapes.ways(toPlay: chord)
+        let behind = all.filter { $0.capo == fret }
+        return behind.isEmpty ? all : behind
     }
 
     static func url(in songFolder: URL) -> URL {

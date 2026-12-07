@@ -54,12 +54,15 @@ private struct ShapesTab: View {
             SongKeyRow(model: model)
             progression
         }
+        if model.chords.capos.count > 1 {
+            capo
+        }
         ForEach(model.chords.chords, id: \.self) { chord in
             VStack(alignment: .leading, spacing: 8) {
                 Text(chord.symbol).font(.title2.bold())
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 12) {
-                        ForEach(ChordShapes.ways(toPlay: chord)) { way in
+                        ForEach(model.chords.ways(toPlay: chord)) { way in
                             WayButton(
                                 chord: chord, way: way,
                                 isChosen: model.chords.voicing(for: chord)?.id == way.id
@@ -68,6 +71,25 @@ private struct ShapesTab: View {
                     }
                 }
             }
+        }
+    }
+
+    /// The one capo every chord is played behind: a capo stays on for the
+    /// whole song, so the shapes offered are those behind it.
+    private var capo: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker(
+                "Capo",
+                selection: Binding(get: { model.chords.capo }, set: { model.useCapo($0) })
+            ) {
+                ForEach(model.chords.capos, id: \.self) { fret in
+                    Text(fret == 0 ? "No Capo" : "Fret \(fret)").tag(fret)
+                }
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            Text(
+                "A capo stays on for the whole song, so every chord is played behind the same one.")
         }
     }
 
@@ -304,17 +326,17 @@ private func chordStepPreview(
     chordStepPreview(.pair(.gToC))
 }
 
+#Preview("Two chords behind a capo, choosing shapes") {
+    chordStepPreview(.pair(.gToC)) { $0.useCapo(3) }
+}
+
 #Preview("Two chords, ready for a minute") {
     chordStepPreview(.pair(.gToC)) { $0.tab = .changes }
 }
 
 #Preview("Capo shapes, ready for a minute") {
     chordStepPreview(.pair(.gToC)) { model in
-        for chord in [ChordChange.gToC.from, ChordChange.gToC.to] {
-            if let way = ChordShapes.ways(toPlay: chord).first(where: { $0.capo == 3 }) {
-                model.choose(way, for: chord)
-            }
-        }
+        model.useCapo(3)
         model.tab = .changes
     }
 }
