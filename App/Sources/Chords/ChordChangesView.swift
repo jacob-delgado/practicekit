@@ -177,7 +177,9 @@ private struct ChangesTab: View {
                 HStack {
                     Text("\(ranked.change.from.symbol) → \(ranked.change.to.symbol)").font(
                         .headline)
-                    Text("×\(ranked.frequency)").foregroundStyle(.secondary)
+                    if let frequency = frequency(ranked) {
+                        Text(frequency)
+                    }
                     Spacer()
                     Text(scoreText(ranked.change)).foregroundStyle(.secondary)
                 }
@@ -185,7 +187,11 @@ private struct ChangesTab: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
-                "\(ranked.change.from.symbol) to \(ranked.change.to.symbol), comes \(ranked.frequency) times, \(scoreText(ranked.change))"
+                [
+                    "\(ranked.change.from.symbol) to \(ranked.change.to.symbol)",
+                    frequency(ranked), scoreText(ranked.change),
+                ]
+                .compactMap { $0 }.joined(separator: ", ")
             )
             .accessibilityAddTraits(model.selected == ranked.change ? .isSelected : [])
         }
@@ -193,6 +199,13 @@ private struct ChangesTab: View {
             Divider()
             drill(change)
         }
+    }
+
+    /// "4 times in the song", for a song's change; nil for a pair chosen
+    /// on its own, which comes in no song.
+    private func frequency(_ ranked: RankedChange) -> String? {
+        guard case .song = model.source else { return nil }
+        return ranked.frequency == 1 ? "Once in the song" : "\(ranked.frequency) times in the song"
     }
 
     private func scoreText(_ change: ChordChange) -> String {
