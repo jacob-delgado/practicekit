@@ -25,7 +25,7 @@ struct PlayerControls: View {
                     Button("Lower Key", systemImage: "minus") {
                         model.keyShift = max(model.keyShift - 1, -12)
                     }
-                    .labelStyle(.iconOnly)
+                    .labelStyle(.evenIcon)
                     .disabled(model.keyShift == -12)
                     Text(PlayerView.shownKey(model.keyShift, of: model.likelyKey))
                         .monospacedDigit()
@@ -36,7 +36,7 @@ struct PlayerControls: View {
                     Button("Raise Key", systemImage: "plus") {
                         model.keyShift = min(model.keyShift + 1, 12)
                     }
-                    .labelStyle(.iconOnly)
+                    .labelStyle(.evenIcon)
                     .disabled(model.keyShift == 12)
                 }
             }

@@ -104,7 +104,7 @@ struct TuningSheet: View {
                 Button("Lower \(title)", systemImage: "minus") {
                     selection.wrappedValue = max(selection.wrappedValue - 1, 0)
                 }
-                .labelStyle(.iconOnly)
+                .labelStyle(.evenIcon)
                 .disabled(selection.wrappedValue == 0)
                 Text(selection.wrappedValue == 0 ? "None" : "Fret \(selection.wrappedValue)")
                     .monospacedDigit().frame(minWidth: 56)
@@ -112,7 +112,7 @@ struct TuningSheet: View {
                 Button("Raise \(title)", systemImage: "plus") {
                     selection.wrappedValue = min(selection.wrappedValue + 1, 7)
                 }
-                .labelStyle(.iconOnly)
+                .labelStyle(.evenIcon)
                 .disabled(selection.wrappedValue == 7)
             }
         }
