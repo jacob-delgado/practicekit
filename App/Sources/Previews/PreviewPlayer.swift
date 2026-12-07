@@ -1,5 +1,8 @@
+import Analysis
 import Foundation
 import Library
+import SwiftUI
+import Theory
 
 /// Sample data for the player's previews: a song of 3:24 with a made-up
 /// shape for each stem, and its sections.
@@ -9,11 +12,123 @@ extension PlayerModel {
 
     /// `song` loaded with sample shapes and `sections`.
     static func preview(
-        _ song: Song = PreviewLibrary.typicalSong, sections: [SongSection] = previewSections
+        _ song: Song = PreviewLibrary.typicalSong, sections: [SongSection] = previewSections,
+        problems: LibraryProblems = LibraryProblems()
     ) -> PlayerModel {
         loaded(
-            song, problems: LibraryProblems(), stemPeaks: previewStemPeaks,
+            song, problems: problems, stemPeaks: previewStemPeaks,
             durationSeconds: previewSeconds, sections: sections)
+    }
+
+    /// The sample song loaded, as ``preview(_:sections:problems:)``, from a
+    /// folder of its own named `name` in the temporary folder, emptied
+    /// first so each render starts the same. `write` puts files beside the
+    /// song (its chords, its tab), which the player reads as it reads a
+    /// real song's, and the song's own saves land there too. A file that
+    /// can't be written is kept in the model's problems, which a preview
+    /// shows with ``showingProblems(of:)``.
+    static func preview(
+        withFilesIn name: String, write: @escaping @MainActor (URL) throws -> Void = { _ in }
+    ) -> PlayerModel {
+        let files = FileManager.default
+        let folder = files.temporaryDirectory.appending(
+            path: "PracticeKit Previews/\(name)", directoryHint: .isDirectory)
+        let problems = LibraryProblems()
+        problems.attempt(.couldNot("write the files of the \(name) preview")) {
+            if files.fileExists(atPath: folder.path(percentEncoded: false)) {
+                try files.removeItem(at: folder)
+            }
+            try files.createDirectory(at: folder, withIntermediateDirectories: true)
+            try write(folder)
+        }
+        let typical = PreviewLibrary.typicalSong
+        return preview(
+            Song(
+                name: typical.name, relativePath: typical.relativePath, folder: folder,
+                stems: typical.stems, info: typical.info, coverArt: nil),
+            problems: problems)
+    }
+
+    /// The sample song's beats: 92 a minute, from the start.
+    static var previewBeats: [Double] {
+        Array(stride(from: 0, to: previewSeconds, by: 60 / 92.0))
+    }
+
+    /// G, D, E minor and C, a bar each, through the song, as corrected by
+    /// ear: the chords ``previewTab`` picks.
+    static var previewChords: ChordTimeline {
+        let bar = 4 * 60 / 92.0
+        let progression = [
+            Chord(root: PitchClass(7), quality: .major),
+            Chord(root: PitchClass(2), quality: .major),
+            Chord(root: PitchClass(4), quality: .minor),
+            Chord(root: PitchClass(0), quality: .major),
+        ]
+        let changes = stride(from: 0, to: previewSeconds, by: bar).enumerated().map {
+            ChordTimeline.Change(time: $1, chord: progression[$0 % progression.count])
+        }
+        return ChordTimeline(changes: changes, isCorrected: true)
+    }
+
+    /// The guitar part's first two bars, as the notes found in it: the
+    /// G and D bars of ``previewTab``, a downbeat louder than the rest.
+    static var previewNoteRoll: NoteRoll {
+        let eighth = 30 / 92.0
+        let riff = [43, 50, 55, 59, 67, 59, 55, 50, 50, 57, 66, 62, 66, 62, 57, 50]
+        return NoteRoll(
+            notes: riff.enumerated().map { index, midi in
+                let start = Double(index) * eighth
+                return NoteRoll.Note(
+                    midi: midi, start: start, end: start + eighth * 0.9,
+                    strength: index.isMultiple(of: 8) ? 1 : 0.6)
+            })
+    }
+
+    /// The same riff as a MusicXML tab, four bars in standard tuning: G, D,
+    /// E minor and C picked as eighth notes.
+    static let previewTab = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <score-partwise version="4.0">
+          <work><work-title>Harbor Road</work-title></work>
+          <part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list>
+          <part id="P1">
+            <measure number="1">
+              <attributes>
+                <divisions>2</divisions>
+                <time><beats>4</beats><beat-type>4</beat-type></time>
+                <staff-details>
+                  <staff-lines>6</staff-lines>
+                  <staff-tuning line="1"><tuning-step>E</tuning-step><tuning-octave>2</tuning-octave></staff-tuning>
+                  <staff-tuning line="2"><tuning-step>A</tuning-step><tuning-octave>2</tuning-octave></staff-tuning>
+                  <staff-tuning line="3"><tuning-step>D</tuning-step><tuning-octave>3</tuning-octave></staff-tuning>
+                  <staff-tuning line="4"><tuning-step>G</tuning-step><tuning-octave>3</tuning-octave></staff-tuning>
+                  <staff-tuning line="5"><tuning-step>B</tuning-step><tuning-octave>3</tuning-octave></staff-tuning>
+                  <staff-tuning line="6"><tuning-step>E</tuning-step><tuning-octave>4</tuning-octave></staff-tuning>
+                </staff-details>
+              </attributes>
+              <direction><sound tempo="92"/></direction>
+        \(tabMeasure([(6, 3), (4, 0), (3, 0), (2, 0), (1, 3), (2, 0), (3, 0), (4, 0)]))
+            </measure>
+            <measure number="2">
+        \(tabMeasure([(4, 0), (3, 2), (1, 2), (2, 3), (1, 2), (2, 3), (3, 2), (4, 0)]))
+            </measure>
+            <measure number="3">
+        \(tabMeasure([(6, 0), (5, 2), (4, 2), (3, 0), (2, 0), (3, 0), (4, 2), (5, 2)]))
+            </measure>
+            <measure number="4">
+        \(tabMeasure([(5, 3), (4, 2), (3, 0), (2, 1), (1, 0), (2, 1), (3, 0), (4, 2)]))
+            </measure>
+          </part>
+        </score-partwise>
+        """
+
+    /// Eighth notes, each a (string, fret): string 1 is the highest.
+    private static func tabMeasure(_ notes: [(string: Int, fret: Int)]) -> String {
+        notes.map { note in
+            "      <note><duration>1</duration><notations><technical><string>\(note.string)</string>"
+                + "<fret>\(note.fret)</fret></technical></notations></note>"
+        }
+        .joined(separator: "\n")
     }
 
     /// Each stem's shape: quieter verses, louder choruses, and a texture of
@@ -46,5 +161,17 @@ extension PlayerModel {
             solo,
             SongSection(name: "Outro", start: 180, end: 204),
         ]
+    }
+}
+
+extension View {
+    /// The view under the banner the window shows a library problem in, so
+    /// a preview whose files couldn't be written says so rather than
+    /// passing for a song with none.
+    func showingProblems(of model: PlayerModel) -> some View {
+        VStack(spacing: 0) {
+            LibraryProblemBanner(problems: model.problems)
+            self
+        }
     }
 }

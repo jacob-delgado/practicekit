@@ -45,8 +45,10 @@ struct PreviewLibrary {
 
     /// Where the sample songs' folders would be: at the top of the startup
     /// disk, where nothing can be made. A song's files there read as none
-    /// and a save beside a song fails, so no preview depends on or changes
-    /// anything on disk, and each renders the same every time.
+    /// and a save beside a song fails, so a preview of these songs neither
+    /// depends on nor changes anything on disk, and renders the same every
+    /// time. A preview that needs a song's files writes them into a folder
+    /// of its own (`PlayerModel.preview(withFilesIn:write:)`).
     static let folder = URL(filePath: "/Previews/Library", directoryHint: .isDirectory)
 
     /// A playable song with a short title, the one most previews show.
