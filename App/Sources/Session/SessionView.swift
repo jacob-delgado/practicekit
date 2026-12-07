@@ -310,3 +310,76 @@ private struct PausedBanner: View {
         }
     }
 }
+
+#Preview("Warm-up, two clean in a row") {
+    sessionPreview(on: .warmUp) { session in
+        session.record(.clean)
+        session.record(.clean)
+    }
+}
+
+#Preview("Warm-up, dark") {
+    sessionPreview(on: .warmUp) { $0.record(.clean) }
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Scale") {
+    sessionPreview(on: .scale, drills: [.warmUp, .scale])
+}
+
+#Preview("Review") {
+    sessionPreview(on: .review)
+}
+
+#Preview("Paused") {
+    sessionPreview(on: .warmUp) { $0.togglePause() }
+}
+
+#Preview("Focus") {
+    sessionPreview(on: .warmUp) { session in
+        session.record(.clean)
+        session.isFocused = true
+    }
+}
+
+#Preview("Song no longer in the library") {
+    sessionPreview(on: .song, songs: [])
+}
+
+#Preview("Song's stems gone") {
+    sessionPreview(on: .song, song: PreviewLibrary.songs.last)
+}
+
+#Preview("A step over its time") {
+    StepCountdown(remaining: -35)
+        .font(.system(size: 64, weight: .light))
+        .padding()
+}
+
+/// A 15-minute session for `library`'s person on `song` with `drills`,
+/// shown on its first `kind` step after `act`, in a window's main area.
+/// `songs` is the library the session looks its song up in.
+@MainActor
+private func sessionPreview(
+    on kind: StepKind, song: Song? = nil, drills: [Drill.Slot] = [.warmUp],
+    songs: [Song]? = nil, _ act: (SessionModel) -> Void = { _ in }
+) -> some View {
+    let library = PreviewLibrary.practiced()
+    let flow = SessionFlow.preview(
+        library, song: song ?? PreviewLibrary.playableSongs.first, drills: drills)
+    if let session = flow.session {
+        session.go(to: session.kinds.firstIndex(of: kind) ?? 0)
+        act(session)
+    }
+    return Group {
+        if let session = flow.session {
+            SessionView(
+                model: session, problems: library.problems, songs: songs ?? PreviewLibrary.songs)
+        } else {
+            Text(flow.problem ?? "The session didn't start.")
+        }
+    }
+    .environment(ScaleListener(offline: true))
+    .environment(MetronomeModel(offline: true))
+    .frame(width: 1000, height: 680)
+}

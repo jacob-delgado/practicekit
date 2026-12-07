@@ -91,3 +91,22 @@ final class SessionFlow {
         }
     }
 }
+
+/// A session as previews show it.
+extension SessionFlow {
+    /// A session started as Today starts one, for `library`'s person:
+    /// `minutes` on `song` with `drills`. When it can't start, ``problem``
+    /// says why.
+    static func preview(
+        _ library: PreviewLibrary, minutes: Int = 15, song: Song?,
+        drills: [Drill.Slot] = [.warmUp]
+    ) -> SessionFlow {
+        let today = TodayModel.preview(
+            library, length: .preset(minutes), song: song, drills: drills)
+        let flow = SessionFlow()
+        flow.start(
+            journal: library.journal, person: library.person, today: today,
+            songs: PreviewLibrary.songs)
+        return flow
+    }
+}
