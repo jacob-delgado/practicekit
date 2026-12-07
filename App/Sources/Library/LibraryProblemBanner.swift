@@ -2,10 +2,14 @@ import Library
 import SwiftUI
 
 /// Says what couldn't be done in the library, and offers the way out:
-/// Try Again for failed work, Settings for a journal that didn't open.
-/// Shown in every window above the player bar; nothing when all is well.
+/// Try Again for failed work, and the library folder's setting for a
+/// journal that didn't open. Shown in every window above the player bar;
+/// nothing when all is well.
 struct LibraryProblemBanner: View {
     let problems: LibraryProblems
+    /// Shows the Library pane, where the library folder is chosen, when the
+    /// banner is inside Settings; nil to open Settings.
+    var showLibrary: (() -> Void)?
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -21,7 +25,11 @@ struct LibraryProblemBanner: View {
                     Button("Try Again") { problems.tryAgain() }
                 }
                 if problems.isNotOpened {
-                    Button("Open Settings…") { openSettings() }
+                    if let showLibrary {
+                        Button("Show Library Settings", action: showLibrary)
+                    } else {
+                        Button("Open Settings…") { openSettings() }
+                    }
                 }
                 Button("Dismiss", systemImage: "xmark") { problems.dismiss() }
                     .labelStyle(.iconOnly)
