@@ -1,7 +1,8 @@
 import AudioEngine
 import SwiftUI
 
-@main
+/// The app. Not `@main`: `AppEntry` starts it, so that a preview can start
+/// a bare app instead.
 struct PracticeKitApp: App {
     @State private var metronome = MetronomeModel(offline: Self.isUITest)
     @State private var tuner = TunerModel(source: Self.tunerInput(), silentReference: Self.isUITest)
