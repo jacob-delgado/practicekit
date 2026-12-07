@@ -202,7 +202,7 @@ struct ChartCard<ChartContent: View, Values: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.headline)
             if isEmpty {
-                Text("Nothing to show yet.").foregroundStyle(.secondary)
+                Text("Not enough practice yet to draw this.")
             } else {
                 chart.frame(minHeight: 160)
                     .accessibilityElement(children: .contain)
