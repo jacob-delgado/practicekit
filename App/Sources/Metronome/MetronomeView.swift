@@ -25,17 +25,15 @@ struct MetronomeView: View {
                     ForEach(1...4, id: \.self) { Text("\($0) per beat").tag($0) }
                 }
                 .pickerStyle(.segmented)
-                HStack {
-                    Text("Emphasis")
-                    Spacer()
-                    Button("Accent on 1") { model.settings.accentOnOne() }
-                    Button("All even") { model.settings.allEven() }
-                    if model.settings.hasBackbeat {
-                        Button(model.settings.meter.beats == 2 ? "2 only" : "2 and 4 only") {
-                            model.settings.twoAndFourOnly()
-                        }
+                // Custom is chosen by clicking the beat lights, so it shows
+                // which beats were set by hand; choosing it changes nothing.
+                Picker("Emphasis", selection: emphasis) {
+                    ForEach(model.settings.presets, id: \.self) { preset in
+                        Text(name(of: preset)).tag(Optional(preset))
                     }
+                    Text("Custom").tag(EmphasisPreset?.none)
                 }
+                .pickerStyle(.segmented)
             }
             Section("Sound") {
                 Picker("Sound", selection: $model.settings.sound) {
@@ -172,6 +170,20 @@ struct MetronomeView: View {
                 .accessibilityLabel("Beat \(beat + 1): \(Self.word(emphasis))")
                 .help("Click to change: accent, normal or silent")
             }
+        }
+    }
+
+    private var emphasis: Binding<EmphasisPreset?> {
+        Binding(
+            get: { model.settings.preset },
+            set: { preset in preset.map { model.settings.apply($0) } })
+    }
+
+    private func name(of preset: EmphasisPreset) -> String {
+        switch preset {
+        case .accentOnOne: "Accent on 1"
+        case .allEven: "All Even"
+        case .backbeat: model.settings.meter.beats == 2 ? "2 Only" : "2 and 4 Only"
         }
     }
 
