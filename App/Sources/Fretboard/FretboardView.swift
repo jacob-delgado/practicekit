@@ -172,3 +172,36 @@ struct FretboardView: View {
         }
     }
 }
+
+#Preview("A minor pentatonic, box 1, the rest faded") {
+    let notes = Fretboard.notes(
+        of: Scale(key: PitchClass(9), type: .minorPentatonic), in: .number(1))
+    return FretboardView(
+        notes: notes.inPosition, faded: notes.outside, frets: 0...Fretboard.lastFret,
+        summary: "Fretboard: A minor pentatonic, position 1"
+    )
+    .frame(width: 852)
+    .padding()
+}
+
+#Preview("G Mixolydian, the color note a diamond") {
+    let notes = Fretboard.notes(of: Scale(key: PitchClass(7), type: .mixolydian), in: .open)
+    let fNatural = notes.inPosition.filter {
+        Fretboard.pitch(string: $0.string, fret: $0.fret) == PitchClass(5)
+    }
+    return FretboardView(
+        notes: notes.inPosition, frets: 0...5, summary: "Fretboard: G Mixolydian, open position",
+        marked: Set(fNatural.map { "\($0.string)-\($0.fret)" })
+    )
+    .frame(width: 620)
+    .padding()
+}
+
+#Preview("A warm-up's fingers on one string") {
+    FretboardView(
+        notes: (1...4).map { FretNote(string: 3, fret: $0 + 4, finger: $0) },
+        summary: "Fretboard: fingers 1 to 4 on frets 5 to 8 of the G string"
+    )
+    .frame(width: 672)
+    .padding()
+}
