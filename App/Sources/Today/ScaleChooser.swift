@@ -10,14 +10,14 @@ struct ScaleChooser: View {
     let pathTitle: String
     /// The scale drill chosen, or nil when cancelled.
     let done: (Drill?) -> Void
-    @State private var key: Int
+    @State private var key: PitchClass
     @State private var type: ScaleType
     @State private var position: ScalePosition
 
     init(initial: ScaleStep?, pathTitle: String, done: @escaping (Drill?) -> Void) {
         self.pathTitle = pathTitle
         self.done = done
-        _key = State(initialValue: initial?.scale.key.value ?? 9)
+        _key = State(initialValue: initial?.scale.key ?? PitchClass(9))
         _type = State(initialValue: initial?.scale.type ?? .minorPentatonic)
         _position = State(initialValue: initial?.position ?? .number(1))
     }
@@ -27,7 +27,7 @@ struct ScaleChooser: View {
     ]
     private static let modes: [ScaleType] = [.mixolydian, .dorian, .lydian, .phrygian]
 
-    private var scale: Scale { Scale(key: PitchClass(key), type: type) }
+    private var scale: Scale { Scale(key: key, type: type) }
     private var step: ScaleStep { ScaleStep(scale, shapes.contains(position) ? position : .open) }
 
     /// The scale's shapes up the neck, lowest first.
@@ -41,16 +41,12 @@ struct ScaleChooser: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Choose Scale").font(.headline)
             // Every choice in sight, with no scrolling in the smallest window:
-            // segments and radio buttons, not pop-up menus, which assistive
-            // apps can't press.
+            // segments and radio buttons, not pop-up menus, whose missing
+            // show-menu action fails the accessibility audit.
             HStack(alignment: .top) {
                 Text("Home note")
                 Spacer()
-                // Two rows of six, so a black key fits both its names.
-                VStack(alignment: .trailing) {
-                    homeNotes(0..<6)
-                    homeNotes(6..<12)
-                }
+                HomeNotePicker(selection: $key)
             }
             HStack(alignment: .top, spacing: 24) {
                 types(Self.scales, named: "Scales")
@@ -85,22 +81,6 @@ struct ScaleChooser: View {
         .onChange(of: type) {
             if !shapes.contains(position) { position = .number(1) }
         }
-    }
-
-    /// The home notes in `pitches`, as segments of one row.
-    private func homeNotes(_ pitches: Range<Int>) -> some View {
-        Picker(
-            "Home note",
-            selection: Binding<Int?>(
-                get: { pitches.contains(key) ? key : nil },
-                set: { if let chosen = $0 { key = chosen } })
-        ) {
-            ForEach(Array(pitches), id: \.self) { Text(Self.homeName($0)).tag(Optional($0)) }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .frame(width: 400)
-        .accessibilityIdentifier("Key")
     }
 
     /// One radio button a type in `list`, each with what it is, under `name`.
@@ -152,7 +132,7 @@ struct ScaleChooser: View {
     /// What a type is, the modes named with their notes on this home.
     private func description(of type: ScaleType) -> String {
         if let mode = type.mode {
-            let scale = ModalScale(home: PitchClass(key), mode: mode)
+            let scale = ModalScale(home: key, mode: mode)
             let changes = scale.changes.map { "\($0.note), not \($0.instead)" }
             return "\(scale.notes[0]) \(mode.isMajor ? "major" : "minor") with "
                 + changes.joined(separator: " and ") + "."
@@ -164,14 +144,6 @@ struct ScaleChooser: View {
         case .minorPentatonic: "Five notes of minor: the rock and blues box."
         default: "Minor pentatonic with the blue note added."
         }
-    }
-
-    /// The home note as the circle writes it, a black key's other name after.
-    private static func homeName(_ pitch: Int) -> String {
-        let home = PitchClass(pitch)
-        let written = Key(home).tonicName
-        let other = [home.name(flats: false), home.name(flats: true)].first { $0 != written }
-        return other.map { "\(written)/\($0)" } ?? written
     }
 
     private static func frets(_ scale: Scale, _ shape: ScalePosition) -> ClosedRange<Int> {
