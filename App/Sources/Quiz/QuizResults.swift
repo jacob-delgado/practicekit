@@ -44,10 +44,12 @@ private struct Summary: View {
             .font(.callout).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 16) {
-                Label("\(streak.current) days in a row", systemImage: "flame")
+                Label("^[\(streak.current) day](inflect: true) in a row", systemImage: "flame")
                 Text("Longest \(streak.longest)").foregroundStyle(.secondary)
                 if streak.perfect > 0 {
-                    Label("\(streak.perfect) perfect 10s", systemImage: "star")
+                    Label(
+                        streak.perfect == 1 ? "1 perfect 10" : "\(streak.perfect) perfect 10s",
+                        systemImage: "star")
                 }
             }
             Text("Come back tomorrow for the next one.").foregroundStyle(.secondary)
