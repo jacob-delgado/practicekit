@@ -116,7 +116,7 @@ test-ui-coverage folder:
     scripts/check-app-coverage.sh {{ app_coverage_min_lines }} "{{ folder }}"/*.json
 
 # Every linter (each lint-* recipe)
-lint: lint-format lint-swiftlint lint-testshape lint-filelength lint-packagesize lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
+lint: lint-format lint-swiftlint lint-testshape lint-filelength lint-packagesize lint-previews lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
 
 # swift-format, as a check
 lint-format:
@@ -137,6 +137,10 @@ lint-filelength:
 # Directories within their file budgets
 lint-packagesize:
     scripts/check-package-size.sh
+
+# Every app file that declares a View has a #Preview
+lint-previews:
+    scripts/check-previews.sh
 
 # Shell formatting and shellcheck
 lint-shell:

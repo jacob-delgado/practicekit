@@ -20,6 +20,10 @@ pre-commit:
       glob: ["**/Tests/**/*.swift", "**/UITests/*.swift", "**/UITests/**/*.swift"]
       exclude: ["spikes/**"]
       run: swift run --quiet --package-path Tools/TestShape testshape {staged_files}
+    - name: previews
+      # lefthook's * crosses folders: this is every Swift file in the app.
+      glob: "App/Sources/*.swift"
+      run: scripts/check-previews.sh {staged_files}
     - name: shfmt
       glob: "*.sh"
       run: shfmt -i 2 -ci -bn -w {staged_files}
