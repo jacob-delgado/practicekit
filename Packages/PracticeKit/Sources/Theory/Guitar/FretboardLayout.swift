@@ -68,22 +68,17 @@ public struct FretboardLayout: Sendable {
     }
 
     /// The note nearest `point`, among those drawn, if a click there is
-    /// close to one.
+    /// close to one: measured from where each is drawn.
     public func note(at point: CGPoint, shown: [FretNote], faded: [FretNote]) -> FretNote? {
-        let candidates = (shown + faded).filter { frets.contains($0.fret) }
-        func center(_ note: FretNote) -> CGPoint {
-            let x =
-                note.fret == 0
-                ? x(fretLine: frets.lowerBound) - 10 : x(space: note.fret)
-            return CGPoint(x: x, y: y(string: note.string))
-        }
-        func distance(_ note: FretNote) -> CGFloat {
-            let center = center(note)
+        let candidates = (shown.map { ($0, Dot.shown) } + faded.map { ($0, Dot.faded) })
+            .filter { frets.contains($0.0.fret) }
+        func distance(_ candidate: (note: FretNote, dot: Dot)) -> CGFloat {
+            let center = center(of: candidate.note, as: candidate.dot)
             return hypot(center.x - point.x, center.y - point.y)
         }
         guard let nearest = candidates.min(by: { distance($0) < distance($1) }),
             distance(nearest) < min(fretWidth, stringGap) * 0.6
         else { return nil }
-        return nearest
+        return nearest.0
     }
 }
