@@ -23,8 +23,8 @@ struct MainWindow: View {
     @State private var setlistRun: SetlistRun?
     @State private var play: PlayModel
     @State private var looper: LooperModel
-    @State private var playAlong = PlayAlongModel(offline: Self.isUITest)
-    @State private var scaleListener = ScaleListener(offline: Self.isUITest)
+    @State private var playAlong = PlayAlongModel(offline: Self.isOffline)
+    @State private var scaleListener = ScaleListener(offline: Self.isOffline)
     /// The song opened from Play to play along with, guitar part off.
     @State private var playingAlong: Song.ID?
     @State private var songStatus: SongStatusModel
@@ -56,20 +56,47 @@ struct MainWindow: View {
         _journalScreen = State(initialValue: JournalModel(journal: journal, problems: problems))
         _progress = State(initialValue: ProgressModel(journal: journal, problems: problems))
         _learn = State(
-            initialValue: LearnModel(journal: journal, problems: problems, silent: Self.isUITest))
+            initialValue: LearnModel(journal: journal, problems: problems, silent: Self.isOffline))
         _quiz = State(
-            initialValue: QuizModel(journal: journal, problems: problems, silent: Self.isUITest))
+            initialValue: QuizModel(journal: journal, problems: problems, silent: Self.isOffline))
         _setlists = State(initialValue: SetlistsModel(journal: journal, problems: problems))
-        let play = PlayModel(journal: journal, problems: problems, offline: Self.isUITest)
+        let play = PlayModel(journal: journal, problems: problems, offline: Self.isOffline)
         _play = State(initialValue: play)
-        _looper = State(initialValue: LooperModel(play: play, offline: Self.isUITest))
+        _looper = State(initialValue: LooperModel(play: play, offline: Self.isOffline))
         _songStatus = State(initialValue: SongStatusModel(journal: journal, problems: problems))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )
     }
 
+    // In three parts, `columnsAndBar`, `presenting` and this, cut where the
+    // type checker needs it rather than by meaning: the preview build, which
+    // swaps every literal for one Xcode can edit live, can't type-check the
+    // whole chain in time.
     var body: some View {
+        presenting
+            .modifier(
+                SessionPresentation(
+                    flow: sessions, today: today, person: people.current, player: player,
+                    selection: $library.selection,
+                    exists: { row in
+                        guard case .song(let id) = row else { return true }
+                        return library.songs.contains { $0.id == id && $0.isPlayable }
+                    })
+            )
+            .task { await prepare() }
+            .task(id: people.current?.id) { songStatus.refresh(for: people.current) }
+            .environment(songStatus)
+            .environment(scaleListener)
+            // Focus puts the sidebar away; leaving Focus brings it back.
+            .onChange(of: session?.isFocused) { _, focused in
+                columns = focused == true ? .detailOnly : .all
+            }
+    }
+
+    /// The columns and the bar below them, with the first part of the
+    /// window's modifiers.
+    private var columnsAndBar: some View {
         // The song's transport and the session's controls, on every screen,
         // below the columns rather than inset into them: the split view's
         // columns ignore a safe-area inset, so each screen and the sidebar's
@@ -120,74 +147,63 @@ struct MainWindow: View {
                     .help("Forward (⌘])")
             }
         }
-        .focusedSceneValue(\.exporter, exports)
-        .sheet(isPresented: $reportSharing.isPresented) {
-            if let journal, let person = people.current {
-                ShareReportSheet(journal: journal, person: person, songs: library.songs)
+    }
+
+    /// `columnsAndBar` with the second part of the window's modifiers.
+    private var presenting: some View {
+        columnsAndBar
+            .focusedSceneValue(\.exporter, exports)
+            .sheet(isPresented: $reportSharing.isPresented) {
+                if let journal, let person = people.current {
+                    ShareReportSheet(journal: journal, person: person, songs: library.songs)
+                }
             }
-        }
-        .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
-        .modifier(FollowsPerson(person: people.current?.id))
-        .modifier(AsksAboutOnlineLookups(people: people))
-        .modifier(FindsCoverArt(library: library, allowed: people.currentLookups.coverArt))
-        .environment(\.onlineLookups, people.currentLookups)
-        .modifier(
-            ReviewsThisWeek(
-                sharing: reportSharing, journal: journal, person: people.current,
-                songs: library.songs)
-        )
-        .sheet(isPresented: $people.isAdding) {
-            PersonSheet(title: "Add a Person", action: "Add") { name, role in
-                people.add(name: name, role: role)
-            }
-        }
-        .sheet(isPresented: $exports.isPresented) {
-            ExportSheet(
-                model: exports, selected: library.selectedSong.flatMap { $0.isPlayable ? $0 : nil },
-                songs: library.songs)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .controlAction)) { note in
-            (note.object as? String).flatMap(ControlAction.init).map(perform)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
-            library.reload()
-        }
-        .dropDestination(for: URL.self) { files, _ in
-            queue(files)
-            return true
-        }
-        .fileImporter(
-            isPresented: $imports.isChoosingFiles, allowedContentTypes: [.audio, .movie],
-            allowsMultipleSelection: true
-        ) { result in
-            if case .success(let files) = result { queue(files) }
-        }
-        .alert("Download the separation model?", isPresented: $imports.isAskingToDownload) {
-            Button("Download") { imports.downloadModel() }
-            Button("Not Now", role: .cancel) {}
-        } message: {
-            Text(
-                "PracticeKit separates each song into its instruments with a model it downloads once "
-                    + "(\(imports.separation.downloadSize)) from Hugging Face. Songs wait in the queue until it is ready."
+            .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
+            .modifier(FollowsPerson(person: people.current?.id))
+            .modifier(AsksAboutOnlineLookups(people: people))
+            .modifier(FindsCoverArt(library: library, allowed: people.currentLookups.coverArt))
+            .environment(\.onlineLookups, people.currentLookups)
+            .modifier(
+                ReviewsThisWeek(
+                    sharing: reportSharing, journal: journal, person: people.current,
+                    songs: library.songs)
             )
-        }
-        .modifier(
-            SessionPresentation(
-                flow: sessions, today: today, person: people.current, player: player,
-                selection: $library.selection,
-                exists: { row in
-                    guard case .song(let id) = row else { return true }
-                    return library.songs.contains { $0.id == id && $0.isPlayable }
-                })
-        )
-        .task { await prepare() }
-        .task(id: people.current?.id) { songStatus.refresh(for: people.current) }
-        .environment(songStatus)
-        .environment(scaleListener)
-        // Focus puts the sidebar away; leaving Focus brings it back.
-        .onChange(of: session?.isFocused) { _, focused in
-            columns = focused == true ? .detailOnly : .all
-        }
+            .sheet(isPresented: $people.isAdding) {
+                PersonSheet(title: "Add a Person", action: "Add") { name, role in
+                    people.add(name: name, role: role)
+                }
+            }
+            .sheet(isPresented: $exports.isPresented) {
+                ExportSheet(
+                    model: exports,
+                    selected: library.selectedSong.flatMap { $0.isPlayable ? $0 : nil },
+                    songs: library.songs)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .controlAction)) { note in
+                (note.object as? String).flatMap(ControlAction.init).map(perform)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
+                library.reload()
+            }
+            .dropDestination(for: URL.self) { files, _ in
+                queue(files)
+                return true
+            }
+            .fileImporter(
+                isPresented: $imports.isChoosingFiles, allowedContentTypes: [.audio, .movie],
+                allowsMultipleSelection: true
+            ) { result in
+                if case .success(let files) = result { queue(files) }
+            }
+            .alert("Download the separation model?", isPresented: $imports.isAskingToDownload) {
+                Button("Download") { imports.downloadModel() }
+                Button("Not Now", role: .cancel) {}
+            } message: {
+                Text(
+                    "PracticeKit separates each song into its instruments with a model it downloads once "
+                        + "(\(imports.separation.downloadSize)) from Hugging Face. Songs wait in the queue until it is ready."
+                )
+            }
     }
 
     private var sidebar: some View {
@@ -254,19 +270,27 @@ struct MainWindow: View {
 
     }
 
-    /// UI tests play no sound.
-    private static var isUITest: Bool {
+    /// Whether the window's play, listen and looper models run offline:
+    /// under UI test, so a test never waits on a device, and in a preview,
+    /// where a click on Play must not open the microphone.
+    private static var isOffline: Bool {
         #if DEBUG
-            UITestLibrary.isActive
+            UITestLibrary.isActive || AppEntry.hostsPreviews
         #else
             false
         #endif
     }
 }
 
-#Preview {
-    MainWindow(open: .current())
-}
+// Debug only, as `OpenLibrary.empty()` is: Swift type-checks a preview in
+// every build.
+#if DEBUG
+    #Preview("Empty library") {
+        // No tuner: the window then skips the launch tuner and its microphone.
+        MainWindow(open: .empty())
+            .environment(MetronomeModel(offline: true))
+    }
+#endif
 
 extension MainWindow {
     /// Plays `setlist` through from its first song.

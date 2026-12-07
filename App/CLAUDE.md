@@ -38,10 +38,14 @@ and checks the picture against the HIG. A view without one ships unseen.
 - **Cover the states a person can reach**: empty, typical, and long content
   (a long song title, many sections), plus any error or busy state the view
   draws. A screen's main view also gets a dark-appearance preview.
-- **Sample data is code, never files.** No library on disk, network, audio
-  device or model download: build models with their offline or silent
-  initializers, as `ModePanel`'s preview does. Sample data two features
-  share goes in `App/Sources/Previews/`.
+- **Sample data is code.** Never the person's library, and no network,
+  audio device or model download: build models with their offline or silent
+  initializers, as `ModePanel`'s preview does. A screen that needs a
+  library opens an empty one in a temporary folder (`OpenLibrary.empty()`),
+  because opening a library tidies its journal; that function is debug-only,
+  and Swift type-checks a preview in every build, so the preview goes in
+  `#if DEBUG`. Sample data two features share goes in
+  `App/Sources/Previews/`.
 - **Frame what isn't a window.** A row, panel or sheet gets the size it has
   in the app (`.frame(width:)`), so the preview shows its real layout.
 - **A preview that cannot render is a bug in the view**: it reaches for
@@ -50,7 +54,8 @@ and checks the picture against the HIG. A view without one ships unseen.
 - **A preview runs inside the app.** Xcode launches the whole app to host
   it, so app startup runs first; under previews `AppEntry` starts a bare
   host instead of `PracticeKitApp`, which keeps a preview from opening the
-  person's library or the microphone. If every preview fails, look at
+  person's library or the microphone. It shares the app's settings, so a
+  click in a live preview can change them. If every preview fails, look at
   startup before the views.
 - **The preview build swaps every literal for a value Xcode can edit live**,
   which makes long expressions slower to type-check. A body that builds can

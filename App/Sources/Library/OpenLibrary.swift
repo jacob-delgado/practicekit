@@ -43,6 +43,17 @@ final class OpenLibrary {
         }
     }
 
+    #if DEBUG
+        /// A new, empty library in a temporary folder, for a preview: opening
+        /// a library tidies its journal, so a preview must never open the
+        /// person's own.
+        static func empty() -> OpenLibrary {
+            let folder = FileManager.default.temporaryDirectory.appending(
+                path: "PracticeKit Preview \(UUID().uuidString)", directoryHint: .isDirectory)
+            return OpenLibrary(location: LibraryLocation(folder: folder))
+        }
+    #endif
+
     /// The library chosen now, opened once and reused until the folder
     /// changes in Settings.
     static func current() -> OpenLibrary {
