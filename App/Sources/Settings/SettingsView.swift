@@ -1,8 +1,12 @@
+import Journal
+import Library
 import SwiftUI
 
 /// The Settings window (⌘,), one tab per kind of setting (HIG: "Settings").
 struct SettingsView: View {
-    let open: OpenLibrary
+    let storage: StorageModel
+    let journal: Journal?
+    let problems: LibraryProblems
     let pedals: PedalsModel
     let updates: AppUpdates
 
@@ -12,10 +16,10 @@ struct SettingsView: View {
                 GeneralSettingsView(updates: updates).settingsPane()
             }
             Tab("Library", systemImage: "externaldrive") {
-                StorageSettingsView(model: StorageModel(location: open.location)).settingsPane()
+                StorageSettingsView(model: storage).settingsPane()
             }
             Tab("People", systemImage: "person.2") {
-                PeopleSettingsView(journal: open.journal, problems: open.problems).settingsPane()
+                PeopleSettingsView(journal: journal, problems: problems).settingsPane()
             }
             Tab("Pedals", systemImage: "pedal.accelerator") {
                 PedalsSettingsView(model: pedals).settingsPane()
