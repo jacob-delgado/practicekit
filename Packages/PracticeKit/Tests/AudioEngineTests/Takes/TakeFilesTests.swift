@@ -20,7 +20,7 @@ struct TakeFilesTests {
         let take = Take(samples: Self.tone, sourceStart: 12_345, speed: 0.75)
 
         // Act
-        try TakeFiles.save(take, in: song, sampleRate: 44_100)
+        _ = try TakeFiles.save(take, in: song, sampleRate: 44_100)
         let loaded = try #require(TakeFiles.load(from: song, sampleRate: 44_100).kept.first)
 
         // Assert: placed as it was; the sound within 24-bit rounding
@@ -38,8 +38,8 @@ struct TakeFilesTests {
         defer { try? FileManager.default.removeItem(at: song) }
         let first = Take(samples: Self.tone, sourceStart: 0, speed: 1)
         let second = Take(samples: Self.tone, sourceStart: 50_000, speed: 1)
-        try TakeFiles.save(first, in: song, sampleRate: 44_100)
-        try TakeFiles.save(second, in: song, sampleRate: 44_100)
+        _ = try TakeFiles.save(first, in: song, sampleRate: 44_100)
+        _ = try TakeFiles.save(second, in: song, sampleRate: 44_100)
 
         // Act
         try TakeFiles.setHeard(false, for: first.id, in: song)
@@ -68,7 +68,7 @@ struct TakeFilesTests {
         let song = try Self.folder()
         defer { try? FileManager.default.removeItem(at: song) }
         let take = Take(samples: Self.tone, sourceStart: 0, speed: 0.5)
-        try TakeFiles.save(take, in: song, sampleRate: 44_100)
+        _ = try TakeFiles.save(take, in: song, sampleRate: 44_100)
 
         // Act
         let listed = try #require(TakeFiles.list(in: song).first)
@@ -83,13 +83,13 @@ struct TakeFilesTests {
         // Arrange: two takes loaded, then a third recorded
         let song = try Self.folder()
         defer { try? FileManager.default.removeItem(at: song) }
-        try TakeFiles.save(
+        _ = try TakeFiles.save(
             Take(samples: Self.tone, sourceStart: 0, speed: 1), in: song, sampleRate: 44_100)
-        try TakeFiles.save(
+        _ = try TakeFiles.save(
             Take(samples: Self.tone, sourceStart: 9, speed: 1), in: song, sampleRate: 44_100)
         let before = try TakeFiles.load(from: song, sampleRate: 44_100).kept
         let third = Take(samples: Self.tone, sourceStart: 99, speed: 1)
-        try TakeFiles.save(third, in: song, sampleRate: 44_100)
+        _ = try TakeFiles.save(third, in: song, sampleRate: 44_100)
 
         // Act
         let after = try TakeFiles.load(
@@ -115,7 +115,7 @@ struct TakeFilesTests {
         // Act: all saved at once, off the main actor, as the player saves
         await withTaskGroup(of: Void.self) { group in
             for take in takes {
-                group.addTask { try? TakeFiles.save(take, in: song, sampleRate: 44_100) }
+                group.addTask { _ = try? TakeFiles.save(take, in: song, sampleRate: 44_100) }
             }
         }
 
@@ -131,7 +131,7 @@ struct TakeFilesTests {
         // Arrange: a take whose entry was hand-edited past anything playable
         let song = try Self.folder()
         defer { try? FileManager.default.removeItem(at: song) }
-        try TakeFiles.save(
+        _ = try TakeFiles.save(
             Take(samples: Self.tone, sourceStart: 0, speed: 1), in: song, sampleRate: 44_100)
         let list = song.appending(path: "takes/takes.json")
         var entries = try #require(
@@ -161,12 +161,29 @@ struct TakeFilesTests {
         }
     }
 
+    @Test func aTakeSavedOverADamagedListStartsANewOne() throws {
+        // Arrange: the list was damaged after the song's takes were read
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let takes = song.appending(path: "takes")
+        try FileManager.default.createDirectory(at: takes, withIntermediateDirectories: true)
+        try Data("{".utf8).write(to: takes.appending(path: "takes.json"))
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+
+        // Act
+        let setAside = try TakeFiles.save(take, in: song, sampleRate: 44_100)
+
+        // Assert: the take is kept, and the damaged list is named
+        #expect(setAside == "takes.damaged.json")
+        #expect(try TakeFiles.load(from: song, sampleRate: 44_100).kept.map(\.take.id) == [take.id])
+    }
+
     @Test func aTakeWhoseSoundCantBeReadIsListedToDelete() throws {
         // Arrange: a take whose sound file was damaged
         let song = try Self.folder()
         defer { try? FileManager.default.removeItem(at: song) }
         let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
-        try TakeFiles.save(take, in: song, sampleRate: 44_100)
+        _ = try TakeFiles.save(take, in: song, sampleRate: 44_100)
         try Data("not a sound".utf8).write(to: song.appending(path: "takes/\(take.id).flac"))
 
         // Act
@@ -186,7 +203,7 @@ struct TakeFilesTests {
             try? FileManager.default.removeItem(at: song)
         }
         let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
-        try TakeFiles.save(take, in: song, sampleRate: 44_100)
+        _ = try TakeFiles.save(take, in: song, sampleRate: 44_100)
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: takes)
 
         // Act
@@ -201,7 +218,7 @@ struct TakeFilesTests {
         let song = try Self.folder()
         defer { try? FileManager.default.removeItem(at: song) }
         let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
-        try TakeFiles.save(take, in: song, sampleRate: 44_100)
+        _ = try TakeFiles.save(take, in: song, sampleRate: 44_100)
         try FileManager.default.removeItem(at: song.appending(path: "takes/\(take.id).flac"))
 
         // Act

@@ -112,7 +112,9 @@ extension PlayerModel {
         let saving = TakeSaves.save(recording, in: song.folder, sampleRate: player.sampleRate)
         Task {
             do {
-                try await saving.value
+                if let setAside = try await saving.value {
+                    problems.noteDamaged("the song's takes", keptAs: setAside)
+                }
             } catch {
                 let alert = NSAlert()
                 alert.messageText = "Couldn't Save the Take"
@@ -131,9 +133,10 @@ extension PlayerModel {
         recordingPass = nil
         guard let recording = player.stopRecording() else { return }
         do {
-            try TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
+            _ = try TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
         } catch {
-            // The app is quitting: there is no window left to say it in.
+            // The app is quitting: there is no window left to say it in, nor
+            // a damaged list of takes set aside, which the save returns.
         }
     }
 
@@ -146,7 +149,9 @@ extension PlayerModel {
         let saving = TakeSaves.save(recording, in: song.folder, sampleRate: player.sampleRate)
         Task {
             do {
-                try await saving.value
+                if let setAside = try await saving.value {
+                    problems.noteDamaged("the song's takes", keptAs: setAside)
+                }
                 takeProblem = nil
             } catch {
                 takeProblem =
@@ -198,14 +203,15 @@ enum TakeSaves {
     }()
 
     /// Converts `recording` to the song's rate and saves it beside the song
-    /// in `folder`, counted from now until it is written.
+    /// in `folder`, counted from now until it is written. The task gives
+    /// the name a damaged list of takes was set aside as, if one was.
     static func save(
         _ recording: Recording, in folder: URL, sampleRate: Double
-    ) -> Task<Void, any Error> {
+    ) -> Task<String?, any Error> {
         pending.enter()
         return Task.detached(priority: .userInitiated) {
             defer { pending.leave() }
-            try TakeFiles.save(recording.take(), in: folder, sampleRate: sampleRate)
+            return try TakeFiles.save(recording.take(), in: folder, sampleRate: sampleRate)
         }
     }
 }
