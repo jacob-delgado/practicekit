@@ -59,7 +59,7 @@ final class SeparationModel {
         state = .downloading(0)
         do {
             let folder = try await store.install(asset) { fraction in
-                Task { @MainActor [weak self] in self?.showDownload(fraction) }
+                Task { @MainActor in self.showDownload(fraction) }
             }
             state = .ready(folder)
         } catch {
