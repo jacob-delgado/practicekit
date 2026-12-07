@@ -43,7 +43,7 @@ struct ScaleChooser: View {
             // Every choice in sight, with no scrolling in the smallest window:
             // segments and radio buttons, not pop-up menus, whose missing
             // show-menu action fails the accessibility audit.
-            HStack(alignment: .top) {
+            HStack(alignment: .firstTextBaseline) {
                 Text("Home note")
                 Spacer()
                 HomeNotePicker(selection: $key)
