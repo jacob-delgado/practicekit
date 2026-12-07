@@ -55,8 +55,17 @@ and checks the picture against the HIG. A view without one ships unseen.
   it, so app startup runs first; under previews `AppEntry` starts a bare
   host instead of `PracticeKitApp`, which keeps a preview from opening the
   person's library or the microphone. It shares the app's settings, so a
-  click in a live preview can change them. If every preview fails, look at
-  startup before the views.
+  click in a live preview can change them, unless the preview hands its
+  model `UserDefaults.previews` as the pedal previews do. If every preview
+  fails, look at startup before the views.
+- **A `List` row a function or view of the same file builds sits in a
+  stack of its own** (`HStack { row(step) }.tag(step.id)`), with the row's
+  `.tag` on the stack, where the list reads a selection. The preview build
+  recompiles the previewed file's declarations, and a row whose type is
+  one of their opaque `some View`s crashes SwiftUI's list (`fatalError` in
+  `TableViewListCore_Mac2.swift`) while the app runs it fine. A row built
+  inline, or by a view from another file, needs nothing; nor does a list a
+  preview shows empty, until a preview shows its rows.
 - **The preview build swaps every literal for a value Xcode can edit live**,
   which makes long expressions slower to type-check. A body that builds can
   still fail in a preview with "unable to type-check this expression in
