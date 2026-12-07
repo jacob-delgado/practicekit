@@ -148,19 +148,34 @@ extension PlayerModel {
     }
 
     /// Intro to outro, with one chorus still a suggestion and a solo on
-    /// rig B.
+    /// rig B, each starting on a bar line as a song's sections do.
     static var previewSections: [SongSection] {
-        var solo = SongSection(name: "Solo", start: 148, end: 180)
+        var solo = previewSection("Solo", bars: 60..<72)
         solo.rigSlot = 1
         return [
-            SongSection(name: "Intro", start: 0, end: 12),
-            SongSection(name: "Verse", start: 12, end: 48),
-            SongSection(name: "Chorus", start: 48, end: 80),
-            SongSection(name: "Verse", start: 80, end: 116),
-            SongSection(name: "Chorus", start: 116, end: 148, isConfirmed: false),
+            previewSection("Intro", bars: 0..<4),
+            previewSection("Verse", bars: 4..<20),
+            previewChorus,
+            previewSection("Verse", bars: 32..<48),
+            previewSection("Chorus", bars: 48..<60, isConfirmed: false),
             solo,
-            SongSection(name: "Outro", start: 180, end: 204),
+            previewSection("Outro", bars: 72..<78),
         ]
+    }
+
+    /// The sample song's first chorus, bars 21 to 32.
+    static var previewChorus: SongSection { previewSection("Chorus", bars: 20..<32) }
+
+    /// The section of the sample song from the start of bar
+    /// `bars.lowerBound` (counted from 0) to the start of
+    /// `bars.upperBound`, a bar being 4 beats at 92 a minute.
+    private static func previewSection(
+        _ name: String, bars: Range<Int>, isConfirmed: Bool = true
+    ) -> SongSection {
+        let bar = 4 * 60 / 92.0
+        return SongSection(
+            name: name, start: Double(bars.lowerBound) * bar,
+            end: Double(bars.upperBound) * bar, isConfirmed: isConfirmed)
     }
 }
 
