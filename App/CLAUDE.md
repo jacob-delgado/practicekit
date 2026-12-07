@@ -105,15 +105,23 @@ The root's binding references apply; these are the decisions already made:
   group.
 - Full keyboard access, VoiceOver and Reduce Motion work.
 - `app.auditAccessibility()` (in `App/UITests/AccessibilityAudit.swift`) runs
-  Apple's audit and ignores only what the app cannot change: unlabeled
-  layout groups SwiftUI creates, slider thumbs, the system field editor
-  behind a focused text field (a parent/child issue with no element), and
-  contrast it cannot
-  measure (text scrolled out of the window, on the translucent sidebar where
-  it depends on the window behind, or anywhere on a 1x screen like CI's,
-  where small text antialiases to gray; run `just test-ui` on Retina to
-  check contrast). Each exception says why in that
-  file. Never widen the filter to make a test pass; fix the view.
+  Apple's audit and ignores only what the app cannot change:
+  - the disabled layout groups SwiftUI creates, which have no label to
+    give, and slider thumbs;
+  - Swift Charts' data points, whose role the audit doesn't know;
+  - the system field editor behind a focused text field (a parent/child
+    issue with no element);
+  - a tooltip left showing, which is the system's;
+  - everything behind a sheet, which VoiceOver can't reach until it closes;
+  - contrast it cannot measure: text scrolled out of the window, on the
+    translucent sidebar where it depends on the window behind, or anywhere
+    on a 1x screen like CI's, where small text antialiases to gray. Run
+    `just test-ui` on Retina to check contrast.
+
+  Each exception says why in that file. Never widen the filter to make a
+  test pass; fix the view. A pop-up menu fails the audit's action check, so
+  a choice uses segments or radio buttons (`HomeNotePicker`,
+  `ScaleChooser`).
 
 ## UI tests
 
