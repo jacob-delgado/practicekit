@@ -238,6 +238,8 @@ private struct DayRow: View {
             }
             .padding(.leading, 8)
             .padding(.top, 6)
+            // A disclosure group centers content narrower than itself.
+            .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
