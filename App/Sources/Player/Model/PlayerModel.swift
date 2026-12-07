@@ -236,8 +236,10 @@ final class PlayerModel {
         unreadFiles = []
     }
 
-    /// Decodes the stems (off the main actor) and starts the player.
+    /// Decodes the stems (off the main actor) and starts the player; a
+    /// player already loaded stays as it is.
     func load() async {
+        guard phase != .ready else { return }
         sayUnreadFiles()
         loadTuning()
         guard let stems = song.stems else {
