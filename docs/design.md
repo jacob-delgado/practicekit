@@ -162,9 +162,12 @@ practice*, with *Count this as practice* and *Start today's session*.
 - Start/Stop, beat lights (accent amber, normal blue).
 - BPM 30–240 with −/+, slider and *Tap tempo*.
 - Time signature: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8.
-- Clicks per beat: quarter, eighth, triplet, sixteenth (subdivisions softer).
-- Per-beat emphasis (accent, normal, silent) with presets *Accent on 1*, *All
-  even*, *2 and 4 only*.
+- Clicks: 1 to 4 per beat, whatever note gets the beat (subdivisions
+  softer). In x/8 a line says the tempo counts eighth notes.
+- Per-beat emphasis (accent, normal, silent) with presets: the start of each
+  group accented (*Accent on 1*; *Accent 1 and 4* in 6/8, felt in two
+  groups of three), *All even*, and *2 and 4 only* in 2/4 and 4/4, the
+  meters with a backbeat.
 - Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1, 2 bars.
 - Gap click (2 bars on, 1 silent). Speed trainer (+N BPM every M bars up to a
   cap the user sets). Click volume.

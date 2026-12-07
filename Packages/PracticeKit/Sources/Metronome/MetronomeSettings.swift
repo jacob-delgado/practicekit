@@ -65,11 +65,22 @@ public struct MetronomeSettings: Equatable, Sendable {
         setMeter(beats: 4, noteValue: 4)
     }
 
-    /// Changes the time signature, with the accent on 1.
+    /// Changes the time signature, with the start of each group accented.
     public mutating func setMeter(beats: Int, noteValue: Int) {
         beatsPerBar = min(max(beats, 1), 8)
         self.noteValue = noteValue
-        accentOnOne()
+        accentGroupStarts()
+    }
+
+    /// The beats (from 0) that start a group: 1 and 4 in 6/8, felt as two
+    /// groups of three eighths; 1 alone otherwise.
+    public var groupStarts: [Int] {
+        beatsPerBar == 6 && noteValue == 8 ? [0, 3] : [0]
+    }
+
+    /// Whether the bar has a backbeat to click alone: 2/4 and 4/4.
+    public var hasBackbeat: Bool {
+        noteValue == 4 && (beatsPerBar == 2 || beatsPerBar == 4)
     }
 
     /// How beat `beat` (from 0) is played.
@@ -83,9 +94,11 @@ public struct MetronomeSettings: Equatable, Sendable {
         emphasisBits = (emphasisBits & ~(0b11 << shift)) | (emphasis.rawValue << shift)
     }
 
-    /// Preset: the first beat accented, the rest normal.
-    public mutating func accentOnOne() {
-        for beat in 0..<8 { setEmphasis(beat == 0 ? .accent : .normal, ofBeat: beat) }
+    /// Preset: the start of each group accented (``groupStarts``), the
+    /// rest normal.
+    public mutating func accentGroupStarts() {
+        let starts = groupStarts
+        for beat in 0..<8 { setEmphasis(starts.contains(beat) ? .accent : .normal, ofBeat: beat) }
     }
 
     /// Preset: every beat the same.
