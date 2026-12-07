@@ -26,6 +26,8 @@ public struct Voicing: Hashable, Sendable, Identifiable {
     public let fingers: [Int?]
     /// The name the song's chosen shape is saved under.
     public let id: String
+    /// What the way is called: "E shape, capo 3".
+    public let title: String
     /// A short note on what the shape is and why to pick it.
     public let note: String
     /// Whether it leaves out part of the chord (a power chord standing in
@@ -85,7 +87,13 @@ public enum ChordShapes {
     /// Every way PracticeKit knows to play `chord`, easiest first.
     public static func ways(toPlay chord: Chord) -> [Voicing] {
         let open =
-            openShapes[chord].map { [voicing(.open, $0, id: "open", note: "Open chord.")] } ?? []
+            openShapes[chord].map {
+                [
+                    voicing(
+                        .open, $0, id: "open", title: "Open chord",
+                        note: "Near the nut, with open strings.")
+                ]
+            } ?? []
         return (open + power(chord) + capos(chord) + small(chord) + barres(chord))
             .sorted { ($0.difficulty, $0.order) < ($1.difficulty, $1.order) }
     }
@@ -94,13 +102,13 @@ public enum ChordShapes {
     private typealias Shape = (frets: [Int], fingers: [Int])
 
     private static func voicing(
-        _ kind: Voicing.Kind, _ shape: Shape, id: String, note: String
+        _ kind: Voicing.Kind, _ shape: Shape, id: String, title: String, note: String
     ) -> Voicing {
         Voicing(
             kind: kind, frets: shape.frets.map { $0 < 0 ? nil : $0 },
             // An open string has no finger, whatever the moved shape says.
             fingers: zip(shape.frets, shape.fingers).map { $0 <= 0 || $1 <= 0 ? nil : $1 },
-            id: id, note: note)
+            id: id, title: title, note: note)
     }
 
     private static func chord(_ name: String) -> Chord {
@@ -146,6 +154,7 @@ public enum ChordShapes {
             guard open.quality == chord.quality, (1...7).contains(fret) else { return nil }
             return voicing(
                 .capo(fret, shape: open), shape, id: "capo-\(fret)-\(open.symbol)",
+                title: "\(open.symbol) shape, capo \(fret)",
                 note: "Capo at fret \(fret), then the open \(open.symbol) shape.")
         }
         .sorted { $0.capo < $1.capo }
@@ -185,6 +194,7 @@ public enum ChordShapes {
             result.append(
                 voicing(
                     .barre, (offsets(shape.frets, at: root), shape.fingers), id: "barre-E",
+                    title: "E-shape barre",
                     note:
                         "Full barre at fret \(root), root on the low E string. The hardest; it builds strength."
                 ))
@@ -194,7 +204,8 @@ public enum ChordShapes {
             result.append(
                 voicing(
                     .barre, (offsets(shape.frets, at: root), shape.fingers),
-                    id: "barre-A", note: "Barre at fret \(root), root on the A string."))
+                    id: "barre-A", title: "A-shape barre",
+                    note: "Barre at fret \(root), root on the A string."))
         }
         return result
     }
@@ -211,7 +222,8 @@ public enum ChordShapes {
         return [
             voicing(
                 .small, (offsets(shape.frets, at: root), shape.fingers),
-                id: "small", note: "Four strings at fret \(root), no full barre.")
+                id: "small", title: "Four-string shape",
+                note: "First finger across fret \(root), no full barre.")
         ]
     }
 
@@ -225,12 +237,13 @@ public enum ChordShapes {
             let isOpen = PitchClass(string.open).value == chord.root.value
             let root = isOpen ? 0 : fret(of: chord.root, onStringTuned: string.open)
             let shape = (offsets(string.frets, at: root), isOpen ? string.atNut : string.moved)
-            let place = isOpen ? "the open string" : "fret \(root)"
+            let from = "Root, fifth and octave, from the \(isOpen ? "open " : "")\(string.name)."
             let note =
                 chord.quality == .power
-                ? "Power chord at \(place): root, fifth and octave."
-                : "Power chord at \(place): root and fifth, for rock rhythm when the full chord is too much."
-            var power = voicing(.power, shape, id: string.id, note: note)
+                ? from : "\(from) For rock rhythm when the full chord is too much."
+            let name = Chord(root: chord.root, quality: .power).symbol
+            var power = voicing(
+                .power, shape, id: string.id, title: "\(name) power chord", note: note)
             power.isSubstitute = chord.quality != .power
             return power
         }
@@ -245,13 +258,14 @@ private struct PowerString {
     let moved: [Int]
     let atNut: [Int]
     let id: String
+    let name: String
 
     static let both = [
         PowerString(
             open: 40, frets: [0, 2, 2, -1, -1, -1], moved: [1, 3, 4, 0, 0, 0],
-            atNut: [0, 1, 2, 0, 0, 0], id: "power"),
+            atNut: [0, 1, 2, 0, 0, 0], id: "power", name: "low E string"),
         PowerString(
             open: 45, frets: [-1, 0, 2, 2, -1, -1], moved: [0, 1, 3, 4, 0, 0],
-            atNut: [0, 0, 1, 2, 0, 0], id: "power-A"),
+            atNut: [0, 0, 1, 2, 0, 0], id: "power-A", name: "A string"),
     ]
 }

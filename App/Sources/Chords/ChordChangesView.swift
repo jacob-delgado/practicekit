@@ -60,16 +60,21 @@ private struct ShapesTab: View {
         ForEach(model.chords.chords, id: \.self) { chord in
             VStack(alignment: .leading, spacing: 8) {
                 Text(chord.symbol).font(.title2.bold())
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 12) {
-                        ForEach(model.chords.ways(toPlay: chord)) { way in
-                            WayButton(
-                                chord: chord, way: way,
-                                isChosen: model.chords.voicing(for: chord)?.id == way.id
-                            ) { model.choose(way, for: chord) }
-                        }
+                // Rows that wrap, so no way is hidden past the window's edge.
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 170), spacing: 12, alignment: .top)],
+                    alignment: .leading, spacing: 12
+                ) {
+                    ForEach(model.chords.ways(toPlay: chord)) { way in
+                        WayButton(
+                            chord: chord, way: way,
+                            isChosen: model.chords.voicing(for: chord)?.id == way.id
+                        ) { model.choose(way, for: chord) }
                     }
                 }
+                // The grid is a group of its own, which needs a name.
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Ways to play \(chord.symbol)")
             }
         }
     }
@@ -160,8 +165,9 @@ private struct WayButton: View {
     var body: some View {
         Button(action: choose) {
             VStack(alignment: .leading, spacing: 6) {
+                Text(way.title).font(.headline)
                 ChordDiagramView(voicing: way)
-                Text(way.chart).font(.callout.monospaced())
+                Text(way.fretMarks).font(.callout.monospaced())
                 Text(difficulty).font(.caption.bold())
                 Text(way.note).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -177,8 +183,9 @@ private struct WayButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // The frets alone: the note already says where a capo goes.
-        .accessibilityLabel("\(chord.symbol): \(way.note) \(way.fretMarks), \(difficulty)")
+        .accessibilityLabel(
+            "\(chord.symbol), \(way.title): \(way.note) \(way.fretMarks), \(difficulty)"
+        )
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }

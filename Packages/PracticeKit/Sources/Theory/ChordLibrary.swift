@@ -88,7 +88,7 @@ public enum ChordLibrary {
             },
             id:
                 "\(shape.rawValue)-\(frets.map { $0.map(String.init) ?? "x" }.joined(separator: "."))",
-            note: "")
+            title: "", note: "")
         return ChordVoicing(
             chord: chord, bass: bass.flatMap(PitchClass.init(name:)), shape: shape,
             voicing: voicing)
