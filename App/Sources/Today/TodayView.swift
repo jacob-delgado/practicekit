@@ -266,6 +266,11 @@ struct TodayView: View {
 struct SongPickerSheet: View {
     let songs: [Song]
     let choose: (String, SongSection?) -> Void
+    /// A song's parts that can be chosen: its confirmed sections, as kept
+    /// beside it.
+    var parts: (Song) -> [SongSection] = {
+        SongSections.peek(from: $0.folder).all.filter(\.isConfirmed)
+    }
     @Environment(\.dismiss) private var dismiss
     @State private var sections: [Song.ID: [SongSection]] = [:]
     @State private var selection: Choice?
@@ -325,7 +330,7 @@ struct SongPickerSheet: View {
         .frame(width: 420)
         .task {
             sections = songs.reduce(into: [:]) { sections, song in
-                sections[song.id] = SongSections.peek(from: song.folder).all.filter(\.isConfirmed)
+                sections[song.id] = parts(song)
             }
         }
     }
