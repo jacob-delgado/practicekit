@@ -44,7 +44,7 @@ struct QuizBankTests {
     @Test func fretboardDotsStayWithinTheirRanksFrets() {
         // Arrange
         let highest: [QuizRank: Int] = [
-            .beginner: 5, .novice: 7, .intermediate: 12, .advanced: 20, .expert: 20,
+            .beginner: 5, .developing: 7, .intermediate: 12, .advanced: 20, .expert: 20,
         ]
 
         // Act & Assert

@@ -5,7 +5,7 @@ import Theory
 /// scale and the modes.
 ///
 /// - Beginner: C, G and F major's notes.
-/// - Novice: keys with up to two sharps or flats, their notes and signatures.
+/// - Developing: keys with up to two sharps or flats, their notes and signatures.
 /// - Intermediate: keys with three or four; tonic and dominant of every key;
 ///   relative natural minors.
 /// - Advanced: all fifteen signatures; degree names; minor keys; pentatonics.
@@ -18,7 +18,7 @@ extension QuizBank {
 
     private static func rank(forAccidentals count: Int) -> QuizRank {
         switch abs(count) {
-        case 0...2: .novice
+        case 0...2: .developing
         case 3...4: .intermediate
         default: .advanced
         }

@@ -21,7 +21,7 @@ Ear-training questions start on a different root each time they play.
 | Which note is marked on the neck? | Dots: A fret 3 | C | A; D; B; E | The open A string is A; count up a half step a fret: A♯/B♭ (1), B (2), C (3). So it's C. |
 | Which note is marked on the neck? | Dots: A fret 5 | D | C; F; B; E | The open A string is A; count up a half step a fret: A♯/B♭ (1), B (2), C (3), C♯/D♭ (4), D (5). So it's D. |
 
-### Novice (22)
+### Developing (22)
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
@@ -421,7 +421,7 @@ Ear-training questions start on a different root each time they play.
 | F♯ is in C major. |  | False | True | C major's notes are C D E F G A B, so F♯ is not one of them. |
 | B♭ is in G major. |  | False | True | G major's notes are G A B C D E F♯, so B♭ is not one of them. |
 
-### Novice (7)
+### Developing (7)
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
@@ -568,7 +568,7 @@ Ear-training questions start on a different root each time they play.
 | Dm is the relative minor of F major. |  | True | False | F major's relative minor starts on its 6th note: D minor. |
 | Bm is the relative minor of G major. |  | False | True | G major's relative minor starts on its 6th note: E minor. B minor is the relative minor of D major. |
 
-### Novice (14)
+### Developing (14)
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
@@ -726,7 +726,7 @@ Ear-training questions start on a different root each time they play.
 | Which notes are in a G major chord? |  | G B D | G B♭ D; G C D; G A D | G stacks a major third (4 semitones) and a perfect fifth (7) above G: G B D. |
 | Which notes are in a D major chord? |  | D F♯ A | D F A; D G A; D E A | D stacks a major third (4 semitones) and a perfect fifth (7) above D: D F♯ A. |
 
-### Novice (51)
+### Developing (51)
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
@@ -1475,7 +1475,7 @@ Ear-training questions start on a different root each time they play.
 | This chord is minor. | Plays a chord of 0, 3, 7 | True | False | It was minor: its third is 3 semitones above the root, which sounds darker. |
 | This chord is minor. | Plays a chord of 0, 4, 7 | False | True | It was major: its third is 4 semitones above the root, which sounds bright. |
 
-### Novice (9)
+### Developing (9)
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|

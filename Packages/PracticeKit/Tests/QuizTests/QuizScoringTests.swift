@@ -84,13 +84,13 @@ struct QuizScoringTests {
         let records = outcomes.indices.map { order in
             QuizAnswerRecord(
                 day: Self.monday, order: order, questionID: "q\(order)", topic: .chords,
-                rank: .novice, outcome: outcomes[order], seconds: 12)
+                rank: .developing, outcome: outcomes[order], seconds: 12)
         }
 
         // Act
         let days = QuizScoring.days(from: records)
 
-        // Assert: two right at Novice within 20 s, 25 points each
+        // Assert: two right at Developing within 20 s, 25 points each
         #expect(days.first?.score == 2)
         #expect(days.first?.points == 50)
     }

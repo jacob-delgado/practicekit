@@ -542,13 +542,13 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
 (`docs/quiz-bank.md` lists the bank; decisions of 2026-12-04):
 
 - **Topics and ranks:** Fretboard, Keys & Scales, Circle of Fifths, Chords
-  and Ear Training, each at Beginner, Novice, Intermediate, Advanced or
+  and Ear Training, each at Beginner, Developing, Intermediate, Advanced or
   Expert. Every question shows its rank and topic.
 - **Adapting, like the GRE:** each topic has an Elo rating (start 800;
   questions rated 800 to 1600 by rank; K 48 for a topic's first 20 answers,
   then 32). Each question is chosen when it is reached, near the rating as
   today's answers have moved it, so it gets harder after a right answer and
-  easier after a miss. The shown rank is the rating's band (Novice from
+  easier after a miss. The shown rank is the rating's band (Developing from
   900, then every 200), never more than one below the best reached.
 - **The day's ten:** every topic once near its rating, two more for the
   topics doing worst lately, and three reviews of earlier misses and

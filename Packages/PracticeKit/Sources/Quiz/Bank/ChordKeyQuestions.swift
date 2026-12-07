@@ -5,8 +5,9 @@ extension QuizBank {
     /// The notes in a chord, the ranks rising with how common the chord is.
     static var chordNotes: [QuizQuestion] {
         let chords: [(String, QuizRank)] = [
-            ("C", .beginner), ("G", .beginner), ("D", .beginner), ("A", .novice), ("E", .novice),
-            ("Am", .novice), ("Em", .novice), ("Dm", .novice), ("F", .intermediate),
+            ("C", .beginner), ("G", .beginner), ("D", .beginner), ("A", .developing),
+            ("E", .developing),
+            ("Am", .developing), ("Em", .developing), ("Dm", .developing), ("F", .intermediate),
             ("B♭", .intermediate), ("Bm", .intermediate), ("F♯m", .intermediate),
             ("Bdim", .intermediate), ("G7", .advanced), ("D7", .advanced), ("Cmaj7", .advanced),
             ("Am7", .advanced), ("Bm7♭5", .advanced), ("Fmaj7", .advanced), ("E7", .advanced),
@@ -64,7 +65,7 @@ extension QuizBank {
             }
             let answer = triple([0, 3, 4])
             return QuizQuestion(
-                id: "chords.primary.\(key.tonicName)", topic: .chords, rank: .novice,
+                id: "chords.primary.\(key.tonicName)", topic: .chords, rank: .developing,
                 prompt: "What are the I, IV and V chords in \(key.name)?", answer: answer,
                 others: [triple([0, 3, 4], minorAt: 2), triple([0, 4, 1]), triple([0, 2, 4])],
                 explanation:

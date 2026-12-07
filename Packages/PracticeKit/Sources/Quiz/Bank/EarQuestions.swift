@@ -4,7 +4,7 @@ import Theory
 /// app picks afresh, so perfect pitch is never needed or helped.
 ///
 /// - Beginner: up or down, same or different, major or minor chord.
-/// - Novice: melodic seconds, thirds, fourths, fifths and octaves; major
+/// - Developing: melodic seconds, thirds, fourths, fifths and octaves; major
 ///   or minor scale.
 /// - Intermediate: every melodic interval up; major, minor or dominant 7
 ///   chord; degrees 1, 3 and 5 in a major key; four scale types.
@@ -121,7 +121,7 @@ extension QuizBank {
         let first = [2, 4, 5, 7, 12]
         return (1...12).map { size in
             intervalQuestion(
-                size, rank: first.contains(size) ? .novice : .intermediate,
+                size, rank: first.contains(size) ? .developing : .intermediate,
                 playing: Playing(kind: "up", sound: .melody([0, size]), how: "going up"),
                 pool: first.contains(size) ? first : Array(1...12))
         }
@@ -153,7 +153,7 @@ extension QuizBank {
         [("major", true), ("major", false), ("minor", true), ("minor", false)].map { word, isTrue in
             let major = (word == "major") == isTrue
             return QuizQuestion(
-                id: "ear.scaleMood.\(word).\(isTrue)", topic: .earTraining, rank: .novice,
+                id: "ear.scaleMood.\(word).\(isTrue)", topic: .earTraining, rank: .developing,
                 statement: "This scale is \(word).",
                 presentation: .sound(.melody(major ? majorScale : minorScale)), isTrue: isTrue,
                 explanation: major

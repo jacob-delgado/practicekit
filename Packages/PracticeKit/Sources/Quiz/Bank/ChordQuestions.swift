@@ -4,7 +4,7 @@ import Theory
 /// notes; the notes in a chord; and the chords that live in a key.
 ///
 /// - Beginner: open C, G, D, A, E, Am, Em and Dm; the notes of C, G and D.
-/// - Novice: the other open chords, sevenths and power chords; I, IV and V in
+/// - Developing: the other open chords, sevenths and power chords; I, IV and V in
 ///   C, G, D, A and E.
 /// - Intermediate: E- and A-shape barre chords on every root, diminished
 ///   shapes; every key's triads.
@@ -25,7 +25,7 @@ extension QuizBank {
         if entry.shape == .open {
             if firstChords.contains(entry.name) { return .beginner }
             let late: Set<ChordQuality> = [.sixth, .add9]
-            return entry.bass != nil || late.contains(entry.chord.quality) ? .expert : .novice
+            return entry.bass != nil || late.contains(entry.chord.quality) ? .expert : .developing
         }
         if entry.shape == .cShape || entry.shape == .dShape { return .expert }
         let byQuality: QuizRank =
