@@ -31,6 +31,12 @@ public struct NoteRoll: Equatable, Sendable {
     /// The notes, by start time.
     public let notes: [Note]
 
+    /// A roll of `notes` in any order, kept by start time as
+    /// ``analyze(_:voices:tuningOffset:)`` returns them.
+    public init(notes: [Note]) {
+        self.notes = notes.sorted { $0.start < $1.start }
+    }
+
     /// The notes sounding at `time`.
     public func notes(at time: Double) -> [Note] {
         notes.filter { $0.start <= time && time < $0.end }

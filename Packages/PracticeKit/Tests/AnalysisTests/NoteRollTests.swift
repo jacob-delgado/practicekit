@@ -31,6 +31,32 @@ struct NoteRollTests {
         return AudioSamples(channels: [wave], sampleRate: rate)
     }
 
+    @Test func aRollMadeOfNotesSaysWhatSoundsWhen() {
+        // Arrange
+        let low = NoteRoll.Note(midi: 43, start: 0, end: 1, strength: 1)
+        let high = NoteRoll.Note(midi: 62, start: 0.5, end: 2, strength: 0.5)
+
+        // Act
+        let roll = NoteRoll(notes: [low, high])
+
+        // Assert
+        #expect(roll.notes(at: 0.75) == [low, high])
+        #expect(roll.notes(at: 1.5) == [high])
+        #expect(roll.range == 43...62)
+    }
+
+    @Test func aRollMadeOfNotesKeepsThemByStartTime() {
+        // Arrange
+        let later = NoteRoll.Note(midi: 50, start: 2, end: 3, strength: 1)
+        let sooner = NoteRoll.Note(midi: 55, start: 1, end: 2, strength: 1)
+
+        // Act
+        let roll = NoteRoll(notes: [later, sooner])
+
+        // Assert
+        #expect(roll.notes == [sooner, later])
+    }
+
     @Test func aNoteThenAnotherAreFoundInTurn() {
         // Act: A3, then C4
         let roll = NoteRoll.analyze(Self.play([[57], [60]]))
