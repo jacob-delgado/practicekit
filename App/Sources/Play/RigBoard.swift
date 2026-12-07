@@ -104,3 +104,38 @@ struct AmpView: View {
         .accessibilityLabel("Amp")
     }
 }
+
+#Preview("Drive pedal, on") {
+    @Previewable @State var rig = Rig(name: "Crunch")
+    @Previewable @State var isOn = true
+    PedalView(
+        name: "DRIVE",
+        finish: (
+            Color(red: 0.24, green: 0.56, blue: 0.35), Color(red: 0.14, green: 0.38, blue: 0.23)
+        ),
+        isOn: $isOn,
+        knobs: [
+            ("Drive", $rig.drive.drive), ("Tone", $rig.drive.tone), ("Level", $rig.drive.level),
+        ]
+    )
+    .padding()
+}
+
+#Preview("Gate pedal, off") {
+    @Previewable @State var rig = Rig(name: "Clean")
+    PedalView(
+        name: "GATE",
+        finish: (
+            Color(red: 0.36, green: 0.42, blue: 0.49), Color(red: 0.24, green: 0.29, blue: 0.35)
+        ),
+        isOn: $rig.gate.isOn, knobs: [("Threshold", $rig.gate.threshold)]
+    )
+    .padding()
+}
+
+#Preview("The amp") {
+    @Previewable @State var rig = Rig(name: "Clean")
+    AmpView(rig: $rig)
+        .frame(width: 480)
+        .padding()
+}

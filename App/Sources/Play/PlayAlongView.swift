@@ -102,3 +102,42 @@ struct PlayAlongView: View {
         }
     }
 }
+
+#Preview("Nothing to play along with") {
+    PlayAlongView(model: PlayAlongModel(offline: true), songs: [], playSong: { _ in })
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("A drone in E") {
+    let model = PlayAlongModel(offline: true)
+    model.choice = .drone
+    return PlayAlongView(model: model, songs: [], playSong: { _ in })
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("A drum groove playing") {
+    let model = PlayAlongModel(offline: true)
+    model.choice = .groove
+    model.toggle()
+    return PlayAlongView(model: model, songs: [], playSong: { _ in })
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("Songs to play along with") {
+    let model = PlayAlongModel(offline: true)
+    model.choice = .song
+    return PlayAlongView(model: model, songs: PreviewLibrary.playableSongs, playSong: { _ in })
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("No songs to play along with") {
+    let model = PlayAlongModel(offline: true)
+    model.choice = .song
+    return PlayAlongView(model: model, songs: [], playSong: { _ in })
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}

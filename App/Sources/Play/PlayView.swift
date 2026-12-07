@@ -215,3 +215,38 @@ struct PlayView: View {
         .accessibilityLabel("Pedalboard")
     }
 }
+
+/// Play for a preview: the rig silent and off any input, with `setUp`
+/// done.
+@MainActor
+private func playPreview(setUp: (PlayModel) -> Void = { _ in }) -> some View {
+    let library = PreviewLibrary.practiced()
+    let play = PlayModel(journal: library.journal, problems: library.problems, offline: true)
+    setUp(play)
+    return PlayView(
+        model: play, along: PlayAlongModel(offline: true),
+        looper: LooperModel(play: play, offline: true), person: library.person,
+        songs: PreviewLibrary.playableSongs, playSong: { _ in }, startSession: {}
+    )
+    .frame(width: 960, height: 760)
+}
+
+#Preview("Rig A, stopped") {
+    playPreview()
+}
+
+#Preview("Playing through Rig B") {
+    playPreview { play in
+        play.slot = 1
+        play.toggle()
+    }
+}
+
+#Preview("My pedal's sound") {
+    playPreview { $0.passesThrough = true }
+}
+
+#Preview("Rig A, stopped, dark") {
+    playPreview()
+        .preferredColorScheme(.dark)
+}
