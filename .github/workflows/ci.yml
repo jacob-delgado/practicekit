@@ -29,16 +29,23 @@ jobs:
   # bottom), and one labeled full-ci (its top, which holds every commit).
   # The pull requests between run only the Linux checks; every commit still
   # passed the local pre-commit checks, and every push the unit tests.
-  # ui (the UI suite): the full pull requests, and main nightly or when run
-  # by hand, never on a push.
+  # ui (the UI suite): the full pull requests, unless they change only
+  # documents (scripts/needs-ui-tests.sh), and main nightly or when run by
+  # hand, never on a push.
   scope:
     name: Scope
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       full: ${{ steps.decide.outputs.full }}
       ui: ${{ steps.decide.outputs.ui }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Decide which macOS jobs run
         id: decide
         env:
@@ -47,11 +54,27 @@ jobs:
             || github.event.pull_request.base.ref == 'main'
             || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
           EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        # A pull request lists its files against its base. Only one onto main
+        # may skip the UI suite for documents: a stack's top lists them
+        # against the pull request below, which never ran the suite. A
+        # renamed file counts by its old path too, so code moved into docs/
+        # still builds the app.
         run: |
           set -euo pipefail
           ui="${FULL}"
           if [ "${EVENT}" = push ]; then
             ui=false
+          elif [ "${EVENT}" = pull_request ] && [ "${FULL}" = true ] && [ "${BASE}" = main ]; then
+            files="$(gh api --paginate "repos/${REPOSITORY}/pulls/${PULL_REQUEST}/files" \
+              --jq '.[] | .filename, (.previous_filename // empty)')" || {
+              echo "::warning::The pull request's files could not be listed, so the UI suite runs."
+              files=""
+            }
+            ui="$(printf '%s\n' "${files}" | scripts/needs-ui-tests.sh)"
           fi
           echo "full=${FULL}" >> "${GITHUB_OUTPUT}"
           echo "ui=${ui}" >> "${GITHUB_OUTPUT}"
@@ -229,8 +252,8 @@ jobs:
           # design; for the lint and unit tests only when Scope decided a light
           # run (a pull request in the middle of a stack); and for the UI
           # suite and its coverage only when Scope decided it needn't run (a
-          # light run, or a push to main). A skip anywhere else is a mistyped
-          # `if:` and fails.
+          # light run, a push to main, or a change to documents alone). A
+          # skip anywhere else is a mistyped `if:` and fails.
           if echo "${RESULTS}" | jq -e '
             (.scope.outputs.full == "false") as $light
             | (.scope.outputs.ui == "false") as $noui
