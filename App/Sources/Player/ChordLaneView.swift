@@ -48,7 +48,8 @@ struct ChordLaneView: View {
             }
         }
         .sheet(item: $naming) { naming in
-            ChordNameSheet(naming: naming, initial: initialSymbol(naming)) { chord in
+            ChordNameSheet(naming: naming, initial: initialSymbol(naming)) { heard in
+                let chord = model.recordedChord(heard)
                 switch naming {
                 case .add(let time): lane.add(chord, at: time)
                 case .rename(let index): lane.rename(index, to: chord)

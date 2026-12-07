@@ -134,6 +134,22 @@ struct ChordShapesTests {
         #expect(charts.contains("x577xx"))
     }
 
+    @Test(arguments: [("Am7", 2, "Bm7"), ("G", -2, "F"), ("B7", 1, "C7"), ("C", -1, "B")])
+    func aChordMovedBySemitonesKeepsItsQuality(
+        symbol: String, semitones: Int, moved: String
+    )
+        throws
+    {
+        // Arrange
+        let chord = try #require(Chord(symbol: symbol))
+
+        // Act
+        let transposed = chord.transposed(by: semitones)
+
+        // Assert
+        #expect(transposed == Chord(symbol: moved))
+    }
+
     @Test func aCapoShapeNamesTheOpenShapeAndItsChartTheCapo() throws {
         // Arrange
         let chord = try #require(Chord(symbol: "G"))
