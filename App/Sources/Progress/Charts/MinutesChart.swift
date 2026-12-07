@@ -49,3 +49,21 @@ struct MinutesChart: View {
         "\(Int(day.practiced.rounded())) of \(Int(day.planned)) min planned"
     }
 }
+
+#Preview("Two weeks of practice") {
+    let today = Calendar.current.startOfDay(for: .now)
+    let days = (0..<14).map { offset in
+        ProgressModel.DayMinutes(
+            day: Calendar.current.date(byAdding: .day, value: offset - 13, to: today) ?? today,
+            practiced: Double(10 + offset % 5 * 5), planned: 25)
+    }
+    return MinutesChart(days: days)
+        .frame(width: 812)
+        .padding()
+}
+
+#Preview("No practice yet") {
+    MinutesChart(days: [])
+        .frame(width: 812)
+        .padding()
+}

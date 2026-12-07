@@ -46,3 +46,25 @@ struct FeelingsChart: View {
         }
     }
 }
+
+#Preview("Four weeks of sessions") {
+    let thisWeek = Calendar.current.dateInterval(of: .weekOfYear, for: .now)?.start ?? .now
+    let weeks: [ProgressModel.WeekFeeling] = (0..<4).flatMap { index in
+        let week =
+            Calendar.current.date(byAdding: .weekOfYear, value: index - 3, to: thisWeek) ?? thisWeek
+        return [
+            ProgressModel.WeekFeeling(week: week, feeling: .sad, sessions: 3 - index % 3),
+            ProgressModel.WeekFeeling(week: week, feeling: .okay, sessions: 2),
+            ProgressModel.WeekFeeling(week: week, feeling: .happy, sessions: 1 + index),
+        ]
+    }
+    return FeelingsChart(weeks: weeks)
+        .frame(width: 812)
+        .padding()
+}
+
+#Preview("No sessions rated yet") {
+    FeelingsChart(weeks: [])
+        .frame(width: 812)
+        .padding()
+}

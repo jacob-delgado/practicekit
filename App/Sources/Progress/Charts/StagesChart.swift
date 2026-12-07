@@ -39,3 +39,29 @@ struct StagesChart: View {
         .frame(height: CGFloat(stages.count) * 24)
     }
 }
+
+#Preview("Songs and scales") {
+    StagesChart(
+        songs: [(.wantToLearn, 3), (.workingOn, 2), (.ableToPlay, 4), (.fullyLearned, 1)],
+        scales: [
+            ProgressModel.Stage(name: "Not Started", count: 9),
+            ProgressModel.Stage(name: "Started", count: 2),
+            ProgressModel.Stage(name: "Passed", count: 3),
+            ProgressModel.Stage(name: "Reviewed", count: 1),
+        ]
+    )
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("Songs only") {
+    StagesChart(songs: [(.workingOn, 1), (.ableToPlay, 2)], scales: [])
+        .frame(width: 812)
+        .padding()
+}
+
+#Preview("Nothing yet") {
+    StagesChart(songs: [], scales: [])
+        .frame(width: 812)
+        .padding()
+}

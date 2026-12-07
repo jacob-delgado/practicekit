@@ -27,3 +27,25 @@ struct ChangesChart: View {
         }
     }
 }
+
+#Preview("Three changes over two weeks") {
+    let today = Calendar.current.startOfDay(for: .now)
+    let changes = ["G to C", "C to D", "D to Em"]
+    let days: [ProgressModel.ChangeDay] = changes.enumerated().flatMap { index, change in
+        (0..<14).map { offset in
+            ProgressModel.ChangeDay(
+                change: change,
+                day: Calendar.current.date(byAdding: .day, value: offset - 13, to: today) ?? today,
+                count: 14 + index * 4 + offset)
+        }
+    }
+    return ChangesChart(days: days)
+        .frame(width: 812)
+        .padding()
+}
+
+#Preview("No changes yet") {
+    ChangesChart(days: [])
+        .frame(width: 812)
+        .padding()
+}

@@ -17,3 +17,31 @@ struct QuizProgress: View {
         }
     }
 }
+
+#Preview("Ten days of quizzes") {
+    let today = Calendar.current.startOfDay(for: .now)
+    let ratings: [RatingPoint] = QuizTopic.allCases.enumerated().flatMap { index, topic in
+        (0..<10).map { offset in
+            RatingPoint(
+                day: Calendar.current.date(byAdding: .day, value: offset - 9, to: today) ?? today,
+                topic: topic, rating: 800 + Double(offset * (10 + index * 12)))
+        }
+    }
+    let standings = Dictionary(
+        uniqueKeysWithValues: ratings.filter { $0.day == today }.map { point in
+            (
+                point.topic,
+                QuizStanding(
+                    rating: point.rating, answered: 40, best: QuizStanding.band(point.rating))
+            )
+        })
+    return QuizProgress(ratings: ratings, standings: standings)
+        .frame(width: 812)
+        .padding()
+}
+
+#Preview("No quizzes yet") {
+    QuizProgress(ratings: [], standings: [:])
+        .frame(width: 812)
+        .padding()
+}

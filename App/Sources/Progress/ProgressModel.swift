@@ -310,3 +310,12 @@ extension ProgressModel {
         }
     }
 }
+
+extension ProgressModel {
+    /// A model read for `library`'s person, for previews.
+    static func preview(_ library: PreviewLibrary) -> ProgressModel {
+        let model = ProgressModel(journal: library.journal, problems: library.problems)
+        model.refresh(for: library.person)
+        return model
+    }
+}

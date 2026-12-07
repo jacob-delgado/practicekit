@@ -28,3 +28,22 @@ struct CardsChart: View {
         }
     }
 }
+
+#Preview("Cards in every box") {
+    CardsChart(
+        tally: ProgressModel.CardTally(
+            boxes: [
+                ProgressModel.CardBox(box: 1, cards: 12), ProgressModel.CardBox(box: 2, cards: 7),
+                ProgressModel.CardBox(box: 3, cards: 4),
+            ],
+            reviews: 86)
+    )
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("No cards yet") {
+    CardsChart(tally: ProgressModel.CardTally(boxes: [], reviews: 0))
+        .frame(width: 812)
+        .padding()
+}

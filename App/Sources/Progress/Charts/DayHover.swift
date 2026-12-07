@@ -57,3 +57,13 @@ struct HoverNote: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 4))
     }
 }
+
+#Preview("A day's tempo") {
+    HoverNote(text: "Dec 3: 92 BPM")
+        .padding()
+}
+
+#Preview("A day's minutes") {
+    HoverNote(text: "Dec 3: 12 of 15 min planned")
+        .padding()
+}
