@@ -4,7 +4,8 @@ import Theory
 /// A chord box: the six strings top to bottom from the low E on the left,
 /// five frets down, an x over a string not played and an o over an open
 /// one, finger numbers in the dots, and the starting fret when it is not
-/// the first.
+/// the first. Behind a capo, the capo is a bar in place of the nut, its
+/// fret beside it.
 struct ChordDiagramView: View {
     let voicing: Voicing
 
@@ -31,8 +32,14 @@ struct ChordDiagramView: View {
                 let y = top + CGFloat(fret) * row
                 line.move(to: CGPoint(x: left, y: y))
                 line.addLine(to: CGPoint(x: left + gap * 5, y: y))
-                context.stroke(
-                    line, with: .color(.secondary), lineWidth: fret == 0 && firstFret == 1 ? 3 : 1)
+                let isNut = fret == 0 && firstFret == 1 && voicing.capo == 0
+                context.stroke(line, with: .color(.secondary), lineWidth: isNut ? 3 : 1)
+            }
+            if voicing.capo > 0 {
+                let bar = CGRect(x: left - 4, y: top - 3, width: gap * 5 + 8, height: 6)
+                context.fill(Path(roundedRect: bar, cornerRadius: 3), with: .color(.primary))
+                context.draw(
+                    Text("\(voicing.capo)").font(.caption2.bold()), at: CGPoint(x: 6, y: top))
             }
             if firstFret > 1 {
                 context.draw(
@@ -44,7 +51,7 @@ struct ChordDiagramView: View {
                 guard let fret, fret > 0 else {
                     context.draw(
                         Text(fret == nil ? "×" : "○").font(.caption2).foregroundStyle(.secondary),
-                        at: CGPoint(x: x, y: top - 8))
+                        at: CGPoint(x: x, y: top - (voicing.capo > 0 ? 10 : 8)))
                     continue
                 }
                 let y = top + (CGFloat(fret - firstFret) + 0.5) * row
@@ -70,6 +77,15 @@ struct ChordDiagramView: View {
 #Preview("G, every way to play it") {
     HStack(alignment: .top, spacing: 12) {
         ForEach(ChordShapes.ways(toPlay: Chord(root: PitchClass(7), quality: .major))) { way in
+            ChordDiagramView(voicing: way)
+        }
+    }
+    .padding()
+}
+
+#Preview("F, with a capo shape") {
+    HStack(alignment: .top, spacing: 12) {
+        ForEach(ChordShapes.ways(toPlay: Chord(root: PitchClass(5), quality: .major))) { way in
             ChordDiagramView(voicing: way)
         }
     }
