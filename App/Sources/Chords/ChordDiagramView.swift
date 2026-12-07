@@ -66,3 +66,21 @@ struct ChordDiagramView: View {
         .accessibilityHidden(true)
     }
 }
+
+#Preview("G, every way to play it") {
+    HStack(alignment: .top, spacing: 12) {
+        ForEach(ChordShapes.ways(toPlay: Chord(root: PitchClass(7), quality: .major))) { way in
+            ChordDiagramView(voicing: way)
+        }
+    }
+    .padding()
+}
+
+#Preview("D, up the neck") {
+    HStack(alignment: .top, spacing: 12) {
+        ForEach(ChordShapes.ways(toPlay: Chord(root: PitchClass(2), quality: .major))) { way in
+            ChordDiagramView(voicing: way)
+        }
+    }
+    .padding()
+}

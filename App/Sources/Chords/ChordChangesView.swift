@@ -242,3 +242,79 @@ private struct ChangesTab: View {
         }
     }
 }
+
+extension ChordChange {
+    /// G to C, the first change most guitarists learn: for previews.
+    fileprivate static let gToC = ChordChange(
+        from: Chord(root: PitchClass(7), quality: .major),
+        to: Chord(root: PitchClass(0), quality: .major))
+}
+
+/// The chord step for a preview on an in-memory journal, made ready by
+/// `setUp`.
+@MainActor
+private func chordStepPreview(
+    _ source: ChordStepModel.Source, setUp: (ChordStepModel) -> Void = { _ in }
+) -> some View {
+    let library = PreviewLibrary.empty()
+    let model: ChordStepModel? =
+        if let journal = library.journal, let person = library.person {
+            ChordStepModel(
+                journal: journal, problems: library.problems, person: person, source: source,
+                silent: true)
+        } else {
+            nil
+        }
+    if let model { setUp(model) }
+    return Group {
+        if let model { ChordChangesView(model: model) }
+    }
+    .frame(width: 900, height: 700)
+}
+
+#Preview("Two chords, choosing shapes") {
+    chordStepPreview(.pair(.gToC))
+}
+
+#Preview("Two chords, ready for a minute") {
+    chordStepPreview(.pair(.gToC)) { $0.tab = .changes }
+}
+
+#Preview("A minute running") {
+    chordStepPreview(.pair(.gToC)) { model in
+        model.tab = .changes
+        model.startDrill()
+    }
+}
+
+#Preview("Counting the clean changes") {
+    chordStepPreview(.pair(.gToC)) { model in
+        model.tab = .changes
+        model.startDrill(at: .now.addingTimeInterval(-61))
+        model.tick()
+    }
+}
+
+#Preview("A minute saved") {
+    chordStepPreview(.pair(.gToC)) { model in
+        model.tab = .changes
+        model.startDrill(at: .now.addingTimeInterval(-61))
+        model.tick()
+        model.saveDrill(21)
+    }
+}
+
+#Preview("A song with no chords yet") {
+    chordStepPreview(.song(PreviewLibrary.playableSongs[0]))
+}
+
+#Preview("A chord it doesn't know") {
+    chordStepPreview(.song(PreviewLibrary.playableSongs[0])) { model in
+        model.setProgression("G D H C")
+    }
+}
+
+#Preview("Two chords, choosing shapes, dark") {
+    chordStepPreview(.pair(.gToC))
+        .preferredColorScheme(.dark)
+}
