@@ -80,13 +80,16 @@ final class SetlistUITests: XCTestCase {
         // Act
         app.buttons["Play Setlist"].click()
 
-        // Assert: Song A plays, then counts down to Song B, which plays
+        // Assert: Song A plays, then counts down to Song B, which plays to
+        // its end. Song B's four seconds can pass before a slow runner looks
+        // for its Pause button, so its end, which stays said, is what's read.
         XCTAssertTrue(text(app, containing: "Setlist Friday: 1 of 2").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10), "Song A starts")
         XCTAssertTrue(text(app, containing: "Song B starts in").waitForExistence(timeout: 15))
         app.buttons["Play Next Now"].click()
         XCTAssertTrue(text(app, containing: "Setlist Friday: 2 of 2").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+        let ended = text(app, containing: "That was the last song.")
+        XCTAssertTrue(ended.waitForExistence(timeout: 15))
     }
 
     @MainActor
