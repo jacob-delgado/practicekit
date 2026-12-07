@@ -98,6 +98,8 @@ final class PlayModel {
         do {
             try change(player)
         } catch {
+            // Not playing: nothing stopped, and Start Playing says so if the
+            // guitar's input is still gone.
             guard isPlaying else { return }
             state = .unavailable(.inputStopped)
             if let stretch = timing.rigStopped(at: .now) { recordPlaying(stretch) }

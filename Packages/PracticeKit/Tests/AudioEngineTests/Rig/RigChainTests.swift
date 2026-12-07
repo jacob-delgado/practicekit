@@ -8,16 +8,18 @@ import Testing
 struct RigChainTests {
     private static let rate = 48_000.0
 
-    /// Renders half a second of a 220 Hz tone, then `tail` seconds of
-    /// silence, through `rig`.
-    private static func render(_ rig: Rig, tail: Double = 0.5) throws -> [Float] {
+    /// Renders half a second of a 220 Hz tone `amplitude` high, then `tail`
+    /// seconds of silence, through `rig`.
+    private static func render(
+        _ rig: Rig, amplitude: Double = 0.3, tail: Double = 0.5
+    ) throws -> [Float] {
         let engine = AVAudioEngine()
         let format = try #require(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2))
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
         let player = AVAudioPlayerNode()
         engine.attach(player)
         let chain = RigChain()
-        chain.connect(from: player, to: engine.mainMixerNode, in: engine, format: format)
+        try chain.connect(from: player, to: engine.mainMixerNode, in: engine, format: format)
         chain.apply(rig)
         let tone = try #require(
             AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(rate / 2)))
@@ -25,12 +27,12 @@ struct RigChainTests {
         for channel in 0..<2 {
             for frame in 0..<Int(tone.frameLength) {
                 tone.floatChannelData?[channel][frame] = Float(
-                    0.3 * sin(2 * .pi * 220 * Double(frame) / rate))
+                    amplitude * sin(2 * .pi * 220 * Double(frame) / rate))
             }
         }
         try engine.start()
         player.scheduleBuffer(tone)
-        player.play()
+        try player.playAudio()
         let total = Int(rate * (0.5 + tail))
         let block = try #require(
             AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: 4_096))
@@ -100,6 +102,37 @@ struct RigChainTests {
 
         // Assert
         #expect(tail > 1e-4, "tail energy \(tail)")
+    }
+
+    @Test func theGateShutsOffPlayingQuieterThanItsThreshold() throws {
+        // Arrange: a tone at -40 dB, under a -30 dB threshold and over -80 dB
+        var open = Self.bypassed
+        open.gate.isOn = true
+        open.gate.threshold = 0
+        var shut = open
+        shut.gate.threshold = 10
+
+        // Act
+        let heard = Self.energy(try Self.render(open, amplitude: 0.01)[24_000..<26_400])
+        let gated = Self.energy(try Self.render(shut, amplitude: 0.01)[24_000..<26_400])
+
+        // Assert
+        #expect(gated < heard / 100, "open \(heard), shut \(gated)")
+    }
+
+    @Test func aSourceOutsideTheEngineIsAnErrorNotACrash() throws {
+        // Arrange
+        let engine = AVAudioEngine()
+        let format = try #require(
+            AVAudioFormat(standardFormatWithSampleRate: Self.rate, channels: 2))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
+        let unattached = AVAudioPlayerNode()
+
+        // Act & Assert
+        #expect(throws: (any Error).self) {
+            try RigChain().connect(
+                from: unattached, to: engine.mainMixerNode, in: engine, format: format)
+        }
     }
 
     @Test func theStarterRigsAreSavedAndReadBack() throws {
