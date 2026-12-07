@@ -37,7 +37,10 @@ and checks the picture against the HIG. A view without one ships unseen.
   for the state it shows (`#Preview("Empty library")`).
 - **Cover the states a person can reach**: empty, typical, and long content
   (a long song title, many sections), plus any error or busy state the view
-  draws. A screen's main view also gets a dark-appearance preview.
+  draws. A screen's main view also gets a dark-appearance preview
+  (`.preferredColorScheme(.dark)`); the rest draw light whatever the
+  Mac's appearance (`AppEntry`), and `RenderPreview`'s Color Scheme
+  variant draws any of them either way.
 - **Sample data is code.** Never the person's library, and no network,
   audio device or model download: build models with their offline or silent
   initializers, as `ModePanel`'s preview does. A screen that needs a

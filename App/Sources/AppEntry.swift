@@ -31,6 +31,13 @@ enum AppEntry {
     /// also keeps a preview from opening the person's library or the
     /// microphone.
     private struct PreviewHost: App {
+        init() {
+            // Whatever the Mac's appearance, a preview draws light unless
+            // it asks for dark (`.preferredColorScheme(.dark)`), so each
+            // screen's light and dark previews show both.
+            NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        }
+
         var body: some Scene {
             Settings { EmptyView() }
         }
