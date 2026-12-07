@@ -302,3 +302,55 @@ extension ReviewView {
         }
     }
 }
+
+#Preview("A month of practice, with takes") {
+    let report = previewReport(.practiced(), takes: 2)
+    return ReviewView(url: previewReportURL, readReport: { _ in try report.get() })
+        .frame(width: 680, height: 800)
+}
+
+#Preview("A month of practice, dark") {
+    let report = previewReport(.practiced(), takes: 2)
+    return ReviewView(url: previewReportURL, readReport: { _ in try report.get() })
+        .frame(width: 680, height: 800)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("No sessions in these days") {
+    let report = previewReport(.empty())
+    return ReviewView(url: previewReportURL, readReport: { _ in try report.get() })
+        .frame(width: 680, height: 800)
+}
+
+#Preview("A report this version can't read") {
+    ReviewView(url: previewReportURL, readReport: { _ in throw CocoaError(.fileReadCorruptFile) })
+        .frame(width: 680, height: 800)
+}
+
+/// Where a preview's report would be; nothing is read there.
+private let previewReportURL = URL(
+    filePath: "/Previews/Sam.practicekit", directoryHint: .isDirectory)
+
+/// A report on `library`'s last 30 days with `takes` of its songs' takes
+/// along, made in memory as Share Practice Report makes one.
+@MainActor
+private func previewReport(
+    _ library: PreviewLibrary, takes: Int = 0
+) -> Result<PracticeReport, any Error> {
+    Result {
+        guard let journal = library.journal, let person = library.person else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        let end = Date.now
+        let start = Calendar.current.date(byAdding: .day, value: -30, to: end) ?? end
+        var report = try PracticeReport.make(
+            from: journal, for: person, in: DateInterval(start: start, end: end))
+        let songs = PreviewLibrary.playableSongs.prefix(takes)
+        report.recordings = songs.enumerated().map { index, song in
+            PracticeReport.Recording(
+                song: song.name, recordedAt: end.addingTimeInterval(-Double(index + 1) * 86_400),
+                speed: index == 0 ? 0.8 : 1)
+        }
+        return report
+    }
+}
