@@ -20,6 +20,19 @@ public struct Song: Equatable, Sendable, Identifiable {
 
     /// Whether the player can open the song: it needs all four stems.
     public var isPlayable: Bool { stems != nil }
+
+    /// A song made of its parts, as the scanner finds them in its folder.
+    public init(
+        name: String, relativePath: String, folder: URL, stems: StemFiles?, info: SongInfo,
+        coverArt: URL?
+    ) {
+        self.name = name
+        self.relativePath = relativePath
+        self.folder = folder
+        self.stems = stems
+        self.info = info
+        self.coverArt = coverArt
+    }
 }
 
 /// Finds the songs in a library folder.
