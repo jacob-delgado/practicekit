@@ -39,6 +39,18 @@ final class LyricsUITests: XCTestCase {
     }
 
     @MainActor
+    func testLookupsOffLeadToThePersonsSettings() throws {
+        // Arrange
+        let app = openLyrics(allowingLookup: false)
+
+        // Act
+        app.buttons["Open People Settings…"].click()
+
+        // Assert: Settings, on the pane where looking lyrics up is turned on
+        XCTAssertTrue(app.windows["People"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testLookedUpLyricsShowTheLineBeingSung() throws {
         // Arrange
         let app = openLyrics(allowingLookup: true)

@@ -11,9 +11,11 @@ struct SettingsView: View {
     let problems: LibraryProblems
     let pedals: PedalsModel
     let updates: AppUpdates
-    @State private var pane = Pane.general
+    // Kept: Settings opens on the pane last viewed, as the HIG asks, and
+    // a button elsewhere can open it on the pane it names.
+    @AppStorage(AppSettings.settingsPane) private var pane = Pane.general
 
-    enum Pane { case general, library, people, pedals }
+    enum Pane: String { case general, library, people, pedals }
 
     var body: some View {
         TabView(selection: $pane) {

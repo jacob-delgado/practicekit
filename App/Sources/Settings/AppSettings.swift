@@ -18,6 +18,8 @@ enum AppSettings {
     static let songVolume = "songVolume"
     /// The input to record from: 0 for input 1 of the Mac's sound input.
     static let recordingInput = "recordingInput"
+    /// The Settings pane last shown, which Settings opens on again.
+    static let settingsPane = "settingsPane"
 
     static var playsStepChime: Bool { flag(stepChime) }
     static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }

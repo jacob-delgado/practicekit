@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 struct LyricsPanel: View {
     @Bindable var model: PlayerModel
     @Environment(\.onlineLookups) private var lookups
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage(AppSettings.settingsPane) private var settingsPane = SettingsView.Pane.general
     @State private var isImporting = false
 
     var body: some View {
@@ -54,9 +56,13 @@ struct LyricsPanel: View {
                 }
             }
             if !lookups.lyrics {
-                Text("To look lyrics up online, turn on Look up lyrics in Settings › People.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack {
+                    Text("To look lyrics up online, turn on Look up lyrics in Settings › People.")
+                    Button("Open People Settings…") {
+                        settingsPane = .people
+                        openSettings()
+                    }
+                }
             }
         }
     }

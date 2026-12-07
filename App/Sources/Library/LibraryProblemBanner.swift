@@ -11,6 +11,7 @@ struct LibraryProblemBanner: View {
     /// banner is inside Settings; nil to open Settings.
     var showLibrary: (() -> Void)?
     @Environment(\.openSettings) private var openSettings
+    @AppStorage(AppSettings.settingsPane) private var settingsPane = SettingsView.Pane.general
 
     var body: some View {
         if let message = problems.message {
@@ -28,7 +29,10 @@ struct LibraryProblemBanner: View {
                     if let showLibrary {
                         Button("Show Library Settings", action: showLibrary)
                     } else {
-                        Button("Open Settings…") { openSettings() }
+                        Button("Open Library Settings…") {
+                            settingsPane = .library
+                            openSettings()
+                        }
                     }
                 }
                 Button("Dismiss", systemImage: "xmark") { problems.dismiss() }
