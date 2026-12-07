@@ -1,77 +1,132 @@
 import SwiftUI
 import Theory
 
-/// A chord box: the six strings top to bottom from the low E on the left,
-/// five frets down, an x over a string not played and an o over an open
-/// one, finger numbers in the dots, and the starting fret when it is not
-/// the first. Behind a capo, the capo is a bar in place of the nut, its
-/// fret beside it.
+/// A chord box as chord books draw it: the six strings top to bottom from
+/// the low E on the left, five frets down, an x over a string not played
+/// and an o over an open one, finger numbers in the dots, and a barre as
+/// one bar across its strings. The nut is a heavy line; up the neck the
+/// starting fret is written beside the first row ("8fr"); behind a capo
+/// the capo takes the nut's place, labeled with its fret.
 struct ChordDiagramView: View {
     let voicing: Voicing
 
-    private var firstFret: Int {
+    var body: some View {
+        Canvas { context, size in
+            let box = Box(size: size, firstFret: Self.firstFret(of: voicing))
+            drawGrid(in: context, box)
+            drawOpenAndMuted(in: context, box)
+            drawPresses(in: context, box)
+        }
+        // Big enough for a finger number of about 9 points in its dot.
+        .frame(width: 136, height: 144)
+        .accessibilityHidden(true)
+    }
+
+    /// The fret the box starts at: 1 unless the shape reaches past fret 5.
+    private static func firstFret(of voicing: Voicing) -> Int {
         let fretted = voicing.frets.compactMap { $0 }.filter { $0 > 0 }
         return (fretted.max() ?? 0) > 5 ? (fretted.min() ?? 1) : 1
     }
 
-    var body: some View {
-        Canvas { context, size in
-            let left: CGFloat = 18
-            let top: CGFloat = 18
-            let gap = (size.width - left - 10) / 5
-            let row = (size.height - top - 6) / 5
-            for string in 0..<6 {
-                var line = Path()
-                let x = left + CGFloat(string) * gap
-                line.move(to: CGPoint(x: x, y: top))
-                line.addLine(to: CGPoint(x: x, y: top + row * 5))
-                context.stroke(line, with: .color(.secondary), lineWidth: 1)
-            }
-            for fret in 0...5 {
-                var line = Path()
-                let y = top + CGFloat(fret) * row
-                line.move(to: CGPoint(x: left, y: y))
-                line.addLine(to: CGPoint(x: left + gap * 5, y: y))
-                let isNut = fret == 0 && firstFret == 1 && voicing.capo == 0
-                context.stroke(line, with: .color(.secondary), lineWidth: isNut ? 3 : 1)
-            }
-            if voicing.capo > 0 {
-                let bar = CGRect(x: left - 4, y: top - 3, width: gap * 5 + 8, height: 6)
-                context.fill(Path(roundedRect: bar, cornerRadius: 3), with: .color(.primary))
-                context.draw(
-                    Text("\(voicing.capo)").font(.caption2.bold()), at: CGPoint(x: 6, y: top))
-            }
-            if firstFret > 1 {
-                context.draw(
-                    Text("\(firstFret)").font(.caption2).foregroundStyle(.secondary),
-                    at: CGPoint(x: 6, y: top + row / 2))
-            }
-            for (string, fret) in voicing.frets.enumerated() {
-                let x = left + CGFloat(string) * gap
-                guard let fret, fret > 0 else {
-                    context.draw(
-                        Text(fret == nil ? "×" : "○").font(.caption2).foregroundStyle(.secondary),
-                        at: CGPoint(x: x, y: top - (voicing.capo > 0 ? 10 : 8)))
-                    continue
-                }
-                let y = top + (CGFloat(fret - firstFret) + 0.5) * row
-                let radius = min(gap, row) * 0.38
-                context.fill(
-                    Path(
-                        ellipseIn: CGRect(
-                            x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)),
-                    with: .color(.accentColor))
-                if let finger = voicing.fingers[string] {
-                    context.draw(
-                        Text("\(finger)").font(.system(size: radius * 1.3, weight: .semibold))
-                            .foregroundStyle(.white),
-                        at: CGPoint(x: x, y: y))
-                }
+    private func drawGrid(in context: GraphicsContext, _ box: Box) {
+        for string in 0..<6 {
+            var line = Path()
+            line.move(to: CGPoint(x: box.x(string), y: box.top))
+            line.addLine(to: CGPoint(x: box.x(string), y: box.bottom))
+            context.stroke(line, with: .color(.secondary), lineWidth: 1)
+        }
+        for fret in 0...5 {
+            var line = Path()
+            let y = box.top + CGFloat(fret) * box.row
+            line.move(to: CGPoint(x: box.x(0), y: y))
+            line.addLine(to: CGPoint(x: box.x(5), y: y))
+            context.stroke(line, with: .color(.secondary), lineWidth: 1)
+        }
+        if voicing.capo > 0 {
+            let bar = CGRect(
+                x: box.x(0) - 6, y: box.top - 7, width: box.x(5) - box.x(0) + 12, height: 14)
+            context.fill(
+                Path(roundedRect: bar, cornerRadius: 7), with: .color(.secondary.opacity(0.35)))
+            context.draw(
+                Text("Capo \(voicing.capo)").font(.caption2.bold()),
+                at: CGPoint(x: bar.midX, y: bar.midY))
+        } else if box.firstFret == 1 {
+            var nut = Path()
+            nut.move(to: CGPoint(x: box.x(0) - 0.5, y: box.top))
+            nut.addLine(to: CGPoint(x: box.x(5) + 0.5, y: box.top))
+            context.stroke(nut, with: .color(.primary), lineWidth: 4)
+        } else {
+            context.draw(
+                Text("\(box.firstFret)fr").font(.caption2),
+                at: CGPoint(x: box.x(0) - box.radius - 3, y: box.top + box.row / 2),
+                anchor: .trailing)
+        }
+    }
+
+    private func drawOpenAndMuted(in context: GraphicsContext, _ box: Box) {
+        let y = box.top - (voicing.capo > 0 ? 15 : 9)
+        for (string, fret) in voicing.frets.enumerated() where (fret ?? 0) == 0 {
+            context.draw(
+                Text(fret == nil ? "×" : "○").font(.caption2).foregroundStyle(.secondary),
+                at: CGPoint(x: box.x(string), y: y))
+        }
+    }
+
+    /// A dot for each finger, and a bar for a finger laid across strings.
+    private func drawPresses(in context: GraphicsContext, _ box: Box) {
+        let barres = voicing.barres
+        for barre in barres {
+            let y = box.y(barre.fret)
+            let left = box.x(barre.strings.lowerBound) - box.radius
+            let width = box.x(barre.strings.upperBound) + box.radius - left
+            let bar = CGRect(x: left, y: y - box.radius, width: width, height: box.radius * 2)
+            context.fill(
+                Path(roundedRect: bar, cornerRadius: box.radius), with: .color(.accentColor))
+            drawFinger(
+                barre.finger, at: CGPoint(x: box.x(barre.strings.lowerBound), y: y), in: context,
+                box)
+        }
+        for (string, fret) in voicing.frets.enumerated() {
+            guard let fret, fret > 0,
+                !barres.contains(where: { $0.fret == fret && $0.strings.contains(string) })
+            else { continue }
+            let center = CGPoint(x: box.x(string), y: box.y(fret))
+            context.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        x: center.x - box.radius, y: center.y - box.radius,
+                        width: box.radius * 2, height: box.radius * 2)),
+                with: .color(.accentColor))
+            if let finger = voicing.fingers[string] {
+                drawFinger(finger, at: center, in: context, box)
             }
         }
-        // Big enough for a finger number of about 9 points in its dot.
-        .frame(width: 124, height: 140)
-        .accessibilityHidden(true)
+    }
+
+    private func drawFinger(
+        _ finger: Int, at center: CGPoint, in context: GraphicsContext, _ box: Box
+    ) {
+        context.draw(
+            Text("\(finger)").font(.system(size: box.radius * 1.3, weight: .semibold))
+                .foregroundStyle(.white),
+            at: center)
+    }
+
+    /// Where the strings and frets fall in a box of a given size.
+    private struct Box {
+        let size: CGSize
+        let firstFret: Int
+        /// Room on the left for "10fr", and above for a capo and the o and x.
+        private let left: CGFloat = 36
+        let top: CGFloat = 26
+
+        var gap: CGFloat { (size.width - left - 8) / 5 }
+        var row: CGFloat { (size.height - top - 6) / 5 }
+        var bottom: CGFloat { top + row * 5 }
+        var radius: CGFloat { min(gap, row) * 0.38 }
+
+        func x(_ string: Int) -> CGFloat { left + CGFloat(string) * gap }
+        func y(_ fret: Int) -> CGFloat { top + (CGFloat(fret - firstFret) + 0.5) * row }
     }
 }
 

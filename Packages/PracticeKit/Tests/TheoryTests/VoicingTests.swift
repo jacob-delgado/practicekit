@@ -8,6 +8,31 @@ struct VoicingTests {
     }
 
     @Test(arguments: [
+        ("F", "barre-E", [Voicing.Barre(finger: 1, fret: 1, strings: 0...5)]),
+        (
+            "C", "barre-A",
+            [
+                Voicing.Barre(finger: 1, fret: 3, strings: 1...5),
+                Voicing.Barre(finger: 3, fret: 5, strings: 2...4),
+            ]
+        ),
+        ("F", "small", [Voicing.Barre(finger: 1, fret: 1, strings: 4...5)]),
+        ("C", "open", []),
+    ])
+    func oneFingerAcrossStringsAtOneFretIsABarre(
+        symbol: String, id: String, barres: [Voicing.Barre]
+    ) throws {
+        // Arrange
+        let way = try Self.way(symbol, id)
+
+        // Act
+        let found = way.barres
+
+        // Assert
+        #expect(found == barres)
+    }
+
+    @Test(arguments: [
         ("C", "open", "Open chord"), ("G", "capo-3-E", "E shape, capo 3"),
         ("C", "power-A", "C5 power chord"), ("F", "small", "Four-string shape"),
         ("F", "barre-E", "E-shape barre"), ("C", "barre-A", "A-shape barre"),
