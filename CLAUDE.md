@@ -190,19 +190,33 @@ work as complete while the build is red; say what's broken and why.
 When Xcode's MCP server is connected (`xcrun mcpbridge`, or Apple's Claude
 Code plugin from `xcrun agent plugin path --plugin-format claude`), build, read diagnostics and
 render previews through it: it answers with structured errors and a picture
-of the view instead of a build log. `just` stays the gate.
+of the view instead of a build log. `just` stays the gate. The tool names
+below are the ones Xcode 27.2's headless server lists; the window-based
+ones for attended mode come from Xcode's own files, unseen here. Check a
+name against the server's tool list before relying on it or writing it
+down.
 
-- **Open the project first**: `just xcode`. Keep only this project open;
-  call `XcodeListWindows` and pass its `tabIdentifier` to each tool that
-  takes one.
+- **Open the project first**: `just gen`, then `XcodeOpenWorkspace` with the
+  absolute path of `PracticeKit.xcodeproj`. With Xcode's headless server
+  running (`xcrun mcp-server status`), as on the maintainer's Mac, the
+  first such call asks the person to approve the agent and the project's
+  folder; until then the other tools refuse, saying so, and `just xcode`
+  opens the project without approving anything. The approval is kept:
+  `xcrun mcp-server status` lists it. Pass the `workspaceIdentifier` it returns (`XcodeListWorkspaces`
+  lists it again) to each tool that takes one. Without the headless server
+  the tools work on Xcode's windows instead (`XcodeListWindows`, a
+  `tabIdentifier`). Keep only this project open.
 - **Create, move and delete files with ordinary edits, then `just gen`**;
   Xcode reloads the regenerated project. Not Xcode's file-structure tools
   (`XcodeMakeDir`, `XcodeMV`, `XcodeRM`, or `XcodeWrite` for a new file):
   `project.yml` is the project, and `just gen` rebuilds it from that, so
   the groups and target membership those tools set are lost. Reading and
   editing existing files through Xcode is fine.
-- **After each change**: `BuildProject`, then `XcodeListNavigatorIssues`; fix
-  every error and new warning before the next change.
+- **After each change**: `BuildProject`, which lists the errors, then
+  `GetBuildLog` with `severity: warning` (or `XcodeListNavigatorIssues`,
+  where the tool list has it); fix every error and new warning before the
+  next change. `XcodeRefreshCodeIssuesInFile` reads one file's
+  diagnostics without a build.
 - **A view change is looked at, not assumed**: `RenderPreview` the view's
   previews (`App/CLAUDE.md`, *Previews*), open the image, and check it
   against the HIG before calling the change done.
@@ -223,8 +237,9 @@ of the view instead of a build log. `just` stays the gate.
 - **Unattended sessions**: builds, unit tests and previews run with the
   screen locked; UI tests do not, so don't start them unless told the Mac is
   set up for it, and report a change whose UI suites didn't run as
-  unverified, not done. If Xcode's tools hang as a session starts, Xcode is waiting
-  for its connection prompt: say so instead of retrying.
+  unverified, not done. If a tool hangs or refuses as a session starts,
+  Xcode is waiting for the person to approve the agent: say so instead of
+  retrying.
 
 ## UX: Apple's Human Interface Guidelines are binding
 
