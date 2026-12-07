@@ -358,3 +358,39 @@ private struct UnreadableTakeRow: View {
         }
     }
 }
+
+// The song as it plays (its waveform, sections, controls) needs its stems
+// decoded: `load()` runs as the view appears and reads them from disk, and
+// sample songs have none to read. The panels it is made of each preview
+// that state from a loaded sample model.
+
+#Preview("Stems deleted") {
+    NavigationStack {
+        PlayerView(song: PreviewLibrary.songs[3], problems: LibraryProblems())
+    }
+    .frame(width: 900, height: 640)
+}
+
+#Preview("Stems deleted, dark") {
+    NavigationStack {
+        PlayerView(song: PreviewLibrary.songs[3], problems: LibraryProblems())
+    }
+    .frame(width: 900, height: 640)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Stems that can't be read, a long title") {
+    NavigationStack {
+        PlayerView(song: PreviewLibrary.songs[2], problems: LibraryProblems())
+    }
+    .frame(width: 900, height: 640)
+}
+
+#Preview("Takes: nothing to record from") {
+    let model = PlayerModel.preview()
+    model.recordingProblem =
+        "Nothing to record from. Plug in your audio interface or choose an input in System Settings > Sound."
+    return TakesList(model: model)
+        .frame(width: 720)
+        .padding()
+}

@@ -130,3 +130,21 @@ struct TuningSheetPresenter: ViewModifier {
         }
     }
 }
+
+#Preview("Standard tuning") {
+    TuningSheet(model: .preview()) { _ in }
+}
+
+#Preview("Your capo on fret 2") {
+    let model = PlayerModel.preview()
+    model.yourCapo = 2
+    return TuningSheet(model: model) { _ in }
+}
+
+#Preview("Drop D: retune to play along") {
+    let model = PlayerModel.preview()
+    // Its save beside the song fails: the preview song's folder doesn't
+    // exist, and nothing is written.
+    model.songTuning = SongTuning(tuning: .dropD)
+    return TuningSheet(model: model) { _ in }
+}

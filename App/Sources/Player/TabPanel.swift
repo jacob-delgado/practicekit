@@ -263,3 +263,13 @@ private struct LoopBarsSheet: View {
         .onChange(of: first) { _, new in last = max(last, new) }
     }
 }
+
+#Preview("No tab yet") {
+    TabPanel(model: .preview())
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Loop bars") {
+    LoopBarsSheet(bars: 32) { _, _ in }
+}

@@ -190,3 +190,42 @@ struct WaveformView: View {
             with: .color(.accentColor))
     }
 }
+
+#Preview("Whole song") {
+    WaveformView(
+        peaks: PlayerModel.previewStemPeaks[.other] ?? [],
+        durationSeconds: PlayerModel.previewSeconds, positionSeconds: 30, loop: nil,
+        seek: { _ in }, setLoop: { _ in }
+    )
+    .frame(width: 720)
+    .padding()
+}
+
+#Preview("A loop, zoomed in 4×") {
+    WaveformView(
+        peaks: PlayerModel.previewStemPeaks[.other] ?? [],
+        durationSeconds: PlayerModel.previewSeconds, positionSeconds: 52, loop: 48...80,
+        seek: { _ in }, setLoop: { _ in }, window: 40...91
+    )
+    .frame(width: 720)
+    .padding()
+}
+
+#Preview("A stem not heard") {
+    WaveformView(
+        peaks: PlayerModel.previewStemPeaks[.vocals] ?? [],
+        durationSeconds: PlayerModel.previewSeconds, positionSeconds: 30, loop: nil,
+        seek: { _ in }, setLoop: { _ in }, minHeight: 44, isFaded: true
+    )
+    .frame(width: 720)
+    .padding()
+}
+
+#Preview("Nothing to draw") {
+    WaveformView(
+        peaks: [], durationSeconds: 0, positionSeconds: 0, loop: nil, seek: { _ in },
+        setLoop: { _ in }
+    )
+    .frame(width: 720)
+    .padding()
+}

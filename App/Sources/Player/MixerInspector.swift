@@ -93,3 +93,15 @@ extension FocusBand {
         return "\(hertz(range.lowerBound)) to \(hertz(range.upperBound))"
     }
 }
+
+#Preview("Whole song") {
+    MixerInspector(model: .preview())
+        .frame(width: 300, height: 760)
+}
+
+#Preview("Hearing only the bass") {
+    let model = PlayerModel.preview()
+    model.focus = .bass
+    return MixerInspector(model: model)
+        .frame(width: 300, height: 760)
+}

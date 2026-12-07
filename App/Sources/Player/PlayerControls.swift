@@ -108,3 +108,18 @@ extension PlayerControls {
         return tuning.tuning.name + capo
     }
 }
+
+#Preview("A song just opened") {
+    PlayerControls(model: .preview(sections: []))
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Recording, beats found, with sections") {
+    let model = PlayerModel.preview()
+    model.hasBeats = true
+    model.isRecording = true
+    return PlayerControls(model: model)
+        .frame(width: 720)
+        .padding()
+}

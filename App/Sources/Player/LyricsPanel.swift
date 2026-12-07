@@ -95,3 +95,45 @@ private struct LyricsLines: View {
         }
     }
 }
+
+#Preview("No lyrics, looking up turned off") {
+    LyricsPanel(model: .preview())
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Looking lyrics up") {
+    let model = PlayerModel.preview()
+    model.isLookingUpLyrics = true
+    return LyricsPanel(model: model)
+        .environment(\.onlineLookups, OnlineChoice(coverArt: false, lyrics: true))
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Looking up failed") {
+    let model = PlayerModel.preview()
+    model.lyricsProblem = "LRCLIB couldn't be reached. Check the internet connection."
+    return LyricsPanel(model: model)
+        .environment(\.onlineLookups, OnlineChoice(coverArt: false, lyrics: true))
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Timed lyrics, the first line sung") {
+    let model = PlayerModel.preview()
+    let words = [
+        "Down along the harbor road", "The lanterns swing and the tide rolls in", "",
+        "I left a light on in the window, every night since the autumn you sailed away",
+        "So you could find your way back home", "And every night I hum the tune",
+        "We used to sing beside the sea", "Down along the harbor road",
+    ]
+    model.lyrics = SongLyrics(
+        lines: words.enumerated().map {
+            SongLyrics.Line(time: Double($0.offset) * 4, text: $0.element)
+        }
+    )
+    return LyricsPanel(model: model)
+        .frame(width: 720)
+        .padding()
+}
