@@ -3,14 +3,27 @@ import Practice
 import SwiftUI
 
 /// When the person plays cleanest: each weekday and part of the day, darker
-/// for a larger share of clean reps (one hue, light to dark), with the
-/// values listed for anyone who would rather read them. Shown once there are
-/// three slots with reps, as "What we noticed" waits for.
+/// for a larger share of clean reps (one hue, light to dark) and gray where
+/// there was no practice, with the values listed for anyone who would
+/// rather read them. Shown once there are three slots with reps, as "What
+/// we noticed" waits for.
 struct BestTimesChart: View {
     let slots: [ProgressModel.BestSlot]
 
     private static let days = Calendar.current.shortWeekdaySymbols
     private static let parts = BestTimes.PartOfDay.allCases.map { name($0) }
+    /// The lightest step is well clear of the no-practice gray.
+    private static let ramp = Gradient(colors: [
+        Color.accentColor.opacity(0.35), Color.accentColor,
+    ])
+    private static let noPractice = Color.gray.opacity(0.2)
+
+    /// A weekday and part of the day with no reps.
+    private struct EmptyCell: Identifiable {
+        let weekday: Int
+        let part: BestTimes.PartOfDay
+        var id: String { "\(weekday) \(part)" }
+    }
 
     var body: some View {
         ChartCard(title: "When you play cleanest", isEmpty: slots.count < 3) {
@@ -18,56 +31,105 @@ struct BestTimesChart: View {
             // category axis, Swift Charts keeps room in each row for its
             // name and draws the cell as a strip at the row's foot, where it
             // reads as the next row's.
-            Chart(slots) { Self.cell($0) }
-                .chartXScale(domain: 0...Self.days.count)
-                .chartYScale(domain: 0...Self.parts.count)
-                // A line at each edge of a column or row, and each name
-                // between its two: a day's centered on its column, a part
-                // of the day's at its row's middle, where `centered` has no
-                // effect.
-                .chartXAxis {
-                    AxisMarks(values: Array(0...Self.days.count)) { value in
-                        AxisGridLine()
-                        AxisValueLabel(centered: true) { Text(Self.label(value, in: Self.days)) }
-                    }
+            Chart {
+                ForEach(slots) { Self.cell($0) }
+                ForEach(Self.emptyCells(besides: slots)) { Self.cell($0) }
+            }
+            .chartXScale(domain: 0...Self.days.count)
+            .chartYScale(domain: 0...Self.parts.count)
+            // A line at each edge of a column or row, and each name
+            // between its two: a day's centered on its column, a part
+            // of the day's at its row's middle, where `centered` has no
+            // effect.
+            .chartXAxis {
+                AxisMarks(values: Array(0...Self.days.count)) { value in
+                    AxisGridLine()
+                    AxisValueLabel(centered: true) { Text(Self.label(value, in: Self.days)) }
                 }
-                .chartYAxis {
-                    AxisMarks(values: Array(0...Self.parts.count)) { _ in AxisGridLine() }
-                    AxisMarks(
-                        position: .leading, values: Self.parts.indices.map { Double($0) + 0.5 }
-                    ) { value in
-                        AxisValueLabel { Text(Self.label(value, in: Self.parts.reversed())) }
-                    }
+            }
+            .chartYAxis {
+                AxisMarks(values: Array(0...Self.parts.count)) { _ in AxisGridLine() }
+                AxisMarks(
+                    position: .leading, values: Self.parts.indices.map { Double($0) + 0.5 }
+                ) { value in
+                    AxisValueLabel { Text(Self.label(value, in: Self.parts.reversed())) }
                 }
-                .chartForegroundStyleScale(
-                    range: Gradient(colors: [Color.accentColor.opacity(0.15), Color.accentColor])
-                )
-                .chartLegend(position: .bottom, alignment: .leading)
-                .frame(height: 160)
+            }
+            // The whole scale, not the span of these slots, so a color
+            // means the same share whatever was played.
+            .chartForegroundStyleScale(domain: 0...100, range: Self.ramp)
+            .chartLegend(position: .bottom, alignment: .leading) { legend }
+            .frame(height: 160)
         } values: {
             ForEach(slots.sorted { $0.share > $1.share }) { slot in
-                LabeledContent(Self.name(of: slot), value: Self.clean(slot))
+                LabeledContent(Self.name(of: slot.weekday, slot.part), value: Self.clean(slot))
             }
         }
     }
 
-    /// The slot's cell: its column and row a unit each, a hairline of the
-    /// surface around it.
+    /// The scale, with its unit, and what gray means.
+    private var legend: some View {
+        HStack(spacing: 16) {
+            HStack(spacing: 6) {
+                Text("0%")
+                LinearGradient(gradient: Self.ramp, startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 80, height: 8)
+                    .clipShape(.capsule)
+                    .accessibilityHidden(true)
+                Text("100% clean")
+            }
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 2).fill(Self.noPractice)
+                    .frame(width: 12, height: 12)
+                    .accessibilityHidden(true)
+                Text("No practice")
+            }
+        }
+        .font(.caption)
+        // The text color itself: `.primary` here is the chart's blue.
+        .foregroundStyle(Color.primary)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The slot's cell, colored by its share of clean reps.
     private static func cell(_ slot: ProgressModel.BestSlot) -> some ChartContent {
-        let column = Double(slot.weekday - 1)
-        let row = Double(row(of: slot.part))
+        rectangle(weekday: slot.weekday, part: slot.part)
+            .foregroundStyle(by: .value("Clean", slot.share * 100))
+            .accessibilityLabel(name(of: slot.weekday, slot.part))
+            .accessibilityValue(clean(slot))
+    }
+
+    /// A cell with no practice, in gray.
+    private static func cell(_ empty: EmptyCell) -> some ChartContent {
+        rectangle(weekday: empty.weekday, part: empty.part)
+            .foregroundStyle(noPractice)
+            .accessibilityLabel(name(of: empty.weekday, empty.part))
+            .accessibilityValue("No practice")
+    }
+
+    /// A cell's rectangle: its column and row a unit each, a hairline of
+    /// the surface around it.
+    private static func rectangle(weekday: Int, part: BestTimes.PartOfDay) -> RectangleMark {
+        let column = Double(weekday - 1)
+        let row = Double(row(of: part))
         return RectangleMark(
             xStart: .value("Day", column + 0.01), xEnd: .value("Day", column + 0.99),
             yStart: .value("Time of day", row + 0.04), yEnd: .value("Time of day", row + 0.96)
         )
-        .foregroundStyle(by: .value("Clean", slot.share * 100))
-        .accessibilityLabel(name(of: slot))
-        .accessibilityValue(clean(slot))
+    }
+
+    /// Every weekday and part of the day that `slots` leaves out.
+    private static func emptyCells(besides slots: [ProgressModel.BestSlot]) -> [EmptyCell] {
+        let played = Set(slots.map { "\($0.weekday) \($0.part)" })
+        return (1...days.count).flatMap { weekday in
+            BestTimes.PartOfDay.allCases.map { EmptyCell(weekday: weekday, part: $0) }
+        }
+        .filter { !played.contains($0.id) }
     }
 
     /// "Tuesday Evening".
-    private static func name(of slot: ProgressModel.BestSlot) -> String {
-        "\(Calendar.current.weekdaySymbols[slot.weekday - 1]) \(name(slot.part))"
+    private static func name(of weekday: Int, _ part: BestTimes.PartOfDay) -> String {
+        "\(Calendar.current.weekdaySymbols[weekday - 1]) \(name(part))"
     }
 
     /// "72% clean".
