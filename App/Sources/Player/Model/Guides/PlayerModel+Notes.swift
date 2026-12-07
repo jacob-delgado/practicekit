@@ -21,25 +21,6 @@ extension PlayerModel {
         return start...(start + width)
     }
 
-    /// A recorded note's name as it's heard with the key shifted, and as
-    /// that key spells it: "F♯3" in D, "G♭3" in D♭.
-    func noteName(_ midi: Int) -> String {
-        spelled(midi + keyShift, inSongKeyShiftedBy: keyShift)
-    }
-
-    /// A guitar string's note as tuned, which the key shift leaves alone:
-    /// it moves the song, not the strings.
-    func stringNoteName(_ midi: Int) -> String {
-        spelled(midi, inSongKeyShiftedBy: 0)
-    }
-
-    private func spelled(_ midi: Int, inSongKeyShiftedBy shift: Int) -> String {
-        let flats = keyGuess.map { key in
-            Key(PitchClass(key.tonic + shift + (key.isMinor ? 3 : 0))).usesFlats
-        }
-        return PitchClass(midi).name(flats: flats ?? false) + "\(midi / 12 - 1)"
-    }
-
     /// Finds the notes of the part chosen, off the main actor, the first
     /// time they're asked for.
     func findNotes() {

@@ -49,7 +49,7 @@ struct NotesPanel: View {
     private var now: String {
         guard let roll = model.noteRoll else { return "" }
         let names = roll.notes(at: model.positionSeconds).map(\.midi).sorted()
-            .map(model.noteName)
+            .map(model.heardKey.name(ofNote:))
         return names.isEmpty ? "No notes now" : names.joined(separator: " ")
     }
 }
@@ -114,13 +114,14 @@ private struct NoteRollCanvas: View {
         func y(_ midi: Int) -> CGFloat {
             CGFloat(rows.upperBound - midi) * rowHeight
         }
-        // Each C, named in the gutter.
-        for midi in rows where midi % 12 == 0 {
+        // Each C heard, named in the gutter.
+        let shift = model.keyShift
+        for midi in rows where (midi + shift).isMultiple(of: 12) {
             let line = Path(
                 CGRect(x: Self.gutter, y: y(midi) + rowHeight - 0.5, width: width, height: 0.5))
             context.fill(line, with: .color(.secondary.opacity(0.4)))
             context.draw(
-                Text(model.noteName(midi)).font(.caption2).foregroundStyle(.secondary),
+                Text(model.heardKey.name(ofNote: midi)).font(.caption2).foregroundStyle(.secondary),
                 at: CGPoint(x: 2, y: y(midi) + rowHeight / 2), anchor: .leading)
         }
         let position = model.positionSeconds
@@ -144,7 +145,7 @@ private struct NoteRollCanvas: View {
     /// The notes in view, for VoiceOver.
     private func summary(_ window: ClosedRange<Double>) -> String {
         let names = roll.notes.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
-            .prefix(12).map { model.noteName($0.midi) }
+            .prefix(12).map { model.heardKey.name(ofNote: $0.midi) }
         return names.isEmpty ? "No notes in view" : names.joined(separator: ", ")
     }
 }

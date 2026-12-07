@@ -22,6 +22,10 @@ struct ChordLaneView: View {
                         .accessibilityLabel("Chord now")
                         .accessibilityValue(now)
                 }
+                if model.yourCapo > 0 {
+                    Text("Shapes for capo \(model.yourCapo)")
+                        .help("Each chord is named by the shape to play behind your capo")
+                }
                 Spacer()
                 Button("Add Chord Here…") { naming = .add(at: model.positionSeconds) }
                     .keyboardShortcut("k", modifiers: [.command, .control])
@@ -49,7 +53,7 @@ struct ChordLaneView: View {
         }
         .sheet(item: $naming) { naming in
             ChordNameSheet(naming: naming, initial: initialSymbol(naming)) { heard in
-                let chord = model.recordedChord(heard)
+                let chord = model.shapesKey.recorded(heard)
                 switch naming {
                 case .add(let time): lane.add(chord, at: time)
                 case .rename(let index): lane.rename(index, to: chord)
@@ -67,7 +71,7 @@ struct ChordLaneView: View {
     private var now: String? {
         guard let timeline = lane.timeline, let index = timeline.index(at: model.positionSeconds)
         else { return nil }
-        return model.chordName(timeline.changes[index].chord)
+        return model.shapesKey.name(of: timeline.changes[index].chord)
     }
 
     private func findDraft() {
@@ -82,7 +86,7 @@ struct ChordLaneView: View {
         guard case .rename(let index) = naming, let timeline = lane.timeline,
             timeline.changes.indices.contains(index)
         else { return "" }
-        return model.chordName(timeline.changes[index].chord)
+        return model.shapesKey.name(of: timeline.changes[index].chord)
     }
 }
 
@@ -129,7 +133,7 @@ private struct ChordBlocks: View {
         _ index: Int, _ change: ChordTimeline.Change, end: Double, width: CGFloat,
         isSounding: Bool
     ) -> some View {
-        let name = model.chordName(change.chord)
+        let name = model.shapesKey.name(of: change.chord)
         return Button {
             model.seek(toSeconds: change.time)
         } label: {

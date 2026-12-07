@@ -75,10 +75,12 @@ struct TuningSheet: View {
         }
     }
 
-    /// "Shift the Song Up 2", or "Play As Recorded" when no shift is needed.
+    /// "Shift the Song Up 2 Frets", or "Play As Recorded" when no shift is
+    /// needed.
     private static func shiftTitle(_ shift: Int) -> String {
         guard shift != 0 else { return "Play As Recorded" }
-        return "Shift the Song \(shift > 0 ? "Up" : "Down") \(abs(shift))"
+        let frets = abs(shift) == 1 ? "1 Fret" : "\(abs(shift)) Frets"
+        return "Shift the Song \(shift > 0 ? "Up" : "Down") \(frets)"
     }
 
     @ViewBuilder private var retuneRow: some View {

@@ -52,7 +52,7 @@ final class PlayerUITests: XCTestCase {
 
         // Assert
         let key = app.staticTexts.matching(
-            NSPredicate(format: "label == 'Key' AND value ENDSWITH[c] 'up 1 semitone'"))
+            NSPredicate(format: "label == 'Key' AND value ENDSWITH[c] 'up 1 fret'"))
         XCTAssertTrue(key.firstMatch.waitForExistence(timeout: 5))
     }
 

@@ -72,6 +72,17 @@ public struct ModalScale: Hashable, Sendable {
     /// The pitches, home first.
     public var pitches: [PitchClass] { mode.intervals.map { PitchClass(home.value + $0) } }
 
+    /// `pitch` as the scale writes it: one of its notes as spelled, any
+    /// other by its degree (``Spelling/degreeName(_:home:homeName:)``).
+    public func spell(_ pitch: PitchClass) -> String {
+        pitches.firstIndex(of: pitch).map { notes[$0] }
+            ?? Spelling.degreeName(pitch, home: home, homeName: notes[0])
+            ?? pitch.name(flats: parent.usesFlats)
+    }
+
+    /// Whether its third is minor: Dorian, Aeolian, Phrygian, Locrian.
+    public var isMinor: Bool { mode.intervals.contains(3) }
+
     /// Each note's degree against major: 1, 2, ♭3 and so on.
     public var degrees: [String] {
         let major = ScaleType.major.intervals

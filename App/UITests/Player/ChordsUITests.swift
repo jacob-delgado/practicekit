@@ -88,6 +88,30 @@ final class ChordsUITests: XCTestCase {
     }
 
     @MainActor
+    func testBehindTheGuitarsCapoChordsAreNamedByTheirShapes() throws {
+        // Arrange: a chord heard as A, and the Tuning and Capo sheet open
+        let app = openChords()
+        app.typeKey("k", modifierFlags: [.command, .control])
+        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].waitForExistence(timeout: 5))
+        name("A", in: app)
+        XCTAssertTrue(
+            blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'A,'")).firstMatch
+                .waitForExistence(timeout: 5))
+        app.buttons["Tuning and capo: Standard"].click()
+        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 10))
+
+        // Act: a capo on the guitar's fret 2
+        app.sheets.buttons["Raise Your capo"].click()
+        app.sheets.buttons["Raise Your capo"].click()
+        app.sheets.buttons["Done"].click()
+
+        // Assert: the A is played as a G shape behind it
+        let shape = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'G,'")).firstMatch
+        XCTAssertTrue(shape.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Shapes for capo 2"].exists)
+    }
+
+    @MainActor
     func testAChordCanBeRenamedFromItsMenu() throws {
         // Arrange
         let app = openChords()

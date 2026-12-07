@@ -69,7 +69,8 @@ final class SetlistsModel {
             parts.append("Speed \(Int((setup.settings.speed * 100).rounded()))%")
         }
         if setup.settings.keyShift != 0 {
-            parts.append("Key \(PlayerView.shownKey(setup.settings.keyShift, of: setup.key))")
+            parts.append(
+                "Key \(HeardKey(recorded: setup.key, shift: setup.settings.keyShift).shown)")
         }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
