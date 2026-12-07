@@ -113,7 +113,10 @@ struct FretboardView: View {
             var line = Path()
             line.move(to: CGPoint(x: layout.x(fretLine: fret), y: neck.minY))
             line.addLine(to: CGPoint(x: layout.x(fretLine: fret), y: neck.maxY))
-            context.stroke(line, with: .color(.secondary), lineWidth: 1.5)
+            // Fret 0's line is the nut, heavier than a fret wire as on a chart.
+            let isNut = fret == 0
+            context.stroke(
+                line, with: .color(isNut ? .primary : .secondary), lineWidth: isNut ? 5 : 1.5)
             if fret > frets.lowerBound {
                 for height in Self.markerHeights(at: fret, layout) {
                     let dot = CGRect(
