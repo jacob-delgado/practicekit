@@ -71,3 +71,12 @@ struct PedalAssignments: View {
         }
     }
 }
+
+// The pane's assignments without its onAppear, which starts listening for
+// MIDI: a preview needs no device.
+#Preview("No MIDI devices connected") {
+    Form {
+        PedalAssignments(model: PedalsModel())
+    }
+    .settingsPane()
+}
