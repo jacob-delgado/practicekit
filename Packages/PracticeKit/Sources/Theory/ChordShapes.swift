@@ -9,8 +9,8 @@ public struct Voicing: Hashable, Sendable, Identifiable {
         case open
         /// Two or three strings: the root and fifth.
         case power
-        /// An open shape with a capo at this fret.
-        case capo(Int)
+        /// An open chord's shape (`shape`) with a capo at this fret.
+        case capo(Int, shape: Chord)
         /// Four strings, no full barre.
         case small
         /// A full barre with the root on the low E (E shape) or A string.
@@ -57,12 +57,17 @@ public struct Voicing: Hashable, Sendable, Identifiable {
 
     /// The fret the capo sits at; 0 without one.
     public var capo: Int {
-        if case .capo(let fret) = kind { fret } else { 0 }
+        if case .capo(let fret, _) = kind { fret } else { 0 }
     }
 
     /// The frets as a chord chart writes them: "x32010", or with frets past
-    /// 9 separated: "8-10-10-9-8-8".
+    /// 9 separated: "8-10-10-9-8-8"; behind a capo, "022100 · capo 3".
     public var chart: String {
+        capo > 0 ? "\(fretMarks) · capo \(capo)" : fretMarks
+    }
+
+    /// The frets alone, without the capo: "022100".
+    public var fretMarks: String {
         let marks = frets.map { $0.map(String.init) ?? "x" }
         return frets.contains { ($0 ?? 0) > 9 } ? marks.joined(separator: "-") : marks.joined()
     }
@@ -140,7 +145,7 @@ public enum ChordShapes {
             let fret = PitchClass(chord.root.value - open.root.value).value
             guard open.quality == chord.quality, (1...7).contains(fret) else { return nil }
             return voicing(
-                .capo(fret), shape, id: "capo-\(fret)-\(open.symbol)",
+                .capo(fret, shape: open), shape, id: "capo-\(fret)-\(open.symbol)",
                 note: "Capo at fret \(fret), then the open \(open.symbol) shape.")
         }
         .sorted { $0.capo < $1.capo }

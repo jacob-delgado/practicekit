@@ -155,7 +155,8 @@ private struct WayButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(chord.symbol): \(way.note) \(way.chart), \(difficulty)")
+        // The frets alone: the note already says where a capo goes.
+        .accessibilityLabel("\(chord.symbol): \(way.note) \(way.fretMarks), \(difficulty)")
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
@@ -213,15 +214,29 @@ private struct ChangesTab: View {
         return "Last \(score.last), best \(score.best)"
     }
 
+    /// A chord's box with its name under it: "G", or for a capo shape
+    /// "G: E shape, capo 3".
+    private func box(_ chord: Chord, _ voicing: Voicing) -> some View {
+        VStack(spacing: 4) {
+            ChordDiagramView(voicing: voicing)
+            Text(Self.name(chord, voicing)).font(.headline)
+        }
+    }
+
+    private static func name(_ chord: Chord, _ voicing: Voicing) -> String {
+        guard case .capo(let fret, let shape) = voicing.kind else { return chord.symbol }
+        return "\(chord.symbol): \(shape.symbol) shape, capo \(fret)"
+    }
+
     @ViewBuilder
     private func drill(_ change: ChordChange) -> some View {
         HStack(spacing: 24) {
             if let first = model.chords.voicing(for: change.from) {
-                ChordDiagramView(voicing: first)
+                box(change.from, first)
             }
             Image(systemName: "arrow.right").accessibilityHidden(true)
             if let second = model.chords.voicing(for: change.to) {
-                ChordDiagramView(voicing: second)
+                box(change.to, second)
             }
             Button("Hear the Change") { model.hear(change) }
         }
@@ -291,6 +306,17 @@ private func chordStepPreview(
 
 #Preview("Two chords, ready for a minute") {
     chordStepPreview(.pair(.gToC)) { $0.tab = .changes }
+}
+
+#Preview("Capo shapes, ready for a minute") {
+    chordStepPreview(.pair(.gToC)) { model in
+        for chord in [ChordChange.gToC.from, ChordChange.gToC.to] {
+            if let way = ChordShapes.ways(toPlay: chord).first(where: { $0.capo == 3 }) {
+                model.choose(way, for: chord)
+            }
+        }
+        model.tab = .changes
+    }
 }
 
 #Preview("A minute running") {

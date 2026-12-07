@@ -134,6 +134,18 @@ struct ChordShapesTests {
         #expect(charts.contains("x577xx"))
     }
 
+    @Test func aCapoShapeNamesTheOpenShapeAndItsChartTheCapo() throws {
+        // Arrange
+        let chord = try #require(Chord(symbol: "G"))
+
+        // Act
+        let way = try #require(ChordShapes.ways(toPlay: chord).first { $0.capo == 3 })
+
+        // Assert: the open E shape behind a capo at fret 3
+        #expect(way.kind == .capo(3, shape: try #require(Chord(symbol: "E"))))
+        #expect(way.chart == "022100 · capo 3")
+    }
+
     @Test func fMajorOffersEasierWaysThanTheFullBarre() throws {
         // Act
         let chord = try #require(Chord(symbol: "F"))
@@ -143,7 +155,11 @@ struct ChordShapesTests {
         let charts = Set(ways.map(\.chart))
         #expect(charts.contains("133211"), "the full E-shape barre")
         #expect(charts.contains("xx3211"), "the small F")
-        #expect(ways.contains { $0.kind == .capo(1) && $0.note.contains("open E") })
+        #expect(
+            ways.contains {
+                $0.kind == .capo(1, shape: Chord(root: PitchClass(4), quality: .major))
+                    && $0.note.contains("open E")
+            })
         #expect(ways.last?.kind == .barre)
         #expect(ways.first?.chart == "xx3211", "the small F comes first")
         #expect(ways.first { $0.kind == .power }?.isSubstitute == true)
