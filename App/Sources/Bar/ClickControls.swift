@@ -76,10 +76,11 @@ struct ClickControls: View {
         .fixedSize()
     }
 
-    /// The tempo, opening the Metronome window for the rest. A button, not
-    /// a pop-up menu, which assistive apps can't press.
+    /// The click's tempo, named so it isn't read as the song's beside it,
+    /// opening the Metronome window for the rest. A button, not a pop-up
+    /// menu, which assistive apps can't press.
     private var tempoButton: some View {
-        Button("\(Int(metronome.settings.tempoBPM)) BPM") { openWindow(id: "metronome") }
+        Button("Click: \(Int(metronome.settings.tempoBPM)) BPM") { openWindow(id: "metronome") }
             .monospacedDigit()
             .fixedSize()
             .help(offInStep ?? "Open the Metronome window")
@@ -95,8 +96,11 @@ struct ClickControls: View {
     }
 
     private func songTempo(_ song: PlayerModel) -> some View {
-        Text(song.playingTempoBPM.map { "\($0) BPM, on the song's beats" } ?? "On the song's beats")
-            .monospacedDigit()
+        Text(
+            song.playingTempoBPM.map { "Click: \($0) BPM, on the song's beats" }
+                ?? "Click: on the song's beats"
+        )
+        .monospacedDigit()
     }
 
     @ViewBuilder
