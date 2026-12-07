@@ -126,7 +126,8 @@ Prescriptive defaults. Override only when the user explicitly asks.
   return the next state or throw. Don't infer the mode from bools or optionals.
 - **Concurrency is structured.** Swift 6 strict concurrency is on. Use
   `async`/`await` and actors; no detached tasks or GCD without a written
-  reason. The audio render thread is the exception and has rules of its own.
+  reason. The audio render thread is the exception and has rules of its own
+  (`Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md`).
 - **Composition over inheritance. DRY with the rule of three. YAGNI, hard
   line**: no speculative protocols, no "just in case" code, no backwards-compat
   shims.
@@ -292,6 +293,7 @@ Simple-UX principles that hold everywhere:
 | `App/CLAUDE.md` | anything under `App/`: scenes, views, UI tests, HIG specifics |
 | `Packages/PracticeKit/CLAUDE.md` | Swift in the package: module rules, Swift-specific style, tests |
 | `Packages/PracticeKit/Sources/Pipeline/CLAUDE.md` | import or export: writing into the library |
+| `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | audio code: the render and input threads, timing, wiring the engine |
 | `docs/design.md` | any screen, the practice method's rules, or the journal data model |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
 | `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
