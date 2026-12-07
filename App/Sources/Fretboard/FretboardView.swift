@@ -25,6 +25,8 @@ struct FretboardView: View {
     var play: ((FretNote) -> Void)?
 
     private static let markers: Set<Int> = [3, 5, 7, 9, 15, 17, 19, 21]
+    /// The octaves, marked with two dots as a guitar's neck is.
+    private static let octaveMarkers: Set<Int> = [12, 24]
 
     var body: some View {
         Canvas { context, size in
@@ -106,10 +108,12 @@ struct FretboardView: View {
             line.move(to: CGPoint(x: layout.x(fretLine: fret), y: neck.minY))
             line.addLine(to: CGPoint(x: layout.x(fretLine: fret), y: neck.maxY))
             context.stroke(line, with: .color(.secondary), lineWidth: 1.5)
-            if fret > frets.lowerBound, Self.markers.contains(fret) {
-                let dot = CGRect(
-                    x: layout.x(space: fret) - 4, y: neck.midY - 4, width: 8, height: 8)
-                context.fill(Path(ellipseIn: dot), with: .color(.secondary.opacity(0.4)))
+            if fret > frets.lowerBound {
+                for height in Self.markerHeights(at: fret, layout) {
+                    let dot = CGRect(
+                        x: layout.x(space: fret) - 4, y: height - 4, width: 8, height: 8)
+                    context.fill(Path(ellipseIn: dot), with: .color(.secondary.opacity(0.4)))
+                }
             }
             if fret > frets.lowerBound {
                 context.draw(
@@ -124,6 +128,19 @@ struct FretboardView: View {
             context.stroke(
                 line, with: .color(.primary.opacity(0.6)), lineWidth: 0.8 + CGFloat(string) * 0.25)
         }
+    }
+
+    /// Where the inlay dots of `fret` sit across the neck: one in the
+    /// middle, two at an octave (between the B and G strings and between
+    /// the D and A), none on other frets.
+    private static func markerHeights(at fret: Int, _ layout: Layout) -> [CGFloat] {
+        if octaveMarkers.contains(fret) {
+            return [
+                (layout.y(string: 2) + layout.y(string: 3)) / 2,
+                (layout.y(string: 4) + layout.y(string: 5)) / 2,
+            ]
+        }
+        return markers.contains(fret) ? [(layout.y(string: 1) + layout.y(string: 6)) / 2] : []
     }
 
     private static func diamond(around center: CGPoint, radius: CGFloat) -> Path {
