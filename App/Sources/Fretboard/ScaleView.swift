@@ -1,3 +1,4 @@
+import Journal
 import Practice
 import SwiftUI
 import Theory
@@ -160,4 +161,73 @@ private struct GateRow: View {
 extension String {
     /// The string with its first letter capitalized: "open position" → "Open position".
     fileprivate var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+}
+
+/// The scale step for a preview on an in-memory journal where every
+/// scale in `passed` has passed its gate on `date`, with `setUp` done.
+@MainActor
+private func scaleStepPreview(
+    _ choice: Drill.ScaleChoice, passed: [ScaleStep] = [], on date: Date = .now,
+    setUp: (ScaleModel) -> Void = { _ in }
+) -> some View {
+    let library = PreviewLibrary.empty()
+    let model: ScaleModel?
+    if let journal = library.journal, let person = library.person {
+        library.problems.attempt(.notSaved("the preview's passed scales")) {
+            for step in passed {
+                let parts = Set(step.gate.map(\.rawValue))
+                for part in parts {
+                    try journal.pass(part, of: step.id, allParts: parts, for: person, at: date)
+                }
+            }
+        }
+        model = ScaleModel(journal: journal, person: person, choice: choice, on: date)
+    } else {
+        model = nil
+    }
+    if let model { setUp(model) }
+    return Group {
+        if let model { ScaleView(model: model) }
+    }
+    .environment(ScaleListener(offline: true))
+    .environment(MetronomeModel(offline: true))
+    .frame(width: 900, height: 1000)
+}
+
+extension ScaleStep {
+    /// G Mixolydian in the open G major shape: a mode, with its color note.
+    fileprivate static let gMixolydian = ScaleStep(
+        Scale(key: PitchClass(7), type: .mixolydian), .open)
+}
+
+#Preview("The first scale on the path") {
+    scaleStepPreview(.nextOnPath)
+}
+
+#Preview("A mode's gate, part passed") {
+    scaleStepPreview(.chosen(.gMixolydian)) { model in
+        if let part = model.step?.gate.first { model.pass(part) }
+    }
+}
+
+#Preview("A scale just passed") {
+    scaleStepPreview(.nextOnPath) { model in
+        for part in model.step?.gate ?? [] { model.pass(part) }
+    }
+}
+
+#Preview("Day 7 review") {
+    scaleStepPreview(.chosen(.gMixolydian), passed: [.gMixolydian])
+}
+
+#Preview("Every scale passed") {
+    // Not day 7 of the week, when a passed scale comes back for review.
+    let date =
+        WarmUp.exercise(on: .now) == .loosening ? Date.now.addingTimeInterval(86_400) : .now
+    return scaleStepPreview(.nextOnPath, passed: ScalePath.beginner, on: date)
+}
+
+#Preview("A mode's gate, dark") {
+    scaleStepPreview(.chosen(.gMixolydian))
+        .preferredColorScheme(.dark)
 }
