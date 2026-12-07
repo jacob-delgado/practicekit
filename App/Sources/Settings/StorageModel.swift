@@ -35,9 +35,17 @@ final class StorageModel {
         case failed
     }
 
+    /// What the separation model takes: still being measured, none
+    /// downloaded, or its size.
+    enum ModelSize: Equatable {
+        case measuring
+        case notDownloaded
+        case bytes(Int64)
+    }
+
     let location: LibraryLocation
     private(set) var reading = Reading.pending
-    private(set) var modelBytes: Int64 = 0
+    private(set) var modelSize = ModelSize.measuring
     /// Why the last deletion didn't happen, to say so.
     private(set) var problem: String?
     var pending: Deletion?
@@ -73,7 +81,7 @@ final class StorageModel {
             // Said in place of the songs, with Try Again.
             reading = .failed
         }
-        if let bytes = await sizeModel() { modelBytes = bytes }
+        modelSize = await sizeModel().map(ModelSize.bytes) ?? .notDownloaded
     }
 
     /// The songs in the library at `location`, each measured on disk.
