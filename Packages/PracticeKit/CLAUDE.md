@@ -39,9 +39,12 @@ established Swift practice, change the rule. Departures worth naming:
   names are types (`struct Semitones`, `enum Stem`), not bare numbers or
   strings. Units in names otherwise (`durationSeconds`).
 - **Errors**: each module throws its own error enum, with cases a caller can
-  act on. Typed throws (`throws(SomeError)`) only where callers switch over
-  every case, as Swift's guidance advises; untyped `throws` otherwise. No
-  `try!`, no `fatalError` for anything a user can cause.
+  act on. A failure every module meets alike is one shared enum, so the app
+  handles it once: reading a file kept beside a song throws
+  `SongFile.Failure` from Library, AudioEngine and Tabs. Typed throws
+  (`throws(SomeError)`) only where callers switch over every case, as
+  Swift's guidance advises; untyped `throws` otherwise. No `try!`, no
+  `fatalError` for anything a user can cause.
 - **Seams**: a dependency a test needs to replace is a small protocol
   declared beside its consumer, or a closure for a single operation; inject
   it through the initializer. File system and clock access go through seams

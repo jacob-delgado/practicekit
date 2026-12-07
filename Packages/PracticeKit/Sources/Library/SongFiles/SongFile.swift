@@ -3,7 +3,8 @@ import Foundation
 /// Reading a file a song keeps beside it, telling a file never saved from
 /// one that can't be read or that was damaged.
 public enum SongFile {
-    /// Why a song's file wasn't read.
+    /// Why a song's file wasn't read. Every module that keeps a file beside
+    /// a song throws this one, so the app says each the same way.
     public enum Failure: Error, Equatable {
         /// The file is there but couldn't be read: its drive is gone, say.
         /// It is left as it is, to try again.
