@@ -109,8 +109,12 @@ struct SessionView: View {
             Label(sentence, systemImage: "exclamationmark.triangle")
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
-            Text("Go on to the next step, or stop the session.")
-                .foregroundStyle(.secondary)
+            if model.isOnLastStep {
+                Button("Finish and Save", action: model.finish)
+            } else {
+                Text("Skip it and go on, or stop the session.")
+                Button("Skip This Step", action: model.next)
+            }
         }
         .padding()
         .accessibilityElement(children: .contain)
