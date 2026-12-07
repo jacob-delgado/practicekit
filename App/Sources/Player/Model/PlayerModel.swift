@@ -185,6 +185,9 @@ final class PlayerModel {
     /// The song's named parts, kept beside it.
     private(set) var sections = SongSections()
     @ObservationIgnored var pendingSave: Task<Void, Never>?
+    /// Whether the setup saved beside the song is being applied: not a
+    /// change to save back, least of all by a model SwiftUI makes and drops.
+    @ObservationIgnored var isApplyingSavedSettings = false
     @ObservationIgnored private var lastOfflineRender: Date?
     /// The song's files that couldn't be read as the player was made, said
     /// once it shows (``sayUnreadFiles()``).
