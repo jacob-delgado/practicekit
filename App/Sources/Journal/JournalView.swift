@@ -28,7 +28,9 @@ struct JournalView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(blockText).font(.headline)
                     if !model.blockWeeks.isEmpty {
-                        BlockView(weeks: model.blockWeeks, current: model.block?.week)
+                        BlockView(
+                            weeks: model.blockWeeks, current: model.block?.week,
+                            goalDays: model.rules.weeklyDays)
                     }
                 }
                 daysHeader
