@@ -93,7 +93,7 @@ struct PracticeKitApp: App {
     @MainActor
     private static func tunerInput() -> any SampleSource {
         #if DEBUG
-            if isUITest { return UITestStringSource() }
+            if isUITest { return SynthesizedInput(.aString(cents: 8)) }
         #endif
         return LiveInput()
     }
