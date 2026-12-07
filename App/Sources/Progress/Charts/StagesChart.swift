@@ -28,15 +28,31 @@ struct StagesChart: View {
         }
     }
 
+    /// The largest count of either chart: both draw against it, so equal
+    /// bars are equal counts.
+    private var largest: Int {
+        max(songs.map(\.1).max() ?? 0, scales.map(\.count).max() ?? 0, 1)
+    }
+
+    /// Each stage's name just above its bar: as axis labels, the names
+    /// sat at the top of each row and the bars at its foot, nearer the
+    /// next row's name, so a bar read as the stage below its own.
     private func bars(_ stages: [(String, Int)]) -> some View {
         Chart(stages, id: \.0) { name, count in
-            BarMark(x: .value("Count", count), y: .value("Stage", name))
+            BarMark(x: .value("Count", count), y: .value("Stage", name), height: .fixed(10))
+                .annotation(position: .top, alignment: .leading, spacing: 2) {
+                    Text(name).font(.caption)
+                }
                 .annotation(position: .trailing) {
-                    Text("\(count)").font(.caption).foregroundStyle(.secondary)
+                    Text("\(count)").font(.caption)
                 }
         }
         .chartXAxis(.hidden)
-        .frame(height: CGFloat(stages.count) * 24)
+        .chartYAxis(.hidden)
+        // Room for the longest bar's count, and above it for the first name.
+        .chartXScale(domain: 0...largest, range: .plotDimension(endPadding: 24))
+        .frame(height: CGFloat(stages.count) * 34)
+        .padding(.top, 4)
     }
 }
 
