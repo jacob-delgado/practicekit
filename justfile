@@ -32,8 +32,9 @@ test_files := `git ls-files '*.swift' | grep -E '/(Tests|UITests)/' | grep -v '^
 default:
     @just --list
 
-# Count lines of code by language, with the exclusions in .clocrc (cloc reads
-# no config file of its own accord)
+# cloc reads no config file of its own accord.
+#
+# Count lines of code by language, with the exclusions in .clocrc
 cloc:
     cloc --config .clocrc
 
@@ -52,8 +53,10 @@ gen:
 build: gen
     {{ xcodebuild }} build -quiet
 
-# Build the app, open it on a small library, and fail if it is still busy
-# after launch (a redraw or layout loop); needs no Automation Mode
+# A redraw or layout loop keeps the app busy after launch. Needs no
+# Automation Mode.
+#
+# Build the app, open it on a small library, and fail if it stays busy
 check-launch: build
     scripts/check-app-settles.sh "{{ derived_data }}/Build/Products/Debug/PracticeKit.app/Contents/MacOS/PracticeKit"
 
@@ -86,9 +89,11 @@ test-cover:
     scripts/package-coverage.sh {{ package }}/.build/out/Products/Debug > tmp/package-coverage.json
     scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
-# UI tests, including Apple's accessibility audit. A test that runs past
-# five minutes has hung: it fails on its own, with a spindump of the app in
-# the result bundle, instead of holding the whole run until the job's limit.
+# A test that runs past five minutes has hung: it fails on its own, with a
+# spindump of the app in the result bundle, instead of holding the whole run
+# until the job's limit.
+#
+# UI tests, including Apple's accessibility audit
 test-ui: check-launch
     {{ xcodebuild }} test -quiet {{ ui_test_flags }}
     xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
