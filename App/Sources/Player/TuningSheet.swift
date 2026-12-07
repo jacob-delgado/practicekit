@@ -49,6 +49,11 @@ struct TuningSheet: View {
         }
         .padding(20)
         .frame(width: 480)
+        // As tall as the window allows (`.page`), not the little the form
+        // asks for: on a window of the default size the choices below the
+        // list of tunings, the capo and how to play along, show at once,
+        // and on a smaller window the form scrolls with Done in sight.
+        .presentationSizing(.page)
     }
 
     @ViewBuilder private var standardRow: some View {
@@ -131,19 +136,24 @@ struct TuningSheetPresenter: ViewModifier {
     }
 }
 
+// At the height `.page` gives the sheet on a window of the default size,
+// 1200 by 800.
 #Preview("Standard tuning") {
     TuningSheet(model: .preview()) { _ in }
+        .frame(height: 708)
 }
 
 #Preview("Your capo on fret 2") {
     let model = PlayerModel.preview()
     model.yourCapo = 2
     return TuningSheet(model: model) { _ in }
+        .frame(height: 708)
 }
 
 #Preview("Drop D: retune to play along") {
     let model = PlayerModel.preview(withFilesIn: "Drop D")
     model.songTuning = SongTuning(tuning: .dropD)
     return TuningSheet(model: model) { _ in }
+        .frame(height: 708)
         .showingProblems(of: model)
 }
