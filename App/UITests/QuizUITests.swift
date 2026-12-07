@@ -117,14 +117,17 @@ final class QuizUITests: XCTestCase {
         // Arrange
         let app = openQuiz()
 
-        // Act & Assert: the start, a question, then the results
+        // Act & Assert: the start, a question, it answered, then the results
         try app.auditAccessibility()
         app.buttons["Start Today's Quiz"].click()
         XCTAssertTrue(app.buttons["quiz-right-choice"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
+        app.buttons["quiz-right-choice"].click()
+        XCTAssertTrue(app.buttons["Next Question"].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
-        XCTAssertTrue(app.staticTexts["0 of 10 right"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["1 of 10 right"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
 }

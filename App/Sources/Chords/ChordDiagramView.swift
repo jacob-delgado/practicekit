@@ -63,13 +63,14 @@ struct ChordDiagramView: View {
                     with: .color(.accentColor))
                 if let finger = voicing.fingers[string] {
                     context.draw(
-                        Text("\(finger)").font(.system(size: radius * 1.2, weight: .semibold))
+                        Text("\(finger)").font(.system(size: radius * 1.3, weight: .semibold))
                             .foregroundStyle(.white),
                         at: CGPoint(x: x, y: y))
                 }
             }
         }
-        .frame(width: 96, height: 112)
+        // Big enough for a finger number of about 9 points in its dot.
+        .frame(width: 124, height: 140)
         .accessibilityHidden(true)
     }
 }
