@@ -14,6 +14,22 @@ public enum RepCoverage: Hashable, Sendable {
     case section(id: String, name: String)
     /// A loop over a stretch that isn't a section.
     case loop
+
+    /// Whether the two cover the same: a section by its identity, whatever
+    /// it was called, so a section renamed mid-run is still one run's.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs, rhs) {
+        case (.wholeSong, .wholeSong), (.loop, .loop): true
+        case (.section(let left, _), .section(let right, _)): left == right
+        default: false
+        }
+    }
+
+    /// Hashes what ``==`` compares.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(kind)
+        if case .section(let id, _) = self { hasher.combine(id) }
+    }
 }
 
 /// What a rep of a step on the session's song covered, kept beside it: the
@@ -105,6 +121,8 @@ struct Coverages {
         for rep in step.orderedReps {
             let coverage = of(rep, in: step)
             if stretches.last?.coverage == coverage {
+                // A section by its name when last played.
+                stretches[stretches.count - 1].coverage = coverage
                 stretches[stretches.count - 1].reps.append(rep)
             } else {
                 stretches.append((coverage, [rep]))
