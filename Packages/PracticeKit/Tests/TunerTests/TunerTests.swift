@@ -78,6 +78,15 @@ struct TunerReadingTests {
         #expect(reading.isInTune && reading.advice == "In tune")
     }
 
+    @Test(arguments: [(2.5, true), (-2.5, true), (4.0, false), (-4.0, false)])
+    func inTuneIsWithinThreeCents(cents: Double, isInTune: Bool) {
+        // Act
+        let reading = TunerReading(hertz: 440 * pow(2, cents / 1_200))
+
+        // Assert
+        #expect(reading.isInTune == isInTune)
+    }
+
     @Test func aSharpLowEReadsSharpOnTheLowEString() {
         // Act: 12 cents above E2
         let reading = TunerReading(hertz: 82.41 * pow(2, 12.0 / 1_200))

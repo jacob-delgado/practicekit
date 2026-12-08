@@ -34,7 +34,7 @@ public struct GuitarString: Equatable, Sendable {
 public struct TunerReading: Equatable, Sendable {
     private static let names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
     /// Within this many cents counts as in tune.
-    public static let inTuneCents = 5.0
+    public static let inTuneCents = 3.0
 
     /// The nearest note's name.
     public let note: String
