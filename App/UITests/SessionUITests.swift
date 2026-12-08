@@ -134,6 +134,7 @@ final class SessionUITests: XCTestCase {
         XCTAssertTrue(firstNamesTheColdRun)
         XCTAssertTrue(asked)
         XCTAssertTrue(app.sheets.staticTexts["First run"].exists)
+        XCTAssertTrue(app.sheets.staticTexts["Clean"].exists)
     }
 
     @MainActor

@@ -36,7 +36,7 @@ struct SessionSavedSheet: View {
                     GridRow {
                         Text(model.startsWithDaysColdRun ? "Cold run" : "First run")
                         Text(
-                            model.coldRun.map { $0 == .clean ? "Clean" : "Not clean" }
+                            model.firstRun.map { $0 == .clean ? "Clean" : "Not clean" }
                                 ?? "Not played")
                     }
                 }
