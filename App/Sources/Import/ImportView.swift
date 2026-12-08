@@ -2,6 +2,7 @@ import Audio
 import Library
 import Pipeline
 import SwiftUI
+import Tuner
 
 /// The Import screen: the separation model's state, the queue of songs with
 /// what is happening to each, and the import settings (docs/design.md,
@@ -178,20 +179,24 @@ private struct ImportRow: View {
         }
     }
 
-    /// Found so far: the tempo and tuning, known in seconds while the
-    /// instruments take minutes to separate.
+    /// What was found: the tempo and how far the recording sits from
+    /// standard pitch, known in seconds while the instruments take minutes
+    /// to separate. Pitch, not tuning: a guitar's tuning is its strings.
     private var foundText: String? {
         guard let found, !item.status.isSettled || item.status == .imported else { return nil }
         var parts: [String] = []
         if let tempo = found.tempoBPM { parts.append("\(Int(tempo.rounded())) BPM") }
         if let offset = found.tuningOffset {
             let cents = Int((offset.value * 100).rounded())
+            // Within what the tuner calls in tune.
             parts.append(
-                abs(cents) < 5
-                    ? "in standard tuning"
-                    : "tuned \(abs(cents)) cents \(cents > 0 ? "sharp" : "flat")")
+                Double(abs(cents)) < TunerReading.inTuneCents
+                    ? "at standard pitch (A = 440)"
+                    : "\(abs(cents)) cents \(cents > 0 ? "sharp" : "flat") of standard pitch (A = 440)"
+            )
         }
-        return parts.isEmpty ? nil : "Found so far: " + parts.joined(separator: ", ")
+        let lead = item.status == .imported ? "Found: " : "Found so far: "
+        return parts.isEmpty ? nil : lead + parts.joined(separator: ", ")
     }
 
     private var symbol: String {

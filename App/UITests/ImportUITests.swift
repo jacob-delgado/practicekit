@@ -97,9 +97,10 @@ final class ImportUITests: XCTestCase {
         // Act
         XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
 
-        // Assert
+        // Assert: found, not "so far", once imported; pitch, not tuning
         let found = queue.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Found so far: '"))
+            NSPredicate(
+                format: "value BEGINSWITH 'Found: ' AND value CONTAINS 'standard pitch (A = 440)'"))
         XCTAssertTrue(found.firstMatch.waitForExistence(timeout: 5))
     }
 
