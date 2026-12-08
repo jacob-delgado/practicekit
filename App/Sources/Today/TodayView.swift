@@ -24,8 +24,9 @@ struct TodayView: View {
                 length
                 PlanSummary(
                     state: model.planState, targets: model.targets(songs: songs),
-                    sittingNote: model.sittingNote, otherSittings: model.otherSittings,
-                    planOtherSittings: model.planOtherSittings, songs: songs,
+                    title: model.planTitle, sittingNote: model.sittingNote,
+                    sittings: model.daySittings, chooseSittings: { model.daySittings = $0 },
+                    songs: songs,
                     edit: model.editPlan, reset: model.resetPlan)
                 fromReviewer
                 goals

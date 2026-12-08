@@ -37,10 +37,10 @@ struct SessionCommands: Commands {
             Button("Edit Plan…") { today?.editPlan() }
                 .disabled(today?.draft == nil || session != nil)
             // A long day: as one sitting, or as two again.
-            Button(today?.otherSittings?.title ?? OtherSittings.one.title) {
-                today?.planOtherSittings()
+            Button("Plan as \((today?.daySittings?.other ?? .one).label)") {
+                today?.daySittings = today?.daySittings?.other
             }
-            .disabled(today?.otherSittings == nil || today?.draft == nil || session != nil)
+            .disabled(today?.daySittings == nil || today?.draft == nil || session != nil)
             Button(
                 lessonToday?.isLesson == true
                     ? "Unmark Today as a Lesson Day" : "Mark Today as a Lesson Day"

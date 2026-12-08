@@ -10,11 +10,14 @@ struct PlanSummary: View {
     let state: TodayModel.PlanState
     /// What the open steps stand for, to name the scale and the review.
     let targets: PlanTargets
+    /// The heading for a plan of so many minutes.
+    var title: (Int) -> String = { "Your \($0)-minute plan" }
     /// What the plan says about a long day's two sittings, if it is one.
     var sittingNote: String?
-    /// The other way a long day can be planned, and planning it.
-    var otherSittings: OtherSittings?
-    var planOtherSittings: () -> Void = {}
+    /// How a long day is planned, as two sittings or one, if it is one,
+    /// and planning it the other way.
+    var sittings: DaySittings?
+    var chooseSittings: (DaySittings) -> Void = { _ in }
     let songs: [Song]
     let edit: () -> Void
     let reset: () -> Void
@@ -27,7 +30,7 @@ struct PlanSummary: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Your \(draft.totalMinutes)-minute plan").font(.headline)
+                        Text(title(draft.totalMinutes)).font(.headline)
                             .monospacedDigit()
                         Text("Go over or under; the journal records what happened.")
                     }
@@ -43,13 +46,22 @@ struct PlanSummary: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else if draft.totalMinutes > SessionPlan.longest {
                     Label(
-                        "Practice past an hour and a half is better split: the method takes a long break after 60 to 90 minutes.",
+                        "Over \(SessionPlan.longest) minutes is better as two sittings, with at least 90 minutes off the guitar between them.",
                         systemImage: "clock"
                     )
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                if let otherSittings {
-                    Button(otherSittings.title, action: planOtherSittings)
+                // Segments, not a button whose title flips: the chosen way
+                // shows.
+                if let sittings {
+                    Picker(
+                        "Plan the day as",
+                        selection: Binding(get: { sittings }, set: chooseSittings)
+                    ) {
+                        ForEach(DaySittings.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
                 }
             }
             .accessibilityElement(children: .contain)
@@ -92,7 +104,7 @@ struct PlanSummary: View {
     let model = TodayModel.preview(
         PreviewLibrary.practiced(), length: .other(120),
         song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes])
-    model.planOtherSittings()
+    model.daySittings = .one
     return planSummaryPreview(model)
 }
 
@@ -101,8 +113,9 @@ struct PlanSummary: View {
 private func planSummaryPreview(_ model: TodayModel) -> some View {
     PlanSummary(
         state: model.planState, targets: model.targets(songs: PreviewLibrary.songs),
-        sittingNote: model.sittingNote, otherSittings: model.otherSittings,
-        planOtherSittings: model.planOtherSittings, songs: PreviewLibrary.songs,
+        title: model.planTitle, sittingNote: model.sittingNote,
+        sittings: model.daySittings, chooseSittings: { model.daySittings = $0 },
+        songs: PreviewLibrary.songs,
         edit: {}, reset: {}
     )
     .frame(width: 592, alignment: .leading)
