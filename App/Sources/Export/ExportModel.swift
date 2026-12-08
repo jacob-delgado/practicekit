@@ -17,9 +17,18 @@ final class ExportModel {
 
     enum State: Equatable {
         case choosing
-        case exporting(song: String, done: Int, total: Int)
-        case finished(files: Int, folder: URL?)
-        case failed(String)
+        case exporting(Progress)
+        /// Done, stopped or not, with what it came to and where the mixes are.
+        case finished(ExportReport, folder: URL?)
+    }
+
+    /// The song being exported, which of how many, and its mixes so far.
+    struct Progress: Equatable {
+        var song: String
+        var songNumber = 1
+        var songCount = 1
+        var done = 0
+        var total = 0
     }
 
     var isPresented = false
@@ -47,49 +56,53 @@ final class ExportModel {
     func start(selected: Song?, all songs: [Song]) {
         let targets = scope == .song ? [selected].compactMap { $0 } : songs.filter(\.isPlayable)
         let base = options()
-        state = .exporting(song: targets.first?.name ?? "", done: 0, total: 0)
+        state = .exporting(Progress(song: targets.first?.name ?? "", songCount: targets.count))
         work = Task {
-            var made = 0
-            for song in targets {
-                var options = base
-                // A song recorded down-tuned or with a capo exports in
-                // standard tuning (transpose.txt is read once, into its tuning).
-                let tuning: SongTuning
+            var report = ExportReport()
+            for (index, song) in targets.enumerated() {
+                guard !Task.isCancelled else { break }
+                show(Progress(song: song.name, songNumber: index + 1, songCount: targets.count))
                 do {
-                    tuning = try SongTuning.resolve(
-                        songFolder: song.folder, relativePath: song.relativePath,
-                        libraryFolder: library.folder)
-                } catch {
-                    state = .failed(Self.describe(error, readingTuningOf: song))
-                    return
-                }
-                options.transpose = Semitones(
-                    Double((tuning.standardShift() ?? .none).semitones))
-                let name = song.name
-                do {
-                    // The export's task holds the model until it ends, so its
-                    // progress can too.
-                    made += try await SongExporter(options: options).export(song) { done, total in
-                        Task { @MainActor in self.show(name, done: done, total: total) }
-                    }.count
+                    report.add(filesMade: try await export(song, base))
                 } catch is CancellationError {
                     break
-                } catch SongExporter.Failure.mixesNotRead {
-                    state = .failed(
-                        "\(song.name)'s mixes folder couldn't be read, so its export stopped. "
-                            + "Check that your library's drive is connected, then export again.")
-                    return
                 } catch {
-                    state = .failed(
-                        "\(song.name) could not be exported. Import it again, then export.")
-                    return
+                    // One song's failure is listed; the rest still export.
+                    report.add(problem: Self.describe(error, exporting: song))
                 }
             }
+            if Task.isCancelled { report.stop() }
             state = .finished(
-                files: made,
+                report,
                 folder: targets.count == 1
                     ? targets.first?.folder.appending(path: "mixes") : library.folder)
         }
+    }
+
+    /// Exports `song`'s mixes, in standard tuning if it was recorded
+    /// down-tuned or with a capo (transpose.txt is read once, into its
+    /// tuning), and returns how many files were made.
+    private func export(_ song: Song, _ base: SongExporter.Options) async throws -> Int {
+        let tuning: SongTuning
+        do {
+            tuning = try SongTuning.resolve(
+                songFolder: song.folder, relativePath: song.relativePath,
+                libraryFolder: library.folder)
+        } catch {
+            throw TuningUnread(underlying: error)
+        }
+        var options = base
+        options.transpose = Semitones(Double((tuning.standardShift() ?? .none).semitones))
+        // The export's task holds the model until it ends, so its progress
+        // can too.
+        return try await SongExporter(options: options).export(song) { done, total in
+            Task { @MainActor in self.showMixes(done: done, total: total) }
+        }.count
+    }
+
+    /// A song's tuning that couldn't be read, so it wasn't exported.
+    struct TuningUnread: Error {
+        let underlying: any Error
     }
 
     func cancel() {
@@ -109,20 +122,35 @@ final class ExportModel {
         return options
     }
 
-    /// What to say when `song`'s tuning couldn't be read for its export.
-    static func describe(_ error: any Error, readingTuningOf song: Song) -> String {
-        if case SongFile.Failure.damaged(let name) = error {
-            return "\(song.name)'s tuning was damaged, so nothing was exported. The damaged file "
-                + "is kept beside the song as \(name). Open the song to set its tuning, then "
-                + "export again."
+    /// What to say when `song` couldn't be exported, and what to do.
+    static func describe(_ error: any Error, exporting song: Song) -> String {
+        switch error {
+        case let unread as TuningUnread:
+            if case SongFile.Failure.damaged(let name) = unread.underlying {
+                return "\(song.name)'s tuning was damaged, so it wasn't exported. The damaged "
+                    + "file is kept beside the song as \(name). Open the song to set its tuning, "
+                    + "then export again."
+            }
+            return "\(song.name)'s tuning couldn't be read, so it wasn't exported. Check that "
+                + "your library's drive is connected, then export again."
+        case SongExporter.Failure.mixesNotRead:
+            return "\(song.name)'s mixes folder couldn't be read, so it wasn't exported. "
+                + "Check that your library's drive is connected, then export again."
+        default:
+            return "\(song.name) couldn't be exported. Import it again, then export."
         }
-        return "\(song.name)'s tuning couldn't be read, so nothing was exported. Check that "
-            + "your library's drive is connected, then export again."
     }
 
-    private func show(_ song: String, done: Int, total: Int) {
+    private func show(_ progress: Progress) {
         guard case .exporting = state else { return }
-        state = .exporting(song: song, done: done, total: total)
+        state = .exporting(progress)
+    }
+
+    private func showMixes(done: Int, total: Int) {
+        guard case .exporting(var progress) = state else { return }
+        progress.done = done
+        progress.total = total
+        state = .exporting(progress)
     }
 }
 
