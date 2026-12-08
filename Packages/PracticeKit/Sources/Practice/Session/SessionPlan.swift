@@ -65,6 +65,16 @@ public enum SessionPlan {
     /// Past this many minutes the method advises a long break instead (60
     /// to 90 minutes of practice, then at least 90 off).
     public static let longest = 90
+    /// A day past ``longest`` planned as one sitting takes one break this
+    /// long, nearest an hour in: by then focus and hands tire and mistakes
+    /// creep in, and a real break lets the first hour sink in.
+    public static let longBreakMinutes = 20
+
+    /// Whether `plan` takes the long break, as a day past ``longest`` in
+    /// one sitting does when breaks are on.
+    public static func hasLongBreak(_ plan: [PlannedStep]) -> Bool {
+        plan.contains { $0.step == .rest && $0.minutes >= longBreakMinutes }
+    }
 
     /// The minutes of practice in each sitting of `minutes`: all of them up
     /// to ``longest``; past it two sittings, the longer first, with the long
@@ -97,17 +107,44 @@ public enum SessionPlan {
             let place = Stretch(index: 0, of: 1)
             return allocate(steps(of: focus, songToday, for: minutes, in: place), minutes)
         }
-        let breaks = max(1, Int((Double(minutes) / Double(stretch)).rounded(.up)) - 1)
-        let practice = minutes - breaks * rules.breakMinutes
+        let longBreak =
+            minutes > longest ? max(longBreakMinutes, rules.breakMinutes) : rules.breakMinutes
+        // The long break's extra minutes are rest, not practice to split.
+        let extra = longBreak - rules.breakMinutes
+        let breaks = max(1, Int((Double(minutes - extra) / Double(stretch)).rounded(.up)) - 1)
+        let practice = minutes - breaks * rules.breakMinutes - extra
         let stretches = breaks + 1
+        let lengths = (0..<stretches).map {
+            practice / stretches + ($0 < practice % stretches ? 1 : 0)
+        }
+        let longAfter = breakNearestTheHour(after: lengths, breakMinutes: rules.breakMinutes)
         var plan: [PlannedStep] = []
-        for index in 0..<stretches {
-            let length = practice / stretches + (index < practice % stretches ? 1 : 0)
+        for (index, length) in lengths.enumerated() {
             let place = Stretch(index: index, of: stretches)
             plan += allocate(steps(of: focus, songToday, for: length, in: place), length)
-            if !place.isLast { plan.append(PlannedStep(.rest, minutes: rules.breakMinutes)) }
+            if !place.isLast {
+                plan.append(
+                    PlannedStep(
+                        .rest, minutes: index == longAfter ? longBreak : rules.breakMinutes))
+            }
         }
         return plan
+    }
+
+    /// The stretch of `lengths` whose break comes nearest an hour in, the
+    /// breaks before it `breakMinutes` long.
+    private static func breakNearestTheHour(after lengths: [Int], breakMinutes: Int) -> Int {
+        let hour = 60
+        var elapsed = 0
+        var nearest = (index: 0, distance: Int.max)
+        for (index, length) in lengths.dropLast().enumerated() {
+            elapsed += length
+            if abs(elapsed - hour) < nearest.distance {
+                nearest = (index, abs(elapsed - hour))
+            }
+            elapsed += breakMinutes
+        }
+        return nearest.index
     }
 
     /// What "Add a Step" offers for `focus`: the method's steps, the drills
