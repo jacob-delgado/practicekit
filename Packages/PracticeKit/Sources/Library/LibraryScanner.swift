@@ -90,7 +90,7 @@ public enum LibraryScanner {
             relativePath: relative,
             folder: folder,
             stems: StemFiles.find(in: folder.appending(path: "stems"), fileManager: fileManager),
-            info: SongInfo.load(from: folder.appending(path: "info.json")),
+            info: SongInfo.load(from: SongInfo.url(in: folder)),
             coverArt: CoverArt.names.map { folder.appending(path: $0) }.first {
                 fileManager.fileExists(atPath: $0.path(percentEncoded: false))
             })

@@ -142,7 +142,7 @@ public struct SongImporter: Sendable {
             try fileManager.removeItem(at: stemsFolder)
         }
         try fileManager.moveItem(at: staging.appending(path: "stems"), to: stemsFolder)
-        try info.save(to: song.appending(path: "info.json"))
+        try info.save(to: SongInfo.url(in: song))
         if let artwork {
             try artwork.write(
                 to: song.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)

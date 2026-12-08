@@ -28,7 +28,7 @@ public struct SongStorage: Equatable, Sendable {
     /// Deletes the song's stems. A song without stems is a no-op. The song
     /// keeps an `info.json` (written if it had none), so it stays listed.
     public static func deleteStems(of song: Song, fileManager: FileManager = .default) throws {
-        let info = song.folder.appending(path: "info.json")
+        let info = SongInfo.url(in: song.folder)
         if !fileManager.fileExists(atPath: info.path(percentEncoded: false)) {
             try song.info.save(to: info)
         }
