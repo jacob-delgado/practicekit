@@ -553,8 +553,10 @@ Every suggestion the user takes is recorded.
   Below the evidence floor it says *Not enough yet*.
 - **Totals:** practiced, the day streak (one day off a week; and the
   longest), sessions, songs by status, cards learned, lessons.
-- **Charts** (hover for values; a table view for each): best clean tempo over
-  time with the goal line; minutes per day against the usual plan; clean reps
+- **Charts** (hover for values; a table view for each): each day's best
+  tempo for 5 clean in a row (the coach's measure, held at the run's
+  slowest rep, cold runs aside; one lucky run would overstate it), a song
+  at a time, with its full speed as the goal line; minutes per day against the usual plan; clean reps
   over a rolling 5 sessions with events marked; how sessions felt by week;
   chord changes per minute per pair; best times to practice (day × time of
   day, blank where no practice); flash cards (reviewed, right first time,

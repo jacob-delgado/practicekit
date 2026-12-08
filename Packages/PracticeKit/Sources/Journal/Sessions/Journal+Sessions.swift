@@ -93,24 +93,50 @@ extension Journal {
         return try context.fetch(descriptor).filter { $0.person?.id == personID }
     }
 
-    /// The fastest clean rep on `songPath` each day in `interval`, oldest
-    /// first, for charting best clean tempo, from each session's
-    /// `cleanSongRuns`. Reps without a tempo give no point: blank, never
-    /// zero.
-    public func bestCleanTempos(
-        on songPath: String, for person: Person, in interval: DateInterval,
+    /// Each song's tempo held for `inARow` clean runs in a row, each day
+    /// in `interval`, oldest first, by song path: the method's measure,
+    /// where one lucky run would overstate it. A run of five is held at its
+    /// slowest rep's tempo. Only the steps that play the session's song
+    /// count, each on its own, cold runs aside; a miss, or a rep without a
+    /// tempo, starts the count again. A day without such a run has no
+    /// point: blank, never zero.
+    public func cleanStreakTempos(
+        for person: Person, in interval: DateInterval, inARow: Int,
         calendar: Calendar = .current
-    ) throws -> [DayTempo] {
-        let reps = try sessions(for: person, in: interval)
-            .filter { $0.songPath == songPath }
-            .flatMap(\.cleanSongRuns)
-        var best: [Date: Int] = [:]
-        for rep in reps {
-            guard let bpm = rep.tempoBPM else { continue }
-            let day = calendar.startOfDay(for: rep.playedAt)
-            best[day] = max(best[day] ?? bpm, bpm)
+    ) throws -> [String: [DayTempo]] {
+        var best: [String: [Date: Int]] = [:]
+        for session in try sessions(for: person, in: interval) {
+            guard let song = session.songPath else { continue }
+            for step in session.orderedSteps where step.playsTheSessionsSong {
+                for (day, bpm) in Self.heldTempos(of: step, inARow: inARow, calendar: calendar) {
+                    best[song, default: [:]][day] = max(best[song]?[day] ?? bpm, bpm)
+                }
+            }
         }
-        return best.sorted { $0.key < $1.key }.map { DayTempo(day: $0.key, bpm: $0.value) }
+        return best.mapValues { days in
+            days.sorted { $0.key < $1.key }.map { DayTempo(day: $0.key, bpm: $0.value) }
+        }
+    }
+
+    /// The tempo each run of `inARow` clean warm reps in `step` held, by
+    /// the day it ended.
+    private static func heldTempos(
+        of step: SessionStep, inARow: Int, calendar: Calendar
+    ) -> [(Date, Int)] {
+        guard inARow > 0 else { return [] }
+        var run: [RepRecord] = []
+        var held: [(Date, Int)] = []
+        for rep in step.orderedReps where !rep.isColdRun {
+            guard rep.isClean, rep.tempoBPM != nil else {
+                run = []
+                continue
+            }
+            run = Array((run + [rep]).suffix(inARow))
+            if run.count == inARow, let slowest = run.compactMap(\.tempoBPM).min() {
+                held.append((calendar.startOfDay(for: rep.playedAt), slowest))
+            }
+        }
+        return held
     }
 
     /// The days in `interval` that count as practice for `person`, each at

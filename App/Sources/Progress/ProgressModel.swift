@@ -80,11 +80,13 @@ final class ProgressModel {
     }
     private(set) var feelingsByWeek: [WeekFeeling] = []
     private(set) var findings: [String] = []
-    /// The songs with a clean tempo in the range, by path, most recent first.
+    /// The songs with a tempo line in the range, by path, most recent
+    /// first.
     private(set) var tempoSongs: [String] = []
-    /// The song whose best clean tempo is charted; the most recent by default.
+    /// The song whose tempo line is charted; the most recent by default.
     var tempoSong: String?
-    /// That song's best clean tempo each day.
+    /// That song's tempo held for the method's clean runs in a row, each
+    /// day.
     private(set) var bestTempos: [DayTempo] = []
     /// The most-drilled changes' best minute each day, at most four
     /// changes, so each line stays tellable apart.
@@ -132,7 +134,7 @@ final class ProgressModel {
         let lessonDays = try journal.lessonDays(for: person, in: span)
         lessons = lessonDays.count
         songsByStatus = Self.byStatus(try journal.statuses(for: person))
-        try refreshTempo(sessions, for: person, in: span)
+        try refreshTempo(for: person, in: span)
         scaleStages = Self.scaleStages(try journal.scaleProgress(for: person))
         cards = Self.cardTally(Array(try journal.cardReviews(for: person).values))
         let quiz = try QuizRecords.all(in: journal, for: person)
@@ -197,17 +199,20 @@ final class ProgressModel {
         return found
     }
 
-    /// The songs with a tempo, and the chosen one's best clean tempo a day.
-    private func refreshTempo(
-        _ sessions: [PracticeSession], for person: Person, in interval: DateInterval
-    ) throws {
+    /// The songs with a tempo line, most recently charted first, and the
+    /// chosen one's tempo held for the method's clean runs in a row, a day.
+    private func refreshTempo(for person: Person, in interval: DateInterval) throws {
         guard let journal else { return }
-        tempoSongs = Self.songsWithTempo(sessions)
+        let lines = try journal.cleanStreakTempos(
+            for: person, in: interval, inARow: AppSettings.rules.cleanToPass, calendar: calendar)
+        // The latest day first; by path on a tie, so the order holds.
+        tempoSongs = lines.sorted {
+            ($0.value.last?.day ?? .distantPast, $1.key) > (
+                $1.value.last?.day ?? .distantPast, $0.key
+            )
+        }.map(\.key)
         if tempoSong.map(tempoSongs.contains) != true { tempoSong = tempoSongs.first }
-        bestTempos =
-            try tempoSong.map {
-                try journal.bestCleanTempos(on: $0, for: person, in: interval, calendar: calendar)
-            } ?? []
+        bestTempos = tempoSong.flatMap { lines[$0] } ?? []
     }
 
 }
@@ -247,19 +252,6 @@ extension ProgressModel {
         case .afternoon: "afternoons"
         case .evening: "evenings"
         case .lateNight: "late nights"
-        }
-    }
-
-    /// The songs with a clean run at a known tempo, most recently played
-    /// first: the runs their tempo line charts.
-    private static func songsWithTempo(_ sessions: [PracticeSession]) -> [String] {
-        var seen: Set<String> = []
-        return sessions.reversed().compactMap { session in
-            guard let path = session.songPath, !seen.contains(path),
-                session.cleanSongRuns.contains(where: { $0.tempoBPM != nil })
-            else { return nil }
-            seen.insert(path)
-            return path
         }
     }
 }

@@ -166,10 +166,13 @@ private struct PreviewHistory {
         for step in session.orderedSteps {
             try journal.enter(step, at: clock)
             if step.kind == StepKind.song.rawValue {
-                for rep in 0..<6 {
+                // A missed cold run, two clean, a miss, then five clean in a
+                // row, so Progress has a tempo line to draw.
+                for rep in 0..<9 {
                     try journal.recordRep(
-                        clean: rep % 3 != 0, coldRun: rep == 0, tempoBPM: tempoBPM + rep,
-                        in: step, at: clock.addingTimeInterval(Double(rep) * 90))
+                        clean: rep != 0 && rep != 3, coldRun: rep == 0,
+                        tempoBPM: tempoBPM + min(rep, 5), in: step,
+                        at: clock.addingTimeInterval(Double(rep) * 60))
                 }
             }
             if step.kind == StepKind.chordChanges.rawValue {

@@ -13,21 +13,18 @@ struct BestTempoTests {
         return calendar
     }
 
-    /// A clean rep in the session's step at `step`.
-    private struct Played {
-        let step: Int
-        let bpm: Int
-        var coldRun = false
-    }
-
-    /// A finished session on `song` at `date` with reps of (clean, BPM).
+    /// A finished session on `song` at `date`: its step of `kind` played
+    /// `reps` of (clean, BPM), after a cold run at `coldRun` if given.
     private static func practice(
         _ journal: Journal, _ person: Person, song: String, at date: Date,
-        reps: [(Bool, Int?)]
+        reps: [(Bool, Int?)], kind: String = "song", coldRun: Int? = nil
     ) throws {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: song, steps: [("song", 10)], at: date)
+            for: person, plannedMinutes: 10, songPath: song, steps: [(kind, 10)], at: date)
         let step = try #require(session.orderedSteps.first)
+        if let coldRun {
+            try journal.recordRep(clean: true, coldRun: true, tempoBPM: coldRun, in: step, at: date)
+        }
         for (index, rep) in reps.enumerated() {
             try journal.recordRep(
                 clean: rep.0, coldRun: false, tempoBPM: rep.1, in: step,
@@ -36,93 +33,95 @@ struct BestTempoTests {
         try journal.finish(session, at: date + 600, pausedSeconds: 0)
     }
 
-    @Test func eachDayKeepsItsFastestCleanTempoForTheSong() throws {
-        // Arrange: Monday a missed 100 and clean 80 and 90; Wednesday clean 95;
-        // another song's 120 the same day
+    private static func lines(_ journal: Journal, _ person: Person) throws -> [String: [DayTempo]] {
+        try journal.cleanStreakTempos(
+            for: person, in: week, inARow: 5, calendar: calendar)
+    }
+
+    @Test func eachDayKeepsTheFastestTempoHeldForFiveCleanInARow() throws {
+        // Arrange: Monday 70 72 72 74 75 76 clean, the last five held at
+        // 72; Wednesday 80 five times
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             journal, sam, song: "Song A", at: Self.monday + 3_600,
-            reps: [(false, 100), (true, 80), (true, 90)])
+            reps: [70, 72, 72, 74, 75, 76].map { (true, $0) })
         try Self.practice(
             journal, sam, song: "Song A", at: Self.monday + 2 * 86_400 + 3_600,
-            reps: [(true, 95), (true, nil)])
-        try Self.practice(
-            journal, sam, song: "Song B", at: Self.monday + 3_600, reps: [(true, 120)])
+            reps: Array(repeating: (true, 80), count: 5))
 
         // Act
-        let best = try journal.bestCleanTempos(
-            on: "Song A", for: sam, in: Self.week, calendar: Self.calendar)
+        let lines = try Self.lines(journal, sam)
 
         // Assert
         #expect(
-            best == [
-                DayTempo(day: Self.monday, bpm: 90),
-                DayTempo(day: Self.monday + 2 * 86_400, bpm: 95),
+            lines == [
+                "Song A": [
+                    DayTempo(day: Self.monday, bpm: 72),
+                    DayTempo(day: Self.monday + 2 * 86_400, bpm: 80),
+                ]
             ])
     }
 
-    @Test func repsWithoutATempoGiveNoPoint() throws {
-        // Arrange: blank is not zero
+    @Test func aMissStartsTheCountAgain() throws {
+        // Arrange: four clean, a miss, four clean
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.practice(journal, sam, song: "Song A", at: Self.monday, reps: [(true, nil)])
+        let four = Array(repeating: (true, Optional(90)), count: 4)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday, reps: four + [(false, 90)] + four)
+
+        // Act & Assert: no single fast clean run stands in for five
+        #expect(try Self.lines(journal, sam).isEmpty)
+    }
+
+    @Test func aRunWithoutATempoStartsTheCountAgain() throws {
+        // Arrange: four clean at 90, one clean without a tempo, one at 90:
+        // blank is not zero, nor is it skipped
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let four = Array(repeating: (true, Optional(90)), count: 4)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday, reps: four + [(true, nil), (true, 90)])
 
         // Act & Assert
-        #expect(
-            try journal.bestCleanTempos(
-                on: "Song A", for: sam, in: Self.week, calendar: Self.calendar
-            ).isEmpty)
+        #expect(try Self.lines(journal, sam).isEmpty)
     }
 
     @Test func onlyTheSongsWarmRunsCount() throws {
-        // Arrange: the scale at 80, the warm-up at 60, a review of another
-        // song at 100 and the cold run at 90, around the song's clean 72
+        // Arrange: a clean cold run at 90 before four clean at 72; the scale
+        // five times at 80
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let session = try journal.startSession(
-            for: sam, plannedMinutes: 30, songPath: "Song A",
-            steps: [("warmUp", 5), ("scale", 5), ("song", 10), ("review", 5)], at: Self.monday)
-        let steps = session.orderedSteps
-        let reps = [
-            Played(step: 0, bpm: 60), Played(step: 1, bpm: 80),
-            Played(step: 2, bpm: 90, coldRun: true), Played(step: 2, bpm: 72),
-            Played(step: 3, bpm: 100),
-        ]
-        for (index, rep) in reps.enumerated() {
-            try journal.recordRep(
-                clean: true, coldRun: rep.coldRun, tempoBPM: rep.bpm, in: steps[rep.step],
-                at: Self.monday + Double(index + 1))
-        }
-        try journal.finish(session, at: Self.monday + 1_800, pausedSeconds: 0)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday,
+            reps: Array(repeating: (true, 72), count: 4), coldRun: 90)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday + 3_600,
+            reps: Array(repeating: (true, 80), count: 5), kind: "scale")
 
-        // Act
-        let best = try journal.bestCleanTempos(
-            on: "Song A", for: sam, in: Self.week, calendar: Self.calendar)
-
-        // Assert
-        #expect(best == [DayTempo(day: Self.monday, bpm: 72)])
+        // Act & Assert: the cold run isn't one of five, nor is the scale
+        #expect(try Self.lines(journal, sam).isEmpty)
     }
 
-    @Test func aSessionWhoseSongHadOnlyAColdRunHasNoCleanSongRuns() throws {
-        // Arrange: a clean scale and a clean cold run, then only misses
+    @Test func eachSongHasItsOwnLine() throws {
+        // Arrange
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let session = try journal.startSession(
-            for: sam, plannedMinutes: 30, songPath: "Song A",
-            steps: [("scale", 5), ("song", 10)], at: Self.monday)
-        let steps = session.orderedSteps
-        try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 80, in: steps[0], at: Self.monday + 1)
-        try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 90, in: steps[1], at: Self.monday + 2)
-        try journal.recordRep(
-            clean: false, coldRun: false, tempoBPM: 90, in: steps[1], at: Self.monday + 3)
+        for (offset, song) in ["Song A", "Song B"].enumerated() {
+            try Self.practice(
+                journal, sam, song: song, at: Self.monday + Double(offset) * 3_600,
+                reps: Array(repeating: (true, 60 + offset * 30), count: 5))
+        }
 
         // Act
-        let runs = session.cleanSongRuns
+        let lines = try Self.lines(journal, sam)
 
         // Assert
-        #expect(runs.isEmpty)
+        #expect(
+            lines == [
+                "Song A": [DayTempo(day: Self.monday, bpm: 60)],
+                "Song B": [DayTempo(day: Self.monday, bpm: 90)],
+            ])
     }
 }
