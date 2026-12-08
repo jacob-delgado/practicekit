@@ -25,7 +25,19 @@ struct CoachView: View {
                 }
                 .disabled(!model.canRecordRep)
             } else {
-                if let firstRun = model.stepFirstRunLine { Text(firstRun) }
+                if let firstRun = model.stepFirstRunLine {
+                    Group {
+                        if model.coach.firstRun == .clean {
+                            TintedIconLabel.success(firstRun)
+                        } else {
+                            Text(firstRun)
+                        }
+                    }
+                    // The cold run, apart from the count that starts after
+                    // it, which it isn't one of; a later sitting's first run
+                    // is the count's first.
+                    .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
+                }
                 Text(
                     model.coach.hasPassed
                         ? "Passed: \(model.coach.target) clean in a row." : "Clean in a row")
