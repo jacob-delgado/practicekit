@@ -242,7 +242,13 @@ by the input and output latency; tempo and length lock once a loop exists.
   plan never starts on its own.
 - **Today's goals:** tempo, clean streak, time or items, free text; each
   marked *from your teacher*, *added by you* or *suggested by PracticeKit*
-  (shown only when none are set). Check off, add, remove.
+  (shown only when none are set). Check off, add, remove. A tempo or a
+  clean streak is for one thing today can work on (the song or its part,
+  listed first, a scale, a chord change), and only its reps count: a tempo
+  goal is met by 5 clean in a row at that tempo or faster ("Harbor Road,
+  Verse: 5 clean in a row at 80 BPM"), a streak by that many clean in a
+  row; cold runs don't count toward either. Beside it, the best run so
+  far ("best run today: 3 of 5"). Met goals check themselves off.
 - **Not moving** card when a tempo has not improved for 5 practice days, with
   advice and *Add as today's goal*.
 - **This week:** days practiced (full, short, rest), lesson day.
@@ -672,7 +678,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
 | `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |
-| `Goal` | kind (tempo, streak, time/items, free text), target, source (person, teacher, suggested), day, done | `Person` |
+| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done | `Person` |
 | `Lesson` | date, teacher, rating, notes | `Person` |
 | `Note` | day, what broke, what fixed it, how it felt, tags (relaxed, sore, tense, recorded) | `Person` |
 | `HelpTaken` | trigger (misses, stuck, tense, no progress), suggestion taken | `Step` |

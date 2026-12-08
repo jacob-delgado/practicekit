@@ -218,7 +218,7 @@ struct TodayView: View {
             // there takes focus and with it Space and Return.
             Button("Add a Goal…") { isAddingGoal = true }
                 .popover(isPresented: $isAddingGoal, arrowEdge: .bottom) {
-                    GoalEntry(model: model, add: addGoal)
+                    GoalEntry(model: model, choices: model.goalChoices(songs: songs), add: addGoal)
                 }
         }
     }

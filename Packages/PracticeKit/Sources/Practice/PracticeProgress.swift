@@ -76,35 +76,61 @@ public enum PracticeProgress {
         case minutes
     }
 
+    /// The reps of one step, on the item it worked on, in the order played.
+    public struct ItemReps: Sendable {
+        /// What the step worked on; nil for a step on no one item.
+        public let item: PracticeItem?
+        /// Its reps, in the order played.
+        public let reps: [Rep]
+
+        /// `reps` on `item`.
+        public init(item: PracticeItem?, reps: [Rep]) {
+            self.item = item
+            self.reps = reps
+        }
+    }
+
     /// A day's practice, as its goals measure it (docs/design.md, *Today*:
-    /// tempo, clean streak, time goals).
+    /// tempo, clean streak, time goals). A tempo or a streak counts only
+    /// its item's reps.
     public struct DayTotals: Sendable {
-        /// The fastest clean rep with a tempo, if any.
-        public let bestCleanTempo: Int?
-        /// The most clean reps in a row, cold runs left out.
-        public let longestCleanRun: Int
         /// Minutes practiced.
         public let minutes: Int
+        private let repsByItem: [PracticeItem: [Rep]]
 
-        /// The totals of `reps`, in the order played, and `minutes`.
-        public init(reps: [Rep], minutes: Int) {
-            bestCleanTempo = reps.filter(\.isClean).compactMap(\.tempoBPM).max()
-            var run = 0
-            var longest = 0
-            for rep in reps where !rep.isColdRun {
-                run = rep.isClean ? run + 1 : 0
-                longest = max(longest, run)
+        /// The totals of `steps`, in the order played, and `minutes`.
+        public init(steps: [ItemReps], minutes: Int) {
+            repsByItem = steps.reduce(into: [:]) { reps, step in
+                if let item = step.item { reps[item, default: []] += step.reps }
             }
-            longestCleanRun = longest
             self.minutes = minutes
         }
 
-        /// Whether the day reached `target` by `measure`.
-        public func isMet(_ measure: Measure, target: Int) -> Bool {
-            switch measure {
-            case .tempo: (bestCleanTempo ?? 0) >= target
-            case .streak: longestCleanRun >= target
-            case .minutes: minutes >= target
+        /// The most clean reps in a row on `item` at `tempo` or faster, or
+        /// at any tempo when nil; cold runs are left out.
+        public func longestCleanRun(on item: PracticeItem, atLeast tempo: Int? = nil) -> Int {
+            var run = 0
+            var longest = 0
+            for rep in repsByItem[item, default: []] where !rep.isColdRun {
+                let fastEnough = tempo.map { (rep.tempoBPM ?? 0) >= $0 } ?? true
+                run = rep.isClean && fastEnough ? run + 1 : 0
+                longest = max(longest, run)
+            }
+            return longest
+        }
+
+        /// Whether the day reached `target` by `measure`: minutes of any
+        /// practice; or, on `item`, `cleanToPass` clean in a row at the
+        /// target tempo or faster, or the target's clean in a row. A tempo
+        /// or a streak without an item can't be reached.
+        public func isMet(
+            _ measure: Measure, target: Int, on item: PracticeItem?, cleanToPass: Int
+        ) -> Bool {
+            switch (measure, item) {
+            case (.minutes, _): minutes >= target
+            case (.tempo, let item?): longestCleanRun(on: item, atLeast: target) >= cleanToPass
+            case (.streak, let item?): longestCleanRun(on: item) >= target
+            case (.tempo, nil), (.streak, nil): false
             }
         }
     }
