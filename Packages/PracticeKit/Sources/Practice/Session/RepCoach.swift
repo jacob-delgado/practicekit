@@ -35,6 +35,10 @@ public struct RepCoach: Equatable, Sendable {
     public private(set) var phase: Phase
     /// How the first, unwarmed try went, once played.
     public private(set) var coldRun: Rep?
+    /// How an item that starts cold first went, once played: its cold run,
+    /// or its first run after the day's cold run came earlier. Nil for an
+    /// item that never starts cold, like a warm-up or a scale.
+    public private(set) var firstRun: Rep?
     /// The longest clean streak so far.
     public private(set) var bestStreak = 0
     /// Every rep after the cold run, in order.
@@ -98,9 +102,12 @@ public struct RepCoach: Equatable, Sendable {
         switch phase {
         case .awaitingColdRun:
             coldRun = rep
+            firstRun = rep
             phase = .counting(streak: 0, missesInARow: 0)
             return Recorded(wasColdRun: true, broughtHelp: false)
-        case .awaitingFirstRun: return count(rep, afterStreak: 0, misses: 0)
+        case .awaitingFirstRun:
+            firstRun = rep
+            return count(rep, afterStreak: 0, misses: 0)
         case .counting(let streak, let misses):
             return count(rep, afterStreak: streak, misses: misses)
         }

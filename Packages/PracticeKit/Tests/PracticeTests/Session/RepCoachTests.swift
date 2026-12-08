@@ -32,6 +32,43 @@ struct RepCoachTests {
         #expect(coach.hasPassed)
     }
 
+    @Test(arguments: [Rep.clean, .miss])
+    func aFirstRunAfterTheDaysColdRunIsKeptForTheSummary(_ rep: Rep) {
+        // Arrange
+        var coach = RepCoach(startsWithColdRun: true)
+        coach.coldRunPlayedEarlier()
+
+        // Act
+        coach.record(rep)
+        coach.record(.clean)
+
+        // Assert
+        #expect(coach.firstRun == rep)
+    }
+
+    @Test func aCoachWithoutAColdRunHasNoFirstRun() {
+        // Arrange: a warm-up's or scale's coach
+        var coach = RepCoach(startsWithColdRun: false)
+
+        // Act
+        coach.record(.clean)
+
+        // Assert
+        #expect(coach.firstRun == nil)
+    }
+
+    @Test func theColdRunIsTheFirstRun() {
+        // Arrange
+        var coach = RepCoach(startsWithColdRun: true)
+
+        // Act
+        coach.record(.miss)
+        coach.record(.clean)
+
+        // Assert
+        #expect(coach.firstRun == .miss)
+    }
+
     @Test func aCoachPastItsColdRunIsUnchangedByAnEarlierOne() {
         // Arrange
         var coach = RepCoach(startsWithColdRun: true)

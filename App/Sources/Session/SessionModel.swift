@@ -361,8 +361,9 @@ final class SessionModel {
         now = date
     }
 
-    /// The cold run of the first step that has one.
-    var coldRun: Rep? { run.coaches.compactMap(\.coldRun).first }
+    /// The first run of the first step that has one: the day's cold run,
+    /// or, after it, this session's first run.
+    var firstRun: Rep? { run.coaches.compactMap(\.firstRun).first }
     var bestStreak: Int { run.coaches.map(\.bestStreak).max() ?? 0 }
 }
 
