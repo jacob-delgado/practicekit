@@ -18,6 +18,16 @@ extension StepKind {
         default: false
         }
     }
+
+    /// Whether the step's runs of the session's song are charted, as the
+    /// journal charts them: a review's aren't, as it plays something
+    /// learned before.
+    public var chartsRuns: Bool {
+        switch self {
+        case .song, .oneItem, .eyesClosed: true
+        default: false
+        }
+    }
 }
 
 extension StepKind {

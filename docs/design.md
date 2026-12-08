@@ -380,7 +380,9 @@ while it isn't the step's own: "Clean in a row: Chorus alone" for a
 section looped,
 charted on its own line, or "Clean in a row: a loop, which isn't
 charted" for a loop that isn't a section, with *Save Loop as Section…*
-under the dots, so its runs are charted. Saving takes the runs played
+under the dots, so its runs are charted. A review's runs are never
+charted, so there it says only "Clean in a row: a loop", without the
+button (the Playback menu's *Save Loop as Section…*, ⌥⌘S, still works). Saving takes the runs played
 over the loop along: they count on as the new section's, and the journal
 marks them as its, back to the last run over another stretch (an
 earlier loop in the step may have been another passage). With the day's cold

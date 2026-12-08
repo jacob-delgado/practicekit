@@ -287,6 +287,20 @@ struct PlayedStretchTests {
     }
 }
 
+struct ChartedRunsTests {
+    @Test(arguments: [StepKind.song, .eyesClosed, .oneItem])
+    func aStepOnTheSessionsSongHasItsRunsCharted(kind: StepKind) {
+        // Act & Assert
+        #expect(kind.chartsRuns)
+    }
+
+    @Test(arguments: [StepKind.review, .hearIt, .warmUp, .scale, .chordChanges, .tune, .rest])
+    func anyOtherStepHasNone(kind: StepKind) {
+        // Act & Assert: a review plays something learned before
+        #expect(!kind.chartsRuns)
+    }
+}
+
 struct RepTempoTests {
     @Test(arguments: [StepKind.song, .hearIt, .eyesClosed, .review, .oneItem])
     func aStepThatPlaysTheSongTakesTheSongsTempo(kind: StepKind) {
