@@ -82,6 +82,23 @@ struct JournalView: View {
         return "Week \(block.week) of \(model.rules.blockWeeks), block \(block.block)"
     }
 
+    @ViewBuilder
+    private func dayCell(_ date: Date?, _ scroller: ScrollViewProxy) -> some View {
+        if let date {
+            DayCell(
+                date: date, day: model.day(date), isLesson: model.isLessonDay(date),
+                quizTaken: model.quiz(date) != nil,
+                open: {
+                    // A day with practice opens, below.
+                    model.expanded.insert(date)
+                    withAnimation { scroller.scrollTo(date, anchor: .top) }
+                },
+                toggleLesson: { model.toggleLesson(date, for: person) })
+        } else {
+            Color.clear.frame(maxWidth: .infinity, minHeight: 36).accessibilityHidden(true)
+        }
+    }
+
     private func calendar(_ scroller: ScrollViewProxy) -> some View {
         VStack(spacing: 8) {
             HStack {
@@ -98,24 +115,20 @@ struct JournalView: View {
                 .labelStyle(.iconOnly)
             }
             .buttonStyle(.borderless)
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
-            LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(Array(model.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
-                    Text(symbol).font(.caption.bold()).accessibilityHidden(true)
+            // Not lazy: a month is at most 42 cells, and a lazy grid drops
+            // the weeks scrolled out of view from the accessibility tree, so
+            // a day could not be found once the days below were opened.
+            Grid(horizontalSpacing: 4, verticalSpacing: 6) {
+                GridRow {
+                    ForEach(Array(model.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                        Text(symbol).font(.caption.bold()).accessibilityHidden(true)
+                    }
                 }
-                ForEach(Array(model.grid.enumerated()), id: \.offset) { _, date in
-                    if let date {
-                        DayCell(
-                            date: date, day: model.day(date), isLesson: model.isLessonDay(date),
-                            quizTaken: model.quiz(date) != nil,
-                            open: {
-                                // A day with practice opens, below.
-                                model.expanded.insert(date)
-                                withAnimation { scroller.scrollTo(date, anchor: .top) }
-                            },
-                            toggleLesson: { model.toggleLesson(date, for: person) })
-                    } else {
-                        Color.clear.frame(height: 36).accessibilityHidden(true)
+                ForEach(Array(model.weeks.enumerated()), id: \.offset) { _, week in
+                    GridRow {
+                        ForEach(Array(week.enumerated()), id: \.offset) { _, date in
+                            dayCell(date, scroller)
+                        }
                     }
                 }
             }
