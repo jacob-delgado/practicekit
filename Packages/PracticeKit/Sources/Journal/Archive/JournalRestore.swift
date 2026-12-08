@@ -305,6 +305,13 @@ extension Journal {
             done.id = record.id
             return done
         }
+        try insert(archive.cardAnswers, CardAnswer.self, id: \.id, existing: \.id) { record in
+            let answer = CardAnswer(
+                personID: record.personID, cardID: record.cardID, at: record.answeredAt,
+                wasRight: record.wasRight)
+            answer.id = record.id
+            return answer
+        }
         return added
     }
 }
