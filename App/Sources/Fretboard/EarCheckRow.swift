@@ -91,11 +91,23 @@ struct EarCheckRow: View {
     }
 }
 
-#Preview("G Mixolydian") {
+/// The ear check of G Mixolydian's position 1, as the scale step's gate
+/// lists it, `passed` or not.
+@MainActor
+private func earCheckPreview(passed: Bool) -> some View {
     EarCheckRow(
-        step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .number(1)), isPassed: false
+        step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .number(1)), isPassed: passed
     ) {}
     .environment(ScaleListener(offline: true))
     .environment(MetronomeModel(offline: true))
+    .frame(width: 600, alignment: .leading)
     .padding()
+}
+
+#Preview("G Mixolydian, not started") {
+    earCheckPreview(passed: false)
+}
+
+#Preview("G Mixolydian, passed") {
+    earCheckPreview(passed: true)
 }

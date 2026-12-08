@@ -1,4 +1,5 @@
 import Journal
+import Library
 import SwiftUI
 
 /// "Who's practicing?": the current person, and a popover to switch to
@@ -147,6 +148,62 @@ struct PersonSheet: View {
     }
 }
 
-#Preview {
-    Avatar(person: nil)
+/// The people of a journal kept in memory, `names` in order, the first
+/// practicing; nobody when the journal can't be made.
+@MainActor
+private func people(_ names: [String] = ["Sam"]) -> PeopleModel {
+    let problems = LibraryProblems()
+    do {
+        let journal = try Journal(url: nil)
+        for name in names { _ = try journal.addPerson(named: name, role: .student) }
+        return PeopleModel(journal: journal, problems: problems)
+    } catch {
+        // The menu then says nobody is practicing, which the picture shows.
+        return PeopleModel(journal: nil, problems: problems)
+    }
+}
+
+/// The menu as the sidebar's top shows it.
+@MainActor
+private func menuPreview(_ model: PeopleModel, isLocked: Bool = false) -> some View {
+    PersonMenu(model: model, isLocked: isLocked)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(width: 240, alignment: .leading)
+}
+
+#Preview("Sam practicing") {
+    menuPreview(people())
+}
+
+#Preview("Locked: a session is on") {
+    menuPreview(people(), isLocked: true)
+}
+
+#Preview("A long name") {
+    menuPreview(people(["Alexandra Montgomery-Whitfield"]))
+}
+
+#Preview("Nobody: the journal didn't open") {
+    menuPreview(PeopleModel(journal: nil, problems: LibraryProblems()))
+}
+
+#Preview("Avatars, every color") {
+    HStack {
+        Avatar(person: nil)
+        ForEach(Person.colors, id: \.self) { color in
+            Avatar(person: Person(name: "Sam", role: .student, color: color))
+        }
+    }
+    .padding()
+}
+
+#Preview("Add a Person: no name yet") {
+    PersonSheet(title: "Add a Person", action: "Add") { _, _ in }
+}
+
+#Preview("Edit a teacher") {
+    PersonSheet(
+        title: "Edit Ms. Rivera", action: "Save", name: "Ms. Rivera", role: .teacher
+    ) { _, _ in }
 }

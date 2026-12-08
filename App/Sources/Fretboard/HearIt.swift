@@ -90,9 +90,38 @@ struct HearIt: View {
     }
 }
 
-#Preview("G Mixolydian") {
-    HearIt(scale: Scale(key: PitchClass(7), type: .mixolydian))
-        .environment(ScaleListener(offline: true))
-        .environment(MetronomeModel(offline: true))
+/// Hearing `scale` at `width`, the scale step's column, with `sound`
+/// already playing, silently.
+@MainActor
+private func hearItPreview(
+    _ scale: Scale, playing sound: StepSound = .silent, width: CGFloat = 600
+) -> some View {
+    let listener = ScaleListener(offline: true)
+    let metronome = MetronomeModel(offline: true)
+    listener.play(sound, of: Hearable(scale), click: metronome)
+    return HearIt(scale: scale)
+        .environment(listener)
+        .environment(metronome)
+        .frame(width: width, alignment: .leading)
         .padding()
+}
+
+#Preview("G Mixolydian, silent") {
+    hearItPreview(Scale(key: PitchClass(7), type: .mixolydian))
+}
+
+#Preview("G Mixolydian, backing chords and drone on") {
+    hearItPreview(Scale(key: PitchClass(7), type: .mixolydian), playing: .chords(drone: true))
+}
+
+#Preview("G Mixolydian, hearing it against G major") {
+    hearItPreview(Scale(key: PitchClass(7), type: .mixolydian), playing: .comparison)
+}
+
+#Preview("A minor pentatonic: not a mode") {
+    hearItPreview(Scale(key: PitchClass(9), type: .minorPentatonic))
+}
+
+#Preview("G Mixolydian, narrow: one under another") {
+    hearItPreview(Scale(key: PitchClass(7), type: .mixolydian), width: 360)
 }

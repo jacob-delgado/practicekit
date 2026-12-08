@@ -45,6 +45,30 @@ struct WarmUpView: View {
     }
 }
 
-#Preview {
-    WarmUpView(exercise: .fingerOrder([1, 3, 2, 4]))
+/// The warm-up step's main view as a session shows it, beside its steps.
+@MainActor
+private func warmUpPreview(_ exercise: WarmUp) -> some View {
+    WarmUpView(exercise: exercise)
+        .frame(width: 700, height: 640)
+}
+
+#Preview("Spider") {
+    warmUpPreview(.spider)
+}
+
+#Preview("Finger order 1-3-2-4") {
+    warmUpPreview(.fingerOrder([1, 3, 2, 4]))
+}
+
+#Preview("Finger order 1-3-2-4, dark") {
+    warmUpPreview(.fingerOrder([1, 3, 2, 4]))
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Independence, lifting finger 2") {
+    warmUpPreview(.independence(lifting: 2))
+}
+
+#Preview("Loosening: no fretboard") {
+    warmUpPreview(.loosening)
 }
