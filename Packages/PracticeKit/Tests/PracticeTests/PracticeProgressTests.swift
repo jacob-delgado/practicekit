@@ -34,21 +34,90 @@ struct PracticeProgressTests {
         #expect(PracticeProgress.tempo(bestByDay: [nil, nil, nil, nil, nil, nil]) == .unknown)
     }
 
-    @Test func aDaysPracticeMeetsTheGoalsItReaches() {
-        // Arrange: a missed 95, then clean at 85, 90, 88 (warm), a cold run
-        // first; 22 minutes
-        let reps = [
-            PracticeProgress.Rep(isClean: true, isColdRun: true, tempoBPM: 80),
-            PracticeProgress.Rep(isClean: false, isColdRun: false, tempoBPM: 95),
-            PracticeProgress.Rep(isClean: true, isColdRun: false, tempoBPM: 85),
-            PracticeProgress.Rep(isClean: true, isColdRun: false, tempoBPM: 90),
-            PracticeProgress.Rep(isClean: true, isColdRun: false, tempoBPM: 88),
-        ]
-        let day = PracticeProgress.DayTotals(reps: reps, minutes: 22)
+    private static let verse = PracticeItem.section(id: "verse-id")
+    private static let scale = PracticeItem.scale(id: "A-minor-pentatonic-1")
 
-        // Act & Assert: best clean 90; 3 clean in a row; 22 minutes
-        #expect(day.isMet(.tempo, target: 90) && !day.isMet(.tempo, target: 92))
-        #expect(day.isMet(.streak, target: 3) && !day.isMet(.streak, target: 4))
-        #expect(day.isMet(.minutes, target: 20) && !day.isMet(.minutes, target: 30))
+    private static func clean(_ bpm: Int) -> PracticeProgress.Rep {
+        PracticeProgress.Rep(isClean: true, isColdRun: false, tempoBPM: bpm)
+    }
+
+    private static func miss(_ bpm: Int) -> PracticeProgress.Rep {
+        PracticeProgress.Rep(isClean: false, isColdRun: false, tempoBPM: bpm)
+    }
+
+    @Test func aTempoGoalIsMetByFiveCleanInARowAtItOnItsItem() {
+        // Arrange: the verse, a cold run, four clean at 80, a miss, then
+        // five clean at 80 or faster
+        let cold = PracticeProgress.Rep(isClean: true, isColdRun: true, tempoBPM: 80)
+        let reps =
+            [cold] + Array(repeating: Self.clean(80), count: 4) + [Self.miss(80)]
+            + [80, 82, 80, 85, 80].map(Self.clean)
+
+        // Act
+        let day = PracticeProgress.DayTotals(
+            steps: [.init(item: Self.verse, reps: reps)], minutes: 20)
+
+        // Assert: met at 80, not at 81
+        #expect(day.isMet(.tempo, target: 80, on: Self.verse, cleanToPass: 5))
+        #expect(!day.isMet(.tempo, target: 81, on: Self.verse, cleanToPass: 5))
+    }
+
+    @Test func aSlowerCleanRepBreaksTheRunAtATempo() {
+        // Arrange: four clean at 80, one at 75, four more at 80
+        let reps =
+            Array(repeating: Self.clean(80), count: 4) + [Self.clean(75)]
+            + Array(repeating: Self.clean(80), count: 4)
+
+        // Act
+        let day = PracticeProgress.DayTotals(
+            steps: [.init(item: Self.verse, reps: reps)], minutes: 20)
+
+        // Assert
+        #expect(day.longestCleanRun(on: Self.verse, atLeast: 80) == 4)
+        #expect(day.longestCleanRun(on: Self.verse) == 9)
+    }
+
+    @Test func anotherItemsRepsDontCount() {
+        // Arrange: five clean at 80 on the scale, none on the verse
+        let reps = Array(repeating: Self.clean(80), count: 5)
+
+        // Act
+        let day = PracticeProgress.DayTotals(
+            steps: [.init(item: Self.scale, reps: reps)], minutes: 20)
+
+        // Assert
+        #expect(day.isMet(.tempo, target: 80, on: Self.scale, cleanToPass: 5))
+        #expect(!day.isMet(.tempo, target: 80, on: Self.verse, cleanToPass: 5))
+        #expect(!day.isMet(.streak, target: 5, on: Self.verse, cleanToPass: 5))
+    }
+
+    @Test func anItemsRunCarriesAcrossItsSteps() {
+        // Arrange: the verse, three clean, the scale between, then two more
+        // clean on the verse with its eyes closed
+        let steps: [PracticeProgress.ItemReps] = [
+            .init(item: Self.verse, reps: Array(repeating: Self.clean(80), count: 3)),
+            .init(item: Self.scale, reps: [Self.miss(90)]),
+            .init(item: Self.verse, reps: Array(repeating: Self.clean(80), count: 2)),
+        ]
+
+        // Act
+        let day = PracticeProgress.DayTotals(steps: steps, minutes: 20)
+
+        // Assert
+        #expect(day.isMet(.streak, target: 5, on: Self.verse, cleanToPass: 5))
+    }
+
+    @Test func minutesCountAnyPracticeAndANumberWithoutAnItemNoReps() {
+        // Arrange
+        let reps = Array(repeating: Self.clean(80), count: 5)
+
+        // Act
+        let day = PracticeProgress.DayTotals(
+            steps: [.init(item: Self.verse, reps: reps)], minutes: 22)
+
+        // Assert
+        #expect(day.isMet(.minutes, target: 20, on: nil, cleanToPass: 5))
+        #expect(!day.isMet(.minutes, target: 30, on: nil, cleanToPass: 5))
+        #expect(!day.isMet(.tempo, target: 80, on: nil, cleanToPass: 5))
     }
 }

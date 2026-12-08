@@ -1,12 +1,15 @@
 import Journal
 import Library
+import Practice
 import SwiftUI
 
 /// Adding a goal: free text, or a number to reach today (a tempo to play
 /// clean at, clean reps in a row, minutes of practice), which Today then
-/// tracks and checks off once met.
+/// tracks and checks off once met. A tempo or a streak is for one of
+/// today's items (`choices`), and only its reps count.
 struct GoalEntry: View {
     @Bindable var model: TodayModel
+    let choices: [GoalChoice]
     let add: () -> Void
 
     var body: some View {
@@ -19,6 +22,9 @@ struct GoalEntry: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            if model.newGoalKind == .tempo || model.newGoalKind == .streak {
+                itemChoice
+            }
             HStack {
                 field
                 Button("Add", action: add)
@@ -27,6 +33,7 @@ struct GoalEntry: View {
             }
         }
         .padding(12)
+        .onChange(of: choices, initial: true) { model.keepGoalChoice(in: choices) }
         // As wide as its content: a fixed width cut off the four kinds
         // and the field's start.
         .frame(minWidth: 380)
@@ -39,9 +46,25 @@ struct GoalEntry: View {
         case .text:
             TextField("Goal", text: $model.newGoal, prompt: Text("Verse at 80 BPM"))
                 .onSubmit(add)
-        case .tempo: number(before: "Clean at", after: "BPM")
+        case .tempo: number(before: "\(model.rules.cleanToPass) clean in a row at", after: "BPM")
         case .streak: number(before: nil, after: "clean in a row")
         case .time: number(before: nil, after: "minutes of practice")
+        }
+    }
+
+    /// What the goal is for: one of today's items.
+    @ViewBuilder
+    private var itemChoice: some View {
+        if choices.isEmpty {
+            Text("Choose a song, a scale or a chord change for today, then set its goal.")
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 360, alignment: .leading)
+        } else {
+            Picker("For:", selection: $model.newGoalFor) {
+                ForEach(choices, id: \.self) { Text($0.name).tag(Optional($0)) }
+            }
+            .pickerStyle(.radioGroup)
         }
     }
 
@@ -60,25 +83,44 @@ struct GoalEntry: View {
 }
 
 #Preview("A goal in words, empty") {
-    GoalEntry(model: TodayModel(journal: nil, problems: LibraryProblems())) {}
+    GoalEntry(model: TodayModel(journal: nil, problems: LibraryProblems()), choices: []) {}
 }
 
 #Preview("A goal in words, typed") {
     let model = TodayModel(journal: nil, problems: LibraryProblems())
     model.newGoal = "Play the bridge without looking, then the outro at full speed"
-    return GoalEntry(model: model) {}
+    return GoalEntry(model: model, choices: []) {}
 }
 
 #Preview("A tempo goal") {
     let model = TodayModel(journal: nil, problems: LibraryProblems())
     model.newGoalKind = .tempo
     model.newGoalTarget = 80
-    return GoalEntry(model: model) {}
+    return GoalEntry(model: model, choices: previewChoices) {}
 }
+
+#Preview("A tempo goal, nothing chosen for today") {
+    let model = TodayModel(journal: nil, problems: LibraryProblems())
+    model.newGoalKind = .tempo
+    return GoalEntry(model: model, choices: []) {}
+}
+
+#Preview("A clean streak") {
+    let model = TodayModel(journal: nil, problems: LibraryProblems())
+    model.newGoalKind = .streak
+    model.newGoalTarget = 10
+    return GoalEntry(model: model, choices: previewChoices) {}
+}
+
+private let previewChoices = [
+    GoalChoice(item: .section(id: "verse"), name: "Harbor Road, Verse"),
+    GoalChoice(item: .scale(id: "A-minorPentatonic-1"), name: "A minor pentatonic, position 1"),
+    GoalChoice(item: .change(id: "G→C"), name: "G to C"),
+]
 
 #Preview("Minutes of practice") {
     let model = TodayModel(journal: nil, problems: LibraryProblems())
     model.newGoalKind = .time
     model.newGoalTarget = 20
-    return GoalEntry(model: model) {}
+    return GoalEntry(model: model, choices: []) {}
 }
