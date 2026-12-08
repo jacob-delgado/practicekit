@@ -82,4 +82,35 @@ struct WarmUpTests {
         #expect(WarmUp.loosening.notes.isEmpty)
         #expect(!WarmUp.loosening.instructions.isEmpty)
     }
+
+    @Test(arguments: [
+        (
+            WarmUp.spider,
+            "Not a speed test: two notes per click at 60 BPM, even and relaxed."
+        ),
+        (
+            WarmUp.fingerOrder([1, 3, 2, 4]),
+            "Not a speed test: two notes per click at 60 BPM, even and relaxed."
+        ),
+        (
+            WarmUp.independence(lifting: 2),
+            "Not a speed test: lift on one click and put it back on the next, at 60 BPM."
+        ),
+        (WarmUp.loosening, "No click today: loosen up and check for tension."),
+    ])
+    func eachSaysItsOwnPace(exercise: WarmUp, pace: String) {
+        // Act & Assert
+        #expect(exercise.pace == pace)
+    }
+
+    @Test func aFingerOrderNamesTheFretsItPlays() {
+        // Act
+        let instructions = WarmUp.fingerOrder([1, 3, 2, 4]).instructions
+
+        // Assert
+        #expect(
+            instructions.first
+                == "Play frets 5, 7, 6, 8 (fingers 1-3-2-4) on each string, from the low E string to the high E and back."
+        )
+    }
 }
