@@ -13,6 +13,10 @@ public struct TapTempo: Sendable {
         self.minimumTaps = max(minimumTaps, 2)
     }
 
+    /// How many taps the tempo is from: those since the last pause, up to
+    /// the last five.
+    public var tapCount: Int { taps.count }
+
     /// Records a tap at `time` (seconds) and returns the tempo once there are
     /// enough taps, rounded to a whole BPM: the mean of the gaps near their
     /// median, so a stray tap between beats or a beat not tapped is left out.

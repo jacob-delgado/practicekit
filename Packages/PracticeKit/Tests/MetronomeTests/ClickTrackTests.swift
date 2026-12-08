@@ -235,6 +235,20 @@ struct TapTempoTests {
         #expect(tempos == [nil, nil, nil, 120])
     }
 
+    @Test func theTapsSinceTheLastPauseAreCounted() {
+        // Arrange: three taps, a pause, then two more
+        var tapper = TapTempo(minimumTaps: 4)
+
+        // Act
+        let counts = [0.0, 0.5, 1.0, 5.0, 5.5].map { time in
+            _ = tapper.tap(at: time)
+            return tapper.tapCount
+        }
+
+        // Assert
+        #expect(counts == [1, 2, 3, 1, 2])
+    }
+
     @Test func aLongPauseStartsOver() {
         // Arrange
         var tapper = TapTempo()
