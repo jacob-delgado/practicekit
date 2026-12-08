@@ -13,13 +13,7 @@ extension ProgressModel {
 
         /// How often the box comes up: "Every day", "Every 3 days",
         /// "Every week". Plainer than a box number.
-        var name: String {
-            switch Leitner.days[box - 1] {
-            case 1: "Every day"
-            case 7: "Every week"
-            case let days: "Every \(days) days"
-            }
-        }
+        var name: String { Leitner.howOften(box: box) }
     }
 
     /// The cards in each box, and reviews in all.

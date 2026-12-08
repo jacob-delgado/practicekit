@@ -1,4 +1,6 @@
+import Practice
 import SwiftUI
+import Theory
 
 /// One flash card: question, Play the Sound, then the answer and whether
 /// you knew it. Return shows the answer and then means I Knew It; Delete
@@ -20,7 +22,7 @@ struct FlashCard: View {
                 deckPicker.pickerStyle(.radioGroup)
             }
             if let card = model.currentCard {
-                Text("\(card.deck.rawValue), box \(model.box(of: card))")
+                Text("\(card.deck.rawValue): \(howOften(card))")
                     .font(.caption)
                 Text(card.prompt).font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
@@ -51,6 +53,12 @@ struct FlashCard: View {
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Flash card")
+    }
+
+    /// "new" for a card not yet answered, else how often it comes back:
+    /// "every 3 days", not a box number.
+    private func howOften(_ card: Card) -> String {
+        model.isNew(card) ? "new" : Leitner.howOften(box: model.box(of: card)).lowercased()
     }
 
     /// The decks that hold new cards: "A Fifth Up, Which Mode, Fretboard

@@ -7,6 +7,16 @@ public enum Leitner {
     /// Days between reviews for boxes 1, 2 and 3.
     public static let days = [1, 3, 7]
 
+    /// How often a card in `box` comes up: "Every day", "Every 3 days",
+    /// "Every week". Plainer than a box number.
+    public static func howOften(box: Int) -> String {
+        switch days[min(max(box, 1), days.count) - 1] {
+        case 1: "Every day"
+        case 7: "Every week"
+        case let days: "Every \(days) days"
+        }
+    }
+
     /// The box after a review of a card in `box`.
     public static func box(after box: Int, wasRight: Bool) -> Int {
         wasRight ? min(box + 1, days.count) : 1
