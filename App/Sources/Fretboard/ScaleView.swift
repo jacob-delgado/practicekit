@@ -44,7 +44,7 @@ struct ScaleView: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text(step.scale.name.capitalizedFirst).font(.pageTitle)
             Text(
-                "\(step.position.name.capitalizedFirst). Not tied to the song's key. Roots are orange."
+                "\(step.position.name.capitalizedFirst). Not tied to the song's key."
                     + (colorNotes.map {
                         " The \($0) that makes it \(mode?.mode.name ?? ""), a diamond."
                     } ?? "")
@@ -65,7 +65,8 @@ struct ScaleView: View {
             .pickerStyle(.segmented)
             .fixedSize()
             FretboardView(
-                notes: notes.inPosition, faded: notes.outside, frets: 0...highest,
+                notes: notes.inPosition, faded: notes.outside, fadedAre: .otherPositions,
+                frets: 0...highest,
                 summary:
                     "Fretboard: \(step.title), frets \(frets.min() ?? 0) to \(frets.max() ?? 0), showing \(show.rawValue.lowercased()); the rest of the scale faded",
                 labels: labels(notes.inPosition, of: step.scale),
