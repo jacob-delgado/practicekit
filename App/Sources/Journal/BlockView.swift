@@ -1,13 +1,16 @@
 import Journal
 import Library
+import Practice
 import SwiftUI
 
 /// The practice block at a glance (docs/design.md, *Journal*): each week's
-/// full and short days, its best clean scale tempo, the song it played
-/// closest to full speed, and a ring on the weeks with the practice days
-/// the method asks for.
+/// full and short days, the gate parts passed of the scale it worked on,
+/// the best clean tempo of the song it practiced most, and a ring on the
+/// weeks with the practice days the method asks for.
 struct BlockView: View {
     let weeks: [BlockWeek]
+    /// The scale each week worked on, by week number.
+    let scales: [Int: GateProgress]
     /// The week in progress, from 1.
     let current: Int?
     /// The practice days that earn a week its ring.
@@ -19,9 +22,10 @@ struct BlockView: View {
         VStack(alignment: .leading, spacing: 10) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 6)], spacing: 10) {
                 ForEach(weeks, id: \.number) { week in
-                    let song = week.songClosestToFullSpeed(fullSpeeds: fullSpeeds)
+                    let song = week.mostPracticedSong(fullSpeeds: fullSpeeds)
                     WeekCell(
-                        week: week, song: song, songName: song.map { name(of: $0.path) },
+                        week: week, scale: scales[week.number], song: song,
+                        songName: song.map { name(of: $0.path) },
                         isCurrent: week.number == current, goalDays: goalDays)
                 }
             }
@@ -72,10 +76,12 @@ private struct BlockLegend: View {
                 "A full day is 10 minutes or more, or a lesson. Any practice counts, even 5 minutes."
             )
             HStack(spacing: 16) {
-                TempoKey(kind: .scale)
-                TempoKey(kind: .song)
+                FigureKey(kind: .scale)
+                FigureKey(kind: .song)
             }
-            Text("No number: no clean run that week, or a song without a known tempo.")
+            Text(
+                "No figure: no scale or no clean song run that week, or a song without a known tempo."
+            )
         }
         .font(.caption)
         .fixedSize(horizontal: false, vertical: true)
@@ -84,7 +90,9 @@ private struct BlockLegend: View {
 
 private struct WeekCell: View {
     let week: BlockWeek
-    /// The song the week played closest to full speed.
+    /// The scale the week worked on.
+    let scale: GateProgress?
+    /// The song the week practiced most.
     let song: SongTempo?
     let songName: String?
     let isCurrent: Bool
@@ -102,8 +110,8 @@ private struct WeekCell: View {
                 }
             DaysBar(full: week.fullDays, short: week.shortDays)
             VStack(alignment: .leading, spacing: 1) {
-                TempoLine(kind: .scale, figure: week.bestScaleTempo.map(String.init))
-                TempoLine(kind: .song, figure: song.map { Self.percent($0.share) })
+                FigureLine(kind: .scale, figure: scale.map { "\($0.partsPassed) of \($0.parts)" })
+                FigureLine(kind: .song, figure: song.map { Self.percent($0.share) })
             }
         }
         .padding(.vertical, 4)
@@ -121,9 +129,13 @@ private struct WeekCell: View {
 
     private var spoken: String {
         var parts = [days(week.fullDays, "full"), days(week.shortDays, "short")]
-        if let tempo = week.bestScaleTempo { parts.append("best scale \(tempo) BPM") }
+        if let scale {
+            parts.append(
+                "scale \(scale.step.scale.name) in \(scale.step.position.name): \(scale.partsPassed) of \(scale.parts) gate parts passed"
+            )
+        }
         if let song, let songName {
-            parts.append("best song \(songName), \(song.bpm) of \(song.fullSpeedBPM) BPM")
+            parts.append("song \(songName): best \(song.bpm) of \(song.fullSpeedBPM) BPM")
         }
         if week.metGoal { parts.append("\(goalDays) or more practice days") }
         return parts.joined(separator: ", ")
@@ -138,23 +150,23 @@ private struct WeekCell: View {
     }
 }
 
-/// What a week's tempo figure measures, by its symbol.
-private enum TempoKind {
+/// What a week's figure measures, by its symbol.
+private enum FigureKind {
     case scale, song
 
     var symbol: String { self == .scale ? "stairs" : "music.note" }
     var meaning: String {
         self == .scale
-            ? "Best clean scale tempo, in BPM"
-            : "Best clean song tempo, as a share of the song's full speed"
+            ? "Scale: its gate's parts passed by the week's end"
+            : "Song practiced most: best clean tempo, as a share of its full speed"
     }
 }
 
 /// A week's figure of one kind, behind its symbol, which alone tells the
 /// two apart, so it is drawn in the text's color; a blank line in a week
 /// without one, so the weeks' figures line up.
-private struct TempoLine: View {
-    let kind: TempoKind
+private struct FigureLine: View {
+    let kind: FigureKind
     let figure: String?
 
     var body: some View {
@@ -166,9 +178,9 @@ private struct TempoLine: View {
     }
 }
 
-/// The legend's line for a tempo figure: its symbol and what it measures.
-private struct TempoKey: View {
-    let kind: TempoKind
+/// The legend's line for a figure: its symbol and what it measures.
+private struct FigureKey: View {
+    let kind: FigureKind
 
     var body: some View {
         HStack(spacing: 4) {
@@ -199,7 +211,8 @@ private struct DaysBar: View {
 
 #Preview("Week 3 of 12") {
     BlockView(
-        weeks: previewWeeks(practiced: 3), current: 3, goalDays: previewGoalDays,
+        weeks: previewWeeks(practiced: 3), scales: previewScales(practiced: 3), current: 3,
+        goalDays: previewGoalDays,
         songs: PreviewLibrary.songs
     )
     .frame(width: 632)
@@ -208,7 +221,8 @@ private struct DaysBar: View {
 
 #Preview("A whole block") {
     BlockView(
-        weeks: previewWeeks(practiced: 12), current: 12, goalDays: previewGoalDays,
+        weeks: previewWeeks(practiced: 12), scales: previewScales(practiced: 12), current: 12,
+        goalDays: previewGoalDays,
         songs: PreviewLibrary.songs
     )
     .frame(width: 632)
@@ -229,20 +243,35 @@ private func previewWeeks(practiced: Int) -> [BlockWeek] {
             Calendar.current.date(byAdding: .weekOfYear, value: number - 1, to: start) ?? start
         guard number <= practiced else {
             return BlockWeek(
-                number: number, start: week, fullDays: 0, shortDays: 0, bestScaleTempo: nil,
-                bestSongTempos: [:], metGoal: false)
+                number: number, start: week, fullDays: 0, shortDays: 0, practicedScales: false,
+                songs: [:], metGoal: false)
         }
         let (fullDays, shortDays) = (2 + number % 4, number % 2)
         return BlockWeek(
             number: number, start: week, fullDays: fullDays, shortDays: shortDays,
             // Every third week without a scale, to show its blank.
-            bestScaleTempo: number % 3 == 0 ? nil : 60 + number * 2,
-            // Two songs at their own speeds, and the one never timed.
-            bestSongTempos: [
-                PreviewLibrary.typicalSong.relativePath: 60 + number * 3,
-                PreviewLibrary.lessFamiliarSong.relativePath: 50 + number * 2,
-                PreviewLibrary.stemsDeletedSong.relativePath: 200,
+            practicedScales: number % 3 != 0,
+            // The song being learned, an older one played faster, and in
+            // week 4 one never timed practiced most, to show its blank.
+            songs: [
+                PreviewLibrary.typicalSong.relativePath: SongWeek(
+                    cleanRuns: 6, bestBPM: 60 + number * 3),
+                PreviewLibrary.lessFamiliarSong.relativePath: SongWeek(cleanRuns: 2, bestBPM: 140),
+                PreviewLibrary.stemsDeletedSong.relativePath: SongWeek(
+                    cleanRuns: number == 4 ? 9 : 1, bestBPM: 200),
             ],
             metGoal: fullDays + shortDays >= previewGoalDays)
+    }
+}
+
+/// The scale each practiced week worked on: the path's first scale, a part
+/// passed every other week, then the second.
+private func previewScales(practiced: Int) -> [Int: GateProgress] {
+    (1...practiced).filter { $0 % 3 != 0 }.reduce(into: [:]) { scales, number in
+        let passed = number / 2
+        scales[number] =
+            passed < 3
+            ? GateProgress(step: ScalePath.beginner[0], partsPassed: passed)
+            : GateProgress(step: ScalePath.beginner[1], partsPassed: min(passed - 3, 3))
     }
 }

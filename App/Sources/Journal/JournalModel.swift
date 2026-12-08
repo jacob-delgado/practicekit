@@ -16,6 +16,9 @@ final class JournalModel {
     private(set) var block: BlockPosition?
     /// Every week of the current block.
     private(set) var blockWeeks: [BlockWeek] = []
+    /// The scale worked on in each week that practiced scales, by week
+    /// number, with its gate's parts passed by the week's end.
+    private(set) var blockScales: [Int: GateProgress] = [:]
     /// The month's lesson days.
     private(set) var lessonDays: Set<Date> = []
     /// Whether today is a lesson day, whichever month is showing.
@@ -128,6 +131,22 @@ final class JournalModel {
         block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
         blockWeeks = try journal.blockWeeks(
             for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays)
+        blockScales = try scalesWorkedOn(in: blockWeeks, by: person, from: journal)
+    }
+
+    /// The scale worked on in each of `weeks` that practiced scales, as
+    /// the scale path reads `person`'s passes.
+    private func scalesWorkedOn(
+        in weeks: [BlockWeek], by person: Person, from journal: Journal
+    ) throws -> [Int: GateProgress] {
+        let passes = try journal.gatePartPasses(for: person).map {
+            GatePass(scaleID: $0.scaleID, part: $0.part, at: $0.at)
+        }
+        return weeks.filter(\.practicedScales).reduce(into: [:]) { scales, week in
+            guard let end = calendar.date(byAdding: .day, value: 7, to: week.start) else { return }
+            scales[week.number] = ScalePath.gateProgress(
+                in: DateInterval(start: week.start, end: end), passes: passes)
+        }
     }
 
     func showMonth(_ offset: Int, for person: Person?) {

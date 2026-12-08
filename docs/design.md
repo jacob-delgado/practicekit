@@ -516,13 +516,15 @@ Every suggestion the user takes is recorded.
 
 - **Left:** a month calendar (dot size is minutes; lesson days marked;
   *Add a lesson…*), then the **12-week block** (full and short days, a
-  lesson day counting as full, best clean scale tempo per week, and the
-  song played closest to its full speed, as a share of it ("86%", read
-  out as "Harbor Road, 79 of 92 BPM"): tempos of different songs don't
-  compare, so a fast song can't pass for progress. A song counts from
-  its step, eyes closed included, cold runs aside, as in Progress; a
-  review plays older work, so it isn't counted. Weeks that hit the goal
-  circled).
+  lesson day counting as full; the scale worked on and its gate's parts
+  passed by the week's end ("2 of 3"; the scale of the week's last pass,
+  or the path's next scale), not a tempo, since two notes a click at 60
+  outplays one at 80; and the song practiced most, by clean runs, with
+  its best clean tempo as a share of its full speed ("86%", read out as
+  "Harbor Road: best 79 of 92 BPM"), so an older song played faster
+  can't hide the one being learned. A song counts from its step, eyes
+  closed included, cold runs aside, as in Progress; a review plays older
+  work, so it isn't counted. Weeks that hit the goal circled).
 - **Right:** days newest first, each **collapsible**. Collapsed: date,
   *Lesson* badge, minutes against plan, a colored dot and words for how it
   felt, goals met, songs. Expanded: summary, key numbers, goals, what
