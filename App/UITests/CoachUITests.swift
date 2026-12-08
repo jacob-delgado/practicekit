@@ -14,8 +14,8 @@ final class CoachUITests: XCTestCase {
         app.sheets.buttons["Done"].click()
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
-        app.buttons["It was clean"].click()
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
         XCTAssertTrue(
             app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
         app.buttons["I'm stuck"].click()
@@ -56,7 +56,7 @@ final class CoachUITests: XCTestCase {
         // Arrange: a session on Song A's step
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: "Song A")
-        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
 
         // Act: Song A's separated tracks deleted in Settings
         app.typeKey(",", modifierFlags: .command)
@@ -67,7 +67,7 @@ final class CoachUITests: XCTestCase {
 
         // Assert: a way forward, and no run of a song that can't play
         XCTAssertTrue(app.buttons["Import Again…"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["It was clean"].isEnabled)
+        XCTAssertFalse(app.buttons["It Was Clean"].isEnabled)
         XCTAssertFalse(app.buttons["I'm stuck"].isEnabled)
     }
 
@@ -81,7 +81,7 @@ final class CoachUITests: XCTestCase {
 
         // Assert: it says so, and takes no cold run by button
         XCTAssertTrue(app.staticTexts["Can't Play This Song"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["It was clean"].isEnabled)
+        XCTAssertFalse(app.buttons["It Was Clean"].isEnabled)
 
         // Act: Clean by key, as a page-turner pedal sends it, and as a
         // MIDI pedal sends it
@@ -91,6 +91,6 @@ final class CoachUITests: XCTestCase {
 
         // Assert: the cold run is still to come, so nothing was recorded
         XCTAssertFalse(app.buttons["Clean"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["It was clean"].exists)
+        XCTAssertTrue(app.buttons["It Was Clean"].exists)
     }
 }

@@ -185,8 +185,8 @@ final class ReportsUITests: XCTestCase {
         // clean, which felt good
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
-        app.buttons["It was clean"].click()
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
         for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Good: the session"].click()
