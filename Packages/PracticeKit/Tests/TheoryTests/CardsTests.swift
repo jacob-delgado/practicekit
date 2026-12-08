@@ -95,6 +95,12 @@ struct CardsTests {
         // Assert
         #expect(try String(contentsOf: file, encoding: .utf8) == expected)
     }
+
+    @Test func everyCardIsFoundByItsIDAndARetiredOneIsNot() {
+        // Act & Assert: a Which Mode card once on D is now on A
+        #expect(Cards.all.allSatisfy { Cards.ids.contains($0.id) })
+        #expect(!Cards.ids.contains("modesByEar-2-mixolydian"))
+    }
 }
 
 /// docs/card-set.md: every generated card, deck by deck, for review.

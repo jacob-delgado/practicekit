@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Practice
+import Theory
 
 /// Flash cards, for Progress's chart.
 extension ProgressModel {
@@ -29,7 +30,10 @@ extension ProgressModel {
         guard !reviews.isEmpty else { return CardTally(boxes: [], reviews: 0) }
         return CardTally(
             boxes: Leitner.days.indices.map { index in
-                CardBox(box: index + 1, cards: reviews.filter { $0.box == index + 1 }.count)
+                CardBox(
+                    box: index + 1,
+                    cards: reviews.filter { $0.box == index + 1 && Cards.ids.contains($0.cardID) }
+                        .count)
             },
             reviews: reviews.map(\.reviews).reduce(0, +))
     }
