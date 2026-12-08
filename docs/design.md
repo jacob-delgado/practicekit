@@ -380,7 +380,10 @@ while it isn't the step's own: "Clean in a row: Chorus alone" for a
 section looped,
 charted on its own line, or "Clean in a row: a loop, which isn't
 charted" for a loop that isn't a section, with *Save Loop as Section…*
-under the dots, so its runs are charted from then on. With the day's cold
+under the dots, so its runs are charted. Saving takes the runs played
+over the loop along: they count on as the new section's, and the journal
+marks them as its, back to the last run over another stretch (an
+earlier loop in the step may have been another passage). With the day's cold
 run due and a loop on, the coach warns "Today's cold run is the whole
 song: clear the loop first.", as a run over a loop isn't the song's cold
 run; the player's *Clear Loop* clears it.

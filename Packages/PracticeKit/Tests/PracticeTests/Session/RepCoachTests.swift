@@ -2,7 +2,7 @@ import Practice
 import Testing
 
 struct RepCoachTests {
-    private static let chorus = PlayedStretch.section(id: "chorus-id", name: "Chorus")
+    private static let chorus = PlayedStretch.section(id: "chorus-id", name: "Chorus", loop: 2...4)
 
     @Test func aSongItemStartsWithItsColdRun() {
         // Arrange
@@ -152,13 +152,73 @@ struct RepCoachTests {
         #expect(!coach.hasPassed)
     }
 
+    @Test func aLoopSavedAsASectionCarriesItsRunsOver() {
+        // Arrange: two clean of the whole song, then four looping bars 3–4
+        var coach = RepCoach(startsWithColdRun: false)
+        for _ in 1...2 { coach.record(.clean, over: .wholeSong) }
+        for _ in 1...4 { coach.record(.clean, over: PlayedStretchTests.loop(4...8)) }
+
+        // Act: the loop saved as Riff, then one more clean
+        let riff = PlayedStretch.section(id: "riff-id", name: "Riff", loop: 4...8)
+        let carried = coach.carryRuns(from: PlayedStretchTests.loop(4...8), to: riff)
+        let shown = coach.streak(over: riff)
+        coach.record(.clean, over: riff)
+
+        // Assert: the loop's four, not the song's, go on as Riff's
+        #expect(carried == 4)
+        #expect(shown == 4)
+        #expect(coach.streak == 5 && coach.hasPassed)
+    }
+
+    @Test func aLoopNudgedThenSavedCarriesItsRunsOver() {
+        // Arrange: three clean looping bars 3–4, then its end a beat later
+        var coach = RepCoach(startsWithColdRun: false)
+        for _ in 1...3 { coach.record(.clean, over: PlayedStretchTests.loop(4...8)) }
+
+        // Act
+        let carried = coach.carryRuns(
+            from: PlayedStretchTests.loop(4...8.5),
+            to: .section(id: "riff-id", name: "Riff", loop: 4...8.5))
+
+        // Assert
+        #expect(carried == 3)
+    }
+
+    @Test(arguments: [
+        // Moved to another passage, then saved
+        (
+            PlayedStretchTests.loop(18...22),
+            PlayedStretch.section(id: "riff-id", name: "Riff", loop: 18...22)
+        ),
+        // Moved onto a section: another loop, not this one saved
+        (PlayedStretchTests.loop(4...8), .section(id: "chorus-id", name: "Chorus", loop: 4...8.5)),
+        // A section looped again
+        (
+            .section(id: "verse-id", name: "Verse", loop: 4...8),
+            .section(id: "riff-id", name: "Riff", loop: 4...8)
+        ),
+    ])
+    func onlyTheLoopTheRunsWereOverSavedCarriesThem(earlier: PlayedStretch, now: PlayedStretch) {
+        // Arrange: three clean looping bars 3–4
+        var coach = RepCoach(startsWithColdRun: false)
+        for _ in 1...3 { coach.record(.clean, over: PlayedStretchTests.loop(4...8)) }
+
+        // Act
+        let carried = coach.carryRuns(from: earlier, to: now)
+
+        // Assert: none carried, and the count starts again with the next run
+        #expect(carried == 0)
+        #expect(coach.streak(over: now) == 0)
+    }
+
     @Test func aSectionRenamedBetweenRunsIsTheSameStretch() {
         // Arrange: three clean over the chorus
         var coach = RepCoach(startsWithColdRun: false)
         for _ in 1...3 { coach.record(.clean, over: Self.chorus) }
 
         // Act: two more, the chorus renamed Hook
-        for _ in 1...2 { coach.record(.clean, over: .section(id: "chorus-id", name: "Hook")) }
+        let hook = PlayedStretch.section(id: "chorus-id", name: "Hook", loop: 2...4)
+        for _ in 1...2 { coach.record(.clean, over: hook) }
 
         // Assert
         #expect(coach.streak == 5)

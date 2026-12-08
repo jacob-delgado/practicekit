@@ -241,8 +241,11 @@ final class SessionModel {
     /// and the guitar heard, when it isn't the song showing. Its tempo and
     /// guitar are kept with each rep of a step that plays the song, for
     /// best clean tempo and the cold run with the guitar off; its full
-    /// speed is what the coach says a run's tempo against.
-    var songPlaying = HowPlayed()
+    /// speed is what the coach says a run's tempo against. A plain loop
+    /// saved as a section takes the step's runs over it along.
+    var songPlaying = HowPlayed() {
+        didSet { carryRuns(from: oldValue.covering) }
+    }
     /// How each step's first run was played, by step, once played.
     private(set) var firstRuns: [Int: HowPlayed] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
@@ -289,6 +292,20 @@ final class SessionModel {
                 tempoBPM: tempo, fullSpeedBPM: songPlaying.fullSpeedBPM, guitar: played.guitar)
         }
         if recorded.broughtHelp { noteHelpShown() }
+    }
+
+    /// The song plays over what it does now, where it played over
+    /// `earlier`: when that was a plain loop since saved as a section, the
+    /// step's last runs over it carry over, counted on as the section's and
+    /// marked as its in the journal, so they're charted.
+    private func carryRuns(from earlier: PlayedStretch) {
+        guard case .section(let id, let name, _) = songPlaying.covering else { return }
+        let carried = run.carryRuns(from: earlier, to: songPlaying.covering)
+        guard carried > 0 else { return }
+        let step = record.orderedSteps[run.index]
+        problems.attempt(.notSaved("your runs as \(name)'s")) { [journal] in
+            try journal.markLoopRuns(last: carried, of: step, asSection: id, named: name)
+        }
     }
 
     /// Goes to step `step` now; nothing once the session has ended.

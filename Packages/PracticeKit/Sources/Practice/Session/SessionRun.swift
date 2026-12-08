@@ -214,6 +214,13 @@ public struct SessionRun: Equatable, Sendable {
         return recorded
     }
 
+    /// The song plays over `now`, where it played over `earlier`: runs of
+    /// the step on now over a plain loop saved as a section carry over to
+    /// it (``RepCoach/carryRuns(from:to:)``). Returns how many.
+    public mutating func carryRuns(from earlier: PlayedStretch, to now: PlayedStretch) -> Int {
+        coaches[index].carryRuns(from: earlier, to: now)
+    }
+
     /// The day's cold run of the session's song is played, earlier today
     /// or in this session: a later step on the song asks for a warm first
     /// run instead.

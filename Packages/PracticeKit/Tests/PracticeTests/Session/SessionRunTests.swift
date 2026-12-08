@@ -93,23 +93,6 @@ struct SessionRunTests {
         #expect(throws: SessionRun.Failure.notRunning) { try run.record(.clean) }
     }
 
-    @Test func aRunRefusedWhilePausedDoesntStartTheCountAgain() throws {
-        // Arrange: on the song, its cold run and three clean of it, paused
-        var run = try Self.run()
-        try run.go(to: 1, at: Self.start + 10)
-        for _ in 0...3 { try run.record(.clean, over: .wholeSong) }
-        try run.pause(at: Self.start + 20)
-
-        // Act: Clean over the chorus, by a pedal, refused; then resumed
-        #expect(throws: SessionRun.Failure.notRunning) {
-            try run.record(.clean, over: .section(id: "chorus-id", name: "Chorus"))
-        }
-        try run.resume(at: Self.start + 30)
-
-        // Assert: the song's count goes on
-        #expect(run.coach.streak(over: .wholeSong) == 3)
-    }
-
     @Test func anEndedSessionRefusesStepsRepsAndHelp() throws {
         // Arrange: finished on the last step
         var run = try Self.run()
@@ -412,5 +395,55 @@ struct SessionRunTests {
         // Assert: the streak starts again; the best is kept
         #expect(run.coach.streak == 0)
         #expect(run.coach.bestStreak == 2)
+    }
+}
+
+/// A run's count of clean in a row as what the song plays over changes:
+/// only a run taken starts it again, and a loop saved as a section keeps it.
+struct SessionRunCountTests {
+    private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
+
+    /// Warm-up 2 min, then the song 5 min.
+    private static func run() throws -> SessionRun {
+        SessionRun(
+            plan: try PlanDraft(suggested: [
+                PlannedStep(.drill(.warmUp), minutes: 2),
+                PlannedStep(.song(.whole(path: "Song A")), minutes: 5),
+            ]).approve(),
+            at: start)
+    }
+
+    @Test func aRunRefusedWhilePausedDoesntStartTheCountAgain() throws {
+        // Arrange: on the song, its cold run and three clean of it, paused
+        var run = try Self.run()
+        try run.go(to: 1, at: Self.start + 10)
+        for _ in 0...3 { try run.record(.clean, over: .wholeSong) }
+        try run.pause(at: Self.start + 20)
+
+        // Act: Clean over the chorus, by a pedal, refused; then resumed
+        #expect(throws: SessionRun.Failure.notRunning) {
+            try run.record(.clean, over: .section(id: "chorus-id", name: "Chorus", loop: 2...4))
+        }
+        try run.resume(at: Self.start + 30)
+
+        // Assert: the song's count goes on
+        #expect(run.coach.streak(over: .wholeSong) == 3)
+    }
+
+    @Test func aLoopSavedAsASectionCarriesTheStepsRunsOver() throws {
+        // Arrange: on the song, its cold run, then two clean over a loop
+        var run = try Self.run()
+        try run.go(to: 1, at: Self.start + 10)
+        try run.record(.clean, over: .wholeSong)
+        let loop = PlayedStretch.loop(LoopedPassage(seconds: 4...8, leeway: 2))
+        for _ in 1...2 { try run.record(.clean, over: loop) }
+
+        // Act
+        let riff = PlayedStretch.section(id: "riff-id", name: "Riff", loop: 4...8)
+        let carried = run.carryRuns(from: loop, to: riff)
+
+        // Assert
+        #expect(carried == 2)
+        #expect(run.coach.streak(over: riff) == 2)
     }
 }

@@ -77,6 +77,8 @@ public struct RepCoach: Equatable, Sendable {
     /// What of its song the last run was played over; nil before a run
     /// that says, and for an item that isn't a song.
     private var stretch: PlayedStretch?
+    /// Runs back to back over `stretch`, the first run among them.
+    private var runsOverStretch = 0
     /// The longest clean streak so far.
     public private(set) var bestStreak = 0
     /// Every rep after the cold run, in order.
@@ -160,12 +162,30 @@ public struct RepCoach: Equatable, Sendable {
         }
     }
 
+    /// The song plays over `now`, where it played over `earlier`. When
+    /// that is a plain loop saved as a section (the very same loop, now a
+    /// section's) and the last runs were over its passage, they carry over
+    /// to the section, their count going on as its: returns how many, to
+    /// mark them so. Otherwise nothing changes, and none.
+    public mutating func carryRuns(from earlier: PlayedStretch, to now: PlayedStretch) -> Int {
+        guard now.isSaved(from: earlier), let stretch, case .loop = stretch,
+            earlier.continues(stretch)
+        else { return 0 }
+        self.stretch = now
+        return runsOverStretch
+    }
+
     /// A run over `played`: runs in a row are back to back over the same
     /// stretch of the song, so one over another starts the count again,
     /// missing nothing.
     private mutating func follow(_ played: PlayedStretch) {
-        if let stretch, !played.continues(stretch), case .counting = phase {
-            phase = .counting(streak: 0, missesInARow: 0)
+        if let stretch, played.continues(stretch) {
+            runsOverStretch += 1
+        } else {
+            if stretch != nil, case .counting = phase {
+                phase = .counting(streak: 0, missesInARow: 0)
+            }
+            runsOverStretch = 1
         }
         stretch = played
     }
@@ -239,8 +259,9 @@ public struct RepCoach: Equatable, Sendable {
 public enum PlayedStretch: Equatable, Sendable {
     /// The whole song, no loop.
     case wholeSong
-    /// The section with identity `id`, called `name`.
-    case section(id: String, name: String)
+    /// The section with identity `id`, called `name`, looped over `loop`,
+    /// in seconds of the song.
+    case section(id: String, name: String, loop: ClosedRange<Double>)
     /// A loop over `passage` that isn't a section.
     case loop(LoopedPassage)
 
@@ -250,10 +271,19 @@ public enum PlayedStretch: Equatable, Sendable {
     public func continues(_ earlier: PlayedStretch) -> Bool {
         switch (self, earlier) {
         case (.wholeSong, .wholeSong): true
-        case (.section(let id, _), .section(let earlierID, _)): id == earlierID
+        case (.section(let id, _, _), .section(let earlierID, _, _)): id == earlierID
         case (.loop(let passage), .loop(let earlierPassage)): passage.isSame(as: earlierPassage)
         default: false
         }
+    }
+
+    /// Whether this is `earlier`, a plain loop, saved as a section: a
+    /// section looped over the very same seconds.
+    func isSaved(from earlier: PlayedStretch) -> Bool {
+        guard case .section(_, _, let loop) = self, case .loop(let passage) = earlier else {
+            return false
+        }
+        return loop == passage.seconds
     }
 }
 

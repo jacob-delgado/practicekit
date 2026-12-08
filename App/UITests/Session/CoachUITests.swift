@@ -43,6 +43,16 @@ final class CoachUITests: XCTestCase {
         return app
     }
 
+    /// In Save Loop as Section's sheet, opening, names the loop `name` and
+    /// saves it.
+    @MainActor
+    private func saveTheLoop(as name: String, in app: XCUIApplication) {
+        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].waitForExistence(timeout: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText(name)
+        app.sheets.buttons["Save"].click()
+    }
+
     /// The coach's dots, read as `count` of 5 clean in a row.
     @MainActor
     private func dots(_ count: Int, in app: XCUIApplication) -> XCUIElement {
@@ -230,13 +240,55 @@ final class CoachUITests: XCTestCase {
 
         // Act
         app.buttons["Save Loop as Section…"].click()
-        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].waitForExistence(timeout: 5))
-        app.sheets.textFields.firstMatch.click()
-        app.typeText("Riff")
-        app.sheets.buttons["Save"].click()
+        saveTheLoop(as: "Riff", in: app)
 
         // Assert: the count is the new section's, charted on its own line
         XCTAssertTrue(app.staticTexts["Clean in a row: Riff alone"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Save Loop as Section…"].exists)
+    }
+
+    @MainActor
+    func testALoopSavedAsASectionKeepsItsCount() throws {
+        // Arrange: four clean over a loop that isn't a section
+        let app = loopingTheOpening(of: "Song 120")
+        for _ in 0..<4 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(dots(4, in: app).waitForExistence(timeout: 5))
+
+        // Act: saved as Riff, by its key
+        app.typeKey("s", modifierFlags: [.command, .option])
+        saveTheLoop(as: "Riff", in: app)
+
+        // Assert: counted as Riff's, the loop's four kept
+        XCTAssertTrue(app.staticTexts["Clean in a row: Riff alone"].waitForExistence(timeout: 5))
+        XCTAssertTrue(dots(4, in: app).exists)
+
+        // Act: one more clean
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: five in a row
+        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testRunsOverALoopSavedAsASectionAreChartedAsItsRuns() throws {
+        // Arrange: four clean at full speed over a loop that isn't a
+        // section, saved as Riff, one more, and the session saved
+        let app = loopingTheOpening(of: "Song 120")
+        for _ in 0..<4 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(dots(4, in: app).waitForExistence(timeout: 5))
+        app.typeKey("s", modifierFlags: [.command, .option])
+        saveTheLoop(as: "Riff", in: app)
+        XCTAssertTrue(app.staticTexts["Clean in a row: Riff alone"].waitForExistence(timeout: 5))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(dots(5, in: app).waitForExistence(timeout: 5))
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Progress"].click()
+
+        // Assert: Riff's line, five in a row with the loop's four
+        let title = "Best tempo for 5 clean in a row: Song 120 – Riff"
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
     }
 }

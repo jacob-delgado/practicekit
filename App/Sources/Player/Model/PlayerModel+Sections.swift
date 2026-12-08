@@ -54,7 +54,7 @@ extension PlayerModel {
     var loopCovers: PlayedStretch {
         guard let loop else { return .wholeSong }
         return sections.section(spanning: loop, leeway: barSeconds).map {
-            .section(id: $0.id.uuidString, name: $0.name)
+            .section(id: $0.id.uuidString, name: $0.name, loop: loop)
         } ?? .loop(LoopedPassage(seconds: loop, leeway: barSeconds))
     }
 
