@@ -48,6 +48,9 @@ struct BestTempoChart: View {
                     }
                 }
                 .chartYAxisLabel("BPM")
+                // From near the slowest, not zero, which flattened a climb
+                // from 55 to 76 into a level line.
+                .chartYScale(domain: .automatic(includesZero: false))
                 .dayHover(model.bestTempos.map(\.day), selected: $hovered)
                 .frame(height: 160)
             } values: {
@@ -65,6 +68,11 @@ struct BestTempoChart: View {
                 if model.tempoSongs.count > 1 {
                     Button("Choose Song…") { isChoosingSong = true }
                 }
+            }
+            if let fullSpeed, let best = model.bestTempoEver, best >= fullSpeed {
+                TintedIconLabel.success(
+                    "Full speed, \(AppSettings.rules.cleanToPass) clean in a row. Next: a clean cold run at full speed, with the guitar turned off so you play its part."
+                )
             }
         }
         .sheet(isPresented: $isChoosingSong) {
@@ -195,6 +203,26 @@ private struct ChartSongSheet: View {
     model.tempoSong = PreviewLibrary.longTitleSong.relativePath
     model.refresh(for: library.person)
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
+        model.refresh(for: library.person)
+    }
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("Full speed reached") {
+    let library = PreviewLibrary.practiced()
+    let model = ProgressModel.preview(library)
+    // Morning Light as if its full speed were 72, which its 75 has passed
+    let reached = PreviewLibrary.songs.map { song in
+        song.relativePath != PreviewLibrary.lessFamiliarSong.relativePath
+            ? song
+            : Song(
+                name: song.name, relativePath: song.relativePath, folder: song.folder,
+                stems: song.stems,
+                info: SongInfo(tempoBPM: 72, title: song.name, artist: song.info.artist),
+                coverArt: nil)
+    }
+    return BestTempoChart(model: model, songs: reached) {
         model.refresh(for: library.person)
     }
     .frame(width: 812)
