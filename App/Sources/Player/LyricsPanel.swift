@@ -4,11 +4,11 @@ import UniformTypeIdentifiers
 
 /// The song's lyrics under the waveform (View › Show Lyrics): the line being
 /// sung stands out and stays in view. A song without lyrics offers an .lrc
-/// file, or LRCLIB, which turns looking lyrics up on when it is off.
+/// file, or LRCLIB for this song alone, which leaves the person's setting
+/// as it is.
 struct LyricsPanel: View {
     @Bindable var model: PlayerModel
     @Environment(\.onlineLookups) private var lookups
-    @Environment(\.setOnlineLookups) private var setLookups
     @State private var isImporting = false
 
     var body: some View {
@@ -42,31 +42,22 @@ struct LyricsPanel: View {
             HStack {
                 Button("Import Lyrics File…") { isImporting = true }
                     .help("An .lrc file, whose lines carry their times, or plain text")
-                Button("Look Up Lyrics", action: lookUp)
-                    .help("Sends the song's title, artist, album and length to lrclib.net")
-                    .disabled(model.isLookingUpLyrics)
+                Button("Look Up Lyrics") {
+                    Task { await model.lookUpLyrics(using: .practiceKit) }
+                }
+                .help("Sends the song's title, artist, album and length to lrclib.net")
+                .disabled(model.isLookingUpLyrics)
                 if model.isLookingUpLyrics {
                     ProgressView().controlSize(.small)
                 }
             }
             if !lookups.lyrics {
                 Text(
-                    "Look Up Lyrics asks LRCLIB (lrclib.net), sending the song's title, artist, album and length, and turns on looking lyrics up for your songs. You can turn it off in Settings › General."
+                    "Look Up Lyrics asks LRCLIB (lrclib.net) for this song's lyrics alone, sending its title, artist, album and length."
                 )
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    /// Looks the lyrics up, first turning looking them up on if it is off:
-    /// pressing the button is the person's yes.
-    private func lookUp() {
-        if !lookups.lyrics {
-            var choice = lookups
-            choice.lyrics = true
-            setLookups(choice)
-        }
-        Task { await model.lookUpLyrics(using: .practiceKit) }
     }
 
     private static let lyricsTypes: [UTType] =

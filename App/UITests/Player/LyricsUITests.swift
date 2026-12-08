@@ -25,38 +25,40 @@ final class LyricsUITests: XCTestCase {
         return app
     }
 
-    /// The sentence saying what Look Up Lyrics sends and turns on.
+    /// The sentence saying what Look Up Lyrics sends, shown while looking
+    /// lyrics up is off.
     @MainActor
-    private func turnsOnSentence(in app: XCUIApplication) -> XCUIElement {
+    private func sendsSentence(in app: XCUIApplication) -> XCUIElement {
         app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Look Up Lyrics asks LRCLIB'")
         ).firstMatch
     }
 
     @MainActor
-    func testWithLookupsOffLookingUpSaysWhatItSendsAndTurnsOn() throws {
+    func testWithLookupsOffLookingUpSaysWhatItSends() throws {
         // Act
         let app = openLyrics(allowingLookup: false)
 
         // Assert: both offered, what it does said, and the audit passes
         XCTAssertTrue(app.buttons["Look Up Lyrics"].exists)
-        XCTAssertTrue(turnsOnSentence(in: app).exists)
+        XCTAssertTrue(sendsSentence(in: app).exists)
         try app.auditAccessibility()
     }
 
     @MainActor
-    func testLookingUpWithLookupsOffTurnsThemOnAndFindsTheLyrics() throws {
+    func testLookingUpWithLookupsOffFindsThisSongsLyricsAndLeavesThemOff() throws {
         // Arrange
         let app = openLyrics(allowingLookup: false)
 
         // Act
         app.buttons["Look Up Lyrics"].click()
 
-        // Assert: the lyrics, and looking up now on
+        // Assert: the lyrics, and looking up still off, so the sentence
+        // returns with the lyrics removed
         XCTAssertTrue(app.staticTexts["First line"].waitForExistence(timeout: 5))
         app.buttons["Remove Lyrics"].click()
         XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
-        XCTAssertFalse(turnsOnSentence(in: app).exists)
+        XCTAssertTrue(sendsSentence(in: app).exists)
     }
 
     @MainActor

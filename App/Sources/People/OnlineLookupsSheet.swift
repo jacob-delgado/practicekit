@@ -10,19 +10,6 @@ struct OnlineChoice: Equatable {
 extension EnvironmentValues {
     /// What the person practicing lets PracticeKit look up online.
     @Entry var onlineLookups = OnlineChoice()
-    /// Keeps a new choice for the person practicing.
-    @Entry var setOnlineLookups = SetOnlineLookups(people: nil)
-}
-
-/// Keeps a new choice of lookups for the person practicing; called like a
-/// function, as `openURL` is. It holds the window's people, not a closure,
-/// so it stays the same value from one update to the next.
-struct SetOnlineLookups {
-    let people: PeopleModel?
-
-    @MainActor func callAsFunction(_ choice: OnlineChoice) {
-        people?.setCurrentLookups(choice)
-    }
 }
 
 /// The two switches, each saying where it looks and what it sends. Shared by

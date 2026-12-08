@@ -128,8 +128,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   was turned off. "No name or account is sent"), and can change it in
   Settings ›
   General, which shows the choice of whoever is practicing. A song with no
-  lyrics offers *Look Up Lyrics*, which with lyrics off turns them on for
-  that person, saying so, and looks. Lookups send only the song's own details
+  lyrics offers *Look Up Lyrics*, which looks up that song's lyrics alone, once,
+  and leaves the setting as it was, saying so when lyrics are off. Lookups send only the song's own details
   (artist and title to Apple; title, artist, album and length to LRCLIB) and
   a User-Agent naming the app; no key, account or anything about the person.
   Allowed, cover art is filled in for songs with none in the background, one
