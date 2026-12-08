@@ -651,10 +651,12 @@ One page with no scrolling:
   means: home note (root), finger, the note that makes the mode (the
   notes, for Locrian's two), added note, open string where one is played,
   faded notes; each note plays.
-- **Flash card** linked to everything: decks *Due*, *the key from the circle*
-  (*This Mode* in Modes, asking about the mode a fifth up so the answer is
-  never on the page), *Which Mode* (a drone, then a scale over it: which
-  mode? and what makes each one), *Your songs*, *Fretboard*. *Play the
+- **Flash card** linked to everything: decks *Due*, *A Fifth Up* (the key
+  or mode a fifth up from the one on the page, so the answer is never on
+  the page), *Which Mode* (a drone, then a scale over it: which mode? and
+  what makes each one), *Your songs*, *Fretboard* (the natural notes to
+  fret 12, an open string named by its number, in an order of the day so
+  no answer follows from the one before). *Play the
   sound* on every card; ear-training cards play an interval, a scale over
   a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
   box 3 weekly; right moves up, wrong goes back to box 1.

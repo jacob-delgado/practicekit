@@ -70,15 +70,15 @@ private func cardPreview(_ deck: LearnModel.Deck, answered: Bool = false) -> som
     cardPreview(.due)
 }
 
-#Preview("This key: a question") {
+#Preview("A fifth up: a question") {
     cardPreview(.shown)
 }
 
-#Preview("This key: the answer shown") {
+#Preview("A fifth up: the answer shown") {
     cardPreview(.shown, answered: true)
 }
 
-#Preview("This key: the answer shown, dark") {
+#Preview("A fifth up: the answer shown, dark") {
     cardPreview(.shown, answered: true)
         .preferredColorScheme(.dark)
 }

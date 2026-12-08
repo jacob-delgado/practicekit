@@ -10,7 +10,7 @@ struct CardsTests {
         // Assert
         #expect(Set(cards.map(\.id)).count == cards.count)
         #expect(Set(cards.map(\.deck)) == Set(Card.Deck.allCases))
-        #expect(cards.count == 494)
+        #expect(cards.count == 500)
     }
 
     @Test func everyCardHasAPromptAnAnswerAndASound() {
@@ -34,6 +34,48 @@ struct CardsTests {
         #expect(answer("Which notes are in the A major scale?") == "A B C♯ D E F♯ G♯")
         #expect(answer("How many semitones are in a perfect fifth?") == "7")
         #expect(answer("Which key is a fifth above D major?") == "A major")
+    }
+
+    @Test func anOpenStringsCardNeverNamesItsAnswer() {
+        // Arrange
+        let open = Cards.all.filter { $0.deck == .fretboard && $0.prompt.contains("open") }
+
+        // Act & Assert: "the open 6th string (the thickest)", never "low E"
+        #expect(open.count == 6)
+        #expect(open.allSatisfy { !$0.prompt.contains($0.answer) })
+        #expect(
+            open.map(\.prompt).contains("Which note is the open 6th string (the thickest)?"))
+    }
+
+    @Test func theFretboardDeckRunsToTheTwelfthFret() {
+        // Act
+        let twelfth = Cards.all.filter {
+            $0.deck == .fretboard && $0.prompt.hasPrefix("Which note is fret 12 ")
+        }
+
+        // Assert: an octave above each open string
+        #expect(twelfth.map(\.answer) == ["E", "B", "G", "D", "A", "E"])
+    }
+
+    @Test func aDaysOrderIsTheSameAllDayAndNotTheWrittenOne() throws {
+        // Arrange
+        let deck = Cards.all.filter { $0.deck == .fretboard }
+        let calendar = Calendar(identifier: .gregorian)
+        let morning = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 8)))
+        let evening = morning.addingTimeInterval(12 * 3600)
+        let nextDay = morning.addingTimeInterval(24 * 3600)
+
+        // Act
+        let first = Cards.inDailyOrder(deck, on: morning, calendar: calendar)
+        let later = Cards.inDailyOrder(deck, on: evening, calendar: calendar)
+        let tomorrow = Cards.inDailyOrder(deck, on: nextDay, calendar: calendar)
+
+        // Assert
+        #expect(first.map(\.id) == later.map(\.id))
+        #expect(Set(first.map(\.id)) == Set(deck.map(\.id)))
+        #expect(first.map(\.id) != deck.map(\.id))
+        #expect(first.map(\.id) != tomorrow.map(\.id))
     }
 
     /// The set is reviewed before shipping (docs/design.md, Open questions), so
