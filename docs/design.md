@@ -666,7 +666,9 @@ One page with no scrolling:
   no answer follows from the one before). *Play the
   sound* on every card; ear-training cards play an interval, a scale over
   a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
-  box 3 weekly; right moves up, wrong goes back to box 1.
+  box 3 weekly; right moves up, wrong goes back to box 1. Return shows
+  the answer and then means *I Knew It*, Delete *Not Yet*, except while
+  the metronome counts runs, when they stay Clean and Miss.
 - **Lessons** of what the page shows, Keys or Modes (the page's switch
   picks the chapter; a second switch would only repeat it), in columns
   that wrap to the window, and the chosen lesson's text; lessons point at
