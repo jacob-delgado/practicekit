@@ -36,9 +36,7 @@ struct SessionSavedSheet: View {
     /// "Clean at 72 BPM", "Not clean, at 72 BPM", or "Not played": a clean
     /// cold run slow is not the same day as one at full speed.
     private var firstRun: String {
-        guard let said = model.firstRun?.said(atBPM: model.firstRunTempoBPM) else {
-            return "Not played"
-        }
+        guard let said = model.firstRunSaid else { return "Not played" }
         return said.prefix(1).uppercased() + said.dropFirst()
     }
 

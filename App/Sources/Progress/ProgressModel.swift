@@ -94,6 +94,9 @@ final class ProgressModel {
     /// That song's best tempo held for them ever, whatever the range: it
     /// reached full speed whether or not the range shows the day.
     private(set) var bestTempoEver: Int?
+    /// That song's fastest clean cold run with the guitar off, ever: once
+    /// at full speed, the last step before the song is ready.
+    private(set) var guitarOffColdRunEver: Int?
     /// The most-drilled changes' best minute each day, at most four
     /// changes, so each line stays tellable apart.
     private(set) var changeDays: [ChangeDay] = []
@@ -227,6 +230,9 @@ final class ProgressModel {
             for: person, in: DateInterval(start: .distantPast, end: interval.end),
             inARow: AppSettings.rules.cleanToPass, calendar: calendar)
         bestTempoEver = tempoSong.flatMap { ever[$0] }?.map(\.bpm).max()
+        guitarOffColdRunEver = try tempoSong.flatMap {
+            try journal.fastestCleanColdRunWithGuitarOff(ofSong: $0, for: person)
+        }
     }
 
 }

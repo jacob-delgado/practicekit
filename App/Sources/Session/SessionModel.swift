@@ -238,8 +238,12 @@ final class SessionModel {
     /// the player's speed); nil when it isn't the song showing. Kept with
     /// each rep of a step that plays the song, for best clean tempo.
     var songTempoBPM: Int?
-    /// Each step's first run's tempo, by step, once played with one known.
-    private var firstRunTempos: [Int: Int] = [:]
+    /// Whether the session's song plays with its guitar part silent; false
+    /// when it isn't the song showing. Kept with each rep of a step that
+    /// plays the song, for the cold run with the guitar off.
+    var guitarOff = false
+    /// How each step's first run was played, by step, once played.
+    private var firstRuns: [Int: HowPlayed] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?
@@ -266,14 +270,17 @@ final class SessionModel {
         let recorded: RepCoach.Recorded
         do { recorded = try run.record(rep) } catch { return Self.nothingToDo(error) }
         let tempo = run.step.kind.repTempo(songBPM: songTempoBPM, clickBPM: clickBPM)
+        let guitarOff = run.step.kind.playsSong && guitarOff
         let date = Date.now
         problems.attempt(.notSaved("your rep")) { [journal] in
             try journal.recordRep(
-                clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: tempo, in: step,
-                at: date)
+                clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: tempo,
+                guitarOff: guitarOff, in: step, at: date)
         }
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
-        if recorded.wasFirstRun { firstRunTempos[run.index] = tempo }
+        if recorded.wasFirstRun {
+            firstRuns[run.index] = HowPlayed(tempoBPM: tempo, guitarOff: guitarOff)
+        }
         if recorded.broughtHelp { noteHelpShown() }
     }
 
@@ -374,17 +381,32 @@ extension SessionModel {
     /// or, after it, this session's first run.
     var firstRun: Rep? { run.coaches.compactMap(\.firstRun).first }
 
-    /// The tempo `firstRun` was played at, if known.
-    var firstRunTempoBPM: Int? {
-        run.coaches.indices.first { run.coaches[$0].firstRun != nil }.flatMap { firstRunTempos[$0] }
+    /// How `firstRun` went, as played: "clean at 72 BPM, with the guitar
+    /// off"; nil before it is played.
+    var firstRunSaid: String? {
+        guard let first = firstRun else { return nil }
+        let step = run.coaches.firstIndex { $0.firstRun != nil }
+        return (step.flatMap { firstRuns[$0] } ?? HowPlayed()).said(first)
     }
 
-    /// How the step's first run went, with its tempo, once played: "Cold
-    /// run: clean at 72 BPM", or a later sitting's "First run: …".
+    /// How the step's first run went, as played, once played: "Cold run:
+    /// clean at 72 BPM", or a later sitting's "First run: …".
     var stepFirstRunLine: String? {
         guard let first = coach.firstRun else { return nil }
         let label = coach.coldRun == nil ? "First run" : "Cold run"
-        return "\(label): \(first.said(atBPM: firstRunTempos[run.index]))"
+        return "\(label): \((firstRuns[run.index] ?? HowPlayed()).said(first))"
+    }
+}
+
+/// How a run was played: its tempo, when known, and whether the guitar
+/// part was silent.
+struct HowPlayed: Equatable {
+    var tempoBPM: Int?
+    var guitarOff = false
+
+    /// "clean at 72 BPM", "not clean, at 72 BPM, with the guitar off".
+    func said(_ rep: Rep) -> String {
+        rep.said(atBPM: tempoBPM) + (guitarOff ? ", with the guitar off" : "")
     }
 }
 

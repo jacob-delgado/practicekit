@@ -48,6 +48,32 @@ final class TempoChartUITests: XCTestCase {
         XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
     }
 
+    @MainActor
+    func testACleanColdRunWithTheGuitarOffAtFullSpeedClosesWhatsNext() throws {
+        // Arrange: Song 120 at full speed with its guitar part muted: a
+        // clean cold run, then five clean
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
+        app.buttons["Show Mixer"].click()
+        let mute = app.switches["Mute Guitar & Other"]
+        XCTAssertTrue(mute.waitForExistence(timeout: 5))
+        mute.click()
+        app.buttons["It Was Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Progress"].click()
+
+        // Assert: the last step is done, not asked for again
+        let said = "Full speed, 5 clean in a row, and a clean cold run at full speed with"
+        let done = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))
+        XCTAssertTrue(done.firstMatch.waitForExistence(timeout: 10), said)
+    }
+
     /// Five clean in a row on Song 90, then on Song 120 (each with its
     /// tempo known), then Progress, charting Song 120: its chooser, once it
     /// shows.
