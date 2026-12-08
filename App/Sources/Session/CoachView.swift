@@ -16,6 +16,7 @@ struct CoachView: View {
                     Button("It wasn't") { model.record(.miss) }
                 }
                 .disabled(!model.canRecordRep)
+                Text(Rep.cleanMeans)
             } else {
                 Text(
                     model.coach.hasPassed
@@ -36,6 +37,7 @@ struct CoachView: View {
                         .help("Miss (Delete)")
                 }
                 .disabled(!model.canRecordRep)
+                Text(Rep.cleanMeans)
             }
             if let help = model.help {
                 HelpCard(help: help, dismiss: model.dismissHelp) { suggestion in
@@ -139,4 +141,9 @@ private func coachPreview(
     }
     .frame(width: 244, alignment: .leading)
     .padding()
+}
+
+extension Rep {
+    /// What counts as clean, said beside Clean and Miss wherever they are.
+    static let cleanMeans = "Clean: every note rings, in time, no stops. Unsure? Call it a miss."
 }

@@ -1,4 +1,5 @@
 import Metronome
+import Practice
 import SwiftUI
 
 /// The metronome (docs/design.md, *Metronome*). Space starts and stops it.
@@ -218,7 +219,7 @@ struct MetronomeView: View {
             }
             .disabled(!model.canRecordRun)
             Text(
-                "After each run, press Clean (Return) or Miss (Delete). Clean: every note rings, in time, no stops. Unsure? Call it a miss. A miss holds the tempo."
+                "After each run, press Clean (Return) or Miss (Delete). \(Rep.cleanMeans) A miss holds the tempo."
             )
             .fixedSize(horizontal: false, vertical: true)
         }
