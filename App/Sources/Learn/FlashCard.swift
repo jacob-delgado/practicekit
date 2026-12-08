@@ -2,9 +2,15 @@ import SwiftUI
 
 /// One flash card: question, Play the Sound, then the answer and whether
 /// you knew it. Return shows the answer and then means I Knew It; Delete
-/// means Not Yet.
+/// means Not Yet, unless the metronome is counting runs, when they are
+/// Clean and Miss.
 struct FlashCard: View {
     @Bindable var model: LearnModel
+    @Environment(MetronomeModel.self) private var metronome
+
+    /// Return and Delete are Clean and Miss while the metronome counts
+    /// runs, so the card gives them up and its buttons are clicked.
+    private var keysAreClean: Bool { metronome.canRecordRun }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -23,13 +29,14 @@ struct FlashCard: View {
                     Text(card.answer).font(.title2.weight(.bold))
                     HStack {
                         Button("Not Yet") { model.answer(knewIt: false) }
-                            .keyboardShortcut(.delete, modifiers: [])
+                            .keyboardShortcut(
+                                keysAreClean ? nil : KeyboardShortcut(.delete, modifiers: []))
                         Button("I Knew It") { model.answer(knewIt: true) }
-                            .keyboardShortcut(.defaultAction)
+                            .keyboardShortcut(keysAreClean ? nil : .defaultAction)
                     }
                 } else {
                     Button("Show Answer") { model.showAnswer() }
-                        .keyboardShortcut(.defaultAction)
+                        .keyboardShortcut(keysAreClean ? nil : .defaultAction)
                 }
             } else {
                 Text(
@@ -62,6 +69,7 @@ private func cardPreview(_ deck: LearnModel.Deck, answered: Bool = false) -> som
     model.deck = deck
     if answered { model.showAnswer() }
     return FlashCard(model: model)
+        .environment(MetronomeModel(offline: true))
         .frame(width: 280)
         .padding()
 }
