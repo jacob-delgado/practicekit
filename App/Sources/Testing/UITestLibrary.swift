@@ -84,9 +84,9 @@
                 try? SongInfo(title: song, artist: "The Fixtures").save(
                     to: folder.appending(path: "\(song)/info.json"))
             }
-            // A name ending in "Tabbed" has a tab beside it: two parts,
+            // A name with "Tabbed" in it has a tab beside it: two parts,
             // four bars of quarter notes at 120.
-            if song.hasSuffix("Tabbed") {
+            if song.contains("Tabbed") {
                 Self.writeTab(in: folder.appending(path: song))
             }
             // A name ending in "Chorded" has had its chords found, G D

@@ -36,6 +36,23 @@ final class TabUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheSongsChordsAreWrittenOverTheBars() throws {
+        // Act: a song whose chords were found, G D C F two seconds each
+        let app = openTab("Song Tabbed Chorded")
+
+        // Assert: bar 1 headed by G, bar 2 by D; each is a bar of 120,
+        // from the first beat the song's drums are heard on
+        let staff = app.descendants(matching: .any)["Chart: Tab"]
+        XCTAssertTrue(staff.waitForExistence(timeout: 5))
+        let written = NSPredicate(
+            format: "label BEGINSWITH 'Tab: Bar 1, G' AND label CONTAINS '; Bar 2, D'")
+        let wait = XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: written, object: staff)], timeout: 10)
+        XCTAssertEqual(wait, .completed, staff.label)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
     func testLoopingBarsSetsTheLoop() throws {
         // Arrange
         let app = openTab()
