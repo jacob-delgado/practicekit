@@ -69,9 +69,18 @@ struct ModeCircle: View {
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .help("Make \(name) home: \(made.name)")
-        .accessibilityLabel("Make \(name) home: \(made.name)")
+        .help(makeHome(name, made))
+        .accessibilityLabel(makeHome(name, made))
         .accessibilityAddTraits(isHome ? .isSelected : [])
+    }
+
+    /// "Make F♯ home: G♭ Lydian, the same notes as F♯ Lydian": the circle
+    /// writes a note as the family does, and the scale it makes may be
+    /// written the other way, with fewer sharps or flats.
+    private func makeHome(_ name: String, _ made: ModalScale) -> String {
+        let making = "Make \(name) home: \(made.name)"
+        return made.notes[0] == name
+            ? making : "\(making), the same notes as \(name) \(made.mode.name)"
     }
 
     /// One of the parent key's modes, outside the arc on its home.
