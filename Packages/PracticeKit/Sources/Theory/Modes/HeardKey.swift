@@ -83,7 +83,8 @@ public struct HeardKey: Equatable, Sendable {
         return heard.notes[0] + (heard.isMinor ? "m" : "")
     }
 
-    private var move: String {
+    /// How far the song is moved, in frets: "up 2 frets", "down 1 fret".
+    public var move: String {
         let count = abs(shift.semitones)
         let frets = count == 1 ? "1 fret" : "\(count) frets"
         return "\(shift > .none ? "up" : "down") \(frets)"

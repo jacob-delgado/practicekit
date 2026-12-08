@@ -97,6 +97,26 @@
             if song.hasSuffix("Chorded") {
                 Self.writeFoundChords(in: folder.appending(path: song))
             }
+            // A name with "Shifted" in it has its Key saved up 2 frets.
+            if song.contains("Shifted") {
+                var settings = SongSettings()
+                settings.keyShift = KeyShift(semitones: 2)
+                try? settings.save(to: folder.appending(path: song))
+            }
+            writeDamage(to: song, in: folder)
+            // A name ending in a tempo ("Song 120") has it found
+            // already, as an import would have saved it. The drums
+            // pulse at 120 BPM, so 120 is theirs and 40 every third
+            // pulse: a slower tempo makes a longer bar.
+            if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
+                try? SongInfo(tempoBPM: tempo).save(
+                    to: folder.appending(path: "\(song)/info.json"))
+            }
+        }
+
+        /// What is wrong with `song`, as its name asks: a file damaged,
+        /// unplayable, unreadable, out of line or unsavable.
+        private static func writeDamage(to song: String, in folder: URL) {
             // A name ending in "Damaged" has a sections file that isn't
             // what PracticeKit saves.
             if song.hasSuffix("Damaged") {
@@ -122,14 +142,6 @@
             // stands where its takes folder would go.
             if song.hasSuffix("Unsaved") {
                 try? Data().write(to: folder.appending(path: "\(song)/takes"))
-            }
-            // A name ending in a tempo ("Song 120") has it found
-            // already, as an import would have saved it. The drums
-            // pulse at 120 BPM, so 120 is theirs and 40 every third
-            // pulse: a slower tempo makes a longer bar.
-            if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
-                try? SongInfo(tempoBPM: tempo).save(
-                    to: folder.appending(path: "\(song)/info.json"))
             }
         }
 

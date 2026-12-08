@@ -165,6 +165,34 @@ struct SongChordsTests {
         #expect(loaded.voicing(for: chord)?.id == "barre-E")
     }
 
+    @Test func movingTheKeyMovesTheChordsWithTheirShapes() throws {
+        // Arrange: F as an E-shape barre, then C
+        var chords = SongChords()
+        chords.setProgression([try Self.chord("F"), try Self.chord("C")])
+        chords.choose("barre-E", for: try Self.chord("F"))
+
+        // Act: up 2 frets
+        let moved = chords.transposed(by: KeyShift(semitones: 2))
+
+        // Assert: G and D, G still an E-shape barre
+        #expect(moved.progression.map(\.symbol) == ["G", "D"])
+        #expect(moved.voicing(for: try Self.chord("G"))?.id == "barre-E")
+    }
+
+    @Test func movingTheKeyBackGivesTheChordsAsTheyWere() throws {
+        // Arrange
+        var chords = SongChords()
+        chords.setProgression([try Self.chord("F"), try Self.chord("C")])
+        chords.choose("barre-E", for: try Self.chord("F"))
+
+        // Act
+        let back = chords.transposed(by: KeyShift(semitones: 2))
+            .transposed(by: KeyShift(semitones: -2))
+
+        // Assert
+        #expect(back == chords)
+    }
+
     @Test func aSongWithoutChordsHasNone() throws {
         // Arrange
         let folder = try TemporaryFolder()
