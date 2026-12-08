@@ -111,6 +111,8 @@ final class LearnModel {
         case .keys: key = modal.parent
         case .modes: modal = key.mode(.ionian)
         }
+        // A Fifth Up asks about the page's key or mode: a new card.
+        if deck == .shown { position = 0; isShowingAnswer = false }
         if !neckChart.views.contains(neckView) { neckView = .notes }
     }
 
@@ -315,9 +317,11 @@ final class LearnModel {
 
     func showAnswer() { isShowingAnswer = true }
 
-    /// Records the answer, moves the card between boxes, and turns to the next.
-    func answer(knewIt: Bool) {
-        guard let card = currentCard, isShowingAnswer else { return }
+    /// Records the answer to `card`, the one shown, moves it between boxes,
+    /// and turns to the next. The card is handed in, not looked up: past
+    /// midnight another may have become due ahead of it.
+    func answer(_ card: Card, knewIt: Bool) {
+        guard isShowingAnswer else { return }
         if let journal, let person {
             let box = Leitner.box(after: box(of: card), wasRight: knewIt)
             let date = Date.now
