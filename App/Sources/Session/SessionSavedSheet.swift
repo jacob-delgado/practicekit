@@ -296,7 +296,7 @@ private func savedPreview(
     if let session = flow.session {
         // The preview's player loads no song, so how it plays is told
         // here: at full speed.
-        let fullSpeed = song?.info.tempoBPM.map { Int($0) }
+        let fullSpeed = song?.info.fullSpeedBPM
         session.songPlaying = HowPlayed(
             tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar)
         let practiced = session.kinds.firstIndex(of: .song) ?? session.kinds.firstIndex(of: .warmUp)

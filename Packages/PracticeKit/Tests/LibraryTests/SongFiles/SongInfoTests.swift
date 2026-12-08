@@ -172,6 +172,18 @@ struct SongInfoTests {
         #expect(confirmed == SongInfo(tempoBPM: 92, isTempoConfirmed: true))
     }
 
+    @Test(arguments: [(tempo: 92.4, fullSpeed: 92), (tempo: 184.8, fullSpeed: 185)])
+    func theFullSpeedIsTheTempoToTheNearestBPM(tempo: Double, fullSpeed: Int) {
+        // Arrange
+        let info = SongInfo(tempoBPM: tempo)
+
+        // Act
+        let speed = info.fullSpeedBPM
+
+        // Assert
+        #expect(speed == fullSpeed)
+    }
+
     @Test func aConfirmedTempoIsSavedAndReadBack() throws {
         // Arrange
         let folder = try TemporaryFolder()

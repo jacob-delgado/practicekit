@@ -7,8 +7,8 @@ extension PlayerModel {
     /// "92 BPM, estimated" until confirmed, then "92 BPM"; nil when no
     /// tempo was found.
     var tempoLine: String? {
-        guard let bpm = song.info.tempoBPM else { return nil }
-        let tempo = "\(Int(bpm.rounded())) BPM"
+        guard let bpm = song.info.fullSpeedBPM else { return nil }
+        let tempo = "\(bpm) BPM"
         return song.info.isTempoConfirmed ? tempo : "\(tempo), estimated"
     }
 

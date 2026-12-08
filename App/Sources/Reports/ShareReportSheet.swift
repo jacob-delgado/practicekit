@@ -250,7 +250,7 @@ struct ReportDraft {
         var report = try PracticeReport.make(
             from: journal, for: person, in: interval, privateDays: privateDays,
             fullSpeeds: songs.reduce(into: [:]) { speeds, song in
-                speeds[song.relativePath] = song.info.tempoBPM.map { Int($0.rounded()) }
+                speeds[song.relativePath] = song.info.fullSpeedBPM
             })
         let takes = includesRecordings ? Self.takes(of: songs, in: interval) : []
         report.recordings = takes.map(\.recording)

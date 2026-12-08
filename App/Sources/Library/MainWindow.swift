@@ -597,7 +597,7 @@ extension MainWindow {
         guard let player = sessionPlayer else { return HowPlayed() }
         return HowPlayed(
             tempoBPM: player.playingTempoBPM,
-            fullSpeedBPM: player.song.info.tempoBPM.map { Int($0.rounded()) },
+            fullSpeedBPM: player.song.info.fullSpeedBPM,
             guitar: player.guitarIsSilent ? .silent : .heard, covering: player.loopCovers)
     }
 

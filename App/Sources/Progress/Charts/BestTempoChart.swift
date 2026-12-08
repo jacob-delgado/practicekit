@@ -242,9 +242,7 @@ struct BestTempoChart: View {
 
     /// The song's own tempo: the goal.
     private var fullSpeed: Int? {
-        songs.first { $0.relativePath == model.tempoLine?.songPath }?.info.tempoBPM.map {
-            Int($0.rounded())
-        }
+        songs.first { $0.relativePath == model.tempoLine?.songPath }?.info.fullSpeedBPM
     }
 
     /// "Morning Light", or for a section's line "Morning Light – Chorus":
