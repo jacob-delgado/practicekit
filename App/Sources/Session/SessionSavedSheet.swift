@@ -62,7 +62,7 @@ struct SessionSavedSheet: View {
             }
             // A button that opens the field, not a field on the sheet: a
             // field there takes the focus (most of all as the stop question
-            // closes), and with it Return (Done) and Escape (Skip).
+            // closes), and with it Return (Done).
             if isAddingNote {
                 TextField("Note", text: $note, prompt: Text("What broke, and what fixed it?"))
                     .focused($isEditingNote)
@@ -75,11 +75,10 @@ struct SessionSavedSheet: View {
             } else {
                 Button("Add a Note…") { isAddingNote = true }
             }
+            // One button: a face left unpicked is a rating skipped, so a
+            // Skip beside Done did the same as Done until one was picked.
             HStack {
                 Spacer()
-                // Skip: the session is kept; only the rating isn't.
-                Button("Skip", action: close)
-                    .keyboardShortcut(.cancelAction)
                 Button("Done") {
                     model.save(
                         feeling: feeling, note: note, song: songFeeling, lesson: lessonFeeling)
