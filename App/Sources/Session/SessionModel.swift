@@ -61,7 +61,7 @@ final class SessionModel {
 
     init(
         journal: Journal, problems: LibraryProblems, person: Person, plan: ApprovedPlan,
-        songPath: String?, details: [String?], rules: PracticeRules,
+        songPath: String?, details: [String?], pathScale: ScaleStep?, rules: PracticeRules,
         playableSongPaths: Set<String>, at date: Date = .now
     ) throws {
         self.journal = journal
@@ -72,7 +72,7 @@ final class SessionModel {
             steps: zip(plan.steps, details).map { step, detail in
                 SessionStep.Plan(
                     kind: step.kind.rawValue, minutes: step.minutes, title: detail,
-                    item: step.step.item)
+                    item: step.step.item(pathScale: pathScale))
             },
             at: date)
         kinds = plan.steps.map(\.kind)
