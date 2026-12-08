@@ -312,6 +312,13 @@ extension Journal {
             answer.id = record.id
             return answer
         }
+        try insert(archive.gatePartPasses, GatePartPass.self, id: \.id, existing: \.id) { record in
+            let pass = GatePartPass(
+                personID: record.personID, scaleID: record.scaleID, part: record.part,
+                at: record.passedAt)
+            pass.id = record.id
+            return pass
+        }
         return added
     }
 }

@@ -133,6 +133,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, cardID: String, answeredAt: Date, wasRight: Bool
     }
 
+    /// When a part of a scale's gate was first passed.
+    public struct GatePartPassRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, scaleID: String, part: String, passedAt: Date
+    }
+
     /// What a person lets PracticeKit look up online.
     public struct OnlineLookupsRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, coverArt: Bool, lyrics: Bool, chosenAt: Date
@@ -153,6 +158,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedStepDetails = "stepDetails"
         case savedTheoryLessonsDone = "theoryLessonsDone"
         case savedCardAnswers = "cardAnswers"
+        case savedGatePartPasses = "gatePartPasses"
     }
 
     /// The format's version.
@@ -238,6 +244,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedCardAnswers = newValue }
     }
     private var savedCardAnswers: [CardAnswerRecord]?
+    /// When each gate part was first passed. Empty in a backup made before
+    /// they were kept.
+    public var gatePartPasses: [GatePartPassRecord] {
+        get { savedGatePartPasses ?? [] }
+        set { savedGatePartPasses = newValue }
+    }
+    private var savedGatePartPasses: [GatePartPassRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
@@ -246,7 +259,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + songRatings.count
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
-            + theoryLessonsDone.count + cardAnswers.count
+            + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
     }
 }
 
@@ -409,6 +422,11 @@ extension Journal {
             .init(
                 id: $0.id, personID: $0.personID, cardID: $0.cardID, answeredAt: $0.answeredAt,
                 wasRight: $0.wasRight)
+        }
+        archive.gatePartPasses = try all(GatePartPass.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, scaleID: $0.scaleID, part: $0.part,
+                passedAt: $0.passedAt)
         }
     }
 }

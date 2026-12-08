@@ -113,6 +113,16 @@ public enum JournalSchemaV16: VersionedSchema {
     }
 }
 
+/// Version 17 adds ``GatePartPass``.
+public enum JournalSchemaV17: VersionedSchema {
+    /// 17.0.0.
+    public static let versionIdentifier = Schema.Version(17, 0, 0)
+    /// Every model in this version.
+    public static var models: [any PersistentModel.Type] {
+        JournalSchemaV16.models + [GatePartPass.self]
+    }
+}
+
 extension Journal {
     /// `person`'s flash card answers in `interval`, in the order given.
     public func cardAnswers(for person: Person, in interval: DateInterval) throws -> [CardAnswer] {
