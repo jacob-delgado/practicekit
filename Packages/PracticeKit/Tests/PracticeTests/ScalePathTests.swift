@@ -284,4 +284,35 @@ struct GateProgressTests {
         // Assert
         #expect(progress == GateProgress(step: Self.second, partsPassed: 0))
     }
+
+    @Test func aScaleIsPracticedInThePathsOwnShape() {
+        // Arrange
+        let gMixolydian = Scale(key: PitchClass(7), type: .mixolydian)
+        let cSharpMixolydian = Scale(key: PitchClass(1), type: .mixolydian)
+
+        // Act
+        let onThePath = ScalePath.step(practicing: gMixolydian)
+        let offThePath = ScalePath.step(practicing: cSharpMixolydian)
+
+        // Assert: G Mixolydian is open on the path, so its gate counts there
+        #expect(onThePath == ScaleStep(gMixolydian, .open))
+        #expect(offThePath == ScaleStep(cSharpMixolydian, .number(1)))
+    }
+
+    @Test(arguments: [
+        (7, Mode.mixolydian, "Your path brings it after G major."),
+        (1, Mode.mixolydian, "Your path drills it from G, after G major."),
+        (9, Mode.dorian, "Your path brings it after A natural minor."),
+        (2, Mode.dorian, "Your path drills it from A, after A natural minor."),
+    ])
+    func aModeSaysWhereThePathBringsIt(home: Int, mode: Mode, place: String) {
+        // Act & Assert
+        #expect(ScalePath.place(of: ModalScale(home: PitchClass(home), mode: mode)) == place)
+    }
+
+    @Test(arguments: [Mode.locrian, .ionian, .aeolian])
+    func onlyADrilledModeHasAPlace(mode: Mode) {
+        // Act & Assert: Ionian is major itself, not a mode after it
+        #expect(ScalePath.place(of: ModalScale(home: PitchClass(7), mode: mode)) == nil)
+    }
 }

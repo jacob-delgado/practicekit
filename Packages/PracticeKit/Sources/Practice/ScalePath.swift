@@ -286,3 +286,25 @@ extension ScalePath {
             step: worked, partsPassed: worked.gate.filter { passed.contains($0.rawValue) }.count)
     }
 }
+
+extension ScalePath {
+    /// The step that practices `scale`: the path's own, in the path's
+    /// shape, so a run of it counts toward the path's gate; else position 1.
+    public static func step(practicing scale: Scale, path: [ScaleStep] = beginner) -> ScaleStep {
+        path.first { $0.scale == scale } ?? ScaleStep(scale, .number(1))
+    }
+
+    /// Where a drilled mode comes on `path`: "Your path brings it after G
+    /// major." for the path's own, else the home the path drills it from;
+    /// nil for a mode the path doesn't drill.
+    public static func place(of modal: ModalScale, path: [ScaleStep] = beginner) -> String? {
+        guard modal.mode.isDrilled, let type = modal.mode.scaleType,
+            let drilled = path.first(where: { $0.scale.type == type })
+        else { return nil }
+        let home = drilled.scale.notes[0]
+        let shape = "\(home) \(modal.mode.isMajor ? "major" : "natural minor")"
+        return drilled.scale.key == modal.home
+            ? "Your path brings it after \(shape)."
+            : "Your path drills it from \(home), after \(shape)."
+    }
+}

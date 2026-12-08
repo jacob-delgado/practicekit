@@ -642,7 +642,11 @@ One page with no scrolling:
   name). The same sounds as the scale step's *Hear what makes it* (backing
   chords, drone, the scale over them, the comparison with major or minor),
   sharing the click the same way, and *Practice G Mixolydian in Today*,
-  which sets Today's scale to it. Locrian is for understanding: it has no
+  which sets Today's scale to it, in the path's shape where the path has
+  it so its runs count toward the path's gate. A line says where the path
+  brings a drilled mode: "Your path brings it after G major", or for
+  another home, "Your path drills it from G, after G major". Locrian is
+  for understanding: it has no
   practice button. Going back to Keys shows the mode's parent key.
 - **Fretboard** under the circle for the chosen key or mode: notes, scale
   degrees or the home chord (a mode's changed notes marked with a

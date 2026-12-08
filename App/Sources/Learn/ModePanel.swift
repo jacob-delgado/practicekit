@@ -133,14 +133,11 @@ struct ModePanel: View {
             let scale = Scale(key: modal.home, type: type)
             VStack(alignment: .leading, spacing: 4) {
                 Button("Practice \(scale.name.titleCased) in Today") {
-                    practice(.scale(.chosen(ScaleStep(scale, .number(1)))))
+                    practice(.scale(.chosen(ScalePath.step(practicing: scale))))
                 }
                 .fixedSize()
-                if modal.mode.isDrilled {
-                    Text(
-                        "Your path brings it after \(modal.notes[0]) \(modal.mode.isMajor ? "major" : "natural minor")."
-                    )
-                    .fixedSize(horizontal: false, vertical: true)
+                if let place = ScalePath.place(of: modal) {
+                    Text(place).fixedSize(horizontal: false, vertical: true)
                 }
             }
         } else {
