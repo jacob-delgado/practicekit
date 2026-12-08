@@ -15,6 +15,22 @@ struct SessionSavedSheet: View {
     @State private var isAddingNote = false
     @FocusState private var isEditingNote: Bool
 
+    /// "3 of 5, at 80 BPM": a count alone doesn't say at what tempo, nor
+    /// how far from passing. Past 5, the tempo is the best 5's, as
+    /// Progress charts it: "8; the best 5 in a row at 70 BPM".
+    private var cleanRun: String {
+        let target = model.rules.cleanToPass
+        guard let run = model.record.longestCleanRun(passingAt: target) else { return "None" }
+        guard let bpm = run.heldBPM else {
+            return run.count < target ? "\(run.count) of \(target)" : "\(run.count)"
+        }
+        return switch run.count {
+        case ..<target: "\(run.count) of \(target), at \(bpm) BPM"
+        case target: "\(run.count), at \(bpm) BPM"
+        default: "\(run.count); the best \(target) in a row at \(bpm) BPM"
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Session Saved").font(.system(.title2, design: .serif, weight: .bold))
@@ -43,7 +59,7 @@ struct SessionSavedSheet: View {
                 // Not "streak": the app's streak is of practice days.
                 GridRow {
                     Text("Most clean in a row")
-                    Text("\(model.bestStreak)")
+                    Text(cleanRun)
                 }
                 if let goals = model.goalsToday {
                     GridRow {

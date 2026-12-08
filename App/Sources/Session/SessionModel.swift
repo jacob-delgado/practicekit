@@ -51,6 +51,8 @@ final class SessionModel {
     /// summary to name it.
     private(set) var startsWithDaysColdRun = true
 
+    /// The method's numbers the session coaches by.
+    let rules: PracticeRules
     private let journal: Journal
     private let problems: LibraryProblems
     /// The scale step's scale and gate, when the plan has a scale step.
@@ -84,6 +86,7 @@ final class SessionModel {
         kinds = plan.steps.map(\.kind)
         steps = plan.steps.map(\.step)
         self.details = details
+        self.rules = rules
         run = SessionRun(plan: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
         now = date
         scales = plan.steps.lazy.compactMap(\.step.scaleChoice).first.map {
@@ -364,7 +367,6 @@ final class SessionModel {
     /// The first run of the first step that has one: the day's cold run,
     /// or, after it, this session's first run.
     var firstRun: Rep? { run.coaches.compactMap(\.firstRun).first }
-    var bestStreak: Int { run.coaches.map(\.bestStreak).max() ?? 0 }
 }
 
 /// Stopping, finishing and saving how it went.
