@@ -83,18 +83,19 @@ struct TabPanel: View {
         if let setting = lane.setting {
             HStack {
                 Picker(
-                    "Beats",
+                    "Bar length",
                     selection: Binding(
                         get: { setting.beatsPerQuarter }, set: lane.setBeatsPerQuarter)
                 ) {
-                    Text("Half time").tag(0.5)
-                    Text("Song's beat").tag(1.0)
-                    Text("Double time").tag(2.0)
+                    Text("Half").tag(0.5)
+                    Text("Matches Song").tag(1.0)
+                    Text("Double").tag(2.0)
                 }
                 .pickerStyle(.segmented)
-                .labelsHidden()
                 .fixedSize()
-                .help("How the song's beats match the tab's quarter notes")
+                .help(
+                    "Makes the tab's bars half or twice as long, when they go by twice as fast or as slow as the song's"
+                )
                 Spacer()
                 Button("Bar 1 Starts Here") { lane.startBar1(at: model.positionSeconds) }
                     .keyboardShortcut("b", modifiers: [.command, .control])
