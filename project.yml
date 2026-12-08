@@ -11,7 +11,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    MARKETING_VERSION: "0.1.3" # x-release-please-version
+    MARKETING_VERSION: "0.2.0" # x-release-please-version
     CURRENT_PROJECT_VERSION: "1"
     # Ad-hoc signing until Developer ID is set up (see RELEASING in CONTRIBUTING.md).
     CODE_SIGN_IDENTITY: "-"
