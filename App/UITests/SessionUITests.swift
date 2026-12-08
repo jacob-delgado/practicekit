@@ -37,6 +37,29 @@ final class SessionUITests: XCTestCase {
     }
 
     @MainActor
+    func testCleanIsSaidBesideCleanAndMiss() throws {
+        // Arrange
+        let app = launchToday()
+        app.chooseSong("Song A")
+        choose("5 min", in: app)
+        let clean = "Clean: every note rings, in time, no stops. Unsure? Call it a miss."
+
+        // Act: start
+        app.toolbars.buttons["Start Session"].click()
+
+        // Assert: said with the cold run
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[clean].exists)
+
+        // Act: the cold run
+        app.buttons["It was clean"].click()
+
+        // Assert: said with the reps after it
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[clean].exists)
+    }
+
+    @MainActor
     func testAFiveMinuteSessionPassesAfterFiveCleanAndIsSaved() throws {
         // Arrange
         let app = launchToday()

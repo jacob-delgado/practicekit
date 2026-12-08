@@ -302,7 +302,10 @@ by the input and output latency; tempo and length lock once a loop exists.
 | Tune | The six strings and their state |
 | Break | Off the guitar; cards are ready |
 
-Clean and Miss are Return and Delete, or a pedal.
+Clean and Miss are Return and Delete, or a pedal. Beside them, wherever
+they appear (the coach, the metronome's speed trainer), one line says what
+counts: "Clean: every note rings, in time, no stops. Unsure? Call it a
+miss."
 
 #### Struggling help
 
