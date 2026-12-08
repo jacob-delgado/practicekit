@@ -82,3 +82,34 @@ public enum JournalSchemaV9: VersionedSchema {
         JournalSchemaV8.models + [GoalTarget.self]
     }
 }
+
+/// What a goal with a number is for: a song, a section, a scale or a chord
+/// change, by its key (the Practice module reads it). Only that item's reps
+/// count toward the goal. Kept beside the goal by its identity, as its
+/// target is.
+@Model
+public final class GoalItem {
+    /// The goal's identity: a ``Goal/id``.
+    public var goalID = UUID()
+    /// Whose goal: a ``Person/id``.
+    public var personID = UUID()
+    /// The item's key.
+    public var key = ""
+
+    /// The item `key` of the goal `goalID` of `personID`.
+    public init(goalID: UUID, personID: UUID, key: String) {
+        self.goalID = goalID
+        self.personID = personID
+        self.key = key
+    }
+}
+
+/// Version 15 adds ``GoalItem``.
+public enum JournalSchemaV15: VersionedSchema {
+    /// 15.0.0.
+    public static let versionIdentifier = Schema.Version(15, 0, 0)
+    /// Every model in this version.
+    public static var models: [any PersistentModel.Type] {
+        JournalSchemaV14.models + [GoalItem.self]
+    }
+}
