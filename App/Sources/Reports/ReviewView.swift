@@ -89,6 +89,7 @@ struct ReviewView: View {
     private func content(_ report: PracticeReport) -> some View {
         Form {
             header(report)
+            tempoTrends(report)
             sessions(report)
             recordings(report)
             SuggestedGoalsSection(
@@ -109,6 +110,18 @@ struct ReviewView: View {
                 "\(report.from.formatted(date: .abbreviated, time: .omitted)) to \(report.to.formatted(date: .abbreviated, time: .omitted)), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
             )
             .foregroundStyle(.secondary)
+        }
+    }
+
+    /// Each song's best clean tempo each day, to see at a glance whether
+    /// it is coming up toward full speed.
+    @ViewBuilder
+    private func tempoTrends(_ report: PracticeReport) -> some View {
+        let trends = report.tempoTrends()
+        if !trends.isEmpty {
+            Section("Best Clean Tempo Each Day") {
+                ForEach(trends, id: \.song) { Text($0.line) }
+            }
         }
     }
 

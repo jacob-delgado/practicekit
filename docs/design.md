@@ -623,7 +623,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   at 61, 63, 65, 65 BPM · missed at 67 BPM" (three or more alike in a row
   as "80 ×6"). Each take is heard under its session (the last on its song
   that began that day before it), as "Take, 3:41 PM"; a take no session
-  claims is listed under *Recordings*.
+  claims is listed under *Recordings*. At the top, *Best Clean Tempo Each
+  Day* gives each song's fastest clean rep each day, cold runs aside, with
+  its full speed ("Basket Case: 58, 61, 65 BPM (full speed 92 BPM)"), to
+  see at a glance whether it is coming up.
 - **Reply:** comments go into the journal; each suggested goal and progress
   mark is accepted or declined by the person.
 
