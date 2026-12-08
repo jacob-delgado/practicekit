@@ -216,8 +216,8 @@
             try file.write(from: buffer)
         }
 
-        /// A two-part, four-bar MusicXML tab beside the song, bar 1 at the
-        /// start.
+        /// Chords found in the song, G D C F three times and G, two
+        /// seconds each, and its key heard as G major.
         private static func writeFoundChords(in song: URL) {
             let symbols = Array(repeating: ["G", "D", "C", "F"], count: 3).joined() + ["G"]
             let changes = symbols.enumerated().compactMap { index, symbol in
@@ -235,6 +235,8 @@
             try? Data("not a sound".utf8).write(to: song.appending(path: "takes/\(take.id).flac"))
         }
 
+        /// A two-part, four-bar MusicXML tab beside the song, bar 1 at the
+        /// start.
         private static func writeTab(in song: URL) {
             func part(_ id: String, frets: [Int]) -> String {
                 let bars = (1...4).map { number in
