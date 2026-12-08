@@ -250,12 +250,13 @@ extension ProgressModel {
         }
     }
 
-    /// The songs with a clean rep at a known tempo, most recently played first.
+    /// The songs with a clean run at a known tempo, most recently played
+    /// first: the runs their tempo line charts.
     private static func songsWithTempo(_ sessions: [PracticeSession]) -> [String] {
         var seen: Set<String> = []
         return sessions.reversed().compactMap { session in
             guard let path = session.songPath, !seen.contains(path),
-                reps(in: session).contains(where: { $0.isClean && $0.tempoBPM != nil })
+                session.cleanSongRuns.contains(where: { $0.tempoBPM != nil })
             else { return nil }
             seen.insert(path)
             return path

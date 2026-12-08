@@ -92,6 +92,29 @@ public final class SessionStep {
     }
 }
 
+extension PracticeSession {
+    /// The clean reps of the steps that play the session's song, cold runs
+    /// aside: the runs a song's best tempo is read from. Not the scale's
+    /// or the warm-up's, which play to the click, nor a review's, which
+    /// can play another song.
+    public var cleanSongRuns: [RepRecord] {
+        orderedSteps.filter(\.playsTheSessionsSong).flatMap(\.orderedReps)
+            .filter { $0.isClean && !$0.isColdRun }
+    }
+}
+
+extension SessionStep {
+    /// Whether the step plays the song its session works on: the song,
+    /// eyes closed, or a short session's one item when it has a song.
+    var playsTheSessionsSong: Bool {
+        switch kind {
+        case "song", "eyesClosed": true
+        case "oneItem": session?.songPath != nil
+        default: false
+        }
+    }
+}
+
 /// One try at an item: clean or not, and whether it was the cold run.
 @Model
 public final class RepRecord {
