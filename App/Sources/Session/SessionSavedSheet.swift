@@ -129,7 +129,7 @@ struct FaceButton: View {
             VStack(spacing: 4) {
                 Face(feeling: feeling)
                     .frame(width: 40, height: 40)
-                Text(Self.word(feeling))
+                Text(feeling.word)
             }
             .padding(8)
             .background(
@@ -137,13 +137,17 @@ struct FaceButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            subject.isEmpty ? Self.word(feeling) : "\(Self.word(feeling)): \(subject)"
+            subject.isEmpty ? feeling.word : "\(feeling.word): \(subject)"
         )
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
-    static func word(_ feeling: PracticeSession.Feeling) -> String {
-        switch feeling {
+}
+
+extension PracticeSession.Feeling {
+    /// How a session or a lesson felt, in a word: "Hard", "OK", "Good".
+    var word: String {
+        switch self {
         case .sad: "Hard"
         case .okay: "OK"
         case .happy: "Good"
@@ -151,9 +155,7 @@ struct FaceButton: View {
     }
 
     /// The word as it reads inside a sentence: "Felt good.", "Felt OK."
-    static func wordInSentence(_ feeling: PracticeSession.Feeling) -> String {
-        feeling == .okay ? word(feeling) : word(feeling).lowercased()
-    }
+    var wordInSentence: String { self == .okay ? word : word.lowercased() }
 }
 
 struct Face: View {

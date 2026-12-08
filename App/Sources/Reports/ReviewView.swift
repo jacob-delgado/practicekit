@@ -195,7 +195,7 @@ struct ReviewView: View {
             ", \(name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
         }
         let felt = session.feeling.flatMap(PracticeSession.Feeling.init).map {
-            ", felt \(FaceButton.wordInSentence($0))"
+            ", felt \($0.wordInSentence)"
         }
         return
             "\(session.startedAt.formatted(.dateTime.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(song ?? "")\(ended)\(felt ?? "")"

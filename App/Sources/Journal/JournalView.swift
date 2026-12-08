@@ -249,7 +249,7 @@ private struct DayRow: View {
                         .fontWeight(.medium)
                     if let lesson {
                         Label(
-                            lesson.map { "Lesson: \(FaceButton.word($0))" } ?? "Lesson",
+                            lesson.map { "Lesson: \($0.word)" } ?? "Lesson",
                             systemImage: "graduationcap.fill")
                     }
                     Spacer()
@@ -279,7 +279,7 @@ private struct DayRow: View {
     /// "Felt good. Song A, Song B": the day's last rating and its songs.
     private var details: String? {
         let feeling = day.sessions.compactMap(\.feeling).last.map {
-            "Felt \(FaceButton.wordInSentence($0))."
+            "Felt \($0.wordInSentence)."
         }
         let names = Array(Set(day.sessions.compactMap { songName($0.songPath) })).sorted()
         let parts = [feeling, names.isEmpty ? nil : names.joined(separator: ", ")].compactMap { $0 }
@@ -309,7 +309,7 @@ private struct SessionSummary: View {
             HStack(spacing: 8) {
                 if let feeling = session.feeling {
                     Face(feeling: feeling).frame(width: 18, height: 18)
-                    Text(FaceButton.word(feeling))
+                    Text(feeling.word)
                 }
                 Text(heading)
             }

@@ -17,18 +17,19 @@ struct FeelingsChart: View {
                     x: .value("Week", Self.weekName(week.week)),
                     y: .value("Sessions", week.sessions)
                 )
-                .foregroundStyle(by: .value("Feeling", Self.name(week.feeling)))
+                .foregroundStyle(by: .value("Feeling", week.feeling.word))
             }
             .chartForegroundStyleScale([
-                Self.name(.sad): Color("FeelingSad"), Self.name(.okay): Color("FeelingOK"),
-                Self.name(.happy): Color("FeelingHappy"),
+                PracticeSession.Feeling.sad.word: Color("FeelingSad"),
+                PracticeSession.Feeling.okay.word: Color("FeelingOK"),
+                PracticeSession.Feeling.happy.word: Color("FeelingHappy"),
             ])
             .chartLegend(position: .bottom, alignment: .leading)
             .frame(height: 160)
         } values: {
             ForEach(weeks) { week in
                 LabeledContent(
-                    "\(Self.weekName(week.week)), \(Self.name(week.feeling))",
+                    "\(Self.weekName(week.week)), \(week.feeling.word)",
                     value: week.sessions == 1 ? "1 session" : "\(week.sessions) sessions")
             }
         }
@@ -36,14 +37,6 @@ struct FeelingsChart: View {
 
     private static func weekName(_ start: Date) -> String {
         "Week of \(start.formatted(.dateTime.month(.wide).day()))"
-    }
-
-    private static func name(_ feeling: PracticeSession.Feeling) -> String {
-        switch feeling {
-        case .sad: "Hard"
-        case .okay: "OK"
-        case .happy: "Good"
-        }
     }
 }
 
