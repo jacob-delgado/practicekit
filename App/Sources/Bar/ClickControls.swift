@@ -142,9 +142,65 @@ private struct BeatLights: View {
     }
 }
 
-#Preview("A step's click, off") {
-    ClickControls(stepTempo: 80, player: nil)
-        .environment(MetronomeModel(offline: true))
-        .frame(width: 720, alignment: .leading)
+/// The click as the bar holds it, `width` wide.
+@MainActor
+private func clickPreview(
+    stepTempo: Int? = nil, player: PlayerModel? = nil, metronome: MetronomeModel,
+    width: CGFloat = 720
+) -> some View {
+    ClickControls(stepTempo: stepTempo, player: player)
+        .environment(metronome)
+        .frame(width: width, alignment: .leading)
         .padding()
+}
+
+/// A metronome already clicking, offline.
+@MainActor
+private func clickingMetronome() -> MetronomeModel {
+    let metronome = MetronomeModel(offline: true)
+    metronome.toggle()
+    return metronome
+}
+
+/// The sample song with its beats found, its own click `on` or off; its
+/// click's level saves into a folder of its own.
+@MainActor
+private func songWithBeats(clicking on: Bool) -> PlayerModel {
+    let player = PlayerModel.preview(withFilesIn: "Click Controls")
+    player.hasBeats = true
+    if on { player.clickVolume = Click.songLevel }
+    return player
+}
+
+#Preview("Off") {
+    clickPreview(metronome: MetronomeModel(offline: true))
+}
+
+#Preview("A step's click, off") {
+    clickPreview(stepTempo: 80, metronome: MetronomeModel(offline: true))
+}
+
+#Preview("Clicking") {
+    clickPreview(metronome: clickingMetronome())
+}
+
+#Preview("Clicking, dark") {
+    clickPreview(metronome: clickingMetronome())
+        .preferredColorScheme(.dark)
+}
+
+#Preview("On the song's beats, off") {
+    clickPreview(player: songWithBeats(clicking: false), metronome: MetronomeModel(offline: true))
+}
+
+#Preview("On the song's beats, clicking") {
+    clickPreview(player: songWithBeats(clicking: true), metronome: MetronomeModel(offline: true))
+}
+
+#Preview("Narrow: the button and the tempo") {
+    clickPreview(stepTempo: 80, metronome: MetronomeModel(offline: true), width: 200)
+}
+
+#Preview("Narrowest: the button alone") {
+    clickPreview(stepTempo: 80, metronome: MetronomeModel(offline: true), width: 40)
 }

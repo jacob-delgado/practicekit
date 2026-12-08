@@ -107,14 +107,26 @@ struct HowToPlay: View {
     }
 }
 
-#Preview("G Mixolydian, open position") {
-    HowToPlay(step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .open))
+/// How to play `scale` in `position`, at the scale step's width.
+@MainActor
+private func howToPlayPreview(_ scale: Scale, _ position: ScalePosition) -> some View {
+    HowToPlay(step: ScaleStep(scale, position))
         .frame(width: 600, alignment: .leading)
         .padding()
 }
 
+#Preview("G Mixolydian, open position") {
+    howToPlayPreview(Scale(key: PitchClass(7), type: .mixolydian), .open)
+}
+
 #Preview("G Mixolydian, position 1") {
-    HowToPlay(step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .number(1)))
-        .frame(width: 600, alignment: .leading)
-        .padding()
+    howToPlayPreview(Scale(key: PitchClass(7), type: .mixolydian), .number(1))
+}
+
+#Preview("A minor pentatonic, position 1: not a mode") {
+    howToPlayPreview(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))
+}
+
+#Preview("E♭ Lydian, position 1, chosen in Theory and Cards") {
+    howToPlayPreview(Scale(key: PitchClass(3), type: .lydian), .number(1))
 }
