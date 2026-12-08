@@ -2,8 +2,8 @@ import Journal
 import SwiftUI
 
 /// The practice block at a glance (docs/design.md, *Journal*): each week's
-/// full and short days, its fastest clean rep, and a ring on the weeks with
-/// the practice days the method asks for.
+/// full and short days, its best clean scale and song tempos, and a ring on
+/// the weeks with the practice days the method asks for.
 struct BlockView: View {
     let weeks: [BlockWeek]
     /// The week in progress, from 1.
@@ -53,7 +53,11 @@ private struct BlockLegend: View {
             Text(
                 "A full day is 10 minutes or more, or a lesson. Any practice counts, even 5 minutes."
             )
-            Text("The number: that week's fastest clean rep of any step, in BPM.")
+            HStack(spacing: 16) {
+                TempoKey(kind: .scale)
+                TempoKey(kind: .song)
+            }
+            Text("A week with no scale or no song shows no number for it.")
         }
         .font(.caption)
         .fixedSize(horizontal: false, vertical: true)
@@ -76,8 +80,10 @@ private struct WeekCell: View {
                         .opacity(week.metGoal ? 1 : 0)
                 }
             DaysBar(full: week.fullDays, short: week.shortDays)
-            Text(week.bestTempo.map(String.init) ?? " ")
-                .font(.caption).monospacedDigit()
+            VStack(alignment: .leading, spacing: 1) {
+                TempoLine(kind: .scale, bpm: week.bestScaleTempo)
+                TempoLine(kind: .song, bpm: week.bestSongTempo)
+            }
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity)
@@ -94,13 +100,51 @@ private struct WeekCell: View {
 
     private var spoken: String {
         var parts = [days(week.fullDays, "full"), days(week.shortDays, "short")]
-        if let tempo = week.bestTempo { parts.append("fastest clean rep \(tempo) BPM") }
+        if let tempo = week.bestScaleTempo { parts.append("best scale \(tempo) BPM") }
+        if let tempo = week.bestSongTempo { parts.append("best song \(tempo) BPM") }
         if week.metGoal { parts.append("\(goalDays) or more practice days") }
         return parts.joined(separator: ", ")
     }
 
     private func days(_ count: Int, _ kind: String) -> String {
         count == 1 ? "1 \(kind) day" : "\(count) \(kind) days"
+    }
+}
+
+/// What a week's tempo figure measures, by its symbol.
+private enum TempoKind {
+    case scale, song
+
+    var symbol: String { self == .scale ? "stairs" : "music.note" }
+    var meaning: String {
+        self == .scale ? "Best clean scale tempo, in BPM" : "Best clean song tempo, in BPM"
+    }
+}
+
+/// A week's best clean tempo of one kind, behind its symbol; a blank line
+/// in a week without one, so the weeks' figures line up.
+private struct TempoLine: View {
+    let kind: TempoKind
+    let bpm: Int?
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: kind.symbol).font(.caption2).foregroundStyle(.secondary)
+                .opacity(bpm == nil ? 0 : 1)
+            Text(bpm.map(String.init) ?? " ").font(.caption).monospacedDigit()
+        }
+    }
+}
+
+/// The legend's line for a tempo figure: its symbol and what it measures.
+private struct TempoKey: View {
+    let kind: TempoKind
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: kind.symbol).foregroundStyle(.secondary)
+            Text(kind.meaning)
+        }
     }
 }
 
@@ -148,12 +192,14 @@ private func previewWeeks(practiced: Int) -> [BlockWeek] {
             Calendar.current.date(byAdding: .weekOfYear, value: number - 1, to: start) ?? start
         guard number <= practiced else {
             return BlockWeek(
-                number: number, start: week, fullDays: 0, shortDays: 0, bestTempo: nil,
-                metGoal: false)
+                number: number, start: week, fullDays: 0, shortDays: 0, bestScaleTempo: nil,
+                bestSongTempo: nil, metGoal: false)
         }
         let (fullDays, shortDays) = (2 + number % 4, number % 2)
         return BlockWeek(
             number: number, start: week, fullDays: fullDays, shortDays: shortDays,
-            bestTempo: 70 + number * 3, metGoal: fullDays + shortDays >= previewGoalDays)
+            // Every third week without a scale, to show its blank.
+            bestScaleTempo: number % 3 == 0 ? nil : 60 + number * 2, bestSongTempo: 70 + number * 3,
+            metGoal: fullDays + shortDays >= previewGoalDays)
     }
 }

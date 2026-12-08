@@ -509,8 +509,9 @@ Every suggestion the user takes is recorded.
 
 - **Left:** a month calendar (dot size is minutes; lesson days marked;
   *Add a lesson…*), then the **12-week block** (full and short days, a
-  lesson day counting as full, best scale and song tempo per week, weeks
-  that hit the goal circled).
+  lesson day counting as full, best clean scale and song tempo per week
+  (the song being learned, eyes closed included; a review plays older
+  work, so it isn't counted), weeks that hit the goal circled).
 - **Right:** days newest first, each **collapsible**. Collapsed: date,
   *Lesson* badge, minutes against plan, a colored dot and words for how it
   felt, goals met, songs. Expanded: summary, key numbers, goals, what
