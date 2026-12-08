@@ -20,7 +20,8 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $pane) {
             Tab("General", systemImage: "gearshape", value: .general) {
-                GeneralSettingsView(updates: updates).settingsPane()
+                GeneralSettingsView(updates: updates, journal: journal, problems: problems)
+                    .settingsPane()
             }
             Tab("Library", systemImage: "externaldrive", value: .library) {
                 StorageSettingsView(model: storage).settingsPane()
@@ -47,9 +48,14 @@ extension View {
     }
 }
 
-/// Appearance, the step chime and the break reminder.
+/// Appearance, the step chime and the break reminder, and what the person
+/// practicing lets PracticeKit look up online.
 struct GeneralSettingsView: View {
     @Bindable var updates: AppUpdates
+    let journal: Journal?
+    let problems: LibraryProblems
+    /// Made once the pane shows, as the People pane makes its own.
+    @State private var people: PeopleModel?
     @AppStorage(AppSettings.appearance) private var appearance = Appearance.system
     @AppStorage(AppSettings.stepChime) private var playsStepChime = true
     @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
@@ -91,6 +97,10 @@ struct GeneralSettingsView: View {
             // A grouped form's switch shows its name beside it, not on it:
             // name each one, so VoiceOver and tests find it by name.
             .accessibilityLabel("Plan a break in long sessions")
+            if let people { OnlineLookupsSection(people: people) }
+        }
+        .task {
+            if people == nil { people = PeopleModel(journal: journal, problems: problems) }
         }
     }
 }

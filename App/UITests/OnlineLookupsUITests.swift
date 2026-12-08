@@ -15,24 +15,21 @@ final class OnlineLookupsUITests: XCTestCase {
         return app
     }
 
-    /// The switch (in the question) or checkbox (in the profile) named
-    /// `name`, not the text beside it.
+    /// The switch (in the question) or checkbox (in Settings) named `name`,
+    /// not the text beside it.
     @MainActor
     private func toggle(_ name: String, in app: XCUIApplication) -> XCUIElement {
         let control = app.switches[name]
         return control.waitForExistence(timeout: 2) ? control : app.checkBoxes[name]
     }
 
-    /// The person's profile: Settings › People › Edit.
+    /// Settings › General's lyrics switch, for the person practicing.
     @MainActor
-    private func openProfile(in app: XCUIApplication) -> XCUIElement {
+    private func openGeneralSettings(in app: XCUIApplication) -> XCUIElement {
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
-        app.toolbars.buttons["People"].click()
-        let edit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Edit '")).firstMatch
-        XCTAssertTrue(edit.waitForExistence(timeout: 5))
-        edit.click()
-        let lyrics = app.checkBoxes["Look up lyrics"]
+        XCTAssertTrue(app.toolbars.buttons["General"].waitForExistence(timeout: 10))
+        app.toolbars.buttons["General"].click()
+        let lyrics = toggle("Look up lyrics", in: app)
         XCTAssertTrue(lyrics.waitForExistence(timeout: 5))
         return lyrics
     }
@@ -57,20 +54,34 @@ final class OnlineLookupsUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheChoiceIsKeptInTheProfile() throws {
+    func testTurnOnWaitsForASwitchToBeOn() throws {
+        // Arrange
+        let app = launchAsked()
+        let turnOn = app.buttons["Turn On"]
+        let waitedOff = !turnOn.isEnabled
+
+        // Act
+        toggle("Look up lyrics", in: app).click()
+
+        // Assert
+        XCTAssertTrue(waitedOff, "Turn On does nothing with both off")
+        XCTAssertTrue(turnOn.isEnabled)
+    }
+
+    @MainActor
+    func testTheChoiceIsKeptInGeneralSettings() throws {
         // Arrange
         let app = launchAsked()
 
-        // Act: lyrics only, then Return for Done
+        // Act: lyrics only, then Return for Turn On
         toggle("Look up lyrics", in: app).click()
         app.typeKey(.return, modifierFlags: [])
 
         // Assert
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
-        let lyrics = openProfile(in: app)
+        let lyrics = openGeneralSettings(in: app)
         XCTAssertEqual(lyrics.value as? Int, 1)
-        XCTAssertEqual(
-            app.checkBoxes["Look up missing cover art"].value as? Int, 0)
+        XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 0)
     }
 
     @MainActor
@@ -84,14 +95,14 @@ final class OnlineLookupsUITests: XCTestCase {
 
         // Assert: closed, and nothing looked up
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
-        XCTAssertEqual(openProfile(in: app).value as? Int, 0)
+        XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
     }
 
     @MainActor
     func testAPersonAlreadyAskedIsNotAskedAgain() throws {
         // Arrange
         let app = launchAsked()
-        app.typeKey(.return, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
 
         // Act: someone else practicing, then back
@@ -103,5 +114,35 @@ final class OnlineLookupsUITests: XCTestCase {
 
         // Assert: Alex, new here, is asked
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testGeneralSettingsFollowThePersonPracticing() throws {
+        // Arrange: the first person turns lyrics on; Alex, added, says Not
+        // Now; Settings shows Alex's
+        let app = launchAsked()
+        toggle("Look up lyrics", in: app).click()
+        app.typeKey(.return, modifierFlags: [])
+        let menu = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        let first = menu.label.replacingOccurrences(of: "Who's practicing: ", with: "")
+        menu.click()
+        app.popovers.buttons["Add a Person…"].click()
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Alex")
+        app.buttons["Add"].click()
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+        app.typeKey(.escape, modifierFlags: [])
+        let lyrics = openGeneralSettings(in: app)
+        XCTAssertEqual(lyrics.value as? Int, 0)
+
+        // Act: the first person chosen again in the main window
+        menu.click()
+        app.popovers.buttons[first].click()
+
+        // Assert: Settings shows theirs
+        expectation(for: NSPredicate(format: "value == 1"), evaluatedWith: lyrics)
+        waitForExpectations(timeout: 10)
     }
 }

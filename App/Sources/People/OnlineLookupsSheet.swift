@@ -10,10 +10,23 @@ struct OnlineChoice: Equatable {
 extension EnvironmentValues {
     /// What the person practicing lets PracticeKit look up online.
     @Entry var onlineLookups = OnlineChoice()
+    /// Keeps a new choice for the person practicing.
+    @Entry var setOnlineLookups = SetOnlineLookups(people: nil)
+}
+
+/// Keeps a new choice of lookups for the person practicing; called like a
+/// function, as `openURL` is. It holds the window's people, not a closure,
+/// so it stays the same value from one update to the next.
+struct SetOnlineLookups {
+    let people: PeopleModel?
+
+    @MainActor func callAsFunction(_ choice: OnlineChoice) {
+        people?.setCurrentLookups(choice)
+    }
 }
 
 /// The two switches, each saying where it looks and what it sends. Shared by
-/// the first-use question and the person's profile.
+/// the first-use question and Settings › General.
 struct OnlineLookupToggles: View {
     @Binding var choice: OnlineChoice
 
@@ -35,6 +48,35 @@ struct OnlineLookupToggles: View {
     }
 }
 
+/// Settings › General's Online section: what the person practicing now
+/// lets PracticeKit look up. Each person chooses their own.
+struct OnlineLookupsSection: View {
+    @Bindable var people: PeopleModel
+    /// Who is practicing, as a window's person menu last chose: Settings
+    /// follows them.
+    @AppStorage(PeopleModel.currentKey) private var currentPersonID = ""
+
+    var body: some View {
+        if people.current != nil {
+            Section {
+                OnlineLookupToggles(
+                    choice: Binding(
+                        get: { people.currentLookups }, set: { people.setCurrentLookups($0) }))
+            } header: {
+                Text("Online")
+            } footer: {
+                Text(
+                    "For the person practicing now; each person chooses their own. No name or account is sent, only the song's details."
+                )
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
+                if (note.object as? PeopleModel) !== people { people.reload() }
+            }
+            .onChange(of: currentPersonID) { people.reload() }
+        }
+    }
+}
+
 /// Asked the first time each person uses PracticeKit: may it look things up
 /// online for their songs? Both are off until they say yes.
 struct OnlineLookupsSheet: View {
@@ -46,7 +88,7 @@ struct OnlineLookupsSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Look Things Up Online?").font(.title2.bold())
             Text(
-                "PracticeKit can fill in what your songs are missing by asking two free services. Nothing about you is sent, only about the song."
+                "PracticeKit can fill in what your songs are missing by asking two free services. No name or account is sent, only the song's details."
             )
             .fixedSize(horizontal: false, vertical: true)
             Form {
@@ -55,14 +97,17 @@ struct OnlineLookupsSheet: View {
             .formStyle(.grouped)
             .scrollDisabled(true)
             .fixedSize(horizontal: false, vertical: true)
-            Text("You can change this any time in Settings › People.")
+            Text("You can change this any time in Settings › General.")
                 .font(.callout)
             HStack {
                 Spacer()
                 Button("Not Now", role: .cancel) { finish(OnlineChoice()) }
                     .keyboardShortcut(.cancelAction)
-                Button("Done") { finish(choice) }
+                // Enabled once something is on: with both off it would do
+                // what Not Now does.
+                Button("Turn On") { finish(choice) }
                     .keyboardShortcut(.defaultAction)
+                    .disabled(choice == OnlineChoice())
             }
         }
         .padding(20)

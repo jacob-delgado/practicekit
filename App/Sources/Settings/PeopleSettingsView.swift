@@ -74,8 +74,6 @@ private struct PeoplePane: View {
         .sheet(item: $editing) { person in
             PersonSheet(
                 title: "Edit \(person.name)", action: "Save", name: person.name, role: person.role,
-                lookups: model.lookups(for: person) ?? OnlineChoice(),
-                saveLookups: { model.setLookups($0, for: person) },
                 save: { model.update(person, name: $0, role: $1) })
         }
         .confirmationDialog(

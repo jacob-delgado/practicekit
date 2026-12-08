@@ -4,12 +4,11 @@ import UniformTypeIdentifiers
 
 /// The song's lyrics under the waveform (View › Show Lyrics): the line being
 /// sung stands out and stays in view. A song without lyrics offers an .lrc
-/// file, or LRCLIB when the person has allowed looking lyrics up.
+/// file, or LRCLIB, which turns looking lyrics up on when it is off.
 struct LyricsPanel: View {
     @Bindable var model: PlayerModel
     @Environment(\.onlineLookups) private var lookups
-    @Environment(\.openSettings) private var openSettings
-    @AppStorage(AppSettings.settingsPane) private var settingsPane = SettingsView.Pane.general
+    @Environment(\.setOnlineLookups) private var setLookups
     @State private var isImporting = false
 
     var body: some View {
@@ -43,27 +42,31 @@ struct LyricsPanel: View {
             HStack {
                 Button("Import Lyrics File…") { isImporting = true }
                     .help("An .lrc file, whose lines carry their times, or plain text")
-                if lookups.lyrics {
-                    Button("Look Up in LRCLIB") {
-                        Task { await model.lookUpLyrics(using: .practiceKit) }
-                    }
+                Button("Look Up Lyrics", action: lookUp)
                     .help("Sends the song's title, artist, album and length to lrclib.net")
                     .disabled(model.isLookingUpLyrics)
-                    if model.isLookingUpLyrics {
-                        ProgressView().controlSize(.small)
-                    }
+                if model.isLookingUpLyrics {
+                    ProgressView().controlSize(.small)
                 }
             }
             if !lookups.lyrics {
-                HStack {
-                    Text("To look lyrics up online, turn on Look up lyrics in Settings › People.")
-                    Button("Open People Settings…") {
-                        settingsPane = .people
-                        openSettings()
-                    }
-                }
+                Text(
+                    "Look Up Lyrics asks LRCLIB (lrclib.net), sending the song's title, artist, album and length, and turns on looking lyrics up for your songs. You can turn it off in Settings › General."
+                )
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// Looks the lyrics up, first turning looking them up on if it is off:
+    /// pressing the button is the person's yes.
+    private func lookUp() {
+        if !lookups.lyrics {
+            var choice = lookups
+            choice.lyrics = true
+            setLookups(choice)
+        }
+        Task { await model.lookUpLyrics(using: .practiceKit) }
     }
 
     private static let lyricsTypes: [UTType] =
