@@ -1,3 +1,5 @@
+import Foundation
+
 /// A flash card, generated from music theory, never copied from anywhere.
 public struct Card: Hashable, Sendable, Identifiable {
     /// The decks, in the order a beginner meets them.
@@ -50,6 +52,12 @@ public enum Cards {
         + circle + modeCards
 
     private static let stringNames = ["high E", "B", "G", "D", "A", "low E"]
+    /// An open string by its number, the thinnest and thickest said so: its
+    /// note would be the answer.
+    private static let openStrings = [
+        "the open 1st string (the thinnest)", "the open 2nd string", "the open 3rd string",
+        "the open 4th string", "the open 5th string", "the open 6th string (the thickest)",
+    ]
     private static let intervalNames = [
         "minor second", "major second", "minor third", "major third", "perfect fourth", "tritone",
         "perfect fifth", "minor sixth", "major sixth", "minor seventh", "major seventh", "octave",
@@ -61,16 +69,36 @@ public enum Cards {
         Card(id: "\(deck)-\(id)", deck: deck, prompt: prompt, answer: answer, sound: sound)
     }
 
-    /// The natural notes on each string, frets 0 to 11.
+    /// `cards` in an order of the day: the same all day, another tomorrow,
+    /// never the order they were written in, where each answer follows from
+    /// the one before (E, F, G… up a string).
+    public static func inDailyOrder(
+        _ cards: [Card], on date: Date, calendar: Calendar = .current
+    ) -> [Card] {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        let day = (parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
+        return cards.sorted { mixed($0.id, day) < mixed($1.id, day) }
+    }
+
+    /// FNV-1a over the day, then the card's id: a scramble that is the same
+    /// on every launch, as Swift's own hashing is not. The day goes first,
+    /// so every byte after it carries it through.
+    private static func mixed(_ id: String, _ day: Int) -> UInt64 {
+        "\(day)|\(id)".utf8.reduce(UInt64(14_695_981_039_346_656_037)) { hash, byte in
+            (hash ^ UInt64(byte)) &* 1_099_511_628_211
+        }
+    }
+
+    /// The natural notes on each string, frets 0 to 12.
     private static var fretboard: [Card] {
         (1...6).flatMap { string in
-            (0...11).compactMap { fret -> Card? in
+            (0...12).compactMap { fret -> Card? in
                 let pitch = Fretboard.pitch(string: string, fret: fret)
                 let name = pitch.name()
                 guard name.count == 1 else { return nil }
                 let place =
                     fret == 0
-                    ? "the open \(stringNames[string - 1]) string"
+                    ? openStrings[string - 1]
                     : "fret \(fret) on the \(stringNames[string - 1]) string"
                 return card(
                     .fretboard, "\(string)-\(fret)", "Which note is \(place)?", name,

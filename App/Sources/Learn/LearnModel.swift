@@ -260,7 +260,7 @@ final class LearnModel {
 
     // MARK: Cards
 
-    /// The cards of the chosen deck, due ones first.
+    /// The cards of the chosen deck.
     var cards: [Card] {
         switch deck {
         case .due:
@@ -269,25 +269,26 @@ final class LearnModel {
                 return review != nil
                     && Leitner.isDue(box: review?.box ?? 1, reviewed: review?.reviewedAt, now: .now)
             }
+        // A fifth up, so the answer is never the one on the page.
         case .shown:
             switch showing {
-            case .keys: Cards.about(key)
-            // A fifth up, so the answer is never the one on the page.
+            case .keys: Cards.about(Key(PitchClass(key.tonic.value + 7)))
             case .modes:
                 Cards.about(ModalScale(home: PitchClass(modal.home.value + 7), mode: modal.mode))
             }
         case .modes:
             Cards.modes
         case .fretboard:
-            Cards.all.filter { $0.deck == .fretboard }
+            Cards.inDailyOrder(Cards.all.filter { $0.deck == .fretboard }, on: .now)
         }
     }
 
-    /// What the deck is called: the shown deck is the key's or the mode's.
+    /// What the deck is called: the shown deck asks about the key or mode a
+    /// fifth up from the page's.
     func title(of deck: Deck) -> String {
         switch deck {
         case .due: "Due"
-        case .shown: showing == .keys ? "This Key" : "This Mode"
+        case .shown: "A Fifth Up"
         case .modes: "Which Mode"
         case .fretboard: "Fretboard"
         }
