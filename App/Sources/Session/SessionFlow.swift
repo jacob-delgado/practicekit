@@ -48,6 +48,7 @@ final class SessionFlow {
                 targets: today.targets(songs: songs),
                 rules: today.rules,
                 playableSongPaths: Set(songs.filter(\.isPlayable).map(\.relativePath)))
+            today.sittingStarted()
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {
             problem = "A session is at least \(minimum) minutes."
@@ -74,8 +75,10 @@ final class SessionFlow {
         origin = .today
     }
 
-    /// Closes the ended session's summary; returns where to go back to.
-    func close() -> SidebarItem {
+    /// Closes the ended session's summary; returns where to go back to. A
+    /// false start was no sitting, so `today` plans the day afresh.
+    func close(today: TodayModel) -> SidebarItem {
+        if session?.isFalseStart == true { today.sessionWasFalseStart() }
         session = nil
         defer { origin = .today }
         return origin

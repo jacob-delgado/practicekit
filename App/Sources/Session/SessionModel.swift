@@ -164,6 +164,9 @@ final class SessionModel {
 
     /// Seconds practiced in the whole session.
     var elapsed: Double { run.elapsed(at: now) }
+    /// Whether it practiced less than the shortest session, so it wasn't
+    /// one of the day's sittings.
+    var isFalseStart: Bool { run.isFalseStart(at: now) }
 
     /// Seconds left in the current step's plan (negative when over).
     var stepRemaining: Double { run.remaining(at: now) }

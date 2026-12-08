@@ -43,3 +43,35 @@ public enum PlannedLength: Equatable, Sendable {
         min(max(minutes, otherRange.lowerBound), otherRange.upperBound)
     }
 }
+
+/// Which sitting of the day a plan is for (docs/design.md, *Today*). Past
+/// ``SessionPlan/longest`` minutes a day is two sittings with a long break
+/// between; the second is planned when the person comes back.
+public enum Sitting: Equatable, Sendable {
+    /// The day's only sitting, or the first of two.
+    case first
+    /// The second of two, the first started, of a day of these minutes.
+    case second(ofDay: Int)
+
+    /// The minutes to plan for this sitting of a day of `dayMinutes`: all
+    /// of them in one sitting, else the first's longer half, or the
+    /// second's own day's other half.
+    public func plannedMinutes(ofDay dayMinutes: Int) -> Int {
+        switch self {
+        case .first: SessionPlan.sittings(of: dayMinutes)[0]
+        case .second(let day): SessionPlan.sittings(of: day).last ?? day
+        }
+    }
+
+    /// The sitting to plan once this one starts, on a day of `dayMinutes`:
+    /// the same again for a day in one sitting, the second after the
+    /// first of two, and nil after the second, the day's plan done.
+    public func afterStarting(dayOf dayMinutes: Int) -> Sitting? {
+        switch self {
+        case .first where SessionPlan.sittings(of: dayMinutes).count > 1:
+            .second(ofDay: dayMinutes)
+        case .first: .first
+        case .second: nil
+        }
+    }
+}

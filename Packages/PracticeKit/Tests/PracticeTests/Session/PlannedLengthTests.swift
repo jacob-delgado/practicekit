@@ -48,3 +48,54 @@ struct PlannedLengthTests {
         #expect(length.minutes == kept)
     }
 }
+
+/// A day past an hour and a half is two sittings; the second is planned
+/// once the first starts, and the day's plan is done when it starts.
+struct SittingTests {
+    @Test func aLongDaysFirstSittingPlansTheLongerHalf() {
+        // Arrange
+        let sitting = Sitting.first
+
+        // Act
+        let minutes = sitting.plannedMinutes(ofDay: 91)
+
+        // Assert
+        #expect(minutes == 46)
+    }
+
+    @Test func startingTheFirstOfTwoSittingsLeavesTheSecond() throws {
+        // Arrange
+        let sitting = Sitting.first
+
+        // Act
+        let next = try #require(sitting.afterStarting(dayOf: 91))
+
+        // Assert
+        #expect(next == .second(ofDay: 91))
+        #expect(next.plannedMinutes(ofDay: 91) == 45)
+    }
+
+    @Test func startingTheSecondSittingEndsTheDaysPlan() {
+        // Arrange
+        let sitting = Sitting.second(ofDay: 91)
+
+        // Act
+        let next = sitting.afterStarting(dayOf: 91)
+
+        // Assert
+        #expect(next == nil)
+    }
+
+    @Test(arguments: [5, 30, 90])
+    func aDayInOneSittingPlansItAgainAfterStarting(minutes: Int) {
+        // Arrange
+        let sitting = Sitting.first
+
+        // Act
+        let next = sitting.afterStarting(dayOf: minutes)
+
+        // Assert
+        #expect(next == .first)
+        #expect(Sitting.first.plannedMinutes(ofDay: minutes) == minutes)
+    }
+}

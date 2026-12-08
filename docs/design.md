@@ -236,8 +236,15 @@ by the input and output latency; tempo and length lock once a loop exists.
   minutes the plan is the first of two sittings, half the time (the longer
   half), and says so: "Over 90 minutes is better as two sittings. This plan
   is the first 46 minutes; then take at least 90 minutes off the guitar,
-  and plan the other 45." A plan edited past 90 minutes notes the long
-  break the method advises.
+  and come back to Today for the other 45." Once the first starts, Today
+  keeps the second for the person's return, even through a quit: it plans
+  the other 45 and says "The second sitting of your 91 minutes: you've
+  practiced 46 minutes today." Starting the second ends the day's plan, and
+  the length is chosen afresh; choosing another length before then plans
+  that instead. A plan edited past 90 minutes notes the long break the
+  method advises. Several shorter sittings a day (two of 30 minutes, then
+  10) are ordinary: after each, Today asks for a length again and plans
+  the next from it, and the day's goals and minutes add them up.
 - **Edit Plan…** (also in the Session menu) opens a sheet to change the
   plan before approving it: each step's minutes (1 to 60), its place (Move
   Up and Down, ⌥⌘↑ and ⌥⌘↓ on the selected step, or drag), removing a
@@ -710,7 +717,7 @@ today's song whole. Its reps count toward that item's goals.
 | 6–10 min | Tune 1, hear it first 1, warm-up 2, scale 3, song 5, chord changes 3, eyes closed 1 |
 | 11–30 min | Tune 2, hear it first 1, warm-up 3, scale 3, song 6, chord changes 4, review 4, eyes closed 2 |
 | Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, eyes closed closes the last, so the session ends on the song; the song is in each, and so are the scale and chord changes, except that with a song a middle stretch gives their time to the song and the review, so the drills aren't repeated stretch after stretch; the review is in the middle stretches, or with none, in the last |
-| Over 90 min | Two sittings: the plan is the first, half the time |
+| Over 90 min | Two sittings: the plan is the first, the longer half; coming back, the second plans the other |
 
 ## Data model
 

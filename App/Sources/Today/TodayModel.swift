@@ -18,14 +18,24 @@ final class TodayModel {
 
     /// How long the person plans to practice; nothing is preselected.
     var length = PlannedLength.unchosen {
-        didSet { replan() }
+        didSet {
+            // Another length chosen is another plan for the day, not the
+            // second sitting of the last one. None chosen, as after a
+            // session, keeps it for the return.
+            if case .second(let day) = sitting, let chosen = length.minutes, chosen != day {
+                leaveSecondSitting()
+            }
+            replan()
+        }
     }
 
     /// The minutes planned, if chosen.
     var minutes: Int? { length.minutes }
-    /// The minutes of each sitting: one, or past an hour and a half two,
-    /// of which the plan is the first.
-    var sittings: [Int] { minutes.map(SessionPlan.sittings(of:)) ?? [] }
+    /// Which sitting of the day the plan is for: past an hour and a half
+    /// the day is two, and the second is planned once the first starts.
+    private(set) var sitting = Sitting.first {
+        didSet { replan() }
+    }
     /// What to work on: a song (or a part), drills, or both.
     private(set) var focus = PracticeFocus() {
         didSet {
@@ -44,6 +54,7 @@ final class TodayModel {
     private struct PlanInputs: Equatable {
         let focus: PracticeFocus
         let minutes: Int
+        let sitting: Sitting
         let rules: PracticeRules
     }
     /// What the plan showing was suggested for.
@@ -99,10 +110,12 @@ final class TodayModel {
     /// Where journal work that fails is said.
     let problems: LibraryProblems
     private let calendar = Calendar.current
+    private let secondSittings: SecondSittings
 
-    init(journal: Journal?, problems: LibraryProblems) {
+    init(journal: Journal?, problems: LibraryProblems, defaults: UserDefaults = .standard) {
         self.journal = journal
         self.problems = problems
+        secondSittings = SecondSittings(defaults: defaults)
     }
 
     private static let choosePrompt =
@@ -144,11 +157,11 @@ final class TodayModel {
         }
         // The same choices again (a refresh, a goal ticked, the same song
         // chosen) keep the plan and the person's edits to it.
-        let inputs = PlanInputs(focus: focus, minutes: minutes, rules: rules)
+        let inputs = PlanInputs(focus: focus, minutes: minutes, sitting: sitting, rules: rules)
         guard inputs != plannedFor || draft == nil else { return }
         do {
             let steps = try SessionPlan.suggest(
-                minutes: SessionPlan.sittings(of: minutes)[0], focus: focus, rules: rules)
+                minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules)
             show(.ready(PlanDraft(suggested: steps)), for: inputs)
         } catch SessionPlan.Failure.tooShort(let minimum) {
             show(.waiting("A session is at least \(minimum) minutes."), for: nil)
@@ -229,6 +242,7 @@ final class TodayModel {
         problems.attempt(.notRead("today's goals and your week")) { [self] in
             defer { replan() }
             try load(for: person, from: journal, now: .now)
+            restoreSitting(for: person)
         }
         checkProgress()
     }
@@ -339,5 +353,73 @@ final class TodayModel {
     /// The suggestion shown when no goal is set: the method's own target.
     var suggestedGoal: String {
         "Play the hardest part \(rules.cleanToPass) times clean in a row"
+    }
+}
+
+/// A long day's two sittings: the note on the plan, and the second kept
+/// for the person's return.
+extension TodayModel {
+    /// What the plan says about the day's sittings: past an hour and a
+    /// half, that it is the first of two, or the second after it.
+    var sittingNote: String? {
+        guard let minutes else { return nil }
+        let sittings = SessionPlan.sittings(of: minutes)
+        switch sitting {
+        case .first where sittings.count == 2:
+            return
+                "Over \(SessionPlan.longest) minutes is better as two sittings. This plan is the first \(sittings[0]) minutes; then take at least 90 minutes off the guitar, and come back to Today for the other \(sittings[1])."
+        case .first:
+            return nil
+        case .second(let day):
+            let practiced =
+                switch todayTotals.minutes {
+                case 0: ""
+                case 1: ": you've practiced 1 minute today"
+                case let minutes: ": you've practiced \(minutes) minutes today"
+                }
+            return
+                "The second sitting of your \(day) minutes\(practiced). This plan is the other \(sitting.plannedMinutes(ofDay: day))."
+        }
+    }
+
+    /// A session started from the plan. After the first of two sittings,
+    /// Today keeps the second for the person's return, through a quit;
+    /// after the second, the day's plan is done and a length is chosen
+    /// afresh.
+    func sittingStarted() {
+        guard let minutes, let person else { return }
+        guard let next = sitting.afterStarting(dayOf: minutes) else {
+            secondSittings.forget(person.id)
+            sitting = .first
+            length = .unchosen
+            return
+        }
+        if case .second(let day) = next {
+            // The day it starts on, even with Today open since before midnight.
+            secondSittings.keep(day, for: person.id, on: calendar.startOfDay(for: .now))
+        }
+        sitting = next
+    }
+
+    /// The session just ended was a false start: after a long day's first
+    /// sitting, no second waits, and the day is planned afresh.
+    func sessionWasFalseStart() {
+        if case .second = sitting { leaveSecondSitting() }
+    }
+
+    /// Takes up the second sitting `person` has waiting today, if any.
+    private func restoreSitting(for person: Person) {
+        if let day = secondSittings.dayMinutes(for: person.id, on: today) {
+            if sitting != .second(ofDay: day) { sitting = .second(ofDay: day) }
+            if length.minutes != day { length = .other(day) }
+        } else if case .second = sitting {
+            sitting = .first
+        }
+    }
+
+    /// Plans the day afresh rather than its second sitting.
+    private func leaveSecondSitting() {
+        sitting = .first
+        if let person { secondSittings.forget(person.id) }
     }
 }

@@ -48,4 +48,21 @@ struct SessionRunSittingTests {
         // Assert
         #expect(run.coach.awaitsFirstRun && !run.coach.awaitsColdRun)
     }
+
+    @Test(arguments: [60.0, 1])
+    func aRunStoppedBeforeTheShortestSessionIsAFalseStart(minuteLength: Double) throws {
+        // Arrange: a run whose minutes last `minuteLength` seconds
+        let shortest = Double(SessionPlan.shortest) * minuteLength
+        var run = SessionRun(
+            plan: try PlanDraft(suggested: [PlannedStep(.song(Self.song), minutes: 10)]).approve(),
+            at: Self.start, minuteLength: minuteLength)
+
+        // Act: paused as long as the shortest session, which isn't practice
+        try run.pause(at: Self.start + 1)
+        try run.resume(at: Self.start + 1 + shortest)
+
+        // Assert: a false start until it has run the shortest session
+        #expect(run.isFalseStart(at: Self.start + 2 * shortest - 1))
+        #expect(!run.isFalseStart(at: Self.start + 2 * shortest))
+    }
 }

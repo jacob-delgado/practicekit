@@ -18,6 +18,71 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
     }
 
+    /// The app, with a planned minute lasting `minute` seconds, planning
+    /// 91 minutes on Song A: the first of two sittings.
+    @MainActor
+    private func planningNinetyOneMinutes(minute: String = "60") -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["PRACTICEKIT_UI_TEST_MINUTE"] = minute
+        _ = FixtureLibrary(songs: ["Song A"]).launch(app)
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["60 min"].firstMatch.click()
+        app.descendants(matching: .any)["Other"].firstMatch.click()
+        let more = app.buttons["More Minutes"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        for _ in 0..<31 { more.click() }
+        XCTAssertTrue(app.staticTexts["Your 46-minute plan"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    @MainActor
+    func testComingBackAfterTheFirstSittingPlansTheSecond() throws {
+        // Arrange: a minute lasts a second
+        let app = planningNinetyOneMinutes(minute: "1")
+
+        // Act: the first sitting, past the shortest session, then back
+        app.toolbars.buttons["Start Session"].click()
+        _ = XCTWaiter.wait(
+            for: [XCTestExpectation(description: "the shortest session, 5 s here")], timeout: 6)
+        app.stopSession()
+        app.sheets.buttons["Done"].click()
+
+        // Assert: the other 45 planned, said as the second sitting
+        XCTAssertTrue(app.staticTexts["Your 45-minute plan"].waitForExistence(timeout: 10))
+        let note = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
+                "The second sitting of your 91 minutes", "The second sitting of your 91 minutes"))
+        XCTAssertTrue(note.firstMatch.exists)
+
+        // Act: the second sitting, then back to Today
+        app.toolbars.buttons["Start Session"].click()
+        app.stopSession()
+        app.sheets.buttons["Done"].click()
+
+        // Assert: the day's plan done, a length to choose again
+        XCTAssertTrue(
+            app.staticTexts["Choose what to work on and how long, and your plan appears here."]
+                .waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testAFirstSittingStoppedAtOnceLeavesTheDayToPlanAfresh() throws {
+        // Arrange
+        let app = planningNinetyOneMinutes()
+
+        // Act: started by mistake, stopped at once
+        app.toolbars.buttons["Start Session"].click()
+        app.stopSession()
+        app.sheets.buttons["Done"].click()
+
+        // Assert: no second sitting waiting
+        XCTAssertTrue(
+            app.staticTexts["Choose what to work on and how long, and your plan appears here."]
+                .waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Your 45-minute plan"].exists)
+    }
+
     @MainActor
     func testPastAnHourAndAHalfPlansTheFirstOfTwoSittings() throws {
         // Arrange: Song A, an hour
@@ -37,7 +102,7 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your 46-minute plan"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["Minutes"].value as? String, "91 minutes")
         let note =
-            "Over 90 minutes is better as two sittings. This plan is the first 46 minutes; then take at least 90 minutes off the guitar, and plan the other 45."
+            "Over 90 minutes is better as two sittings. This plan is the first 46 minutes; then take at least 90 minutes off the guitar, and come back to Today for the other 45."
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", note, note))
                 .firstMatch.exists)
