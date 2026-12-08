@@ -243,7 +243,7 @@ final class SessionModel {
     /// that plays the song, for the cold run with the guitar off.
     var guitar = GuitarPart.heard
     /// How each step's first run was played, by step, once played.
-    private var firstRuns: [Int: HowPlayed] = [:]
+    private(set) var firstRuns: [Int: HowPlayed] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?
@@ -372,41 +372,6 @@ final class SessionModel {
             }
         }
         now = date
-    }
-}
-
-/// How the first run went: the day's cold run, or a later sitting's.
-extension SessionModel {
-    /// The first run of the first step that has one: the day's cold run,
-    /// or, after it, this session's first run.
-    var firstRun: Rep? { run.coaches.compactMap(\.firstRun).first }
-
-    /// How `firstRun` went, as played: "clean at 72 BPM, with the guitar
-    /// off"; nil before it is played.
-    var firstRunSaid: String? {
-        guard let first = firstRun else { return nil }
-        let step = run.coaches.firstIndex { $0.firstRun != nil }
-        return (step.flatMap { firstRuns[$0] } ?? HowPlayed()).said(first)
-    }
-
-    /// How the step's first run went, as played, once played: "Cold run:
-    /// clean at 72 BPM", or a later sitting's "First run: …".
-    var stepFirstRunLine: String? {
-        guard let first = coach.firstRun else { return nil }
-        let label = coach.coldRun == nil ? "First run" : "Cold run"
-        return "\(label): \((firstRuns[run.index] ?? HowPlayed()).said(first))"
-    }
-}
-
-/// How a run was played: its tempo, when known, and whether the song's
-/// guitar part was heard.
-struct HowPlayed: Equatable {
-    var tempoBPM: Int?
-    var guitar = GuitarPart.heard
-
-    /// "clean at 72 BPM", "not clean, at 72 BPM, with the guitar off".
-    func said(_ rep: Rep) -> String {
-        rep.said(atBPM: tempoBPM) + (guitar == .silent ? ", with the guitar off" : "")
     }
 }
 
