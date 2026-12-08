@@ -48,6 +48,9 @@ extension Journal {
             if let target = record.target {
                 context.insert(GoalTarget(goalID: record.id, personID: person.id, value: target))
             }
+            if let item = record.item {
+                context.insert(GoalItem(goalID: record.id, personID: person.id, key: item))
+            }
             added += 1
         }
         added += try restoreSongs(archive, people: people)

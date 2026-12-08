@@ -123,11 +123,12 @@ extension Journal {
         return try context.fetch(descriptor).filter { $0.person?.id == personID }
     }
 
-    /// Adds a goal for `person` on the day containing `date`.
+    /// Adds a goal for `person` on the day containing `date`: a number to
+    /// reach (`target`) on an item (`item`, its key) when it has them.
     @discardableResult
     public func addGoal(
-        _ text: String, kind: Goal.Kind, target: Int? = nil, source: Goal.Source,
-        for person: Person, on date: Date, calendar: Calendar = .current
+        _ text: String, kind: Goal.Kind, target: Int? = nil, item: String? = nil,
+        source: Goal.Source, for person: Person, on date: Date, calendar: Calendar = .current
     ) throws -> Goal {
         let goal = Goal(
             person: person, day: calendar.startOfDay(for: date), kind: kind, text: text,
@@ -135,6 +136,9 @@ extension Journal {
         context.insert(goal)
         if let target {
             context.insert(GoalTarget(goalID: goal.id, personID: person.id, value: target))
+        }
+        if let item {
+            context.insert(GoalItem(goalID: goal.id, personID: person.id, key: item))
         }
         try commit()
         return goal
@@ -148,16 +152,25 @@ extension Journal {
             .reduce(into: [:]) { $0[$1.goalID] = $1.value }
     }
 
+    /// The items of `goals` that name one, as keys, by goal identity.
+    public func items(of goals: [Goal]) throws -> [UUID: String] {
+        let ids = Set(goals.map(\.id))
+        return try context.fetch(FetchDescriptor<GoalItem>())
+            .filter { ids.contains($0.goalID) }
+            .reduce(into: [:]) { $0[$1.goalID] = $1.key }
+    }
+
     /// Marks `goal` met or not.
     public func setDone(_ goal: Goal, _ isDone: Bool) throws {
         goal.isDone = isDone
         try commit()
     }
 
-    /// Removes `goal`, and its target.
+    /// Removes `goal`, and its target and item.
     public func remove(_ goal: Goal) throws {
         let id = goal.id
         try context.delete(model: GoalTarget.self, where: #Predicate { $0.goalID == id })
+        try context.delete(model: GoalItem.self, where: #Predicate { $0.goalID == id })
         context.delete(goal)
         try commit()
     }

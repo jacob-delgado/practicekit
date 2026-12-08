@@ -37,6 +37,9 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let isDone: Bool, createdAt: Date
         /// The goal's number, if it has one; absent in older backups.
         var target: Int?
+        /// The key of the item it is for, if it names one; absent in older
+        /// backups.
+        var item: String?
     }
 
     /// Where a person is with a song.
@@ -278,11 +281,14 @@ extension Journal {
         let targets = try all(GoalTarget.self).reduce(into: [UUID: Int]()) {
             $0[$1.goalID] = $1.value
         }
+        let items = try all(GoalItem.self).reduce(into: [UUID: String]()) {
+            $0[$1.goalID] = $1.key
+        }
         archive.goals = try all(Goal.self).map {
             .init(
                 id: $0.id, personID: $0.person?.id, day: $0.day, kind: $0.kindValue, text: $0.text,
                 source: $0.sourceValue, isDone: $0.isDone, createdAt: $0.createdAt,
-                target: targets[$0.id])
+                target: targets[$0.id], item: items[$0.id])
         }
         archive.songProgress = try all(SongProgress.self).map {
             .init(
