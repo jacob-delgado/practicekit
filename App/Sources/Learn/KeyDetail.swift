@@ -14,7 +14,7 @@ struct KeyDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(key.name).font(.system(.title, design: .serif, weight: .bold))
             Text(
-                "\(signature(key)). Relative minor \(key.relativeMinorName) minor. Neighbors \(named(key.neighbors.subdominant)) and \(named(key.neighbors.dominant))."
+                "\(key.signatureName). Relative minor \(key.relativeMinorName) minor. Neighbors \(named(key.neighbors.subdominant)) and \(named(key.neighbors.dominant))."
             )
             .fixedSize(horizontal: false, vertical: true)
             if !songs.isEmpty {
@@ -58,11 +58,6 @@ struct KeyDetail: View {
         return circle == key ? key.name : "\(key.name) (the same notes as \(circle.name))"
     }
 
-    private func signature(_ key: Key) -> String {
-        let count = abs(key.accidentals)
-        if count == 0 { return "No sharps or flats" }
-        return "\(count) \(key.usesFlats ? "flat" : "sharp")\(count == 1 ? "" : "s")"
-    }
 }
 
 /// The chosen key `key` beside the circle, `width` wide (the panel's

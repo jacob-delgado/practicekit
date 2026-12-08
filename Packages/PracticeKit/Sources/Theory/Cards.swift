@@ -107,20 +107,11 @@ public enum Cards {
         }
     }
 
-    private static let sharpOrder = ["F♯", "C♯", "G♯", "D♯", "A♯", "E♯", "B♯"]
-    private static let flatOrder = ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭", "F♭"]
-
     private static func tonic(_ key: Key) -> Int { 60 + key.tonic.value }
 
     private static var keySignatures: [Card] {
         Key.all.map { key in
-            let count = abs(key.accidentals)
-            let names = (key.usesFlats ? flatOrder : sharpOrder).prefix(count).joined(
-                separator: ", ")
-            let answer =
-                count == 0
-                ? "None"
-                : "\(count) \(key.usesFlats ? "flat" : "sharp")\(count == 1 ? "" : "s"): \(names)"
+            let answer = key.signature.isEmpty ? "None" : key.signatureName
             return card(
                 .keySignatures, key.name, "What is the key signature of \(key.name)?", answer,
                 .melody(majorScale(key)))
