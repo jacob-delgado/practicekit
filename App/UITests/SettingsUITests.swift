@@ -121,10 +121,10 @@ final class SettingsUITests: XCTestCase {
         app.chooseSong("Song A")
         app.descendants(matching: .any)["45 min"].firstMatch.click()
 
-        // Assert: each tile reads as "<step>, <n> minutes"
+        // Assert: each tile reads as text, "<step>, <n> minutes, …"
         let tile = { (step: String) in
-            app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH %@", "\(step), ")).firstMatch
+            app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH %@", "\(step), "))
+                .firstMatch
         }
         XCTAssertTrue(tile("Tune").waitForExistence(timeout: 5), "the plan is shown")
         XCTAssertFalse(tile("Break").exists)

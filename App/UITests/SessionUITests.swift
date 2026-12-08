@@ -71,9 +71,9 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("15 min", in: app)
 
-        // Assert: the plan's review names Song B
-        let review = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH 'Review, ' AND label ENDSWITH ', Song B'"))
+        // Assert: the plan's review names Song B, its tile read as text
+        let review = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Review, ' AND value ENDSWITH ', Song B'"))
         XCTAssertTrue(review.firstMatch.waitForExistence(timeout: 5))
 
         // Act: start, and on to the review

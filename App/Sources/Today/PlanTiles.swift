@@ -42,10 +42,18 @@ struct PlanTiles: View {
                     .strokeBorder(.separator, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            [step.kind.title, "\(step.minutes) minutes", detail].compactMap { $0 }
-                .joined(separator: ", "))
+        // One text, read as the tile shows it: a bare element has no role,
+        // which the accessibility audit refuses.
+        .accessibilityRepresentation {
+            Text(
+                [step.kind.title, Self.minutes(step.minutes), detail].compactMap { $0 }
+                    .joined(separator: ", "))
+        }
+    }
+
+    /// "1 minute", "6 minutes".
+    private static func minutes(_ count: Int) -> String {
+        count == 1 ? "1 minute" : "\(count) minutes"
     }
 
     private func background(_ step: PracticeStep) -> AnyShapeStyle {
