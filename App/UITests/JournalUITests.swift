@@ -198,7 +198,7 @@ final class JournalUITests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(week.waitForExistence(timeout: 10))
         let said = week.value as? String ?? ""
-        XCTAssertTrue(said.hasSuffix("best song 120 BPM"), said)
+        XCTAssertTrue(said.hasSuffix("best song Song 120, 120 of 120 BPM"), said)
         XCTAssertFalse(said.contains("best scale"), said)
     }
 

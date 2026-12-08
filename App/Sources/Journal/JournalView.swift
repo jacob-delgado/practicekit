@@ -35,7 +35,7 @@ struct JournalView: View {
                     if !model.blockWeeks.isEmpty {
                         BlockView(
                             weeks: model.blockWeeks, current: model.block?.week,
-                            goalDays: model.rules.weeklyDays)
+                            goalDays: model.rules.weeklyDays, songs: songs)
                     }
                 }
                 daysHeader
