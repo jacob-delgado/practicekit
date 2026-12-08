@@ -13,17 +13,17 @@ struct BlockWeeksTests {
         return calendar
     }
 
-    /// A finished session on Song A at `date` lasting `minutes`, with one
-    /// clean rep at `bpm` in a step of `kind`.
+    /// A finished session on `song` at `date` lasting `minutes`, with one
+    /// clean rep at `bpm` in a step of `kind`, the cold run if `coldRun`.
     private static func practice(
         _ journal: Journal, _ person: Person, at date: Date, minutes: Double, bpm: Int? = nil,
-        kind: String = "song"
+        kind: String = "song", song: String = "Song A", coldRun: Bool = false
     ) throws {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A", steps: [(kind, 10)], at: date)
+            for: person, plannedMinutes: 10, songPath: song, steps: [(kind, 10)], at: date)
         if let bpm, let step = session.orderedSteps.first {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: bpm, in: step, at: date + 1)
+                clean: true, coldRun: coldRun, tempoBPM: bpm, in: step, at: date + 1)
         }
         try journal.finish(session, at: date + minutes * 60, pausedSeconds: 0)
     }
@@ -51,13 +51,13 @@ struct BlockWeeksTests {
             weeks[0]
                 == BlockWeek(
                     number: 1, start: Self.monday, fullDays: 1, shortDays: 1,
-                    bestScaleTempo: nil, bestSongTempo: 90, metGoal: false))
+                    bestScaleTempo: nil, bestSongTempos: ["Song A": 90], metGoal: false))
         #expect(
             weeks[1]
                 == BlockWeek(
                     number: 2, start: Self.monday + 7 * Self.day, fullDays: 5, shortDays: 0,
-                    bestScaleTempo: nil, bestSongTempo: nil, metGoal: true))
-        #expect(weeks[2].fullDays == 0 && weeks[2].bestSongTempo == nil && !weeks[2].metGoal)
+                    bestScaleTempo: nil, bestSongTempos: [:], metGoal: true))
+        #expect(weeks[2].fullDays == 0 && weeks[2].bestSongTempos.isEmpty && !weeks[2].metGoal)
     }
 
     @Test func aWeeksBestScaleAndSongTemposAreKeptApart() throws {
@@ -83,7 +83,39 @@ struct BlockWeeksTests {
 
         // Assert: each figure its own; the warm-up and the review in neither
         #expect(week.bestScaleTempo == 80)
-        #expect(week.bestSongTempo == 94)
+        #expect(week.bestSongTempos == ["Song A": 94])
+    }
+
+    @Test func eachSongKeepsItsOwnBestWarmTempo() throws {
+        // Arrange: Song A clean at 80 after a cold run at 95; Song B at 70
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(journal, sam, at: Self.monday, minutes: 10, bpm: 95, coldRun: true)
+        try Self.practice(journal, sam, at: Self.monday + 3_600, minutes: 10, bpm: 80)
+        try Self.practice(
+            journal, sam, at: Self.monday + 7_200, minutes: 10, bpm: 70, song: "Song B")
+
+        // Act
+        let week = try #require(
+            try journal.blockWeeks(
+                for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, calendar: Self.calendar
+            ).first)
+
+        // Assert
+        #expect(week.bestSongTempos == ["Song A": 80, "Song B": 70])
+    }
+
+    @Test func theWeeksSongIsTheOnePlayedClosestToItsFullSpeed() {
+        // Arrange: A at 79 of 92, B at 100 of 140, C's full speed unknown
+        let week = BlockWeek(
+            number: 1, start: Self.monday, fullDays: 3, shortDays: 0, bestScaleTempo: nil,
+            bestSongTempos: ["A": 79, "B": 100, "C": 60], metGoal: false)
+
+        // Act
+        let closest = week.songClosestToFullSpeed(fullSpeeds: ["A": 92, "B": 140])
+
+        // Assert
+        #expect(closest == SongTempo(path: "A", bpm: 79, fullSpeedBPM: 92))
     }
 
     @Test func lessonDaysCountAsFullDaysTowardTheGoal() throws {

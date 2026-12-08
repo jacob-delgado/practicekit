@@ -1,21 +1,28 @@
 import Journal
+import Library
 import SwiftUI
 
 /// The practice block at a glance (docs/design.md, *Journal*): each week's
-/// full and short days, its best clean scale and song tempos, and a ring on
-/// the weeks with the practice days the method asks for.
+/// full and short days, its best clean scale tempo, the song it played
+/// closest to full speed, and a ring on the weeks with the practice days
+/// the method asks for.
 struct BlockView: View {
     let weeks: [BlockWeek]
     /// The week in progress, from 1.
     let current: Int?
     /// The practice days that earn a week its ring.
     let goalDays: Int
+    /// The library's songs, for their names and full speeds.
+    let songs: [Song]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 6)], spacing: 10) {
                 ForEach(weeks, id: \.number) { week in
-                    WeekCell(week: week, isCurrent: week.number == current, goalDays: goalDays)
+                    let song = week.songClosestToFullSpeed(fullSpeeds: fullSpeeds)
+                    WeekCell(
+                        week: week, song: song, songName: song.map { name(of: $0.path) },
+                        isCurrent: week.number == current, goalDays: goalDays)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -24,6 +31,17 @@ struct BlockView: View {
             BlockLegend(weeks: weeks.count, goalDays: goalDays)
                 .accessibilityHidden(true)
         }
+    }
+
+    /// Each song's tempo at full speed, in whole BPM, by path.
+    private var fullSpeeds: [String: Int] {
+        songs.reduce(into: [:]) { speeds, song in
+            speeds[song.relativePath] = song.info.tempoBPM.map { Int($0.rounded()) }
+        }
+    }
+
+    private func name(of path: String) -> String {
+        songs.first { $0.relativePath == path }?.name ?? path
     }
 }
 
@@ -57,7 +75,7 @@ private struct BlockLegend: View {
                 TempoKey(kind: .scale)
                 TempoKey(kind: .song)
             }
-            Text("A week with no scale or no song shows no number for it.")
+            Text("No number: no clean run that week, or a song without a known tempo.")
         }
         .font(.caption)
         .fixedSize(horizontal: false, vertical: true)
@@ -66,6 +84,9 @@ private struct BlockLegend: View {
 
 private struct WeekCell: View {
     let week: BlockWeek
+    /// The song the week played closest to full speed.
+    let song: SongTempo?
+    let songName: String?
     let isCurrent: Bool
     let goalDays: Int
 
@@ -81,8 +102,8 @@ private struct WeekCell: View {
                 }
             DaysBar(full: week.fullDays, short: week.shortDays)
             VStack(alignment: .leading, spacing: 1) {
-                TempoLine(kind: .scale, bpm: week.bestScaleTempo)
-                TempoLine(kind: .song, bpm: week.bestSongTempo)
+                TempoLine(kind: .scale, figure: week.bestScaleTempo.map(String.init))
+                TempoLine(kind: .song, figure: song.map { Self.percent($0.share) })
             }
         }
         .padding(.vertical, 4)
@@ -101,13 +122,19 @@ private struct WeekCell: View {
     private var spoken: String {
         var parts = [days(week.fullDays, "full"), days(week.shortDays, "short")]
         if let tempo = week.bestScaleTempo { parts.append("best scale \(tempo) BPM") }
-        if let tempo = week.bestSongTempo { parts.append("best song \(tempo) BPM") }
+        if let song, let songName {
+            parts.append("best song \(songName), \(song.bpm) of \(song.fullSpeedBPM) BPM")
+        }
         if week.metGoal { parts.append("\(goalDays) or more practice days") }
         return parts.joined(separator: ", ")
     }
 
     private func days(_ count: Int, _ kind: String) -> String {
         count == 1 ? "1 \(kind) day" : "\(count) \(kind) days"
+    }
+
+    private static func percent(_ share: Double) -> String {
+        share.formatted(.percent.precision(.fractionLength(0)))
     }
 }
 
@@ -117,21 +144,24 @@ private enum TempoKind {
 
     var symbol: String { self == .scale ? "stairs" : "music.note" }
     var meaning: String {
-        self == .scale ? "Best clean scale tempo, in BPM" : "Best clean song tempo, in BPM"
+        self == .scale
+            ? "Best clean scale tempo, in BPM"
+            : "Best clean song tempo, as a share of the song's full speed"
     }
 }
 
-/// A week's best clean tempo of one kind, behind its symbol; a blank line
-/// in a week without one, so the weeks' figures line up.
+/// A week's figure of one kind, behind its symbol, which alone tells the
+/// two apart, so it is drawn in the text's color; a blank line in a week
+/// without one, so the weeks' figures line up.
 private struct TempoLine: View {
     let kind: TempoKind
-    let bpm: Int?
+    let figure: String?
 
     var body: some View {
         HStack(spacing: 3) {
-            Image(systemName: kind.symbol).font(.caption2).foregroundStyle(.secondary)
-                .opacity(bpm == nil ? 0 : 1)
-            Text(bpm.map(String.init) ?? " ").font(.caption).monospacedDigit()
+            Image(systemName: kind.symbol).font(.caption2)
+                .opacity(figure == nil ? 0 : 1)
+            Text(figure ?? " ").font(.caption).monospacedDigit()
         }
     }
 }
@@ -142,7 +172,7 @@ private struct TempoKey: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: kind.symbol).foregroundStyle(.secondary)
+            Image(systemName: kind.symbol)
             Text(kind.meaning)
         }
     }
@@ -168,15 +198,21 @@ private struct DaysBar: View {
 }
 
 #Preview("Week 3 of 12") {
-    BlockView(weeks: previewWeeks(practiced: 3), current: 3, goalDays: previewGoalDays)
-        .frame(width: 632)
-        .padding()
+    BlockView(
+        weeks: previewWeeks(practiced: 3), current: 3, goalDays: previewGoalDays,
+        songs: PreviewLibrary.songs
+    )
+    .frame(width: 632)
+    .padding()
 }
 
 #Preview("A whole block") {
-    BlockView(weeks: previewWeeks(practiced: 12), current: 12, goalDays: previewGoalDays)
-        .frame(width: 632)
-        .padding()
+    BlockView(
+        weeks: previewWeeks(practiced: 12), current: 12, goalDays: previewGoalDays,
+        songs: PreviewLibrary.songs
+    )
+    .frame(width: 632)
+    .padding()
 }
 
 /// The days a week the sample person means to practice.
@@ -185,6 +221,7 @@ private let previewGoalDays = 5
 /// A 12-week block whose first `practiced` weeks have practice, the
 /// others ahead; a week meets the goal on five days, as
 /// ``Journal/blockWeeks(for:at:blockWeeks:goalDays:calendar:)`` judges.
+@MainActor
 private func previewWeeks(practiced: Int) -> [BlockWeek] {
     let start = Calendar.current.date(byAdding: .weekOfYear, value: 1 - practiced, to: .now) ?? .now
     return (1...12).map { number in
@@ -193,13 +230,19 @@ private func previewWeeks(practiced: Int) -> [BlockWeek] {
         guard number <= practiced else {
             return BlockWeek(
                 number: number, start: week, fullDays: 0, shortDays: 0, bestScaleTempo: nil,
-                bestSongTempo: nil, metGoal: false)
+                bestSongTempos: [:], metGoal: false)
         }
         let (fullDays, shortDays) = (2 + number % 4, number % 2)
         return BlockWeek(
             number: number, start: week, fullDays: fullDays, shortDays: shortDays,
             // Every third week without a scale, to show its blank.
-            bestScaleTempo: number % 3 == 0 ? nil : 60 + number * 2, bestSongTempo: 70 + number * 3,
+            bestScaleTempo: number % 3 == 0 ? nil : 60 + number * 2,
+            // Two songs at their own speeds, and the one never timed.
+            bestSongTempos: [
+                PreviewLibrary.typicalSong.relativePath: 60 + number * 3,
+                PreviewLibrary.lessFamiliarSong.relativePath: 50 + number * 2,
+                PreviewLibrary.stemsDeletedSong.relativePath: 200,
+            ],
             metGoal: fullDays + shortDays >= previewGoalDays)
     }
 }
