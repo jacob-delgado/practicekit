@@ -315,10 +315,10 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Prompt | Answer |
 | --- | --- |
 | Listen: a drone on A, then a scale over it. Which mode? | A Dorian: minor with F♯, the ♮6 |
-| Listen: a drone on D, then a scale over it. Which mode? | D Mixolydian: major with C, the ♭7 |
-| Listen: a drone on E, then a scale over it. Which mode? | E Phrygian: minor with F, the ♭2 |
-| Listen: a drone on F, then a scale over it. Which mode? | F Lydian: major with B, the ♯4 |
-| Listen: a drone on G, then a scale over it. Which mode? | G Ionian: plain major |
+| Listen: a drone on A, then a scale over it. Which mode? | A Mixolydian: major with G, the ♭7 |
+| Listen: a drone on A, then a scale over it. Which mode? | A Phrygian: minor with B♭, the ♭2 |
+| Listen: a drone on A, then a scale over it. Which mode? | A Lydian: major with D♯, the ♯4 |
+| Listen: a drone on A, then a scale over it. Which mode? | A Ionian: plain major |
 | Listen: a drone on A, then a scale over it. Which mode? | A Aeolian: plain natural minor |
 
 ## What makes each mode (5)
