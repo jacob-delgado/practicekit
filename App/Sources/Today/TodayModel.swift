@@ -289,6 +289,29 @@ final class TodayModel {
         return PlanTargets(pathScale: pathScale, review: review)
     }
 
+    /// Accepts or declines a reviewer's suggestion.
+    func answer(_ suggestion: ReportSuggestion, accept: Bool, for person: Person?) {
+        guard let journal, let person else { return }
+        let suggestionID = suggestion.id
+        problems.attempt(.notSaved("your answer to the suggestion", of: suggestionID)) { [self] in
+            if accept {
+                try journal.accept(suggestion, for: person)
+            } else {
+                try journal.decline(suggestion)
+            }
+            refresh(for: person)
+        }
+    }
+
+    /// The suggestion shown when no goal is set: the method's own target.
+    var suggestedGoal: String {
+        "Play the hardest part \(rules.cleanToPass) times clean in a row"
+    }
+}
+
+/// The chosen song: whether it has gone its last practice days without
+/// getting better.
+extension TodayModel {
     /// Works out whether the chosen song is stuck; not, when its practice
     /// can't be read.
     private func checkProgress() {
@@ -337,25 +360,6 @@ final class TodayModel {
         case .unknown:
             isSongStuck = PracticeProgress.isStuck(passedByDay: passedByDay, rules: rules)
         }
-    }
-
-    /// Accepts or declines a reviewer's suggestion.
-    func answer(_ suggestion: ReportSuggestion, accept: Bool, for person: Person?) {
-        guard let journal, let person else { return }
-        let suggestionID = suggestion.id
-        problems.attempt(.notSaved("your answer to the suggestion", of: suggestionID)) { [self] in
-            if accept {
-                try journal.accept(suggestion, for: person)
-            } else {
-                try journal.decline(suggestion)
-            }
-            refresh(for: person)
-        }
-    }
-
-    /// The suggestion shown when no goal is set: the method's own target.
-    var suggestedGoal: String {
-        "Play the hardest part \(rules.cleanToPass) times clean in a row"
     }
 }
 
@@ -449,6 +453,22 @@ extension TodayModel {
     }
 }
 
+/// The other way a long day can be planned, offered under its plan.
+enum OtherSittings {
+    /// All of it in one sitting, instead of the first of two.
+    case one
+    /// Two sittings again, the default.
+    case two
+
+    /// The command that plans it.
+    var title: String {
+        switch self {
+        case .one: "Plan as One Sitting"
+        case .two: "Plan as Two Sittings"
+        }
+    }
+}
+
 /// Today's lesson day, for Session › Mark Today as a Lesson Day.
 extension TodayModel {
     /// Whether today is one of the person's lesson days.
@@ -463,22 +483,6 @@ extension TodayModel {
             let isLesson = try journal.lesson(on: day, for: person, calendar: calendar) == nil
             try journal.setLessonDay(isLesson, on: day, for: person, calendar: calendar)
             refresh(for: person)
-        }
-    }
-}
-
-/// The other way a long day can be planned, offered under its plan.
-enum OtherSittings {
-    /// All of it in one sitting, instead of the first of two.
-    case one
-    /// Two sittings again, the default.
-    case two
-
-    /// The command that plans it.
-    var title: String {
-        switch self {
-        case .one: "Plan as One Sitting"
-        case .two: "Plan as Two Sittings"
         }
     }
 }
