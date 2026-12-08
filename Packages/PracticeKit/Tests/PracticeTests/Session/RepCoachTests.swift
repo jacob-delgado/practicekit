@@ -139,6 +139,19 @@ struct RepCoachTests {
         #expect(overTheSong == 3)
     }
 
+    @Test func aLoopMovedToAnotherPassageStartsTheCountAgain() {
+        // Arrange: three clean looping bars 3–4 at 120 BPM
+        var coach = RepCoach(startsWithColdRun: false)
+        for _ in 1...3 { coach.record(.clean, over: PlayedStretchTests.loop(4...8)) }
+
+        // Act: two looping bars 10–11
+        for _ in 1...2 { coach.record(.clean, over: PlayedStretchTests.loop(18...22)) }
+
+        // Assert
+        #expect(coach.streak == 2)
+        #expect(!coach.hasPassed)
+    }
+
     @Test func aSectionRenamedBetweenRunsIsTheSameStretch() {
         // Arrange: three clean over the chorus
         var coach = RepCoach(startsWithColdRun: false)
@@ -192,6 +205,25 @@ struct RepCoachTests {
 
         // Assert
         #expect([coldRun.run, firstRun.run, rep.run] == [.coldRun, .firstRun, .rep])
+    }
+}
+
+struct PlayedStretchTests {
+    /// A loop over `seconds` of a song at 120 BPM in 4/4, its leeway a bar.
+    static func loop(_ seconds: ClosedRange<Double>) -> PlayedStretch {
+        .loop(LoopedPassage(seconds: seconds, leeway: 2))
+    }
+
+    @Test(arguments: [3.5...8.0, 4.0...8.5, 4.5...8.5, 4.0...7.5, 4.0...8.0])
+    func aLoopNudgedByABeatIsTheSamePassage(seconds: ClosedRange<Double>) {
+        // Act & Assert: bars 3–4, an edge or both a beat either way
+        #expect(Self.loop(seconds).continues(Self.loop(4...8)))
+    }
+
+    @Test(arguments: [6.0...10.0, 18.0...22.0, 4.0...10.0, 2.0...8.0])
+    func aLoopMovedABarOrMoreIsAnotherPassage(seconds: ClosedRange<Double>) {
+        // Act & Assert: bars 3–4, moved along, or made a bar longer
+        #expect(!Self.loop(seconds).continues(Self.loop(4...8)))
     }
 }
 

@@ -241,16 +241,42 @@ public enum PlayedStretch: Equatable, Sendable {
     case wholeSong
     /// The section with identity `id`, called `name`.
     case section(id: String, name: String)
-    /// A loop that isn't a section.
-    case loop
+    /// A loop over `passage` that isn't a section.
+    case loop(LoopedPassage)
 
     /// Whether a run over this goes on from a run over `earlier`: the
-    /// whole song again, the same section, renamed or not, or a loop again.
+    /// whole song again, the same section, renamed or not, or a loop over
+    /// the same passage.
     public func continues(_ earlier: PlayedStretch) -> Bool {
         switch (self, earlier) {
-        case (.wholeSong, .wholeSong), (.loop, .loop): true
+        case (.wholeSong, .wholeSong): true
         case (.section(let id, _), .section(let earlierID, _)): id == earlierID
+        case (.loop(let passage), .loop(let earlierPassage)): passage.isSame(as: earlierPassage)
         default: false
         }
+    }
+}
+
+/// A loop's passage of a song: its seconds, and how far an edge can move
+/// with the loop still over the same passage.
+public struct LoopedPassage: Equatable, Sendable {
+    /// Where the loop starts and ends, in seconds of the song.
+    public let seconds: ClosedRange<Double>
+    /// Seconds an edge can move, less than which the passage is the same:
+    /// a bar, so a loop nudged by a beat is, and one moved a bar along
+    /// isn't.
+    public let leeway: Double
+
+    /// The loop over `seconds`, the same passage within `leeway`.
+    public init(seconds: ClosedRange<Double>, leeway: Double) {
+        self.seconds = seconds
+        self.leeway = leeway
+    }
+
+    /// Whether `other` is the same passage: each edge moved less than the
+    /// leeway.
+    func isSame(as other: LoopedPassage) -> Bool {
+        abs(seconds.lowerBound - other.seconds.lowerBound) < leeway
+            && abs(seconds.upperBound - other.seconds.upperBound) < leeway
     }
 }

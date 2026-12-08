@@ -371,8 +371,13 @@ first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed").
 
 Runs in a row are back to back over the same stretch: the song playing
 over another stretch than the step's last run starts the count again,
-without a miss, and the heading says what the count is for while it isn't
-the step's own: "Clean in a row: Chorus alone" for a section looped,
+without a miss, and only once a run is taken (a Clean refused while
+paused changes nothing). A section is the same stretch however it's
+renamed; a loop that isn't one is the same while each edge has moved less
+than a bar, so a loop nudged by a beat goes on counting and one moved to
+another passage starts again. The heading says what the count is for
+while it isn't the step's own: "Clean in a row: Chorus alone" for a
+section looped,
 charted on its own line, or "Clean in a row: a loop, which isn't
 charted" for a loop that isn't a section, with *Save Loop as Section…*
 under the dots, so its runs are charted from then on. With the day's cold

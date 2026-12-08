@@ -22,6 +22,33 @@ final class CoachUITests: XCTestCase {
         return app
     }
 
+    /// A session on `song`: its cold run, then a loop over its opening
+    /// second or so, set with "]" as it plays, and the song paused.
+    @MainActor
+    private func loopingTheOpening(of song: String) -> XCUIApplication {
+        let app = FixtureLibrary(songs: [song]).launch()
+        app.startSession(song: song)
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
+        app.buttons["Play"].click()
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
+            ).firstMatch.waitForExistence(timeout: 5))
+        app.typeKey("]", modifierFlags: [])
+        app.buttons["Pause"].click()
+        XCTAssertTrue(
+            app.staticTexts["Clean in a row: a loop, which isn't charted"].waitForExistence(
+                timeout: 5))
+        return app
+    }
+
+    /// The coach's dots, read as `count` of 5 clean in a row.
+    @MainActor
+    private func dots(_ count: Int, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["\(count) of 5 clean in a row"]
+    }
+
     @MainActor
     func testTakingSlowDownSlowsTheSong() throws {
         // Arrange
@@ -146,20 +173,37 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
         app.buttons["It Was Clean"].click()
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
-        let dots = { (count: Int) in
-            app.descendants(matching: .any)["\(count) of 5 clean in a row"]
-        }
-        XCTAssertTrue(dots(3).waitForExistence(timeout: 5))
+        XCTAssertTrue(dots(3, in: app).waitForExistence(timeout: 5))
 
         // Act: loop the chorus: its count from none
         app.loopSection("Chorus")
-        let startsAgain = dots(0).waitForExistence(timeout: 5)
+        let startsAgain = dots(0, in: app).waitForExistence(timeout: 5)
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: the chorus alone, counted from its first run
         XCTAssertTrue(startsAgain)
         XCTAssertTrue(app.staticTexts["Clean in a row: Chorus alone"].exists)
-        XCTAssertTrue(dots(1).waitForExistence(timeout: 5))
+        XCTAssertTrue(dots(1, in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testMovingALoopToAnotherPassageStartsTheCountAgain() throws {
+        // Arrange: three clean looping the opening of a long song at 120
+        // BPM, whose bar is two seconds
+        let app = loopingTheOpening(of: "Song Long 120")
+        for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(dots(3, in: app).waitForExistence(timeout: 5))
+
+        // Act: the loop's end, then its start, five beats later: past a bar
+        for _ in 0..<5 { app.typeKey(.rightArrow, modifierFlags: [.option, .shift]) }
+        for _ in 0..<5 { app.typeKey(.rightArrow, modifierFlags: .option) }
+        let startsAgain = dots(0, in: app).waitForExistence(timeout: 5)
+        for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
+
+        // Assert: two in a row over the passage it moved to, not five
+        XCTAssertTrue(startsAgain)
+        XCTAssertTrue(dots(2, in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Passed: 5 clean in a row."].exists)
     }
 
     @MainActor
@@ -182,20 +226,7 @@ final class CoachUITests: XCTestCase {
     func testALoopThatIsntASectionCanBeSavedAsOneFromTheCoach() throws {
         // Arrange: Song 120's cold run, then a loop over its opening
         // second, paused
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.startSession(song: "Song 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
-        app.buttons["Play"].click()
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
-            ).firstMatch.waitForExistence(timeout: 5))
-        app.typeKey("]", modifierFlags: [])
-        app.buttons["Pause"].click()
-        XCTAssertTrue(
-            app.staticTexts["Clean in a row: a loop, which isn't charted"].waitForExistence(
-                timeout: 5))
+        let app = loopingTheOpening(of: "Song 120")
 
         // Act
         app.buttons["Save Loop as Section…"].click()
