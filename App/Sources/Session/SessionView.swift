@@ -186,38 +186,50 @@ struct StepsPanel: View {
                 Text(Self.clock(model.elapsed)).monospacedDigit()
                     .accessibilityLabel("Session time \(Self.spoken(model.elapsed))")
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(Array(model.kinds.enumerated()), id: \.offset) { index, kind in
-                        if index == model.index {
-                            CurrentStep(model: model)
-                        } else {
-                            Button {
-                                model.go(to: index)
-                            } label: {
-                                HStack {
-                                    Image(
-                                        systemName: index < model.index
-                                            ? "checkmark.circle" : "circle"
-                                    )
-                                    .accessibilityHidden(true)
-                                    Text(kind.title)
-                                    Spacer()
-                                    Text("\(model.record.orderedSteps[index].plannedMinutes) min")
-                                        .monospacedDigit()
-                                }
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.vertical, 4)
-                        }
-                    }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    steps
+                }
+                // Help opens at the foot of the step, which a small screen
+                // leaves out of view: brought in whole, its Got it with it.
+                .onChange(of: model.help != nil) { _, isShown in
+                    if isShown { proxy.scrollTo(CoachView.helpID, anchor: .bottom) }
                 }
             }
         }
         .padding(16)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Steps")
+    }
+
+    /// Each step, the current one open.
+    private var steps: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(model.kinds.enumerated()), id: \.offset) { index, kind in
+                if index == model.index {
+                    CurrentStep(model: model)
+                } else {
+                    Button {
+                        model.go(to: index)
+                    } label: {
+                        HStack {
+                            Image(
+                                systemName: index < model.index
+                                    ? "checkmark.circle" : "circle"
+                            )
+                            .accessibilityHidden(true)
+                            Text(kind.title)
+                            Spacer()
+                            Text("\(model.record.orderedSteps[index].plannedMinutes) min")
+                                .monospacedDigit()
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, 4)
+                }
+            }
+        }
     }
 
     static func clock(_ seconds: Double) -> String {

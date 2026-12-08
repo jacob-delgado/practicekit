@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Cold run, then clean in a row; help when it is not going well.
 struct CoachView: View {
+    /// The help's identity, to bring it into view when it opens.
+    static let helpID = "Help"
     /// The song step's player, which the help's suggestions act on.
     @FocusedValue(\.player) private var player
     let model: SessionModel
@@ -65,6 +67,7 @@ struct CoachView: View {
                     // The song's player does what the suggestion says.
                     if let action = suggestion.action { player?.apply(action) }
                 }
+                .id(Self.helpID)
             } else {
                 HStack {
                     Button("I'm stuck") { model.askForHelp(.stuck) }
