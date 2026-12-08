@@ -44,7 +44,8 @@ final class SessionFlow {
             session = try SessionModel(
                 journal: journal, problems: today.problems, person: person, plan: plan,
                 songPath: today.songPath,
-                details: today.details(of: plan, songs: songs), rules: today.rules,
+                details: today.details(of: plan, songs: songs), pathScale: today.pathScale,
+                rules: today.rules,
                 playableSongPaths: Set(songs.filter(\.isPlayable).map(\.relativePath)))
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {

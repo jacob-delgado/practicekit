@@ -28,13 +28,4 @@ extension PracticeStep {
             return nil
         }
     }
-
-    /// What it works on, by identity, for the journal.
-    var item: String? {
-        switch self {
-        case .drill(.scale(.chosen(let step))): step.id
-        case .drill(.changes(.pair(let change))): change.id
-        default: nil
-        }
-    }
 }
