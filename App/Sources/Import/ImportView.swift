@@ -62,10 +62,7 @@ struct ImportView: View {
         VStack(alignment: .leading, spacing: 8) {
             Toggle("Keep this Mac awake while importing", isOn: $keepAwake)
             Toggle("Tell me when each song is ready", isOn: $notify)
-                .onChange(of: notify) { _, isOn in
-                    if isOn { model.requestNotificationPermission() }
-                }
-                .task(id: notify) { if notify { await model.checkNotifications() } }
+                .task(id: notify) { if notify { await model.askToNotify() } }
             if notify && model.notificationsBlocked {
                 HStack {
                     TintedIconLabel.problem(

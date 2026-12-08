@@ -117,13 +117,10 @@ final class ImportModel {
     /// notifications aren't allowed.
     private(set) var notificationsBlocked = false
 
-    func requestNotificationPermission() {
-        Task { notificationsBlocked = !(await notifier.requestPermission()) }
-    }
-
-    /// Finds out whether notifications are refused.
-    func checkNotifications() async {
-        notificationsBlocked = await notifier.isRefused()
+    /// Asks to notify: the system asks the person the first time, and
+    /// after that answers as they did, or as System Settings now says.
+    func askToNotify() async {
+        notificationsBlocked = !(await notifier.requestPermission())
     }
 
     /// Where songs are saved, the space the waiting songs need, and the
