@@ -6,8 +6,8 @@ final class ExportUITests: XCTestCase {
     }
 
     @MainActor
-    private func openExportSheet() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+    private func openExportSheet(songs: [String] = ["Song A"]) -> XCUIApplication {
+        let app = FixtureLibrary(songs: songs).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         app.typeKey("e", modifierFlags: .command)
@@ -27,6 +27,25 @@ final class ExportUITests: XCTestCase {
         // Assert
         XCTAssertTrue(app.staticTexts["Made 8 files."].waitForExistence(timeout: 60))
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
+    }
+
+    @MainActor
+    func testStoppingAnExportSaysItWasStopped() throws {
+        // Arrange: every song, so it's still going when Stop is clicked
+        let app = openExportSheet(songs: ["Song A", "Song B", "Song C"])
+        app.radioButtons["All songs"].click()
+        app.buttons["Export"].click()
+        let stop = app.buttons["Stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+
+        // Act
+        stop.click()
+
+        // Assert: stopped, not "every mix was already there"
+        let stopped = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Stopped ' OR value BEGINSWITH 'Stopped '"))
+        XCTAssertTrue(stopped.firstMatch.waitForExistence(timeout: 60))
+        XCTAssertFalse(app.staticTexts["Every mix was already there."].exists)
     }
 
     @MainActor

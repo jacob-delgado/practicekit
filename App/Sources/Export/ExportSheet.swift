@@ -15,10 +15,8 @@ struct ExportSheet: View {
             Text("Export Practice Mixes").font(.title2.bold())
             switch model.state {
             case .choosing: choices
-            case .exporting(let song, let done, let total): progress(song, done: done, total: total)
-            case .finished(let files, _):
-                Text(files == 0 ? "Every mix was already there." : "Made \(files) files.")
-            case .failed(let reason): Text(reason)
+            case .exporting(let progress): progressView(progress)
+            case .finished(let report, _): finished(report)
             }
             buttons
         }
@@ -50,15 +48,38 @@ struct ExportSheet: View {
             Toggle("Also make copies at 75% speed", isOn: $model.makesSlowerCopies)
             Toggle("Make every mix equally loud", isOn: $model.matchesLoudness)
             Toggle("Make mixes again that already exist", isOn: $model.replacesExisting)
+            if isEmptyLibrary {
+                Text("There are no songs to export yet. Import a song first.")
+            }
         }
     }
 
-    private func progress(_ song: String, done: Int, total: Int) -> some View {
+    /// All songs chosen, and none of them can be played.
+    private var isEmptyLibrary: Bool {
+        model.scope == .library && !songs.contains(where: \.isPlayable)
+    }
+
+    private func finished(_ report: ExportReport) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Exporting \(song)…")
-            if total > 0 {
-                ProgressView(value: Double(done), total: Double(total)) {
-                    Text("\(done) of \(total) mixes")
+            Text(report.summary)
+            ForEach(report.problems, id: \.self) { problem in
+                TintedIconLabel.problem(problem)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func progressView(_ progress: ExportModel.Progress) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(
+                progress.songCount > 1
+                    ? "Exporting \(progress.song), song \(progress.songNumber) of \(progress.songCount)…"
+                    : "Exporting \(progress.song)…"
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            if progress.total > 0 {
+                ProgressView(value: Double(progress.done), total: Double(progress.total)) {
+                    Text("\(progress.done) of \(progress.total) mixes")
                 }
             } else {
                 ProgressView().controlSize(.small).accessibilityLabel("Exporting")
@@ -76,7 +97,7 @@ struct ExportSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Export") { model.start(selected: selected, all: songs) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(model.scope == .song && selected == nil)
+                    .disabled((model.scope == .song && selected == nil) || isEmptyLibrary)
             case .exporting:
                 Button("Stop", role: .cancel) { model.cancel() }
                     .keyboardShortcut(.cancelAction)
@@ -86,9 +107,6 @@ struct ExportSheet: View {
                         NSWorkspace.shared.activateFileViewerSelecting([folder])
                     }
                 }
-                Button("Done") { model.isPresented = false }
-                    .keyboardShortcut(.defaultAction)
-            case .failed:
                 Button("Done") { model.isPresented = false }
                     .keyboardShortcut(.defaultAction)
             }
@@ -119,13 +137,17 @@ struct ExportSheet: View {
 
 #Preview("Exporting, before the mixes are counted") {
     ExportSheet(
-        model: .preview(.exporting(song: PreviewLibrary.typicalSong.name, done: 0, total: 0)),
+        model: .preview(.exporting(.init(song: PreviewLibrary.typicalSong.name))),
         selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
 }
 
-#Preview("Exporting a long title, 3 of 8 mixes") {
+#Preview("Exporting a long title, song 3 of 14, 3 of 8 mixes") {
     ExportSheet(
-        model: .preview(.exporting(song: PreviewLibrary.longTitleSong.name, done: 3, total: 8)),
+        model: .preview(
+            .exporting(
+                .init(
+                    song: PreviewLibrary.longTitleSong.name, songNumber: 3, songCount: 14, done: 3,
+                    total: 8))),
         selected: nil, songs: PreviewLibrary.songs)
 }
 
@@ -133,22 +155,52 @@ struct ExportSheet: View {
     ExportSheet(
         model: .preview(
             .finished(
-                files: 8, folder: PreviewLibrary.typicalSong.folder.appending(path: "mixes"))),
+                .preview(made: 8),
+                folder: PreviewLibrary.typicalSong.folder.appending(path: "mixes"))),
         selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
 }
 
 #Preview("Finished, every mix already there") {
     ExportSheet(
-        model: .preview(.finished(files: 0, folder: PreviewLibrary.folder)),
+        model: .preview(.finished(.preview(made: 0), folder: PreviewLibrary.folder)),
         selected: nil, songs: PreviewLibrary.songs)
 }
 
-#Preview("Failed: a damaged tuning") {
+#Preview("Stopped") {
+    ExportSheet(
+        model: .preview(.finished(.preview(made: 3, stopped: true), folder: PreviewLibrary.folder)),
+        selected: nil, songs: PreviewLibrary.songs)
+}
+
+#Preview("Finished, a song with a damaged tuning left out") {
     ExportSheet(
         model: .preview(
-            .failed(
-                ExportModel.describe(
-                    SongFile.Failure.damaged(setAside: "transpose.damaged.txt"),
-                    readingTuningOf: PreviewLibrary.typicalSong))),
-        selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
+            .finished(
+                .preview(
+                    made: 16,
+                    problems: [
+                        ExportModel.describe(
+                            ExportModel.TuningUnread(
+                                underlying: SongFile.Failure.damaged(
+                                    setAside: "transpose.damaged.txt")),
+                            exporting: PreviewLibrary.typicalSong)
+                    ]), folder: PreviewLibrary.folder)),
+        selected: nil, songs: PreviewLibrary.songs)
+}
+
+#Preview("An empty library") {
+    ExportSheet(model: .preview(), selected: nil, songs: [])
+}
+
+extension ExportReport {
+    /// A report of `made` files, stopped or not, with `problems`, for previews.
+    fileprivate static func preview(
+        made: Int, stopped: Bool = false, problems: [String] = []
+    ) -> ExportReport {
+        var report = ExportReport()
+        report.add(filesMade: made)
+        problems.forEach { report.add(problem: $0) }
+        if stopped { report.stop() }
+        return report
+    }
 }
