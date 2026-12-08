@@ -322,9 +322,9 @@ by the input and output latency; tempo and length lock once a loop exists.
 The cold run is the day's first play of a song: what stuck from the last
 day, which is what a teacher reads it for. A second sitting the same day,
 or the song's step in a later stretch, plays it warm, so it asks for its
-**First run** instead ("Today's cold run came earlier"), with the same two
-buttons, and saves it as an ordinary rep. The summary names it the same
-way.
+**First run** instead ("Today's cold run came earlier; this one counts
+toward 5 clean in a row"), with the same two buttons, and saves it as an
+ordinary rep. The summary names it the same way and says how it went.
 
 Clean and Miss are Return and Delete, or a pedal. Beside them, wherever
 they appear (the coach, the metronome's speed trainer), one line says what
