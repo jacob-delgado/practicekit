@@ -319,6 +319,18 @@ extension Journal {
             pass.id = record.id
             return pass
         }
-        return added
+        return added + (try restoreGuitarOffReps(archive))
+    }
+
+    /// The reps played with the guitar off.
+    private func restoreGuitarOffReps(_ archive: JournalArchive) throws -> Int {
+        let known = Set(try context.fetch(FetchDescriptor<GuitarOffRep>()).map(\.id))
+        let new = archive.guitarOffReps.filter { !known.contains($0.id) }
+        for record in new {
+            let mark = GuitarOffRep(repID: record.repID, personID: record.personID)
+            mark.id = record.id
+            context.insert(mark)
+        }
+        return new.count
     }
 }
