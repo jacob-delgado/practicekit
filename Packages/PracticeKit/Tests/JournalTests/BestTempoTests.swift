@@ -144,6 +144,33 @@ struct BestTempoTests {
         #expect(cold.isColdRun && !cold.isClean && cold.tempoBPM == 72)
     }
 
+    @Test func aPartsCleanRunsAreNotTheSongsLine() throws {
+        // Arrange: the whole song held at 70; its chorus alone at 95 the
+        // same day
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday,
+            reps: Array(repeating: (true, 70), count: 5))
+        let chorus = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A",
+            steps: [.init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus")],
+            at: Self.monday + 3_600)
+        let step = try #require(chorus.orderedSteps.first)
+        for index in 0..<5 {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 95, in: step,
+                at: Self.monday + 3_601 + Double(index))
+        }
+        try journal.finish(chorus, at: Self.monday + 4_200, pausedSeconds: 0)
+
+        // Act
+        let lines = try Self.lines(journal, sam)
+
+        // Assert: a clean chorus is not a clean song
+        #expect(lines == ["Song A": [DayTempo(day: Self.monday, bpm: 70)]])
+    }
+
     @Test func eachDaysCleanColdRunIsAPointApartFromTheHeldLine() throws {
         // Arrange: Monday clean at 72, then five warm at 80; Tuesday missed
         // at 75; Wednesday clean at 78

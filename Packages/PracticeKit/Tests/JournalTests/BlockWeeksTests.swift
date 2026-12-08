@@ -183,6 +183,36 @@ struct BlockWeeksTests {
         #expect(week.songs["Song A"]?.heldBPM == 80)
     }
 
+    @Test func aPartsCleanRunsArentTheWeeksTempo() throws {
+        // Arrange: the whole song held at 70, then its chorus alone at 95
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(journal, sam, at: Self.monday, minutes: 10, bpm: 70)
+        let chorus = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A",
+            steps: [.init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus")],
+            at: Self.monday + 3_600)
+        let step = try #require(chorus.orderedSteps.first)
+        try journal.enter(step, at: Self.monday + 3_600)
+        for rep in 0..<5 {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 95, in: step,
+                at: Self.monday + 3_601 + Double(rep))
+        }
+        try journal.leave(step, at: Self.monday + 4_200)
+        try journal.finish(chorus, at: Self.monday + 4_200, pausedSeconds: 0)
+
+        // Act
+        let week = try #require(
+            try journal.blockWeeks(
+                for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
+                calendar: Self.calendar
+            ).first)
+
+        // Assert: a clean chorus is not a clean song
+        #expect(week.songs["Song A"]?.heldBPM == 70)
+    }
+
     @Test func aSongsTimeIsTheTimeInItsStepsPausesLeftOut() throws {
         // Arrange: Song A's step open half an hour, 25 minutes of it paused
         let journal = try Journal(url: nil)

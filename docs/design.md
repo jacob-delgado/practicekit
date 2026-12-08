@@ -611,7 +611,8 @@ Every suggestion the user takes is recorded.
   slowest rep, cold runs aside; one lucky run would overstate it), a song
   at a time, with its full speed as the goal line and the tempo axis
   starting near the slowest, not zero, so a climb from 55 to 76 shows.
-  Each day's first clean cold run of the whole song is a hollow ring
+  Only the whole song's steps make the line: a clean chorus is not a
+  clean song. Each day's first clean cold run of the whole song is a hollow ring
   beside the line, in the same color and wider than its dots, so one at
   the day's held tempo shows around the dot, with a legend ("Cold run,
   clean"): where the song stood before warming up, which the line leaves
