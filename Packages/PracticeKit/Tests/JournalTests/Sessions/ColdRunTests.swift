@@ -62,6 +62,21 @@ struct ColdRunTests {
         #expect(!otherPerson)
     }
 
+    @Test func aColdRunLaterThatDayIsntPlayedYetEarlierInIt() throws {
+        // Arrange: Song A's cold run at 18:00
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.coldRun(of: "Song A", by: sam, in: journal, at: Self.monday + 18 * Self.hour)
+
+        // Act
+        let played = try journal.hasPlayedColdRun(
+            ofSong: "Song A", for: sam, onDayOf: Self.monday + 11 * Self.hour,
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(!played)
+    }
+
     @Test func aSessionWithNoColdRunLeavesItToTheNext() throws {
         // Arrange: a morning session on Song A with only a warm rep
         let journal = try Journal(url: nil)
