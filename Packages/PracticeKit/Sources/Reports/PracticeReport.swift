@@ -30,6 +30,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// How it ended: "finished", "stopped" or "interrupted"; nil in a
         /// report from before endings were kept.
         public var ending: String?
+        /// The song's tempo at full speed, in BPM; nil with no song, a
+        /// tempo not known, or in a report from before it was kept.
+        public var fullSpeedBPM: Int?
 
         /// The steps worth telling a reader about: each that worked on
         /// something ("F major, position 3") or came to something. A step
@@ -52,11 +55,29 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// The minutes of chord changes timed in it; nil in a report from
         /// before they were kept.
         public var changes: [StepTally.Changes]?
+        /// Every rep, the cold run included, in the order played; nil in a
+        /// report from before they were kept.
+        public var reps: [Rep]?
 
         /// Its reps, their tempos and its chord changes, to say in a line.
         public var tally: StepTally {
             StepTally(
                 clean: clean, missed: missed, cleanTempos: cleanTempos, changes: changes ?? [])
+        }
+    }
+
+    /// One rep of a step, as shared.
+    public struct Rep: Codable, Equatable, Sendable {
+        /// Whether it was clean, and whether it was the cold run.
+        public let isClean: Bool, isColdRun: Bool
+        /// The tempo it was played at, if known.
+        public let tempoBPM: Int?
+
+        /// A rep, clean or not, cold or not, at `tempoBPM`.
+        public init(isClean: Bool, isColdRun: Bool, tempoBPM: Int?) {
+            self.isClean = isClean
+            self.isColdRun = isColdRun
+            self.tempoBPM = tempoBPM
         }
     }
 
@@ -177,11 +198,12 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     }
 
     /// A report on `person` for `interval`. Notes are left out on the days
-    /// in `privateDays` (start of day).
+    /// in `privateDays` (start of day). `fullSpeeds` are the songs' tempos
+    /// at full speed, in BPM, by path.
     @MainActor
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
-        privateDays: Set<Date> = [],
+        privateDays: Set<Date> = [], fullSpeeds: [String: Int] = [:],
         calendar: Calendar = .current, at date: Date = .now
     ) throws -> PracticeReport {
         var report = PracticeReport(
@@ -202,12 +224,16 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                     return Step(
                         kind: step.kind, plannedMinutes: step.plannedMinutes, clean: tally.clean,
                         missed: tally.missed, title: titles[step.order],
-                        cleanTempos: tally.cleanTempos, changes: tally.changes)
+                        cleanTempos: tally.cleanTempos, changes: tally.changes,
+                        reps: step.orderedReps.map {
+                            Rep(isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM)
+                        })
                 },
                 feeling: session.feelingValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
                     ? "" : session.note,
-                ending: endings[session.id]?.rawValue)
+                ending: endings[session.id]?.rawValue,
+                fullSpeedBPM: session.songPath.flatMap { fullSpeeds[$0] })
         }
         report.lessons = try journal.lessonDays(for: person, in: interval).sorted().map { day in
             Lesson(

@@ -256,6 +256,7 @@ struct PracticeReportTests {
             session["steps"] = (session["steps"] as? [[String: Any]])?.map { step in
                 var step = step
                 step["title"] = nil
+                step["reps"] = nil
                 return step
             }
             return session
@@ -265,9 +266,10 @@ struct PracticeReportTests {
         // Act
         let read = try PracticeReport.read(from: package)
 
-        // Assert
+        // Assert: the steps' lines say what those reports kept
         #expect(read.sessions.count == 2)
         #expect(read.sessions.allSatisfy { $0.ending == nil })
+        #expect(read.sessions.first?.steps.first?.line == "1 clean, 1 missed")
     }
 
     @Test func aReportFromBeforeRecordingsStillOpens() throws {

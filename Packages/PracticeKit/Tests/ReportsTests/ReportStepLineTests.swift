@@ -1,0 +1,89 @@
+import Foundation
+import Journal
+import Reports
+import Testing
+
+/// What a report says of a step and its session, for a teacher to judge
+/// readiness by.
+@MainActor
+struct ReportStepLineTests {
+    private typealias Rep = PracticeReport.Rep
+
+    private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
+
+    /// A report on one session of Song A whose song step had `reps`, the
+    /// song's full speed 92 BPM.
+    private static func report(ofReps reps: [Rep]) throws -> PracticeReport {
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [("song", 10)],
+            at: monday)
+        let step = try #require(session.orderedSteps.first)
+        for (offset, rep) in reps.enumerated() {
+            try journal.recordRep(
+                clean: rep.isClean, coldRun: rep.isColdRun, tempoBPM: rep.tempoBPM, in: step,
+                at: monday + Double(offset + 1) * 20)
+        }
+        try journal.finish(session, at: monday + 600, pausedSeconds: 0)
+        return try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: monday, duration: 86_400),
+            fullSpeeds: ["Songs/Song A": 92])
+    }
+
+    private static func clean(at tempo: Int?) -> Rep {
+        Rep(isClean: true, isColdRun: false, tempoBPM: tempo)
+    }
+
+    private static func missed(at tempo: Int?) -> Rep {
+        Rep(isClean: false, isColdRun: false, tempoBPM: tempo)
+    }
+
+    @Test func aStepSaysTheColdRunThenEachRepsTempo() throws {
+        // Arrange
+        let report = try Self.report(ofReps: [
+            Rep(isClean: true, isColdRun: true, tempoBPM: 60), Self.clean(at: 61),
+            Self.clean(at: 63), Self.missed(at: 67), Self.clean(at: 65), Self.clean(at: 65),
+        ])
+
+        // Act
+        let line = report.sessions.first?.steps.first?.line
+
+        // Assert
+        #expect(line == "Cold run clean at 60 BPM · clean at 61, 63, 65, 65 BPM · missed at 67 BPM")
+    }
+
+    @Test func aLongRunAtOneTempoIsCountedOnce() throws {
+        // Arrange: a missed cold run, then six clean at 80
+        let report = try Self.report(
+            ofReps: [Rep(isClean: false, isColdRun: true, tempoBPM: 76)]
+                + Array(repeating: Self.clean(at: 80), count: 6))
+
+        // Act
+        let line = report.sessions.first?.steps.first?.line
+
+        // Assert
+        #expect(line == "Cold run missed at 76 BPM · clean at 80 ×6 BPM")
+    }
+
+    @Test func repsWithoutATempoAreCounted() throws {
+        // Arrange
+        let report = try Self.report(ofReps: [
+            Self.clean(at: nil), Self.clean(at: 70), Self.missed(at: nil),
+        ])
+
+        // Act
+        let line = report.sessions.first?.steps.first?.line
+
+        // Assert
+        #expect(line == "2 clean, 1 at 70 BPM · 1 missed")
+    }
+
+    @Test func aSessionSaysItsSongsFullSpeed() throws {
+        // Act
+        let report = try Self.report(ofReps: [Self.clean(at: 61)])
+
+        // Assert
+        #expect(report.sessions.first?.fullSpeedBPM == 92)
+    }
+}

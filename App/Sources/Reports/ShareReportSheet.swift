@@ -249,7 +249,10 @@ struct ReportDraft {
     @MainActor
     func write(to url: URL) throws {
         var report = try PracticeReport.make(
-            from: journal, for: person, in: interval, privateDays: privateDays)
+            from: journal, for: person, in: interval, privateDays: privateDays,
+            fullSpeeds: songs.reduce(into: [:]) { speeds, song in
+                speeds[song.relativePath] = song.info.tempoBPM.map { Int($0.rounded()) }
+            })
         let takes = includesRecordings ? Self.takes(of: songs, in: interval) : []
         report.recordings = takes.map(\.recording)
         try report.write(
