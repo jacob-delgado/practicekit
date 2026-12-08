@@ -234,7 +234,12 @@ struct MainWindow: View {
             ForEach(songStatus.groups(of: library.songs), id: \.title) { group in
                 Section(group.title) {
                     ForEach(group.songs) { song in
-                        songRow(song)
+                        // In a stack of its own, tagged there: a row of
+                        // this file's type crashes the list in a preview
+                        // (App/CLAUDE.md, *Previews*).
+                        HStack { songRow(song) }
+                            .tag(SidebarItem.song(song.id))
+                            .contextMenu { songMenu(song) }
                     }
                 }
             }
@@ -285,10 +290,56 @@ struct MainWindow: View {
 // Debug only, as `OpenLibrary.empty()` is: Swift type-checks a preview in
 // every build.
 #if DEBUG
-    #Preview("Empty library") {
-        // No tuner: the window then skips the launch tuner and its microphone.
-        MainWindow(open: .empty())
+    /// The window on a new library in a temporary folder, `width` by
+    /// `height`, with `songs` written into it. Sam practices, having said no
+    /// to online lookups, so nothing asks first or goes online. No tuner: the
+    /// window then skips the launch tuner and its microphone.
+    @MainActor
+    private func windowPreview(
+        songs: [Song] = [], width: CGFloat = 1100, height: CGFloat = 760
+    ) -> some View {
+        let open = OpenLibrary.empty()
+        open.problems.attempt(.notSaved("the sample library")) {
+            guard let journal = open.journal else { return }
+            let sam = try journal.addPerson(named: "Sam", role: .student)
+            try journal.setOnlineLookups(coverArt: false, lyrics: false, for: sam, at: .now)
+            try writeSongs(songs, into: open.location.folder)
+        }
+        return MainWindow(open: open)
             .environment(MetronomeModel(offline: true))
+            .defaultAppStorage(.previews)
+            .frame(width: width, height: height)
+    }
+
+    /// Folders for `songs` as an import leaves them: a playable song's
+    /// with empty stem files, another's with only its mixes.
+    private func writeSongs(_ songs: [Song], into library: URL) throws {
+        for song in songs {
+            let folder = library.appending(path: song.name, directoryHint: .isDirectory)
+            let files = folder.appending(path: song.isPlayable ? "stems" : "mixes")
+            try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+            guard song.isPlayable else { continue }
+            for stem in Stem.allCases {
+                try Data().write(to: files.appending(path: "\(stem.rawValue).flac"))
+            }
+        }
+    }
+
+    #Preview("Empty library") {
+        windowPreview()
+    }
+
+    #Preview("Empty library, dark") {
+        windowPreview()
+            .preferredColorScheme(.dark)
+    }
+
+    #Preview("Empty library, the smallest window") {
+        windowPreview(width: 760, height: 560)
+    }
+
+    #Preview("A library of songs") {
+        windowPreview(songs: PreviewLibrary.songs)
     }
 #endif
 
@@ -317,29 +368,31 @@ extension MainWindow {
                 fallbackSymbol: song.isPlayable ? "music.note" : "music.note.slash", size: 18)
         }
         .help(song.isPlayable ? "" : "Stems not found")
-        .tag(SidebarItem.song(song.id))
-        .contextMenu {
-            Menu("Add to Setlist") {
-                ForEach(setlists.setlists) { setlist in
-                    Button(setlist.name) { setlists.append([song], to: setlist) }
-                }
-                if !setlists.setlists.isEmpty { Divider() }
-                Button("New Setlist with This Song") {
-                    setlists.add(named: "New Setlist", songs: [song])
-                    library.selection = .setlists
-                }
+    }
+
+    /// A song row's menu: add it to a setlist, or set how it's going.
+    @ViewBuilder
+    private func songMenu(_ song: Song) -> some View {
+        Menu("Add to Setlist") {
+            ForEach(setlists.setlists) { setlist in
+                Button(setlist.name) { setlists.append([song], to: setlist) }
             }
-            .disabled(!song.isPlayable)
-            Divider()
-            ForEach(SongProgress.Status.allCases, id: \.self) { status in
-                Button {
-                    songStatus.set(status, for: song)
-                } label: {
-                    if songStatus.status(of: song) == status {
-                        Label(SongStatusModel.title(status), systemImage: "checkmark")
-                    } else {
-                        Text(SongStatusModel.title(status))
-                    }
+            if !setlists.setlists.isEmpty { Divider() }
+            Button("New Setlist with This Song") {
+                setlists.add(named: "New Setlist", songs: [song])
+                library.selection = .setlists
+            }
+        }
+        .disabled(!song.isPlayable)
+        Divider()
+        ForEach(SongProgress.Status.allCases, id: \.self) { status in
+            Button {
+                songStatus.set(status, for: song)
+            } label: {
+                if songStatus.status(of: song) == status {
+                    Label(SongStatusModel.title(status), systemImage: "checkmark")
+                } else {
+                    Text(SongStatusModel.title(status))
                 }
             }
         }

@@ -77,20 +77,53 @@ struct LibraryProblemBanner: View {
     }
 }
 
-#Preview("A save that failed") {
+/// The banner across a window `width` wide, saying what `problems` holds;
+/// its settings are the previews', not the app's.
+@MainActor
+private func bannerPreview(_ problems: LibraryProblems, width: CGFloat = 760) -> some View {
+    LibraryProblemBanner(problems: problems)
+        .frame(width: width)
+        .defaultAppStorage(.previews)
+}
+
+/// Problems holding a save of "your goal" that failed.
+@MainActor
+private func failedSave() -> LibraryProblems {
     let problems = LibraryProblems()
     problems.attempt(.notSaved("your goal")) { throw CocoaError(.fileWriteOutOfSpace) }
-    return LibraryProblemBanner(problems: problems).frame(width: 760)
+    return problems
+}
+
+#Preview("A save that failed") {
+    bannerPreview(failedSave())
+}
+
+#Preview("A save that failed, dark") {
+    bannerPreview(failedSave())
+        .preferredColorScheme(.dark)
+}
+
+#Preview("A damaged file set aside") {
+    let problems = LibraryProblems()
+    problems.noteDamaged("Harbor Road's sections", keptAs: "sections.damaged.json")
+    return bannerPreview(problems)
+}
+
+#Preview("Two damaged files set aside") {
+    let problems = LibraryProblems()
+    problems.noteDamaged("Harbor Road's sections", keptAs: "sections.damaged.json")
+    problems.noteDamaged("Harbor Road's chords", keptAs: "chords.damaged.json")
+    return bannerPreview(problems)
 }
 
 #Preview("A journal that didn't open") {
     let problems = LibraryProblems()
     problems.noteNotOpened()
-    return LibraryProblemBanner(problems: problems).frame(width: 760)
+    return bannerPreview(problems)
 }
 
 #Preview("A journal that didn't open, narrow") {
     let problems = LibraryProblems()
     problems.noteNotOpened()
-    return LibraryProblemBanner(problems: problems).frame(width: 460)
+    return bannerPreview(problems, width: 460)
 }
