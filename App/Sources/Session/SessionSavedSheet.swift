@@ -33,6 +33,15 @@ struct SessionSavedSheet: View {
         return "Stopped after \(Int((model.elapsed / 60).rounded())) of \(planned) minutes."
     }
 
+    /// "Clean at 72 BPM", "Not clean, at 72 BPM", or "Not played": a clean
+    /// cold run slow is not the same day as one at full speed.
+    private var firstRun: String {
+        guard let said = model.firstRun?.said(atBPM: model.firstRunTempoBPM) else {
+            return "Not played"
+        }
+        return said.prefix(1).uppercased() + said.dropFirst()
+    }
+
     /// "3 of 5, at 80 BPM": a count alone doesn't say at what tempo, nor
     /// how far from passing. Past 5, the tempo is the best 5's, as
     /// Progress charts it: "8; the best 5 in a row at 70 BPM".
@@ -65,9 +74,7 @@ struct SessionSavedSheet: View {
                 if model.record.songPath != nil {
                     GridRow {
                         Text(model.startsWithDaysColdRun ? "Cold run" : "First run")
-                        Text(
-                            model.firstRun.map { $0 == .clean ? "Clean" : "Not clean" }
-                                ?? "Not played")
+                        Text(firstRun)
                     }
                 }
                 // Not "streak": the app's streak is of practice days.

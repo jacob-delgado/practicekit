@@ -14,16 +14,19 @@ struct BestTempoTests {
     }
 
     /// A finished session on `song` at `date`: its step of `kind` played
-    /// `reps` of (clean, BPM), after a cold run at `coldRun` if given.
+    /// `reps` of (clean, BPM), after a cold run at `coldRun` if given,
+    /// clean unless `coldRunMissed`.
     private static func practice(
         _ journal: Journal, _ person: Person, song: String, at date: Date,
-        reps: [(Bool, Int?)], kind: String = "song", coldRun: Int? = nil
+        reps: [(Bool, Int?)], kind: String = "song", coldRun: Int? = nil,
+        coldRunMissed: Bool = false
     ) throws {
         let session = try journal.startSession(
             for: person, plannedMinutes: 10, songPath: song, steps: [(kind, 10)], at: date)
         let step = try #require(session.orderedSteps.first)
         if let coldRun {
-            try journal.recordRep(clean: true, coldRun: true, tempoBPM: coldRun, in: step, at: date)
+            try journal.recordRep(
+                clean: !coldRunMissed, coldRun: true, tempoBPM: coldRun, in: step, at: date)
         }
         for (index, rep) in reps.enumerated() {
             try journal.recordRep(
@@ -123,5 +126,21 @@ struct BestTempoTests {
                 "Song A": [DayTempo(day: Self.monday, bpm: 60)],
                 "Song B": [DayTempo(day: Self.monday, bpm: 90)],
             ])
+    }
+
+    @Test func aColdRunsTempoIsKeptAndReadBack() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+
+        // Act: missed at 72
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday, reps: [], coldRun: 72,
+            coldRunMissed: true)
+
+        // Assert
+        let session = try #require(try journal.sessions(for: sam, in: Self.week).first)
+        let cold = try #require(session.orderedSteps.first?.orderedReps.first)
+        #expect(cold.isColdRun && !cold.isClean && cold.tempoBPM == 72)
     }
 }

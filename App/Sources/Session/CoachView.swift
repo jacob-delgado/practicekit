@@ -25,6 +25,7 @@ struct CoachView: View {
                 }
                 .disabled(!model.canRecordRep)
             } else {
+                if let firstRun = model.stepFirstRunLine { Text(firstRun) }
                 Text(
                     model.coach.hasPassed
                         ? "Passed: \(model.coach.target) clean in a row." : "Clean in a row")
@@ -98,6 +99,13 @@ private struct HelpCard: View {
 
 #Preview("Cold run first") {
     coachPreview(on: .song)
+}
+
+#Preview("After a clean cold run at 72 BPM") {
+    coachPreview(on: .song) { session in
+        session.songTempoBPM = 72
+        session.record(.clean)
+    }
 }
 
 #Preview("First run, the day's cold run played") {
