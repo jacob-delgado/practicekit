@@ -561,8 +561,9 @@ Every suggestion the user takes is recorded.
   Tempo…* (⌥⌘B, or the tempo's button) corrects it: *Half*, *Double*, *A
   third* or *Three times* (for 6/8 and 12/8, where a tempo finder counts
   the eighth notes), each shown with the tempo it gives, or tapped along
-  with the song (*Play* on Space, *Tap* on T; four taps or more, a stray
-  or missed tap left out). Return uses the tempo chosen, or confirms the
+  with the song (*Play* on Space, *Tap* on T; a tempo once three gaps
+  between taps agree, so a stray or missed tap is left out rather than
+  taken for the beat). Return uses the tempo chosen, or confirms the
   one found. A correction moves, for everyone, the tempo of every run of
   the song (the steps that played it, and reviews of it) and the tempo
   goals on it or its parts, with the song's `info.json` (`bpm`,
