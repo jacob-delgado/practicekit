@@ -5,18 +5,32 @@ import SwiftUI
 /// without being told.
 struct FretboardKey: View {
     /// A mark the board can show.
-    enum Mark: CaseIterable {
-        case home, finger, colorNote, added, faded
+    enum Mark: Hashable {
+        case home, finger, colorNote
+        /// A square: a note a mode adds to `pentatonic`, when it is named.
+        case added(to: String?)
+        case openString
+        case faded(Faded)
 
         var words: String {
             switch self {
-            case .home: "Home note"
-            case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 little"
+            case .home: "Home note (root)"
+            case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 pinky"
             case .colorNote: "Color note: it gives the mode its sound"
-            case .added: "Added to the pentatonic box"
-            case .faded: "More of the scale"
+            case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
+            case .openString: "Open string, played without fretting"
+            case .faded(.otherPositions): "Faded: the scale in other positions, not played here"
+            case .faded(.restOfTheScale): "Faded: more of the scale"
             }
         }
+    }
+
+    /// What a board's faded notes are.
+    enum Faded {
+        /// The scale outside the position played.
+        case otherPositions
+        /// The scale's notes this view doesn't pick out.
+        case restOfTheScale
     }
 
     let marks: [Mark]
@@ -28,13 +42,15 @@ struct FretboardKey: View {
         }
         .font(.callout)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Key: " + marks.map(\.words).joined(separator: "; "))
+        .accessibilityLabel("Marks: " + marks.map(\.words).joined(separator: "; "))
     }
 
     private var entries: some View {
         ForEach(marks, id: \.self) { mark in
             HStack(spacing: 6) {
-                symbol(of: mark).frame(width: 14, height: 14).accessibilityHidden(true)
+                // One width for every swatch, so the words line up.
+                symbol(of: mark).frame(width: 30, alignment: .leading)
+                    .accessibilityHidden(true)
                 Text(mark.words).fixedSize()
             }
         }
@@ -42,6 +58,19 @@ struct FretboardKey: View {
 
     @ViewBuilder
     private func symbol(of mark: Mark) -> some View {
+        switch mark {
+        // Both faded colors, since the board fades its home notes too.
+        case .faded:
+            HStack(spacing: 2) {
+                swatch(Circle().fill(Color.orange.opacity(0.25)))
+                swatch(Circle().fill(Color.accentColor.opacity(0.25)))
+            }
+        default: swatch(shape(of: mark))
+        }
+    }
+
+    @ViewBuilder
+    private func shape(of mark: Mark) -> some View {
         switch mark {
         case .home: Circle().fill(.orange)
         case .finger:
@@ -51,8 +80,13 @@ struct FretboardKey: View {
                 }
         case .colorNote: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
+        case .openString: Circle().strokeBorder(Color.accentColor, lineWidth: 2)
         case .faded: Circle().fill(Color.accentColor.opacity(0.25))
         }
+    }
+
+    private func swatch(_ shape: some View) -> some View {
+        shape.frame(width: 14, height: 14)
     }
 }
 
@@ -69,14 +103,22 @@ private struct Diamond: Shape {
     }
 }
 
+extension FretboardKey.Mark {
+    /// Every mark, for the previews.
+    fileprivate static let all: [Self] = [
+        .home, .finger, .colorNote, .added(to: "G major pentatonic"), .openString,
+        .faded(.otherPositions), .faded(.restOfTheScale),
+    ]
+}
+
 #Preview("Every mark") {
-    FretboardKey(marks: FretboardKey.Mark.allCases)
+    FretboardKey(marks: FretboardKey.Mark.all)
         .frame(width: 852, alignment: .leading)
         .padding()
 }
 
 #Preview("Every mark, narrow") {
-    FretboardKey(marks: FretboardKey.Mark.allCases)
+    FretboardKey(marks: FretboardKey.Mark.all)
         .frame(width: 380, alignment: .leading)
         .padding()
 }

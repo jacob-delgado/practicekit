@@ -575,9 +575,11 @@ One page with no scrolling:
   degrees or the home chord (a mode's changed notes marked with a
   diamond). A mode adds *Targets*, the notes of the chord playing to land
   on, the rest of the scale faded, following the backing chords bar by
-  bar; and *From Pentatonic*, the pentatonic box it grows from with the
-  notes it adds as squares (Locrian grows from neither). A sentence under
-  the neck says what its marks mean; each note plays.
+  bar; and *From Pentatonic*, the pentatonic it grows from, named in the
+  key, with the notes it adds as squares (Locrian grows from neither). A
+  key under the neck draws each mark the board shows and says what it
+  means: home note (root), finger, color note, added note, open string,
+  faded notes; each note plays.
 - **Flash card** linked to everything: decks *Due*, *the key from the circle*
   (*This Mode* in Modes, asking about the mode a fifth up so the answer is
   never on the page), *Which Mode* (a drone, then a scale over it: which

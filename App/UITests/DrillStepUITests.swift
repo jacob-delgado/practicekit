@@ -53,6 +53,25 @@ final class DrillStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheKeyOfAClosedBoxLeavesOutTheFadedOpenStrings() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+
+        // Act: the path's first scale, box 1 at the fifth fret, the open
+        // strings faded at the nut
+        app.startSession(song: nil, drills: ["Scale"])
+
+        // Assert: open strings aren't played here, so the key doesn't list
+        // them
+        let key = app.staticTexts
+            .matching(NSPredicate(format: "value BEGINSWITH 'Marks:'")).firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        let marks = key.value as? String ?? ""
+        XCTAssertTrue(marks.contains("Faded"), marks)
+        XCTAssertFalse(marks.contains("Open string"), marks)
+    }
+
+    @MainActor
     func testHearingTheScaleTakesTheClickAndGivesItBack() throws {
         // Arrange: the scale step, its click started at the step's tempo
         let app = FixtureLibrary(songs: ["Song A"]).launch()

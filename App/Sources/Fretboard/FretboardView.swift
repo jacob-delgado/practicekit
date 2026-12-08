@@ -9,6 +9,8 @@ struct FretboardView: View {
     let notes: [FretNote]
     /// More of the scale, drawn faded for reference.
     var faded: [FretNote] = []
+    /// What the faded notes are, for the key.
+    var fadedAre = FretboardKey.Faded.restOfTheScale
     /// The frets drawn; the first is the fret line left of the first space.
     var frets: ClosedRange<Int> = 3...9
     /// What VoiceOver reads for the whole board.
@@ -19,8 +21,10 @@ struct FretboardView: View {
     /// Notes drawn as a diamond, by "string-fret": a mode's color note.
     var marked: Set<String> = []
     /// Notes drawn as a square, by "string-fret": what a mode adds to a
-    /// pentatonic box.
+    /// pentatonic.
     var squared: Set<String> = []
+    /// The pentatonic the squares are added to, named in the key.
+    var pentatonic: String?
     /// Whether a key under the board says what its marks mean.
     var showsKey = false
     /// Called with the note under a click, to play it.
@@ -43,9 +47,13 @@ struct FretboardView: View {
         let showsFingers = notes.contains {
             $0.finger != nil && labels["\($0.string)-\($0.fret)"] == nil
         }
+        // Only a played open string: a faded one, outside a closed box, is
+        // one of the faded notes, which aren't played here.
+        let drawsOpenStrings = frets.contains(0) && notes.contains { $0.fret == 0 }
         let shown: [(FretboardKey.Mark, Bool)] = [
             (.home, notes.contains(where: \.isRoot)), (.finger, showsFingers),
-            (.colorNote, !marked.isEmpty), (.added, !squared.isEmpty), (.faded, !faded.isEmpty),
+            (.colorNote, !marked.isEmpty), (.added(to: pentatonic), !squared.isEmpty),
+            (.openString, drawsOpenStrings), (.faded(fadedAre), !faded.isEmpty),
         ]
         return shown.filter(\.1).map(\.0)
     }
