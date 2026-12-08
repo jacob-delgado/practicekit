@@ -524,12 +524,16 @@ Every suggestion the user takes is recorded.
   lesson day counting as full; the scale worked on and its gate's parts
   passed by the week's end ("2 of 3"; the scale of the week's last pass,
   or the path's next scale), not a tempo, since two notes a click at 60
-  outplays one at 80; and the song practiced most, by clean runs, with
-  its best clean tempo as a share of its full speed ("86%", read out as
-  "Harbor Road: best 79 of 92 BPM"), so an older song played faster
-  can't hide the one being learned. A song counts from its step, eyes
-  closed included, cold runs aside, as in Progress; a review plays older
-  work, so it isn't counted. Weeks that hit the goal circled).
+  outplays one at 80; and the song practiced longest, with its tempo
+  for 5 clean in a row as a share of its full speed ("86%", read out as
+  "Harbor Road: 5 clean in a row at 79 of 92 BPM"), Progress's measure,
+  since one lucky run would overstate it. Longest, by the time in its
+  steps, pauses left out: clean runs favor a song already known and reps
+  a short loop, and an older song played faster can't hide the one being
+  learned. A
+  song counts from its step, eyes closed included, cold runs aside, as
+  in Progress; a review plays older work, so it isn't counted. Weeks
+  that hit the goal circled).
 - **Right:** days newest first, each **collapsible**. Collapsed: date,
   *Lesson* badge, minutes against plan, a colored dot and words for how it
   felt, goals met, songs. Expanded: summary, key numbers, goals, what

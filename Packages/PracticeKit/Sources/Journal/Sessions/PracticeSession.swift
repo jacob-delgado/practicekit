@@ -93,6 +93,19 @@ public final class SessionStep {
 }
 
 extension SessionStep {
+    /// Whether the person reached it: entered, or with reps. Planned
+    /// isn't practiced.
+    var wasReached: Bool { startedAt != nil || !orderedReps.isEmpty }
+
+    /// The seconds from its first start to when it was last left, or its
+    /// session ended; none for a step never entered.
+    var secondsSpent: TimeInterval {
+        guard let start = startedAt, let end = endedAt ?? session?.endedAt, end > start else {
+            return 0
+        }
+        return end.timeIntervalSince(start)
+    }
+
     /// Whether the step plays the song its session works on: the song,
     /// eyes closed, or a short session's one item when it has a song.
     var playsTheSessionsSong: Bool {

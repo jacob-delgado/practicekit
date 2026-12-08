@@ -130,7 +130,8 @@ final class JournalModel {
         }
         block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
         blockWeeks = try journal.blockWeeks(
-            for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays)
+            for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays,
+            inARow: rules.cleanToPass)
         blockScales = try scalesWorkedOn(in: blockWeeks, by: person, from: journal)
     }
 

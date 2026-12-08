@@ -1,16 +1,18 @@
 import Foundation
 
-/// A song's week: its clean warm runs, and the fastest at a known tempo.
+/// A song's week: the time spent on it, and its best tempo held for the
+/// clean runs in a row a step passes on.
 public struct SongWeek: Equatable, Sendable {
-    /// Its clean warm runs.
-    public let cleanRuns: Int
-    /// The fastest of them at a known tempo, in BPM; nil when none had one.
-    public let bestBPM: Int?
+    /// The seconds spent in the steps that played it.
+    public let seconds: TimeInterval
+    /// Its best tempo held for that many clean warm runs in a row, at the
+    /// slowest of them, in BPM; nil when no such run had a tempo.
+    public let heldBPM: Int?
 
-    /// `cleanRuns` clean warm runs, the fastest at `bestBPM`.
-    public init(cleanRuns: Int, bestBPM: Int?) {
-        self.cleanRuns = cleanRuns
-        self.bestBPM = bestBPM
+    /// `seconds` spent on the song, its tempo held at `heldBPM`.
+    public init(seconds: TimeInterval, heldBPM: Int?) {
+        self.seconds = seconds
+        self.heldBPM = heldBPM
     }
 }
 
@@ -26,10 +28,10 @@ public struct BlockWeek: Equatable, Sendable {
     /// Whether a session that week had a scale step: the week's scale
     /// figure is the gate's parts passed, read from the scale path.
     public let practicedScales: Bool
-    /// Each song learned that week, by path: its clean warm runs, from its
-    /// step, eyes closed, or a short session's one item on it, cold runs
-    /// aside. A review plays older work, so it isn't counted. See
-    /// ``mostPracticedSong(fullSpeeds:)``.
+    /// Each song learned that week, by path: the time on its step, eyes
+    /// closed, or a short session's one item on it, and its tempo held for
+    /// clean runs in a row there, cold runs aside. A review plays older
+    /// work, so it isn't counted. See ``mostPracticedSong(fullSpeeds:)``.
     public let songs: [String: SongWeek]
     /// Whether the week's practice days reached the weekly goal.
     public let metGoal: Bool
@@ -53,9 +55,11 @@ extension Journal {
     /// Every week of the block `date` falls in, from its first, weeks
     /// counted from the person's first session like ``blockPosition``.
     /// Empty before they first practiced. A week met the goal when it had
-    /// `goalDays` practice days, short ones included.
+    /// `goalDays` practice days, short ones included. A song's tempo is
+    /// the one held for `inARow` clean runs in a row, as Progress charts
+    /// it: one lucky run would overstate it.
     public func blockWeeks(
-        for person: Person, at date: Date, blockWeeks: Int, goalDays: Int,
+        for person: Person, at date: Date, blockWeeks: Int, goalDays: Int, inARow: Int,
         calendar: Calendar = .current
     ) throws -> [BlockWeek] {
         guard
@@ -68,6 +72,7 @@ extension Journal {
                 byAdding: .day, value: (position.block - 1) * blockWeeks * 7,
                 to: calendar.startOfDay(for: first.startedAt))
         else { return [] }
+        let spent = try timeInSteps(for: person)
         return try (0..<blockWeeks).compactMap { index in
             guard let start = calendar.date(byAdding: .day, value: index * 7, to: blockStart),
                 let end = calendar.date(byAdding: .day, value: 7, to: start)
@@ -79,52 +84,75 @@ extension Journal {
                 .flatMap(\.sessions).flatMap(\.orderedSteps)
             return BlockWeek(
                 number: index + 1, start: start, fullDays: full, shortDays: practice.count - full,
-                // Planned isn't practiced: a step reached, or with reps.
-                practicedScales: steps.contains {
-                    $0.kind == "scale" && ($0.startedAt != nil || !$0.orderedReps.isEmpty)
-                },
-                songs: Self.songs(in: steps.filter(\.playsTheSessionsSong)),
+                // Planned isn't practiced.
+                practicedScales: steps.contains { $0.kind == "scale" && $0.wasReached },
+                songs: Self.songs(
+                    in: steps.filter { $0.playsTheSessionsSong && $0.wasReached },
+                    spent: spent, inARow: inARow, calendar: calendar),
                 metGoal: goalDays > 0 && practice.count >= goalDays)
         }
     }
 
-    /// The clean warm reps in `steps`, by the path of the song each
-    /// step's session works on.
-    private static func songs(in steps: [SessionStep]) -> [String: SongWeek] {
-        var runs: [String: [RepRecord]] = [:]
+    /// The seconds `person` spent in each step, pauses left out, by its
+    /// session and place.
+    private func timeInSteps(for person: Person) throws -> [StepPlace: TimeInterval] {
+        try stepTimes(for: person).reduce(into: [:]) { spent, time in
+            spent[StepPlace(session: time.sessionID, order: time.order)] = time.actualSeconds
+        }
+    }
+
+    /// The time in `steps`, as `spent` has it or else from entering to
+    /// leaving, and the best tempo they held for `inARow` clean runs in a
+    /// row, by the path of the song each step's session works on.
+    private static func songs(
+        in steps: [SessionStep], spent: [StepPlace: TimeInterval], inARow: Int,
+        calendar: Calendar
+    ) -> [String: SongWeek] {
+        var weeks: [String: SongWeek] = [:]
         for step in steps {
-            guard let song = step.session?.songPath else { continue }
-            runs[song, default: []] += step.orderedReps.filter { $0.isClean && !$0.isColdRun }
+            guard let session = step.session, let song = session.songPath else { continue }
+            let held = heldTempos(of: step, inARow: inARow, calendar: calendar).map { $0.1 }
+            let seconds =
+                spent[StepPlace(session: session.id, order: step.order)] ?? step.secondsSpent
+            let before = weeks[song]
+            weeks[song] = SongWeek(
+                seconds: (before?.seconds ?? 0) + seconds,
+                heldBPM: ([before?.heldBPM].compactMap { $0 } + held).max())
         }
-        return runs.filter { !$0.value.isEmpty }.mapValues {
-            SongWeek(cleanRuns: $0.count, bestBPM: $0.compactMap(\.tempoBPM).max())
-        }
+        return weeks
     }
 }
 
+/// A step by its session and its place there, as ``StepTime`` keeps it.
+private struct StepPlace: Hashable {
+    let session: UUID
+    let order: Int
+}
+
 extension BlockWeek {
-    /// The song worked on most that week, by clean runs, with its best
-    /// tempo against its full speed, given each song's full speed in BPM
-    /// by path: what the week did for the song being learned, which an
-    /// older song played faster would hide. Nil when its full speed or
-    /// tempo isn't known, rather than another song's figure.
+    /// The song worked on longest that week, with its held tempo against
+    /// its full speed, given each song's full speed in BPM by path: what
+    /// the week did for the song being learned. By time, since clean runs
+    /// favor a song already known and reps favor a short loop. Nil when
+    /// its full speed or held tempo isn't known, rather than another
+    /// song's figure.
     public func mostPracticedSong(fullSpeeds: [String: Int]) -> SongTempo? {
         // By path on a tie, so the same week always names the same song.
         guard
             let (path, week) = songs.max(by: {
-                ($0.value.cleanRuns, $1.key) < ($1.value.cleanRuns, $0.key)
+                ($0.value.seconds, $1.key) < ($1.value.seconds, $0.key)
             }),
-            let bpm = week.bestBPM, let fullSpeed = fullSpeeds[path], fullSpeed > 0
+            let bpm = week.heldBPM, let fullSpeed = fullSpeeds[path], fullSpeed > 0
         else { return nil }
         return SongTempo(path: path, bpm: bpm, fullSpeedBPM: fullSpeed)
     }
 }
 
-/// A song's best clean tempo against its full speed.
+/// A song's held tempo against its full speed.
 public struct SongTempo: Equatable, Sendable {
     /// The song's path in the library.
     public let path: String
-    /// Its best clean tempo, in BPM.
+    /// Its tempo held for clean runs in a row, in BPM.
     public let bpm: Int
     /// Its tempo at full speed, in BPM.
     public let fullSpeedBPM: Int

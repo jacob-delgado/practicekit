@@ -36,7 +36,7 @@ struct JournalView: View {
                         BlockView(
                             weeks: model.blockWeeks, scales: model.blockScales,
                             current: model.block?.week, goalDays: model.rules.weeklyDays,
-                            songs: songs)
+                            inARow: model.rules.cleanToPass, songs: songs)
                     }
                 }
                 daysHeader

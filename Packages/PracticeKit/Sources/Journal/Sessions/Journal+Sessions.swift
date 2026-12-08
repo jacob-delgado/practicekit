@@ -119,7 +119,7 @@ extension Journal {
 
     /// The tempo each run of `inARow` clean warm reps in `step` held, by
     /// the day it ended.
-    private static func heldTempos(
+    static func heldTempos(
         of step: SessionStep, inARow: Int, calendar: Calendar
     ) -> [(Date, Int)] {
         guard inARow > 0 else { return [] }

@@ -5,8 +5,8 @@ import SwiftUI
 
 /// The practice block at a glance (docs/design.md, *Journal*): each week's
 /// full and short days, the gate parts passed of the scale it worked on,
-/// the best clean tempo of the song it practiced most, and a ring on the
-/// weeks with the practice days the method asks for.
+/// the tempo held for clean runs in a row of the song it practiced most,
+/// and a ring on the weeks with the practice days the method asks for.
 struct BlockView: View {
     let weeks: [BlockWeek]
     /// The scale each week worked on, by week number.
@@ -15,6 +15,8 @@ struct BlockView: View {
     let current: Int?
     /// The practice days that earn a week its ring.
     let goalDays: Int
+    /// The clean runs in a row a song's tempo is held for.
+    let inARow: Int
     /// The library's songs, for their names and full speeds.
     let songs: [Song]
 
@@ -26,13 +28,13 @@ struct BlockView: View {
                     WeekCell(
                         week: week, scale: scales[week.number], song: song,
                         songName: song.map { name(of: $0.path) },
-                        isCurrent: week.number == current, goalDays: goalDays)
+                        isCurrent: week.number == current, goalDays: goalDays, inARow: inARow)
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Block")
             // Each cell reads its figures out in full to VoiceOver.
-            BlockLegend(weeks: weeks.count, goalDays: goalDays)
+            BlockLegend(weeks: weeks.count, goalDays: goalDays, inARow: inARow)
                 .accessibilityHidden(true)
         }
     }
@@ -53,6 +55,7 @@ struct BlockView: View {
 private struct BlockLegend: View {
     let weeks: Int
     let goalDays: Int
+    let inARow: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -76,11 +79,15 @@ private struct BlockLegend: View {
                 "A full day is 10 minutes or more, or a lesson. Any practice counts, even 5 minutes."
             )
             HStack(spacing: 16) {
-                FigureKey(kind: .scale)
-                FigureKey(kind: .song)
+                FigureKey(kind: .scale, meaning: "Scale: gate parts passed by the week's end")
+                FigureKey(
+                    kind: .song,
+                    meaning:
+                        "Song practiced longest: best tempo for \(inARow) clean in a row, as a share of its full speed"
+                )
             }
             Text(
-                "No figure: no scale or no clean song run that week, or a song without a known tempo."
+                "No figure: no scale that week, the song never \(inARow) clean in a row, or a song without a known tempo."
             )
         }
         .font(.caption)
@@ -97,6 +104,7 @@ private struct WeekCell: View {
     let songName: String?
     let isCurrent: Bool
     let goalDays: Int
+    let inARow: Int
 
     var body: some View {
         VStack(spacing: 4) {
@@ -135,7 +143,9 @@ private struct WeekCell: View {
             )
         }
         if let song, let songName {
-            parts.append("song \(songName): best \(song.bpm) of \(song.fullSpeedBPM) BPM")
+            parts.append(
+                "song \(songName): \(inARow) clean in a row at \(song.bpm) of \(song.fullSpeedBPM) BPM"
+            )
         }
         if week.metGoal { parts.append("\(goalDays) or more practice days") }
         return parts.joined(separator: ", ")
@@ -155,11 +165,6 @@ private enum FigureKind {
     case scale, song
 
     var symbol: String { self == .scale ? "stairs" : "music.note" }
-    var meaning: String {
-        self == .scale
-            ? "Scale: its gate's parts passed by the week's end"
-            : "Song practiced most: best clean tempo, as a share of its full speed"
-    }
 }
 
 /// A week's figure of one kind, behind its symbol, which alone tells the
@@ -181,11 +186,12 @@ private struct FigureLine: View {
 /// The legend's line for a figure: its symbol and what it measures.
 private struct FigureKey: View {
     let kind: FigureKind
+    let meaning: String
 
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: kind.symbol)
-            Text(kind.meaning)
+            Text(meaning)
         }
     }
 }
@@ -212,7 +218,7 @@ private struct DaysBar: View {
 #Preview("Week 3 of 12") {
     BlockView(
         weeks: previewWeeks(practiced: 3), scales: previewScales(practiced: 3), current: 3,
-        goalDays: previewGoalDays,
+        goalDays: previewGoalDays, inARow: 5,
         songs: PreviewLibrary.songs
     )
     .frame(width: 632)
@@ -222,7 +228,7 @@ private struct DaysBar: View {
 #Preview("A whole block") {
     BlockView(
         weeks: previewWeeks(practiced: 12), scales: previewScales(practiced: 12), current: 12,
-        goalDays: previewGoalDays,
+        goalDays: previewGoalDays, inARow: 5,
         songs: PreviewLibrary.songs
     )
     .frame(width: 632)
@@ -234,7 +240,7 @@ private let previewGoalDays = 5
 
 /// A 12-week block whose first `practiced` weeks have practice, the
 /// others ahead; a week meets the goal on five days, as
-/// ``Journal/blockWeeks(for:at:blockWeeks:goalDays:calendar:)`` judges.
+/// ``Journal/blockWeeks(for:at:blockWeeks:goalDays:inARow:calendar:)`` judges.
 @MainActor
 private func previewWeeks(practiced: Int) -> [BlockWeek] {
     let start = Calendar.current.date(byAdding: .weekOfYear, value: 1 - practiced, to: .now) ?? .now
@@ -252,13 +258,14 @@ private func previewWeeks(practiced: Int) -> [BlockWeek] {
             // Every third week without a scale, to show its blank.
             practicedScales: number % 3 != 0,
             // The song being learned, an older one played faster, and in
-            // week 4 one never timed practiced most, to show its blank.
+            // week 4 one never timed practiced longest, to show its blank.
             songs: [
                 PreviewLibrary.typicalSong.relativePath: SongWeek(
-                    cleanRuns: 6, bestBPM: 60 + number * 3),
-                PreviewLibrary.lessFamiliarSong.relativePath: SongWeek(cleanRuns: 2, bestBPM: 140),
+                    seconds: 3_600, heldBPM: 60 + number * 3),
+                PreviewLibrary.lessFamiliarSong.relativePath: SongWeek(
+                    seconds: 900, heldBPM: 140),
                 PreviewLibrary.stemsDeletedSong.relativePath: SongWeek(
-                    cleanRuns: number == 4 ? 9 : 1, bestBPM: 200),
+                    seconds: number == 4 ? 5_400 : 300, heldBPM: 200),
             ],
             metGoal: fullDays + shortDays >= previewGoalDays)
     }
