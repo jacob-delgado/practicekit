@@ -611,17 +611,18 @@ Every suggestion the user takes is recorded.
   slowest rep, cold runs aside; one lucky run would overstate it), a song
   at a time, with its full speed as the goal line and the tempo axis
   starting near the slowest, not zero, so a climb from 55 to 76 shows.
-  Each day's clean cold run is a hollow point beside the line, in the
-  same color, with a legend ("Cold run, clean"): where the song stood
-  before warming up, which the line leaves out; hovering a day says both
-  ("Dec 3: 92 BPM; cold run clean at 80 BPM"). Only the day's first clean
-  cold run of the whole song is a point. A song charts once it has
-  either. Once a song reaches full speed the chart says so, and what's next: "Full
+  Each day's first clean cold run of the whole song is a hollow ring
+  beside the line, in the same color and wider than its dots, so one at
+  the day's held tempo shows around the dot, with a legend ("Cold run,
+  clean"): where the song stood before warming up, which the line leaves
+  out; hovering a day says both ("Dec 3: 92 BPM; cold run clean at 80
+  BPM"). Once a song reaches full speed the chart says so, and what's next: "Full
   speed, 5 clean in a row. Next: a clean cold run at full speed, with the
   guitar turned off so you play its part." Once that is recorded it says
   the step is done instead of asking again: "Full speed, 5 clean in a row,
   and a clean cold run at full speed with the guitar off: you can play
-  this song. Mark it Able to Play."; minutes per day against the usual plan; clean reps
+  this song. Mark it Able to Play.", the last sentence only until it is
+  marked; minutes per day against the usual plan; clean reps
   over a rolling 5 sessions with events marked; how sessions felt by week;
   chord changes per minute per pair; best times to practice (day × time of
   day, blank where no practice); flash cards (reviewed, right first time,

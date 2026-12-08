@@ -245,6 +245,12 @@ struct Face: View {
     }
 }
 
+#Preview("The cold run with the guitar off") {
+    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong, guitar: .silent) {
+        $0.finish()
+    }
+}
+
 #Preview("Stopped early") {
     savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong) {
         $0.askToStop()
@@ -278,11 +284,17 @@ struct Face: View {
 /// cold run and a streak on the song step when there is one, then `end`
 /// on the last step.
 @MainActor
+/// Session Saved after a session on `song`, its reps played at the song's
+/// tempo with the guitar `guitar`, ended by `end`.
 private func savedPreview(
-    _ library: PreviewLibrary, song: Song?, end: (SessionModel) -> Void
+    _ library: PreviewLibrary, song: Song?, guitar: GuitarPart = .heard,
+    end: (SessionModel) -> Void
 ) -> some View {
     let flow = SessionFlow.preview(library, song: song)
     if let session = flow.session {
+        // The preview's player loads no song, so its tempo is told here.
+        session.songTempoBPM = song?.info.tempoBPM.map { Int($0) }
+        session.guitar = guitar
         let practiced = session.kinds.firstIndex(of: .song) ?? session.kinds.firstIndex(of: .warmUp)
         session.go(to: practiced ?? 0)
         for rep in [Rep.clean, .miss, .clean, .clean, .clean] { session.record(rep) }

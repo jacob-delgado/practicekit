@@ -20,9 +20,7 @@ struct BestTempoChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ChartCard(
-                title: title, isEmpty: model.bestTempos.isEmpty && model.coldRunTempos.isEmpty
-            ) {
+            ChartCard(title: title, isEmpty: model.bestTempos.isEmpty) {
                 Chart {
                     ForEach(model.bestTempos, id: \.day) { point in
                         LineMark(
@@ -41,6 +39,9 @@ struct BestTempoChart: View {
                         )
                         .foregroundStyle(by: .value("Run", Self.coldRun))
                         .symbol(by: .value("Run", Self.coldRun))
+                        // A ring wider than the line's dot, so a cold run at
+                        // the day's held tempo shows around it, not under it.
+                        .symbolSize(160)
                     }
                     if let fullSpeed {
                         RuleMark(y: .value("Full speed", fullSpeed))
@@ -137,7 +138,8 @@ struct BestTempoChart: View {
 
     /// What reaching full speed has done, once it has: 5 clean in a row,
     /// then a clean cold run with the guitar off, the last step, after
-    /// which the line says so rather than ask for it again.
+    /// which the line says so rather than ask for it again, and asks for
+    /// the song to be marked Able to Play until it is.
     private var fullSpeedReached: String? {
         guard let fullSpeed, let best = model.bestTempoEver, best >= fullSpeed else { return nil }
         let inARow = "Full speed, \(AppSettings.rules.cleanToPass) clean in a row"
@@ -145,8 +147,9 @@ struct BestTempoChart: View {
             return
                 "\(inARow). Next: a clean cold run at full speed, with the guitar turned off so you play its part."
         }
-        return
-            "\(inARow), and a clean cold run at full speed with the guitar off: you can play this song. Mark it Able to Play."
+        let done =
+            "\(inARow), and a clean cold run at full speed with the guitar off: you can play this song."
+        return model.tempoSongCanPlay ? done : "\(done) Mark it Able to Play."
     }
 
     /// The song's own tempo: the goal.
@@ -266,18 +269,32 @@ private struct ChartSongSheet: View {
 }
 
 #Preview("Full speed reached") {
+    // Morning Light as if its full speed were 72, which its 75 has passed,
+    // though its cold run with the guitar off, at 71, hasn't
+    fullSpeedPreview(72)
+}
+
+#Preview("Full speed, and the cold run with the guitar off") {
+    // As if its full speed were 70, which that cold run has passed too
+    fullSpeedPreview(70)
+}
+
+/// The chart charting Morning Light, as if its full speed were `bpm`.
+@MainActor
+private func fullSpeedPreview(_ bpm: Double) -> some View {
     let library = PreviewLibrary.practiced()
     let model = ProgressModel.preview(library)
-    // Morning Light as if its full speed were 72, which its 75 has passed
     let reached = PreviewLibrary.songs.map { song in
         song.relativePath != PreviewLibrary.lessFamiliarSong.relativePath
             ? song
             : Song(
                 name: song.name, relativePath: song.relativePath, folder: song.folder,
                 stems: song.stems,
-                info: SongInfo(tempoBPM: 72, title: song.name, artist: song.info.artist),
+                info: SongInfo(tempoBPM: bpm, title: song.name, artist: song.info.artist),
                 coverArt: nil)
     }
+    model.tempoSong = PreviewLibrary.lessFamiliarSong.relativePath
+    model.refresh(for: library.person)
     return BestTempoChart(model: model, songs: reached) {
         model.refresh(for: library.person)
     }
