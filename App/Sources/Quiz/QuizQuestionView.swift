@@ -145,6 +145,7 @@ struct QuizPresentationView: View {
         case .chordDiagram(let chord):
             ChordDiagramView(voicing: chord.voicing)
                 .accessibilityElement()
+                .accessibilityAddTraits(.isImage)
                 .accessibilityLabel("Chord box: \(Self.describe(chord.voicing.frets))")
         case .fretboard(let notes):
             FretboardView(notes: notes, frets: Self.frets(for: notes), summary: Self.summary(notes))

@@ -7,8 +7,10 @@ final class QuizUITests: XCTestCase {
     }
 
     @MainActor
-    private func openQuiz() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+    private func openQuiz(
+        _ library: FixtureLibrary = FixtureLibrary(songs: ["Song A"])
+    ) -> XCUIApplication {
+        let app = library.launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
         XCTAssertTrue(app.buttons["Start Today's Quiz"].waitForExistence(timeout: 5))
@@ -123,6 +125,23 @@ final class QuizUITests: XCTestCase {
             NSPredicate(format: "label CONTAINS 'Not reached' OR value CONTAINS 'Not reached'"))
         XCTAssertTrue(notReached.firstMatch.exists)
         XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
+    }
+
+    @MainActor
+    func testAChordBoxIsAPictureNamedByItsFrets() throws {
+        // Arrange: a quiz of chord boxes, which a day's quiz shows now and then
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.quizShowsChordBoxes = true
+        let app = openQuiz(library)
+
+        // Act
+        app.buttons["Start Today's Quiz"].click()
+
+        // Assert: an image VoiceOver reads by its frets, which the audit passes
+        let box = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Chord box: '"))
+            .firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
     }
 
     @MainActor
