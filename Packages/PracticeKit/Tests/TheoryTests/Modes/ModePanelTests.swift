@@ -10,8 +10,8 @@ struct ModePanelTests {
         // Act
         let labels = Mode.allCases.map(ModeGuide.ladderLabel)
 
-        // Assert: major and minor by name, the rest by the note lowered
-        #expect(labels == ["brightest", "major", "♭7", "♭3", "minor", "♭2", "♭5"])
+        // Assert: each by the note lowered, major and minor by name too
+        #expect(labels == ["brightest", "major, ♮4", "♭7", "♭3", "minor, ♭6", "♭2", "♭5"])
     }
 
     @Test func eachStepDarkerSaysWhichNoteFell() throws {

@@ -607,8 +607,11 @@ One page with no scrolling:
   center names home, the mode and whose notes they are. Beside it: the
   mode's name and feel, what it is, and a ladder of the seven modes on the
   same home, brighter to darker, each one note lower than the last (*One
-  step darker than G Ionian: F♯ becomes F.*); choosing a rung keeps home
-  and moves a note. Its chords, as triads or sevenths, with a diamond on
+  step darker than G Ionian: F♯ becomes F.*), each rung labeled with the
+  note its step lowers ("♭7"; major and minor named too: "minor, ♭6"),
+  under "Brighter to darker; the note each step lowers:", since Dorian's
+  step lowers the 3 while its ♮6 is what makes it; choosing a rung keeps
+  home and moves a note. Its chords, as triads or sevenths, with a diamond on
   the chord that gives the mode away and a sentence naming the note it
   holds. The same sounds as the scale step's *Hear what makes it* (backing
   chords, drone, the scale over them, the comparison with major or minor),

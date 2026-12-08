@@ -168,7 +168,9 @@ private struct Ladder: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Home: \(modal.notes[0]). Brighter to darker:")
+            // Each step's label is the note it lowers, which isn't the
+            // note that makes that mode: Dorian's step lowers the 3.
+            Text("Home: \(modal.notes[0]). Brighter to darker; the note each step lowers:")
             // Wrapping like words, so it reads brighter to darker at any width.
             FlowLayout(spacing: 5) { rungs }
         }

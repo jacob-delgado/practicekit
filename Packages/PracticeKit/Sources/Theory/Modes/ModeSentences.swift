@@ -68,11 +68,17 @@ private struct Accidentals: CustomStringConvertible {
 }
 
 extension ModeGuide {
-    /// The mode on the brightness ladder: major and minor by name, Lydian
-    /// as the brightest, the rest by the note their step lowers ("♭7").
+    /// The mode on the brightness ladder: Lydian as the brightest, the rest
+    /// by the note their step lowers ("♭7"), major and minor named too
+    /// ("minor, ♭6"), so every step reads the same way.
     public static func ladderLabel(_ mode: Mode) -> String {
-        if mode.isYardstick { return mode.isMajor ? "major" : "minor" }
-        return ModalScale(home: PitchClass(0), mode: mode).darkerStep?.degree ?? "brightest"
+        guard let step = ModalScale(home: PitchClass(0), mode: mode).darkerStep else {
+            return "brightest"
+        }
+        // Ionian's 4 was Lydian's ♯4: lowered to natural.
+        let degree = step.degree.first?.isNumber == true ? "♮" + step.degree : step.degree
+        guard mode.isYardstick else { return degree }
+        return "\(mode.isMajor ? "major" : "minor"), \(degree)"
     }
 
     /// The step from the next brighter mode on the same home: "One step
