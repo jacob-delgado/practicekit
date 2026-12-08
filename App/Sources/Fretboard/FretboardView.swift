@@ -21,6 +21,8 @@ struct FretboardView: View {
     /// Notes drawn as a square, by "string-fret": what a mode adds to a
     /// pentatonic box.
     var squared: Set<String> = []
+    /// Whether a key under the board says what its marks mean.
+    var showsKey = false
     /// Called with the note under a click, to play it.
     var play: ((FretNote) -> Void)?
 
@@ -29,6 +31,26 @@ struct FretboardView: View {
     private static let octaveMarkers: Set<Int> = [12, 24]
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            board
+            if showsKey, !keyMarks.isEmpty { FretboardKey(marks: keyMarks) }
+        }
+    }
+
+    /// The marks the board shows, for its key: the finger only where a
+    /// dot shows its finger rather than a name.
+    private var keyMarks: [FretboardKey.Mark] {
+        let showsFingers = notes.contains {
+            $0.finger != nil && labels["\($0.string)-\($0.fret)"] == nil
+        }
+        let shown: [(FretboardKey.Mark, Bool)] = [
+            (.home, notes.contains(where: \.isRoot)), (.finger, showsFingers),
+            (.colorNote, !marked.isEmpty), (.added, !squared.isEmpty), (.faded, !faded.isEmpty),
+        ]
+        return shown.filter(\.1).map(\.0)
+    }
+
+    private var board: some View {
         Canvas { context, size in
             let layout = FretboardLayout(size: size, frets: frets)
             drawNeck(in: &context, layout)
