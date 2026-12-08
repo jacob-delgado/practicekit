@@ -59,7 +59,6 @@ private struct PeoplePane: View {
             } footer: {
                 HStack {
                     Text("Everyone here keeps their own journal on this Mac.")
-                        .foregroundStyle(.secondary)
                     Spacer()
                     Button("Add Person…") { model.isAdding = true }
                 }

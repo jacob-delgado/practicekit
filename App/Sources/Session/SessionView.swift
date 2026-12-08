@@ -129,7 +129,6 @@ struct SessionView: View {
             Text(model.step.title).font(.pageTitle)
             Image(systemName: "exclamationmark.triangle")
                 .font(.title)
-                .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text(sentence)
                 .multilineTextAlignment(.center)
@@ -262,7 +261,7 @@ private struct CurrentStep: View {
                 StepCountdown(remaining: model.stepRemaining)
             }
             if let detail = model.details[model.index] {
-                Text(detail).foregroundStyle(.secondary)
+                Text(detail)
             }
             PausedBanner(model: model)
             if model.step.countsReps {

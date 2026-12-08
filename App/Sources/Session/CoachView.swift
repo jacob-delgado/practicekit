@@ -73,7 +73,7 @@ private struct HelpCard: View {
                     Text("• \(suggestion.text)")
                     Spacer()
                     if help.taken.contains(suggestion) {
-                        Label("Trying It", systemImage: "checkmark").foregroundStyle(.green)
+                        TintedIconLabel.success("Trying It", systemImage: "checkmark")
                     } else {
                         Button("I'll Try This") { take(suggestion) }
                             .accessibilityLabel("Try: \(suggestion.text)")

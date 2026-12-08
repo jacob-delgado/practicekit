@@ -116,7 +116,7 @@ struct JournalView: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
             Text("Click a day to open it. Right-click a day to mark it as a lesson day.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption)
         }
         .padding(12)
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
@@ -224,18 +224,15 @@ private struct DayRow: View {
                         details: sessionDetails[session.id])
                     ForEach(Array((help[session.id] ?? []).enumerated()), id: \.offset) { item in
                         Label(Self.describe(item.element), systemImage: "lifepreserver")
-                            .foregroundStyle(.secondary)
                     }
                     ForEach(comments[session.id] ?? []) { comment in
                         Label("\(comment.author): \(comment.text)", systemImage: "text.bubble")
-                            .foregroundStyle(.secondary)
                     }
                 }
                 ForEach(dayComments) { comment in
                     Label(
                         "\(comment.author) on the day: \(comment.text)", systemImage: "text.bubble"
                     )
-                    .foregroundStyle(.secondary)
                 }
             }
             .padding(.leading, 8)
@@ -258,11 +255,11 @@ private struct DayRow: View {
                 // The day at a glance, without opening it (docs/design.md,
                 // *Journal*): how it felt and what was played.
                 if let details {
-                    Text(details).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(details).font(.caption).lineLimit(1)
                 }
                 if let quiz {
                     Label(QuizDayRow.text(quiz), systemImage: "checklist")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption)
                 }
             }
         }
@@ -353,7 +350,7 @@ private struct QuizDayRow: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(quiz.day.formatted(.dateTime.weekday(.wide).month().day())).fontWeight(.medium)
             Label(Self.text(quiz), systemImage: "checklist")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption)
         }
         .padding(.leading, 20)
         .accessibilityElement(children: .combine)

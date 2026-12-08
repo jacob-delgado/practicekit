@@ -120,8 +120,10 @@ struct TuningSheet: View {
                 }
                 .labelStyle(.evenIcon)
                 .disabled(selection.wrappedValue == 0)
+                // LabeledContent grays its value, which beside − and +
+                // reads as disabled.
                 Text(selection.wrappedValue == 0 ? "None" : "Fret \(selection.wrappedValue)")
-                    .monospacedDigit().frame(minWidth: 56)
+                    .monospacedDigit().foregroundStyle(.primary).frame(minWidth: 56)
                     .accessibilityLabel(title)
                 Button("Raise \(title)", systemImage: "plus") {
                     selection.wrappedValue = min(selection.wrappedValue + 1, 7)

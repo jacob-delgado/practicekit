@@ -22,7 +22,6 @@ struct SessionSavedSheet: View {
                 Text(
                     "Stopped after \(Int((model.elapsed / 60).rounded())) of \(model.record.plannedMinutes) minutes. What you practiced is kept."
                 )
-                .foregroundStyle(.secondary)
             }
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                 GridRow {

@@ -23,7 +23,6 @@ struct NotesPanel: View {
                 Spacer()
                 Text(now)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
                     .accessibilityLabel("Notes now")
                     .accessibilityValue(now)
             }
@@ -45,7 +44,6 @@ struct NotesPanel: View {
             }
             Text("A guide from the sound, not a transcription: check it by ear.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 

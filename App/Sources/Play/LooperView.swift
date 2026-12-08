@@ -56,7 +56,7 @@ struct LooperView: View {
                         .disabled(model.layers == 0)
                     Button("Stop Looper", systemImage: "stop.fill") { model.stop() }
                 }
-                Text(status).foregroundStyle(.secondary)
+                Text(status)
             } else {
                 Button("Start Looper", systemImage: "repeat") {
                     starting()

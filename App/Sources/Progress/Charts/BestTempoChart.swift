@@ -37,7 +37,7 @@ struct BestTempoChart: View {
                             .foregroundStyle(.secondary)
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
                             .annotation(position: .top, alignment: .leading) {
-                                Text("Full speed").font(.caption).foregroundStyle(.secondary)
+                                Text("Full speed").font(.caption)
                             }
                     }
                     if let point = model.bestTempos.first(where: { $0.day == hovered }) {

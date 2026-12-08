@@ -43,10 +43,9 @@ struct StorageSettingsView: View {
                 Text(
                     "Deleting stems keeps the song in your library, but it can't play until you import it again. Deleting mixes removes only files Export can make again."
                 )
-                .foregroundStyle(.secondary)
             }
             if let problem = model.problem {
-                Text(problem).foregroundStyle(.red)
+                TintedIconLabel.problem(problem)
             }
         }
         .task { await model.load() }

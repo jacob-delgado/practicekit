@@ -33,7 +33,6 @@ struct EditPlanSheet: View {
                 .accessibilityAddTraits(.updatesFrequently)
             if isTooShort {
                 Text("A session is at least \(SessionPlan.shortest) minutes.")
-                    .foregroundStyle(.secondary)
             }
             List(selection: $selection) {
                 ForEach(draft.steps) { step in
@@ -61,7 +60,7 @@ struct EditPlanSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                 if let detail = detail(step.step) {
-                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                    Text(detail).font(.caption)
                 }
             }
             Spacer()

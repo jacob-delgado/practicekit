@@ -129,7 +129,6 @@ struct TwoChordsChooser: View {
                 change.map { "A minute changing \($0.from.symbol) to \($0.to.symbol) and back." }
                     ?? "Choose two different chords."
             )
-            .foregroundStyle(.secondary)
             if hasSong {
                 Button("The Song's Changes") { done(.changes(.fromSong)) }
             }

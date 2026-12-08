@@ -23,11 +23,11 @@ struct PlanTiles: View {
     private func tile(_ step: PlannedStep) -> some View {
         let detail = detail(step.step)
         return VStack(alignment: .leading, spacing: 4) {
-            Text("\(step.minutes) min").font(.caption).foregroundStyle(.secondary)
+            Text("\(step.minutes) min").font(.caption)
                 .monospacedDigit()
             Text(step.kind.title).font(.callout.weight(.semibold))
             if let detail {
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.caption)
             }
             Spacer(minLength: 0)
         }

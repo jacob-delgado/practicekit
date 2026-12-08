@@ -13,11 +13,10 @@ struct QuizQuestionView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 8) {
                     Text("Question \(asked.order + 1) of \(QuizPlanner.length)")
-                        .foregroundStyle(.secondary)
                     RankBadge(rank: question.rank)
-                    Text(question.topic.title).font(.caption).foregroundStyle(.secondary)
+                    Text(question.topic.title).font(.caption)
                     if asked.item.isReview {
-                        Text("Review").font(.caption).foregroundStyle(.secondary)
+                        Text("Review").font(.caption)
                     }
                 }
                 Text(question.prompt).font(.title2.weight(.semibold))
@@ -74,7 +73,7 @@ private struct Choices: View {
 
     private func row(_ key: String, _ choice: String, _ index: Int) -> some View {
         HStack(spacing: 10) {
-            Text(key).font(.callout.monospaced().weight(.semibold)).foregroundStyle(.secondary)
+            Text(key).font(.callout.monospaced().weight(.semibold))
                 .frame(width: 18)
                 .accessibilityHidden(true)
             Text(choice).frame(maxWidth: .infinity, alignment: .leading)
@@ -115,14 +114,16 @@ private struct Feedback: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if outcome == .right {
-                Label("Right", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    .font(.headline)
+                TintedIconLabel.success("Right").font(.headline)
                 DisclosureGroup("Why", isExpanded: $showsWhy) {
                     Text(question.explanation).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Label("Not quite: it's \(question.answer)", systemImage: "xmark.circle.fill")
-                    .foregroundStyle(.red).font(.headline)
+                TintedIconLabel(
+                    title: "Not quite: it's \(question.answer)", systemImage: "xmark.circle.fill",
+                    tint: .red
+                )
+                .font(.headline)
                 Text(question.explanation).fixedSize(horizontal: false, vertical: true)
             }
         }

@@ -103,7 +103,6 @@ private struct SetlistDetail: View {
             }
             if setlist.songPaths.isEmpty {
                 Text("No songs yet. Choose Add Songs, or right-click a song in the sidebar.")
-                    .foregroundStyle(.secondary)
             }
             List {
                 ForEach(Array(setlist.songPaths.enumerated()), id: \.offset) { index, path in
@@ -135,7 +134,7 @@ private struct SetlistDetail: View {
         let canPlay = song?.isPlayable == true
         return HStack {
             HStack {
-                Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary)
+                Text("\(index + 1)").monospacedDigit()
                     .frame(width: 24)
                 Text(song?.name ?? URL(filePath: path).lastPathComponent)
                 Spacer()

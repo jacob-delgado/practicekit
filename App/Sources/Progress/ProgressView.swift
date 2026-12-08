@@ -95,12 +95,12 @@ struct PracticeProgressView: View {
     private var gettingBetter: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Are you getting better?").font(.title2.weight(.semibold))
-            Text("The last 7 days against the 30 before them.").foregroundStyle(.secondary)
+            Text("The last 7 days against the 30 before them.")
             ForEach(model.measures) { measure in
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(measure.name).fontWeight(.medium)
-                        Text(measure.evidence).font(.caption).foregroundStyle(.secondary)
+                        Text(measure.evidence).font(.caption)
                     }
                     Spacer()
                     Label(Self.verdict(measure.trend), systemImage: Self.symbol(measure.trend))
@@ -140,7 +140,6 @@ struct PracticeProgressView: View {
             Text("What we noticed").font(.title2.weight(.semibold))
             if model.findings.isEmpty {
                 Text("Not enough yet. Findings appear after a couple of weeks of sessions.")
-                    .foregroundStyle(.secondary)
             }
             ForEach(model.findings, id: \.self) { Text($0) }
         }

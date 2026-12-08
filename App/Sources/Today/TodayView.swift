@@ -80,7 +80,7 @@ struct TodayView: View {
     private var workOn: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What do you want to work on?").font(.headline)
-            Text("A song, drills, or both.").foregroundStyle(.secondary)
+            Text("A song, drills, or both.")
             HStack(alignment: .center) {
                 songWidget
                 if model.songPath != nil {
@@ -204,7 +204,7 @@ struct TodayView: View {
                             get: { goal.isDone }, set: { _ in model.toggle(goal, for: person) }))
                     Text(Self.source(goal.source))
                     if let progress = model.progress(of: goal) {
-                        Text(progress).foregroundStyle(.secondary).monospacedDigit()
+                        Text(progress).monospacedDigit()
                     }
                     Spacer()
                     Button("Remove", systemImage: "minus.circle") {
@@ -289,7 +289,6 @@ struct SongPickerSheet: View {
                 Text(
                     "No song can play yet: import one, or import a song again whose stems are gone. Drills don't need a song."
                 )
-                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             } else {
                 List(selection: $selection) {

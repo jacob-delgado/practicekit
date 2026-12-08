@@ -19,7 +19,7 @@ struct PlanSummary: View {
     var body: some View {
         switch state {
         case .waiting(let sentence):
-            Text(sentence).foregroundStyle(.secondary)
+            Text(sentence)
         case .ready(let draft):
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
@@ -27,7 +27,6 @@ struct PlanSummary: View {
                         Text("Your \(draft.totalMinutes)-minute plan").font(.headline)
                             .monospacedDigit()
                         Text("Go over or under; the journal records what happened.")
-                            .foregroundStyle(.secondary)
                     }
                     Spacer()
                     if draft.isEdited {
@@ -47,7 +46,6 @@ struct PlanSummary: View {
                         "Practice past an hour and a half is better split: the method takes a long break after 60 to 90 minutes.",
                         systemImage: "clock"
                     )
-                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }

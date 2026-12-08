@@ -36,7 +36,7 @@ struct ModePanel: View {
                 VStack(alignment: .leading) { sounds }
             }
             .toggleStyle(.button)
-            if let problem = listener.problem { Text(problem).foregroundStyle(.red) }
+            if let problem = listener.problem { TintedIconLabel.problem(problem) }
             practiceRow
         }
         .modifier(SharesTheClick(listener: listener, metronome: metronome))
