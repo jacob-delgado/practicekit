@@ -54,8 +54,39 @@ struct FlashCard: View {
     }
 }
 
-#Preview("A card") {
-    FlashCard(model: LearnModel.preview())
+/// The card at the width the page gives it, showing `deck`, its answer
+/// shown when `answered`.
+@MainActor
+private func cardPreview(_ deck: LearnModel.Deck, answered: Bool = false) -> some View {
+    let model = LearnModel.preview()
+    model.deck = deck
+    if answered { model.showAnswer() }
+    return FlashCard(model: model)
         .frame(width: 280)
         .padding()
+}
+
+#Preview("Nothing due") {
+    cardPreview(.due)
+}
+
+#Preview("This key: a question") {
+    cardPreview(.shown)
+}
+
+#Preview("This key: the answer shown") {
+    cardPreview(.shown, answered: true)
+}
+
+#Preview("This key: the answer shown, dark") {
+    cardPreview(.shown, answered: true)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Which Mode: a question") {
+    cardPreview(.modes)
+}
+
+#Preview("Fretboard: the answer shown") {
+    cardPreview(.fretboard, answered: true)
 }

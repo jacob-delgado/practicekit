@@ -116,11 +116,31 @@ private struct ArcBand: Shape {
     }
 }
 
-#Preview("G Mixolydian") {
+/// The circle at the size the Modes view draws it, showing `mode` on
+/// `home`.
+@MainActor
+private func modeCirclePreview(_ home: Int, _ mode: Mode) -> some View {
     ModeCircle(
-        modal: ModalScale(home: PitchClass(7), mode: .mixolydian), chooseHome: { _ in },
+        modal: ModalScale(home: PitchClass(home), mode: mode), chooseHome: { _ in },
         choose: { _ in }
     )
-    .frame(width: 340, height: 340)
+    .frame(width: 360, height: 360)
     .padding()
+}
+
+#Preview("G Mixolydian") {
+    modeCirclePreview(7, .mixolydian)
+}
+
+#Preview("G Mixolydian, dark") {
+    modeCirclePreview(7, .mixolydian)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("D Dorian: the same notes, home moved") {
+    modeCirclePreview(2, .dorian)
+}
+
+#Preview("C♯ Phrygian: a black key") {
+    modeCirclePreview(1, .phrygian)
 }

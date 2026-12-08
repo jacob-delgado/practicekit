@@ -65,11 +65,36 @@ struct KeyDetail: View {
     }
 }
 
-#Preview("G major") {
-    KeyDetail(
-        model: LearnModel.preview(), songs: [],
-        openSong: { _ in }
-    )
-    .frame(width: 280)
-    .padding()
+/// The chosen key `key` beside the circle, `width` wide (the panel's
+/// width in a medium window, unless said), with `songs` in it.
+@MainActor
+private func keyDetailPreview(
+    _ key: Key, songs: [Song] = [], width: CGFloat = 420
+) -> some View {
+    let model = LearnModel.preview()
+    model.key = key
+    return KeyDetail(model: model, songs: songs, openSong: { _ in })
+        .frame(width: width, alignment: .leading)
+        .padding()
+}
+
+#Preview("G major, no songs in it") {
+    keyDetailPreview(Key(PitchClass(7)))
+}
+
+#Preview("G major, your songs in it") {
+    keyDetailPreview(
+        Key(PitchClass(7)), songs: [PreviewLibrary.typicalSong, PreviewLibrary.longTitleSong])
+}
+
+#Preview("C major: no sharps or flats") {
+    keyDetailPreview(Key(PitchClass(0)))
+}
+
+#Preview("F♯ major: a neighbor written the other way") {
+    keyDetailPreview(Key(PitchClass(6)))
+}
+
+#Preview("G major, at the panel's narrowest") {
+    keyDetailPreview(Key(PitchClass(7)), songs: [PreviewLibrary.longTitleSong], width: 220)
 }
