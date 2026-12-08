@@ -58,7 +58,7 @@ extension Journal {
     /// `goalDays` practice days, short ones included. A song's tempo is
     /// the one held for `inARow` clean runs in a row of the whole song, as
     /// Progress charts it: one lucky run would overstate it, and a clean
-    /// chorus is not a clean song.
+    /// chorus, or a loop, is not a clean song.
     public func blockWeeks(
         for person: Person, at date: Date, blockWeeks: Int, goalDays: Int, inARow: Int,
         calendar: Calendar = .current
@@ -74,7 +74,7 @@ extension Journal {
                 to: calendar.startOfDay(for: first.startedAt))
         else { return [] }
         let spent = try timeInSteps(for: person)
-        let parts = try partSteps(of: person)
+        let coverages = try coverages(of: person)
         return try (0..<blockWeeks).compactMap { index in
             guard let start = calendar.date(byAdding: .day, value: index * 7, to: blockStart),
                 let end = calendar.date(byAdding: .day, value: 7, to: start)
@@ -90,7 +90,7 @@ extension Journal {
                 practicedScales: steps.contains { $0.kind == "scale" && $0.wasReached },
                 songs: Self.songs(
                     in: steps.filter { $0.playsTheSessionsSong && $0.wasReached },
-                    spent: spent, parts: parts, inARow: inARow, calendar: calendar),
+                    spent: spent, coverages: coverages, inARow: inARow, calendar: calendar),
                 metGoal: goalDays > 0 && practice.count >= goalDays)
         }
     }
@@ -105,18 +105,17 @@ extension Journal {
 
     /// The time in `steps`, as `spent` has it or else from entering to
     /// leaving, and the best tempo they held for `inARow` clean runs in a
-    /// row, `parts` aside, by the path of the song each step's session
-    /// works on.
+    /// row over the whole song, as `coverages` say, by the path of the
+    /// song each step's session works on.
     private static func songs(
-        in steps: [SessionStep], spent: [StepPlace: TimeInterval], parts: Set<PartStep>,
+        in steps: [SessionStep], spent: [StepPlace: TimeInterval], coverages: Coverages,
         inARow: Int, calendar: Calendar
     ) -> [String: SongWeek] {
         var weeks: [String: SongWeek] = [:]
         for step in steps {
             guard let session = step.session, let song = session.songPath else { continue }
-            let held =
-                parts.contains(PartStep(step))
-                ? [] : heldTempos(of: step, inARow: inARow, calendar: calendar).map { $0.1 }
+            let whole = step.orderedReps.filter { coverages.of($0, in: step) == .wholeSong }
+            let held = heldTempos(of: whole, inARow: inARow, calendar: calendar).map { $0.1 }
             let seconds =
                 spent[StepPlace(session: session.id, order: step.order)] ?? step.secondsSpent
             let before = weeks[song]

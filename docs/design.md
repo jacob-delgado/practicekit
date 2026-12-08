@@ -878,8 +878,9 @@ verdicts and charts are derived from them, never stored as the truth.
 | `SessionEnding` | finished, stopped early, or interrupted (app or window closed, person removed); none means finished | `Session` |
 | `StepDetail` | what a step was in words ("F major, position 3"), and its item's identity | `Step` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
-| `Rep` | clean or miss, cold run flag, tempo, loop range, timestamp | `Step` or `PlayTime` |
+| `Rep` | clean or miss, cold run flag, tempo, timestamp | `Step` or `PlayTime` |
 | `GuitarOffRep` | the rep was played with the guitar part silent (off for playing along, muted, its fader all the way down, or other parts soloed); none means it was heard | `Rep` |
+| `LoopedRep` | the rep was played over a loop in a step on the whole song: a section (its identity, and its name then) or a plain loop; none means the whole song, or in a step on one part, that part | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
 | `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |

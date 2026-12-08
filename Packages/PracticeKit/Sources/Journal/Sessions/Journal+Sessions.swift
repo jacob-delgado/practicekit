@@ -27,15 +27,16 @@ extension Journal {
     }
 
     /// Records one rep in `step`, with the song's guitar part as it was
-    /// heard.
+    /// heard, over what of the song it `covering`.
     public func recordRep(
         clean: Bool, coldRun: Bool, tempoBPM: Int?, guitar: GuitarPart = .heard,
-        in step: SessionStep, at date: Date
+        covering: RepCoverage = .wholeSong, in step: SessionStep, at date: Date
     ) throws {
         let rep = RepRecord(isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM, playedAt: date)
         context.insert(rep)
         rep.step = step
         if guitar == .silent { markGuitarOff(rep, in: step) }
+        markCoverage(covering, of: rep, in: step)
         try commit()
     }
 
@@ -95,43 +96,55 @@ extension Journal {
         return try context.fetch(descriptor).filter { $0.person?.id == personID }
     }
 
-    /// Each song's tempo held for `inARow` clean runs in a row, each day
-    /// in `interval`, oldest first, by song path: the method's measure,
-    /// where one lucky run would overstate it. A run of five is held at its
-    /// slowest rep's tempo. Only the steps that play the whole of the
-    /// session's song count, each on its own, cold runs aside: a clean
-    /// chorus is not a clean song. A miss, or a rep without a tempo, starts
-    /// the count again. A day without such a run has no point: blank,
-    /// never zero.
+    /// Each song's tempo held for `inARow` clean runs in a row of the
+    /// whole song, each day in `interval`, oldest first, by song path, as
+    /// ``heldTempoLines(for:in:inARow:calendar:)`` reads them.
     public func cleanStreakTempos(
         for person: Person, in interval: DateInterval, inARow: Int,
         calendar: Calendar = .current
     ) throws -> [String: [DayTempo]] {
-        var best: [String: [Date: Int]] = [:]
-        let parts = try partSteps(of: person)
+        try heldTempoLines(for: person, in: interval, inARow: inARow, calendar: calendar).songs
+    }
+
+    /// Each song's tempo held for `inARow` clean runs in a row, each day
+    /// in `interval`, oldest first: the method's measure, where one lucky
+    /// run would overstate it. A run of five is held at its slowest rep's
+    /// tempo. The whole song's runs make its line and each section's make
+    /// that section's, counted apart; a plain loop's make none, and
+    /// neither count nor break a count. Only the steps that play the
+    /// session's song count, each on its own, cold runs aside. A miss, or a
+    /// rep without a tempo, starts the count again. A day without such a
+    /// run has no point: blank, never zero.
+    public func heldTempoLines(
+        for person: Person, in interval: DateInterval, inARow: Int,
+        calendar: Calendar = .current
+    ) throws -> HeldTempoLines {
+        var lines = HeldTempoLines.Builder()
+        let coverages = try coverages(of: person)
         for session in try sessions(for: person, in: interval) {
             guard let song = session.songPath else { continue }
-            for step in session.orderedSteps
-            where step.playsTheSessionsSong && !parts.contains(PartStep(step)) {
-                for (day, bpm) in Self.heldTempos(of: step, inARow: inARow, calendar: calendar) {
-                    best[song, default: [:]][day] = max(best[song]?[day] ?? bpm, bpm)
+            for step in session.orderedSteps where step.playsTheSessionsSong {
+                let reps = Dictionary(grouping: step.orderedReps) { coverages.of($0, in: step) }
+                for (coverage, reps) in reps where coverage != .loop {
+                    for (day, bpm) in Self.heldTempos(of: reps, inARow: inARow, calendar: calendar)
+                    {
+                        lines.hold(bpm, on: day, over: coverage, of: song)
+                    }
                 }
             }
         }
-        return best.mapValues { days in
-            days.sorted { $0.key < $1.key }.map { DayTempo(day: $0.key, bpm: $0.value) }
-        }
+        return lines.lines
     }
 
-    /// The tempo each run of `inARow` clean warm reps in `step` held, by
-    /// the day it ended.
+    /// The tempo each run of `inARow` clean warm reps of `reps`, in the
+    /// order played, held, by the day it ended.
     static func heldTempos(
-        of step: SessionStep, inARow: Int, calendar: Calendar
+        of reps: [RepRecord], inARow: Int, calendar: Calendar
     ) -> [(Date, Int)] {
         guard inARow > 0 else { return [] }
         var run: [RepRecord] = []
         var held: [(Date, Int)] = []
-        for rep in step.orderedReps where !rep.isColdRun {
+        for rep in reps where !rep.isColdRun {
             guard rep.isClean, rep.tempoBPM != nil else {
                 run = []
                 continue

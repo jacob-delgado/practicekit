@@ -49,16 +49,6 @@ extension Journal {
             ).map(\.repID))
     }
 
-    /// The steps of `person`'s sessions that worked on one part of a song,
-    /// not the whole: their detail names the part.
-    func partSteps(of person: Person) throws -> Set<PartStep> {
-        let id = person.id
-        let details = try context.fetch(
-            FetchDescriptor<StepDetail>(
-                predicate: #Predicate { $0.personID == id && $0.item != nil }))
-        return Set(details.map { PartStep(sessionID: $0.sessionID, order: $0.order) })
-    }
-
     /// Marks `rep` as played with the guitar off, by `step`'s person.
     func markGuitarOff(_ rep: RepRecord, in step: SessionStep) {
         guard let personID = step.session?.person?.id else { return }
@@ -69,21 +59,5 @@ extension Journal {
     func removeGuitarOffReps(of person: Person) throws {
         let id = person.id
         try context.delete(model: GuitarOffRep.self, where: #Predicate { $0.personID == id })
-    }
-}
-
-/// A step by its session and place, to match a step against its detail.
-struct PartStep: Hashable {
-    let sessionID: UUID
-    let order: Int
-
-    init(sessionID: UUID, order: Int) {
-        self.sessionID = sessionID
-        self.order = order
-    }
-
-    /// `step`'s place, or a place no detail has when it has no session.
-    init(_ step: SessionStep) {
-        self.init(sessionID: step.session?.id ?? UUID(), order: step.order)
     }
 }
