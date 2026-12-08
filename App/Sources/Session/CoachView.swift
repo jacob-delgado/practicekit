@@ -16,8 +16,8 @@ struct CoachView: View {
                         : "First run: play it once, straight through. Today's cold run came earlier; this one counts toward \(model.coach.target) clean in a row."
                 )
                 HStack {
-                    Button("It was clean") { model.record(.clean) }
-                    Button("It wasn't") { model.record(.miss) }
+                    Button("It Was Clean") { model.record(.clean) }
+                    Button("It Wasn't") { model.record(.miss) }
                 }
                 .disabled(!model.canRecordRep)
                 Text(Rep.cleanMeans)

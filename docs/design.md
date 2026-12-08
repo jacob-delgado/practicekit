@@ -313,7 +313,7 @@ by the input and output latency; tempo and length lock once a loop exists.
 
 | Step | Coach |
 | --- | --- |
-| Song, one item | **Cold run first** (*It was clean* / *It wasn't*), then **Clean in a row** (5 dots; a miss starts the count again) |
+| Song, one item | **Cold run first** (*It Was Clean* / *It Wasn't*), then **Clean in a row** (5 dots; a miss starts the count again) |
 | Warm-up, scale, review, eyes-closed | Clean in a row |
 | Chord changes | Clean changes in a row |
 | Tune | The six strings and their state |
