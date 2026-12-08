@@ -1,6 +1,15 @@
 import Foundation
 import SwiftData
 
+/// Whether a rep was played with the song's guitar part in the mix.
+public enum GuitarPart: Sendable {
+    /// In the mix, as recorded: what a rep from before version 18 reads as.
+    case heard
+    /// Left out (muted for playing along, or in the mixer), so the person
+    /// played the part themselves.
+    case silent
+}
+
 /// A rep played with the guitar turned off, so the person played its part
 /// themselves: kept beside the rep. Reps from before version 18 have none,
 /// and read as played with the guitar on.
