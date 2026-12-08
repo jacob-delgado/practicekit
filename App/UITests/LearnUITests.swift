@@ -47,23 +47,6 @@ final class LearnUITests: XCTestCase {
     }
 
     @MainActor
-    func testAFlashCardIsAnsweredFromTheKeyboard() throws {
-        // Arrange
-        let app = openLearn()
-        app.radioButtons["Fretboard"].click()
-        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
-
-        // Act: Return shows the answer, then Return means I knew it
-        app.typeKey(.return, modifierFlags: [])
-        let answered = app.buttons["I Knew It"].waitForExistence(timeout: 5)
-        app.typeKey(.return, modifierFlags: [])
-
-        // Assert: on to the next card, box 2 for the one just known
-        XCTAssertTrue(answered)
-        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
-    }
-
-    @MainActor
     func testTheLearnPagePassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openLearn()

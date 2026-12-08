@@ -1,0 +1,34 @@
+import XCTest
+
+/// The Learn page's flash card: its decks and its keys.
+final class FlashCardUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func openLearn() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+        XCTAssertTrue(app.staticTexts["Theory and Cards"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    @MainActor
+    func testAFlashCardIsAnsweredFromTheKeyboard() throws {
+        // Arrange
+        let app = openLearn()
+        app.radioButtons["Fretboard"].click()
+        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+
+        // Act: Return shows the answer, then Return means I knew it
+        app.typeKey(.return, modifierFlags: [])
+        let answered = app.buttons["I Knew It"].waitForExistence(timeout: 5)
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: on to the next card, box 2 for the one just known
+        XCTAssertTrue(answered)
+        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+    }
+}
