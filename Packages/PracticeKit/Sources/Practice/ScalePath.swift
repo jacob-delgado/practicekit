@@ -204,3 +204,66 @@ public enum ScalePath {
             .min { (lastSeen[$0.id] ?? .distantPast) < (lastSeen[$1.id] ?? .distantPast) }
     }
 }
+
+/// One part of a scale's gate passed, as the journal keeps it.
+public struct GatePass: Equatable, Sendable {
+    /// The scale, as ``ScaleStep/id``.
+    public let scaleID: String
+    /// The part, as ``GatePart``'s raw value.
+    public let part: String
+    /// When it was first passed.
+    public let at: Date
+
+    /// `part` of `scaleID`, passed `at`.
+    public init(scaleID: String, part: String, at: Date) {
+        self.scaleID = scaleID
+        self.part = part
+        self.at = at
+    }
+}
+
+/// How far a scale's gate had got: the block's scale figure, "2 of 3".
+public struct GateProgress: Equatable, Sendable {
+    /// The scale.
+    public let step: ScaleStep
+    /// Its gate's parts passed.
+    public let partsPassed: Int
+    /// Its gate's parts in all.
+    public var parts: Int { step.gate.count }
+
+    /// `step` with `partsPassed` of its gate passed.
+    public init(step: ScaleStep, partsPassed: Int) {
+        self.step = step
+        self.partsPassed = partsPassed
+    }
+}
+
+extension ScalePath {
+    /// The scale worked on in `week`, with its gate's parts passed by the
+    /// week's end: the scale of the week's last pass, or with none that
+    /// week, the first on `path` not passed by then. Nil once every scale
+    /// is passed.
+    public static func gateProgress(
+        in week: DateInterval, passes: [GatePass], path: [ScaleStep] = beginner
+    ) -> GateProgress? {
+        let byEnd = passes.filter { $0.at < week.end }
+        func passedParts(of step: ScaleStep) -> Set<String> {
+            Set(byEnd.filter { $0.scaleID == step.id }.map(\.part))
+        }
+        let worked: ScaleStep? =
+            if let last = byEnd.filter({ $0.at >= week.start }).max(by: { $0.at < $1.at }) {
+                ScaleStep(id: last.scaleID)
+            } else {
+                current(
+                    passed: Set(
+                        path.filter {
+                            Set($0.gate.map(\.rawValue)).isSubset(of: passedParts(of: $0))
+                        }.map(\.id)),
+                    path: path)
+            }
+        guard let worked else { return nil }
+        let passed = passedParts(of: worked)
+        return GateProgress(
+            step: worked, partsPassed: worked.gate.filter { passed.contains($0.rawValue) }.count)
+    }
+}

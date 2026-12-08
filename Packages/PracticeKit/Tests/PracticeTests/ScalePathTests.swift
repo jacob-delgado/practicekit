@@ -212,3 +212,57 @@ struct GateWordsTests {
         #expect(step.describe(.oneNotePerClick) == GatePart.oneNotePerClick.title)
     }
 }
+
+struct GateProgressTests {
+    private static let week = DateInterval(
+        start: Date(timeIntervalSince1970: 1_796_342_400), duration: 7 * 86_400)
+    private static let day = 86_400.0
+    private static let first = ScalePath.beginner[0]
+    private static let second = ScalePath.beginner[1]
+
+    private static func passes(_ parts: [GatePart], of step: ScaleStep, at date: Date) -> [GatePass]
+    {
+        parts.map { GatePass(scaleID: step.id, part: $0.rawValue, at: date) }
+    }
+
+    @Test func aWeekWithAPassShowsThatScalesPartsPassedByItsEnd() {
+        // Arrange: one part the week before, one in it, one after it
+        let passes =
+            Self.passes([.oneNotePerClick], of: Self.first, at: Self.week.start - Self.day)
+            + Self.passes([.twoNotesPerClick], of: Self.first, at: Self.week.start + Self.day)
+            + Self.passes([.eyesClosed], of: Self.first, at: Self.week.end + Self.day)
+
+        // Act
+        let progress = ScalePath.gateProgress(in: Self.week, passes: passes)
+
+        // Assert
+        #expect(progress == GateProgress(step: Self.first, partsPassed: 2))
+        #expect(progress?.parts == 3)
+    }
+
+    @Test func aScalePassedInTheWeekShowsItsWholeGate() {
+        // Arrange
+        let passes = Self.passes(
+            [.oneNotePerClick, .twoNotesPerClick, .eyesClosed], of: Self.first,
+            at: Self.week.start + Self.day)
+
+        // Act
+        let progress = ScalePath.gateProgress(in: Self.week, passes: passes)
+
+        // Assert
+        #expect(progress == GateProgress(step: Self.first, partsPassed: 3))
+    }
+
+    @Test func aWeekWithoutAPassShowsTheNextScaleToLearn() {
+        // Arrange: the first scale passed the week before
+        let passes = Self.passes(
+            [.oneNotePerClick, .twoNotesPerClick, .eyesClosed], of: Self.first,
+            at: Self.week.start - Self.day)
+
+        // Act
+        let progress = ScalePath.gateProgress(in: Self.week, passes: passes)
+
+        // Assert
+        #expect(progress == GateProgress(step: Self.second, partsPassed: 0))
+    }
+}
