@@ -42,21 +42,22 @@ final class SessionUITests: XCTestCase {
         let app = launchToday()
         app.chooseSong("Song A")
         choose("5 min", in: app)
-        let clean = "Clean: every note sounds clearly, in time, no stops. Unsure? Call it a miss."
+        let clean =
+            "Clean: right notes, each clear (muted ones muted), no stray strings, in time, no stops."
 
         // Act: start
         app.toolbars.buttons["Start Session"].click()
 
-        // Assert: said with the cold run
+        // Assert: said with the cold run, naming its miss
         XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts[clean].exists)
+        XCTAssertTrue(app.staticTexts["\(clean) Unsure? Choose It Wasn't."].exists)
 
         // Act: the cold run
         app.buttons["It Was Clean"].click()
 
         // Assert: said with the reps after it
         XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts[clean].exists)
+        XCTAssertTrue(app.staticTexts["\(clean) Unsure? Call it a miss."].exists)
     }
 
     @MainActor

@@ -342,9 +342,13 @@ so does the Journal: each song step's line starts with its cold run or
 first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed").
 
 Clean and Miss are Return and Delete, or a pedal. Beside them, wherever
-they appear (the coach, the metronome's speed trainer), one line says what
-counts: "Clean: every note sounds clearly, in time, no stops. Unsure? Call
-it a miss." Sounds clearly, not rings: a palm-muted note is meant to stop.
+they appear (the coach, above the buttons it decides; the metronome's
+speed trainer), one line says what counts: "Clean: right notes, each
+clear (muted ones muted), no stray strings, in time, no stops. Unsure?
+Call it a miss." Beside the cold run's buttons it ends "Unsure? Choose
+It Wasn't.", naming its miss. Right notes, since a wrong chord played
+clearly isn't clean; muted ones muted, since a palm mute or a dead note
+is meant to stop; no stray strings, the commonest fault of a strum.
 
 #### Struggling help
 
