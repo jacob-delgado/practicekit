@@ -36,6 +36,9 @@ final class PeopleModel {
         UserDefaults.standard.set(person.id.uuidString, forKey: Self.currentKey)
     }
 
+    /// Whether anyone can be added: not without the journal they're kept in.
+    var canAdd: Bool { journal != nil }
+
     /// Adds a person and switches to them.
     func add(name: String, role: Person.Role) {
         guard let journal else { return }
