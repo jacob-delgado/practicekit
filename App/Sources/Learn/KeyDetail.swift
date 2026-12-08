@@ -26,6 +26,7 @@ struct KeyDetail: View {
                     } label: {
                         Text("\(song.name) (\(songKey.everydayName))")
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .buttonStyle(.link)
                 }
@@ -49,7 +50,8 @@ struct KeyDetail: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Chords in \(key.name)")
-            HStack {
+            // Wrapping like words, so a narrow panel never cuts a button short.
+            FlowLayout(spacing: 8) {
                 Button("Play the Scale") { model.playScale() }
                 Button("Play I, IV, V, I") { model.playCadence() }
                 Button("Show Its Modes") { model.show(.modes) }

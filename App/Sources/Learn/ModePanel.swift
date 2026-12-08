@@ -19,9 +19,15 @@ struct ModePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(modal.name).font(.system(.title, design: .serif, weight: .bold))
-                Text(ModeGuide.feel(of: modal.mode)).font(.title3)
+            // Its feel beside the name, or under it on a narrow panel.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    title; feel
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    title.fixedSize(horizontal: false, vertical: true)
+                    feel
+                }
             }
             Text(what).fixedSize(horizontal: false, vertical: true)
             if let respelling = ModeGuide.respelling(of: modal) { Text(respelling) }
@@ -53,20 +59,38 @@ struct ModePanel: View {
         return "\(summary) \(bridge)"
     }
 
+    private var title: some View {
+        Text(modal.name).font(.system(.title, design: .serif, weight: .bold))
+    }
+
+    private var feel: some View {
+        Text(ModeGuide.feel(of: modal.mode)).font(.title3)
+    }
+
+    private var chordsAs: some View {
+        Picker("Chords as", selection: $model.sevenths) {
+            Text("Triads").tag(false)
+            Text("Sevenths").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
     private var chords: some View {
         let giveaway = ModeGuide.backing(home: modal.home, mode: modal.mode).dropFirst().first
             .map { $0.chord.root }
         return VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Its chords").font(.headline)
-                Spacer()
-                Picker("Chords as", selection: $model.sevenths) {
-                    Text("Triads").tag(false)
-                    Text("Sevenths").tag(true)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text("Its chords").font(.headline).fixedSize()
+                    Spacer()
+                    chordsAs
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Its chords").font(.headline)
+                    chordsAs
+                }
             }
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(minimum: 52)), count: 4), spacing: 8
@@ -170,6 +194,7 @@ private struct Ladder: View {
             // Each step's label is the note it lowers, which isn't the
             // note that makes that mode: Dorian's step lowers the 3.
             Text("Home: \(modal.notes[0]). Brighter to darker; the note each step lowers:")
+                .fixedSize(horizontal: false, vertical: true)
             // Wrapping like words, so it reads brighter to darker at any width.
             FlowLayout(spacing: 5) { rungs }
         }
