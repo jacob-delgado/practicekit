@@ -124,7 +124,7 @@ final class SessionUITests: XCTestCase {
         // Act: a second sitting on the same song, its first run played
         app.startSession()
         let asked = app.staticTexts[
-            "First run: play it once before warming up on it. Today's cold run came earlier."
+            "First run: play it once, straight through. Today's cold run came earlier; this one counts toward 5 clean in a row."
         ]
         .waitForExistence(timeout: 10)
         app.buttons["It was clean"].click()
