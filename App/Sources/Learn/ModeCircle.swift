@@ -74,13 +74,13 @@ struct ModeCircle: View {
         .accessibilityAddTraits(isHome ? .isSelected : [])
     }
 
-    /// "Make F♯ home: G♭ Lydian, the same notes as F♯ Lydian": the circle
-    /// writes a note as the family does, and the scale it makes may be
-    /// written the other way, with fewer sharps or flats.
+    /// "Make F♯ home: G♭ Lydian, F♯ written as G♭": the circle writes a
+    /// note as the family does, and the scale it makes may be written the
+    /// other way, with fewer sharps or flats. Naming the note, not a scale
+    /// spelled from it, never names one that needs a double sharp.
     private func makeHome(_ name: String, _ made: ModalScale) -> String {
         let making = "Make \(name) home: \(made.name)"
-        return made.notes[0] == name
-            ? making : "\(making), the same notes as \(name) \(made.mode.name)"
+        return made.notes[0] == name ? making : "\(making), \(name) written as \(made.notes[0])"
     }
 
     /// One of the parent key's modes, outside the arc on its home.
