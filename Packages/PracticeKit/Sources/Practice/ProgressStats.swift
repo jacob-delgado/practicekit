@@ -40,6 +40,59 @@ public enum Trend: Equatable, Sendable {
     }
 }
 
+/// What two of the measures of getting better compare (docs/design.md,
+/// *Progress*), made comparable from day to day.
+public enum GettingBetter {
+    /// One answer to a flash card.
+    public struct Answer: Sendable {
+        /// The card.
+        public let cardID: String
+        /// When.
+        public let at: Date
+        /// Whether it was right.
+        public let wasRight: Bool
+
+        /// `cardID` answered at `date`, right or not.
+        public init(cardID: String, at date: Date, wasRight: Bool) {
+            self.cardID = cardID
+            at = date
+            self.wasRight = wasRight
+        }
+    }
+
+    /// Each item's best clean tempo on each day it was played (`recent`
+    /// and `before`, each day's best), as a share of that item's average
+    /// before, so a scale at 60 BPM and a song at 120 count alike. Only
+    /// items played in both spans count.
+    public static func bestCleanTempos(
+        recent: [PracticeItem: [Int]], before: [PracticeItem: [Int]]
+    ) -> (recent: [Double], before: [Double]) {
+        var shares = (recent: [Double](), before: [Double]())
+        for (item, earlier) in before where !earlier.isEmpty {
+            guard let later = recent[item], !later.isEmpty else { continue }
+            let usual = Double(earlier.reduce(0, +)) / Double(earlier.count)
+            guard usual > 0 else { continue }
+            shares.before += earlier.map { Double($0) / usual }
+            shares.recent += later.map { Double($0) / usual }
+        }
+        return shares
+    }
+
+    /// Each day's share of cards right the first time they came up that
+    /// day, oldest day first; a card's later tries that day don't count.
+    public static func rightFirstTime(_ answers: [Answer], calendar: Calendar) -> [Double] {
+        let byDay = Dictionary(grouping: answers) { calendar.startOfDay(for: $0.at) }
+        return byDay.keys.sorted().compactMap { day in
+            var seen = Set<String>()
+            let firsts = (byDay[day] ?? []).sorted { $0.at < $1.at }.filter {
+                seen.insert($0.cardID).inserted
+            }
+            guard !firsts.isEmpty else { return nil }
+            return Double(firsts.filter(\.wasRight).count) / Double(firsts.count)
+        }
+    }
+}
+
 /// Days in a row by the method's rule: one day off a week is fine, and a
 /// second within seven days of it ends the run.
 public enum Streak {
