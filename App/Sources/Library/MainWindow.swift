@@ -28,6 +28,7 @@ struct MainWindow: View {
     /// The song opened from Play to play along with, guitar part off.
     @State private var playingAlong: Song.ID?
     @State private var songStatus: SongStatusModel
+    @State private var tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var reportSharing = ReportSharing()
     /// Whether this window opens on the tuner: the first window of a launch,
@@ -64,6 +65,7 @@ struct MainWindow: View {
         _play = State(initialValue: play)
         _looper = State(initialValue: LooperModel(play: play, offline: Self.isOffline))
         _songStatus = State(initialValue: SongStatusModel(journal: journal, problems: problems))
+        _tempoCorrector = State(initialValue: TempoCorrector(journal: journal))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )
@@ -87,6 +89,7 @@ struct MainWindow: View {
             .task { await prepare() }
             .task(id: people.current?.id) { songStatus.refresh(for: people.current) }
             .environment(songStatus)
+            .environment(tempoCorrector)
             .environment(scaleListener)
             // Focus puts the sidebar away; leaving Focus brings it back.
             .onChange(of: session?.isFocused) { _, focused in

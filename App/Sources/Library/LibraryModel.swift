@@ -73,7 +73,8 @@ final class LibraryModel {
 }
 
 extension Notification.Name {
-    /// Songs were added to or deleted from the library outside the window
-    /// (Settings deleted stems), so its song list should be read again.
+    /// Songs were added to, deleted from or changed in the library outside
+    /// the window's list (Settings deleted stems, a player corrected a
+    /// song's tempo), so its song list should be read again.
     static let libraryChanged = Notification.Name("PracticeKitLibraryChanged")
 }

@@ -554,6 +554,22 @@ Every suggestion the user takes is recorded.
   band's capo, the person's); *Retune* opens the tuner on the song's tuning. Drop
   and open tunings can only be retuned to. The easiest capo for the
   song's key is suggested with its shapes. Export shifts by the tuning.
+- **Tempo** (#254): the song's tempo is its full speed, which Progress,
+  the Journal's block, reports and the coach measure runs against. Found
+  on import, it reads "92 BPM, estimated" (in the player's controls and
+  the window's subtitle) until *Looks Right* confirms it, or *Song
+  Tempo…* (⌥⌘B, or the tempo's button) corrects it: *Half*, *Double*, *A
+  third* or *Three times* (for 6/8 and 12/8, where a tempo finder counts
+  the eighth notes), each shown with the tempo it gives, or tapped along
+  with the song (*Play* on Space, *Tap* on T; four taps or more, a stray
+  or missed tap left out). Return uses the tempo chosen, or confirms the
+  one found. A correction moves, for everyone, the tempo of every run of
+  the song (the steps that played it, and reviews of it) and the tempo
+  goals on it or its parts, with the song's `info.json` (`bpm`,
+  `bpm_confirmed`), so a run at half speed stays half speed; if the
+  journal can't be saved, the song's tempo is put back. Runs to the
+  click keep theirs. The click on the song's beats, the chord lane and
+  the tab follow the beats found in the drums, not this tempo.
 - **Groups:** *Working on*, *Can play*, *Want to learn*. **Status** per person
   and song: Want to learn → Working on → Able to play → Mastered. *Can play*
   holds Able to play and Mastered. Any play after reaching Can play is a
@@ -653,7 +669,8 @@ Every suggestion the user takes is recorded.
 - **Charts** (hover for values; a table view for each): each day's best
   tempo for 5 clean in a row (the coach's measure, held at the run's
   slowest rep, cold runs aside; one lucky run would overstate it), a song
-  at a time, with its full speed as the goal line and the tempo axis
+  at a time, with its full speed (its tempo as found, or as corrected in
+  the player) as the goal line and the tempo axis
   starting near the slowest, not zero, so a climb from 55 to 76 shows.
   Only runs of the whole song make its line: a clean chorus is not a
   clean song. A section worked on, in a step on that part or looped in a
@@ -926,7 +943,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | Entity | Holds | Belongs to |
 | --- | --- | --- |
 | `Person` | name, role (student or teacher), avatar color | |
-| `Song` | title, artist, key, tempo, tuning offset, cover art, folder | the library (shared) |
+| `Song` | title, artist, key, tempo and whether the person confirmed or corrected it, tuning offset, cover art, folder | the library (shared) |
 | `Section` | name, start, end, confirmed or suggested | `Song` |
 | `SongProgress` | status (want/working/able/mastered), status dates, chosen chord shapes | `Person`, `Song` |
 | `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |

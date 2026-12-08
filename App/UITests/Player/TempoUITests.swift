@@ -1,0 +1,108 @@
+import XCTest
+
+/// A song's tempo, its full speed: estimated as found until it looks
+/// right, and corrected by halving or tapping along, with the runs already
+/// kept at the old tempo moving with it.
+final class TempoUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// Opens Song 120, whose tempo was found on import, in the player.
+    @MainActor
+    private func openSong(_ app: XCUIApplication) -> XCUIElement {
+        app.outlines["Songs"].staticTexts["Song 120"].click()
+        let tempo = app.buttons["Tempo: 120 BPM, estimated"]
+        XCTAssertTrue(tempo.waitForExistence(timeout: 10))
+        return tempo
+    }
+
+    @MainActor
+    func testAFoundTempoIsEstimatedUntilItLooksRight() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+
+        // Act: open the song
+        _ = openSong(app)
+
+        // Assert: estimated, with the way to confirm it
+        XCTAssertTrue(app.buttons["Looks Right"].exists)
+        try app.auditAccessibility()
+
+        // Act: confirm
+        app.buttons["Looks Right"].click()
+
+        // Assert: confirmed, and kept when the song opens again
+        XCTAssertTrue(app.buttons["Tempo: 120 BPM"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Looks Right"].exists)
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        app.outlines["Songs"].staticTexts["Song 120"].click()
+        XCTAssertTrue(app.buttons["Tempo: 120 BPM"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testATempoIsTappedByKeys() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        _ = openSong(app)
+
+        // Act: open: Option-Command-B
+        app.typeKey("b", modifierFlags: [.command, .option])
+
+        // Assert: open, saying how to tap
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        XCTAssertTrue(sheet.radioButtons["As found: 120 BPM"].exists)
+        try app.auditAccessibility()
+
+        // Act: tap: T four times
+        for _ in 0..<4 { app.typeKey("t", modifierFlags: []) }
+
+        // Assert: tapped, and chosen to use
+        let tapped = sheet.radioButtons.matching(NSPredicate(format: "label BEGINSWITH 'Tapped: '"))
+        XCTAssertTrue(tapped.firstMatch.waitForExistence(timeout: 5))
+        let use = sheet.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Use '")).firstMatch
+        XCTAssertTrue(use.exists)
+        let bpm = String(use.label.dropFirst("Use ".count))
+
+        // Act: use it: Return
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the song's tempo, confirmed
+        XCTAssertTrue(app.buttons["Tempo: \(bpm)"].waitForExistence(timeout: 5), bpm)
+        XCTAssertFalse(sheet.exists)
+    }
+
+    @MainActor
+    func testHalvingASongsTempoMovesItsRunsAndTheChartsFullSpeed() throws {
+        // Arrange: five clean in a row at 120, the tempo found, after a
+        // clean cold run
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        let today = Date.now.formatted(.dateTime.month().day())
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
+        app.buttons["It Was Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+        openSong(app).click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act
+        sheet.radioButtons["Half: 60 BPM"].click()
+        sheet.buttons["Use 60 BPM"].click()
+
+        // Assert: the song's tempo is 60, and so are its runs, which are
+        // still full speed
+        XCTAssertTrue(app.buttons["Tempo: 60 BPM"].waitForExistence(timeout: 5))
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        let title = "Best tempo for 5 clean in a row: Song 120"
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
+        let chart = app.descendants(matching: .any)["Chart: \(title)"]
+        chart.hover()
+        let note = "Pointed at \(today): 60 BPM; cold run clean at 60 BPM"
+        XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
+    }
+}

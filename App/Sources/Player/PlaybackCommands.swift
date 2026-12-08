@@ -121,6 +121,9 @@ struct PlaybackCommands: Commands {
             Button("Tuning and Capo…") { player?.isShowingTuning = true }
                 .keyboardShortcut("t", modifiers: [.command, .option])
                 .disabled(player == nil)
+            Button("Song Tempo…") { player?.isShowingTempo = true }
+                .keyboardShortcut("b", modifiers: [.command, .option])
+                .disabled(player == nil)
             Divider()
             Menu("Hear Only") {
                 Picker("Hear Only", selection: focus) {

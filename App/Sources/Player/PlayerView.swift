@@ -76,6 +76,7 @@ struct PlayerView: View {
             .toolbar { toolbar }
             .modifier(SetlistPlayback(model: model))
             .modifier(TuningSheetPresenter(model: model))
+            .sheet(isPresented: $model.isShowingTempo) { TempoSheet(model: model) }
             .inspector(isPresented: $showsMixer) {
                 MixerInspector(model: model)
                     .inspectorColumnWidth(min: 260, ideal: 300)
@@ -246,10 +247,7 @@ struct PlayerView: View {
         }
     }
 
-    private var subtitle: String {
-        guard let bpm = model.song.info.tempoBPM else { return "" }
-        return "\(Int(bpm.rounded())) BPM"
-    }
+    private var subtitle: String { model.tempoLine ?? "" }
 
     /// Follows the play position while playing; the waveform's playhead
     /// reads it on every display frame itself.
