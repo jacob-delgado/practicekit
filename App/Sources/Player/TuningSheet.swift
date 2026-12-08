@@ -75,7 +75,7 @@ struct TuningSheet: View {
                         "\($0) Shifting the song lets the band's shapes work on your guitar as it is."
                     } ?? "Your guitar already matches the recording."
                 )
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout)
             }
         }
     }
@@ -106,7 +106,7 @@ struct TuningSheet: View {
                         + "Opens the tuner with the song's strings: "
                         + "\(tuning.stringNames.joined(separator: " "))."
                 )
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout)
             }
         }
     }
