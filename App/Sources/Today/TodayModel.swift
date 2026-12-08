@@ -392,6 +392,11 @@ extension TodayModel {
         case .first where sittings.count == 2:
             return
                 "Over \(SessionPlan.longest) minutes is better as two sittings. This plan is the first \(sittings[0]) minutes; then take at least 90 minutes off the guitar, and come back to Today for the other \(sittings[1])."
+        // Only when the plan takes it: breaks may be off, or edited out.
+        case .whole
+        where sittings.count == 2 && draft.map { SessionPlan.hasLongBreak($0.steps) } == true:
+            return
+                "Over \(SessionPlan.longest) minutes is better as two sittings. In one, the plan takes a \(SessionPlan.longBreakMinutes)-minute break near the hour: by then focus and hands tire and mistakes creep in, and a real break lets the first hour sink in."
         case .first, .whole:
             return nil
         case .second(let day):
@@ -406,25 +411,35 @@ extension TodayModel {
         }
     }
 
-    /// How the day past an hour and a half can be planned instead: as one
-    /// sitting, the first of two showing, or as two again; nil for a day
-    /// that fits in one, or its second sitting.
-    var otherSittings: OtherSittings? {
-        guard let minutes, SessionPlan.sittings(of: minutes).count > 1 else { return nil }
-        return switch sitting {
-        case .first: .one
-        case .whole: .two
-        case .second: nil
+    /// How the day past an hour and a half is planned: as two sittings,
+    /// the default, or as one; nil for a day that fits in one, or its
+    /// second sitting. Setting it plans the day that way.
+    var daySittings: DaySittings? {
+        get {
+            guard let minutes, SessionPlan.sittings(of: minutes).count > 1 else { return nil }
+            return switch sitting {
+            case .first: .two
+            case .whole: .one
+            case .second: nil
+            }
+        }
+        set {
+            guard let newValue, daySittings != nil else { return }
+            sitting = newValue == .one ? .whole : .first
         }
     }
 
-    /// Plans the day the other way: past an hour and a half, as one sitting
-    /// instead of two, or as two again.
-    func planOtherSittings() {
-        switch otherSittings {
-        case .one: sitting = .whole
-        case .two: sitting = .first
-        case nil: break
+    /// The plan's heading for `total` minutes: a sitting of two says which,
+    /// and of how many, since "Your 60-minute plan" after choosing two
+    /// hours reads as the choice lost.
+    func planTitle(minutes total: Int) -> String {
+        switch sitting {
+        case .first where daySittings == .two:
+            "First sitting: \(total) of your \(minutes ?? total) minutes"
+        case .second(let day):
+            "Second sitting: \(total) of your \(day) minutes"
+        case .first, .whole:
+            "Your \(total)-minute plan"
         }
     }
 
@@ -470,20 +485,23 @@ extension TodayModel {
     }
 }
 
-/// The other way a long day can be planned, offered under its plan.
-enum OtherSittings {
-    /// All of it in one sitting, instead of the first of two.
-    case one
-    /// Two sittings again, the default.
+/// How a long day is planned, chosen under its plan.
+enum DaySittings: Hashable, CaseIterable {
+    /// Two sittings with a long break between, the default.
     case two
+    /// All of it in one sitting.
+    case one
 
-    /// The command that plans it.
-    var title: String {
+    /// Its segment: "Two Sittings".
+    var label: String {
         switch self {
-        case .one: "Plan as One Sitting"
-        case .two: "Plan as Two Sittings"
+        case .two: "Two Sittings"
+        case .one: "One Sitting"
         }
     }
+
+    /// The other way, for the menu's command.
+    var other: Self { self == .two ? .one : .two }
 }
 
 /// Today's lesson day, for Session › Mark Today as a Lesson Day.

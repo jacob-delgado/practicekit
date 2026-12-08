@@ -20,9 +20,15 @@ final class PlanUITests: XCTestCase {
 
     /// The plan's tile for the step titled `title`: "Song, 9 minutes, Song A".
     @MainActor
-    private func tile(_ title: String, in app: XCUIApplication) -> XCUIElement {
+    private func tile(
+        _ title: String, in app: XCUIApplication, minutes: Int? = nil
+    )
+        -> XCUIElement
+    {
         app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH %@", "\(title), ")
+            NSPredicate(
+                format: "value BEGINSWITH %@",
+                "\(title), " + (minutes.map { "\($0) minutes" } ?? ""))
         ).firstMatch
     }
 
@@ -39,7 +45,8 @@ final class PlanUITests: XCTestCase {
         let more = app.buttons["More Minutes"]
         XCTAssertTrue(more.waitForExistence(timeout: 5))
         for _ in 0..<31 { more.click() }
-        XCTAssertTrue(app.staticTexts["Your 46-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["First sitting: 46 of your 91 minutes"].waitForExistence(timeout: 5))
         return app
     }
 
@@ -56,7 +63,8 @@ final class PlanUITests: XCTestCase {
         app.sheets.buttons["Done"].click()
 
         // Assert: the other 45 planned, said as the second sitting
-        XCTAssertTrue(app.staticTexts["Your 45-minute plan"].waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts["Second sitting: 45 of your 91 minutes"].waitForExistence(timeout: 10))
         let note = app.staticTexts.matching(
             NSPredicate(
                 format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
@@ -88,7 +96,7 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["Choose what to work on and how long, and your plan appears here."]
                 .waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Your 45-minute plan"].exists)
+        XCTAssertFalse(app.staticTexts["Second sitting: 45 of your 91 minutes"].exists)
     }
 
     @MainActor
@@ -105,9 +113,10 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(more.waitForExistence(timeout: 5))
         for _ in 0..<31 { more.click() }
 
-        // Assert: the plan is the first sitting, with the break before the
-        // second said
-        XCTAssertTrue(app.staticTexts["Your 46-minute plan"].waitForExistence(timeout: 5))
+        // Assert: the plan is the first sitting, of all the day's minutes,
+        // with the break before the second said
+        XCTAssertTrue(
+            app.staticTexts["First sitting: 46 of your 91 minutes"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["Minutes"].value as? String, "91 minutes")
         let note =
             "Over 90 minutes is better as two sittings. This plan is the first 46 minutes; then take at least 90 minutes off the guitar, and come back to Today for the other 45."
@@ -141,12 +150,14 @@ final class PlanUITests: XCTestCase {
         // Arrange
         let app = planningNinetyOneMinutes()
 
-        // Act: from the button under the plan
-        app.buttons["Plan as One Sitting"].click()
+        // Act: from the segments under the plan
+        app.radioButtons["One Sitting"].click()
 
-        // Assert: all 91 minutes, the break advised, and the way back
+        // Assert: all 91 minutes, with a real break near the hour, and the
+        // way chosen showing
         XCTAssertTrue(app.staticTexts["Your 91-minute plan"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Plan as Two Sittings"].exists)
+        XCTAssertTrue(tile("Break", in: app, minutes: 20).exists)
+        XCTAssertEqual(app.radioButtons["One Sitting"].value as? Int, 1)
         try app.auditAccessibility()
 
         // Act: from the Session menu
@@ -154,8 +165,9 @@ final class PlanUITests: XCTestCase {
         app.menuItems["Plan as Two Sittings"].click()
 
         // Assert: the first of two again
-        XCTAssertTrue(app.staticTexts["Your 46-minute plan"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Plan as One Sitting"].exists)
+        XCTAssertTrue(
+            app.staticTexts["First sitting: 46 of your 91 minutes"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.radioButtons["Two Sittings"].value as? Int, 1)
     }
 
     @MainActor

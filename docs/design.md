@@ -243,13 +243,19 @@ by the input and output latency; tempo and length lock once a loop exists.
   Song steps are tinted, a break only outlined; a long plan wraps onto more
   rows. "Go over or under; the journal records what happened." Past 90
   minutes the plan is the first of two sittings, half the time (the longer
-  half), and says so: "Over 90 minutes is better as two sittings. This plan
-  is the first 46 minutes; then take at least 90 minutes off the guitar,
-  and come back to Today for the other 45." *Plan as One Sitting* (under
-  the plan, and in the Session menu) plans all of it at once instead,
-  noting the long break the method advises; *Plan as Two Sittings* splits
-  it again, and another length is split by default. Once the first
-  starts, Today keeps the second for the person's return, even through a quit: it plans
+  half), headed "First sitting: 46 of your 91 minutes" (not "Your
+  46-minute plan", which reads as the length chosen lost), and says so:
+  "Over 90 minutes is better as two sittings. This plan is the first 46
+  minutes; then take at least 90 minutes off the guitar, and come back to
+  Today for the other 45." Segments under the plan, *Two Sittings* and
+  *One Sitting*, show the way chosen and change it (the Session menu has
+  *Plan as One Sitting* and *Plan as Two Sittings*). One sitting plans all
+  of it at once, its break nearest an hour in a real one of 20 minutes,
+  saying why: "In one, the plan takes a 20-minute break near the hour: by
+  then focus and hands tire and mistakes creep in, and a real break lets
+  the first hour sink in." Another length is split by default. Once the
+  first starts, Today keeps the second for the person's return, even
+  through a quit: headed "Second sitting: 45 of your 91 minutes", it plans
   the other 45 and says "The second sitting of your 91 minutes: you've
   practiced 46 minutes today." Starting the second ends the day's plan, and
   the length is chosen afresh; choosing another length before then plans
@@ -783,7 +789,7 @@ today's song whole. Its reps count toward that item's goals.
 | 6–10 min | Tune 1, hear it first 1, warm-up 2, scale 3, song 5, chord changes 3, eyes closed 1 |
 | 11–30 min | Tune 2, hear it first 1, warm-up 3, scale 3, song 6, chord changes 4, review 4, eyes closed 2 |
 | Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, eyes closed closes the last, so the session ends on the song; the song is in each, and so are the scale and chord changes, except that with a song a middle stretch gives their time to the song and the review, so the drills aren't repeated stretch after stretch; the review is in the middle stretches, or with none, in the last |
-| Over 90 min | Two sittings: the plan is the first, the longer half; coming back, the second plans the other. *Plan as One Sitting* opts out |
+| Over 90 min | Two sittings: the plan is the first, the longer half; coming back, the second plans the other. *One Sitting* opts out, with a 20-minute break nearest an hour in |
 
 ## Data model
 
