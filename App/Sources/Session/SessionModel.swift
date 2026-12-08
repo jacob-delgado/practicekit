@@ -81,7 +81,7 @@ final class SessionModel {
         run = SessionRun(plan: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
         now = date
         scales = plan.steps.lazy.compactMap(\.step.scaleChoice).first.map {
-            ScaleModel(journal: journal, person: person, choice: $0, on: date)
+            ScaleModel(journal: journal, person: person, choice: $0, rules: rules, on: date)
         }
         if let first = record.orderedSteps.first {
             problems.attempt(.notSaved("the start of the first step")) {
@@ -108,7 +108,12 @@ final class SessionModel {
     var index: Int { run.index }
     /// The tempo this step is played to the click at, if any, while the
     /// session is underway.
-    var clickTempo: Int? { isEnded ? nil : run.step.step.clickTempo(on: record.startedAt) }
+    var clickTempo: Int? {
+        guard !isEnded else { return nil }
+        // The scale step clicks at the tempo of the gate part being played.
+        if run.step.kind == .scale, let tempo = scales?.clickTempo { return tempo }
+        return run.step.step.clickTempo(on: record.startedAt)
+    }
     var step: StepKind { run.step.kind }
     /// The step on now, with what it works on.
     var practiceStep: PracticeStep { run.step.step }
@@ -238,6 +243,7 @@ final class SessionModel {
                 clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: tempo, in: step,
                 at: date)
         }
+        if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
         if recorded.broughtHelp { noteHelpShown() }
     }
 

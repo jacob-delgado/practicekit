@@ -6,17 +6,21 @@ import Theory
 
 /// The scale step: the person's current scale on the path and its gate, or
 /// on day 7 a passed scale to review; or a scale they chose, with its gate
-/// until it is passed and a review after.
+/// until it is passed and a review after. The coach passes the gate part
+/// by part (5 clean in a row at the part's tempo); a person who knows the
+/// scale already can mark it passed, and undo that.
 @MainActor
 @Observable
 final class ScaleModel {
     /// What the step shows. One value, so a review never shows a gate and a
     /// finished path never shows a scale.
     enum Mode: Equatable {
-        /// Working through `step`'s gate, with these parts passed.
-        case learning(ScaleStep, passed: Set<GatePart>)
-        /// Just passed every part of `step`.
-        case passed(ScaleStep, next: ScaleStep?)
+        /// Working through `step`'s gate.
+        case learning(ScaleStep, gate: GateCoach)
+        /// Just passed every part of `step`; `known` holds the parts passed
+        /// before the person marked it known, for Undo, and is nil when
+        /// the coach passed it.
+        case passed(ScaleStep, next: ScaleStep?, known: Set<GatePart>?)
         /// Day 7: a minute on a scale already passed.
         case review(ScaleStep, done: Bool)
         /// Every scale on the path is passed and none is due for review.
@@ -29,37 +33,97 @@ final class ScaleModel {
     private(set) var problem: String?
     private let journal: Journal
     private let person: Person
+    private let rules: PracticeRules
 
-    init(journal: Journal, person: Person, choice: Drill.ScaleChoice, on date: Date = .now) {
+    init(
+        journal: Journal, person: Person, choice: Drill.ScaleChoice,
+        rules: PracticeRules = PracticeRules(), on date: Date = .now
+    ) {
         self.journal = journal
         self.person = person
+        self.rules = rules
         load(choice, on: date)
     }
 
     /// The scale shown, if any.
     var step: ScaleStep? {
         switch mode {
-        case .learning(let step, _), .passed(let step, _), .review(let step, _): step
+        case .learning(let step, _), .passed(let step, _, _), .review(let step, _): step
         case .pathDone, .failed: nil
         }
     }
 
-    /// Records that `part` of the current scale's gate was passed.
+    /// The click's tempo for the part being played, if it has one.
+    var clickTempo: Int? {
+        if case .learning(_, let gate) = mode { gate.current?.tempoBPM } else { nil }
+    }
+
+    /// Counts a run of the part being played, at `tempoBPM` (nil with the
+    /// click off); the coach's fifth clean in a row passes it.
+    func record(_ rep: Rep, tempoBPM: Int?, at date: Date = .now) {
+        guard case .learning(let step, var gate) = mode else { return }
+        let before = gate
+        guard let part = gate.record(rep, tempoBPM: tempoBPM) else {
+            mode = .learning(step, gate: gate)
+            return
+        }
+        save([part], of: step, gate: gate, otherwise: before, at: date)
+    }
+
+    /// Records that `part` of the current scale's gate was passed: the ear
+    /// check, which grades itself.
     func pass(_ part: GatePart, at date: Date = .now) {
-        guard case .learning(let step, var passed) = mode else { return }
+        guard case .learning(let step, let gate) = mode else { return }
+        save(
+            [part], of: step,
+            gate: GateCoach(gate: step.gate, passed: gate.passed.union([part]), rules: rules),
+            otherwise: gate, at: date)
+    }
+
+    /// Marks the whole scale passed: the person can play it already.
+    func know(at date: Date = .now) {
+        guard case .learning(let step, let gate) = mode else { return }
+        let rest = step.gate.filter { !gate.passed.contains($0) }
+        save(
+            rest, of: step, gate: GateCoach(gate: step.gate, passed: Set(step.gate), rules: rules),
+            otherwise: gate, known: gate.passed, at: date)
+    }
+
+    /// Undoes marking the scale known: back to the parts it had passed.
+    func undoKnown() {
+        guard case .passed(let step, _, let known?) = mode else { return }
         do {
-            let progress = try journal.pass(
-                part.rawValue, of: step.id, allParts: Set(step.gate.map(\.rawValue)), for: person,
-                at: date)
-            passed.insert(part)
-            if progress.passedAt != nil {
-                let all = Set(
-                    try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
-                mode = .passed(step, next: ScalePath.current(passed: all))
-            } else {
-                mode = .learning(step, passed: passed)
-            }
+            try journal.unpass(
+                step.id, keeping: step.gate.filter(known.contains).map(\.rawValue), for: person)
+            mode = .learning(step, gate: GateCoach(gate: step.gate, passed: known, rules: rules))
         } catch {
+            problem = "That could not be undone. Try again."
+        }
+    }
+
+    /// Saves `parts` of `step` passed: on to the passed scale once its gate
+    /// is, else `gate`; `otherwise` stays when it can't be saved. `known`
+    /// marks a scale the person said they know, with what it had before.
+    private func save(
+        _ parts: [GatePart], of step: ScaleStep, gate: GateCoach, otherwise: GateCoach,
+        known: Set<GatePart>? = nil, at date: Date
+    ) {
+        do {
+            for part in parts {
+                try journal.pass(
+                    part.rawValue, of: step.id, allParts: Set(step.gate.map(\.rawValue)),
+                    for: person, at: date)
+            }
+            problem = nil
+            guard gate.isPassed else {
+                mode = .learning(step, gate: gate)
+                return
+            }
+            let all = Set(
+                try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
+            mode = .passed(step, next: ScalePath.current(passed: all), known: known)
+        } catch {
+            mode = .learning(step, gate: otherwise)
             problem = "That could not be saved. Try again."
         }
     }
@@ -89,7 +153,8 @@ final class ScaleModel {
                 mode = .review(step, done: false)
             } else {
                 let parts = progress[step.id]?.partsPassed.compactMap(GatePart.init) ?? []
-                mode = .learning(step, passed: Set(parts))
+                mode = .learning(
+                    step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
             }
             return
         }
@@ -100,7 +165,8 @@ final class ScaleModel {
             mode = .review(step, done: false)
         case .learn(let step):
             let parts = progress[step.id]?.partsPassed.compactMap(GatePart.init) ?? []
-            mode = .learning(step, passed: Set(parts))
+            mode = .learning(
+                step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
         case nil:
             mode = .pathDone
         }

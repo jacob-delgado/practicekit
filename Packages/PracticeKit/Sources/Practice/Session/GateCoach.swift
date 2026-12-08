@@ -23,6 +23,9 @@ public struct GateCoach: Equatable, Sendable {
     /// pass. Nil when only the ear check is left, or nothing.
     public var current: GatePart? { gate.first { $0 != .ear && !passed.contains($0) } }
 
+    /// Clean runs in a row that pass a part.
+    public var target: Int { rules.cleanToPass }
+
     /// Whether every part is passed.
     public var isPassed: Bool { Set(gate).isSubset(of: passed) }
 

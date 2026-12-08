@@ -10,6 +10,7 @@ struct ScaleView: View {
     @Bindable var model: ScaleModel
     /// What the dots say: which finger, which note, or which degree.
     @State private var show = DotLabel.fingers
+    @Environment(\.undoManager) private var undoManager
 
     enum DotLabel: String, CaseIterable, Identifiable {
         case fingers = "Fingers"
@@ -104,24 +105,31 @@ struct ScaleView: View {
     @ViewBuilder
     private var content: some View {
         switch model.mode {
-        case .learning(let step, let passed):
-            Text("The gate: pass all three to move on.").font(.headline)
+        case .learning(let step, let gate):
+            Text("The gate: 5 clean in a row pass each part. Count each run with Clean or Miss.")
+                .font(.headline)
             ForEach(step.gate, id: \.self) { part in
                 if part == .ear {
-                    EarCheckRow(step: step, isPassed: passed.contains(part)) { model.pass(part) }
-                } else {
-                    GateRow(title: step.describe(part), isPassed: passed.contains(part)) {
+                    EarCheckRow(step: step, isPassed: gate.passed.contains(part)) {
                         model.pass(part)
                     }
+                } else {
+                    GateRow(title: step.describe(part), state: Self.state(of: part, in: gate))
                 }
             }
-        case .passed(let step, let next):
+            Button("I Know This One", action: know)
+                .help("Mark the whole scale passed, if you can play it already. You can undo this.")
+        case .passed(let step, let next, let known):
             Label("You passed \(step.title).", systemImage: "checkmark.seal.fill")
                 .font(.headline).foregroundStyle(.green)
             Text(
                 next.map { "Next time: \($0.title). This one comes back for review on day 7." }
                     ?? "That was the last scale on the path. Each one comes back for review on day 7."
             )
+            if known != nil {
+                Button("Undo", action: undoKnown)
+                    .help("Put the scale back as it was before you marked it known.")
+            }
         case .review(_, let done):
             Text("Review: play it up and down for one minute, relaxed and even.").font(.headline)
             Button(done ? "Reviewed" : "Mark Reviewed") { model.reviewed() }
@@ -137,23 +145,62 @@ struct ScaleView: View {
     }
 }
 
-/// One part of the gate: what to play, and marking it passed.
+extension ScaleView {
+    /// Where `part` stands in `gate`.
+    fileprivate static func state(of part: GatePart, in gate: GateCoach) -> GateRow.State {
+        if gate.passed.contains(part) { return .passed }
+        return part == gate.current ? .now(clean: gate.streak, of: gate.target) : .next
+    }
+
+    /// Marks the scale known, which Edit › Undo can take back.
+    fileprivate func know() {
+        model.know()
+        undoManager?.registerUndo(withTarget: model) { model in
+            MainActor.assumeIsolated { model.undoKnown() }
+        }
+        undoManager?.setActionName("I Know This One")
+    }
+
+    fileprivate func undoKnown() {
+        undoManager?.removeAllActions(withTarget: model)
+        model.undoKnown()
+    }
+}
+
+/// One part of the gate: what to play, and how far the coach has counted.
 private struct GateRow: View {
+    enum State: Equatable {
+        case passed
+        /// Being played: `clean` in a row of the `of` that pass it.
+        case now(clean: Int, of: Int)
+        case next
+    }
+
     let title: String
-    let isPassed: Bool
-    let pass: () -> Void
+    let state: State
 
     var body: some View {
         HStack {
-            Image(systemName: isPassed ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isPassed ? .green : .secondary)
+            Image(systemName: state == .passed ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(state == .passed ? .green : .secondary)
                 .accessibilityHidden(true)
             Text(title)
             Spacer()
-            Button(isPassed ? "Passed" : "Mark Passed", action: pass)
-                .disabled(isPassed)
-                .accessibilityLabel(
-                    isPassed ? "Passed: \(title)" : "Mark passed: \(title)")
+            switch state {
+            case .passed: Text("Passed")
+            case .now(let clean, let target): Text("\(clean) of \(target) clean").monospacedDigit()
+            case .next: EmptyView()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+
+    private var label: String {
+        switch state {
+        case .passed: "Passed: \(title)."
+        case .now(let clean, let target): "Now: \(title). \(clean) of \(target) clean."
+        case .next: "Next: \(title)."
         }
     }
 }
@@ -204,6 +251,16 @@ extension ScaleStep {
 
 #Preview("The first scale on the path") {
     scaleStepPreview(.nextOnPath)
+}
+
+#Preview("Three clean runs of five") {
+    scaleStepPreview(.nextOnPath) { model in
+        for _ in 1...3 { model.record(.clean, tempoBPM: 80) }
+    }
+}
+
+#Preview("Marked known, with Undo") {
+    scaleStepPreview(.nextOnPath) { $0.know() }
 }
 
 #Preview("A mode's gate, part passed") {

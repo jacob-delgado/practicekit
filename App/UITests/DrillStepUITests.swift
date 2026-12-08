@@ -112,32 +112,69 @@ final class DrillStepUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheScaleStepShowsTheFirstScaleAndItsGatePasses() throws {
-        // Arrange
+    func testTheCoachPassesTheScalesGatePartByPart() throws {
+        // Arrange: the scale step, its first part at 80 BPM
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.startSession("15 min", song: nil, drills: ["Scale"])
-        // Tune, then the scale
-        app.typeKey(.rightArrow, modifierFlags: .command)
+        app.startSession(song: nil, drills: ["Scale"])
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        let first = app.descendants(matching: .any)[
+            "Now: Up and down, one note per click at 80 BPM. 0 of 5 clean."]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
         let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         screenshot.name = "scale"
         screenshot.lifetime = .keepAlways
         add(screenshot)
         try app.auditAccessibility()
 
-        // Act: pass the three parts of the gate
-        for label in [
-            "Mark passed: Up and down, one note per click at 80 BPM",
-            "Mark passed: Up and down, two notes per click at 60 BPM",
-            "Mark passed: Once more with your eyes closed, relaxed and even",
-        ] {
-            app.buttons[label].click()
-        }
+        // Act: five clean runs
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+
+        // Assert: the first part passed; the next, and the click, at 60
+        let second = app.descendants(matching: .any)[
+            "Now: Up and down, two notes per click at 60 BPM. 0 of 5 clean."]
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Click: 60 BPM"].exists)
+
+        // Act: five more for it, then five with eyes closed
+        for _ in 0..<10 { app.typeKey(.return, modifierFlags: []) }
 
         // Assert
         let passed = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'"))
         XCTAssertTrue(passed.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testIKnowThisOnePassesTheScaleAndCanBeUndone() throws {
+        // Arrange: the scale step
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        let know = app.buttons["I Know This One"]
+        XCTAssertTrue(know.waitForExistence(timeout: 5))
+        let passed = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'")
+        ).firstMatch
+
+        // Act: I know this one
+        know.click()
+
+        // Assert: passed, with Undo at hand
+        XCTAssertTrue(passed.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+
+        // Act: Undo
+        app.buttons["Undo"].click()
+
+        // Assert: the gate as it was
+        XCTAssertTrue(know.waitForExistence(timeout: 5))
+
+        // Act: again, then Edit › Undo
+        know.click()
+        XCTAssertTrue(passed.waitForExistence(timeout: 5))
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(know.waitForExistence(timeout: 5))
     }
 
     @MainActor
