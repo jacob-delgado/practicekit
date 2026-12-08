@@ -26,6 +26,15 @@ struct KeyShiftTests {
         #expect(within == (.up(3), .down(1)))
     }
 
+    @Test func aShiftStepsAFretAtATime() {
+        // Act
+        let shifts = Array(stride(from: KeyShift.down(1), through: .up(2), by: 1))
+
+        // Assert
+        #expect(shifts == [.down(1), .none, .up(1), .up(2)])
+        #expect(KeyShift.down(1).distance(to: .up(2)) == 3)
+    }
+
     @Test func aShiftIsSavedAsTheBareNumberItAlwaysWas() throws {
         // Arrange
         struct Saved: Codable, Equatable { var keyShift: KeyShift }
