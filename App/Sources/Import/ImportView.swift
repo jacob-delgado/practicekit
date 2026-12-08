@@ -213,17 +213,20 @@ private struct ImportRow: View {
     private var statusText: String {
         switch item.status {
         case .waiting:
-            estimate.map { "Waiting, about \($0.formatted(.byteCount(style: .file)))" } ?? "Waiting"
+            estimate.map {
+                "Waiting; it will take about \($0.formatted(.byteCount(style: .file))) of space"
+            }
+                ?? "Waiting"
         case .importing(.reading):
             SongImporter.isVideo(item.file)
                 ? "Taking the sound from the video…" : "Reading the file…"
         case .importing(.separating(let fraction)):
             "Separating the instruments… \(fraction.formatted(.percent.precision(.fractionLength(0))))"
-        case .importing(.analyzing): "Finding the tempo and tuning…"
+        case .importing(.analyzing): "Finding the tempo and pitch…"
         case .importing(.saving):
             savedStems.isEmpty
                 ? "Saving to your library…"
-                : "Saving to your library… \(savedStems.map { $0.rawValue.capitalized }.formatted(.list(type: .and)))"
+                : "Saving to your library… \(savedStems.map(\.displayName).formatted(.list(type: .and)))"
         case .imported: "Imported"
         case .alreadyInLibrary: "Already in your library"
         case .stopped: "Stopped"
