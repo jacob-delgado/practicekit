@@ -98,18 +98,21 @@ extension Journal {
     /// Each song's tempo held for `inARow` clean runs in a row, each day
     /// in `interval`, oldest first, by song path: the method's measure,
     /// where one lucky run would overstate it. A run of five is held at its
-    /// slowest rep's tempo. Only the steps that play the session's song
-    /// count, each on its own, cold runs aside; a miss, or a rep without a
-    /// tempo, starts the count again. A day without such a run has no
-    /// point: blank, never zero.
+    /// slowest rep's tempo. Only the steps that play the whole of the
+    /// session's song count, each on its own, cold runs aside: a clean
+    /// chorus is not a clean song. A miss, or a rep without a tempo, starts
+    /// the count again. A day without such a run has no point: blank,
+    /// never zero.
     public func cleanStreakTempos(
         for person: Person, in interval: DateInterval, inARow: Int,
         calendar: Calendar = .current
     ) throws -> [String: [DayTempo]] {
         var best: [String: [Date: Int]] = [:]
+        let parts = try partSteps(of: person)
         for session in try sessions(for: person, in: interval) {
             guard let song = session.songPath else { continue }
-            for step in session.orderedSteps where step.playsTheSessionsSong {
+            for step in session.orderedSteps
+            where step.playsTheSessionsSong && !parts.contains(PartStep(step)) {
                 for (day, bpm) in Self.heldTempos(of: step, inARow: inARow, calendar: calendar) {
                     best[song, default: [:]][day] = max(best[song]?[day] ?? bpm, bpm)
                 }
