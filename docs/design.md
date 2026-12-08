@@ -310,7 +310,8 @@ by the input and output latency; tempo and length lock once a loop exists.
 - Either opens **Session saved**: whether it stopped early ("Stopped after 7
   of 15 minutes", or "after under a minute, of 15 planned"), total time
   ("Under a minute", not "0 sec"), cold run (or a later sitting's first
-  run), most clean in a row (not "streak",
+  run) with its tempo ("Clean at 72 BPM", "Not clean, at 72 BPM": a clean
+  cold run at 72 is not the same day as one at full speed), most clean in a row (not "streak",
   which is the days') with how far from passing and the tempo it held
   ("3 of 5, at 80 BPM": a count alone says neither; past 5, the best 5's
   tempo, as Progress charts it: "8; the best 5 in a row at 70 BPM"),
@@ -346,7 +347,8 @@ day, which is what a teacher reads it for. A second sitting the same day,
 or the song's step in a later stretch, plays it warm, so it asks for its
 **First run** instead ("Today's cold run came earlier; this one counts
 toward 5 clean in a row"), with the same two buttons, and saves it as an
-ordinary rep. The summary names it the same way and says how it went, and
+ordinary rep. Once it's played, the coach says how it went above the dots
+("Cold run: clean at 72 BPM"). The summary names it the same way and says how it went, and
 so does the Journal: each song step's line starts with its cold run or
 first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed").
 

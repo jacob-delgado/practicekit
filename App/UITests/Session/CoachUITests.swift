@@ -93,4 +93,23 @@ final class CoachUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Clean"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["It Was Clean"].exists)
     }
+
+    @MainActor
+    func testTheColdRunIsSaidWithItsTempo() throws {
+        // Arrange: Song 120's cold run due, the song loaded at full speed
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(
+            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+
+        // Act
+        app.buttons["It Was Clean"].click()
+        let coachSaysIt = app.staticTexts["Cold run: clean at 120 BPM"].waitForExistence(
+            timeout: 5)
+        app.stopSession()
+
+        // Assert: the coach says it, then Session Saved
+        XCTAssertTrue(coachSaysIt)
+        XCTAssertTrue(app.sheets.staticTexts["Clean at 120 BPM"].exists)
+    }
 }

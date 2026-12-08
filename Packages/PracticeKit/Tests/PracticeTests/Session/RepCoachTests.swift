@@ -151,4 +151,28 @@ struct RepTempoTests {
         #expect(kind.repTempo(songBPM: 120, clickBPM: 80) == 80)
         #expect(kind.repTempo(songBPM: 120, clickBPM: nil) == nil)
     }
+
+    @Test func theColdRunAndALaterSittingsFirstRunAreEachTheFirstRun() {
+        // Arrange: one coach awaiting the cold run, one a later first run
+        var cold = RepCoach(startsWithColdRun: true)
+        var later = RepCoach(startsWithColdRun: true)
+        later.coldRunPlayedEarlier()
+
+        // Act
+        let coldRun = cold.record(.miss)
+        let firstRun = later.record(.clean)
+        let rep = later.record(.clean)
+
+        // Assert: each first is, a rep after it isn't
+        #expect(coldRun.wasFirstRun && firstRun.wasFirstRun && !rep.wasFirstRun)
+    }
+
+    @Test(arguments: [
+        (Rep.clean, Optional(72), "clean at 72 BPM"), (.miss, 72, "not clean, at 72 BPM"),
+        (.clean, nil, "clean"), (.miss, nil, "not clean"),
+    ])
+    func aRunIsSaidWithItsTempo(rep: Rep, bpm: Int?, said: String) {
+        // Act & Assert
+        #expect(rep.said(atBPM: bpm) == said)
+    }
 }

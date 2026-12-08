@@ -238,6 +238,8 @@ final class SessionModel {
     /// the player's speed); nil when it isn't the song showing. Kept with
     /// each rep of a step that plays the song, for best clean tempo.
     var songTempoBPM: Int?
+    /// Each step's first run's tempo, by step, once played with one known.
+    private var firstRunTempos: [Int: Int] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?
@@ -271,6 +273,7 @@ final class SessionModel {
                 at: date)
         }
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
+        if recorded.wasFirstRun { firstRunTempos[run.index] = tempo }
         if recorded.broughtHelp { noteHelpShown() }
     }
 
@@ -363,10 +366,26 @@ final class SessionModel {
         }
         now = date
     }
+}
 
+/// How the first run went: the day's cold run, or a later sitting's.
+extension SessionModel {
     /// The first run of the first step that has one: the day's cold run,
     /// or, after it, this session's first run.
     var firstRun: Rep? { run.coaches.compactMap(\.firstRun).first }
+
+    /// The tempo `firstRun` was played at, if known.
+    var firstRunTempoBPM: Int? {
+        run.coaches.indices.first { run.coaches[$0].firstRun != nil }.flatMap { firstRunTempos[$0] }
+    }
+
+    /// How the step's first run went, with its tempo, once played: "Cold
+    /// run: clean at 72 BPM", or a later sitting's "First run: …".
+    var stepFirstRunLine: String? {
+        guard let first = coach.firstRun else { return nil }
+        let label = coach.coldRun == nil ? "First run" : "Cold run"
+        return "\(label): \(first.said(atBPM: firstRunTempos[run.index]))"
+    }
 }
 
 /// Stopping, finishing and saving how it went.
