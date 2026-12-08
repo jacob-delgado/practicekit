@@ -35,7 +35,7 @@ extension Journal {
         -> CleanRun?
     {
         var best: CleanRun?
-        for stretch in try stretches(in: session) where stretch.coverage != .loop {
+        for stretch in try stretches(in: [session]) where stretch.coverage != .loop {
             var run: [Int?] = []
             for rep in stretch.reps where !rep.isColdRun {
                 run = rep.isClean ? run + [rep.tempoBPM] : []

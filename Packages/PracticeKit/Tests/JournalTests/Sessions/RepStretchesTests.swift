@@ -52,7 +52,7 @@ struct RepStretchesTests {
             ], by: sam, in: journal)
 
         // Act
-        let stretches = try journal.stretches(in: session)
+        let stretches = try journal.stretches(in: [session])
 
         // Assert: the whole song twice, apart; the scale's covers nothing
         // of the song
@@ -76,9 +76,26 @@ struct RepStretchesTests {
             ], by: sam, in: journal)
 
         // Act
-        let stretches = try journal.stretches(in: session)
+        let stretches = try journal.stretches(in: [session])
 
         // Assert
         #expect(stretches.map(\.coverage) == [Self.chorus, verse])
+    }
+
+    @Test func severalSessionsStretchesComeSessionBySession() throws {
+        // Arrange: the chorus in one session, the whole song in the next
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let first = try Self.session(
+            [(.init(kind: "song", minutes: 10), [(80, Self.chorus)])], by: sam, in: journal)
+        let second = try Self.session(
+            [(.init(kind: "song", minutes: 10), [(90, .wholeSong)])], by: sam, in: journal)
+
+        // Act
+        let stretches = try journal.stretches(in: [first, second])
+
+        // Assert
+        #expect(stretches.map(\.coverage) == [Self.chorus, .wholeSong])
+        #expect(stretches.map { $0.step.session?.id } == [first.id, second.id])
     }
 }

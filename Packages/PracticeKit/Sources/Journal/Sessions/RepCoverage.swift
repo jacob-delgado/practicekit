@@ -144,25 +144,25 @@ extension Journal {
         return Coverages(looped: Self.byRep(looped), parts: Self.partSteps(of: details))
     }
 
-    /// What each of `session`'s reps covered.
-    func coverages(in session: PracticeSession) throws -> Coverages {
-        let reps = session.orderedSteps.flatMap(\.orderedReps).map(\.id)
+    /// What each of `sessions`' reps covered, read at once.
+    func coverages(in sessions: [PracticeSession]) throws -> Coverages {
+        let reps = sessions.flatMap { $0.orderedSteps.flatMap(\.orderedReps) }.map(\.id)
         let looped = try context.fetch(
             FetchDescriptor<CoveredRep>(predicate: #Predicate { reps.contains($0.repID) }))
-        let id = session.id
+        let ids = sessions.map(\.id)
         let details = try context.fetch(
             FetchDescriptor<StepDetail>(
-                predicate: #Predicate { $0.sessionID == id && $0.item != nil }))
+                predicate: #Predicate { ids.contains($0.sessionID) && $0.item != nil }))
         return Coverages(looped: Self.byRep(looped), parts: Self.partSteps(of: details))
     }
 
-    /// `session`'s reps step by step, in stretches played back to back
-    /// over the same of the song, in order: a run in a row is one
-    /// stretch's. A step that doesn't play the session's song covers
-    /// nothing of it (nil), its reps one stretch.
-    public func stretches(in session: PracticeSession) throws -> [CoveredReps] {
-        let coverages = try coverages(in: session)
-        return session.orderedSteps.flatMap { step in
+    /// `sessions`' reps session by session and step by step, in stretches
+    /// played back to back over the same of the song, in order: a run in
+    /// a row is one stretch's. A step that doesn't play its session's song
+    /// covers nothing of it (nil), its reps one stretch.
+    public func stretches(in sessions: [PracticeSession]) throws -> [CoveredReps] {
+        let coverages = try coverages(in: sessions)
+        return sessions.flatMap(\.orderedSteps).flatMap { step in
             guard step.playsTheSessionsSong else {
                 return [CoveredReps(step: step, coverage: nil, reps: step.orderedReps)]
             }

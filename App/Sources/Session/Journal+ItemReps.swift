@@ -10,7 +10,7 @@ extension Journal {
     func itemReps(of session: PracticeSession) throws -> [(item: PracticeItem?, reps: [RepRecord])]
     {
         let details = try details(of: session)
-        return try stretches(in: session).compactMap { group in
+        return try stretches(in: [session]).compactMap { group in
             switch group.coverage {
             case .section(let id, _):
                 return (.section(id: id), group.reps)
