@@ -235,6 +235,17 @@ struct TapTempoTests {
         #expect(tempos == [nil, nil, nil, 120])
     }
 
+    @Test func aStrayTapAtTheFewestTapsGivesNoTempoUntilEnoughGapsAgree() {
+        // Arrange: a song's tempo asks for four taps; the third is early
+        var tapper = TapTempo(minimumTaps: 4)
+
+        // Act
+        let tempos = [0.0, 0.5, 0.7, 1.0, 1.5, 2.0].map { tapper.tap(at: $0) }
+
+        // Assert: three gaps of half a second agree once the sixth tap is in
+        #expect(tempos == [nil, nil, nil, nil, nil, 120])
+    }
+
     @Test func theTapsSinceTheLastPauseAreCounted() {
         // Arrange: three taps, a pause, then two more
         var tapper = TapTempo(minimumTaps: 4)
