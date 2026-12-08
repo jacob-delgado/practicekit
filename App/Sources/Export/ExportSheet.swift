@@ -96,8 +96,59 @@ struct ExportSheet: View {
     }
 }
 
-#Preview {
+#Preview("A song chosen") {
     ExportSheet(
-        model: ExportModel(library: .init(folder: URL(fileURLWithPath: "/tmp/PracticeKit"))),
-        selected: nil, songs: [])
+        model: .preview(), selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
+}
+
+#Preview("A song chosen, dark") {
+    ExportSheet(
+        model: .preview(), selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs
+    )
+    .preferredColorScheme(.dark)
+}
+
+#Preview("No song chosen: all songs") {
+    ExportSheet(model: .preview(), selected: nil, songs: PreviewLibrary.songs)
+}
+
+#Preview("A long title chosen") {
+    ExportSheet(
+        model: .preview(), selected: PreviewLibrary.longTitleSong, songs: PreviewLibrary.songs)
+}
+
+#Preview("Exporting, before the mixes are counted") {
+    ExportSheet(
+        model: .preview(.exporting(song: PreviewLibrary.typicalSong.name, done: 0, total: 0)),
+        selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
+}
+
+#Preview("Exporting a long title, 3 of 8 mixes") {
+    ExportSheet(
+        model: .preview(.exporting(song: PreviewLibrary.longTitleSong.name, done: 3, total: 8)),
+        selected: nil, songs: PreviewLibrary.songs)
+}
+
+#Preview("Finished") {
+    ExportSheet(
+        model: .preview(
+            .finished(
+                files: 8, folder: PreviewLibrary.typicalSong.folder.appending(path: "mixes"))),
+        selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
+}
+
+#Preview("Finished, every mix already there") {
+    ExportSheet(
+        model: .preview(.finished(files: 0, folder: PreviewLibrary.folder)),
+        selected: nil, songs: PreviewLibrary.songs)
+}
+
+#Preview("Failed: a damaged tuning") {
+    ExportSheet(
+        model: .preview(
+            .failed(
+                ExportModel.describe(
+                    SongFile.Failure.damaged(setAside: "transpose.damaged.txt"),
+                    readingTuningOf: PreviewLibrary.typicalSong))),
+        selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
 }

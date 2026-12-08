@@ -1,3 +1,4 @@
+import Audio
 import Library
 import Pipeline
 import SwiftUI
@@ -40,13 +41,17 @@ struct ImportView: View {
 
     private var queue: some View {
         List(model.queue.items) { item in
-            ImportRow(
-                item: item, estimate: model.estimates[item.id],
-                concerns: model.concerns[item.id] ?? [], found: model.found[item.id],
-                savedStems: model.savedStems[item.id] ?? [],
-                preview: item.status == .imported ? model.imported[item.id] : nil,
-                stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
-                importAgain: { model.importAgain(item.id) })
+            // In a stack of its own: a row of this file's type crashes the
+            // list in a preview (App/CLAUDE.md, *Previews*).
+            HStack {
+                ImportRow(
+                    item: item, estimate: model.estimates[item.id],
+                    concerns: model.concerns[item.id] ?? [], found: model.found[item.id],
+                    savedStems: model.savedStems[item.id] ?? [],
+                    preview: item.status == .imported ? model.imported[item.id] : nil,
+                    stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
+                    importAgain: { model.importAgain(item.id) })
+            }
         }
         .accessibilityLabel("Import Queue")
     }
@@ -222,9 +227,93 @@ private struct ImportRow: View {
     }
 }
 
-#Preview {
-    ImportView(
-        model: ImportModel(
-            library: .init(folder: URL(fileURLWithPath: "/tmp/PracticeKit")),
-            separation: SeparationModel(store: nil)))
+/// Songs in a preview's queue, waiting their turn.
+@MainActor
+private let previewWaiting: [ImportModel.PreviewSong] = [
+    .init(file: "Harbor Road.m4a", status: .waiting, estimate: 96_000_000),
+    .init(
+        file: "\(PreviewLibrary.longTitleSong.name).flac", status: .waiting,
+        estimate: 182_000_000),
+    .init(file: "Rehearsal.mov", status: .waiting, estimate: 64_000_000),
+]
+
+/// The screen as the window shows it, `height` tall, the import settings
+/// kept apart from the app's.
+@MainActor
+private func importPreview(_ model: ImportModel, height: CGFloat = 640) -> some View {
+    ImportView(model: model)
+        .defaultAppStorage(.previews)
+        .frame(width: 760, height: height)
+}
+
+#Preview("Nothing to import") {
+    importPreview(.preview())
+}
+
+#Preview("Nothing to import, dark") {
+    importPreview(.preview())
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Songs waiting for the model") {
+    importPreview(.preview(previewWaiting, separation: .missing))
+}
+
+#Preview("Downloading the model") {
+    importPreview(.preview(previewWaiting, separation: .downloading(0.42)))
+}
+
+#Preview("The model's download failed") {
+    importPreview(
+        .preview(
+            previewWaiting,
+            separation: .failed(
+                "The model could not be downloaded. Check your internet connection, then download it again."
+            )))
+}
+
+#Preview("Separating, with what was found") {
+    let separating = ImportModel.PreviewSong(
+        file: "Morning Light.mp3", status: .importing(.separating(0.37)),
+        concerns: [.lowBitRate(kilobitsPerSecond: 128, format: "MP3")],
+        found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(-0.18)))
+    return importPreview(.preview([separating] + previewWaiting))
+}
+
+#Preview("Separating, dark") {
+    let separating = ImportModel.PreviewSong(
+        file: "Morning Light.mp3", status: .importing(.separating(0.37)),
+        concerns: [.lowBitRate(kilobitsPerSecond: 128, format: "MP3")],
+        found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(-0.18)))
+    return importPreview(.preview([separating] + previewWaiting))
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Saving, two instruments saved") {
+    let saving = ImportModel.PreviewSong(
+        file: "Morning Light.mp3", status: .importing(.saving),
+        found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(0.01)),
+        savedStems: [.drums, .bass])
+    return importPreview(.preview([saving] + previewWaiting))
+}
+
+#Preview("Taking the sound from a video") {
+    let reading = ImportModel.PreviewSong(
+        file: "Rehearsal.mov", status: .importing(.reading), estimate: 64_000_000)
+    return importPreview(.preview([reading]))
+}
+
+#Preview("Finished, every outcome") {
+    importPreview(
+        .preview([
+            .init(
+                file: "Harbor Road.m4a", status: .imported,
+                found: SongInfo(tempoBPM: 92, tuningOffset: Semitones(0.02))),
+            .init(file: "Morning Light.mp3", status: .alreadyInLibrary),
+            .init(file: "Old Demo.wav", status: .stopped),
+            .init(
+                file: "Notes.pdf", status: .failed("PracticeKit can't import this kind of file.")),
+            .init(file: "Silence.aiff", status: .failed("This file has no sound in it.")),
+        ]),
+        height: 900)
 }

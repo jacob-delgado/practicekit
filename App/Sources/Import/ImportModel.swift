@@ -223,3 +223,50 @@ final class ImportModel {
         }
     }
 }
+
+extension ImportModel {
+    /// A song in a preview's queue: its file's name, what has happened to
+    /// it, and what the screen shows beside it.
+    struct PreviewSong {
+        var file: String
+        var status: ImportQueue.Status
+        var estimate: Int64?
+        var concerns: [SourceConcern] = []
+        var found: SongInfo?
+        var savedStems: [Stem] = []
+    }
+
+    /// The queue as if `songs` had been added and had come as far as each
+    /// says, with the separation model in `separation`, for previews. The
+    /// library is the sample songs' (``PreviewLibrary/folder``); nothing is
+    /// read, separated or saved, and an imported song's instruments are
+    /// sample shapes.
+    static func preview(
+        _ songs: [PreviewSong] = [],
+        separation: SeparationModel.State = .ready(PreviewLibrary.folder)
+    ) -> ImportModel {
+        let model = ImportModel(
+            library: LibraryLocation(folder: PreviewLibrary.folder),
+            separation: .preview(separation))
+        let downloads = URL(filePath: "/Previews/Downloads", directoryHint: .isDirectory)
+        model.queue.add(songs.map { downloads.appending(path: $0.file) }) { _ in false }
+        for (item, song) in zip(model.queue.items, songs) {
+            model.queue.update(item.id, to: song.status)
+            model.estimates[item.id] = song.estimate
+            model.concerns[item.id] = song.concerns.isEmpty ? nil : song.concerns
+            model.found[item.id] = song.found
+            model.savedStems[item.id] = song.savedStems.isEmpty ? nil : song.savedStems
+            if song.status == .imported {
+                model.imported[item.id] = .preview(
+                    peaks: Dictionary(
+                        uniqueKeysWithValues: Stem.allCases.enumerated().map { index, stem in
+                            (
+                                stem,
+                                StemPreviewModel.previewPeaks(beat: 4 + Double(index), level: 0.9)
+                            )
+                        }))
+            }
+        }
+        return model
+    }
+}

@@ -117,3 +117,13 @@ struct LoadOnFirstUseSeparator: StemSeparating {
         return try await separator.separate(audio, progress: progress)
     }
 }
+
+extension SeparationModel {
+    /// The separation model in `state`, for previews: it has no store, so
+    /// nothing is looked for or downloaded.
+    static func preview(_ state: State) -> SeparationModel {
+        let model = SeparationModel(store: nil)
+        model.state = state
+        return model
+    }
+}
