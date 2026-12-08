@@ -4,19 +4,21 @@ import Theory
 
 /// One flash card: question, Play the Sound, then the answer and whether
 /// you knew it. Return shows the answer and then means I Knew It; Delete
-/// means Not Yet, unless the metronome is counting runs, when they are
-/// Clean and Miss.
+/// means Not Yet, unless a session in this window is counting runs, when
+/// they are Clean and Miss.
 struct FlashCard: View {
     @Bindable var model: LearnModel
-    @Environment(MetronomeModel.self) private var metronome
+    @FocusedValue(\.session) private var session
 
-    /// Return and Delete are Clean and Miss while the metronome counts
-    /// runs, so the card gives them up and its buttons are clicked.
-    private var keysAreClean: Bool { metronome.canRecordRun }
+    /// Return and Delete are the Session menu's Clean and Miss while this
+    /// window's session counts runs, so the card gives them up and its
+    /// buttons are clicked. The Metronome's trainer takes them only in its
+    /// own window, where no card is.
+    private var keysAreClean: Bool { session?.canRecordRep == true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Four decks side by side when they fit the card, else a list.
+            // The decks side by side when they fit the card, else a list.
             ViewThatFits(in: .horizontal) {
                 deckPicker.pickerStyle(.segmented).fixedSize()
                 deckPicker.pickerStyle(.radioGroup)
@@ -84,7 +86,6 @@ private func cardPreview(_ deck: LearnModel.Deck, answered: Bool = false) -> som
     model.deck = deck
     if answered { model.showAnswer() }
     return FlashCard(model: model)
-        .environment(MetronomeModel(offline: true))
         .frame(width: 280)
         .padding()
 }
