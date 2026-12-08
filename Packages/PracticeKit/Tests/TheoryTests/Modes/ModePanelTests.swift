@@ -116,4 +116,16 @@ struct ModePanelTests {
         // Assert
         #expect(family.contains { $0.name == modal.name })
     }
+
+    @Test(arguments: [
+        ("G", Mode.ionian, "G Ionian"), ("G", .lydian, "C Lydian"), ("F♯", .ionian, "F♯ Ionian"),
+        ("G♭", .lydian, "C♭ Lydian"),
+    ])
+    func aKeysModeIsSpelledAsTheKeyIs(key: String, mode: Mode, name: String) throws {
+        // Arrange
+        let key = try #require(Key(named: key))
+
+        // Act & Assert
+        #expect(key.mode(mode).name == name)
+    }
 }
