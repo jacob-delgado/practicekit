@@ -359,7 +359,7 @@ extension TodayModel {
         // The design's rule is by tempo, the whole song's or a section's
         // played alone; with no tempo recorded, by passes.
         let covered = try order.map { day in
-            try (days[day] ?? []).flatMap { try journal.repsByCoverage(in: $0) }
+            try (days[day] ?? []).flatMap { try journal.stretches(in: $0) }
         }
         let best = { (coverage: RepCoverage) in
             covered.map { groups in

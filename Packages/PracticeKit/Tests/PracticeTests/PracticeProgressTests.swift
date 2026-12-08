@@ -111,7 +111,7 @@ struct PracticeProgressTests {
         #expect(!day.isMet(.streak, target: 5, on: Self.verse, cleanToPass: 5))
     }
 
-    @Test func anItemsRunCarriesAcrossItsSteps() {
+    @Test func anItemsRunDoesntCarryFromOneStretchToTheNext() {
         // Arrange: the verse, three clean, the scale between, then two more
         // clean on the verse with its eyes closed
         let steps: [PracticeProgress.ItemReps] = [
@@ -123,8 +123,9 @@ struct PracticeProgressTests {
         // Act
         let day = PracticeProgress.DayTotals(steps: steps, minutes: 20)
 
-        // Assert
-        #expect(day.isMet(.streak, target: 5, on: Self.verse, cleanToPass: 5))
+        // Assert: back to back, as the coach and Progress count them
+        #expect(day.longestCleanRun(on: Self.verse) == 3)
+        #expect(!day.isMet(.streak, target: 5, on: Self.verse, cleanToPass: 5))
     }
 
     @Test func minutesCountAnyPracticeAndANumberWithoutAnItemNoReps() {

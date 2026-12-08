@@ -46,7 +46,7 @@ struct SessionSavedSheet: View {
     /// Progress charts it: "8; the best 5 in a row at 70 BPM".
     private var cleanRun: String {
         let target = model.rules.cleanToPass
-        guard let run = model.record.longestCleanRun(passingAt: target) else { return "None" }
+        guard let run = model.longestCleanRun else { return "None" }
         guard let bpm = run.heldBPM else {
             return run.count < target ? "\(run.count) of \(target)" : "\(run.count)"
         }

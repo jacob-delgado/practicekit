@@ -278,9 +278,11 @@ by the input and output latency; tempo and length lock once a loop exists.
   listed first, a scale, a chord change), and only its reps count: a tempo
   goal is met by 5 clean in a row at that tempo or faster ("Harbor Road,
   Verse: 5 clean in a row at 80 BPM"), a streak by that many clean in a
-  row; cold runs don't count toward either. A section looped in a step
-  on the whole song counts for that section, not the song, and a plain
-  loop for neither. Beside it, the best run so far ("best run today: 3
+  row; cold runs don't count toward either. A run in a row is back to
+  back in one step over the same of the song, as the coach and Progress
+  count it: a loop or another step between ends it. A section looped in
+  a step on the whole song counts for that section, not the song, and a
+  plain loop for neither. Beside it, the best run so far ("best run today: 3
   of 5"). Met goals check themselves off.
 - **Not moving** card when a tempo has not improved for 5 practice days, with
   advice and *Add as today's goal*. The song's tempo is its whole runs';
