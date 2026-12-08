@@ -51,6 +51,10 @@ public enum Cards {
         fretboard + keySignatures + relativeMinors + chordsInKeys + chordNotes + intervals + scales
         + circle + modeCards
 
+    /// Every card's ID: a review of a card no longer in the set, whose
+    /// ID has changed, isn't one of them.
+    public static let ids = Set(all.map(\.id))
+
     private static let stringNames = ["high E", "B", "G", "D", "A", "low E"]
     /// An open string by its number, the thinnest and thickest said so: its
     /// note would be the answer.
