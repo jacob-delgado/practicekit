@@ -78,22 +78,55 @@ extension Journal {
         let id = person.id
         let looped = try context.fetch(
             FetchDescriptor<LoopedRep>(predicate: #Predicate { $0.personID == id }))
-        return Coverages(
-            looped: Dictionary(
-                looped.map { ($0.repID, $0.coverage) }, uniquingKeysWith: { first, _ in first }),
-            parts: try partSteps(of: person))
-    }
-
-    /// The steps of `person`'s sessions with an item, by place, each as
-    /// the section its item is when the step plays the session's song: a
-    /// step on one part, named in its detail after the song's name ("Song
-    /// A, Chorus").
-    private func partSteps(of person: Person) throws -> [PartStep: RepCoverage] {
-        let id = person.id
         let details = try context.fetch(
             FetchDescriptor<StepDetail>(
                 predicate: #Predicate { $0.personID == id && $0.item != nil }))
-        return details.reduce(into: [:]) { parts, detail in
+        return Coverages(looped: Self.byRep(looped), parts: Self.partSteps(of: details))
+    }
+
+    /// What each of `session`'s reps covered.
+    func coverages(in session: PracticeSession) throws -> Coverages {
+        let reps = session.orderedSteps.flatMap(\.orderedReps).map(\.id)
+        let looped = try context.fetch(
+            FetchDescriptor<LoopedRep>(predicate: #Predicate { reps.contains($0.repID) }))
+        let id = session.id
+        let details = try context.fetch(
+            FetchDescriptor<StepDetail>(
+                predicate: #Predicate { $0.sessionID == id && $0.item != nil }))
+        return Coverages(looped: Self.byRep(looped), parts: Self.partSteps(of: details))
+    }
+
+    /// `session`'s reps step by step, apart by what each covered, in the
+    /// order each first was played. A step that doesn't play the session's
+    /// song covers nothing of it (nil), its reps together.
+    public func repsByCoverage(in session: PracticeSession) throws -> [CoveredReps] {
+        let coverages = try coverages(in: session)
+        return session.orderedSteps.flatMap { step in
+            guard step.playsTheSessionsSong else {
+                return [CoveredReps(step: step, coverage: nil, reps: step.orderedReps)]
+            }
+            var groups: [CoveredReps] = []
+            for rep in step.orderedReps {
+                let coverage = coverages.of(rep, in: step)
+                if let place = groups.firstIndex(where: { $0.coverage == coverage }) {
+                    groups[place].reps.append(rep)
+                } else {
+                    groups.append(CoveredReps(step: step, coverage: coverage, reps: [rep]))
+                }
+            }
+            return groups
+        }
+    }
+
+    private static func byRep(_ looped: [LoopedRep]) -> [UUID: RepCoverage] {
+        Dictionary(looped.map { ($0.repID, $0.coverage) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The steps with an item of `details`, by place, each as the section
+    /// its item is when the step plays the session's song: a step on one
+    /// part, named in its detail after the song's name ("Song A, Chorus").
+    private static func partSteps(of details: [StepDetail]) -> [PartStep: RepCoverage] {
+        details.reduce(into: [:]) { parts, detail in
             guard let item = detail.item else { return }
             let name = detail.title.components(separatedBy: ", ").last ?? detail.title
             parts[PartStep(sessionID: detail.sessionID, order: detail.order)] = .section(
@@ -119,6 +152,17 @@ extension Journal {
         let id = person.id
         try context.delete(model: LoopedRep.self, where: #Predicate { $0.personID == id })
     }
+}
+
+/// Reps of one step that covered the same of its song.
+public struct CoveredReps {
+    /// The step they were played in.
+    public let step: SessionStep
+    /// What they covered; nil in a step that doesn't play the session's
+    /// song.
+    public let coverage: RepCoverage?
+    /// The reps, in the order played.
+    public fileprivate(set) var reps: [RepRecord]
 }
 
 /// A step by its session and place, to match a step against its detail.
