@@ -54,18 +54,35 @@ final class OnlineLookupsUITests: XCTestCase {
     }
 
     @MainActor
-    func testTurnOnWaitsForASwitchToBeOn() throws {
+    func testWithBothOffReturnTurnsBothOn() throws {
         // Arrange
         let app = launchAsked()
-        let turnOn = app.buttons["Turn On"]
-        let waitedOff = !turnOn.isEnabled
+        let offered = app.buttons["Turn On Both"].exists
 
         // Act
-        toggle("Look up lyrics", in: app).click()
+        app.typeKey(.return, modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(waitedOff, "Turn On does nothing with both off")
-        XCTAssertTrue(turnOn.isEnabled)
+        XCTAssertTrue(offered)
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 1)
+        XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 1)
+    }
+
+    @MainActor
+    func testReturnKeepsBothOffOnceASwitchWasTurnedOff() throws {
+        // Arrange: cover art turned on, then off again
+        let app = launchAsked()
+        toggle("Look up missing cover art", in: app).click()
+        toggle("Look up missing cover art", in: app).click()
+
+        // Act
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
+        XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 0)
     }
 
     @MainActor
