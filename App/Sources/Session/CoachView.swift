@@ -15,12 +15,15 @@ struct CoachView: View {
                         ? "Cold run first: play it once before warming up on it."
                         : "First run: play it once, straight through. Today's cold run came earlier; this one counts toward \(model.coach.target) clean in a row."
                 )
+                // Above the buttons it decides.
+                Text(Rep.coldRunCleanMeans)
                 HStack {
                     Button("It Was Clean") { model.record(.clean) }
+                        .help("It Was Clean (Return)")
                     Button("It Wasn't") { model.record(.miss) }
+                        .help("It Wasn't (Delete)")
                 }
                 .disabled(!model.canRecordRep)
-                Text(Rep.cleanMeans)
             } else {
                 Text(
                     model.coach.hasPassed
@@ -34,6 +37,7 @@ struct CoachView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(model.coach.streak) of \(model.coach.target) clean in a row")
                 .accessibilityAddTraits(.isStaticText)
+                Text(Rep.cleanMeans)
                 HStack {
                     Button("Clean") { model.record(.clean) }
                         .help("Clean (Return)")
@@ -41,7 +45,6 @@ struct CoachView: View {
                         .help("Miss (Delete)")
                 }
                 .disabled(!model.canRecordRep)
-                Text(Rep.cleanMeans)
             }
             if let help = model.help {
                 HelpCard(help: help, dismiss: model.dismissHelp) { suggestion in
@@ -157,6 +160,11 @@ private func coachPreview(
 
 extension Rep {
     /// What counts as clean, said beside Clean and Miss wherever they are.
-    static let cleanMeans =
-        "Clean: every note sounds clearly, in time, no stops. Unsure? Call it a miss."
+    static let cleanMeans = "\(cleanDefinition) Unsure? Call it a miss."
+    /// The same beside the cold run's buttons, naming its miss.
+    static let coldRunCleanMeans = "\(cleanDefinition) Unsure? Choose It Wasn't."
+    /// Right notes, since a wrong chord played clearly isn't clean; muted
+    /// ones muted, since a palm mute or a dead note is meant to stop.
+    private static let cleanDefinition =
+        "Clean: right notes, each clear (muted ones muted), no stray strings, in time, no stops."
 }
