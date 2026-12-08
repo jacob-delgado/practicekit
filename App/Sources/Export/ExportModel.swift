@@ -125,3 +125,14 @@ final class ExportModel {
         state = .exporting(song: song, done: done, total: total)
     }
 }
+
+extension ExportModel {
+    /// The sheet's model already in `state`, for previews: its library is
+    /// the sample songs' (``PreviewLibrary/folder``), and nothing is
+    /// exported.
+    static func preview(_ state: State = .choosing) -> ExportModel {
+        let model = ExportModel(library: LibraryLocation(folder: PreviewLibrary.folder))
+        model.state = state
+        return model
+    }
+}
