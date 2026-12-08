@@ -19,7 +19,9 @@ struct PersonMenu: View {
         } label: {
             HStack(spacing: 8) {
                 Avatar(person: model.current)
-                Text(model.current?.name ?? "Nobody")
+                // One line, however long the name: the toolbar has no room
+                // for two, and the full name is in the label and the chooser.
+                Text(model.current?.name ?? "Nobody").lineLimit(1)
                 Image(systemName: "chevron.down").font(.caption).accessibilityHidden(true)
             }
         }
@@ -66,6 +68,14 @@ struct PersonMenu: View {
                 isOpen = false
             }
             .buttonStyle(.plain)
+            .disabled(!model.canAdd)
+            if !model.canAdd {
+                Text(
+                    "The practice journal didn't open, so no one can be added. Quit and open PracticeKit again."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 260, alignment: .leading)
+            }
         }
         .padding(12)
         .frame(minWidth: 220)
