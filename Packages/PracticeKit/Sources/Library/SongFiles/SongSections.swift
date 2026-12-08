@@ -91,6 +91,17 @@ public struct SongSections: Equatable, Sendable, Codable {
         all.last { $0.range.contains(seconds) }
     }
 
+    /// The section `loop` spans, start to end, within a hundredth of a
+    /// second of each: looping a section sets the loop to it. A confirmed
+    /// section before a suggestion over the same stretch, as one saved
+    /// from a suggestion's loop is.
+    public func section(spanning loop: ClosedRange<Double>) -> SongSection? {
+        let spanned = all.filter {
+            abs($0.start - loop.lowerBound) < 0.01 && abs($0.end - loop.upperBound) < 0.01
+        }
+        return spanned.first(where: \.isConfirmed) ?? spanned.first
+    }
+
     /// Adds `section`, keeping song order.
     public mutating func add(_ section: SongSection) {
         all.append(section)

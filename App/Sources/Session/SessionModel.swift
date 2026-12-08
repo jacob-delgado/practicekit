@@ -269,18 +269,18 @@ final class SessionModel {
         let recorded: RepCoach.Recorded
         do { recorded = try run.record(rep) } catch { return Self.nothingToDo(error) }
         let tempo = run.step.kind.repTempo(songBPM: songPlaying.tempoBPM, clickBPM: clickBPM)
-        let guitar = run.step.kind.playsSong ? songPlaying.guitar : .heard
+        let played = run.step.kind.playsSong ? songPlaying : HowPlayed()
         let date = Date.now
         problems.attempt(.notSaved("your rep")) { [journal] in
             try journal.recordRep(
                 clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: tempo,
-                guitar: guitar, in: step, at: date)
+                guitar: played.guitar, covering: played.covering, in: step, at: date)
         }
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
         // Only a step that plays the song has a first run.
         if recorded.wasFirstRun {
             firstRuns[run.index] = HowPlayed(
-                tempoBPM: tempo, fullSpeedBPM: songPlaying.fullSpeedBPM, guitar: guitar)
+                tempoBPM: tempo, fullSpeedBPM: songPlaying.fullSpeedBPM, guitar: played.guitar)
         }
         if recorded.broughtHelp { noteHelpShown() }
     }

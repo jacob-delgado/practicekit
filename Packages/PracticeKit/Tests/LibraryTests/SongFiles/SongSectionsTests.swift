@@ -15,6 +15,37 @@ struct SongSectionsTests {
         #expect(sections.all.map(\.name) == ["Verse", "Chorus"])
     }
 
+    @Test(arguments: [
+        (10.0...40.0, "Verse"), (40.001...59.999, "Chorus"), (10.0...60.0, nil), (12.0...40.0, nil),
+    ])
+    func aLoopIsTheSectionItSpans(loop: ClosedRange<Double>, section: String?) {
+        // Arrange
+        let sections = SongSections([
+            SongSection(name: "Verse", start: 10, end: 40),
+            SongSection(name: "Chorus", start: 40, end: 60),
+        ])
+
+        // Act
+        let spanned = sections.section(spanning: loop)
+
+        // Assert: within a hundredth of a second of its ends
+        #expect(spanned?.name == section)
+    }
+
+    @Test func aLoopOverASuggestionAndTheSectionSavedFromItIsTheSaved() {
+        // Arrange: a suggested "Chorus?", then the loop over it saved
+        let sections = SongSections([
+            SongSection(name: "Chorus?", start: 40, end: 60, isConfirmed: false),
+            SongSection(name: "Chorus", start: 40, end: 60),
+        ])
+
+        // Act
+        let spanned = sections.section(spanning: 40...60)
+
+        // Assert
+        #expect(spanned?.name == "Chorus")
+    }
+
     @Test func theSectionPlayingIsFoundByTime() {
         // Arrange
         let sections = SongSections([
