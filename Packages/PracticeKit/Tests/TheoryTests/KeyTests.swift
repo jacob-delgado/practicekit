@@ -105,6 +105,15 @@ struct KeyTests {
     }
 
     @Test(arguments: [
+        ("C", "No sharps or flats"), ("G", "1 sharp: F♯"),
+        ("F♯", "6 sharps: F♯, C♯, G♯, D♯, A♯, E♯"), ("B♭", "2 flats: B♭, E♭"),
+    ])
+    func theSignatureIsSaidWithItsSharpsOrFlats(key: String, said: String) throws {
+        // Act & Assert
+        #expect(try #require(Key(named: key)).signatureName == said)
+    }
+
+    @Test(arguments: [
         ("G", "D"), ("C", "Am"), ("E", "Am"), ("E7", "Am"), ("G7", "C"), ("E7", "A7"),
         ("A7", "D7"), ("D7", "A7"), ("E7", "D7"), ("E", "D7"), ("D7", "A"), ("F", "E7"),
     ])

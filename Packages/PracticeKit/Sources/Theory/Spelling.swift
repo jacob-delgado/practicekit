@@ -81,6 +81,18 @@ extension Key {
     }
 }
 
+extension Key {
+    /// Its signature in words, its sharps or flats named in order: "1 sharp:
+    /// F♯", "2 flats: B♭, E♭", "No sharps or flats".
+    public var signatureName: String {
+        let marks = signature
+        guard let first = marks.first else { return "No sharps or flats" }
+        let kind = first.contains("♭") ? "flat" : "sharp"
+        return
+            "\(marks.count) \(kind)\(marks.count == 1 ? "" : "s"): \(marks.joined(separator: ", "))"
+    }
+}
+
 extension Scale {
     /// Its notes spelled by letter, home first as its name writes it. The
     /// blues' blue note is the flat fifth (E♭ in A) unless that needs C♭,
