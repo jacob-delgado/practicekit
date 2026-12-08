@@ -18,7 +18,8 @@ struct HowToPlay: View {
     }
 
     private var lines: [String] {
-        [shapeLine, handLine, movesLine, stretchLine].compactMap(\.self) + [Self.routine]
+        [shapeLine, handLine, movesLine, stretchLine].compactMap(\.self)
+            + [Self.clickLine, Self.evennessLine] + [colorLine].compactMap(\.self) + [Self.routine]
     }
 
     /// A mode is its home's major or minor in the same shape, a note changed.
@@ -75,6 +76,24 @@ struct HowToPlay: View {
         }
         guard let last = clauses.last, clauses.count > 1 else { return clauses.first ?? "" }
         return clauses.dropLast().joined(separator: ", ") + " and " + last
+    }
+
+    /// To the click, and slower first: the gate's tempo is where it ends.
+    private static let clickLine =
+        "Play to the click, one note a click. Slower than \(GatePart.oneNotePerClick.tempoBPM ?? 80) BPM is fine at first: right comes before fast."
+
+    private static let evennessLine =
+        "Keep every note even: the same length and loudness, each one on the click."
+
+    /// For a mode, the note to listen for over the drone: what makes it.
+    private var colorLine: String? {
+        guard let mode = step.scale.type.mode else { return nil }
+        let modal = ModalScale(home: step.scale.key, mode: mode)
+        let notes = modal.changes.map(\.note)
+        guard !notes.isEmpty else { return nil }
+        let them = notes.count == 1 ? "it is the note that makes" : "they are the notes that make"
+        return
+            "Over the drone, listen for \(notes.joined(separator: " and ")): \(them) \(step.scale.name) sound like itself."
     }
 
     private static let routine =

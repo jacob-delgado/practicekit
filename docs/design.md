@@ -350,7 +350,11 @@ Every suggestion the user takes is recorded.
   major"). **How to play it** says it in words: for a mode, its home's
   major or minor shape with the note changed; where the first finger
   starts, where the hand moves up for a string, and which strings stretch
-  two whole steps (fingers 1, 2 and 4). **Hear what makes it
+  two whole steps (fingers 1, 2 and 4); then how to practice it: to the
+  click, one note a click, slower than 80 BPM at first ("right comes before
+  fast"); every note even, the same length and loudness on the click; for a
+  mode, the note to listen for over the drone ("listen for F: it is the
+  note that makes G Mixolydian sound like itself"); and the routine. **Hear what makes it
   Mixolydian** (*Hear it* for a scale that isn't a mode) has three
   sounds, one at a time: the scale up and down over a drone at the
   click's tempo, a mode after its home's major or minor (*Hear G Major,
