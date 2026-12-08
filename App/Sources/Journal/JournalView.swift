@@ -18,6 +18,11 @@ struct JournalView: View {
         }
         .navigationTitle("Journal")
         .task(id: person?.id) { model.refresh(for: person) }
+        .focusedSceneValue(
+            \.lessonToday,
+            LessonToday(
+                isLesson: model.isLessonToday, toggle: { model.toggleLesson(.now, for: person) }
+            ))
     }
 
     private func journal(_ scroller: ScrollViewProxy) -> some View {
@@ -47,6 +52,7 @@ struct JournalView: View {
                                 dayComments: model.dayComments[day.day] ?? [],
                                 help: model.help, sessionDetails: model.details,
                                 quiz: model.quiz(date),
+                                toggleLesson: { model.toggleLesson(day.day, for: person) },
                                 isExpanded: Binding(
                                     get: { model.expanded.contains(day.day) },
                                     set: { open in
@@ -115,8 +121,10 @@ struct JournalView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
-            Text("Click a day to open it. Right-click a day to mark it as a lesson day.")
-                .font(.caption)
+            Text(
+                "Click a day to open it. To mark a lesson day, right-click it, or use Session › Mark Today as a Lesson Day."
+            )
+            .font(.caption)
         }
         .padding(12)
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
@@ -213,6 +221,8 @@ private struct DayRow: View {
     let sessionDetails: [UUID: SessionDetails]
     /// The day's Daily Quiz, if taken.
     let quiz: QuizScoring.Day?
+    /// Marks the day as a lesson day, or unmarks it.
+    let toggleLesson: () -> Void
     @Binding var isExpanded: Bool
 
     var body: some View {
@@ -234,6 +244,8 @@ private struct DayRow: View {
                         "\(comment.author) on the day: \(comment.text)", systemImage: "text.bubble"
                     )
                 }
+                Button(
+                    lesson == nil ? "Mark as Lesson Day" : "Not a Lesson Day", action: toggleLesson)
             }
             .padding(.leading, 8)
             .padding(.top, 6)

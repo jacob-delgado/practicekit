@@ -423,3 +423,21 @@ extension TodayModel {
         if let person { secondSittings.forget(person.id) }
     }
 }
+
+/// Today's lesson day, for Session › Mark Today as a Lesson Day.
+extension TodayModel {
+    /// Whether today is one of the person's lesson days.
+    var isLessonToday: Bool { lessonDays.contains(today) }
+
+    /// Marks today as a lesson day, or unmarks it, as the journal has it
+    /// now, even with Today open since before midnight; the week shows it.
+    func toggleLessonToday() {
+        guard let journal, let person else { return }
+        let day = calendar.startOfDay(for: .now)
+        problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
+            let isLesson = try journal.lesson(on: day, for: person, calendar: calendar) == nil
+            try journal.setLessonDay(isLesson, on: day, for: person, calendar: calendar)
+            refresh(for: person)
+        }
+    }
+}

@@ -133,6 +133,52 @@ final class JournalUITests: XCTestCase {
     }
 
     @MainActor
+    func testAnOpenDayIsMarkedAsALessonDay() throws {
+        // Arrange: one finished session today, its day open in the journal
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession()
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(app.buttons["Expand All"].waitForExistence(timeout: 10))
+        app.buttons["Expand All"].click()
+        let mark = app.buttons["Mark as Lesson Day"]
+        XCTAssertTrue(mark.waitForExistence(timeout: 5))
+
+        // Act
+        mark.click()
+
+        // Assert: the day is a lesson day, and can be unmarked
+        let today = Date.now.formatted(.dateTime.month(.wide).day())
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(today):"))
+            .firstMatch
+        XCTAssertTrue(app.buttons["Not a Lesson Day"].waitForExistence(timeout: 5))
+        XCTAssertTrue(cell.label.hasSuffix("lesson day"), cell.label)
+    }
+
+    @MainActor
+    func testTheSessionMenuMarksTodayAsALessonDay() throws {
+        // Arrange: Today
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+
+        // Act
+        app.menuBars.menuBarItems["Session"].click()
+        app.menuItems["Mark Today as a Lesson Day"].click()
+
+        // Assert: the week shows today's lesson, and the menu can undo it
+        let weekday = Date.now.formatted(.dateTime.weekday(.wide))
+        let day = app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "value BEGINSWITH %@ AND value ENDSWITH %@", "\(weekday):", "lesson day"))
+        XCTAssertTrue(day.firstMatch.waitForExistence(timeout: 5))
+        app.menuBars.menuBarItems["Session"].click()
+        XCTAssertTrue(app.menuItems["Today Isn't a Lesson Day"].exists)
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    @MainActor
     func testClickingADayWithPracticeOpensIt() throws {
         // Arrange: one finished session today, its day collapsed
         let app = FixtureLibrary(songs: ["Song A"]).launch()

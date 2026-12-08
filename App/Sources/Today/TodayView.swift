@@ -51,6 +51,10 @@ struct TodayView: View {
         .onChange(of: plansBreaks) { model.replan() }
         .onChange(of: songs.map(\.id), initial: true) { model.check(songs) }
         .focusedSceneValue(\.today, model)
+        .focusedSceneValue(
+            \.lessonToday,
+            LessonToday(isLesson: model.isLessonToday, toggle: model.toggleLessonToday)
+        )
         .sheet(isPresented: $model.isEditingPlan) {
             if let draft = model.draft {
                 EditPlanSheet(
