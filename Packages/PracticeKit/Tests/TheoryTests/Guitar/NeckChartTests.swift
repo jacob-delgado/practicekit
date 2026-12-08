@@ -63,6 +63,22 @@ struct NeckChartTests {
         #expect(Self.lowE(1, in: dots)?.mark == .changed)
     }
 
+    @Test(arguments: [
+        (Mode.dorian, ["R", "♭3", "5"]), (.locrian, ["R", "♭3", "♭5"]), (.lydian, ["R", "3", "5"]),
+    ])
+    func theHomeChordsNotesAreNamedAsTheyAre(mode: Mode, labels: [String]) {
+        // Arrange: G, B or B♭, and D or D♭ on the low E string
+        let chart = NeckChart(ModalScale(home: Self.gHome, mode: mode))
+
+        // Act
+        let dots = chart.dots(.homeChord)
+
+        // Assert
+        let third = Self.lowE(6, in: dots) ?? Self.lowE(7, in: dots)
+        let fifth = Self.lowE(10, in: dots) ?? Self.lowE(9, in: dots)
+        #expect([Self.lowE(3, in: dots), third, fifth].map { $0?.label } == labels)
+    }
+
     @Test func untilTheChordsPlayTheTargetsAreTheHomeChords() {
         // Act
         let dots = Self.mixolydian.dots(.targets)
