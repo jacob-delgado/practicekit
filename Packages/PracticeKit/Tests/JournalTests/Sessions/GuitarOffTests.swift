@@ -18,15 +18,16 @@ struct GuitarOffTests {
     private static func play(
         _ song: String, coldRunAt bpm: Int, missed: Bool = false,
         guitar: GuitarPart = .silent, warmBPM: Int? = nil,
-        step plan: SessionStep.Plan = .init(kind: "song", minutes: 10), day: Int,
-        by person: Person, in journal: Journal
+        step plan: SessionStep.Plan = .init(kind: "song", minutes: 10),
+        covering: RepCoverage = .wholeSong, day: Int, by person: Person, in journal: Journal
     ) throws {
         let date = noon + Double(day) * Self.day
         let session = try journal.startSession(
             for: person, plannedMinutes: 10, songPath: song, steps: [plan], at: date)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: !missed, coldRun: true, tempoBPM: bpm, guitar: guitar, in: step, at: date + 30)
+            clean: !missed, coldRun: true, tempoBPM: bpm, guitar: guitar, covering: covering,
+            in: step, at: date + 30)
         if let warmBPM {
             try journal.recordRep(
                 clean: true, coldRun: false, tempoBPM: warmBPM, guitar: .silent, in: step,
@@ -72,7 +73,7 @@ struct GuitarOffTests {
         try Self.play(
             "Song A", coldRunAt: 120,
             step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus"),
-            day: 1, by: sam, in: journal)
+            covering: .section(id: "chorus", name: "Chorus"), day: 1, by: sam, in: journal)
         try Self.play(
             "Song A", coldRunAt: 130, step: .init(kind: "scale", minutes: 10), day: 2, by: sam,
             in: journal)

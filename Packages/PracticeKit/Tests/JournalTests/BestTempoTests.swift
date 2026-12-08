@@ -159,7 +159,8 @@ struct BestTempoTests {
         let step = try #require(chorus.orderedSteps.first)
         for index in 0..<5 {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 95, in: step,
+                clean: true, coldRun: false, tempoBPM: 95,
+                covering: .section(id: "chorus", name: "Chorus"), in: step,
                 at: Self.monday + 3_601 + Double(index))
         }
         try journal.finish(chorus, at: Self.monday + 4_200, pausedSeconds: 0)
@@ -216,7 +217,8 @@ struct BestTempoTests {
             at: Self.monday + 86_400)
         let step = try #require(chorus.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 95, in: step, at: Self.monday + 86_400)
+            clean: true, coldRun: true, tempoBPM: 95,
+            covering: .section(id: "chorus", name: "Chorus"), in: step, at: Self.monday + 86_400)
         try journal.finish(chorus, at: Self.monday + 87_000, pausedSeconds: 0)
 
         // Act

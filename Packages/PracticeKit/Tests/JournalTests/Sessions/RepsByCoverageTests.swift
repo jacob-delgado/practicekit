@@ -66,14 +66,14 @@ struct RepsByCoverageTests {
             [
                 (
                     .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
-                    [(80, .wholeSong), (70, verse)]
+                    [(80, Self.chorus), (70, verse)]
                 )
             ], by: sam, in: journal)
 
         // Act
         let groups = try journal.repsByCoverage(in: session)
 
-        // Assert: no loop recorded is the step's part
+        // Assert
         #expect(groups.map(\.coverage) == [Self.chorus, verse])
     }
 }

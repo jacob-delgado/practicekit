@@ -139,7 +139,7 @@ public final class Journal {
         try removeOnlineLookups(of: person)
         try removeEndingsAndDetails(of: person)
         try removeGuitarOffReps(of: person)
-        try removeLoopedReps(of: person)
+        try removeCoveredReps(of: person)
         let id = person.id
         try context.delete(model: GoalTarget.self, where: #Predicate { $0.personID == id })
         try context.delete(model: GoalItem.self, where: #Predicate { $0.personID == id })
