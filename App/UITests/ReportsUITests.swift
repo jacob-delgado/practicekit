@@ -152,11 +152,16 @@ final class ReportsUITests: XCTestCase {
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Review This Week’s Report"].click()
 
-        // Assert: the session, and the take to play
+        // Assert: the session, with the take to play under it
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
             .firstMatch
         XCTAssertTrue(review.waitForExistence(timeout: 10))
         XCTAssertTrue(review.buttons["Play Song A take"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            review.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH 'Take, ' OR value BEGINSWITH 'Take, '")
+            ).firstMatch.exists)
+        XCTAssertFalse(review.staticTexts["Recordings"].exists)
         review.buttons["Play Song A take"].click()
         XCTAssertTrue(review.buttons["Stop Song A take"].waitForExistence(timeout: 5))
         try app.auditAccessibility()

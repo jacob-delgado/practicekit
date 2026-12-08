@@ -90,7 +90,7 @@ struct ReviewView: View {
         Form {
             header(report)
             sessions(report)
-            if !report.recordings.isEmpty { recordings(report) }
+            recordings(report)
             SuggestedGoalsSection(
                 goals: Binding(
                     get: { reply?.suggestedGoals ?? [] }, set: { reply?.suggestedGoals = $0 }))
@@ -125,6 +125,13 @@ struct ReviewView: View {
                             Text(
                                 step.line.map { "\(Self.title(of: step)): \($0)" }
                                     ?? Self.title(of: step))
+                        }
+                        ForEach(report.recordings(of: session)) { recording in
+                            recordingRow(
+                                recording,
+                                title:
+                                    "Take, \(recording.recordedAt.formatted(date: .omitted, time: .shortened))"
+                            )
                         }
                         if !session.note.isEmpty {
                             Text("“\(session.note)”").foregroundStyle(.secondary)
@@ -277,37 +284,53 @@ struct ReviewView: View {
 
 /// The takes that came with the report: played, and commented on by moment.
 extension ReviewView {
-    /// The person's takes, each to play; heard here, never imported.
+    /// The takes no session claims, each to play; the rest are heard
+    /// under their sessions.
+    @ViewBuilder
     private func recordings(_ report: PracticeReport) -> some View {
-        Section("Recordings") {
-            ForEach(report.recordings) { recording in
-                HStack {
-                    Text(
-                        "\(recording.song), \(recording.recordedAt.formatted(date: .abbreviated, time: .shortened))"
-                            + (recording.speed == 1
-                                ? ""
-                                : " at "
-                                    + recording.speed.formatted(
-                                        .percent.precision(.fractionLength(0)))))
-                    Spacer()
-                    Button(
-                        playing == recording.id ? "Stop" : "Play",
-                        systemImage: playing == recording.id ? "stop.fill" : "play.fill"
-                    ) {
-                        toggle(recording)
-                    }
-                    .accessibilityLabel(
-                        "\(playing == recording.id ? "Stop" : "Play") \(recording.song) take")
-                    if playing == recording.id {
-                        Button("Comment on This Moment", systemImage: "text.bubble") {
-                            commentOnMoment(of: recording)
-                        }
-                    }
-                }
-                if unplayable == recording.id {
-                    Text("This take's sound couldn't be read from the report.")
+        let loose = report.recordingsOutsideSessions()
+        if !loose.isEmpty {
+            Section("Recordings") {
+                ForEach(loose) { recording in
+                    recordingRow(
+                        recording,
+                        title:
+                            "\(recording.song), \(recording.recordedAt.formatted(date: .abbreviated, time: .shortened))"
+                    )
                 }
             }
+        }
+    }
+
+    /// A take, named by `title`, to play, and comment on by moment while
+    /// it plays; heard here, never imported.
+    @ViewBuilder
+    private func recordingRow(_ recording: PracticeReport.Recording, title: String) -> some View {
+        HStack {
+            Text(
+                title
+                    + (recording.speed == 1
+                        ? ""
+                        : " at "
+                            + recording.speed.formatted(
+                                .percent.precision(.fractionLength(0)))))
+            Spacer()
+            Button(
+                playing == recording.id ? "Stop" : "Play",
+                systemImage: playing == recording.id ? "stop.fill" : "play.fill"
+            ) {
+                toggle(recording)
+            }
+            .accessibilityLabel(
+                "\(playing == recording.id ? "Stop" : "Play") \(recording.song) take")
+            if playing == recording.id {
+                Button("Comment on This Moment", systemImage: "text.bubble") {
+                    commentOnMoment(of: recording)
+                }
+            }
+        }
+        if unplayable == recording.id {
+            Text("This take's sound couldn't be read from the report.")
         }
     }
 

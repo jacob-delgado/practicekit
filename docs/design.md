@@ -621,7 +621,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
   teacher judges readiness to move up by: "Cold run clean at 60 BPM · clean
   at 61, 63, 65, 65 BPM · missed at 67 BPM" (three or more alike in a row
-  as "80 ×6").
+  as "80 ×6"). Each take is heard under its session (the last on its song
+  that began that day before it), as "Take, 3:41 PM"; a take no session
+  claims is listed under *Recordings*.
 - **Reply:** comments go into the journal; each suggested goal and progress
   mark is accepted or declined by the person.
 

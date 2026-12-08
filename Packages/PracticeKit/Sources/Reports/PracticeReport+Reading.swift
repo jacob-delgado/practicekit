@@ -1,3 +1,5 @@
+import Foundation
+
 extension PracticeReport.Step {
     /// What the step came to, for a teacher to judge readiness by: the
     /// cold run, then each clean and each missed rep's tempo, then its
@@ -54,5 +56,29 @@ extension PracticeReport.Step {
                 : Array(repeating: "\(run.tempo)", count: run.count)
         }
         .joined(separator: ", ")
+    }
+}
+
+extension PracticeReport {
+    /// The takes heard under `session`: those of its song recorded that
+    /// day, at or after it began, and before the next session of that
+    /// song began.
+    public func recordings(of session: Session, calendar: Calendar = .current) -> [Recording] {
+        recordings.filter { self.session(of: $0, calendar: calendar)?.id == session.id }
+    }
+
+    /// The takes no session claims, heard on their own.
+    public func recordingsOutsideSessions(calendar: Calendar = .current) -> [Recording] {
+        recordings.filter { session(of: $0, calendar: calendar) == nil }
+    }
+
+    /// The session `recording` is heard under: the last of its song that
+    /// began that day, at or before it.
+    private func session(of recording: Recording, calendar: Calendar) -> Session? {
+        sessions.filter { session in
+            session.song == recording.song && session.startedAt <= recording.recordedAt
+                && calendar.isDate(session.startedAt, inSameDayAs: recording.recordedAt)
+        }
+        .max { $0.startedAt < $1.startedAt }
     }
 }
