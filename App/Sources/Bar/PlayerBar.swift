@@ -100,7 +100,7 @@ private struct Display: View {
             Figure(value: tempo, unit: "BPM")
             Figure(value: key, unit: "key")
             if let session {
-                Figure(value: "\(session.coach.streak)", unit: "clean")
+                Figure(value: "\(session.streak)", unit: "clean")
             }
         }
         .padding(.horizontal, 12)
