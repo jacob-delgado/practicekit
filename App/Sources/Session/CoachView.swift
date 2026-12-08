@@ -157,5 +157,6 @@ private func coachPreview(
 
 extension Rep {
     /// What counts as clean, said beside Clean and Miss wherever they are.
-    static let cleanMeans = "Clean: every note rings, in time, no stops. Unsure? Call it a miss."
+    static let cleanMeans =
+        "Clean: every note sounds clearly, in time, no stops. Unsure? Call it a miss."
 }

@@ -333,8 +333,8 @@ ordinary rep. The summary names it the same way and says how it went.
 
 Clean and Miss are Return and Delete, or a pedal. Beside them, wherever
 they appear (the coach, the metronome's speed trainer), one line says what
-counts: "Clean: every note rings, in time, no stops. Unsure? Call it a
-miss."
+counts: "Clean: every note sounds clearly, in time, no stops. Unsure? Call
+it a miss." Sounds clearly, not rings: a palm-muted note is meant to stop.
 
 #### Struggling help
 

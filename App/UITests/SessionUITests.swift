@@ -42,7 +42,7 @@ final class SessionUITests: XCTestCase {
         let app = launchToday()
         app.chooseSong("Song A")
         choose("5 min", in: app)
-        let clean = "Clean: every note rings, in time, no stops. Unsure? Call it a miss."
+        let clean = "Clean: every note sounds clearly, in time, no stops. Unsure? Call it a miss."
 
         // Act: start
         app.toolbars.buttons["Start Session"].click()
