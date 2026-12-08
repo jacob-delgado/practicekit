@@ -660,7 +660,8 @@ One page with no scrolling:
   faded notes; each note plays.
 - **Flash card** linked to everything: decks *Due*, *A Fifth Up* (the key
   or mode a fifth up from the one on the page, so the answer is never on
-  the page), *Which Mode* (a drone, then a scale over it: which mode? and
+  the page), *Which Mode* (a drone on A, then a scale over it: which mode?, every
+  mode on the same home so the drone's note never names it; and
   what makes each one), *Your songs*, *Fretboard* (the natural notes to
   fret 12, an open string named by its number, in an order of the day so
   no answer follows from the one before). *Play the

@@ -42,11 +42,11 @@ extension Cards {
     /// A drone, then a scale over it: which mode? One for each mode a
     /// beginner drills or measures against.
     private static var modesByEar: [Card] {
-        let heard: [(home: Int, mode: Mode)] = [
-            (9, .dorian), (2, .mixolydian), (4, .phrygian), (5, .lydian), (7, .ionian),
-            (9, .aeolian),
-        ]
-        return heard.map { home, mode in
+        // All on one home, A: on a home of its own, a mode would be named
+        // by its drone's note before a note of it was heard.
+        let home = 9
+        let heard: [Mode] = [.dorian, .mixolydian, .phrygian, .lydian, .ionian, .aeolian]
+        return heard.map { mode in
             let modal = ModalScale(home: PitchClass(home), mode: mode)
             return card(
                 .modesByEar, "\(home)-\(mode.rawValue)",

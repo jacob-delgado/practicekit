@@ -39,6 +39,17 @@ struct ModeCardsTests {
         #expect(dorian.sound == .overDrone([57, 59, 60, 62, 64, 66, 67, 69]))
     }
 
+    @Test func everyWhichModeCardIsOnOneHomeSoOnlyTheEarCanTell() {
+        // Act
+        let byEar = Cards.all.filter { $0.deck == .modesByEar }
+
+        // Assert: one question for six answers, A Dorian to A minor
+        #expect(
+            Set(byEar.map(\.prompt)) == ["Listen: a drone on A, then a scale over it. Which mode?"])
+        #expect(byEar.count == 6)
+        #expect(byEar.allSatisfy { $0.answer.hasPrefix("A ") })
+    }
+
     @Test func theChordsCardPlaysTheBackingChordsInTurn() throws {
         // Act
         let card = try #require(
