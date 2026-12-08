@@ -511,8 +511,10 @@ Every suggestion the user takes is recorded.
   *Lesson* badge, minutes against plan, a colored dot and words for how it
   felt, goals met, songs. Expanded: summary, key numbers, goals, what
   happened (time-stamped), the person's notes ("What broke, and what fixed
-  it"), and teacher comments. *Expand all*, *Collapse all*. Choosing a
-  calendar day opens it.
+  it"), teacher comments, and *Mark as Lesson Day* (or *Not a Lesson
+  Day*). *Expand all*, *Collapse all*. Choosing a calendar day opens it.
+- A lesson day is marked from a calendar day's menu (right-click), the open
+  day, or *Session › Mark Today as a Lesson Day* on Today or the Journal.
 - *Share report…* and *Open a report…* in the toolbar.
 
 ### Progress

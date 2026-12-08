@@ -18,6 +18,8 @@ final class JournalModel {
     private(set) var blockWeeks: [BlockWeek] = []
     /// The month's lesson days.
     private(set) var lessonDays: Set<Date> = []
+    /// Whether today is a lesson day, whichever month is showing.
+    private(set) var isLessonToday = false
     /// How each rated lesson went, by its day.
     private var lessonFeelings: [Date: PracticeSession.Feeling] = [:]
     /// Reviewers' comments, by the session they are about.
@@ -89,6 +91,7 @@ final class JournalModel {
                 .map { (calendar.startOfDay(for: $0.day), $0) },
             uniquingKeysWith: { first, _ in first })
         lessonDays = try journal.lessonDays(for: person, in: interval)
+        isLessonToday = try journal.lesson(on: now, for: person, calendar: calendar) != nil
         lessonFeelings = [:]
         for day in lessonDays {
             lessonFeelings[day] = try journal.lesson(on: day, for: person, calendar: calendar)?
@@ -129,12 +132,13 @@ final class JournalModel {
         lessonDays.contains(calendar.startOfDay(for: date))
     }
 
-    /// Marks `date` as a lesson day, or unmarks it.
+    /// Marks `date` as a lesson day, or unmarks it, as the journal has it:
+    /// today can be changed with another month showing.
     func toggleLesson(_ date: Date, for person: Person?) {
         guard let journal, let person else { return }
-        let isLesson = !isLessonDay(date)
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
+            let isLesson = try journal.lesson(on: date, for: person, calendar: calendar) == nil
             try journal.setLessonDay(isLesson, on: date, for: person, calendar: calendar)
             refresh(for: person)
         }

@@ -9,6 +9,16 @@ extension FocusedValues {
     /// The Metronome window, when it's in front: its speed trainer takes
     /// Clean and Miss.
     @Entry var metronome: MetronomeModel?
+    /// Today's lesson day, as the screen in front that shows it has it
+    /// (Today or the Journal), for Mark Today as a Lesson Day.
+    @Entry var lessonToday: LessonToday?
+}
+
+/// Whether today is a lesson day, and the way to change it, from the
+/// screen in front, which shows the change.
+struct LessonToday {
+    let isLesson: Bool
+    let toggle: () -> Void
 }
 
 /// The Session menu: Clean and Miss on Return and Delete, so a page-turner
@@ -19,12 +29,18 @@ struct SessionCommands: Commands {
     @FocusedValue(\.session) private var session
     @FocusedValue(\.today) private var today
     @FocusedValue(\.metronome) private var metronome
+    @FocusedValue(\.lessonToday) private var lessonToday
 
     var body: some Commands {
         CommandMenu("Session") {
             // Before a session: change the plan before approving it.
             Button("Edit Plan…") { today?.editPlan() }
                 .disabled(today?.draft == nil || session != nil)
+            Button(
+                lessonToday?.isLesson == true
+                    ? "Today Isn't a Lesson Day" : "Mark Today as a Lesson Day"
+            ) { lessonToday?.toggle() }
+            .disabled(lessonToday == nil)
             Divider()
             Button("Clean") {
                 if let session { session.record(.clean) } else { metronome?.clean() }
