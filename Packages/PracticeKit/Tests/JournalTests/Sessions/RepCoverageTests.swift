@@ -193,6 +193,24 @@ struct RepCoverageTests {
         #expect(sections?.first?.days.map(\.bpm) == [90, 94])
     }
 
+    @Test func aSectionRenamedMidRunIsStillOneRun() throws {
+        // Arrange: three clean over the chorus, then, renamed, two more
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let refrain = RepCoverage.section(id: "chorus-id", name: "Refrain")
+        try Self.play(
+            Array(repeating: 90, count: 5),
+            covering: Array(repeating: Self.chorus, count: 3) + [refrain, refrain],
+            by: sam, in: journal)
+
+        // Act
+        let lines = try Self.lines(for: sam, in: journal)
+
+        // Assert: five in a row, under its new name
+        #expect(lines.sections["Song A"]?.map(\.name) == ["Refrain"])
+        #expect(lines.sections["Song A"]?.first?.days.map(\.bpm) == [90])
+    }
+
     @Test func aWeekOfLoopsOnlyHasNoBlockFigure() throws {
         // Arrange: five clean at 95, each over a loop of the song
         let journal = try Journal(url: nil)
