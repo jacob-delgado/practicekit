@@ -37,17 +37,19 @@ struct TempoLinesTests {
             ])
     }
 
-    @Test func aLineWithNoDayFromTheFirstIsLeftOut() {
+    @Test func aLineWithNoDayFromTheFirstIsLeftOutUnlessItsSectionsAreIn() {
         // Act
         let lines = Self.held.lines(from: Self.day(2))
 
-        // Assert: A's whole line and C's solo end before day 2
+        // Assert: A's whole line and C's solo end before day 2; A's whole
+        // line stays, without its days, above its chorus's, which doesn't
         #expect(
             lines.map(\.line) == [
+                TempoLine(songPath: "A", sectionID: nil),
                 TempoLine(songPath: "A", sectionID: "a-chorus"),
                 TempoLine(songPath: "B", sectionID: nil),
             ])
-        #expect(lines.map(\.days.count) == [1, 1])
+        #expect(lines.map(\.days.count) == [0, 1, 1])
     }
 
     @Test func aSectionIsNamedAsItWasLastHeld() {
@@ -67,13 +69,16 @@ struct TempoLinesTests {
 
     private static let songNames = ["A": "Morning Light", "C": "Harbor Road"]
 
+    private static let sectionNames = [
+        "a-chorus": "Chorus", "a-chorus-2": "Chorus", "a-verse": "Verse", "c-solo": "Solo",
+        "c-bridge": "Bridge",
+    ]
+
     private static func choices(_ lines: [TempoLine]) -> [TempoLineChoice] {
         TempoLineChoice.choices(
             for: lines, songName: { songNames[$0] ?? $0 },
-            sectionName: {
-                ["a-chorus": "Chorus", "c-solo": "Solo", "c-bridge": "Bridge"][$0.sectionID ?? ""]
-                    ?? ""
-            })
+            sectionName: { sectionNames[$0.sectionID ?? ""] ?? "" },
+            sectionStart: { ["a-chorus": "1:12", "a-chorus-2": "2:30"][$0.sectionID ?? ""] })
     }
 
     @Test func aSectionSitsBeneathItsSongsLine() {
@@ -86,19 +91,38 @@ struct TempoLinesTests {
         // Assert
         #expect(choices.map(\.name) == ["Morning Light", "Chorus"])
         #expect(choices.map(\.label) == ["Morning Light", "Morning Light, Chorus"])
-        #expect(choices.map(\.isIndented) == [false, true])
+        #expect(choices.map(\.isSection) == [false, true])
+        #expect(choices.map(\.isChoosable) == [true, true])
     }
 
-    @Test func eachSectionOfASongWithoutALineIsNamedWithTheSong() {
+    @Test func aSongWithoutALineOfItsOwnStillHeadsItsSectionsButCantBeChosen() {
         // Act
         let choices = Self.choices([
             TempoLine(songPath: "C", sectionID: "c-solo"),
             TempoLine(songPath: "C", sectionID: "c-bridge"),
         ])
 
-        // Assert: the bridge isn't the solo's
-        #expect(choices.map(\.name) == ["Harbor Road, Solo", "Harbor Road, Bridge"])
-        #expect(choices.map(\.isIndented) == [false, false])
+        // Assert: the same layout as a song with a line
+        #expect(choices.map(\.name) == ["Harbor Road", "Solo", "Bridge"])
+        #expect(
+            choices.map(\.label) == ["Harbor Road", "Harbor Road, Solo", "Harbor Road, Bridge"])
+        #expect(choices.map(\.isSection) == [false, true, true])
+        #expect(choices.map(\.isChoosable) == [false, true, true])
+    }
+
+    @Test func sectionsOfASongSharingANameSayWhereEachStarts() {
+        // Act
+        let choices = Self.choices([
+            TempoLine(songPath: "A", sectionID: nil),
+            TempoLine(songPath: "A", sectionID: "a-chorus"),
+            TempoLine(songPath: "A", sectionID: "a-verse"),
+            TempoLine(songPath: "A", sectionID: "a-chorus-2"),
+        ])
+
+        // Assert: the verse needs no time; the two choruses do
+        #expect(
+            choices.map(\.name) == ["Morning Light", "Chorus (1:12)", "Verse", "Chorus (2:30)"])
+        #expect(choices[1].label == "Morning Light, Chorus (1:12)")
     }
 
     @Test func aSearchShowsEachSectionFoundWithItsSong() {

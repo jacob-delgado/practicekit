@@ -88,9 +88,15 @@ final class ProgressModel {
     /// The names of the sections with a line, by line: two songs can
     /// share a section's identity, as a copied song does.
     private(set) var sectionNames: [TempoLine: String] = [:]
+    /// Where the sections that share a name with another of their song's
+    /// start, in seconds, by line, to tell them apart.
+    private(set) var sectionStarts: [TempoLine: Double] = [:]
     /// That line's tempo held for the method's clean runs in a row, each
     /// day.
     private(set) var bestTempos: [DayTempo] = []
+    /// Behind a section's line, its whole song's, each day in the range,
+    /// so the gap between them shows; none behind a song's own line.
+    private(set) var wholeSongTempos: [DayTempo] = []
     /// The song's cold run each day, clean or not, with its tempo and its
     /// guitar, when the line is the whole song's: charted apart from the
     /// line, which is warm reps only.
@@ -236,6 +242,12 @@ final class ProgressModel {
             })
         if tempoLine.map(tempoLines.contains) != true { tempoLine = tempoLines.first }
         bestTempos = lines.first { $0.line == tempoLine }?.days ?? []
+        wholeSongTempos =
+            tempoLine.flatMap { line in
+                guard line.sectionID != nil else { return nil }
+                let whole = TempoLine(songPath: line.songPath, sectionID: nil)
+                return lines.first { $0.line == whole }?.days
+            } ?? []
         // Cold runs and full speed are the whole song's.
         let wholeSong = tempoLine?.sectionID == nil ? tempoLine?.songPath : nil
         heldEver = wholeSong.flatMap { held.songs[$0] } ?? []
@@ -283,6 +295,26 @@ extension ProgressModel {
         case .afternoon: "afternoons"
         case .evening: "evenings"
         case .lateNight: "late nights"
+        }
+    }
+}
+
+extension ProgressModel {
+    /// Reads where the sections with a line start, from `songs`' section
+    /// files, for those that share a name with another of their song's:
+    /// a found song's choruses are all "Chorus".
+    func readSectionStarts(of songs: [Song]) {
+        let sections = tempoLines.filter { $0.sectionID != nil }
+        let byName = Dictionary(grouping: sections) { [$0.songPath, sectionNames[$0] ?? ""] }
+        let repeated = byName.values.filter { $0.count > 1 }.flatMap(\.self)
+        var read: [String: SongSections] = [:]
+        sectionStarts = repeated.reduce(into: [:]) { starts, line in
+            guard let song = songs.first(where: { $0.relativePath == line.songPath }) else {
+                return
+            }
+            let kept = read[line.songPath] ?? SongSections.peek(from: song.folder)
+            read[line.songPath] = kept
+            starts[line] = kept.all.first { $0.id.uuidString == line.sectionID }?.start
         }
     }
 }

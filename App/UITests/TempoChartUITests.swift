@@ -105,17 +105,51 @@ final class TempoChartUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
 
         // Act: the chorus, beneath its song in the chooser
-        app.buttons["Choose Song…"].click()
+        app.buttons["Choose Song or Section…"].click()
         let chorus = app.sheets.staticTexts["Song Parts 120, Chorus"]
         XCTAssertTrue(chorus.waitForExistence(timeout: 5))
         chorus.click()
         app.sheets.buttons["Choose"].click()
 
-        // Assert: its own line, and the whole song's last step not under it
-        let title = "\(song), Chorus"
+        // Assert: its own line, saying it isn't the song's, and the whole
+        // song's last step not under it
+        let title = "\(song) – Chorus"
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts[
+                "Chorus played on its own. Whether you can play Song Parts 120 goes by runs of the whole song."
+            ].exists)
         XCTAssertFalse(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
         try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testShowWholeSongChartsTheSongASectionIsOf() throws {
+        // Arrange: five clean of Song Parts 120, then five over its chorus,
+        // charted
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession("5 min", song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.loopSection("Chorus")
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        let song = "Best tempo for 5 clean in a row: Song Parts 120"
+        XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 10))
+        app.buttons["Choose Song or Section…"].click()
+        app.sheets.staticTexts["Song Parts 120, Chorus"].click()
+        app.sheets.buttons["Choose"].click()
+        XCTAssertTrue(app.staticTexts["\(song) – Chorus"].waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Show Whole Song"].click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Show Whole Song"].exists)
     }
 
     /// Five clean in a row on Song 90, then on Song 120 (each with its
@@ -136,7 +170,7 @@ final class TempoChartUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["Best tempo for 5 clean in a row: Song 120"]
                 .waitForExistence(timeout: 10))
-        let chooser = app.buttons["Choose Song…"]
+        let chooser = app.buttons["Choose Song or Section…"]
         XCTAssertTrue(chooser.exists)
         return (app, chooser)
     }
@@ -148,7 +182,7 @@ final class TempoChartUITests: XCTestCase {
 
         // Act: search for 9
         chooser.click()
-        let search = app.sheets.textFields["Search songs"]
+        let search = app.sheets.textFields["Search songs and sections"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.click()
         search.typeText("9")
@@ -173,7 +207,7 @@ final class TempoChartUITests: XCTestCase {
         // Arrange
         let (app, chooser) = chartingTwoSongs()
         chooser.click()
-        let search = app.sheets.textFields["Search songs"]
+        let search = app.sheets.textFields["Search songs and sections"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
 
         // Act: the next song down, and Return
@@ -210,7 +244,7 @@ final class TempoChartUITests: XCTestCase {
         // Arrange
         let (app, chooser) = chartingTwoSongs()
         chooser.click()
-        let search = app.sheets.textFields["Search songs"]
+        let search = app.sheets.textFields["Search songs and sections"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
 
         // Act
@@ -218,7 +252,7 @@ final class TempoChartUITests: XCTestCase {
         search.typeText("zz")
 
         // Assert: said, and nothing to choose
-        XCTAssertTrue(app.sheets.staticTexts["No songs match “zz”."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.staticTexts["Nothing matches “zz”."].waitForExistence(timeout: 5))
         XCTAssertFalse(app.sheets.buttons["Choose"].isEnabled)
         try app.auditAccessibility()
     }
