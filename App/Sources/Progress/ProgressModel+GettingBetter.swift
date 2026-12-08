@@ -105,9 +105,9 @@ extension ProgressModel {
         guard let journal else { return [:] }
         var best: [PracticeItem: [Date: Int]] = [:]
         for session in sessions {
-            for (item, step) in try journal.itemSteps(of: session) {
+            for (item, reps) in try journal.itemReps(of: session) {
                 guard let item else { continue }
-                for rep in step.orderedReps where rep.isClean && !rep.isColdRun {
+                for rep in reps where rep.isClean && !rep.isColdRun {
                     guard let bpm = rep.tempoBPM else { continue }
                     let day = calendar.startOfDay(for: rep.playedAt)
                     best[item, default: [:]][day] = max(best[item]?[day] ?? bpm, bpm)

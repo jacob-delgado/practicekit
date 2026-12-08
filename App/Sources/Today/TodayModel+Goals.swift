@@ -97,10 +97,10 @@ extension TodayModel {
         let calendar = Calendar.current
         let today = DateInterval(start: calendar.startOfDay(for: now), end: now)
         let sessions = try journal.sessions(for: person, in: today)
-        let steps = try sessions.flatMap { try journal.itemSteps(of: $0) }.map { item, step in
+        let steps = try sessions.flatMap { try journal.itemReps(of: $0) }.map { item, reps in
             PracticeProgress.ItemReps(
                 item: item,
-                reps: step.orderedReps.map {
+                reps: reps.map {
                     PracticeProgress.Rep(
                         isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM)
                 })

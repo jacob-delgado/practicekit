@@ -278,8 +278,10 @@ by the input and output latency; tempo and length lock once a loop exists.
   listed first, a scale, a chord change), and only its reps count: a tempo
   goal is met by 5 clean in a row at that tempo or faster ("Harbor Road,
   Verse: 5 clean in a row at 80 BPM"), a streak by that many clean in a
-  row; cold runs don't count toward either. Beside it, the best run so
-  far ("best run today: 3 of 5"). Met goals check themselves off.
+  row; cold runs don't count toward either. A section looped in a step
+  on the whole song counts for that section, not the song, and a plain
+  loop for neither. Beside it, the best run so far ("best run today: 3
+  of 5"). Met goals check themselves off.
 - **Not moving** card when a tempo has not improved for 5 practice days, with
   advice and *Add as today's goal*.
 - **This week:** days practiced (full, short, rest), lesson day.
@@ -606,7 +608,8 @@ Every suggestion the user takes is recorded.
   cards right first time. Best clean tempo takes each song, part, scale or
   change's fastest clean run each day, cold runs aside, against that
   item's own earlier average, so a scale at 60 BPM and a song at 120 count
-  alike; only items played in both spans count. Cards right first time is
+  alike; only items played in both spans count. A looped section's runs
+  are that section's, and a plain loop's are left out, as for goals. Cards right first time is
   each day's share of cards answered right the first time they came up
   that day. Each says *Clearly better*, *Better* or *About the same*
   (within the person's normal ups and downs) and what it is built from.
