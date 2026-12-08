@@ -41,8 +41,7 @@ extension SessionModel {
     /// over another stretch than the step's last run, as the next run
     /// starts the count again.
     var streak: Int {
-        let last = lastCovered[index]
-        return last == nil || last == songPlaying.covering ? run.coach.streak : 0
+        run.coach.streak(over: run.step.kind.playsSong ? songPlaying.covering : nil)
     }
 
     /// Whether the day's cold run, asked for next in a step on the whole
@@ -57,7 +56,8 @@ extension SessionModel {
     /// song's sections: its runs count here but aren't charted, until the
     /// loop is saved as a section.
     var playsAPlainLoop: Bool {
-        run.step.kind.playsSong && songPlaying.covering == .loop
+        guard run.step.kind.playsSong, case .loop = songPlaying.covering else { return false }
+        return true
     }
 
     /// What the count of clean in a row is for, while a step on the song
@@ -81,12 +81,23 @@ struct HowPlayed: Equatable {
     var tempoBPM: Int?
     var fullSpeedBPM: Int?
     var guitar = GuitarPart.heard
-    var covering = RepCoverage.wholeSong
+    var covering = PlayedStretch.wholeSong
 
     /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM), with
     /// the guitar off".
     func said(_ rep: Rep) -> String {
         rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
             + (guitar == .silent ? ", with the guitar off" : "")
+    }
+}
+
+extension PlayedStretch {
+    /// What a run over it covered, as the journal keeps it.
+    var coverage: RepCoverage {
+        switch self {
+        case .wholeSong: .wholeSong
+        case .section(let id, let name): .section(id: id, name: name)
+        case .loop: .loop
+        }
     }
 }

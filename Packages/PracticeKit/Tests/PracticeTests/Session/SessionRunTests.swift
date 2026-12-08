@@ -93,6 +93,23 @@ struct SessionRunTests {
         #expect(throws: SessionRun.Failure.notRunning) { try run.record(.clean) }
     }
 
+    @Test func aRunRefusedWhilePausedDoesntStartTheCountAgain() throws {
+        // Arrange: on the song, its cold run and three clean of it, paused
+        var run = try Self.run()
+        try run.go(to: 1, at: Self.start + 10)
+        for _ in 0...3 { try run.record(.clean, over: .wholeSong) }
+        try run.pause(at: Self.start + 20)
+
+        // Act: Clean over the chorus, by a pedal, refused; then resumed
+        #expect(throws: SessionRun.Failure.notRunning) {
+            try run.record(.clean, over: .section(id: "chorus-id", name: "Chorus"))
+        }
+        try run.resume(at: Self.start + 30)
+
+        // Assert: the song's count goes on
+        #expect(run.coach.streak(over: .wholeSong) == 3)
+    }
+
     @Test func anEndedSessionRefusesStepsRepsAndHelp() throws {
         // Arrange: finished on the last step
         var run = try Self.run()

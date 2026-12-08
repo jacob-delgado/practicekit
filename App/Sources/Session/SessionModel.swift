@@ -245,8 +245,6 @@ final class SessionModel {
     var songPlaying = HowPlayed()
     /// How each step's first run was played, by step, once played.
     private(set) var firstRuns: [Int: HowPlayed] = [:]
-    /// What of the song each step's last run covered, by step.
-    private(set) var lastCovered: [Int: RepCoverage] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?
@@ -271,17 +269,18 @@ final class SessionModel {
         guard !stepSongCantPlay else { return }
         let step = record.orderedSteps[run.index]
         let played = run.step.kind.playsSong ? songPlaying : HowPlayed()
-        // A run over another stretch of the song isn't the last run's next.
-        if lastCovered[run.index].map({ $0 != played.covering }) == true { run.startCountAgain() }
         let recorded: RepCoach.Recorded
-        do { recorded = try run.record(rep) } catch { return Self.nothingToDo(error) }
-        lastCovered[run.index] = played.covering
+        do {
+            recorded = try run.record(rep, over: played.covering)
+        } catch {
+            return Self.nothingToDo(error)
+        }
         let tempo = run.step.kind.repTempo(songBPM: songPlaying.tempoBPM, clickBPM: clickBPM)
         let date = Date.now
         problems.attempt(.notSaved("your rep")) { [journal] in
             try journal.recordRep(
                 clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: tempo,
-                guitar: played.guitar, covering: played.covering, in: step, at: date)
+                guitar: played.guitar, covering: played.covering.coverage, in: step, at: date)
         }
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
         // Only a step that plays the song has a first run.

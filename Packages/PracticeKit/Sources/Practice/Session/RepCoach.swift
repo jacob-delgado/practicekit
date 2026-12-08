@@ -24,7 +24,8 @@ public enum Rep: Equatable, Sendable {
 }
 
 /// The coach for an item: a cold run first, then clean reps in a row until
-/// it passes. A miss starts the count again; misses in a row bring help.
+/// it passes. A miss starts the count again, and so does a run over another
+/// stretch of the song than the last; misses in a row bring help.
 /// The cold run is the day's first play of the song; once it is played, a
 /// later step on the song asks for its first run alone the same way, and
 /// counts it as a rep.
@@ -73,6 +74,9 @@ public struct RepCoach: Equatable, Sendable {
     /// or its first run after the day's cold run came earlier. Nil for an
     /// item that never starts cold, like a warm-up or a scale.
     public private(set) var firstRun: Rep?
+    /// What of its song the last run was played over; nil before a run
+    /// that says, and for an item that isn't a song.
+    private var stretch: PlayedStretch?
     /// The longest clean streak so far.
     public private(set) var bestStreak = 0
     /// Every rep after the cold run, in order.
@@ -114,14 +118,16 @@ public struct RepCoach: Equatable, Sendable {
     public mutating func coldRunPlayedEarlier() {
         if phase == .awaitingColdRun { phase = .awaitingFirstRun }
     }
-    /// What is played changed, as a loop moved to another passage: the
-    /// count of clean in a row starts again, missing nothing.
-    public mutating func startCountAgain() {
-        if case .counting = phase { phase = .counting(streak: 0, missesInARow: 0) }
-    }
     /// Clean reps in a row now.
     public var streak: Int {
         if case .counting(let streak, _) = phase { streak } else { 0 }
+    }
+    /// Clean reps in a row now, for the dots, while the song plays over
+    /// `played`: none while that is another stretch than the last run's,
+    /// as the next run starts the count again.
+    public func streak(over played: PlayedStretch?) -> Int {
+        guard let played, let stretch, !played.continues(stretch) else { return streak }
+        return 0
     }
     /// Misses in a row now.
     public var missesInARow: Int {
@@ -134,10 +140,11 @@ public struct RepCoach: Equatable, Sendable {
     /// Clean reps needed in a row, for the dots.
     public var target: Int { rules.cleanToPass }
 
-    /// Records one try; misses in a row reaching the method's number offer
-    /// help.
+    /// Records one try, played over `played` of the song when it says;
+    /// misses in a row reaching the method's number offer help.
     @discardableResult
-    public mutating func record(_ rep: Rep) -> Recorded {
+    public mutating func record(_ rep: Rep, over played: PlayedStretch? = nil) -> Recorded {
+        if let played { follow(played) }
         switch phase {
         case .awaitingColdRun:
             coldRun = rep
@@ -151,6 +158,16 @@ public struct RepCoach: Equatable, Sendable {
         case .counting(let streak, let misses):
             return count(rep, afterStreak: streak, misses: misses)
         }
+    }
+
+    /// A run over `played`: runs in a row are back to back over the same
+    /// stretch of the song, so one over another starts the count again,
+    /// missing nothing.
+    private mutating func follow(_ played: PlayedStretch) {
+        if let stretch, !played.continues(stretch), case .counting = phase {
+            phase = .counting(streak: 0, missesInARow: 0)
+        }
+        stretch = played
     }
 
     /// Counts a rep after `streak` clean and `misses` missed in a row.
@@ -214,5 +231,26 @@ public struct RepCoach: Equatable, Sendable {
     /// Why a suggestion couldn't be taken.
     public enum HelpFailure: Error, Equatable {
         case noHelpOffered, notOffered, alreadyTaken
+    }
+}
+
+/// What of its song a run is played over, as a coach tells one stretch of
+/// runs from the next: runs in a row are back to back over the same.
+public enum PlayedStretch: Equatable, Sendable {
+    /// The whole song, no loop.
+    case wholeSong
+    /// The section with identity `id`, called `name`.
+    case section(id: String, name: String)
+    /// A loop that isn't a section.
+    case loop
+
+    /// Whether a run over this goes on from a run over `earlier`: the
+    /// whole song again, the same section, renamed or not, or a loop again.
+    public func continues(_ earlier: PlayedStretch) -> Bool {
+        switch (self, earlier) {
+        case (.wholeSong, .wholeSong), (.loop, .loop): true
+        case (.section(let id, _), .section(let earlierID, _)): id == earlierID
+        default: false
+        }
     }
 }

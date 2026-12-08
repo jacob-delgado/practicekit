@@ -201,20 +201,17 @@ public struct SessionRun: Equatable, Sendable {
         entered.insert(step)
     }
 
-    /// Counts a rep in the step on now.
+    /// Counts a rep in the step on now, played over `played` of the song
+    /// when it says.
     @discardableResult
-    public mutating func record(_ rep: Rep) throws(Failure) -> RepCoach.Recorded {
+    public mutating func record(
+        _ rep: Rep, over played: PlayedStretch? = nil
+    ) throws(Failure) -> RepCoach.Recorded {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
         guard step.kind.countsReps else { throw .noReps }
-        let recorded = coaches[index].record(rep)
+        let recorded = coaches[index].record(rep, over: played)
         if recorded.wasColdRun { coldRunPlayedEarlier() }
         return recorded
-    }
-
-    /// What the step on now plays changed: its coach's count of clean in a
-    /// row starts again.
-    public mutating func startCountAgain() {
-        coaches[index].startCountAgain()
     }
 
     /// The day's cold run of the session's song is played, earlier today
