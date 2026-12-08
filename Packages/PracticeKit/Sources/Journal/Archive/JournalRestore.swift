@@ -319,7 +319,7 @@ extension Journal {
             pass.id = record.id
             return pass
         }
-        return added + (try restoreGuitarOffReps(archive)) + (try restoreLoopedReps(archive))
+        return added + (try restoreGuitarOffReps(archive)) + (try restoreCoveredReps(archive))
     }
 
     /// The reps played with the guitar off.
@@ -334,15 +334,17 @@ extension Journal {
         return new.count
     }
 
-    /// The reps played over a loop.
-    private func restoreLoopedReps(_ archive: JournalArchive) throws -> Int {
-        let known = Set(try context.fetch(FetchDescriptor<LoopedRep>()).map(\.id))
-        let new = archive.loopedReps.filter { !known.contains($0.id) }
+    /// What each rep covered.
+    private func restoreCoveredReps(_ archive: JournalArchive) throws -> Int {
+        let known = Set(try context.fetch(FetchDescriptor<CoveredRep>()).map(\.id))
+        let new = archive.coveredReps.filter { !known.contains($0.id) }
         for record in new {
-            let section = record.sectionID.map { ($0, record.sectionName ?? "") }
-            let looped = LoopedRep(repID: record.repID, personID: record.personID, section: section)
-            looped.id = record.id
-            context.insert(looped)
+            let coverage = RepCoverage(
+                kind: record.kind, sectionID: record.sectionID, sectionName: record.sectionName)
+            let covered = CoveredRep(
+                repID: record.repID, personID: record.personID, coverage: coverage)
+            covered.id = record.id
+            context.insert(covered)
         }
         return new.count
     }

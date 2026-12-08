@@ -190,7 +190,8 @@ struct BlockWeeksTests {
         try journal.enter(step, at: Self.monday + 3_600)
         for rep in 0..<5 {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 95, in: step,
+                clean: true, coldRun: false, tempoBPM: 95,
+                covering: .section(id: "chorus", name: "Chorus"), in: step,
                 at: Self.monday + 3_601 + Double(rep))
         }
         try journal.leave(step, at: Self.monday + 4_200)
@@ -225,7 +226,8 @@ struct BlockWeeksTests {
             try journal.enter(step, at: Self.monday + offset)
             for rep in 0..<5 {
                 try journal.recordRep(
-                    clean: true, coldRun: false, tempoBPM: bpm, in: step,
+                    clean: true, coldRun: false, tempoBPM: bpm,
+                    covering: .section(id: part.lowercased(), name: part), in: step,
                     at: Self.monday + offset + 1 + Double(rep))
             }
             try journal.leave(step, at: Self.monday + offset + 600)

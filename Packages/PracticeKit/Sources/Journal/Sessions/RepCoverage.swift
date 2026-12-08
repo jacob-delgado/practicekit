@@ -16,57 +16,83 @@ public enum RepCoverage: Hashable, Sendable {
     case loop
 }
 
-/// A rep played over a loop: over a section when `sectionID` is set,
-/// otherwise a plain loop. A rep without one covered the whole song, or in
-/// a step on one part, that part.
+/// What a rep of a step on the session's song covered, kept beside it: the
+/// whole song, a section or a plain loop. A rep from before version 19 has
+/// none, and covered the whole song, or in a step on one part, that part.
 @Model
-public final class LoopedRep {
+public final class CoveredRep {
     /// The identity.
     public var id = UUID()
     /// The rep: a ``RepRecord/id``.
     public var repID = UUID()
     /// Whose rep: a ``Person/id``.
     public var personID = UUID()
-    /// The section looped, by identity; nil for a plain loop.
+    /// What it covered: "song", "section" or "loop".
+    public var kind = "loop"
+    /// The section, by identity, when it covered one.
     public var sectionID: String?
     /// The section's name when the rep was played.
     public var sectionName: String?
 
-    /// `repID` was played over `section`, or a plain loop when nil.
-    public init(repID: UUID, personID: UUID, section: (id: String, name: String)?) {
+    /// `repID` of `personID` covered `coverage`.
+    public init(repID: UUID, personID: UUID, coverage: RepCoverage) {
         self.repID = repID
         self.personID = personID
-        sectionID = section?.id
-        sectionName = section?.name
+        kind = coverage.kind
+        if case .section(let id, let name) = coverage {
+            sectionID = id
+            sectionName = name
+        }
     }
 
     /// What the rep covered.
     var coverage: RepCoverage {
-        if let sectionID { .section(id: sectionID, name: sectionName ?? "") } else { .loop }
+        RepCoverage(kind: kind, sectionID: sectionID, sectionName: sectionName)
     }
 }
 
-/// Version 19 adds ``LoopedRep``.
+extension RepCoverage {
+    /// What kind of coverage it is, as ``CoveredRep`` and a backup keep it.
+    var kind: String {
+        switch self {
+        case .wholeSong: "song"
+        case .section: "section"
+        case .loop: "loop"
+        }
+    }
+
+    /// The coverage kept as `kind`, with a section's identity and name; a
+    /// plain loop for a kind it doesn't know, or a section without its
+    /// identity.
+    init(kind: String, sectionID: String?, sectionName: String?) {
+        switch (kind, sectionID) {
+        case ("song", _): self = .wholeSong
+        case ("section", let id?): self = .section(id: id, name: sectionName ?? "")
+        default: self = .loop
+        }
+    }
+}
+
+/// Version 19 adds ``CoveredRep``.
 public enum JournalSchemaV19: VersionedSchema {
     /// 19.0.0.
     public static let versionIdentifier = Schema.Version(19, 0, 0)
     /// Every model in this version.
     public static var models: [any PersistentModel.Type] {
-        JournalSchemaV18.models + [LoopedRep.self]
+        JournalSchemaV18.models + [CoveredRep.self]
     }
 }
 
-/// What reps covered: as recorded over a loop, or for a rep with nothing
-/// recorded, as a step on one part says, which holds for reps from before
-/// it was recorded too.
+/// What reps covered: as recorded with each, or for a rep from before
+/// that was, as a step on one part says.
 struct Coverages {
     let looped: [UUID: RepCoverage]
     let parts: [PartStep: RepCoverage]
 
     /// What `rep` covered, played in `step`, which plays the session's
-    /// song: the loop recorded with it, even in a step on one part, where
-    /// a loop made smaller is a plain one; otherwise the step's part, or
-    /// the whole song.
+    /// song: as recorded with it, even in a step on one part, where a loop
+    /// made smaller is a plain one and no loop is the whole song; for a
+    /// rep from before that, the step's part, or the whole song.
     func of(_ rep: RepRecord, in step: SessionStep) -> RepCoverage {
         looped[rep.id] ?? parts[PartStep(step)] ?? .wholeSong
     }
@@ -93,7 +119,7 @@ extension Journal {
     func coverages(of person: Person) throws -> Coverages {
         let id = person.id
         let looped = try context.fetch(
-            FetchDescriptor<LoopedRep>(predicate: #Predicate { $0.personID == id }))
+            FetchDescriptor<CoveredRep>(predicate: #Predicate { $0.personID == id }))
         let details = try context.fetch(
             FetchDescriptor<StepDetail>(
                 predicate: #Predicate { $0.personID == id && $0.item != nil }))
@@ -104,7 +130,7 @@ extension Journal {
     func coverages(in session: PracticeSession) throws -> Coverages {
         let reps = session.orderedSteps.flatMap(\.orderedReps).map(\.id)
         let looped = try context.fetch(
-            FetchDescriptor<LoopedRep>(predicate: #Predicate { reps.contains($0.repID) }))
+            FetchDescriptor<CoveredRep>(predicate: #Predicate { reps.contains($0.repID) }))
         let id = session.id
         let details = try context.fetch(
             FetchDescriptor<StepDetail>(
@@ -134,7 +160,7 @@ extension Journal {
         }
     }
 
-    private static func byRep(_ looped: [LoopedRep]) -> [UUID: RepCoverage] {
+    private static func byRep(_ looped: [CoveredRep]) -> [UUID: RepCoverage] {
         Dictionary(looped.map { ($0.repID, $0.coverage) }, uniquingKeysWith: { first, _ in first })
     }
 
@@ -150,23 +176,19 @@ extension Journal {
         }
     }
 
-    /// Keeps what `rep` covered, by `step`'s person, unless the whole song.
+    /// Keeps what `rep` covered, by `step`'s person: in a step on the
+    /// session's song, whatever it was; elsewhere, only a loop.
     func markCoverage(_ coverage: RepCoverage, of rep: RepRecord, in step: SessionStep) {
-        guard let personID = step.session?.person?.id else { return }
-        switch coverage {
-        case .wholeSong:
-            return
-        case .section(let id, let name):
-            context.insert(LoopedRep(repID: rep.id, personID: personID, section: (id, name)))
-        case .loop:
-            context.insert(LoopedRep(repID: rep.id, personID: personID, section: nil))
-        }
+        guard let personID = step.session?.person?.id,
+            coverage != .wholeSong || step.playsTheSessionsSong
+        else { return }
+        context.insert(CoveredRep(repID: rep.id, personID: personID, coverage: coverage))
     }
 
-    /// Removes `person`'s looped reps, with the person.
-    func removeLoopedReps(of person: Person) throws {
+    /// Removes what `person`'s reps covered, with the person.
+    func removeCoveredReps(of person: Person) throws {
         let id = person.id
-        try context.delete(model: LoopedRep.self, where: #Predicate { $0.personID == id })
+        try context.delete(model: CoveredRep.self, where: #Predicate { $0.personID == id })
     }
 }
 
