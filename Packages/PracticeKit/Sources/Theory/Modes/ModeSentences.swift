@@ -129,15 +129,20 @@ extension ModeGuide {
 extension Key {
     /// The seven modes made of this key's notes, brightest first: for C
     /// major, F Lydian, C Ionian, G Mixolydian, D Dorian, A Aeolian, E
-    /// Phrygian and B Locrian, which run clockwise round the circle.
+    /// Phrygian and B Locrian, which run clockwise round the circle. Each
+    /// is spelled as the key is, so G♭ major's are C♭ Lydian to F Locrian
+    /// and F♯ major's B Lydian to E♯ Locrian, never a mix of the two.
     public var modes: [ModalScale] {
         let rotations: [Mode: Int] = [
             .ionian: 0, .dorian: 1, .phrygian: 2, .lydian: 3, .mixolydian: 4, .aeolian: 5,
             .locrian: 6,
         ]
         let major = Mode.ionian.intervals
+        let notes = spelledScale
         return Mode.allCases.map { mode in
-            ModalScale(home: PitchClass(tonic.value + major[rotations[mode] ?? 0]), mode: mode)
+            let degree = rotations[mode] ?? 0
+            return ModalScale(
+                home: PitchClass(tonic.value + major[degree]), mode: mode, writtenAs: notes[degree])
         }
     }
 }

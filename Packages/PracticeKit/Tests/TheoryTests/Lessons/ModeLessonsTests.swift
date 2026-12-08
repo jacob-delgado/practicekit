@@ -58,6 +58,16 @@ struct ModeLessonsTests {
             ))
     }
 
+    @Test func theFamilyIsSpelledAsItsKeyIs() {
+        // Act: home D♭, whose Mixolydian has G♭ major's notes
+        let onDFlat = TheoryLesson.modes(home: PitchClass(1))
+
+        // Assert
+        #expect(
+            onDFlat[6].text.contains(
+                "over a drone on A♭, G♭ major’s notes from A♭ sound like A♭ Dorian"))
+    }
+
     @Test func threeLessonsCanBeHeard() {
         // Act
         let labels = Self.onG.map { $0.hear?.label }
