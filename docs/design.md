@@ -626,7 +626,10 @@ Every suggestion the user takes is recorded.
   step on the whole song, has a line of its own against the same full
   speed, chosen with the songs in **Choose Song…**, indented beneath its
   song ("Morning Light", then "Chorus"), or named with it when the song
-  has no line ("Morning Light, Chorus"). A plain loop makes no line, as
+  has no line ("Morning Light, Chorus"). A loop is its section when it
+  holds the section whole and reaches no more than a bar past either
+  edge, as players loop from a beat early to catch a pickup or a bar
+  late to land. A plain loop makes no line, as
   it works a passage out rather than measuring it. Runs in a row are
   back to back: a run over anything else, a loop included, starts the
   count again, as fixing a passage in between would overstate how surely

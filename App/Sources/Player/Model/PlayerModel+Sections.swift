@@ -48,10 +48,11 @@ extension PlayerModel {
     }
 
     /// What of the song a run covers with the loop as it is: the whole
-    /// song with none, a section the loop spans, or a plain loop.
+    /// song with none, a section the loop spans to within a bar past each
+    /// edge, or a plain loop.
     var loopCovers: RepCoverage {
         guard let loop else { return .wholeSong }
-        return sections.section(spanning: loop).map {
+        return sections.section(spanning: loop, leeway: barSeconds).map {
             .section(id: $0.id.uuidString, name: $0.name)
         } ?? .loop
     }

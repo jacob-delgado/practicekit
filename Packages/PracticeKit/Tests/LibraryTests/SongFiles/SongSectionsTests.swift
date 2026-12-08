@@ -16,19 +16,27 @@ struct SongSectionsTests {
     }
 
     @Test(arguments: [
-        (10.0...40.0, "Verse"), (40.001...59.999, "Chorus"), (10.0...60.0, nil), (12.0...40.0, nil),
+        (10.0...40.0, "Verse"), (40.001...59.999, "Chorus"),
+        // a beat early for the pickup, a bar late to land: still the chorus
+        (39.5...61.9, "Chorus"),
+        // more than a bar early, or short of an edge: a plain loop
+        (37.0...60.0, nil), (12.0...40.0, nil), (40.0...58.0, nil),
+        // over both
+        (10.0...60.0, nil),
     ])
-    func aLoopIsTheSectionItSpans(loop: ClosedRange<Double>, section: String?) {
-        // Arrange
+    func aLoopIsTheSectionItSpansToWithinABarPastEachEdge(
+        loop: ClosedRange<Double>, section: String?
+    ) {
+        // Arrange: two-second bars
         let sections = SongSections([
             SongSection(name: "Verse", start: 10, end: 40),
             SongSection(name: "Chorus", start: 40, end: 60),
         ])
 
         // Act
-        let spanned = sections.section(spanning: loop)
+        let spanned = sections.section(spanning: loop, leeway: 2)
 
-        // Assert: within a hundredth of a second of its ends
+        // Assert
         #expect(spanned?.name == section)
     }
 
@@ -40,7 +48,7 @@ struct SongSectionsTests {
         ])
 
         // Act
-        let spanned = sections.section(spanning: 40...60)
+        let spanned = sections.section(spanning: 40...60, leeway: 2)
 
         // Assert
         #expect(spanned?.name == "Chorus")

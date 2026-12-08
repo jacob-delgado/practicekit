@@ -91,15 +91,25 @@ public struct SongSections: Equatable, Sendable, Codable {
         all.last { $0.range.contains(seconds) }
     }
 
-    /// The section `loop` spans, start to end, within a hundredth of a
-    /// second of each: looping a section sets the loop to it. A confirmed
+    /// The section `loop` spans: one it holds whole, reaching past each
+    /// edge by no more than `leeway` seconds, as a player loops from a beat
+    /// early to catch a pickup, or a bar late to land. Looping a section
+    /// sets the loop to it exactly. The closest fit first, and a confirmed
     /// section before a suggestion over the same stretch, as one saved
     /// from a suggestion's loop is.
-    public func section(spanning loop: ClosedRange<Double>) -> SongSection? {
-        let spanned = all.filter {
-            abs($0.start - loop.lowerBound) < 0.01 && abs($0.end - loop.upperBound) < 0.01
+    public func section(spanning loop: ClosedRange<Double>, leeway: Double) -> SongSection? {
+        let reach = -0.01...(leeway + 0.01)
+        let fits = all.compactMap { section -> (section: SongSection, overhang: Double)? in
+            let early = section.start - loop.lowerBound
+            let late = loop.upperBound - section.end
+            guard reach.contains(early), reach.contains(late) else { return nil }
+            return (section, max(early, 0) + max(late, 0))
         }
-        return spanned.first(where: \.isConfirmed) ?? spanned.first
+        return fits.min {
+            ($0.overhang, $0.section.isConfirmed ? 0 : 1) < (
+                $1.overhang, $1.section.isConfirmed ? 0 : 1
+            )
+        }?.section
     }
 
     /// Adds `section`, keeping song order.
