@@ -15,17 +15,19 @@ struct PlayerView: View {
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
 
-    /// The player for `song`. Outside a session, playing it is recorded as
-    /// just playing and `practice` (when given) plans a session with it; in
-    /// a session it is practice, recorded by the session.
+    /// The player for `song`, from its separated tracks, `stems`. Outside
+    /// a session, playing it is recorded as just playing and `practice`
+    /// (when given) plans a session with it; in a session it is practice,
+    /// recorded by the session.
     init(
-        song: Song, problems: LibraryProblems, recordsPlaying: Bool = true,
+        song: Song, stems: StemFiles, problems: LibraryProblems, recordsPlaying: Bool = true,
         guitarOff: Bool = false, loop: ClosedRange<Double>? = nil,
         importAgain: (() -> Void)? = nil, loaded: ((PlayerModel.Phase) -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         self.init(
-            model: PlayerModel(song: song, problems: problems), recordsPlaying: recordsPlaying,
+            model: PlayerModel(song: song, stems: stems, problems: problems),
+            recordsPlaying: recordsPlaying,
             guitarOff: guitarOff, loop: loop, importAgain: importAgain, loaded: loaded,
             learn: learn, practice: practice)
     }
@@ -48,8 +50,7 @@ struct PlayerView: View {
         self.practice = practice
     }
 
-    /// Opens the files to import, for a song whose tracks are gone or
-    /// can't be read.
+    /// Opens the files to import, for a song whose tracks can't be read.
     private let importAgain: (() -> Void)?
 
     /// Told each time the song loads or fails to: a session takes no runs
@@ -130,8 +131,6 @@ struct PlayerView: View {
         }
     }
 
-    /// The ways on from `failure`: unreadable tracks can be tried again
-    /// or found in Finder; either can be imported again.
     private var ready: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 16) {
@@ -384,20 +383,19 @@ private struct UnreadableTakeRow: View {
 }
 
 extension PlayerView {
-    /// What a song that can't load offers: a way on for each reason.
+    /// What a song that can't load offers, the likeliest first: tracks
+    /// that can't be read can be tried again, found in Finder or imported
+    /// again; sound that won't start, tried again or set up in Sound
+    /// settings.
     fileprivate func actions(for failure: PlayerModel.LoadFailure) -> [EmptyStateView.Action] {
         let tryAgain = EmptyStateView.Action(title: "Try Again", perform: model.tryAgain)
         let importing = importAgain.map {
             EmptyStateView.Action(title: "Import Again…", perform: $0)
         }
         switch failure {
-        case .tracksDeleted:
-            return [importing].compactMap { $0 }
         case .tracksUnreadable:
-            let showInFinder = model.song.stems.map { stems in
-                EmptyStateView.Action(title: "Show in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([stems.url(for: .drums)])
-                }
+            let showInFinder = EmptyStateView.Action(title: "Show in Finder") {
+                NSWorkspace.shared.activateFileViewerSelecting([model.stems.url(for: .drums)])
             }
             return [tryAgain, showInFinder, importing].compactMap { $0 }
         case .soundUnavailable:
@@ -438,18 +436,16 @@ extension PlayerView {
     .frame(width: 900, height: 640)
 }
 
-#Preview("Tracks deleted") {
+#Preview("Can't reach the speakers") {
     NavigationStack {
-        PlayerView(
-            model: .failed(PreviewLibrary.stemsDeletedSong, .tracksDeleted), importAgain: {})
+        PlayerView(model: .failed(PreviewLibrary.typicalSong, .soundUnavailable), importAgain: {})
     }
     .frame(width: 900, height: 640)
 }
 
-#Preview("Tracks deleted, dark") {
+#Preview("Can't reach the speakers, dark") {
     NavigationStack {
-        PlayerView(
-            model: .failed(PreviewLibrary.stemsDeletedSong, .tracksDeleted), importAgain: {})
+        PlayerView(model: .failed(PreviewLibrary.typicalSong, .soundUnavailable), importAgain: {})
     }
     .frame(width: 900, height: 640)
     .preferredColorScheme(.dark)

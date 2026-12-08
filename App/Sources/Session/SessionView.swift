@@ -53,9 +53,9 @@ struct SessionView: View {
                 unavailable("The tuner isn't available right now.")
             }
         case .hearIt(let focus), .song(let focus), .eyesClosed(let focus):
-            if let song = song(focus) {
+            if let song = song(focus), let stems = song.stems {
                 PlayerView(
-                    song: song, problems: problems, recordsPlaying: false,
+                    song: song, stems: stems, problems: problems, recordsPlaying: false,
                     loop: focus.part?.seconds, importAgain: importAgain,
                     loaded: { model.playerOpened(focus.path, phase: $0) }
                 )

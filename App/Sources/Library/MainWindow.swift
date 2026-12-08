@@ -454,9 +454,10 @@ extension MainWindow {
                 title: "No Songs Yet", symbol: "music.note.list",
                 message: "Drag songs into this window, or choose File > Import Songs…")
         } else if let song = library.selectedSong {
-            if song.isPlayable {
+            if let stems = song.stems {
                 PlayerView(
-                    song: song, problems: problems, guitarOff: playingAlong == song.id,
+                    song: song, stems: stems, problems: problems,
+                    guitarOff: playingAlong == song.id,
                     importAgain: { imports.isChoosingFiles = true },
                     learn: { key in
                         learn.choose(key)
@@ -472,7 +473,8 @@ extension MainWindow {
             } else {
                 EmptyStateView(
                     title: "Can't Play This Song", symbol: "waveform.slash",
-                    message: PlayerModel.LoadFailure.tracksDeleted.message,
+                    message:
+                        "This song's separated tracks were deleted. Import it again to play it.",
                     actions: [.init(title: "Import Again…") { imports.isChoosingFiles = true }])
             }
         } else {
