@@ -4,6 +4,10 @@
 public struct PracticeRules: Equatable, Sendable, Codable {
     /// Clean reps in a row that pass an item.
     public var cleanToPass = 5
+    /// Days, once a song holds full speed, with a clean cold run of it at
+    /// full speed with the guitar off, before the person can play it: one
+    /// could be luck, as one clean rep could.
+    public var coldRunDaysToPass = 2
     /// Misses in a row before the coach offers help.
     public var missesBeforeHelp = 3
     /// Practice days without a faster tempo before the coach says so.

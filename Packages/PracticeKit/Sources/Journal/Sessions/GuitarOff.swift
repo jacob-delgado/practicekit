@@ -40,30 +40,6 @@ public enum JournalSchemaV18: VersionedSchema {
 }
 
 extension Journal {
-    /// The fastest clean cold run of the whole song at `songPath` that
-    /// `person` played with the guitar off in a finished session, ever, in
-    /// BPM: the method's last check before a song is ready, once it is at
-    /// full speed. A part's cold run is not the song's. Nil when there is
-    /// none with a tempo.
-    public func fastestCleanColdRunWithGuitarOff(
-        ofSong songPath: String, for person: Person
-    ) throws -> Int? {
-        let id = person.id
-        let marked = try context.fetch(
-            FetchDescriptor<GuitarOffRep>(predicate: #Predicate { $0.personID == id })
-        ).map(\.repID)
-        guard !marked.isEmpty else { return nil }
-        let coldRuns = try context.fetch(
-            FetchDescriptor<RepRecord>(
-                predicate: #Predicate { marked.contains($0.id) && $0.isColdRun && $0.isClean }))
-        let parts = try partSteps(of: person)
-        return coldRuns.filter { rep in
-            guard let step = rep.step, let session = step.session else { return false }
-            return session.songPath == songPath && session.endedAt != nil
-                && step.playsTheSessionsSong && !parts.contains(PartStep(step))
-        }.compactMap(\.tempoBPM).max()
-    }
-
     /// The reps `person` played with the guitar off: their ``RepRecord/id``.
     func guitarOffRepIDs(of person: Person) throws -> Set<UUID> {
         let id = person.id

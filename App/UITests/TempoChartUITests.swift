@@ -39,10 +39,11 @@ final class TempoChartUITests: XCTestCase {
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
         XCTAssertTrue(chart.exists)
         XCTAssertTrue(app.descendants(matching: .any)["Clean cold run"].exists, "in the legend")
-        let said = "Full speed, 5 clean in a row. Next: a clean cold run"
+        XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
+        let said = "Last step, on 2 days after that: the day's first play"
         let next = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))
-        XCTAssertTrue(next.firstMatch.exists)
+        XCTAssertTrue(next.firstMatch.exists, said)
         try app.auditAccessibility()
         chart.hover()
         let note = "Pointed at \(today): 120 BPM; cold run clean at 120 BPM"
@@ -50,10 +51,11 @@ final class TempoChartUITests: XCTestCase {
     }
 
     @MainActor
-    func testACleanColdRunWithTheGuitarOffAtFullSpeedClosesWhatsNext() throws {
+    func testAColdRunWithTheGuitarOffIsChartedAndCountsOnlyAfterFullSpeedIsHeld() throws {
         // Arrange: Song 120 at full speed with its guitar part muted: a
         // clean cold run, then five clean
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        let today = Date.now.formatted(.dateTime.month().day())
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
         app.buttons["Show Mixer"].click()
@@ -68,11 +70,19 @@ final class TempoChartUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Progress"].click()
 
-        // Assert: the last step is done, not asked for again
-        let said = "Full speed, 5 clean in a row, and a clean cold run at full speed with"
-        let done = app.staticTexts.matching(
+        // Assert: charted as played with the guitar off, but before the
+        // day's five at full speed, so both days of the last step are left
+        let title = "Best tempo for 5 clean in a row: Song 120"
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
+        let chart = app.descendants(matching: .any)["Chart: \(title)"]
+        chart.hover()
+        let note = "Pointed at \(today): 120 BPM; cold run clean at 120 BPM, with the guitar off"
+        XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
+        let said = "Last step, on 2 days after that:"
+        let next = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))
-        XCTAssertTrue(done.firstMatch.waitForExistence(timeout: 10), said)
+        XCTAssertTrue(next.firstMatch.exists, said)
+        XCTAssertFalse(app.buttons["Mark as Able to Play"].exists)
     }
 
     /// Five clean in a row on Song 90, then on Song 120 (each with its

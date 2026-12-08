@@ -627,13 +627,20 @@ Every suggestion the user takes is recorded.
   ("Clean cold run", "Clean cold run, guitar off", "Cold run, not
   clean"); hovering a day says both ("Dec 3: 92 BPM; cold run clean at 80
   BPM, with the guitar off"); the goal line, gray as a reference, says
-  its tempo ("Full speed, 76 BPM"). Once a song reaches full speed the chart says so, and what's next: "Full
-  speed, 5 clean in a row. Next: a clean cold run at full speed, with the
-  guitar turned off so you play its part." Once that is recorded it says
-  the step is done instead of asking again: "Full speed, 5 clean in a row,
-  and a clean cold run at full speed with the guitar off: you can play
-  this song. Mark it Able to Play.", the last sentence only until it is
-  marked; minutes per day against the usual plan; clean reps
+  its tempo ("Full speed, 76 BPM"). Once the whole song holds full speed
+  the chart says so, then the step left, which only another day's first
+  play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
+  step, on 2 days after that: the day's first play, the cold run, clean
+  at full speed, with the guitar turned off so you play its part." A cold
+  run counts after the day full speed was first held, never that day's,
+  which came before it, so the line names that day; one counted, it says
+  "…, and 1 of 2 cold runs with the guitar off." and asks for one more on
+  another day. Both done, it says so behind a seal, "You can play
+  Morning Light: full speed, 5 clean in a row, and clean cold runs with
+  the guitar off on 2 days.", with a **Mark as Able to Play** button
+  until the song is marked; the button reads the song's status as it
+  is, so a song marked Mastered meanwhile is never moved back; minutes per day
+  against the usual plan; clean reps
   over a rolling 5 sessions with events marked; how sessions felt by week;
   chord changes per minute per pair; best times to practice (day × time of
   day, blank where no practice); flash cards (reviewed, right first time,
@@ -809,6 +816,7 @@ setting can change them. None are hard-coded in views.
 | Clean in a row to pass | 5; a miss resets |
 | Rest between tries | 10–20 seconds |
 | Tempo up | +5 BPM after 5 clean in a row on 2 separate days |
+| Ready to play | at full speed, 5 clean in a row; then, on 2 later days, a clean cold run of the whole song at full speed with the guitar off |
 | Tempo down when it falls apart | −10 BPM |
 | Break | 5 minutes after about 25 minutes, off the guitar and phone |
 | Short session | 5 minutes, what was chosen, still a practice day |
