@@ -73,7 +73,7 @@ final class ImportModel {
         switch separation.state {
         case .ready: run()
         case .missing, .failed: isAskingToDownload = true
-        case .checking, .downloading: break
+        case .checking, .downloading, .noFolder: break
         }
     }
 

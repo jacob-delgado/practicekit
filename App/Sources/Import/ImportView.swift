@@ -86,22 +86,33 @@ private struct ModelStatusView: View {
                 }
             }
         case .missing where model.isBusy:
-            downloadPrompt(
-                "Songs wait here until PracticeKit downloads its separation model (\(model.separation.downloadSize), once)."
-            )
+            GroupBox {
+                HStack {
+                    Text(
+                        "Songs wait here until PracticeKit downloads its separation model (\(model.separation.downloadSize), once)."
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Download Model") { model.downloadModel() }
+                }
+            }
         case .failed(let reason) where model.isBusy:
-            downloadPrompt(reason)
+            GroupBox {
+                HStack {
+                    TintedIconLabel.problem(reason)
+                    Spacer()
+                    Button("Try Again") { model.downloadModel() }
+                }
+            }
+        case .noFolder where model.isBusy:
+            GroupBox {
+                TintedIconLabel.problem(
+                    "PracticeKit can't open the Application Support folder in your Library, so it has nowhere to keep the separation model. Check that folder in Finder, then quit and open PracticeKit again."
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         default:
             EmptyView()
-        }
-    }
-
-    private func downloadPrompt(_ message: String) -> some View {
-        GroupBox {
-            HStack {
-                Spacer()
-                Button("Download Model") { model.downloadModel() }
-            }
         }
     }
 }
@@ -286,8 +297,12 @@ private func importPreview(_ model: ImportModel, height: CGFloat = 640) -> some 
         .preview(
             previewWaiting,
             separation: .failed(
-                "The model could not be downloaded. Check your internet connection, then download it again."
+                "The separation model couldn't be downloaded. Check your internet connection, then try again."
             )))
+}
+
+#Preview("No folder for the model") {
+    importPreview(.preview(previewWaiting, separation: .noFolder))
 }
 
 #Preview("Separating, with what was found") {

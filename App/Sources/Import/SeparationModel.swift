@@ -16,6 +16,9 @@ final class SeparationModel {
         case downloading(Double)
         case ready(URL)
         case failed(String)
+        /// There is no Application Support folder to keep it in, so nothing
+        /// can be downloaded until PracticeKit opens again.
+        case noFolder
     }
 
     private(set) var state: State = .checking
@@ -47,7 +50,7 @@ final class SeparationModel {
     /// Finds out whether the model is installed.
     func refresh() async {
         guard let store else {
-            state = .failed("PracticeKit could not find its Application Support folder.")
+            state = .noFolder
             return
         }
         state = await store.installedURL(for: asset).map(State.ready) ?? .missing
@@ -64,7 +67,7 @@ final class SeparationModel {
             state = .ready(folder)
         } catch {
             state = .failed(
-                "The model could not be downloaded. Check your internet connection, then download it again."
+                "The separation model couldn't be downloaded. Check your internet connection, then try again."
             )
         }
     }
