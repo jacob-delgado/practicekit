@@ -74,15 +74,28 @@ public enum SessionPlan {
         return [minutes - minutes / 2, minutes / 2]
     }
 
-    /// The steps for `minutes` of practice on `focus`.
+    /// Whether the song worked on was already played today, in an earlier
+    /// sitting: then it's in the ear, and the plan doesn't open by hearing
+    /// it.
+    public enum SongToday: Equatable, Sendable {
+        /// Not yet today: the plan opens by hearing it.
+        case notYetPlayed
+        /// In an earlier sitting today.
+        case playedEarlier
+    }
+
+    /// The steps for `minutes` of practice on `focus`, its song played
+    /// earlier today or not.
     public static func suggest(
-        minutes: Int, focus: PracticeFocus, rules: PracticeRules = PracticeRules()
+        minutes: Int, focus: PracticeFocus, rules: PracticeRules = PracticeRules(),
+        songToday: SongToday = .notYetPlayed
     ) throws(Failure) -> [PlannedStep] {
         guard focus.isChosen else { throw .nothingChosen }
         guard minutes >= shortest else { throw .tooShort(minimum: shortest) }
         let stretch = rules.longestStretchMinutes
         guard minutes > rules.longSessionMinutes, rules.takesBreaks, stretch > 0 else {
-            return allocate(steps(of: focus, for: minutes, in: Stretch(index: 0, of: 1)), minutes)
+            let place = Stretch(index: 0, of: 1)
+            return allocate(steps(of: focus, songToday, for: minutes, in: place), minutes)
         }
         let breaks = max(1, Int((Double(minutes) / Double(stretch)).rounded(.up)) - 1)
         let practice = minutes - breaks * rules.breakMinutes
@@ -91,7 +104,7 @@ public enum SessionPlan {
         for index in 0..<stretches {
             let length = practice / stretches + (index < practice % stretches ? 1 : 0)
             let place = Stretch(index: index, of: stretches)
-            plan += allocate(steps(of: focus, for: length, in: place), length)
+            plan += allocate(steps(of: focus, songToday, for: length, in: place), length)
             if !place.isLast { plan.append(PlannedStep(.rest, minutes: rules.breakMinutes)) }
         }
         return plan
@@ -150,14 +163,15 @@ public enum SessionPlan {
     }
 
     /// One stretch's steps, in the method's order. Tuning and hearing the
-    /// song open only the first stretch; eyes closed closes only the last.
+    /// song open only the first stretch, hearing it only when it wasn't
+    /// played earlier today; eyes closed closes only the last.
     /// The chosen items come in each (the warm-up only first, unless it is
     /// all that was chosen), except that with a song a middle stretch gives
     /// the scale and chord changes' time to the song and a review, so the
     /// drills aren't repeated stretch after stretch. The review comes in
     /// the middle stretches, or with none, in the last.
     private static func steps(
-        of focus: PracticeFocus, for minutes: Int, in place: Stretch
+        of focus: PracticeFocus, _ songToday: SongToday, for minutes: Int, in place: Stretch
     )
         -> [PracticeStep]
     {
@@ -169,7 +183,9 @@ public enum SessionPlan {
             song != nil && length == .full && (place.isMiddle || place.count < 3 && place.isLast)
         var steps: [PracticeStep] = []
         if length != .short, place.isFirst { steps.append(.tune) }
-        if let song, length != .short, place.isFirst { steps.append(.hearIt(song)) }
+        if let song, length != .short, place.isFirst, songToday == .notYetPlayed {
+            steps.append(.hearIt(song))
+        }
         if let warmUp = focus.drill(.warmUp), place.isFirst || onlyWarmUp {
             steps.append(.drill(warmUp))
         }

@@ -130,6 +130,19 @@ struct SessionPlanTests {
             ])
     }
 
+    @Test func aSongPlayedInAnEarlierSittingIsntHeardFirstAgain() throws {
+        // Arrange
+        var focus = PracticeFocus()
+        focus.choose(Self.song)
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 25, focus: focus, songToday: .playedEarlier)
+
+        // Assert: it's in the ear already, and its minutes go to the rest
+        #expect(plan.map(\.step) == [.tune, .song(Self.song), .review, .eyesClosed(Self.song)])
+        #expect(plan.map(\.minutes).reduce(0, +) == 25)
+    }
+
     @Test(arguments: [(31, 1), (45, 1), (60, 1), (61, 2), (90, 2), (91, 3), (180, 5)])
     func longSessionsSplitIntoEvenStretchesOfAtMostHalfAnHour(minutes: Int, breaks: Int) throws {
         // Arrange

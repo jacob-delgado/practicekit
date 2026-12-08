@@ -18,6 +18,14 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
     }
 
+    /// The plan's tile for the step titled `title`: "Song, 9 minutes, Song A".
+    @MainActor
+    private func tile(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH %@", "\(title), ")
+        ).firstMatch
+    }
+
     /// The app, with a planned minute lasting `minute` seconds, planning
     /// 91 minutes on Song A: the first of two sittings.
     @MainActor
@@ -106,6 +114,26 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", note, note))
                 .firstMatch.exists)
+    }
+
+    @MainActor
+    func testALaterSittingOnTheSameSongIsntPlannedToHearItFirst() throws {
+        // Arrange: a first sitting on Song A, its cold run played
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession()
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
+        app.stopSession()
+        app.sheets.buttons["Done"].click()
+
+        // Act: 15 minutes on it again
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+
+        // Assert: the plan plays it without hearing it first
+        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(tile("Song", in: app).exists)
+        XCTAssertFalse(tile("Hear it first", in: app).exists)
     }
 
     @MainActor
