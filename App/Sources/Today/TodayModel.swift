@@ -25,6 +25,8 @@ final class TodayModel {
             if case .second(let day) = sitting, let chosen = length.minutes, chosen != day {
                 leaveSecondSitting()
             }
+            // One sitting was chosen for that length; another is split again.
+            if sitting == .whole, length.minutes != oldValue.minutes { sitting = .first }
             replan()
         }
     }
@@ -32,7 +34,8 @@ final class TodayModel {
     /// The minutes planned, if chosen.
     var minutes: Int? { length.minutes }
     /// Which sitting of the day the plan is for: past an hour and a half
-    /// the day is two, and the second is planned once the first starts.
+    /// the day is two, unless the person plans it as one, and the second
+    /// is planned once the first starts.
     private(set) var sitting = Sitting.first {
         didSet { replan() }
     }
@@ -368,7 +371,7 @@ extension TodayModel {
         case .first where sittings.count == 2:
             return
                 "Over \(SessionPlan.longest) minutes is better as two sittings. This plan is the first \(sittings[0]) minutes; then take at least 90 minutes off the guitar, and come back to Today for the other \(sittings[1])."
-        case .first:
+        case .first, .whole:
             return nil
         case .second(let day):
             let practiced =
@@ -379,6 +382,28 @@ extension TodayModel {
                 }
             return
                 "The second sitting of your \(day) minutes\(practiced). This plan is the other \(sitting.plannedMinutes(ofDay: day))."
+        }
+    }
+
+    /// How the day past an hour and a half can be planned instead: as one
+    /// sitting, the first of two showing, or as two again; nil for a day
+    /// that fits in one, or its second sitting.
+    var otherSittings: OtherSittings? {
+        guard let minutes, SessionPlan.sittings(of: minutes).count > 1 else { return nil }
+        return switch sitting {
+        case .first: .one
+        case .whole: .two
+        case .second: nil
+        }
+    }
+
+    /// Plans the day the other way: past an hour and a half, as one sitting
+    /// instead of two, or as two again.
+    func planOtherSittings() {
+        switch otherSittings {
+        case .one: sitting = .whole
+        case .two: sitting = .first
+        case nil: break
         }
     }
 
@@ -438,6 +463,22 @@ extension TodayModel {
             let isLesson = try journal.lesson(on: day, for: person, calendar: calendar) == nil
             try journal.setLessonDay(isLesson, on: day, for: person, calendar: calendar)
             refresh(for: person)
+        }
+    }
+}
+
+/// The other way a long day can be planned, offered under its plan.
+enum OtherSittings {
+    /// All of it in one sitting, instead of the first of two.
+    case one
+    /// Two sittings again, the default.
+    case two
+
+    /// The command that plans it.
+    var title: String {
+        switch self {
+        case .one: "Plan as One Sitting"
+        case .two: "Plan as Two Sittings"
         }
     }
 }

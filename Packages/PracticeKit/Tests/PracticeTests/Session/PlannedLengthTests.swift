@@ -98,4 +98,26 @@ struct SittingTests {
         #expect(next == .first)
         #expect(Sitting.first.plannedMinutes(ofDay: minutes) == minutes)
     }
+
+    @Test func aLongDayPlannedAsOneSittingPlansAllOfIt() {
+        // Arrange
+        let sitting = Sitting.whole
+
+        // Act
+        let minutes = sitting.plannedMinutes(ofDay: 120)
+
+        // Assert
+        #expect(minutes == 120)
+    }
+
+    @Test func startingALongDayInOneSittingEndsTheDaysPlan() {
+        // Arrange
+        let sitting = Sitting.whole
+
+        // Act
+        let next = sitting.afterStarting(dayOf: 120)
+
+        // Assert: no second sitting waits
+        #expect(next == nil)
+    }
 }

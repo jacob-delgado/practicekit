@@ -109,6 +109,28 @@ final class PlanUITests: XCTestCase {
     }
 
     @MainActor
+    func testALongDayCanBePlannedAsOneSittingAndSplitAgain() throws {
+        // Arrange
+        let app = planningNinetyOneMinutes()
+
+        // Act: from the button under the plan
+        app.buttons["Plan as One Sitting"].click()
+
+        // Assert: all 91 minutes, the break advised, and the way back
+        XCTAssertTrue(app.staticTexts["Your 91-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Plan as Two Sittings"].exists)
+        try app.auditAccessibility()
+
+        // Act: from the Session menu
+        app.menuBarItems["Session"].click()
+        app.menuItems["Plan as Two Sittings"].click()
+
+        // Assert: the first of two again
+        XCTAssertTrue(app.staticTexts["Your 46-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Plan as One Sitting"].exists)
+    }
+
+    @MainActor
     func testEditingAStepsMinutesChangesTheTotalAndResetGoesBack() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
