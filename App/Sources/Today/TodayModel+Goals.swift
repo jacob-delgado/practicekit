@@ -96,7 +96,14 @@ extension TodayModel {
         let calendar = Calendar.current
         let today = DateInterval(start: calendar.startOfDay(for: now), end: now)
         let sessions = try journal.sessions(for: person, in: today)
-        let steps = try sessions.flatMap { try itemReps(of: $0, in: journal) }
+        let steps = try sessions.flatMap { try journal.itemSteps(of: $0) }.map { item, step in
+            PracticeProgress.ItemReps(
+                item: item,
+                reps: step.orderedReps.map {
+                    PracticeProgress.Rep(
+                        isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM)
+                })
+        }
         let seconds = sessions.compactMap(\.practicedSeconds).reduce(0, +)
         todayTotals = PracticeProgress.DayTotals(steps: steps, minutes: Int(seconds / 60))
         for goal in goals where !goal.isDone {
@@ -108,24 +115,6 @@ extension TodayModel {
             problems.attempt(.notSaved("the change to your goal", of: goal.id)) {
                 try journal.setDone(goal, true)
             }
-        }
-    }
-
-    /// Each step of `session` with its reps, on the item it worked on.
-    private func itemReps(
-        of session: PracticeSession, in journal: Journal
-    ) throws -> [PracticeProgress.ItemReps] {
-        let details = try journal.details(of: session)
-        return session.orderedSteps.map { step in
-            PracticeProgress.ItemReps(
-                item: StepKind(rawValue: step.kind).flatMap {
-                    PracticeItem(
-                        step: $0, item: details[step.order]?.item, songPath: session.songPath)
-                },
-                reps: step.orderedReps.map {
-                    PracticeProgress.Rep(
-                        isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM)
-                })
         }
     }
 
