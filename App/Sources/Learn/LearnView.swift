@@ -10,16 +10,14 @@ struct LearnView: View {
     @Environment(ScaleListener.self) private var listener
     @Bindable var model: LearnModel
     let person: Person?
-    /// The library's songs, for "Your songs in this key".
+    /// The library's songs, for "Your songs with these notes".
     var songs: [Song] = []
     /// Opens a song.
     var openSong: (Song) -> Void = { _ in }
     /// Sets Today's scale and opens Today.
     var practice: (Drill) -> Void = { _ in }
-    /// Each song's key, read from beside it once per visit.
-    /// Where each song's likely key sits on the circle of fifths: the major
-    /// key with its notes.
-    @State private var circleTonics: [Song.ID: Int] = [:]
+    /// Each song's likely key, read from beside it once per visit.
+    @State private var songKeys: [Song.ID: ModalScale] = [:]
 
     /// The page's width, which decides where the card goes.
     @State private var width: CGFloat = 0
@@ -94,8 +92,8 @@ struct LearnView: View {
         }
         .task(id: person?.id) { model.refresh(for: person) }
         .task(id: songs.map(\.id)) {
-            circleTonics = songs.reduce(into: [:]) { tonics, song in
-                tonics[song.id] = SongKey.likely(forSongIn: song.folder)?.parent.tonic.value
+            songKeys = songs.reduce(into: [:]) { keys, song in
+                keys[song.id] = SongKey.likely(forSongIn: song.folder)
             }
         }
     }
@@ -133,7 +131,11 @@ struct LearnView: View {
         case .keys:
             KeyDetail(
                 model: model,
-                songs: songs.filter { circleTonics[$0.id] == model.key.tonic.value },
+                songs: songs.compactMap { song in
+                    songKeys[song.id].flatMap { key in
+                        key.parent.tonic == model.key.tonic ? (song, key) : nil
+                    }
+                },
                 openSong: openSong)
         case .modes:
             ModePanel(model: model, practice: practice)

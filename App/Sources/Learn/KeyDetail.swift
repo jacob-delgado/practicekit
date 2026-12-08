@@ -5,8 +5,9 @@ import Theory
 /// The chosen key: its signature, relative minor, neighbors and chords.
 struct KeyDetail: View {
     let model: LearnModel
-    /// The person's songs whose key guess is this key or its relative minor.
-    let songs: [Song]
+    /// The person's songs made of this key's notes, each with its own key:
+    /// this key, its relative minor, or one of its modes.
+    let songs: [(song: Song, key: ModalScale)]
     let openSong: (Song) -> Void
 
     var body: some View {
@@ -18,10 +19,15 @@ struct KeyDetail: View {
             )
             .fixedSize(horizontal: false, vertical: true)
             if !songs.isEmpty {
-                Text("Your songs in this key").font(.headline)
-                ForEach(songs) { song in
-                    Button(song.name) { openSong(song) }
-                        .buttonStyle(.link)
+                Text("Your songs with these notes").font(.headline)
+                ForEach(songs, id: \.song.id) { song, songKey in
+                    Button {
+                        openSong(song)
+                    } label: {
+                        Text("\(song.name) (\(songKey.everydayName))")
+                            .multilineTextAlignment(.leading)
+                    }
+                    .buttonStyle(.link)
                 }
             }
             Text("Its chords").font(.headline)
@@ -64,11 +70,11 @@ struct KeyDetail: View {
 /// width in a medium window, unless said), with `songs` in it.
 @MainActor
 private func keyDetailPreview(
-    _ key: Key, songs: [Song] = [], width: CGFloat = 420
+    _ key: Key, songs: [(Song, ModalScale)] = [], width: CGFloat = 420
 ) -> some View {
     let model = LearnModel.preview()
     model.key = key
-    return KeyDetail(model: model, songs: songs, openSong: { _ in })
+    return KeyDetail(model: model, songs: songs.map { (song: $0, key: $1) }, openSong: { _ in })
         .frame(width: width, alignment: .leading)
         .padding()
 }
@@ -79,7 +85,11 @@ private func keyDetailPreview(
 
 #Preview("G major, your songs in it") {
     keyDetailPreview(
-        Key(PitchClass(7)), songs: [PreviewLibrary.typicalSong, PreviewLibrary.longTitleSong])
+        Key(PitchClass(7)),
+        songs: [
+            (PreviewLibrary.typicalSong, ModalScale(home: PitchClass(4), mode: .aeolian)),
+            (PreviewLibrary.longTitleSong, ModalScale(home: PitchClass(2), mode: .mixolydian)),
+        ])
 }
 
 #Preview("C major: no sharps or flats") {
@@ -91,5 +101,8 @@ private func keyDetailPreview(
 }
 
 #Preview("G major, at the panel's narrowest") {
-    keyDetailPreview(Key(PitchClass(7)), songs: [PreviewLibrary.longTitleSong], width: 220)
+    keyDetailPreview(
+        Key(PitchClass(7)),
+        songs: [(PreviewLibrary.longTitleSong, ModalScale(home: PitchClass(7), mode: .ionian))],
+        width: 220)
 }
