@@ -96,13 +96,32 @@ extension ScaleStep {
             ? [.oneNotePerClick, .twoNotesPerClick, .eyesClosed] : [.shape, .sound, .ear]
     }
 
-    /// Which runs count toward the gate, as `GateCoach` counts them: each
-    /// part's at its `passTempoBPM` or faster. A mode's only counted part
-    /// is its shape.
-    public var countingRule: String {
-        scale.type.mode == nil
-            ? "Each part counts only runs at its own tempo or faster. Eyes closed counts at any tempo."
-            : "Only runs at \(GatePart.shape.passTempoBPM ?? 60) BPM or faster count toward the shape."
+    /// How to play the shape to the click during `part`: its notes a click,
+    /// its tempo, and which runs count, as `GateCoach` counts them (each
+    /// part's at its `passTempoBPM` or faster). A mode's shape is the one
+    /// part played to the click, so its advice is the same throughout; nil
+    /// is no part being played, as in a review.
+    public func clickAdvice(during part: GatePart?) -> String {
+        let one = GatePart.oneNotePerClick.tempoBPM ?? 80
+        let two = GatePart.twoNotesPerClick.tempoBPM ?? 60
+        if scale.type.mode != nil {
+            let counted = GatePart.shape.passTempoBPM ?? two
+            return
+                "One note a click at \(one) BPM, then two a click at \(two). Runs at \(counted) BPM or faster count toward the shape, so start there if you need to: right comes before fast."
+        }
+        switch part {
+        case .oneNotePerClick:
+            return
+                "Now one note a click at \(one) BPM: only runs at \(one) BPM or faster count. Start slower if you need to, and after 5 clean in a row go 5 BPM faster: right comes before fast."
+        case .twoNotesPerClick:
+            return
+                "Now two notes a click at \(two) BPM, each pair even: only runs at \(two) BPM or faster count."
+        case .eyesClosed:
+            return "Now with your eyes closed, relaxed and even: a run at any tempo counts."
+        case .shape, .sound, .ear, nil:
+            return
+                "One note a click at \(one) BPM, then two a click at \(two), then a run with your eyes closed."
+        }
     }
 
     /// What to do for `part`, naming a mode's notes: the one to land on, and

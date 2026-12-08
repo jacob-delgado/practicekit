@@ -7,6 +7,8 @@ import Theory
 /// it moves and where it stretches.
 struct HowToPlay: View {
     let step: ScaleStep
+    /// The part of the gate being played, which the click line follows.
+    var part: GatePart?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -19,7 +21,8 @@ struct HowToPlay: View {
 
     private var lines: [String] {
         [shapeLine, handLine, movesLine, stretchLine].compactMap(\.self)
-            + [clickLine, step.countingRule, Self.evennessLine] + [colorLine].compactMap(\.self) + [
+            + [step.clickAdvice(during: part), Self.evennessLine] + [colorLine].compactMap(\.self)
+            + [
                 Self.routine
             ]
     }
@@ -80,13 +83,8 @@ struct HowToPlay: View {
         return clauses.dropLast().joined(separator: ", ") + " and " + last
     }
 
-    /// To the click, and slower first: the gate's tempo is where it ends.
-    private var clickLine: String {
-        "Play to the click, one note a click. Start slower than \(step.gate.first?.tempoBPM ?? 80) BPM if you need to: right comes before fast."
-    }
-
     private static let evennessLine =
-        "Keep every note even: the same length and loudness, each one on the click."
+        "Keep every note even: the same length and loudness, in time with the click."
 
     /// For a mode, the note to listen for over the drone: what makes it.
     private var colorLine: String? {
@@ -109,8 +107,11 @@ struct HowToPlay: View {
 
 /// How to play `scale` in `position`, at the scale step's width.
 @MainActor
-private func howToPlayPreview(_ scale: Scale, _ position: ScalePosition) -> some View {
-    HowToPlay(step: ScaleStep(scale, position))
+private func howToPlayPreview(
+    _ scale: Scale, _ position: ScalePosition, part: GatePart? = nil
+) -> some View {
+    let step = ScaleStep(scale, position)
+    return HowToPlay(step: step, part: part ?? step.gate.first)
         .frame(width: 600, alignment: .leading)
         .padding()
 }
@@ -125,6 +126,11 @@ private func howToPlayPreview(_ scale: Scale, _ position: ScalePosition) -> some
 
 #Preview("A minor pentatonic, position 1: not a mode") {
     howToPlayPreview(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))
+}
+
+#Preview("A minor pentatonic, two notes a click") {
+    howToPlayPreview(
+        Scale(key: PitchClass(9), type: .minorPentatonic), .number(1), part: .twoNotesPerClick)
 }
 
 #Preview("E♭ Lydian, position 1, chosen in Theory and Cards") {

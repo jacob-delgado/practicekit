@@ -53,10 +53,13 @@ final class ScaleModel {
         }
     }
 
-    /// The click's tempo for the part being played, if it has one.
-    var clickTempo: Int? {
-        if case .learning(_, let gate) = mode { gate.current?.tempoBPM } else { nil }
+    /// The part of the gate being played; none in a review or once passed.
+    var partBeingPlayed: GatePart? {
+        if case .learning(_, let gate) = mode { gate.current } else { nil }
     }
+
+    /// The click's tempo for the part being played, if it has one.
+    var clickTempo: Int? { partBeingPlayed?.tempoBPM }
 
     /// Counts a run of the part being played, at `tempoBPM` (nil with the
     /// click off); the coach's fifth clean in a row passes it.

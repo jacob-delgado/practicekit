@@ -141,17 +141,36 @@ struct ScalePathTests {
 struct ScaleGateTests {
     @Test(arguments: [
         (
-            ScaleType.minorPentatonic,
-            "Each part counts only runs at its own tempo or faster. Eyes closed counts at any tempo."
+            ScaleType.minorPentatonic, GatePart?.some(.oneNotePerClick),
+            "Now one note a click at 80 BPM: only runs at 80 BPM or faster count. Start slower if you need to, and after 5 clean in a row go 5 BPM faster: right comes before fast."
         ),
-        (ScaleType.mixolydian, "Only runs at 60 BPM or faster count toward the shape."),
+        (
+            ScaleType.minorPentatonic, GatePart?.some(.twoNotesPerClick),
+            "Now two notes a click at 60 BPM, each pair even: only runs at 60 BPM or faster count."
+        ),
+        (
+            ScaleType.minorPentatonic, GatePart?.some(.eyesClosed),
+            "Now with your eyes closed, relaxed and even: a run at any tempo counts."
+        ),
+        (
+            ScaleType.minorPentatonic, GatePart?.none,
+            "One note a click at 80 BPM, then two a click at 60, then a run with your eyes closed."
+        ),
+        (
+            ScaleType.mixolydian, GatePart?.some(.shape),
+            "One note a click at 80 BPM, then two a click at 60. Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
+        ),
+        (
+            ScaleType.mixolydian, GatePart?.some(.ear),
+            "One note a click at 80 BPM, then two a click at 60. Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
+        ),
     ])
-    func theCountingRuleNamesEachPartsTempo(type: ScaleType, rule: String) {
+    func theClickAdviceFollowsThePartBeingPlayed(type: ScaleType, part: GatePart?, advice: String) {
         // Arrange
         let step = ScaleStep(Scale(key: PitchClass(7), type: type), .number(1))
 
         // Act & Assert
-        #expect(step.countingRule == rule)
+        #expect(step.clickAdvice(during: part) == advice)
     }
 
     @Test func aScalesGateIsItsRunsAtEightyAndSixtyThenEyesClosed() {
