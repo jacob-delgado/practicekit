@@ -33,13 +33,27 @@ public struct RepCoach: Equatable, Sendable {
 
     /// What one recorded try was.
     public struct Recorded: Equatable, Sendable {
-        /// Whether it was the cold run.
-        public let wasColdRun: Bool
-        /// Whether it was the first run: the cold run, or a later sitting's
-        /// first run after it.
-        public let wasFirstRun: Bool
+        /// Which try it was.
+        public enum Run: Equatable, Sendable {
+            /// The day's cold run, which counts toward nothing.
+            case coldRun
+            /// A later sitting's first run after it, asked for alone and
+            /// counted as a rep.
+            case firstRun
+            /// An ordinary rep.
+            case rep
+        }
+
+        /// Which try it was.
+        public let run: Run
         /// Whether it brought help.
         public let broughtHelp: Bool
+
+        /// Whether it was the cold run.
+        public var wasColdRun: Bool { run == .coldRun }
+        /// Whether it was the first run: the cold run, or a later sitting's
+        /// first run after it.
+        public var wasFirstRun: Bool { run != .rep }
     }
 
     /// Where the coach is.
@@ -115,11 +129,11 @@ public struct RepCoach: Equatable, Sendable {
             coldRun = rep
             firstRun = rep
             phase = .counting(streak: 0, missesInARow: 0)
-            return Recorded(wasColdRun: true, wasFirstRun: true, broughtHelp: false)
+            return Recorded(run: .coldRun, broughtHelp: false)
         case .awaitingFirstRun:
             firstRun = rep
             let counted = count(rep, afterStreak: 0, misses: 0)
-            return Recorded(wasColdRun: false, wasFirstRun: true, broughtHelp: counted.broughtHelp)
+            return Recorded(run: .firstRun, broughtHelp: counted.broughtHelp)
         case .counting(let streak, let misses):
             return count(rep, afterStreak: streak, misses: misses)
         }
@@ -132,16 +146,16 @@ public struct RepCoach: Equatable, Sendable {
         case .clean:
             phase = .counting(streak: streak + 1, missesInARow: 0)
             bestStreak = max(bestStreak, streak + 1)
-            return Recorded(wasColdRun: false, wasFirstRun: false, broughtHelp: false)
+            return Recorded(run: .rep, broughtHelp: false)
         case .miss:
             phase = .counting(streak: 0, missesInARow: misses + 1)
             // Misses bring their help whatever else is showing, unless it is
             // already theirs.
             guard misses + 1 >= rules.missesBeforeHelp, help.reason != .missesInARow else {
-                return Recorded(wasColdRun: false, wasFirstRun: false, broughtHelp: false)
+                return Recorded(run: .rep, broughtHelp: false)
             }
             ask(.missesInARow)
-            return Recorded(wasColdRun: false, wasFirstRun: false, broughtHelp: true)
+            return Recorded(run: .rep, broughtHelp: true)
         }
     }
 

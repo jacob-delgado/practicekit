@@ -136,6 +136,21 @@ struct RepCoachTests {
         #expect(coach.hasPassed)
         #expect(coach.target == 3)
     }
+
+    @Test func theColdRunAndALaterSittingsFirstRunAreEachTheFirstRun() {
+        // Arrange: one coach awaiting the cold run, one a later first run
+        var cold = RepCoach(startsWithColdRun: true)
+        var later = RepCoach(startsWithColdRun: true)
+        later.coldRunPlayedEarlier()
+
+        // Act
+        let coldRun = cold.record(.miss)
+        let firstRun = later.record(.clean)
+        let rep = later.record(.clean)
+
+        // Assert
+        #expect([coldRun.run, firstRun.run, rep.run] == [.coldRun, .firstRun, .rep])
+    }
 }
 
 struct RepTempoTests {
@@ -150,21 +165,6 @@ struct RepTempoTests {
         // Act & Assert: the click's, or none with the click off
         #expect(kind.repTempo(songBPM: 120, clickBPM: 80) == 80)
         #expect(kind.repTempo(songBPM: 120, clickBPM: nil) == nil)
-    }
-
-    @Test func theColdRunAndALaterSittingsFirstRunAreEachTheFirstRun() {
-        // Arrange: one coach awaiting the cold run, one a later first run
-        var cold = RepCoach(startsWithColdRun: true)
-        var later = RepCoach(startsWithColdRun: true)
-        later.coldRunPlayedEarlier()
-
-        // Act
-        let coldRun = cold.record(.miss)
-        let firstRun = later.record(.clean)
-        let rep = later.record(.clean)
-
-        // Assert: each first is, a rep after it isn't
-        #expect(coldRun.wasFirstRun && firstRun.wasFirstRun && !rep.wasFirstRun)
     }
 
     @Test(arguments: [
