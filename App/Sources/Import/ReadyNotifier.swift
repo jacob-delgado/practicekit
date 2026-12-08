@@ -15,12 +15,12 @@ struct ReadyNotifier {
         }
     }
 
-    /// Whether notifications are allowed now: the person can turn them off
-    /// in System Settings at any time.
-    func isAllowed() async -> Bool {
-        let status = await UNUserNotificationCenter.current().notificationSettings()
-            .authorizationStatus
-        return status == .authorized || status == .provisional
+    /// Whether notifications are refused now: the person can turn them off
+    /// in System Settings at any time. Not yet asked isn't refused: the
+    /// system is asking while the setting turns on.
+    func isRefused() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            == .denied
     }
 
     func announce(_ song: String) async {
