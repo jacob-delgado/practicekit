@@ -51,6 +51,19 @@ public struct SongChords: Equatable, Sendable, Codable {
         chosen[chord.symbol] = voicingID
     }
 
+    /// The chords moved by `shift`, as a song with its Key shifted is
+    /// played: each chord's chosen shape goes with it.
+    public func transposed(by shift: KeyShift) -> SongChords {
+        var moved = SongChords()
+        moved.progression = progression.map { $0.transposed(by: shift) }
+        moved.chosen = Dictionary(
+            chosen.compactMap { symbol, voicingID in
+                Chord(symbol: symbol).map { ($0.transposed(by: shift).symbol, voicingID) }
+            },
+            uniquingKeysWith: { first, _ in first })
+        return moved
+    }
+
     /// The way chosen for `chord`, or its easiest way behind the capo if
     /// none was chosen.
     public func voicing(for chord: Chord) -> Voicing? {

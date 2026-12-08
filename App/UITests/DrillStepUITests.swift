@@ -262,6 +262,29 @@ final class DrillStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheChordsFollowTheSongsKeyShift() throws {
+        // Arrange: G D C F found in a G major song saved up 2 frets, in a
+        // session
+        let app = FixtureLibrary(songs: ["Song Shifted Chorded"]).launch()
+        app.startSession("15 min", song: "Song Shifted Chorded", drills: ["Chord changes"])
+
+        // Act: on to its chord changes step
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+
+        // Assert: found and keyed as heard, two frets up
+        XCTAssertTrue(
+            app.staticTexts["Key: A major (probably), with the song moved up 2 frets"]
+                .waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Found in the song: A E D G"].exists)
+
+        // Act: take them as the song's chords
+        app.buttons["Use These Chords"].click()
+
+        // Assert: the drill's chords are the ones heard
+        XCTAssertTrue(app.staticTexts["Chords: A E D G"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testTheKeyChooserStillWorksWhileTheSessionIsPaused() throws {
         // Arrange: the key chooser open on the song's chord changes
         let app = FixtureLibrary(songs: ["Song Chorded"]).launch()

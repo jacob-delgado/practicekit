@@ -23,10 +23,16 @@ final class ChordStepModel {
 
     let source: Source
     var tab = Tab.shapes
+    /// The chords as heard: the song's, moved by its Key shift.
     private(set) var chords: SongChords
-    /// The song's key file: the key heard in its sound, and the one chosen.
+    /// How far the song is moved from the recording: its saved Key shift,
+    /// which the chords and the key follow, as the song is heard.
+    private(set) var keyShift = KeyShift.none
+    /// The song's key file, as the recording has it: the key heard in its
+    /// sound, and the one chosen.
     private(set) var songKey = SongKey(heard: nil)
-    /// The chords Find Chords found through the song, in order.
+    /// The chords Find Chords found through the song, in order, as the
+    /// recording has them.
     private(set) var found: [Chord] = []
     private(set) var scores: [String: ChangeScore] = [:]
     /// The minute: the change chosen and where its minute is.
@@ -63,13 +69,18 @@ final class ChordStepModel {
         readScores()
     }
 
-    /// Reads the song's chords, its key and the chords found in it. Made
-    /// once for the session's step, so it can say what couldn't be read.
+    /// Reads the song's Key shift, its chords, its key and the chords
+    /// found in it. Made once for the session's step, so it can say what
+    /// couldn't be read.
     private func readFiles(of song: Song) {
         let folder = song.folder
+        problems.readSongFile("\(song.name)'s settings") { [weak self] in
+            let keyShift = try SongSettings.load(from: folder).keyShift
+            self?.keyShift = keyShift
+        }
         problems.readSongFile("\(song.name)'s chords") { [weak self] in
-            let chords = try SongChords.load(from: folder)
-            self?.chords = chords
+            guard let self else { return }
+            chords = try SongChords.load(from: folder).transposed(by: keyShift)
         }
         problems.readSongFile("\(song.name)'s key") { [weak self] in
             let songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
@@ -212,7 +223,7 @@ final class ChordStepModel {
     private func save() {
         guard let song else { return }
         do {
-            try chords.save(to: song.folder)
+            try chords.transposed(by: keyShift.reversed).save(to: song.folder)
         } catch {
             problem = "The chords could not be saved beside the song."
         }
@@ -221,22 +232,32 @@ final class ChordStepModel {
 
 /// The song's key, and the chords suggested from those found in it.
 extension ChordStepModel {
-    /// The song's likely key: the one chosen, or else the one its chords
-    /// (typed, or else found) and its sound suggest.
-    var key: ModalScale? { songKey.likely(typed: chords.progression, found: found) }
+    /// The song's likely key as heard: the one chosen, or else the one its
+    /// chords (typed, or else found) and its sound suggest, moved by the
+    /// Key shift.
+    var key: ModalScale? {
+        let typed = chords.transposed(by: keyShift.reversed).progression
+        return songKey.likely(typed: typed, found: found)?.shifted(by: keyShift)
+    }
 
     /// Whether the person chose the key.
     var isKeyChosen: Bool { songKey.chosen != nil }
 
-    /// "Key: G Mixolydian (probably)", without "probably" once chosen.
+    /// "Key: G Mixolydian (probably)", without "probably" once chosen, and
+    /// how far the song is moved: "Key: A major, with the song moved up 2
+    /// frets".
     var keyLine: String? {
-        key.map { "Key: \($0.everydayName)" + (isKeyChosen ? "" : " (probably)") }
+        let moved =
+            keyShift == .none
+            ? "" : ", with the song moved \(HeardKey(recorded: nil, shift: keyShift).move)"
+        return key.map { "Key: \($0.everydayName)" + (isKeyChosen ? "" : " (probably)") + moved }
     }
 
-    /// The loop the found chords repeat most, offered while none are typed.
+    /// The loop the found chords repeat most, as heard, offered while none
+    /// are typed.
     var suggestion: [Chord]? {
         guard chords.progression.isEmpty else { return nil }
-        return ChordChanges.mostRepeatedLoop(in: found)
+        return ChordChanges.mostRepeatedLoop(in: found)?.map { $0.transposed(by: keyShift) }
     }
 
     /// The suggested chords outside the key, each once: to check by ear, as
@@ -256,10 +277,11 @@ extension ChordStepModel {
         save()
     }
 
-    /// Keeps `scale` as the song's key, as the person chose it.
+    /// Keeps `scale`, the key heard, as the song's key, as the person chose
+    /// it: saved as the recording has it.
     func chooseKey(_ scale: ModalScale) {
         guard let song else { return }
-        songKey.chosen = scale
+        songKey.chosen = scale.shifted(by: keyShift.reversed)
         let (chosen, folder) = (songKey, song.folder)
         problems.attempt(.notSaved("\(song.name)'s key", of: folder)) {
             try chosen.save(to: folder)

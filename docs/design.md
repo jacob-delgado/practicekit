@@ -387,7 +387,13 @@ Every suggestion the user takes is recorded.
   the chosen shapes, and a **one-minute changes** drill (timer, count, last
   and best, *Hear the change*). The minute holds while the session is
   paused. Two chords chosen on Today are drilled the same way, kept under no
-  song, and chart with every other change in Progress.
+  song, and chart with every other change in Progress. A song saved with
+  its Key moved is drilled as it is heard: its chords, its key and the
+  chords found are moved with it ("Key: A major (probably), with the song
+  moved up 2 frets"), since those are the shapes the hands play along to;
+  what is typed or chosen is kept as the recording has it, so the Key can
+  move again without changing the song's chords. Each change's minutes are
+  kept under the chords played.
 - **The journal and reports** name what each step worked on ("Scale, F
   major, position 3") and say when a session was stopped early or cut
   short.
