@@ -128,6 +128,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, lessonID: String, doneAt: Date
     }
 
+    /// One answer to a flash card.
+    public struct CardAnswerRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, cardID: String, answeredAt: Date, wasRight: Bool
+    }
+
     /// What a person lets PracticeKit look up online.
     public struct OnlineLookupsRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, coverArt: Bool, lyrics: Bool, chosenAt: Date
@@ -147,6 +152,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedSessionEndings = "sessionEndings"
         case savedStepDetails = "stepDetails"
         case savedTheoryLessonsDone = "theoryLessonsDone"
+        case savedCardAnswers = "cardAnswers"
     }
 
     /// The format's version.
@@ -225,6 +231,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedTheoryLessonsDone = newValue }
     }
     private var savedTheoryLessonsDone: [TheoryLessonDoneRecord]?
+    /// Every flash card answer. Empty in a backup made before they were
+    /// kept.
+    public var cardAnswers: [CardAnswerRecord] {
+        get { savedCardAnswers ?? [] }
+        set { savedCardAnswers = newValue }
+    }
+    private var savedCardAnswers: [CardAnswerRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
@@ -233,7 +246,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + songRatings.count
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
-            + theoryLessonsDone.count
+            + theoryLessonsDone.count + cardAnswers.count
     }
 }
 
@@ -391,6 +404,11 @@ extension Journal {
         }
         archive.theoryLessonsDone = try all(TheoryLessonDone.self).map {
             .init(id: $0.id, personID: $0.personID, lessonID: $0.lessonID, doneAt: $0.doneAt)
+        }
+        archive.cardAnswers = try all(CardAnswer.self).map {
+            .init(
+                id: $0.id, personID: $0.personID, cardID: $0.cardID, answeredAt: $0.answeredAt,
+                wasRight: $0.wasRight)
         }
     }
 }
