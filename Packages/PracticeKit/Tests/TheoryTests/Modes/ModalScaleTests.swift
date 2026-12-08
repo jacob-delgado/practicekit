@@ -172,4 +172,26 @@ struct ModalScaleTests {
         #expect(mixolydian?.added == ["C", "F"])
         #expect(locrian == nil)
     }
+
+    @Test func aHomeInTheFamilyIsWrittenAsTheFamilyWritesIt() throws {
+        // Arrange: C♯ Phrygian, whose notes are A major's
+        let phrygian = ModalScale(home: try #require(PitchClass(name: "C♯")), mode: .phrygian)
+
+        // Act
+        let names = [1, 8, 6].map { phrygian.homeName(PitchClass($0)) }
+
+        // Assert: C♯ and G♯ as A major writes them, F♯ as it is
+        #expect(names == ["C♯", "G♯", "F♯"])
+    }
+
+    @Test func aHomeOutsideTheFamilyIsWrittenAsItsModeWouldBe() throws {
+        // Arrange: G Mixolydian, whose notes are C major's
+        let mixolydian = ModalScale(home: try #require(PitchClass(name: "G")), mode: .mixolydian)
+
+        // Act: E♭ and D♭ aren't C major's; Mixolydian on them is written so
+        let names = [3, 1].map { mixolydian.homeName(PitchClass($0)) }
+
+        // Assert
+        #expect(names == ["E♭", "D♭"])
+    }
 }
