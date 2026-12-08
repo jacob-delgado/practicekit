@@ -1,8 +1,8 @@
 import XCTest
 
 /// Progress's best-tempo chart: a song's 5-in-a-row tempo day by day, its
-/// clean cold runs, what's next once it reaches full speed, and choosing
-/// the song to chart.
+/// cold runs, what's next once it reaches full speed, and choosing the
+/// song to chart.
 final class TempoChartUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -32,12 +32,13 @@ final class TempoChartUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Progress"].click()
 
-        // Assert: charted at 120 with the clean cold run beside it, full
-        // speed reached, and what's next
+        // Assert: charted at 120 with the clean cold run beside it, named
+        // in the legend, full speed reached, and what's next
         let title = "Best tempo for 5 clean in a row: Song 120"
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
         XCTAssertTrue(chart.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["Clean cold run"].exists, "in the legend")
         let said = "Full speed, 5 clean in a row. Next: a clean cold run"
         let next = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))

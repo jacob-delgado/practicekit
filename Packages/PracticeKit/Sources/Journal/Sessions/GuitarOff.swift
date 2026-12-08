@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// Whether a rep was played with the song's guitar part in the mix.
-public enum GuitarPart: Sendable {
+public enum GuitarPart: Equatable, Sendable {
     /// In the mix, as recorded: what a rep from before version 18 reads as.
     case heard
     /// Left out (muted for playing along, or in the mixer), so the person
@@ -62,6 +62,15 @@ extension Journal {
             return session.songPath == songPath && session.endedAt != nil
                 && step.playsTheSessionsSong && !parts.contains(PartStep(step))
         }.compactMap(\.tempoBPM).max()
+    }
+
+    /// The reps `person` played with the guitar off: their ``RepRecord/id``.
+    func guitarOffRepIDs(of person: Person) throws -> Set<UUID> {
+        let id = person.id
+        return Set(
+            try context.fetch(
+                FetchDescriptor<GuitarOffRep>(predicate: #Predicate { $0.personID == id })
+            ).map(\.repID))
     }
 
     /// The steps of `person`'s sessions that worked on one part of a song,

@@ -171,7 +171,7 @@ struct BestTempoTests {
         #expect(lines == ["Song A": [DayTempo(day: Self.monday, bpm: 70)]])
     }
 
-    @Test func eachDaysCleanColdRunIsAPointApartFromTheHeldLine() throws {
+    @Test func eachDaysColdRunIsAPointApartFromTheHeldLine() throws {
         // Arrange: Monday clean at 72, then five warm at 80; Tuesday missed
         // at 75; Wednesday clean at 78
         let journal = try Journal(url: nil)
@@ -186,21 +186,23 @@ struct BestTempoTests {
             journal, sam, song: "Song A", at: Self.monday + 2 * 86_400, reps: [], coldRun: 78)
 
         // Act
-        let coldRuns = try journal.cleanColdRunTempos(
-            for: sam, in: Self.week, calendar: Self.calendar)
+        let coldRuns = try journal.coldRuns(for: sam, in: Self.week, calendar: Self.calendar)
 
-        // Assert: the clean ones, and the line still only the warm reps'
+        // Assert: each, clean or not, and the line still only the warm reps'
         #expect(
             coldRuns == [
                 "Song A": [
-                    DayTempo(day: Self.monday, bpm: 72),
-                    DayTempo(day: Self.monday + 2 * 86_400, bpm: 78),
+                    ColdRunPoint(day: Self.monday, bpm: 72, isClean: true, guitar: .heard),
+                    ColdRunPoint(
+                        day: Self.monday + 86_400, bpm: 75, isClean: false, guitar: .heard),
+                    ColdRunPoint(
+                        day: Self.monday + 2 * 86_400, bpm: 78, isClean: true, guitar: .heard),
                 ]
             ])
         #expect(try Self.lines(journal, sam) == ["Song A": [DayTempo(day: Self.monday, bpm: 80)]])
     }
 
-    @Test func aDaysFirstCleanColdRunOfTheWholeSongIsItsPoint() throws {
+    @Test func aDaysFirstColdRunOfTheWholeSongIsItsPoint() throws {
         // Arrange: Monday, a clean cold run at 70 and a second sitting's at
         // 90; Tuesday, the chorus's alone at 95
         let journal = try Journal(url: nil)
@@ -218,10 +220,12 @@ struct BestTempoTests {
         try journal.finish(chorus, at: Self.monday + 87_000, pausedSeconds: 0)
 
         // Act
-        let coldRuns = try journal.cleanColdRunTempos(
-            for: sam, in: Self.week, calendar: Self.calendar)
+        let coldRuns = try journal.coldRuns(for: sam, in: Self.week, calendar: Self.calendar)
 
         // Assert: the day's first, and never a part's
-        #expect(coldRuns == ["Song A": [DayTempo(day: Self.monday, bpm: 70)]])
+        #expect(
+            coldRuns == [
+                "Song A": [ColdRunPoint(day: Self.monday, bpm: 70, isClean: true, guitar: .heard)]
+            ])
     }
 }
