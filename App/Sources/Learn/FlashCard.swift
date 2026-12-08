@@ -41,7 +41,7 @@ struct FlashCard: View {
             } else {
                 Text(
                     model.deck == .due
-                        ? "Nothing is due. Choose \(model.title(of: .shown)), Which Mode or Fretboard to learn new cards."
+                        ? "Nothing is due. Choose \(newCardDecks) to learn new cards."
                         : "No cards here yet."
                 )
                 .fixedSize(horizontal: false, vertical: true)
@@ -51,6 +51,13 @@ struct FlashCard: View {
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Flash card")
+    }
+
+    /// The decks that hold new cards: "A Fifth Up, Which Mode, Fretboard
+    /// or Intervals".
+    private var newCardDecks: String {
+        LearnModel.Deck.allCases.filter { $0 != .due }.map { model.title(of: $0) }
+            .formatted(.list(type: .or))
     }
 
     private var deckPicker: some View {

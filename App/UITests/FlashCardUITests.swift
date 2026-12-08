@@ -31,4 +31,21 @@ final class FlashCardUITests: XCTestCase {
         XCTAssertTrue(answered)
         XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testLessonTwosIntervalCardsHaveADeck() throws {
+        // Arrange
+        let app = openLearn()
+
+        // Act
+        app.radioButtons["Intervals"].click()
+
+        // Assert: by ear or by size, whichever comes first today
+        let question = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "value == 'Which interval do you hear?' OR value BEGINSWITH 'How many semitones'"
+            ))
+        XCTAssertTrue(question.firstMatch.waitForExistence(timeout: 5))
+    }
 }

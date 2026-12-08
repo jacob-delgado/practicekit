@@ -664,7 +664,8 @@ One page with no scrolling:
   mode on the same home so the drone's note never names it; and
   what makes each one), *Your songs*, *Fretboard* (the natural notes to
   fret 12, an open string named by its number, in an order of the day so
-  no answer follows from the one before). *Play the
+  no answer follows from the one before), *Intervals* (by ear and by
+  size, lesson 2's, in the day's order too). *Play the
   sound* on every card; ear-training cards play an interval, a scale over
   a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
   box 3 weekly; right moves up, wrong goes back to box 1. Return shows
