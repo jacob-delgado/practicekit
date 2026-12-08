@@ -522,10 +522,12 @@ Every suggestion the user takes is recorded.
   *Lesson* badge, minutes against plan, a colored dot and words for how it
   felt, goals met, songs. Expanded: summary, key numbers, goals, what
   happened (time-stamped), the person's notes ("What broke, and what fixed
-  it"), teacher comments, and *Mark as Lesson Day* (or *Not a Lesson
+  it"), teacher comments, and *Mark as Lesson Day* (or *Unmark Lesson
   Day*). *Expand all*, *Collapse all*. Choosing a calendar day opens it.
-- A lesson day is marked from a calendar day's menu (right-click), the open
-  day, or *Session › Mark Today as a Lesson Day* on Today or the Journal.
+- A lesson day is marked from the open day, a calendar day's menu
+  (Control-click), or *Session › Mark Today as a Lesson Day* (*Unmark
+  Today as a Lesson Day*) on Today or the Journal; the calendar's caption
+  names all three. Each title is a verb, as the HIG asks of a button.
 - *Share report…* and *Open a report…* in the toolbar.
 
 ### Progress

@@ -38,7 +38,7 @@ struct SessionCommands: Commands {
                 .disabled(today?.draft == nil || session != nil)
             Button(
                 lessonToday?.isLesson == true
-                    ? "Today Isn't a Lesson Day" : "Mark Today as a Lesson Day"
+                    ? "Unmark Today as a Lesson Day" : "Mark Today as a Lesson Day"
             ) { lessonToday?.toggle() }
             .disabled(lessonToday == nil)
             Divider()
