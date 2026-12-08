@@ -53,11 +53,17 @@ final class TodayModel {
     /// Whether the two-chord chooser is open: asked for, or chord changes
     /// turned on with no song to take them from.
     var isChoosingChords = false
+    /// Whether the song was played in an earlier sitting today, so the
+    /// plan doesn't open by hearing it again.
+    private(set) var songToday = SessionPlan.SongToday.notYetPlayed {
+        didSet { replan() }
+    }
     /// What a plan is suggested from; the same again keeps the plan as is.
     private struct PlanInputs: Equatable {
         let focus: PracticeFocus
         let minutes: Int
         let sitting: Sitting
+        let songToday: SessionPlan.SongToday
         let rules: PracticeRules
     }
     /// What the plan showing was suggested for.
@@ -160,11 +166,13 @@ final class TodayModel {
         }
         // The same choices again (a refresh, a goal ticked, the same song
         // chosen) keep the plan and the person's edits to it.
-        let inputs = PlanInputs(focus: focus, minutes: minutes, sitting: sitting, rules: rules)
+        let inputs = PlanInputs(
+            focus: focus, minutes: minutes, sitting: sitting, songToday: songToday, rules: rules)
         guard inputs != plannedFor || draft == nil else { return }
         do {
             let steps = try SessionPlan.suggest(
-                minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules)
+                minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules,
+                songToday: songToday)
             show(.ready(PlanDraft(suggested: steps)), for: inputs)
         } catch SessionPlan.Failure.tooShort(let minimum) {
             show(.waiting("A session is at least \(minimum) minutes."), for: nil)
@@ -309,16 +317,25 @@ final class TodayModel {
     }
 }
 
-/// The chosen song: whether it has gone its last practice days without
-/// getting better.
+/// The chosen song: whether it was played earlier today, and whether it
+/// has gone its last practice days without getting better.
 extension TodayModel {
-    /// Works out whether the chosen song is stuck; not, when its practice
-    /// can't be read.
+    /// Works out whether the chosen song was played earlier today and
+    /// whether it is stuck; not, when its practice can't be read.
     private func checkProgress() {
         guard let journal, let person, let songPath else {
             isSongStuck = false
+            if songToday != .notYetPlayed { songToday = .notYetPlayed }
             return
         }
+        var today = SessionPlan.SongToday.notYetPlayed
+        problems.attempt(.notRead("whether you played this song earlier today")) { [self] in
+            let played = try journal.hasPlayedColdRun(
+                ofSong: songPath, for: person, onDayOf: .now, calendar: calendar)
+            if played { today = .playedEarlier }
+        }
+        // Unread, the song is planned as new today: heard first again.
+        if songToday != today { songToday = today }
         let read = problems.attempt(.notRead("your recent practice with this song")) { [self] in
             try checkProgress(of: songPath, for: person, in: journal, now: .now)
         }
