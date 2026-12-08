@@ -102,8 +102,19 @@ extension ModeGuide {
         }
         guard !held.isEmpty else { return nil }
         let name = chord.symbol.split(separator: "/").first.map(String.init) ?? chord.symbol
+        // Other chords of the mode hold its notes too (Dm holds Mixolydian's
+        // F): what gives it away is the backing playing this one against
+        // home, so the sentence says that, not that only it holds them.
+        let notes = held.map(\.note).joined(separator: " and ")
+        let role =
+            switch (held.count == scale.changes.count, held.count == 1) {
+            case (true, true): "the note that makes the mode"
+            case (true, false): "the notes that make the mode"
+            case (false, true): "one of the notes that make the mode"
+            case (false, false): "notes that make the mode"
+            }
         return
-            "The diamond marks \(name), the chord that gives \(scale.mode.name) away: it holds \(held.map(\.note).joined(separator: " and "))."
+            "The diamond marks \(name), the chord the backing plays to give \(scale.mode.name) away: it holds \(notes), \(role)."
     }
 }
 

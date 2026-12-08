@@ -47,8 +47,13 @@ struct ModePanelTests {
 
         // Assert: Locrian's C chord holds its C, not its F
         #expect(
-            mixolydian == "The diamond marks F, the chord that gives Mixolydian away: it holds F.")
-        #expect(locrian == "The diamond marks C, the chord that gives Locrian away: it holds C.")
+            mixolydian
+                == "The diamond marks F, the chord the backing plays to give Mixolydian away: it holds F, the note that makes the mode."
+        )
+        #expect(
+            locrian
+                == "The diamond marks C, the chord the backing plays to give Locrian away: it holds C, one of the notes that make the mode."
+        )
     }
 
     @Test func majorAndMinorAreTheYardsticks() throws {

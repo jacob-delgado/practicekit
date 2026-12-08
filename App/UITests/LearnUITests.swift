@@ -120,7 +120,7 @@ final class LearnUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["One step darker than G Ionian: F♯ becomes F."].exists)
         XCTAssertTrue(
             app.staticTexts[
-                "The diamond marks F, the chord that gives Mixolydian away: it holds F."
+                "The diamond marks F, the chord the backing plays to give Mixolydian away: it holds F, the note that makes the mode."
             ].exists)
         XCTAssertTrue(
             app.buttons["Backing Chords: G – F/G"].exists
