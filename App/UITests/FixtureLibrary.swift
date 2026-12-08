@@ -29,6 +29,9 @@ struct FixtureLibrary {
     /// Whether a song's player can't start its sound output, as when the
     /// chosen output device is gone.
     var soundUnavailable = false
+    /// Whether every quiz question shows a chord box, which a day's quiz
+    /// shows only now and then.
+    var quizShowsChordBoxes = false
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -56,6 +59,9 @@ struct FixtureLibrary {
         }
         if soundUnavailable {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_SOUND"] = "unavailable"
+        }
+        if quizShowsChordBoxes {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_QUIZ"] = "chord-boxes"
         }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")

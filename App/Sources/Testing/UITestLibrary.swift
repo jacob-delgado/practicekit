@@ -28,6 +28,11 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "refused"
         }
 
+        /// Whether the test asks for a quiz of chord boxes only.
+        static var quizShowsChordBoxes: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_QUIZ"] == "chord-boxes"
+        }
+
         /// Whether the test makes a song's sound output fail to start.
         static var soundUnavailable: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"] == "unavailable"

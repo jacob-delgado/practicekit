@@ -128,7 +128,7 @@ final class QuizModel {
         else { return }
         quizDay = quiz
         var planner = QuizPlanner(
-            history: history, learnedCards: learned, today: quiz.day,
+            bank: Self.questions, history: history, learnedCards: learned, today: quiz.day,
             seed: QuizRandom.seed(day: quiz.day, person: person.id))
         slots = planner.slots()
         self.planner = planner
@@ -345,5 +345,20 @@ extension QuizModel {
             }
             try journal.endQuiz(quiz, early: false, at: evening.addingTimeInterval(240))
         }
+    }
+}
+
+extension QuizModel {
+    /// The questions a quiz is drawn from: under UI test, chord boxes only
+    /// when the test asks, since a day's quiz shows one only now and then.
+    fileprivate static var questions: [QuizQuestion] {
+        #if DEBUG
+            if UITestLibrary.quizShowsChordBoxes {
+                return QuizBank.all.filter {
+                    if case .chordDiagram = $0.presentation { true } else { false }
+                }
+            }
+        #endif
+        return QuizBank.all
     }
 }
