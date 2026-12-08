@@ -14,7 +14,7 @@ struct JournalArchiveTests {
             for: sam, plannedMinutes: 10, songPath: "Song", steps: [("song", 10)], at: noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 80, guitarOff: true, in: step, at: noon + 30)
+            clean: true, coldRun: true, tempoBPM: 80, guitar: .silent, in: step, at: noon + 30)
         try journal.finish(session, at: noon + 600, pausedSeconds: 0)
         try journal.rate(session, feeling: .happy, note: "Chorus is clean")
         try journal.addGoal("Verse", kind: .text, source: .person, for: sam, on: noon)

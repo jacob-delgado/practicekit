@@ -133,7 +133,7 @@ struct MainWindow: View {
         // A session's reps keep the tempo its song is playing at, and
         // whether its guitar part is silent.
         .onChange(of: sessionTempo, initial: true) { _, tempo in session?.songTempoBPM = tempo }
-        .onChange(of: sessionGuitarOff, initial: true) { _, off in session?.guitarOff = off }
+        .onChange(of: sessionGuitar, initial: true) { _, guitar in session?.guitar = guitar }
         // A song whose sections have rigs switches the live rig as it plays.
         .onChange(of: player?.sectionRigSlot) { _, slot in
             if let slot, play.isPlaying { play.slot = slot }
@@ -583,16 +583,18 @@ extension MainWindow {
     fileprivate func startSession() {
         sessions.start(journal: journal, person: people.current, today: today, songs: library.songs)
         sessions.session?.songTempoBPM = sessionTempo
-        sessions.session?.guitarOff = sessionGuitarOff
+        sessions.session?.guitar = sessionGuitar
     }
 
     /// The tempo of the song the session's step plays, as it plays; nil
     /// when the player shows another song or none.
     fileprivate var sessionTempo: Int? { sessionPlayer?.playingTempoBPM }
 
-    /// Whether the song the session's step plays has its guitar part
-    /// silent; false when the player shows another song or none.
-    fileprivate var sessionGuitarOff: Bool { sessionPlayer?.guitarIsSilent == true }
+    /// The guitar part of the song the session's step plays, as it plays;
+    /// heard when the player shows another song or none.
+    fileprivate var sessionGuitar: GuitarPart {
+        sessionPlayer?.guitarIsSilent == true ? .silent : .heard
+    }
 
     /// The player, while it shows the song the session's step plays.
     private var sessionPlayer: PlayerModel? {

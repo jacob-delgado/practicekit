@@ -238,10 +238,10 @@ final class SessionModel {
     /// the player's speed); nil when it isn't the song showing. Kept with
     /// each rep of a step that plays the song, for best clean tempo.
     var songTempoBPM: Int?
-    /// Whether the session's song plays with its guitar part silent; false
-    /// when it isn't the song showing. Kept with each rep of a step that
-    /// plays the song, for the cold run with the guitar off.
-    var guitarOff = false
+    /// The session's song's guitar part as it plays: silent or heard, and
+    /// heard when it isn't the song showing. Kept with each rep of a step
+    /// that plays the song, for the cold run with the guitar off.
+    var guitar = GuitarPart.heard
     /// How each step's first run was played, by step, once played.
     private var firstRuns: [Int: HowPlayed] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
@@ -270,16 +270,16 @@ final class SessionModel {
         let recorded: RepCoach.Recorded
         do { recorded = try run.record(rep) } catch { return Self.nothingToDo(error) }
         let tempo = run.step.kind.repTempo(songBPM: songTempoBPM, clickBPM: clickBPM)
-        let guitarOff = run.step.kind.playsSong && guitarOff
+        let guitar = run.step.kind.playsSong ? guitar : .heard
         let date = Date.now
         problems.attempt(.notSaved("your rep")) { [journal] in
             try journal.recordRep(
                 clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: tempo,
-                guitarOff: guitarOff, in: step, at: date)
+                guitar: guitar, in: step, at: date)
         }
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
         if recorded.wasFirstRun {
-            firstRuns[run.index] = HowPlayed(tempoBPM: tempo, guitarOff: guitarOff)
+            firstRuns[run.index] = HowPlayed(tempoBPM: tempo, guitar: guitar)
         }
         if recorded.broughtHelp { noteHelpShown() }
     }
@@ -398,15 +398,15 @@ extension SessionModel {
     }
 }
 
-/// How a run was played: its tempo, when known, and whether the guitar
-/// part was silent.
+/// How a run was played: its tempo, when known, and whether the song's
+/// guitar part was heard.
 struct HowPlayed: Equatable {
     var tempoBPM: Int?
-    var guitarOff = false
+    var guitar = GuitarPart.heard
 
     /// "clean at 72 BPM", "not clean, at 72 BPM, with the guitar off".
     func said(_ rep: Rep) -> String {
-        rep.said(atBPM: tempoBPM) + (guitarOff ? ", with the guitar off" : "")
+        rep.said(atBPM: tempoBPM) + (guitar == .silent ? ", with the guitar off" : "")
     }
 }
 

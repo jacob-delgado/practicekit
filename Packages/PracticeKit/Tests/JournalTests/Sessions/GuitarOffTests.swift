@@ -11,10 +11,10 @@ struct GuitarOffTests {
     private static let day: TimeInterval = 86_400
 
     /// A session on `song` on day `day` from noon: its cold run at `bpm`,
-    /// clean unless `missed`, with the guitar off when `guitarOff`, then
+    /// clean unless `missed`, with the guitar `guitar`, then
     /// a warm clean rep at `warmBPM` with the guitar off, if given.
     private static func play(
-        _ song: String, coldRunAt bpm: Int, missed: Bool = false, guitarOff: Bool = true,
+        _ song: String, coldRunAt bpm: Int, missed: Bool = false, guitar: GuitarPart = .silent,
         warmBPM: Int? = nil, day: Int, by person: Person, in journal: Journal
     ) throws {
         let date = noon + Double(day) * Self.day
@@ -22,11 +22,11 @@ struct GuitarOffTests {
             for: person, plannedMinutes: 10, songPath: song, steps: [("song", 10)], at: date)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: !missed, coldRun: true, tempoBPM: bpm, guitarOff: guitarOff, in: step,
+            clean: !missed, coldRun: true, tempoBPM: bpm, guitar: guitar, in: step,
             at: date + 30)
         if let warmBPM {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: warmBPM, guitarOff: true, in: step,
+                clean: true, coldRun: false, tempoBPM: warmBPM, guitar: .silent, in: step,
                 at: date + 60)
         }
         try journal.finish(session, at: date + 600, pausedSeconds: 0)
@@ -41,7 +41,7 @@ struct GuitarOffTests {
         try Self.play("Song A", coldRunAt: 100, day: 0, by: sam, in: journal)
         try Self.play("Song A", coldRunAt: 110, day: 1, by: sam, in: journal)
         try Self.play("Song A", coldRunAt: 120, missed: true, day: 2, by: sam, in: journal)
-        try Self.play("Song A", coldRunAt: 130, guitarOff: false, day: 3, by: sam, in: journal)
+        try Self.play("Song A", coldRunAt: 130, guitar: .heard, day: 3, by: sam, in: journal)
         try Self.play(
             "Song A", coldRunAt: 90, warmBPM: 140, day: 4, by: sam, in: journal)
         try Self.play("Song B", coldRunAt: 150, day: 5, by: sam, in: journal)
@@ -57,7 +57,7 @@ struct GuitarOffTests {
         // Arrange
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.play("Song A", coldRunAt: 100, guitarOff: false, day: 0, by: sam, in: journal)
+        try Self.play("Song A", coldRunAt: 100, guitar: .heard, day: 0, by: sam, in: journal)
 
         // Act & Assert
         #expect(try journal.fastestCleanColdRunWithGuitarOff(ofSong: "Song A", for: sam) == nil)
