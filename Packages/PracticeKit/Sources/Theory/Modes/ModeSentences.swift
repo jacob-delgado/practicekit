@@ -119,8 +119,10 @@ extension ModeGuide {
             case (false, true): "one of the notes that make the mode"
             case (false, false): "notes that make the mode"
             }
+        // The chord and the note can share a name (F and F): "the F chord"
+        // keeps them apart.
         return
-            "The diamond marks \(name), the chord the backing plays to give \(scale.mode.name) away: it holds \(notes), \(role)."
+            "The diamond marks the \(name) chord: the backing plays it against home because it holds \(notes), \(role)."
     }
 }
 

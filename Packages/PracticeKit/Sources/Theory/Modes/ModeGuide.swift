@@ -18,7 +18,7 @@ public enum ModeGuide {
     }
 
     /// The degrees a mode's backing loop uses and how long each is held:
-    /// home first and longest, then the chord that gives the mode away.
+    /// home first and longest, then the chord that holds the note that makes the mode.
     static func loop(of mode: Mode) -> [(degree: Int, bars: Int)] {
         switch mode {
         case .lydian, .phrygian, .locrian: [(0, 2), (1, 2)]
