@@ -103,4 +103,16 @@ struct ModeCardsTests {
         #expect(
             !cards.contains { [.modesByEar, .modeColors, .modesOnEveryHome].contains($0.deck) })
     }
+
+    @Test func aKeyTheCircleWritesTheOtherWayAlsoGetsTheCirclesCards() throws {
+        // Arrange: C♯ major, which the circle writes D♭; its chords are D♭'s
+        let key = try #require(Key(named: "C♯"))
+
+        // Act
+        let cards = Cards.about(key)
+
+        // Assert: its own key signature, and D♭ major's chords
+        #expect(cards.contains { $0.prompt == "What is the key signature of C♯ major?" })
+        #expect(cards.contains { $0.deck == .primaryChords && $0.prompt.contains("D♭ major") })
+    }
 }
