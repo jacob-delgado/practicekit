@@ -72,16 +72,9 @@ public struct SongExporter: Sendable {
         for (index, variant) in variants.enumerated() {
             guard !Task.isCancelled else { break }
             progress(index, variants.count)
-            do {
-                made.append(
-                    try await make(
-                        variant, of: song, from: stems, storedGain: stemFiles.storedGain, in: mixes
-                    ))
-            } catch is CancellationError {
-                // Stopped while making one: its working files are gone, and
-                // the files made before it are returned, to be counted.
-                break
-            }
+            made.append(
+                try await make(
+                    variant, of: song, from: stems, storedGain: stemFiles.storedGain, in: mixes))
         }
         progress(made.count, variants.count)
         return made
@@ -109,7 +102,11 @@ public struct SongExporter: Sendable {
             try AudioFile.write(mix, to: part, as: format)
             let tagged = mixes.appending(path: ".\(UUID().uuidString)-tagged.m4a")
             defer { FileManager.default.removeWorkingItem(at: tagged) }
-            try await tag(part, as: tagged, metadata: metadata(for: variant, of: song))
+            // Tagging copies the file as it is, quickly, and runs to the end
+            // even when the export is stopped: AVFoundation stopped midway
+            // can write its file after the cleanup here has run.
+            let metadata = metadata(for: variant, of: song)
+            try await Task { try await tag(part, as: tagged, metadata: metadata) }.value
             try replace(final, with: tagged)
         default:
             try AudioFile.write(mix, to: part, as: format)

@@ -150,10 +150,10 @@ struct SongExporterTests {
             }
         }.value
 
-        // Assert: what it returns is what it left, and not every mix
+        // Assert: what it returns is all it left, no working file, and not
+        // every mix
         let mixes = song.folder.appending(path: "mixes")
         let left = try FileManager.default.contentsOfDirectory(atPath: mixes.path)
-            .filter { !$0.hasPrefix(".") }
         #expect(!files.isEmpty)
         #expect(files.count < MixRecipe.all.count)
         #expect(Set(files.map(\.lastPathComponent)) == Set(left))
