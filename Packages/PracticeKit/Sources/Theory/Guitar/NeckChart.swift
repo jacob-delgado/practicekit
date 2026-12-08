@@ -182,7 +182,9 @@ public struct NeckChart: Sendable {
     private func label(degree: Int, in view: View, mark: Mark) -> String {
         switch view {
         case .degrees: degrees[degree]
-        case .homeChord: [0: "R", 2: "3", 4: "5"][degree] ?? names[degree]
+        // The chord's 3rd and 5th as the scale has them: ♭3 in Dorian, ♭5 in Locrian.
+        case .homeChord:
+            degree == 0 ? "R" : [2, 4].contains(degree) ? degrees[degree] : names[degree]
         case .fromPentatonic where mark == .added: "+" + names[degree]
         default: names[degree]
         }
