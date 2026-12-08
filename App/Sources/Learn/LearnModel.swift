@@ -22,7 +22,7 @@ final class LearnModel {
     /// The flash card decks: what is due, the key or mode shown, telling
     /// the modes apart, and the fretboard.
     enum Deck: CaseIterable, Identifiable {
-        case due, shown, modes, fretboard
+        case due, shown, modes, fretboard, intervals
         var id: Self { self }
     }
 
@@ -280,6 +280,9 @@ final class LearnModel {
             Cards.modes
         case .fretboard:
             Cards.inDailyOrder(Cards.all.filter { $0.deck == .fretboard }, on: .now)
+        case .intervals:
+            Cards.inDailyOrder(
+                Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) }, on: .now)
         }
     }
 
@@ -291,6 +294,7 @@ final class LearnModel {
         case .shown: "A Fifth Up"
         case .modes: "Which Mode"
         case .fretboard: "Fretboard"
+        case .intervals: "Intervals"
         }
     }
 
