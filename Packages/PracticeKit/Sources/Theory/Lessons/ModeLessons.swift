@@ -12,13 +12,13 @@ extension TheoryLesson {
                 id: "modes.song-by-one-chord", chapter: .modes,
                 title: "Find a song’s mode by one chord",
                 text:
-                    "Find home first: the chord the song keeps coming back to. Then look for the chord that holds the note that makes the mode: a major ♭VII means Mixolydian, a major IV in a minor song means Dorian, a major II means Lydian, a ♭II means Phrygian. Many songs mix; “mostly Mixolydian” is a fine answer.",
+                    "Find home first: the chord the song keeps coming back to, and whether it’s major or minor. Then look for the chord that holds the note that makes the mode. In a major song, a major ♭VII means Mixolydian and a major II means Lydian. In a minor song, a major IV means Dorian and a ♭II means Phrygian, while a ♭VII is plain minor. Many songs mix; “mostly Mixolydian” is a fine answer.",
                 hear: nil),
             brightestAndDarkest(home: home),
             TheoryLesson(
                 id: "modes.locrian", chapter: .modes, title: "Locrian, explained",
                 text:
-                    "Locrian lowers both the 2nd and the 5th, so its home chord is diminished and rarely feels like home. You meet it over m7♭5 chords, the ii of a minor key. It isn’t one of the scales to drill.",
+                    "Locrian is minor with its 2nd and 5th lowered, so its home chord is diminished and rarely feels like home. You meet it over m7♭5 chords, the ii of a minor key. It isn’t one of the scales to drill.",
                 hear: nil),
             family(mixolydian),
         ]
