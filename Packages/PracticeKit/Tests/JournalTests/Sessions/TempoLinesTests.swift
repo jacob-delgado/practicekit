@@ -37,19 +37,18 @@ struct TempoLinesTests {
             ])
     }
 
-    @Test func aLineWithNoDayFromTheFirstIsLeftOutUnlessItsSectionsAreIn() {
+    @Test func aLineWithNoDayFromTheFirstIsLeftOut() {
         // Act
         let lines = Self.held.lines(from: Self.day(2))
 
-        // Assert: A's whole line and C's solo end before day 2; A's whole
-        // line stays, without its days, above its chorus's, which doesn't
+        // Assert: A's whole line and C's solo end before day 2, so neither
+        // is a line to chart, though A's chorus is; every line has days
         #expect(
             lines.map(\.line) == [
-                TempoLine(songPath: "A", sectionID: nil),
                 TempoLine(songPath: "A", sectionID: "a-chorus"),
                 TempoLine(songPath: "B", sectionID: nil),
             ])
-        #expect(lines.map(\.days.count) == [0, 1, 1])
+        #expect(lines.allSatisfy { !$0.days.isEmpty })
     }
 
     @Test func aSectionIsNamedAsItWasLastHeld() {

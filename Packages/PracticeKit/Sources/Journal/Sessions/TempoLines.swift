@@ -17,9 +17,7 @@ public struct HeldTempoLines: Equatable, Sendable {
 
     /// Every line with a day from `firstDay` on, and those days: song by
     /// song, the song with the latest day first (by path on a tie), each
-    /// song's whole line before its sections'. A song's whole line with a
-    /// day before then only stays, without days, above its sections'
-    /// lines, so a section is always seen with its song.
+    /// song's whole line before its sections'.
     public func lines(from firstDay: Date) -> [(line: TempoLine, days: [DayTempo])] {
         func from(_ days: [DayTempo]) -> [DayTempo] { days.filter { $0.day >= firstDay } }
         let paths = Set(songs.keys).union(sections.keys)
@@ -27,11 +25,8 @@ public struct HeldTempoLines: Equatable, Sendable {
             let parts = (sections[path] ?? []).map {
                 (TempoLine(songPath: path, sectionID: $0.id), from($0.days))
             }
-            .filter { !$0.1.isEmpty }
-            let wholeDays = from(songs[path] ?? [])
-            let keepsWhole = !wholeDays.isEmpty || (!parts.isEmpty && songs[path] != nil)
-            let whole = keepsWhole ? [(TempoLine(songPath: path, sectionID: nil), wholeDays)] : []
-            return (path, whole + parts)
+            let whole = (TempoLine(songPath: path, sectionID: nil), from(songs[path] ?? []))
+            return (path, ([whole] + parts).filter { !$0.1.isEmpty })
         }
         .filter { !$0.1.isEmpty }
         let latest = { (lines: [(TempoLine, [DayTempo])]) in
