@@ -367,6 +367,17 @@ cold runs nor the step below. The summary names it the same way and says how it 
 so does the Journal: each song step's line starts with its cold run or
 first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed").
 
+Runs in a row are back to back over the same stretch: the song playing
+over another stretch than the step's last run starts the count again,
+without a miss, and the heading says what the count is for while it isn't
+the step's own: "Clean in a row: Chorus alone" for a section looped,
+charted on its own line, or "Clean in a row: a loop, which isn't
+charted" for a loop that isn't a section, with *Save Loop as Section…*
+under the dots, so its runs are charted from then on. With the day's cold
+run due and a loop on, the coach warns "Today's cold run is the whole
+song: clear the loop first.", as a run over a loop isn't the song's cold
+run; the player's *Clear Loop* clears it.
+
 Clean and Miss are Return and Delete, or a pedal. Beside them, wherever
 they appear (the coach, above the buttons it decides; the metronome's
 speed trainer), one line says what counts: "Clean: right notes, each

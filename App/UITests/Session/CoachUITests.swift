@@ -177,4 +177,35 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[warning].waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testALoopThatIsntASectionCanBeSavedAsOneFromTheCoach() throws {
+        // Arrange: Song 120's cold run, then a loop over its opening
+        // second, paused
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
+        app.buttons["Play"].click()
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
+            ).firstMatch.waitForExistence(timeout: 5))
+        app.typeKey("]", modifierFlags: [])
+        app.buttons["Pause"].click()
+        XCTAssertTrue(
+            app.staticTexts["Clean in a row: a loop, which isn't charted"].waitForExistence(
+                timeout: 5))
+
+        // Act
+        app.buttons["Save Loop as Section…"].click()
+        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].waitForExistence(timeout: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Riff")
+        app.sheets.buttons["Save"].click()
+
+        // Assert: the count is the new section's, charted on its own line
+        XCTAssertTrue(app.staticTexts["Clean in a row: Riff alone"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Save Loop as Section…"].exists)
+    }
 }
