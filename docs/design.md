@@ -569,7 +569,9 @@ Every suggestion the user takes is recorded.
   a short loop, and an older song played faster can't hide the one being
   learned. A
   song counts from its step, eyes closed included, cold runs aside, as
-  in Progress; a review plays older work, so it isn't counted. Weeks
+  in Progress; a review plays older work, so it isn't counted. Only runs
+  of the whole song make its figure, as in Progress: a week of a part or
+  of loops alone has the song's time but no figure. Weeks
   that hit the goal circled. Under the weeks, a line for each figure
   names what it is about, by its weeks, since a figure alone can't say
   a new scale began and reads as ground lost: "A minor pentatonic,
