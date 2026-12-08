@@ -30,6 +30,8 @@ final class TabUITests: XCTestCase {
         XCTAssertTrue(app.radioButtons["Lead"].exists)
         // VoiceOver hears the bars and their notes
         XCTAssertTrue(staff.label.hasPrefix("Tab: Bar 1: E string 1"), staff.label)
+        // and the tab's bar length is labeled as that, not as a speed
+        XCTAssertTrue(app.radioButtons["Matches Song"].exists)
         try app.auditAccessibility()
     }
 

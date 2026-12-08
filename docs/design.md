@@ -424,8 +424,10 @@ Every suggestion the user takes is recorded.
   (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
   with its setting in `tab.json`. Repeats and first and second endings are
   played out; quarter notes follow the song's beats from bar 1 (on the first
-  beat, or wherever *Bar 1 Starts Here*, ⌃⌘B, puts it; half or double time
-  for beats at another pace), so the tab keeps time as the band does. *Loop
+  beat, or wherever *Bar 1 Starts Here*, ⌃⌘B, puts it; *Bar length* Half or
+  Double for beats at another pace, labeled so it doesn't read as a speed
+  or as the looper's Half Time feel), so the tab keeps time as the band
+  does. *Loop
   Bars…* loops by bar number. Older Guitar Pro files are #201.
 - **Notes** (#11): *Show Notes* (⌃⌘N) puts a piano roll under the waveform
   for Guitar & Other, Bass or Vocals, following playback (the waveform's
