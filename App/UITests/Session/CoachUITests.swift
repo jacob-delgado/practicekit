@@ -136,4 +136,45 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(
             app.sheets.staticTexts["Clean at full speed (120 BPM), with the guitar off"].exists)
     }
+
+    @MainActor
+    func testLoopingASectionStartsTheCountAgainAndSaysWhatItCountsFor() throws {
+        // Arrange: Song Parts 120's cold run, then three clean of the whole
+        // song
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession(song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
+        for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
+        let dots = { (count: Int) in
+            app.descendants(matching: .any)["\(count) of 5 clean in a row"]
+        }
+        XCTAssertTrue(dots(3).waitForExistence(timeout: 5))
+
+        // Act: loop the chorus: its count from none
+        app.loopSection("Chorus")
+        let startsAgain = dots(0).waitForExistence(timeout: 5)
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the chorus alone, counted from its first run
+        XCTAssertTrue(startsAgain)
+        XCTAssertTrue(app.staticTexts["Clean in a row: Chorus alone"].exists)
+        XCTAssertTrue(dots(1).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAColdRunDueWithALoopOnSaysToClearIt() throws {
+        // Arrange: Song Parts 120's cold run due
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession(song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+
+        // Act
+        app.loopSection("Chorus")
+
+        // Assert
+        let warning = "Today's cold run is the whole song: clear the loop first."
+        XCTAssertTrue(app.staticTexts[warning].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+    }
 }

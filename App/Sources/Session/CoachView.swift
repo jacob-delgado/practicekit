@@ -19,6 +19,10 @@ struct CoachView: View {
                 )
                 // Above the buttons it decides.
                 Text(Rep.coldRunCleanMeans)
+                if model.coldRunIsOverALoop {
+                    TintedIconLabel.problem(
+                        "Today's cold run is the whole song: clear the loop first.")
+                }
                 HStack {
                     Button("It Was Clean") { model.record(.clean) }
                         .help("It Was Clean (Return)")
@@ -40,17 +44,15 @@ struct CoachView: View {
                     // is the count's first.
                     .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
                 }
-                Text(
-                    model.coach.hasPassed
-                        ? "Passed: \(model.coach.target) clean in a row." : "Clean in a row")
+                Text(countHeading)
                 HStack(spacing: 6) {
                     ForEach(0..<model.coach.target, id: \.self) { dot in
-                        Image(systemName: dot < model.coach.streak ? "circle.fill" : "circle")
-                            .foregroundStyle(dot < model.coach.streak ? .green : .secondary)
+                        Image(systemName: dot < model.streak ? "circle.fill" : "circle")
+                            .foregroundStyle(dot < model.streak ? .green : .secondary)
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(model.coach.streak) of \(model.coach.target) clean in a row")
+                .accessibilityLabel("\(model.streak) of \(model.coach.target) clean in a row")
                 .accessibilityAddTraits(.isStaticText)
                 Text(Rep.cleanMeans)
                 HStack {
@@ -80,6 +82,13 @@ struct CoachView: View {
                 .disabled(model.stepSongCantPlay)
             }
         }
+    }
+
+    /// "Clean in a row", saying what for while it isn't the step's own
+    /// ("Clean in a row: Chorus alone"), or "Passed" once it has.
+    private var countHeading: String {
+        if model.coach.hasPassed { return "Passed: \(model.coach.target) clean in a row." }
+        return model.countsFor.map { "Clean in a row: \($0)" } ?? "Clean in a row"
     }
 }
 

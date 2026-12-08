@@ -114,6 +114,11 @@ public struct RepCoach: Equatable, Sendable {
     public mutating func coldRunPlayedEarlier() {
         if phase == .awaitingColdRun { phase = .awaitingFirstRun }
     }
+    /// What is played changed, as a loop moved to another passage: the
+    /// count of clean in a row starts again, missing nothing.
+    public mutating func startCountAgain() {
+        if case .counting = phase { phase = .counting(streak: 0, missesInARow: 0) }
+    }
     /// Clean reps in a row now.
     public var streak: Int {
         if case .counting(let streak, _) = phase { streak } else { 0 }

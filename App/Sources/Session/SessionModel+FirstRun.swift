@@ -36,6 +36,40 @@ extension SessionModel {
 /// How a run was played, or the session's song plays: its tempo at the
 /// player's speed and the song's own (full speed), when known, and whether
 /// the song's guitar part was heard.
+extension SessionModel {
+    /// Clean in a row now, for the coach's dots: none while the song plays
+    /// over another stretch than the step's last run, as the next run
+    /// starts the count again.
+    var streak: Int {
+        let last = lastCovered[index]
+        return last == nil || last == songPlaying.covering ? run.coach.streak : 0
+    }
+
+    /// Whether the day's cold run, asked for next in a step on the whole
+    /// song, would be played over a loop: not the whole song, so not its
+    /// cold run, and no later run today can be.
+    var coldRunIsOverALoop: Bool {
+        guard run.coach.awaitsColdRun, case .whole = stepSong else { return false }
+        return songPlaying.covering != .wholeSong
+    }
+
+    /// What the count of clean in a row is for, while a step on the song
+    /// plays a stretch other than its own: "Chorus alone", or a loop's,
+    /// which isn't charted; nil for the step's own.
+    var countsFor: String? {
+        guard run.step.kind.playsSong else { return nil }
+        switch songPlaying.covering {
+        case .wholeSong:
+            return nil
+        case .section(let id, let name):
+            if case .part(_, let part) = stepSong, part.id == id { return nil }
+            return "\(name) alone"
+        case .loop:
+            return "a loop, which isn't charted"
+        }
+    }
+}
+
 struct HowPlayed: Equatable {
     var tempoBPM: Int?
     var fullSpeedBPM: Int?

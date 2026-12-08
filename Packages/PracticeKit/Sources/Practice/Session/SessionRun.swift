@@ -211,6 +211,12 @@ public struct SessionRun: Equatable, Sendable {
         return recorded
     }
 
+    /// What the step on now plays changed: its coach's count of clean in a
+    /// row starts again.
+    public mutating func startCountAgain() {
+        coaches[index].startCountAgain()
+    }
+
     /// The day's cold run of the session's song is played, earlier today
     /// or in this session: a later step on the song asks for a warm first
     /// run instead.

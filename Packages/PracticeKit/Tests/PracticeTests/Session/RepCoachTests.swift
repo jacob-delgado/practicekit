@@ -109,6 +109,21 @@ struct RepCoachTests {
         #expect(!coach.hasPassed)
     }
 
+    @Test func playingSomethingElseStartsTheCountAgainWithoutAMiss() {
+        // Arrange: three clean, then the loop moved to another passage
+        var coach = RepCoach(startsWithColdRun: false)
+        for _ in 1...3 { coach.record(.clean) }
+
+        // Act
+        coach.startCountAgain()
+        for _ in 1...2 { coach.record(.clean) }
+
+        // Assert: two in a row, not five, and nothing missed
+        #expect(coach.streak == 2)
+        #expect(!coach.hasPassed)
+        #expect(coach.reps == Array(repeating: .clean, count: 5))
+    }
+
     @Test func threeMissesInARowBringHelpUntilItIsTaken() {
         // Arrange
         var coach = RepCoach(startsWithColdRun: false)
