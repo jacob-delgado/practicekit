@@ -85,6 +85,39 @@ final class TempoChartUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Mark as Able to Play"].exists)
     }
 
+    @MainActor
+    func testALoopedSectionHasALineOfItsOwnChosenWithItsSong() throws {
+        // Arrange: five clean in a row of Song Parts 120, then five with
+        // its chorus looped from the section strip; Progress charts the
+        // song
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession("5 min", song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.loopSection("Chorus")
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        let song = "Best tempo for 5 clean in a row: Song Parts 120"
+        XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
+
+        // Act: the chorus, beneath its song in the chooser
+        app.buttons["Choose Song…"].click()
+        let chorus = app.sheets.staticTexts["Song Parts 120, Chorus"]
+        XCTAssertTrue(chorus.waitForExistence(timeout: 5))
+        chorus.click()
+        app.sheets.buttons["Choose"].click()
+
+        // Assert: its own line, and the whole song's last step not under it
+        let title = "\(song), Chorus"
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
+        try app.auditAccessibility()
+    }
+
     /// Five clean in a row on Song 90, then on Song 120 (each with its
     /// tempo known), then Progress, charting Song 120: its chooser, once it
     /// shows.

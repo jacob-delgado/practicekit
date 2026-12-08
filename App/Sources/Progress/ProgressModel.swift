@@ -80,20 +80,24 @@ final class ProgressModel {
     }
     private(set) var feelingsByWeek: [WeekFeeling] = []
     private(set) var findings: [String] = []
-    /// The songs with a tempo line in the range, by path, most recent
-    /// first.
-    private(set) var tempoSongs: [String] = []
-    /// The song whose tempo line is charted; the most recent by default.
-    var tempoSong: String?
-    /// That song's tempo held for the method's clean runs in a row, each
+    /// The tempo lines with a day in the range: song by song, the most
+    /// recent first, each song's whole line before its sections'.
+    private(set) var tempoLines: [TempoLine] = []
+    /// The line charted; the most recent by default.
+    var tempoLine: TempoLine?
+    /// The names of the sections with a line, by line: two songs can
+    /// share a section's identity, as a copied song does.
+    private(set) var sectionNames: [TempoLine: String] = [:]
+    /// That line's tempo held for the method's clean runs in a row, each
     /// day.
     private(set) var bestTempos: [DayTempo] = []
-    /// That song's cold run each day, clean or not, with its tempo and its
-    /// guitar: charted apart from the line, which is warm reps only.
+    /// The song's cold run each day, clean or not, with its tempo and its
+    /// guitar, when the line is the whole song's: charted apart from the
+    /// line, which is warm reps only.
     private(set) var coldRuns: [ColdRunPoint] = []
-    /// That song's tempo held each day, and its cold runs, ever, whatever
-    /// the range: how far past full speed it is, whether or not the range
-    /// shows the days.
+    /// The whole song's tempo held each day, and its cold runs, ever,
+    /// whatever the range: how far past full speed it is, whether or not
+    /// the range shows the days.
     private var heldEver: [DayTempo] = []
     private var coldRunsEver: [ColdRunPoint] = []
     /// The most-drilled changes' best minute each day, at most four
@@ -214,28 +218,29 @@ final class ProgressModel {
             coldRunDaysNeeded: AppSettings.rules.coldRunDaysToPass)
     }
 
-    /// The songs with a tempo line, most recently charted first, and the
-    /// chosen one's tempo held for the method's clean runs in a row, a day.
+    /// The tempo lines, most recently charted first, and the chosen one's
+    /// tempo held for the method's clean runs in a row, a day.
     private func refreshTempo(for person: Person, in interval: DateInterval) throws {
         guard let journal else { return }
         // Read once, ever, whatever the range: how far past full speed a
         // song is takes every day, and the range is a part of it.
         let ever = DateInterval(start: .distantPast, end: interval.end)
-        let held = try journal.cleanStreakTempos(
+        let held = try journal.heldTempoLines(
             for: person, in: ever, inARow: AppSettings.rules.cleanToPass, calendar: calendar)
         let firstDay = calendar.startOfDay(for: interval.start)
-        let lines = held.mapValues { $0.filter { $0.day >= firstDay } }.filter { !$0.value.isEmpty }
-        // The latest day first; by path on a tie, so the order holds.
-        tempoSongs = lines.sorted {
-            ($0.value.last?.day ?? .distantPast, $1.key) > (
-                $1.value.last?.day ?? .distantPast, $0.key
-            )
-        }.map(\.key)
-        if tempoSong.map(tempoSongs.contains) != true { tempoSong = tempoSongs.first }
-        bestTempos = tempoSong.flatMap { lines[$0] } ?? []
-        heldEver = tempoSong.flatMap { held[$0] } ?? []
+        let lines = held.lines(from: firstDay)
+        tempoLines = lines.map(\.line)
+        sectionNames = Dictionary(
+            uniqueKeysWithValues: tempoLines.compactMap { line in
+                held.name(of: line).map { (line, $0) }
+            })
+        if tempoLine.map(tempoLines.contains) != true { tempoLine = tempoLines.first }
+        bestTempos = lines.first { $0.line == tempoLine }?.days ?? []
+        // Cold runs and full speed are the whole song's.
+        let wholeSong = tempoLine?.sectionID == nil ? tempoLine?.songPath : nil
+        heldEver = wholeSong.flatMap { held.songs[$0] } ?? []
         coldRunsEver =
-            try tempoSong.flatMap {
+            try wholeSong.flatMap {
                 try journal.coldRuns(for: person, in: ever, calendar: calendar)[$0]
             } ?? []
         coldRuns = coldRunsEver.filter { $0.day >= firstDay }

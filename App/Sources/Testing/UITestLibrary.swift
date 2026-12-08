@@ -71,8 +71,8 @@
             // are quiet, then loud, every 16 seconds: parts to suggest.
             try? writeStems(
                 in: folder.appending(path: "\(song)/stems"), long: song.contains("Long"))
-            // A name ending in "Parts" has a verse and a chorus marked
-            if song.hasSuffix("Parts") {
+            // A name with "Parts" in it has a verse and a chorus marked
+            if song.contains("Parts") {
                 try? SongSections([
                     SongSection(name: "Verse", start: 0, end: 2),
                     SongSection(name: "Chorus", start: 2, end: 4),

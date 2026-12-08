@@ -1,6 +1,6 @@
 import XCTest
 
-/// Ending a session in a UI test, the way a person does.
+/// A session in a UI test, played the way a person does.
 extension XCUIApplication {
     /// On Today, chooses the song `name` to work on, from its picker.
     @MainActor
@@ -61,5 +61,18 @@ extension XCUIApplication {
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
         finish.click()
         XCTAssertTrue(sheets.buttons["Done"].waitForExistence(timeout: 5))
+    }
+
+    /// Loops the song's section `name` from its menu in the section strip,
+    /// as a person does; waits for the loop.
+    @MainActor
+    func loopSection(_ name: String) {
+        let section = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name), "))
+            .firstMatch
+        XCTAssertTrue(section.waitForExistence(timeout: 10))
+        section.rightClick()
+        // The section's own menu, not the menu bar's.
+        windows.firstMatch.menus.firstMatch.menuItems["Loop \(name)"].click()
+        XCTAssertTrue(buttons["Clear Loop"].waitForExistence(timeout: 5))
     }
 }

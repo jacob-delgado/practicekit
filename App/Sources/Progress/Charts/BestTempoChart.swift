@@ -8,8 +8,9 @@ import SwiftUI
 /// the coach's own measure, which one lucky run would overstate. Each
 /// day's cold run is a point beside it, where the song stood before
 /// warming up: a ring when clean, a square when clean with the guitar off,
-/// a small gray cross when not. With several songs, Choose Song… beside
-/// the title picks one, since tempos of different songs don't compare.
+/// a small gray cross when not. With several lines, Choose Song… beside
+/// the title picks one, a song's or one of its sections', since tempos of
+/// different songs or parts don't compare.
 struct BestTempoChart: View {
     @Bindable var model: ProgressModel
     /// The library's songs, for names and full speeds.
@@ -97,11 +98,13 @@ struct BestTempoChart: View {
                 // line grow with the library. Not a pop-up, which fails the
                 // audit. A verb, as a push button's title is; the title
                 // already names the song.
-                if model.tempoSongs.count > 1 {
+                if model.tempoLines.count > 1 {
                     Button("Choose Song…") { isChoosingSong = true }
                 }
             }
-            if let fullSpeed, let song = songs.first(where: { $0.relativePath == model.tempoSong })
+            // Whether a song is ready is the whole song's.
+            if let fullSpeed, let line = model.tempoLine, line.sectionID == nil,
+                let song = songs.first(where: { $0.relativePath == line.songPath })
             {
                 // The status as it is now, which the sidebar can change
                 // while Progress shows.
@@ -112,8 +115,11 @@ struct BestTempoChart: View {
             }
         }
         .sheet(isPresented: $isChoosingSong) {
-            ChartSongSheet(paths: model.tempoSongs, chosen: model.tempoSong, name: name) {
-                model.tempoSong = $0
+            ChartSongSheet(
+                lines: model.tempoLines, chosen: model.tempoLine, songName: songName,
+                sectionName: sectionName
+            ) {
+                model.tempoLine = $0
                 refresh()
             }
         }
@@ -161,7 +167,7 @@ struct BestTempoChart: View {
 
     private var title: String {
         let measure = "Best tempo for \(AppSettings.rules.cleanToPass) clean in a row"
-        return model.tempoSong.map { "\(measure): \(name($0))" } ?? measure
+        return model.tempoLine.map { "\(measure): \(name($0))" } ?? measure
     }
 
     /// Moves `song` to Able to Play, as its menu in the sidebar does,
@@ -173,12 +179,22 @@ struct BestTempoChart: View {
 
     /// The song's own tempo: the goal.
     private var fullSpeed: Int? {
-        songs.first { $0.relativePath == model.tempoSong }?.info.tempoBPM.map {
+        songs.first { $0.relativePath == model.tempoLine?.songPath }?.info.tempoBPM.map {
             Int($0.rounded())
         }
     }
 
-    private func name(_ path: String) -> String {
+    /// "Morning Light", or for a section's line "Morning Light, Chorus".
+    private func name(_ line: TempoLine) -> String {
+        let song = songName(line.songPath)
+        return line.sectionID == nil ? song : "\(song), \(sectionName(line))"
+    }
+
+    private func sectionName(_ line: TempoLine) -> String {
+        model.sectionNames[line] ?? ""
+    }
+
+    private func songName(_ path: String) -> String {
         songs.first { $0.relativePath == path }?.name ?? path
     }
 }
@@ -254,7 +270,30 @@ private struct LegendEntry: View {
 #Preview("A long song title") {
     let library = PreviewLibrary.practiced()
     let model = ProgressModel.preview(library)
-    model.tempoSong = PreviewLibrary.longTitleSong.relativePath
+    model.tempoLine = TempoLine(songPath: PreviewLibrary.longTitleSong.relativePath, sectionID: nil)
+    model.refresh(for: library.person)
+    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
+        model.refresh(for: library.person)
+    }
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("A section's line") {
+    // The song held at 80, then its chorus looped alone, climbing to 76
+    let library = PreviewLibrary.empty()
+    let song = PreviewLibrary.typicalSong
+    let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
+    library.practice(
+        .song, minutes: 10, on: song, at: .now.addingTimeInterval(-4 * 86_400), cleanReps: 5,
+        tempoBPM: 80)
+    for daysAgo in [3, 2, 1] {
+        library.practice(
+            .song, minutes: 10, on: song, at: .now.addingTimeInterval(Double(-daysAgo) * 86_400),
+            cleanReps: 5, tempoBPM: 76 - daysAgo * 4, covering: chorus)
+    }
+    let model = ProgressModel.preview(library)
+    model.tempoLine = TempoLine(songPath: song.relativePath, sectionID: "chorus")
     model.refresh(for: library.person)
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
         model.refresh(for: library.person)
@@ -306,7 +345,8 @@ private func fullSpeedPreview(_ bpm: Double) -> some View {
                 info: SongInfo(tempoBPM: bpm, title: song.name, artist: song.info.artist),
                 coverArt: nil)
     }
-    model.tempoSong = PreviewLibrary.lessFamiliarSong.relativePath
+    model.tempoLine = TempoLine(
+        songPath: PreviewLibrary.lessFamiliarSong.relativePath, sectionID: nil)
     model.refresh(for: library.person)
     return BestTempoChart(model: model, songs: reached) {
         model.refresh(for: library.person)
