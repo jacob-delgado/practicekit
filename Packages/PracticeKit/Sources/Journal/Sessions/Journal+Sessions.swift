@@ -117,6 +117,29 @@ extension Journal {
         }
     }
 
+    /// Each song's clean cold runs in `interval` with a tempo, one a day,
+    /// oldest first, by song path: where the song stood before warming
+    /// up, which the held line, warm reps only, leaves out.
+    public func cleanColdRunTempos(
+        for person: Person, in interval: DateInterval, calendar: Calendar = .current
+    ) throws -> [String: [DayTempo]] {
+        var cold: [String: [Date: Int]] = [:]
+        for session in try sessions(for: person, in: interval) {
+            guard let song = session.songPath else { continue }
+            for step in session.orderedSteps where step.playsTheSessionsSong {
+                for rep in step.orderedReps where rep.isColdRun && rep.isClean {
+                    guard let bpm = rep.tempoBPM else { continue }
+                    let day = calendar.startOfDay(for: rep.playedAt)
+                    // The day's first, should a day hold two.
+                    if cold[song]?[day] == nil { cold[song, default: [:]][day] = bpm }
+                }
+            }
+        }
+        return cold.mapValues { days in
+            days.sorted { $0.key < $1.key }.map { DayTempo(day: $0.key, bpm: $0.value) }
+        }
+    }
+
     /// The tempo each run of `inARow` clean warm reps in `step` held, by
     /// the day it ended.
     static func heldTempos(

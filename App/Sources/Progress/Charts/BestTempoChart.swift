@@ -5,9 +5,10 @@ import SwiftUI
 
 /// A song's best tempo for 5 clean in a row, day by day, against its full
 /// speed (docs/design.md, *Progress*: the tempo line, with the goal line):
-/// the coach's own measure, which one lucky run would overstate. With
-/// several songs, Choose Song… beside the title picks one, since tempos
-/// of different songs don't compare.
+/// the coach's own measure, which one lucky run would overstate. Each
+/// day's clean cold run is a hollow point beside it: where the song stood
+/// before warming up. With several songs, Choose Song… beside the title
+/// picks one, since tempos of different songs don't compare.
 struct BestTempoChart: View {
     @Bindable var model: ProgressModel
     /// The library's songs, for names and full speeds.
@@ -19,13 +20,27 @@ struct BestTempoChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ChartCard(title: title, isEmpty: model.bestTempos.isEmpty) {
+            ChartCard(
+                title: title, isEmpty: model.bestTempos.isEmpty && model.coldRunTempos.isEmpty
+            ) {
                 Chart {
                     ForEach(model.bestTempos, id: \.day) { point in
                         LineMark(
-                            x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
+                            x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm)
+                        )
+                        .foregroundStyle(by: .value("Run", Self.held))
                         PointMark(
-                            x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
+                            x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm)
+                        )
+                        .foregroundStyle(by: .value("Run", Self.held))
+                        .symbol(by: .value("Run", Self.held))
+                    }
+                    ForEach(model.coldRunTempos, id: \.day) { point in
+                        PointMark(
+                            x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm)
+                        )
+                        .foregroundStyle(by: .value("Run", Self.coldRun))
+                        .symbol(by: .value("Run", Self.coldRun))
                     }
                     if let fullSpeed {
                         RuleMark(y: .value("Full speed", fullSpeed))
@@ -35,29 +50,40 @@ struct BestTempoChart: View {
                                 Text("Full speed").font(.caption)
                             }
                     }
-                    if let point = model.bestTempos.first(where: { $0.day == hovered }) {
-                        RuleMark(x: .value("Day", point.day, unit: .day))
+                    if let hovered, let said = describe(hovered) {
+                        RuleMark(x: .value("Day", hovered, unit: .day))
                             .foregroundStyle(.secondary.opacity(0.5))
                             // A chart mark keeps its label but not a value
-                            .accessibilityLabel("Pointed at \(Self.describe(point))")
+                            .accessibilityLabel("Pointed at \(said)")
                             .annotation(
                                 position: .top, overflowResolution: .init(x: .fit, y: .disabled)
                             ) {
-                                HoverNote(text: Self.describe(point))
+                                HoverNote(text: said)
                             }
                     }
                 }
+                // The same color, told apart by fill: both are the song's
+                // tempo, warm and cold.
+                .chartForegroundStyleScale([
+                    Self.held: Color.accentColor, Self.coldRun: .accentColor,
+                ])
+                .chartSymbolScale([
+                    Self.held: AnyChartSymbolShape(.circle),
+                    Self.coldRun: AnyChartSymbolShape(.circle.strokeBorder(lineWidth: 2)),
+                ])
+                .chartLegend(model.coldRunTempos.isEmpty ? .hidden : .visible)
+                .chartLegend(position: .bottom, alignment: .leading)
                 .chartYAxisLabel("BPM")
                 // From near the slowest, not zero, which flattened a climb
                 // from 55 to 76 into a level line.
                 .chartYScale(domain: .automatic(includesZero: false))
-                .dayHover(model.bestTempos.map(\.day), selected: $hovered)
+                .dayHover(days, selected: $hovered)
                 .frame(height: 160)
             } values: {
-                ForEach(model.bestTempos, id: \.day) { point in
+                ForEach(days, id: \.self) { day in
                     LabeledContent(
-                        point.day.formatted(.dateTime.weekday(.wide).month().day()),
-                        value: "\(point.bpm) BPM")
+                        day.formatted(.dateTime.weekday(.wide).month().day()),
+                        value: values(on: day))
                 }
                 if let fullSpeed { LabeledContent("Full speed", value: "\(fullSpeed) BPM") }
             } accessory: {
@@ -83,9 +109,29 @@ struct BestTempoChart: View {
         }
     }
 
-    /// "Dec 3: 92 BPM".
-    private static func describe(_ point: DayTempo) -> String {
-        "\(point.day.formatted(.dateTime.month().day())): \(point.bpm) BPM"
+    /// The two series' names, as the legend says them.
+    private static var held: String { "\(AppSettings.rules.cleanToPass) clean in a row" }
+    private static let coldRun = "Cold run, clean"
+
+    /// Every day with a point, either series', oldest first.
+    private var days: [Date] {
+        Set(model.bestTempos.map(\.day) + model.coldRunTempos.map(\.day)).sorted()
+    }
+
+    /// "92 BPM; cold run clean at 80 BPM", or either alone: `day`'s points.
+    private func values(on day: Date) -> String {
+        let held = model.bestTempos.first { $0.day == day }.map { "\($0.bpm) BPM" }
+        let cold = model.coldRunTempos.first { $0.day == day }.map {
+            "cold run clean at \($0.bpm) BPM"
+        }
+        let said = [held, cold].compactMap(\.self).joined(separator: "; ")
+        return said.prefix(1).uppercased() + said.dropFirst()
+    }
+
+    /// "Dec 3: 92 BPM; cold run clean at 80 BPM", if `day` has a point.
+    private func describe(_ day: Date) -> String? {
+        guard days.contains(day) else { return nil }
+        return "\(day.formatted(.dateTime.month().day())): \(values(on: day))"
     }
 
     private var title: String {
