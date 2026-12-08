@@ -123,7 +123,7 @@ private struct ImportRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(symbolTint)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.file.deletingPathExtension().lastPathComponent).fontWeight(.medium)
@@ -207,6 +207,16 @@ private struct ImportRow: View {
         case .alreadyInLibrary: "music.note.list"
         case .stopped: "stop.circle"
         case .failed: "exclamationmark.triangle"
+        }
+    }
+
+    /// Green when it's in, red when it failed, so the finished list reads
+    /// at a glance; the words beside say the same.
+    private var symbolTint: AnyShapeStyle {
+        switch item.status {
+        case .imported: AnyShapeStyle(.green)
+        case .failed: AnyShapeStyle(.red)
+        default: AnyShapeStyle(.secondary)
         }
     }
 
