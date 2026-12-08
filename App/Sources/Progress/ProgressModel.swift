@@ -88,9 +88,9 @@ final class ProgressModel {
     /// That song's tempo held for the method's clean runs in a row, each
     /// day.
     private(set) var bestTempos: [DayTempo] = []
-    /// That song's clean cold run each day, with its tempo: charted apart
-    /// from the line, which is warm reps only.
-    private(set) var coldRunTempos: [DayTempo] = []
+    /// That song's cold run each day, clean or not, with its tempo and its
+    /// guitar: charted apart from the line, which is warm reps only.
+    private(set) var coldRuns: [ColdRunPoint] = []
     /// That song's best tempo held for them ever, whatever the range: it
     /// reached full speed whether or not the range shows the day.
     private(set) var bestTempoEver: Int?
@@ -224,9 +224,9 @@ final class ProgressModel {
         }.map(\.key)
         if tempoSong.map(tempoSongs.contains) != true { tempoSong = tempoSongs.first }
         bestTempos = tempoSong.flatMap { lines[$0] } ?? []
-        coldRunTempos =
+        coldRuns =
             try tempoSong.flatMap {
-                try journal.cleanColdRunTempos(for: person, in: interval, calendar: calendar)[$0]
+                try journal.coldRuns(for: person, in: interval, calendar: calendar)[$0]
             } ?? []
         let ever = try journal.cleanStreakTempos(
             for: person, in: DateInterval(start: .distantPast, end: interval.end),

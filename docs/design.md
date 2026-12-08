@@ -617,12 +617,17 @@ Every suggestion the user takes is recorded.
   at a time, with its full speed as the goal line and the tempo axis
   starting near the slowest, not zero, so a climb from 55 to 76 shows.
   Only the whole song's steps make the line: a clean chorus is not a
-  clean song. Each day's first clean cold run of the whole song is a hollow ring
-  beside the line, in the same color and wider than its dots, so one at
-  the day's held tempo shows around the dot, with a legend ("Cold run,
-  clean"): where the song stood before warming up, which the line leaves
-  out; hovering a day says both ("Dec 3: 92 BPM; cold run clean at 80
-  BPM"). Once a song reaches full speed the chart says so, and what's next: "Full
+  clean song. Each day's first cold run of the whole song is a point
+  beside the line, in the same color, told apart by shape: a hollow ring
+  when clean, wider than the line's dots with a gap, so one at the day's
+  held tempo shows around the dot; a hollow square when clean with the
+  guitar off; a small gray cross when not clean, never red, as a missed
+  cold run is what to work on, and a day without a point is a day
+  without one. Its legend names each kind charted in the primary color
+  ("Clean cold run", "Clean cold run, guitar off", "Cold run, not
+  clean"); hovering a day says both ("Dec 3: 92 BPM; cold run clean at 80
+  BPM, with the guitar off"); the goal line, gray as a reference, says
+  its tempo ("Full speed, 76 BPM"). Once a song reaches full speed the chart says so, and what's next: "Full
   speed, 5 clean in a row. Next: a clean cold run at full speed, with the
   guitar turned off so you play its part." Once that is recorded it says
   the step is done instead of asking again: "Full speed, 5 clean in a row,
