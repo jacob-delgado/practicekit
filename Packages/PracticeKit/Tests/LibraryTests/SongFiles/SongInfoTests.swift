@@ -117,4 +117,72 @@ struct SongInfoTests {
             try SongInfo(tempoBPM: 120).save(to: file)
         }
     }
+
+    @Test func aFoundTempoStartsUnconfirmed() throws {
+        // Arrange: a tempo the import found, as the script wrote it
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = try folder.write(#"{"bpm": 184.0}"#, at: "info.json")
+
+        // Act
+        let info = SongInfo.load(from: file)
+
+        // Assert
+        #expect(info.tempoBPM == 184)
+        #expect(!info.isTempoConfirmed)
+    }
+
+    @Test(arguments: [
+        (TempoCorrection.halve, 184.0, 92.0), (.double, 46, 92), (.third, 276, 92),
+        (.triple, 30, 90), (.tapped(bpm: 96), 184, 96),
+    ])
+    func aCorrectedTempoIsConfirmed(correction: TempoCorrection, found: Double, corrected: Double) {
+        // Arrange
+        let info = SongInfo(tempoBPM: found, title: "Harbor Road")
+
+        // Act
+        let fixed = info.correctingTempo(correction)
+
+        // Assert: the tempo moves and is confirmed; nothing else changes
+        #expect(
+            fixed == SongInfo(tempoBPM: corrected, isTempoConfirmed: true, title: "Harbor Road"))
+    }
+
+    @Test func aTempoWithNothingFoundCanOnlyBeTapped() {
+        // Arrange
+        let info = SongInfo()
+
+        // Act
+        let halved = info.correctingTempo(.halve)
+        let tapped = info.correctingTempo(.tapped(bpm: 96))
+
+        // Assert
+        #expect(halved == nil)
+        #expect(tapped?.tempoBPM == 96)
+    }
+
+    @Test func aTempoThatLooksRightIsConfirmedAsItIs() {
+        // Arrange
+        let info = SongInfo(tempoBPM: 92)
+
+        // Act
+        let confirmed = info.confirmingTempo()
+
+        // Assert
+        #expect(confirmed == SongInfo(tempoBPM: 92, isTempoConfirmed: true))
+    }
+
+    @Test func aConfirmedTempoIsSavedAndReadBack() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = folder.url.appending(path: "info.json")
+        let info = SongInfo(tempoBPM: 92, isTempoConfirmed: true)
+
+        // Act
+        try info.save(to: file)
+
+        // Assert
+        #expect(SongInfo.load(from: file) == info)
+    }
 }
