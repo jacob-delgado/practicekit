@@ -293,7 +293,8 @@ by the input and output latency; tempo and length lock once a loop exists.
   or ⌘. again; a pedal's second press stops), and keeps the time and reps so
   far. On the last step Next becomes **Finish and Save**.
 - Either opens **Session saved**: whether it stopped early ("Stopped after 7
-  of 15 minutes"), total time, cold run, best streak, goals met, then
+  of 15 minutes"), total time, cold run (or a later sitting's first run),
+  most clean in a row (not "streak", which is the days'), goals met, then
   sad/OK/happy faces for the session, each song practiced, and the lesson on
   a lesson day, plus Add a Note…. Done (Return) closes it, keeping what was
   picked; a face left unpicked is a rating skipped. Then the person goes
