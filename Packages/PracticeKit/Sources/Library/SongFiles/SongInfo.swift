@@ -86,6 +86,21 @@ public struct SongInfo: Equatable, Sendable {
         try data.write(to: url, options: .atomic)
     }
 
+    /// Saves the info to `url`, then does `alongside`, what must change
+    /// with it (the journal's runs at a song's old tempo). If that fails,
+    /// `previous`, the info that was there, is saved back before the
+    /// failure is passed on, so the song and what goes with it never
+    /// disagree.
+    public func save(to url: URL, over previous: SongInfo, alongside: () throws -> Void) throws {
+        try save(to: url)
+        do {
+            try alongside()
+        } catch {
+            try previous.save(to: url)
+            throw error
+        }
+    }
+
     /// Every key in `data`, a JSON object.
     private static func keys(in data: Data) throws -> [String: Any] {
         guard let keys = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
