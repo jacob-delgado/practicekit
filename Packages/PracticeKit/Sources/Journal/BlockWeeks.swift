@@ -114,8 +114,9 @@ extension Journal {
         var weeks: [String: SongWeek] = [:]
         for step in steps {
             guard let session = step.session, let song = session.songPath else { continue }
-            let whole = step.orderedReps.filter { coverages.of($0, in: step) == .wholeSong }
-            let held = heldTempos(of: whole, inARow: inARow, calendar: calendar).map { $0.1 }
+            let held = coverages.stretches(of: step).filter { $0.coverage == .wholeSong }
+                .flatMap { heldTempos(of: $0.reps, inARow: inARow, calendar: calendar) }
+                .map { $0.1 }
             let seconds =
                 spent[StepPlace(session: session.id, order: step.order)] ?? step.secondsSpent
             let before = weeks[song]

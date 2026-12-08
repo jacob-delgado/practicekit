@@ -84,20 +84,38 @@ struct RepCoverageTests {
         #expect(lines.songs.isEmpty && lines.sections.isEmpty)
     }
 
-    @Test func loopsBetweenWholeRunsNeitherCountNorBreakTheirCount() throws {
-        // Arrange: three whole at 90, two slow loops at 60, two whole at 92
+    @Test func aLoopBetweenWholeRunsStartsTheirCountAgain() throws {
+        // Arrange: three whole at 92, a loop, two whole at 92, a loop, then
+        // five whole at 80
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
+        let whole = { (count: Int) in Array(repeating: RepCoverage.wholeSong, count: count) }
         try Self.play(
-            [90, 90, 90, 60, 60, 92, 92],
-            covering: [.wholeSong, .wholeSong, .wholeSong, .loop, .loop, .wholeSong, .wholeSong],
+            [92, 92, 92, 60, 92, 92, 60, 80, 80, 80, 80, 80],
+            covering: whole(3) + [.loop] + whole(2) + [.loop] + whole(5),
             by: sam, in: journal)
 
         // Act
         let lines = try Self.lines(for: sam, in: journal)
 
-        // Assert: five whole runs in a row, held at the slowest
-        #expect(lines.songs["Song A"] == [DayTempo(day: Self.onDay(0), bpm: 90)])
+        // Assert: five in a row only at 80, not five at 92 around a loop
+        #expect(lines.songs["Song A"] == [DayTempo(day: Self.onDay(0), bpm: 80)])
+    }
+
+    @Test func aWholeRunBetweenASectionsRunsStartsItsCountAgain() throws {
+        // Arrange: four over the chorus, one whole, one over the chorus
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.play(
+            Array(repeating: 90, count: 6),
+            covering: Array(repeating: Self.chorus, count: 4) + [.wholeSong, Self.chorus],
+            by: sam, in: journal)
+
+        // Act
+        let lines = try Self.lines(for: sam, in: journal)
+
+        // Assert
+        #expect(lines.sections.isEmpty)
     }
 
     @Test func aStepOnAPartIsItsSectionEvenUnrecorded() throws {

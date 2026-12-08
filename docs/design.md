@@ -627,8 +627,10 @@ Every suggestion the user takes is recorded.
   speed, chosen with the songs in **Choose Song…**, indented beneath its
   song ("Morning Light", then "Chorus"), or named with it when the song
   has no line ("Morning Light, Chorus"). A plain loop makes no line, as
-  it works a passage out rather than measuring it, and its runs neither
-  count toward a run of 5 nor break one. The cold runs and what follows
+  it works a passage out rather than measuring it. Runs in a row are
+  back to back: a run over anything else, a loop included, starts the
+  count again, as fixing a passage in between would overstate how surely
+  it is played. The cold runs and what follows
   full speed are the whole song's. Each day's first cold run of the whole song is a point
   beside the line, in the same color, told apart by shape: a hollow ring
   when clean, wider than the line's dots with a gap, so one at the day's

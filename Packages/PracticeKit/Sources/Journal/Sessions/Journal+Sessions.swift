@@ -110,11 +110,13 @@ extension Journal {
     /// in `interval`, oldest first: the method's measure, where one lucky
     /// run would overstate it. A run of five is held at its slowest rep's
     /// tempo. The whole song's runs make its line and each section's make
-    /// that section's, counted apart; a plain loop's make none, and
-    /// neither count nor break a count. Only the steps that play the
-    /// session's song count, each on its own, cold runs aside. A miss, or a
-    /// rep without a tempo, starts the count again. A day without such a
-    /// run has no point: blank, never zero.
+    /// that section's; a plain loop's make none. In a row means back to
+    /// back: a run over anything else, a loop included, starts the count
+    /// again, as fixing a passage in between would overstate how surely
+    /// it is played. Only the steps that play the session's song count,
+    /// each on its own, cold runs aside. A miss, or a rep without a tempo,
+    /// starts the count again. A day without such a run has no point:
+    /// blank, never zero.
     public func heldTempoLines(
         for person: Person, in interval: DateInterval, inARow: Int,
         calendar: Calendar = .current
@@ -124,8 +126,7 @@ extension Journal {
         for session in try sessions(for: person, in: interval) {
             guard let song = session.songPath else { continue }
             for step in session.orderedSteps where step.playsTheSessionsSong {
-                let reps = Dictionary(grouping: step.orderedReps) { coverages.of($0, in: step) }
-                for (coverage, reps) in reps where coverage != .loop {
+                for (coverage, reps) in coverages.stretches(of: step) where coverage != .loop {
                     for (day, bpm) in Self.heldTempos(of: reps, inARow: inARow, calendar: calendar)
                     {
                         lines.hold(bpm, on: day, over: coverage, of: song)

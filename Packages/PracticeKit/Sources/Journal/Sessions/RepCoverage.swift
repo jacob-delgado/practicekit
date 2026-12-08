@@ -70,6 +70,22 @@ struct Coverages {
     func of(_ rep: RepRecord, in step: SessionStep) -> RepCoverage {
         looped[rep.id] ?? parts[PartStep(step)] ?? .wholeSong
     }
+
+    /// `step`'s reps in stretches played back to back over the same of the
+    /// song, in order: a run in a row is one stretch's, so a run over
+    /// something else ends it.
+    func stretches(of step: SessionStep) -> [(coverage: RepCoverage, reps: [RepRecord])] {
+        var stretches: [(coverage: RepCoverage, reps: [RepRecord])] = []
+        for rep in step.orderedReps {
+            let coverage = of(rep, in: step)
+            if stretches.last?.coverage == coverage {
+                stretches[stretches.count - 1].reps.append(rep)
+            } else {
+                stretches.append((coverage, [rep]))
+            }
+        }
+        return stretches
+    }
 }
 
 extension Journal {
