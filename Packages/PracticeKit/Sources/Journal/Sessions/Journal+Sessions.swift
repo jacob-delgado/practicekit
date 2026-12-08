@@ -36,19 +36,18 @@ extension Journal {
         try commit()
     }
 
-    /// Whether `person` has played the cold run of the song at `songPath`
-    /// on the day containing `date`. The day's first play of a song is its
-    /// cold run; a later sitting that day plays it warm from the earlier
-    /// one, so its first run is an ordinary rep.
+    /// Whether `person` had played the cold run of the song at `songPath`
+    /// by `date`, on its day. The day's first play of a song is its cold
+    /// run; a later sitting that day plays it warm from the earlier one, so
+    /// its first run is an ordinary rep.
     public func hasPlayedColdRun(
         ofSong songPath: String, for person: Person, onDayOf date: Date,
         calendar: Calendar = .current
     ) throws -> Bool {
         guard let day = calendar.dateInterval(of: .day, for: date) else { return false }
         let start = day.start
-        let end = day.end
         let descriptor = FetchDescriptor<RepRecord>(
-            predicate: #Predicate { $0.isColdRun && $0.playedAt >= start && $0.playedAt < end })
+            predicate: #Predicate { $0.isColdRun && $0.playedAt >= start && $0.playedAt < date })
         let personID = person.id
         return try context.fetch(descriptor).contains {
             $0.step?.session?.person?.id == personID && $0.step?.session?.songPath == songPath

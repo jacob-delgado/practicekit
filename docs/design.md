@@ -332,7 +332,9 @@ day, which is what a teacher reads it for. A second sitting the same day,
 or the song's step in a later stretch, plays it warm, so it asks for its
 **First run** instead ("Today's cold run came earlier; this one counts
 toward 5 clean in a row"), with the same two buttons, and saves it as an
-ordinary rep. The summary names it the same way and says how it went.
+ordinary rep. The summary names it the same way and says how it went, and
+so does the Journal: each song step's line starts with its cold run or
+first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed").
 
 Clean and Miss are Return and Delete, or a pedal. Beside them, wherever
 they appear (the coach, the metronome's speed trainer), one line says what

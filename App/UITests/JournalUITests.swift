@@ -44,7 +44,8 @@ final class JournalUITests: XCTestCase {
             NSPredicate(
                 format:
                     "(label BEGINSWITH %@ AND label ENDSWITH %@) OR (value BEGINSWITH %@ AND value ENDSWITH %@)",
-                "Song, Song A: 1 clean", ", 1 missed", "Song, Song A: 1 clean", ", 1 missed"))
+                "Song, Song A: cold run clean; 1 clean", ", 1 missed",
+                "Song, Song A: cold run clean; 1 clean", ", 1 missed"))
         XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["“Chorus change still slow”"].exists)
         XCTAssertTrue(app.staticTexts["Week 1 of 12, block 1"].exists)
@@ -58,6 +59,32 @@ final class JournalUITests: XCTestCase {
         let felt = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Felt good.' OR value BEGINSWITH 'Felt good.'"))
         XCTAssertTrue(felt.firstMatch.exists)
+    }
+
+    @MainActor
+    func testALaterSittingsFirstRunIsMarked() throws {
+        // Arrange: two sittings on Song A, each run clean
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        for _ in 0..<2 {
+            app.startSession()
+            XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+            app.buttons["It Was Clean"].click()
+            app.stopSession()
+            app.sheets.buttons["Done"].click()
+        }
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(app.staticTexts["Days"].waitForExistence(timeout: 10))
+
+        // Act
+        app.buttons["Expand All"].click()
+
+        // Assert: the first sitting's cold run, then the second's first run
+        for run in ["cold run clean", "first run clean; 1 clean"] {
+            let line = "Song, Song A: \(run)"
+            let step = app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", line, line))
+            XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5), run)
+        }
     }
 
     @MainActor

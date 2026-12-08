@@ -6,6 +6,19 @@ import Testing
 struct StepTallyTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
 
+    /// A rep in the session's step at `step`.
+    private struct Played {
+        let step: Int
+        let isColdRun: Bool
+        let isClean: Bool
+    }
+
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
     @Test(arguments: [
         (StepTally(clean: 4, missed: 1, cleanTempos: 80...88), "4 clean at 80–88 BPM, 1 missed"),
         (StepTally(clean: 3, missed: 0, cleanTempos: 88...88), "3 clean at 88 BPM, 0 missed"),
@@ -29,6 +42,99 @@ struct StepTallyTests {
 
         // Assert
         #expect(said == line)
+    }
+
+    @Test(arguments: [
+        (
+            StepTally.FirstRun(isDaysColdRun: true, isClean: true),
+            "cold run clean; 4 clean, 1 missed"
+        ),
+        (
+            StepTally.FirstRun(isDaysColdRun: false, isClean: false),
+            "first run missed; 4 clean, 1 missed"
+        ),
+    ])
+    func aSongStepsLineLeadsWithItsFirstRun(firstRun: StepTally.FirstRun, line: String) {
+        // Arrange
+        let tally = StepTally(clean: 4, missed: 1, firstRun: firstRun)
+
+        // Act
+        let said = tally.line
+
+        // Assert
+        #expect(said == line)
+    }
+
+    @Test func aLaterSittingsSongStepMarksItsFirstRun() throws {
+        // Arrange: the day's cold run in the morning's sitting; the evening's
+        // first run is a miss, then a clean rep
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let morning = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            at: Self.monday + 8 * 3_600)
+        let morningSong = try #require(morning.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: true, tempoBPM: 80, in: morningSong, at: Self.monday + 8 * 3_600)
+        let evening = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("warmUp", 5), ("song", 5)],
+            at: Self.monday + 18 * 3_600)
+        let eveningSong = try #require(evening.orderedSteps.last)
+        for (offset, clean) in [false, true].enumerated() {
+            try journal.recordRep(
+                clean: clean, coldRun: false, tempoBPM: 80, in: eveningSong,
+                at: Self.monday + 18 * 3_600 + Double(offset + 1) * 30)
+        }
+
+        // Act
+        let tallies = try [morningSong, eveningSong].map {
+            try journal.tally(of: $0, calendar: Self.calendar)
+        }
+
+        // Assert: the first run counts as a rep, and is marked
+        #expect(
+            tallies.map(\.firstRun) == [
+                StepTally.FirstRun(isDaysColdRun: true, isClean: true),
+                StepTally.FirstRun(isDaysColdRun: false, isClean: false),
+            ])
+        #expect(tallies[1].line == "first run missed; 1 clean at 80 BPM, 1 missed")
+    }
+
+    @Test func aSongStepInALaterStretchMarksItsFirstRunAndEyesClosedNone() throws {
+        // Arrange: one session, the cold run in the first stretch's song
+        // step; after a break, the song again (a miss, then clean), then
+        // eyes closed
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 30, songPath: "Song A",
+            steps: [("song", 10), ("rest", 5), ("song", 10), ("eyesClosed", 5)],
+            at: Self.monday + 9 * 3_600)
+        let steps = session.orderedSteps
+        let plays = [
+            Played(step: 0, isColdRun: true, isClean: true),
+            Played(step: 2, isColdRun: false, isClean: false),
+            Played(step: 2, isColdRun: false, isClean: true),
+            Played(step: 3, isColdRun: false, isClean: true),
+        ]
+        for (offset, play) in plays.enumerated() {
+            try journal.recordRep(
+                clean: play.isClean, coldRun: play.isColdRun, tempoBPM: 80, in: steps[play.step],
+                at: Self.monday + 9 * 3_600 + Double(offset + 1) * 60)
+        }
+
+        // Act
+        let firstRuns = try steps.map {
+            try journal.tally(of: $0, calendar: Self.calendar).firstRun
+        }
+
+        // Assert: the coach asked the later song step for its first run, and
+        // eyes closed for none
+        #expect(
+            firstRuns == [
+                StepTally.FirstRun(isDaysColdRun: true, isClean: true), nil,
+                StepTally.FirstRun(isDaysColdRun: false, isClean: false), nil,
+            ])
     }
 
     @Test func aStepWithNothingPlayedHasNoLine() {
