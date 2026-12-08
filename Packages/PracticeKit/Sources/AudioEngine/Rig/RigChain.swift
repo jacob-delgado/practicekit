@@ -36,18 +36,18 @@ public final class RigChain {
     }
 
     /// Attaches the units to `engine` and connects `source` through them to
-    /// `destination`.
+    /// `destination`; throws when the engine refuses a connection.
     public func connect(
         from source: AVAudioNode, to destination: AVAudioNode, in engine: AVAudioEngine,
         format: AVAudioFormat
-    ) {
+    ) throws {
         units.forEach(engine.attach)
         var previous = source
         for unit in units {
-            engine.connect(previous, to: unit, format: format)
+            try engine.connectNode(previous, to: unit, format: format)
             previous = unit
         }
-        engine.connect(previous, to: destination, format: format)
+        try engine.connectNode(previous, to: destination, format: format)
     }
 
     /// Sets every unit from `rig`.
@@ -80,14 +80,16 @@ public final class RigChain {
 
     private func applyGate(_ settings: Rig.Gate) {
         gate.bypass = !settings.isOn
-        guard let unit = gate.auAudioUnit.parameterTree else { return }
-        // Below the threshold the expander shuts the sound off; 0 to 10 is
-        // -80 dB (only true silence) to -30 dB (quiet playing too).
-        unit.parameter(withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionThreshold))?
-            .value =
-            AUValue(-80 + settings.threshold * 5)
-        unit.parameter(withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionRatio))?
-            .value = 50
+        gate.withAUAudioUnit { unit in
+            guard let tree = unit.parameterTree else { return }
+            // Below the threshold the expander shuts the sound off; 0 to 10 is
+            // -80 dB (only true silence) to -30 dB (quiet playing too).
+            tree.parameter(
+                withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionThreshold))?
+                .value = AUValue(-80 + settings.threshold * 5)
+            tree.parameter(withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionRatio))?
+                .value = 50
+        }
     }
 
     private func applyAmpTone(_ amp: Rig.Amp) {

@@ -57,7 +57,7 @@ public final class PracticePlayer {
         else { throw PracticeRenderer.Failure.stemsDoNotMatch }
         let source = AVAudioSourceNode(format: format, renderBlock: shared.renderBlock())
         engine.attach(source)
-        engine.connect(source, to: engine.mainMixerNode, format: format)
+        try engine.connectNode(source, to: engine.mainMixerNode, format: format)
         if output == .offline {
             try engine.enableManualRenderingMode(
                 .offline, format: format,

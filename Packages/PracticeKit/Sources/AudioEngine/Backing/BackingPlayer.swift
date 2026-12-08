@@ -25,9 +25,6 @@ public final class BackingPlayer {
         self.sampleRate = sampleRate
         isSilent = silent
         engine.attach(node)
-        if let format = Self.format(sampleRate) {
-            engine.connect(node, to: engine.mainMixerNode, format: format)
-        }
     }
 
     /// The rate to render loops at.
@@ -75,13 +72,25 @@ public final class BackingPlayer {
             guard let base = source.baseAddress else { return }
             channel.update(from: base, count: samples.count)
         }
-        if !engine.isRunning {
-            do { try engine.start() } catch { throw Failure.noOutput }
+        do {
+            try start(format: format)
+            node.stop()
+            node.scheduleBuffer(buffer, at: nil, options: .loops)
+            try node.playAudio()
+        } catch {
+            throw Failure.noOutput
         }
-        node.stop()
-        node.scheduleBuffer(buffer, at: nil, options: .loops)
-        node.play()
         isPlaying = true
+    }
+
+    /// Starts the engine if it isn't running, connecting the player first
+    /// the first time: the connection can fail, and only here can it say so.
+    private func start(format: AVAudioFormat) throws {
+        guard !engine.isRunning else { return }
+        if engine.outputConnectionPoints(for: node, outputBus: 0).isEmpty {
+            try engine.connectNode(node, to: engine.mainMixerNode, format: format)
+        }
+        try engine.start()
     }
 
     /// Stops the loop.

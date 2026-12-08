@@ -34,23 +34,22 @@ public final class LiveInput: SampleSource {
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw Failure.noInput }
         let rate = format.sampleRate
-        input.installTap(
+        try input.installAudioTap(
             onBus: 0, bufferSize: 2_048, format: format,
-            block: Self.tap(rate: rate, receive: receive))
+            tapProvider: Self.tap(rate: rate, receive: receive))
         try engine.start()
     }
 
-    /// The tap block, made outside the main actor: the input calls it on
-    /// its own thread, and a closure formed in a main-actor method would be
-    /// isolated to the main actor and trap there. That thread is not the
-    /// render thread, so copying the block out is allowed.
+    /// The tap, made outside the main actor because the input calls it on
+    /// its own thread. That thread is not the render thread, so copying the
+    /// block out is allowed.
     private nonisolated static func tap(
         rate: Double, receive: @escaping @Sendable ([Float], Double) -> Void
-    ) -> AVAudioNodeTapBlock {
+    ) -> @Sendable (AVReadOnlyAudioPCMBuffer, AVAudioTime) -> Void {
         { buffer, _ in
-            guard let data = buffer.floatChannelData else { return }
-            receive(
-                Array(UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))), rate)
+            guard case .float(let samples) = buffer.channelData(0) else { return }
+            let count = min(buffer.frameLength, samples.count)
+            receive(samples.withUnsafeBufferPointer { Array($0.prefix(count)) }, rate)
         }
     }
 
@@ -75,7 +74,6 @@ public final class ReferenceTone {
         isSilent = silent
         format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)
         engine.attach(player)
-        if let format { engine.connect(player, to: engine.mainMixerNode, format: format) }
     }
 
     /// Plucks a string at `hertz` for two seconds.
@@ -83,10 +81,7 @@ public final class ReferenceTone {
         guard !isSilent, let format, let buffer = Self.pluck(hertz: hertz, format: format) else {
             return
         }
-        guard startEngine() else { return }
-        player.stop()
-        player.scheduleBuffer(buffer)
-        player.play()
+        sound(buffer, format: format)
     }
 
     /// Strums the strings at `hertz`, lowest first, a little apart, as a
@@ -105,23 +100,31 @@ public final class ReferenceTone {
         guard !isSilent, let format, let buffer = Self.buffer(samples, format: format) else {
             return
         }
-        guard startEngine() else { return }
-        player.stop()
-        player.scheduleBuffer(buffer)
-        player.play()
+        sound(buffer, format: format)
     }
 
-    /// Starts the engine if it isn't running; false when it can't. With no
-    /// sound device it can't start: the tone is simply not heard, and
-    /// nothing else depends on it. A player started then would stop the app.
-    private func startEngine() -> Bool {
-        guard !engine.isRunning else { return true }
+    /// Plays `buffer` in place of whatever was playing.
+    private func sound(_ buffer: AVAudioPCMBuffer, format: AVAudioFormat) {
         do {
-            try engine.start()
-            return true
+            try startPlaying(buffer, format: format)
         } catch {
-            return false
+            // With no sound device the engine can't start, nor the player
+            // play: the tone is simply not heard, and nothing else depends on it.
         }
+    }
+
+    /// Starts the engine if it isn't running, connecting the player first
+    /// the first time, and plays `buffer` in place of whatever was playing.
+    private func startPlaying(_ buffer: AVAudioPCMBuffer, format: AVAudioFormat) throws {
+        if !engine.isRunning {
+            if engine.outputConnectionPoints(for: player, outputBus: 0).isEmpty {
+                try engine.connectNode(player, to: engine.mainMixerNode, format: format)
+            }
+            try engine.start()
+        }
+        player.stop()
+        player.scheduleBuffer(buffer)
+        try player.playAudio()
     }
 
     /// The samples of a strum: each string plucked `spread` seconds after the

@@ -44,8 +44,12 @@ final class TakeRecorder {
             }
             engine.stop()
             engine.attach(sink)
-            engine.connect(input, to: sink, fromBus: 0, toBus: 0, format: format)
-            do { try engine.start() } catch { throw .noInput }
+            do {
+                try engine.connectNode(input, to: sink, fromBus: 0, toBus: 0, format: format)
+                try engine.start()
+            } catch {
+                throw .noInput
+            }
             self.sink = sink
         }
         samples = []
