@@ -427,8 +427,13 @@ Every suggestion the user takes is recorded.
   beat, or wherever *Bar 1 Starts Here*, ⌃⌘B, puts it; *Bar length* Half or
   Double for beats at another pace, labeled so it doesn't read as a speed
   or as the looper's Half Time feel), so the tab keeps time as the band
-  does. *Loop
-  Bars…* loops by bar number. Older Guitar Pro files are #201.
+  does. The song's chords, from its chord lane, are written over the
+  bars, at each bar line and change, as recorded since a Key shift moves
+  the song, not the tab; where a bar picks out its chord (every note the
+  chord's, on three strings or more, each string keeping one fret) it says
+  "hold the chord", so a novice holds the shape rather than fretting note
+  by note. *Loop Bars…* loops by bar number. Older Guitar Pro files are
+  #201.
 - **Notes** (#11): *Show Notes* (⌃⌘N) puts a piano roll under the waveform
   for Guitar & Other, Bass or Vocals, following playback (the waveform's
   window when zoomed, otherwise twelve seconds), with the notes sounding now

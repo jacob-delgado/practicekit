@@ -1,11 +1,13 @@
+import Library
 import SwiftUI
 import Tabs
+import Theory
 import UniformTypeIdentifiers
 
 /// The song's tab under the waveform (View › Show Tab), scrolling with the
 /// song: the highest string on top, each note's fret on its string, the bar
-/// playing marked. Bar 1 is set to start at the play position; loops can be
-/// set by bar number.
+/// playing marked, and the song's chords over the bars. Bar 1 is set to
+/// start at the play position; loops can be set by bar number.
 struct TabPanel: View {
     let model: PlayerModel
     @State private var isImporting = false
@@ -110,7 +112,7 @@ struct TabPanel: View {
 }
 
 /// The staff: one line a string, highest on top, the bars in view with
-/// their numbers, frets on their strings, and the play position.
+/// their numbers and chords, frets on their strings, and the play position.
 private struct TabStaff: View {
     let model: PlayerModel
     let tab: Tabs.Tab
@@ -129,7 +131,7 @@ private struct TabStaff: View {
         Canvas { context, size in
             draw(in: &context, size: size, window: window)
         }
-        .frame(height: CGFloat(tab.tuning.count + 1) * Self.spacing + 10)
+        .frame(height: CGFloat(tab.tuning.count + 1) * Self.spacing + 10 + chordRow)
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 6))
         .contentShape(.rect)
         .onGeometryChange(for: CGFloat.self) {
@@ -165,7 +167,7 @@ private struct TabStaff: View {
             Self.gutter + CGFloat((seconds - window.lowerBound) / span) * (size.width - Self.gutter)
         }
         func y(_ string: Int) -> CGFloat {
-            CGFloat(strings - string) * Self.spacing + 4
+            CGFloat(strings - string) * Self.spacing + 4 + chordRow
         }
         func barX(_ seconds: Double) -> CGFloat { max(Self.gutter, x(seconds) - Self.barLead) }
         let playing = sync.bar(at: model.positionSeconds)
@@ -193,10 +195,66 @@ private struct TabStaff: View {
                     .font(.caption2).foregroundStyle(.secondary),
                 at: CGPoint(x: 4, y: y(string)), anchor: .leading)
         }
+        drawChords(in: &context, window: window, width: size.width, x: x, barX: barX)
         // Behind the notes, whose knockouts it passes under.
         let position = CGRect(x: x(model.positionSeconds), y: 0, width: 1, height: size.height)
         context.fill(Path(position), with: .color(.primary))
         drawNotes(in: &context, window: window, x: x, y: y)
+    }
+
+    /// The room over the strings for the song's chords, when it has some.
+    private var chordRow: CGFloat {
+        model.chordLane.timeline?.changes.isEmpty == false ? 16 : 0
+    }
+
+    /// The song's chords written over the bars, from its chord lane.
+    private func chords(overBar index: Int) -> [BarChord] {
+        model.chordLane.timeline.map {
+            sync.chords(overBar: index, from: $0, tuning: tab.tuning)
+        } ?? []
+    }
+
+    /// A chord as the tab's frets play it: as recorded, since a Key shift
+    /// moves the song, not the tab.
+    private func name(of chord: Chord) -> String {
+        HeardKey(recorded: model.likelyKey, shift: .none).name(of: chord)
+    }
+
+    /// Each bar's chords over it, at its line and at each change; one the
+    /// bar picks out says to hold it, so a novice holds the shape rather
+    /// than fretting note by note.
+    private func drawChords(
+        in context: inout GraphicsContext, window: ClosedRange<Double>, width: CGFloat,
+        x: (Double) -> CGFloat, barX: (Double) -> CGFloat
+    ) {
+        for (index, bar) in sync.bars.enumerated()
+        where bar.end > window.lowerBound && bar.start < window.upperBound {
+            let chords = chords(overBar: index)
+            for (offset, written) in chords.enumerated() {
+                let left = written.start == bar.start ? barX(bar.start) + 3 : x(written.start)
+                let right = min(
+                    width,
+                    chords.indices.contains(offset + 1)
+                        ? x(chords[offset + 1].start) : barX(bar.end))
+                let label = Self.label(
+                    name(of: written.chord), isHeld: written.isHeld, room: right - left - 4,
+                    in: context)
+                context.draw(label, at: CGPoint(x: left, y: chordRow / 2 + 1), anchor: .leading)
+            }
+        }
+    }
+
+    /// The chord's name, then "hold the chord" for one the bar picks out,
+    /// shortened to "hold" when that's all there's room for.
+    private static func label(
+        _ name: String, isHeld: Bool, room: CGFloat, in context: GraphicsContext
+    ) -> GraphicsContext.ResolvedText {
+        let wordings = isHeld ? ["  hold the chord", "  hold", ""] : [""]
+        let labels = wordings.map { words in
+            context.resolve(Text("\(Text(name).bold())\(words)").font(.caption))
+        }
+        let unbounded = CGSize(width: CGFloat.infinity, height: .infinity)
+        return labels.first { $0.measure(in: unbounded).width <= room } ?? labels[labels.count - 1]
     }
 
     /// Each note's fret on its string, the ones sounding bold.
@@ -242,14 +300,25 @@ private struct TabStaff: View {
             })
     }
 
-    /// The bars and notes in view, for VoiceOver: "Bar 3: E string 0, A string 2…".
+    /// The bars, chords and notes in view, for VoiceOver: "Bar 3, G, hold
+    /// the chord: E string 3, D string 0…".
     private func summary(_ window: ClosedRange<Double>) -> String {
-        let bars = sync.bars.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
-        return bars.prefix(3).map { bar in
+        let bars = sync.bars.indices.filter {
+            sync.bars[$0].end > window.lowerBound && sync.bars[$0].start < window.upperBound
+        }
+        return bars.prefix(3).map { index in
+            let bar = sync.bars[index]
             let notes = bar.notes.prefix(8).map { note in
                 "\(stringName(note.string)) string \(note.fret)"
             }
-            return "Bar \(bar.number): " + (notes.isEmpty ? "rest" : notes.joined(separator: ", "))
+            let chords: [String] = chords(overBar: index).map {
+                $0.isHeld ? "\(name(of: $0.chord)), hold the chord" : name(of: $0.chord)
+            }
+            let heading =
+                chords.isEmpty
+                ? "Bar \(bar.number)" : "Bar \(bar.number), \(chords.joined(separator: " then "))"
+            let played = notes.isEmpty ? "rest" : notes.joined(separator: ", ")
+            return "\(heading): \(played)"
         }
         .joined(separator: "; ")
     }
@@ -292,11 +361,18 @@ private struct LoopBarsSheet: View {
         .padding()
 }
 
-#Preview("A tab, the play position in its first bar") {
+#Preview("A tab and its chords, the play position in its first bar") {
     let model = PlayerModel.preview(withFilesIn: "Tab") { folder in
         let (setting, _) = try SongTab.adopt(
             Data(PlayerModel.previewTab.utf8), named: "Harbor Road.musicxml", in: folder)
         try setting.save(to: folder)
+        // A bar each of G, D, Em and C, as the tab picks them out.
+        let changes = ["G", "D", "Em", "C"].enumerated().compactMap { bar, symbol in
+            Chord(symbol: symbol).map {
+                ChordTimeline.Change(time: PlayerModel.previewBeats[bar * 4], chord: $0)
+            }
+        }
+        try ChordTimeline(changes: changes).save(to: folder)
     }
     model.tabLane.beats = PlayerModel.previewBeats
     return TabPanel(model: model)
