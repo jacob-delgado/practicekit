@@ -33,9 +33,9 @@ extension SessionModel {
     }
 }
 
-/// How a run was played, or the session's song plays: its tempo at the
-/// player's speed and the song's own (full speed), when known, and whether
-/// the song's guitar part was heard.
+/// What the coach makes of how the song plays: the dots' count, what the
+/// heading says they count, whether a plain loop can be saved as a
+/// section, and whether the cold run due would be over a loop.
 extension SessionModel {
     /// Clean in a row now, for the coach's dots: none while the song plays
     /// over another stretch than the step's last run, as the next run
@@ -79,6 +79,9 @@ extension SessionModel {
     }
 }
 
+/// How a run was played, or the session's song plays: its tempo at the
+/// player's speed and the song's own (full speed), when known, whether the
+/// song's guitar part was heard, and what of the song it covers.
 struct HowPlayed: Equatable {
     var tempoBPM: Int?
     var fullSpeedBPM: Int?
