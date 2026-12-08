@@ -62,6 +62,38 @@ struct ScaleProgressTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<ScaleProgress>()) == 0)
     }
 
+    @Test func aScaleMarkedKnownGoesBackToThePartsItHad() throws {
+        // Arrange: "one" passed, then every part at once ("I know this one")
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.pass("one", of: "A-minor", allParts: Self.gate, for: sam, at: Self.monday)
+        for part in Self.gate {
+            try journal.pass(part, of: "A-minor", allParts: Self.gate, for: sam, at: Self.monday)
+        }
+
+        // Act: undone
+        try journal.unpass("A-minor", keeping: ["one"], for: sam)
+
+        // Assert: not passed, with "one" still passed
+        let progress = try #require(try journal.scaleProgress(for: sam)["A-minor"])
+        #expect(progress.passedAt == nil && progress.partsPassed == ["one"])
+    }
+
+    @Test func aScaleMarkedKnownWithNothingBeforeIsForgotten() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for part in Self.gate {
+            try journal.pass(part, of: "A-minor", allParts: Self.gate, for: sam, at: Self.monday)
+        }
+
+        // Act
+        try journal.unpass("A-minor", keeping: [], for: sam)
+
+        // Assert
+        #expect(try journal.scaleProgress(for: sam)["A-minor"] == nil)
+    }
+
     @Test func aReviewIsRecorded() throws {
         // Arrange
         let journal = try Journal(url: nil)

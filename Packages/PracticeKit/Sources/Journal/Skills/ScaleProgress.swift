@@ -70,6 +70,20 @@ extension Journal {
         return progress
     }
 
+    /// Puts `person`'s progress on `scaleID` back to `parts` passed, and the
+    /// scale not passed: undoing marking it known. With no parts, the
+    /// scale is forgotten, as if never started.
+    public func unpass(_ scaleID: String, keeping parts: [String], for person: Person) throws {
+        guard let progress = try scaleProgress(for: person)[scaleID] else { return }
+        if parts.isEmpty {
+            context.delete(progress)
+        } else {
+            progress.partsPassed = parts
+            progress.passedAt = nil
+        }
+        try commit()
+    }
+
     /// Records that `person` reviewed the passed scale `scaleID` at `date`.
     public func review(_ scaleID: String, for person: Person, at date: Date) throws {
         guard let progress = try scaleProgress(for: person)[scaleID] else { return }
