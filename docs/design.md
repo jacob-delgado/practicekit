@@ -349,8 +349,11 @@ or the song's step in a later stretch, plays it warm, so it asks for its
 toward 5 clean in a row"), with the same two buttons, and saves it as an
 ordinary rep. Once it's played, the coach says how it went above the dots
 ("Cold run: clean at 72 BPM", adding ", with the guitar off" when the
-guitar part was silent: off for playing along, muted or turned down in
-the mixer, or other parts soloed; the journal keeps that with the rep). The summary names it the same way and says how it went, and
+guitar part was silent: off for playing along, muted or turned all the way
+down in the mixer, or other parts soloed; the journal keeps that with the
+rep). A cold run of one part of the song (a session on its chorus) is
+that part's, never the whole song's: it counts toward neither the chart's
+cold runs nor the step below. The summary names it the same way and says how it went, and
 so does the Journal: each song step's line starts with its cold run or
 first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed").
 
@@ -611,7 +614,8 @@ Every suggestion the user takes is recorded.
   Each day's clean cold run is a hollow point beside the line, in the
   same color, with a legend ("Cold run, clean"): where the song stood
   before warming up, which the line leaves out; hovering a day says both
-  ("Dec 3: 92 BPM; cold run clean at 80 BPM"). A song charts once it has
+  ("Dec 3: 92 BPM; cold run clean at 80 BPM"). Only the day's first clean
+  cold run of the whole song is a point. A song charts once it has
   either. Once a song reaches full speed the chart says so, and what's next: "Full
   speed, 5 clean in a row. Next: a clean cold run at full speed, with the
   guitar turned off so you play its part." Once that is recorded it says
@@ -855,7 +859,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `StepDetail` | what a step was in words ("F major, position 3"), and its item's identity | `Step` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
 | `Rep` | clean or miss, cold run flag, tempo, loop range, timestamp | `Step` or `PlayTime` |
-| `GuitarOffRep` | the rep was played with the guitar part silent (muted, its fader down, or other parts soloed); none means it was heard | `Rep` |
+| `GuitarOffRep` | the rep was played with the guitar part silent (off for playing along, muted, its fader all the way down, or other parts soloed); none means it was heard | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
 | `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |

@@ -40,25 +40,38 @@ public enum JournalSchemaV18: VersionedSchema {
 }
 
 extension Journal {
-    /// The fastest clean cold run of the song at `songPath` that `person`
-    /// played with the guitar off, ever, in BPM: the method's last check
-    /// before a song is ready, once it is at full speed. Nil when there is
+    /// The fastest clean cold run of the whole song at `songPath` that
+    /// `person` played with the guitar off in a finished session, ever, in
+    /// BPM: the method's last check before a song is ready, once it is at
+    /// full speed. A part's cold run is not the song's. Nil when there is
     /// none with a tempo.
     public func fastestCleanColdRunWithGuitarOff(
         ofSong songPath: String, for person: Person
     ) throws -> Int? {
         let id = person.id
-        let marked = Set(
-            try context.fetch(
-                FetchDescriptor<GuitarOffRep>(predicate: #Predicate { $0.personID == id })
-            ).map(\.repID))
+        let marked = try context.fetch(
+            FetchDescriptor<GuitarOffRep>(predicate: #Predicate { $0.personID == id })
+        ).map(\.repID)
         guard !marked.isEmpty else { return nil }
         let coldRuns = try context.fetch(
-            FetchDescriptor<RepRecord>(predicate: #Predicate { $0.isColdRun && $0.isClean }))
+            FetchDescriptor<RepRecord>(
+                predicate: #Predicate { marked.contains($0.id) && $0.isColdRun && $0.isClean }))
+        let parts = try partSteps(of: person)
         return coldRuns.filter { rep in
-            marked.contains(rep.id) && rep.step?.session?.songPath == songPath
-                && rep.step?.playsTheSessionsSong == true
+            guard let step = rep.step, let session = step.session else { return false }
+            return session.songPath == songPath && session.endedAt != nil
+                && step.playsTheSessionsSong && !parts.contains(PartStep(step))
         }.compactMap(\.tempoBPM).max()
+    }
+
+    /// The steps of `person`'s sessions that worked on one part of a song,
+    /// not the whole: their detail names the part.
+    func partSteps(of person: Person) throws -> Set<PartStep> {
+        let id = person.id
+        let details = try context.fetch(
+            FetchDescriptor<StepDetail>(
+                predicate: #Predicate { $0.personID == id && $0.item != nil }))
+        return Set(details.map { PartStep(sessionID: $0.sessionID, order: $0.order) })
     }
 
     /// Marks `rep` as played with the guitar off, by `step`'s person.
@@ -71,5 +84,21 @@ extension Journal {
     func removeGuitarOffReps(of person: Person) throws {
         let id = person.id
         try context.delete(model: GuitarOffRep.self, where: #Predicate { $0.personID == id })
+    }
+}
+
+/// A step by its session and place, to match a step against its detail.
+struct PartStep: Hashable {
+    let sessionID: UUID
+    let order: Int
+
+    init(sessionID: UUID, order: Int) {
+        self.sessionID = sessionID
+        self.order = order
+    }
+
+    /// `step`'s place, or a place no detail has when it has no session.
+    init(_ step: SessionStep) {
+        self.init(sessionID: step.session?.id ?? UUID(), order: step.order)
     }
 }

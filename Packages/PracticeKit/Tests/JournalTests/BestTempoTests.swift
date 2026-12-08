@@ -172,4 +172,29 @@ struct BestTempoTests {
             ])
         #expect(try Self.lines(journal, sam) == ["Song A": [DayTempo(day: Self.monday, bpm: 80)]])
     }
+
+    @Test func aDaysFirstCleanColdRunOfTheWholeSongIsItsPoint() throws {
+        // Arrange: Monday, a clean cold run at 70 and a second sitting's at
+        // 90; Tuesday, the chorus's alone at 95
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(journal, sam, song: "Song A", at: Self.monday, reps: [], coldRun: 70)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday + 3_600, reps: [], coldRun: 90)
+        let chorus = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A",
+            steps: [.init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus")],
+            at: Self.monday + 86_400)
+        let step = try #require(chorus.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: true, tempoBPM: 95, in: step, at: Self.monday + 86_400)
+        try journal.finish(chorus, at: Self.monday + 87_000, pausedSeconds: 0)
+
+        // Act
+        let coldRuns = try journal.cleanColdRunTempos(
+            for: sam, in: Self.week, calendar: Self.calendar)
+
+        // Assert: the day's first, and never a part's
+        #expect(coldRuns == ["Song A": [DayTempo(day: Self.monday, bpm: 70)]])
+    }
 }
