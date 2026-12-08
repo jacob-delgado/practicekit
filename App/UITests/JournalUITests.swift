@@ -179,7 +179,7 @@ final class JournalUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheBlockReadsEachWeeksBestSongTempo() throws {
+    func testTheBlockReadsTheSongPracticedMostAndItsBestTempo() throws {
         // Arrange: a session on Song 120 at full speed, two clean reps
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
@@ -192,14 +192,36 @@ final class JournalUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Journal"].click()
 
-        // Assert: this week names its best song tempo, and no scale
+        // Assert: this week names its song and best tempo, and no scale
         let week = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Week 1, this week:'")
         ).firstMatch
         XCTAssertTrue(week.waitForExistence(timeout: 10))
         let said = week.value as? String ?? ""
-        XCTAssertTrue(said.hasSuffix("best song Song 120, 120 of 120 BPM"), said)
-        XCTAssertFalse(said.contains("best scale"), said)
+        XCTAssertTrue(said.hasSuffix("song Song 120: best 120 of 120 BPM"), said)
+        XCTAssertFalse(said.contains("scale"), said)
+    }
+
+    @MainActor
+    func testTheBlockReadsTheScaleWorkedOnAndItsGatePartsPassed() throws {
+        // Arrange: a session of the path's first scale alone
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Journal"].click()
+
+        // Assert: this week names the scale and how much of its gate passed
+        let week = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Week 1, this week:'")
+        ).firstMatch
+        XCTAssertTrue(week.waitForExistence(timeout: 10))
+        let said = week.value as? String ?? ""
+        XCTAssertTrue(
+            said.hasSuffix("scale A minor pentatonic in position 1: 0 of 3 gate parts passed"),
+            said)
     }
 
     @MainActor

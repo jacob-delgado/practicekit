@@ -51,16 +51,17 @@ struct BlockWeeksTests {
             weeks[0]
                 == BlockWeek(
                     number: 1, start: Self.monday, fullDays: 1, shortDays: 1,
-                    bestScaleTempo: nil, bestSongTempos: ["Song A": 90], metGoal: false))
+                    practicedScales: false,
+                    songs: ["Song A": SongWeek(cleanRuns: 2, bestBPM: 90)], metGoal: false))
         #expect(
             weeks[1]
                 == BlockWeek(
                     number: 2, start: Self.monday + 7 * Self.day, fullDays: 5, shortDays: 0,
-                    bestScaleTempo: nil, bestSongTempos: [:], metGoal: true))
-        #expect(weeks[2].fullDays == 0 && weeks[2].bestSongTempos.isEmpty && !weeks[2].metGoal)
+                    practicedScales: false, songs: [:], metGoal: true))
+        #expect(weeks[2].fullDays == 0 && weeks[2].songs.isEmpty && !weeks[2].metGoal)
     }
 
-    @Test func aWeeksBestScaleAndSongTemposAreKeptApart() throws {
+    @Test func aWeeksScalesAndSongAreKeptApart() throws {
         // Arrange: in one week a warm-up at 100, a scale at 80, the song at
         // 92 and with eyes closed at 94, and a review of an older song at 120
         let journal = try Journal(url: nil)
@@ -81,9 +82,32 @@ struct BlockWeeksTests {
                 calendar: Self.calendar
             ).first)
 
-        // Assert: each figure its own; the warm-up and the review in neither
-        #expect(week.bestScaleTempo == 80)
-        #expect(week.bestSongTempos == ["Song A": 94])
+        // Assert: the scale practiced; the song's own runs only, not the
+        // warm-up's, the scale's or the review's
+        #expect(week.practicedScales)
+        #expect(week.songs == ["Song A": SongWeek(cleanRuns: 2, bestBPM: 94)])
+    }
+
+    @Test func aScaleStepNeverReachedIsntAScaleWorkedOn() throws {
+        // Arrange: a warm-up and a scale planned, stopped in the warm-up
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: nil, steps: [("warmUp", 5), ("scale", 5)],
+            at: Self.monday)
+        let warmUp = try #require(session.orderedSteps.first)
+        try journal.enter(warmUp, at: Self.monday)
+        try journal.finish(session, at: Self.monday + 120, pausedSeconds: 0)
+
+        // Act
+        let week = try #require(
+            try journal.blockWeeks(
+                for: sam, at: Self.monday + Self.day, blockWeeks: 12, goalDays: 5,
+                calendar: Self.calendar
+            ).first)
+
+        // Assert
+        #expect(!week.practicedScales)
     }
 
     @Test func eachSongKeepsItsOwnBestWarmTempo() throws {
@@ -101,21 +125,45 @@ struct BlockWeeksTests {
                 for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, calendar: Self.calendar
             ).first)
 
-        // Assert
-        #expect(week.bestSongTempos == ["Song A": 80, "Song B": 70])
+        // Assert: the cold run neither counted nor charted
+        #expect(
+            week.songs == [
+                "Song A": SongWeek(cleanRuns: 1, bestBPM: 80),
+                "Song B": SongWeek(cleanRuns: 1, bestBPM: 70),
+            ])
     }
 
-    @Test func theWeeksSongIsTheOnePlayedClosestToItsFullSpeed() {
-        // Arrange: A at 79 of 92, B at 100 of 140, C's full speed unknown
+    @Test func theWeeksSongIsTheOneWithTheMostCleanRuns() {
+        // Arrange: A three clean runs, best 60 of 92; B one, at 100 of 100
         let week = BlockWeek(
-            number: 1, start: Self.monday, fullDays: 3, shortDays: 0, bestScaleTempo: nil,
-            bestSongTempos: ["A": 79, "B": 100, "C": 60], metGoal: false)
+            number: 1, start: Self.monday, fullDays: 3, shortDays: 0, practicedScales: false,
+            songs: [
+                "A": SongWeek(cleanRuns: 3, bestBPM: 60), "B": SongWeek(cleanRuns: 1, bestBPM: 100),
+            ], metGoal: false)
 
         // Act
-        let closest = week.songClosestToFullSpeed(fullSpeeds: ["A": 92, "B": 140])
+        let song = week.mostPracticedSong(fullSpeeds: ["A": 92, "B": 100])
 
-        // Assert
-        #expect(closest == SongTempo(path: "A", bpm: 79, fullSpeedBPM: 92))
+        // Assert: the song worked on, though another was played faster
+        #expect(song == SongTempo(path: "A", bpm: 60, fullSpeedBPM: 92))
+    }
+
+    @Test(arguments: [nil, 0])
+    func aMostPracticedSongWithoutAFullSpeedHasNoFigure(fullSpeed: Int?) {
+        // Arrange: A the most practiced, its full speed unknown
+        let week = BlockWeek(
+            number: 1, start: Self.monday, fullDays: 3, shortDays: 0, practicedScales: false,
+            songs: [
+                "A": SongWeek(cleanRuns: 3, bestBPM: 60), "B": SongWeek(cleanRuns: 1, bestBPM: 100),
+            ], metGoal: false)
+
+        // Act
+        let song = week.mostPracticedSong(
+            fullSpeeds: ["B": 100].merging(
+                fullSpeed.map { ["A": $0] } ?? [:], uniquingKeysWith: { first, _ in first }))
+
+        // Assert: not another song's figure in its place
+        #expect(song == nil)
     }
 
     @Test func lessonDaysCountAsFullDaysTowardTheGoal() throws {
