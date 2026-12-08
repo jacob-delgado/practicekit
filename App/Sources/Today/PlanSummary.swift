@@ -17,7 +17,8 @@ struct PlanSummary: View {
     /// How a long day is planned, as two sittings or one, if it is one,
     /// and planning it the other way.
     var sittings: DaySittings?
-    var chooseSittings: (DaySittings) -> Void = { _ in }
+    // Main-actor, so Sendable, as the picker's binding needs.
+    var chooseSittings: @MainActor (DaySittings) -> Void = { _ in }
     let songs: [Song]
     let edit: () -> Void
     let reset: () -> Void
