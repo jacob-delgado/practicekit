@@ -285,9 +285,10 @@ private struct ChangesTab: View {
         case .chosen(_, .counting):
             Text("Time. How many clean changes?").font(.headline)
             HStack {
-                Stepper(value: $count, in: 0...300) {
-                    Text("\(count) clean changes").monospacedDigit()
-                }
+                PlusMinus(
+                    "Clean changes", value: $count, in: 0...300,
+                    names: .init(fewer: "Fewer Clean Changes", more: "More Clean Changes"),
+                    text: count == 1 ? "1 clean change" : "\(count) clean changes")
                 Button("Save") { model.saveDrill(count) }
                     .keyboardShortcut(.defaultAction)
             }

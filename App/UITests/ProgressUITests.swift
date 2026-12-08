@@ -149,7 +149,7 @@ final class ProgressUITests: XCTestCase {
         app.buttons["Start the Minute"].click()
         XCTAssertTrue(
             app.staticTexts["Time. How many clean changes?"].waitForExistence(timeout: 10))
-        app.incrementArrows.firstMatch.click()
+        app.buttons["More Clean Changes"].click()
         app.buttons["Save"].click()
 
         // Act

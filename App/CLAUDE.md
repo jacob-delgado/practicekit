@@ -107,6 +107,10 @@ The root's binding references apply; these are the decisions already made:
   labels (bar and fret numbers, string names), as Swift Charts draws its
   own. Red or green text is fainter still: a problem or a success is
   `TintedIconLabel`, primary words behind a red or green symbol.
+- **A number stepped up and down is `PlusMinus`**: − and + buttons either
+  side of the value, named for what they do ("Lower Key", "More Minutes").
+  Never a `Stepper`: its small gray arrows fail the contrast audit, and one
+  control everywhere looks and works alike.
 - **Copy is plain and short**: "Slower" and "Key", not "time ratio" and
   "semitones", in primary UI.
 

@@ -114,23 +114,11 @@ struct TuningSheet: View {
     /// A capo control like the Key control: minus, the fret, plus.
     private func capoPicker(_ title: String, selection: Binding<Int>) -> some View {
         LabeledContent(title) {
-            HStack(spacing: 8) {
-                Button("Lower \(title)", systemImage: "minus") {
-                    selection.wrappedValue = max(selection.wrappedValue - 1, 0)
-                }
-                .labelStyle(.evenIcon)
-                .disabled(selection.wrappedValue == 0)
-                // LabeledContent grays its value, which beside − and +
-                // reads as disabled.
-                Text(selection.wrappedValue == 0 ? "None" : "Fret \(selection.wrappedValue)")
-                    .monospacedDigit().foregroundStyle(.primary).frame(minWidth: 56)
-                    .accessibilityLabel(title)
-                Button("Raise \(title)", systemImage: "plus") {
-                    selection.wrappedValue = min(selection.wrappedValue + 1, 7)
-                }
-                .labelStyle(.evenIcon)
-                .disabled(selection.wrappedValue == 7)
-            }
+            PlusMinus(
+                title, value: selection, in: 0...7,
+                names: .init(fewer: "Lower \(title)", more: "Raise \(title)"),
+                text: selection.wrappedValue == 0 ? "None" : "Fret \(selection.wrappedValue)",
+                minWidth: 56)
         }
     }
 }

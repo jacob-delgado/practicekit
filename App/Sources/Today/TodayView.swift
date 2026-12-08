@@ -149,10 +149,11 @@ struct TodayView: View {
                 .toggleStyle(.button)
             }
             if case .other(let minutes) = model.length {
-                Stepper(
-                    "\(minutes) minutes",
-                    value: Binding(get: { minutes }, set: { model.length.setOther($0) }),
-                    in: PlannedLength.otherRange)
+                PlusMinus(
+                    "Minutes", value: Binding(get: { minutes }, set: { model.length.setOther($0) }),
+                    in: PlannedLength.otherRange,
+                    names: .init(fewer: "Fewer Minutes", more: "More Minutes"),
+                    text: "\(minutes) minutes")
             }
         }
     }

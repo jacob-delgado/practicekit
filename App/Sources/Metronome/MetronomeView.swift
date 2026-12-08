@@ -60,30 +60,45 @@ struct MetronomeView: View {
             Section("Practice") {
                 Toggle("Gap click: play some bars, then leave some silent", isOn: gap)
                 if model.settings.gapBarsOn > 0 {
-                    Stepper(
-                        "Play ^[\(model.settings.gapBarsOn) bar](inflect: true)",
-                        value: $model.settings.gapBarsOn,
-                        in: 1...8)
-                    Stepper(
-                        "Then \(model.settings.gapBarsOff) silent",
-                        value: $model.settings.gapBarsOff, in: 1...8)
+                    LabeledContent("Play") {
+                        PlusMinus(
+                            "Bars played", value: $model.settings.gapBarsOn, in: 1...8,
+                            names: .init(fewer: "Fewer Bars Played", more: "More Bars Played"),
+                            text: Self.bars(model.settings.gapBarsOn), minWidth: Self.valueWidth)
+                    }
+                    LabeledContent("Then silent") {
+                        PlusMinus(
+                            "Bars silent", value: $model.settings.gapBarsOff, in: 1...8,
+                            names: .init(fewer: "Fewer Bars Silent", more: "More Bars Silent"),
+                            text: Self.bars(model.settings.gapBarsOff), minWidth: Self.valueWidth)
+                    }
                 }
                 Toggle("Speed trainer: faster after clean runs", isOn: trainer)
                     // A grouped form draws the title apart from the switch;
                     // the switch carries it too, so it's found by name.
                     .accessibilityLabel("Speed trainer: faster after clean runs")
                 if model.settings.trainerStepBPM > 0 {
-                    Stepper(
-                        "Add \(model.settings.trainerStepBPM) BPM",
-                        value: $model.settings.trainerStepBPM, in: 1...20)
-                    Stepper(
-                        "After ^[\(model.settings.trainerCleanRuns) clean run](inflect: true) in a row",
-                        value: $model.settings.trainerCleanRuns,
-                        in: 1...10)
-                    Stepper(
-                        "Up to \(Int(model.settings.trainerCapBPM)) BPM",
-                        value: $model.settings.trainerCapBPM,
-                        in: MetronomeSettings.tempoRange, step: 5)
+                    LabeledContent("Each step adds") {
+                        PlusMinus(
+                            "Each step adds", value: $model.settings.trainerStepBPM, in: 1...20,
+                            names: .init(fewer: "Smaller Step", more: "Bigger Step"),
+                            text: "\(model.settings.trainerStepBPM) BPM", minWidth: Self.valueWidth)
+                    }
+                    LabeledContent("After clean runs in a row") {
+                        PlusMinus(
+                            "Clean runs in a row", value: $model.settings.trainerCleanRuns,
+                            in: 1...10,
+                            names: .init(fewer: "Fewer Clean Runs", more: "More Clean Runs"),
+                            text: "\(model.settings.trainerCleanRuns)", minWidth: Self.valueWidth)
+                    }
+                    LabeledContent("Up to") {
+                        PlusMinus(
+                            "Top tempo", value: $model.settings.trainerCapBPM,
+                            in: MetronomeSettings.tempoRange, step: 5,
+                            names: .init(fewer: "Lower Top Tempo", more: "Raise Top Tempo"),
+                            text: "\(Int(model.settings.trainerCapBPM)) BPM",
+                            minWidth: Self.valueWidth)
+                    }
                     trainerRuns
                 }
             }
@@ -146,6 +161,13 @@ struct MetronomeView: View {
                 if whole != model.settings.tempoBPM { model.settings.tempoBPM = whole }
             })
     }
+
+    /// Room for the widest stepped value, "240 BPM", so the rows' buttons
+    /// line up.
+    private static let valueWidth: CGFloat = 64
+
+    /// "1 bar", "3 bars".
+    private static func bars(_ count: Int) -> String { count == 1 ? "1 bar" : "\(count) bars" }
 
     /// What a beat is in a meter counted in eighths; nil in quarters.
     private static func counting(_ meter: Meter) -> String? {

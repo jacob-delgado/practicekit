@@ -64,17 +64,14 @@ struct EditPlanSheet: View {
                 }
             }
             Spacer()
-            Stepper(
-                value: Binding(
-                    get: { step.minutes },
-                    set: { setMinutes($0, of: step.id) }),
-                in: PlanDraft.minutesPerStep
-            ) {
-                Text("\(step.minutes) min").monospacedDigit()
-            }
+            PlusMinus(
+                "\(title) minutes",
+                value: Binding(get: { step.minutes }, set: { setMinutes($0, of: step.id) }),
+                in: PlanDraft.minutesPerStep,
+                names: .init(fewer: "Fewer \(title) Minutes", more: "More \(title) Minutes"),
+                text: "\(step.minutes) min", spoken: "\(step.minutes) minutes", minWidth: 48
+            )
             .fixedSize()
-            .accessibilityLabel("\(title) minutes")
-            .accessibilityValue("\(step.minutes) minutes")
             Button("Move \(title) Up", systemImage: "chevron.up") {
                 move(step.id, by: -1)
             }

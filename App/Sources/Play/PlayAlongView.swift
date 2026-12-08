@@ -58,12 +58,11 @@ struct PlayAlongView: View {
                 .pickerStyle(.segmented)
                 .fixedSize()
                 HStack(spacing: 16) {
-                    HStack(spacing: 4) {
+                    PlusMinus(
+                        names: .init(fewer: "Slower", more: "Faster"), value: $model.grooveBPM,
+                        range: PlayAlongModel.bpmRange
+                    ) {
                         TempoField(bpm: $model.grooveBPM, range: PlayAlongModel.bpmRange)
-                        Stepper(
-                            "Tempo", value: $model.grooveBPM, in: PlayAlongModel.bpmRange, step: 1
-                        )
-                        .labelsHidden()
                     }
                     .fixedSize()
                     startButton

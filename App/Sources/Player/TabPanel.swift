@@ -333,8 +333,18 @@ private struct LoopBarsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Loop Bars").font(.title2.bold())
-            Stepper("From bar \(first)", value: $first, in: 1...bars)
-            Stepper("To bar \(last)", value: $last, in: first...bars)
+            LabeledContent("From bar") {
+                PlusMinus(
+                    "From bar", value: $first, in: 1...bars,
+                    names: .init(fewer: "Earlier Start", more: "Later Start"), text: "\(first)",
+                    minWidth: 28)
+            }
+            LabeledContent("To bar") {
+                PlusMinus(
+                    "To bar", value: $last, in: first...bars,
+                    names: .init(fewer: "Earlier End", more: "Later End"), text: "\(last)",
+                    minWidth: 28)
+            }
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
