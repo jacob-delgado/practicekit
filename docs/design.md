@@ -310,7 +310,7 @@ by the input and output latency; tempo and length lock once a loop exists.
 - Either opens **Session saved**: whether it stopped early ("Stopped after 7
   of 15 minutes", or "after under a minute, of 15 planned"), total time
   ("Under a minute", not "0 sec"), cold run (or a later sitting's first
-  run) with its tempo ("Clean at 72 BPM", "Not clean, at 72 BPM": a clean
+  run) with its tempo, and the guitar if it was off ("Clean at 72 BPM, with the guitar off", "Not clean, at 72 BPM": a clean
   cold run at 72 is not the same day as one at full speed), most clean in a row (not "streak",
   which is the days') with how far from passing and the tempo it held
   ("3 of 5, at 80 BPM": a count alone says neither; past 5, the best 5's
@@ -348,7 +348,9 @@ or the song's step in a later stretch, plays it warm, so it asks for its
 **First run** instead ("Today's cold run came earlier; this one counts
 toward 5 clean in a row"), with the same two buttons, and saves it as an
 ordinary rep. Once it's played, the coach says how it went above the dots
-("Cold run: clean at 72 BPM"). The summary names it the same way and says how it went, and
+("Cold run: clean at 72 BPM", adding ", with the guitar off" when the
+guitar part was silent: off for playing along, muted or turned down in
+the mixer, or other parts soloed; the journal keeps that with the rep). The summary names it the same way and says how it went, and
 so does the Journal: each song step's line starts with its cold run or
 first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed").
 
@@ -612,7 +614,10 @@ Every suggestion the user takes is recorded.
   ("Dec 3: 92 BPM; cold run clean at 80 BPM"). A song charts once it has
   either. Once a song reaches full speed the chart says so, and what's next: "Full
   speed, 5 clean in a row. Next: a clean cold run at full speed, with the
-  guitar turned off so you play its part."; minutes per day against the usual plan; clean reps
+  guitar turned off so you play its part." Once that is recorded it says
+  the step is done instead of asking again: "Full speed, 5 clean in a row,
+  and a clean cold run at full speed with the guitar off: you can play
+  this song. Mark it Able to Play."; minutes per day against the usual plan; clean reps
   over a rolling 5 sessions with events marked; how sessions felt by week;
   chord changes per minute per pair; best times to practice (day × time of
   day, blank where no practice); flash cards (reviewed, right first time,

@@ -95,11 +95,7 @@ struct BestTempoChart: View {
                     Button("Choose Song…") { isChoosingSong = true }
                 }
             }
-            if let fullSpeed, let best = model.bestTempoEver, best >= fullSpeed {
-                TintedIconLabel.success(
-                    "Full speed, \(AppSettings.rules.cleanToPass) clean in a row. Next: a clean cold run at full speed, with the guitar turned off so you play its part."
-                )
-            }
+            if let reached = fullSpeedReached { TintedIconLabel.success(reached) }
         }
         .sheet(isPresented: $isChoosingSong) {
             ChartSongSheet(paths: model.tempoSongs, chosen: model.tempoSong, name: name) {
@@ -137,6 +133,20 @@ struct BestTempoChart: View {
     private var title: String {
         let measure = "Best tempo for \(AppSettings.rules.cleanToPass) clean in a row"
         return model.tempoSong.map { "\(measure): \(name($0))" } ?? measure
+    }
+
+    /// What reaching full speed has done, once it has: 5 clean in a row,
+    /// then a clean cold run with the guitar off, the last step, after
+    /// which the line says so rather than ask for it again.
+    private var fullSpeedReached: String? {
+        guard let fullSpeed, let best = model.bestTempoEver, best >= fullSpeed else { return nil }
+        let inARow = "Full speed, \(AppSettings.rules.cleanToPass) clean in a row"
+        guard let cold = model.guitarOffColdRunEver, cold >= fullSpeed else {
+            return
+                "\(inARow). Next: a clean cold run at full speed, with the guitar turned off so you play its part."
+        }
+        return
+            "\(inARow), and a clean cold run at full speed with the guitar off: you can play this song. Mark it Able to Play."
     }
 
     /// The song's own tempo: the goal.

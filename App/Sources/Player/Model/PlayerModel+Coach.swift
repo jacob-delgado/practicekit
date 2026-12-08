@@ -8,6 +8,11 @@ extension PlayerModel {
         song.info.tempoBPM.map { Int(($0 * speed).rounded()) }
     }
 
+    /// Whether the guitar part is silent as the song plays: off for playing
+    /// along, or left out in the mixer (muted, its fader down, or other
+    /// parts soloed).
+    var guitarIsSilent: Bool { guitarIsOff || mix.effectiveGain(of: .other) == 0 }
+
     func apply(_ action: Suggestion.Action) {
         let tempo = song.info.tempoBPM ?? 0
         switch action {
