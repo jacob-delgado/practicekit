@@ -48,6 +48,22 @@ final class ChordsUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheLaneSaysTheNextChordAndTheBeatsToIt() throws {
+        // Act: a song whose chords were found, G then D two seconds in,
+        // its drums on every half second
+        let app = FixtureLibrary(songs: ["Song Chorded"]).launch()
+        app.outlines["Songs"].staticTexts["Song Chorded"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.typeKey("c", modifierFlags: [.command, .control])
+
+        // Assert: D, counted down in the drums' beats
+        let next = NSPredicate(
+            format: "label == 'Next chord' AND value MATCHES 'D in [0-9]+ beats'")
+        XCTAssertTrue(app.staticTexts.matching(next).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "G")
+    }
+
+    @MainActor
     func testAChordAddedByKeyStartsAtThePlayPosition() throws {
         // Arrange
         let app = openChords()

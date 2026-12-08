@@ -18,9 +18,14 @@ struct ChordLaneView: View {
             HStack {
                 Text("Chords").font(.headline)
                 if let now {
-                    Text("Now: \(now)").monospacedDigit().foregroundStyle(.secondary)
+                    Text("Now: \(now)").monospacedDigit()
                         .accessibilityLabel("Chord now")
                         .accessibilityValue(now)
+                }
+                if let next {
+                    Text("Next: \(next)").monospacedDigit()
+                        .accessibilityLabel("Next chord")
+                        .accessibilityValue(next)
                 }
                 if model.yourCapo > 0 {
                     Text("Shapes for capo \(model.yourCapo)")
@@ -75,6 +80,18 @@ struct ChordLaneView: View {
         guard let timeline = lane.timeline, let index = timeline.index(at: model.positionSeconds)
         else { return nil }
         return model.shapesKey.name(of: timeline.changes[index].chord)
+    }
+
+    /// The next chord, and the beats counted until it: "D in 3 beats".
+    private var next: String? {
+        guard let timeline = lane.timeline,
+            let index = timeline.next(after: model.positionSeconds)
+        else { return nil }
+        let name = model.shapesKey.name(of: timeline.changes[index].chord)
+        guard
+            let beats = timeline.beatsUntilNextChange(at: model.positionSeconds, on: lane.beats)
+        else { return name }
+        return "\(name) in \(beats) \(beats == 1 ? "beat" : "beats")"
     }
 
     private func findDraft() {
@@ -219,6 +236,7 @@ struct ChordNameSheet: View {
     let model = PlayerModel.preview(withFilesIn: "Chords") {
         try PlayerModel.previewChords.save(to: $0)
     }
+    model.chordLane.beats = PlayerModel.previewBeats
     return ChordLaneView(model: model)
         .frame(width: 720)
         .padding()

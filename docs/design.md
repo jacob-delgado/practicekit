@@ -414,7 +414,9 @@ Every suggestion the user takes is recorded.
   zoomed, the window follows the play position. Clicks and drags seek
   and loop in every lane.
 - **Chords** (#1): *Show Chords* (⌃⌘C) puts the chords in time above the
-  waveform, scrolling with the song. *Find Chords* drafts them from the
+  waveform, scrolling with the song, with the chord now and the next one
+  counted down in beats ("Now: G  Next: D in 3 beats"), so a change is
+  ready before it comes. *Find Chords* drafts them from the
   guitar and bass (spectral-peak chroma on each beat, the bass's note for the
   root, the key favoring its own chords, a Viterbi pass so they don't
   flicker); the person corrects it: rename or remove a chord from its menu,
