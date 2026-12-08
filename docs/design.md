@@ -283,7 +283,10 @@ by the input and output latency; tempo and length lock once a loop exists.
   loop for neither. Beside it, the best run so far ("best run today: 3
   of 5"). Met goals check themselves off.
 - **Not moving** card when a tempo has not improved for 5 practice days, with
-  advice and *Add as today's goal*.
+  advice and *Add as today's goal*. The song's tempo is its whole runs';
+  a section played alone that is getting faster is the song moving too,
+  so working on the chorus never reads as stuck. Only runs of a step on
+  the song count, not a scale's or a drill's.
 - **This week:** days practiced (full, short, rest), lesson day.
 
 ### Session
