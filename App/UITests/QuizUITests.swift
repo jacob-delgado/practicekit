@@ -15,6 +15,15 @@ final class QuizUITests: XCTestCase {
         return app
     }
 
+    /// Skips what follows once the day the test `began` has ended: the app
+    /// then rightly offers the next day's quiz, so "no second go today"
+    /// can't be checked. A runner reaches midnight mid-test now and then.
+    private func skipIfTheDayEnded(since began: Date) throws {
+        try XCTSkipIf(
+            !Calendar.current.isDate(began, inSameDayAs: .now),
+            "The day ended mid-test, so the next day's quiz is rightly offered.")
+    }
+
     /// A choice that is not the right one.
     @MainActor
     private func wrongChoice(_ app: XCUIApplication) -> XCUIElement {
@@ -72,6 +81,7 @@ final class QuizUITests: XCTestCase {
     @MainActor
     func testTenRightAnswersEndInTheResultsAndTheDayIsDone() throws {
         // Arrange
+        let began = Date.now
         let app = openQuiz()
         app.buttons["Start Today's Quiz"].click()
 
@@ -87,6 +97,7 @@ final class QuizUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["10 of 10 right"].waitForExistence(timeout: 5))
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
+        try skipIfTheDayEnded(since: began)
         XCTAssertTrue(app.staticTexts["10 of 10 right"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
     }
@@ -94,6 +105,7 @@ final class QuizUITests: XCTestCase {
     @MainActor
     func testLeavingMidQuizEndsItForTheDay() throws {
         // Arrange: one question answered
+        let began = Date.now
         let app = openQuiz()
         app.buttons["Start Today's Quiz"].click()
         let right = app.buttons["quiz-right-choice"]
@@ -105,6 +117,7 @@ final class QuizUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
 
         // Assert: scored out of ten, the rest not reached, no Start
+        try skipIfTheDayEnded(since: began)
         XCTAssertTrue(app.staticTexts["1 of 10 right"].waitForExistence(timeout: 5))
         let notReached = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS 'Not reached' OR value CONTAINS 'Not reached'"))
