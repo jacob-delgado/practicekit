@@ -28,7 +28,9 @@ struct MixerInspector: View {
             } header: {
                 Text("Hear Only")
             } footer: {
-                Text("Filter the song to one range to pick out a part.")
+                Text(
+                    "Filters what the faders let through. To pick out the guitar, solo Guitar & Other first."
+                )
             }
             Section("Tuning") {
                 Toggle("Match standard tuning (A440)", isOn: $model.correctsTuning)
@@ -89,13 +91,15 @@ extension FocusBand {
         }
     }
 
-    /// What the band holds, in the words a guitarist uses.
+    /// What the band holds, in the words a guitarist uses. A guitar's
+    /// notes sit low: open high E is 330 Hz, its 22nd fret under 1.2 kHz,
+    /// so a solo is in Low Mids, and High Mids hold its bite and attack.
     var heard: String {
         switch self {
-        case .lows: "bass guitar, kick drum and low notes"
-        case .lowMids: "rhythm guitar, piano and voice"
-        case .highMids: "lead guitar and the pick's attack"
-        case .highs: "cymbals and the air above"
+        case .lows: "bass, kick drum and low strings"
+        case .lowMids: "most guitar notes, piano and voice"
+        case .highMids: "pick attack and the bite of guitar and voice"
+        case .highs: "cymbals, hi-hat and breath"
         }
     }
 }

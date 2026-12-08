@@ -1,14 +1,14 @@
 /// A register of the song to hear on its own while working out a part by
 /// ear: everything outside it is filtered away.
 public enum FocusBand: String, CaseIterable, Sendable {
-    /// The lows: the bass, the kick and every part's low notes, 40 to
+    /// The lows: the bass, the kick and the guitar's low strings, 40 to
     /// 250 Hz.
     case lows
-    /// The body of rhythm guitar, piano and voice: 250 Hz to 1 kHz.
+    /// Most of a guitar's notes, piano and voice: 250 Hz to 1 kHz.
     case lowMids
-    /// Lead guitar and the attack of notes: 1 to 4 kHz.
+    /// The bite of guitar and voice, and the attack of notes: 1 to 4 kHz.
     case highMids
-    /// Cymbals and the air above everything: 4 to 16 kHz.
+    /// Cymbals, hi-hat and breath: 4 to 16 kHz.
     case highs
 
     /// The frequencies kept, in hertz.
