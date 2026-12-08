@@ -1,0 +1,179 @@
+import Foundation
+import Journal
+import Testing
+
+/// Correcting a song's tempo moves what was kept at the old one, so a run
+/// at half the old tempo is still half speed.
+@MainActor
+struct SongTempoTests {
+    private static let day = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Harbor Road and its verse, as goals and reviews name them.
+    private static let harborRoad: Set<String> = ["song:Harbor Road", "section:verse"]
+
+    private struct DiskFull: Error {}
+
+    /// A disk that can fill up: saves fail while it is full.
+    private final class Disk {
+        var isFull = false
+    }
+
+    /// A finished session on `song` in which each of `steps` played a clean
+    /// rep at each of `tempos`.
+    private static func practice(
+        _ journal: Journal, _ person: Person, song: String?, steps: [SessionStep.Plan],
+        tempos: [Int]
+    ) throws -> PracticeSession {
+        let session = try journal.startSession(
+            for: person, plannedMinutes: 20, songPath: song, steps: steps, at: day)
+        for step in session.orderedSteps {
+            for (index, tempo) in tempos.enumerated() {
+                try journal.recordRep(
+                    clean: true, coldRun: false, tempoBPM: tempo, in: step,
+                    at: day + Double(index + 1))
+            }
+        }
+        try journal.finish(session, at: day + 1_200, pausedSeconds: 0)
+        return session
+    }
+
+    /// Each step's rep tempos, in order.
+    private static func tempos(_ session: PracticeSession) -> [[Int?]] {
+        session.orderedSteps.map { $0.orderedReps.map(\.tempoBPM) }
+    }
+
+    @Test func halvingASongsTempoHalvesItsRunsSoHalfSpeedStaysHalfSpeed() throws {
+        // Arrange: the whole song and its verse, each at 184, the tempo
+        // found, and at 92, half speed
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.practice(
+            journal, sam, song: "Harbor Road",
+            steps: [
+                .init(kind: "song", minutes: 10),
+                .init(kind: "song", minutes: 10, title: "Verse", item: "verse"),
+            ],
+            tempos: [184, 92])
+
+        // Act
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 0.5)
+
+        // Assert
+        #expect(Self.tempos(session) == [[92, 46], [92, 46]])
+    }
+
+    @Test func everyonesRunsOnTheSongMove() throws {
+        // Arrange: the song is the library's, shared by everyone
+        let journal = try Journal(url: nil)
+        let sessions = try ["Sam", "Ana"].map { name in
+            try Self.practice(
+                journal, try journal.addPerson(named: name, role: .student),
+                song: "Harbor Road", steps: [.init(kind: "eyesClosed", minutes: 5)],
+                tempos: [90])
+        }
+
+        // Act
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 2)
+
+        // Assert
+        #expect(sessions.map(Self.tempos) == [[[180]], [[180]]])
+    }
+
+    @Test func anotherSongsRunsAndTheClicksTemposAreUntouched() throws {
+        // Arrange: a scale and a warm-up to the click in a session on the
+        // song, and a session on another song
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let clicks = try Self.practice(
+            journal, sam, song: "Harbor Road",
+            steps: [.init(kind: "warmUp", minutes: 5), .init(kind: "scale", minutes: 5)],
+            tempos: [60, 80])
+        let other = try Self.practice(
+            journal, sam, song: "Morning Light", steps: [.init(kind: "song", minutes: 10)],
+            tempos: [76])
+
+        // Act
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 0.5)
+
+        // Assert
+        #expect(Self.tempos(clicks) == [[60, 80], [60, 80]])
+        #expect(Self.tempos(other) == [[76]])
+    }
+
+    @Test func aReviewOfTheSongMovesInAnotherSongsSession() throws {
+        // Arrange: a session on Morning Light that reviews Harbor Road, then
+        // a scale
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.practice(
+            journal, sam, song: "Morning Light",
+            steps: [
+                .init(kind: "review", minutes: 5, title: "Harbor Road", item: "song:Harbor Road"),
+                .init(kind: "review", minutes: 5, title: "C major", item: "scale:c-major-1"),
+                .init(kind: "song", minutes: 10),
+            ],
+            tempos: [120])
+
+        // Act
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 0.5)
+
+        // Assert
+        #expect(Self.tempos(session) == [[60], [120], [120]])
+    }
+
+    @Test func tempoGoalsOnTheSongOrItsPartsMoveWithTheirWords() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let goals = try [
+            ("Harbor Road: 5 clean in a row at 92 BPM", Goal.Kind.tempo, 92, "song:Harbor Road"),
+            ("Harbor Road, Verse: 5 clean in a row at 80 BPM", .tempo, 80, "section:verse"),
+            ("Harbor Road: 8 clean in a row", .streak, 8, "song:Harbor Road"),
+            ("Morning Light: 5 clean in a row at 76 BPM", .tempo, 76, "song:Morning Light"),
+        ].map { text, kind, target, item in
+            try journal.addGoal(
+                text, kind: kind, target: target, item: item, source: .person, for: sam,
+                on: Self.day)
+        }
+
+        // Act
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 2)
+
+        // Assert: the streak's count and the other song's goal stay
+        let targets = try journal.targets(of: goals)
+        #expect(goals.map { targets[$0.id] } == [184, 160, 8, 76])
+        #expect(
+            goals.map(\.text) == [
+                "Harbor Road: 5 clean in a row at 184 BPM",
+                "Harbor Road, Verse: 5 clean in a row at 160 BPM",
+                "Harbor Road: 8 clean in a row",
+                "Morning Light: 5 clean in a row at 76 BPM",
+            ])
+    }
+
+    @Test func aRescaleThatCantBeSavedLeavesEverythingAsItWas() throws {
+        // Arrange
+        let disk = Disk()
+        let journal = try Journal(url: nil) { context in
+            if disk.isFull { throw DiskFull() }
+            try context.save()
+        }
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.practice(
+            journal, sam, song: "Harbor Road", steps: [.init(kind: "song", minutes: 10)],
+            tempos: [184])
+        let goal = try journal.addGoal(
+            "Harbor Road: 5 clean in a row at 184 BPM", kind: .tempo, target: 184,
+            item: "song:Harbor Road", source: .person, for: sam, on: Self.day)
+        disk.isFull = true
+
+        // Act
+        #expect(throws: DiskFull.self) {
+            try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 0.5)
+        }
+
+        // Assert
+        #expect(Self.tempos(session) == [[184]])
+        #expect(try journal.targets(of: [goal])[goal.id] == 184)
+        #expect(goal.text == "Harbor Road: 5 clean in a row at 184 BPM")
+    }
+}

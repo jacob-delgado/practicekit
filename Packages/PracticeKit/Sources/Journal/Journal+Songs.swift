@@ -81,6 +81,70 @@ extension Journal {
         ).filter { $0.person?.id == personID }
     }
 
+    /// Moves what is kept at the tempo of the song at `songPath` by
+    /// `factor`, its corrected tempo over the old one, for everyone, in
+    /// one save: the tempo of every run that played it, and the tempo
+    /// goals on it or its parts, so a run at half the old tempo is still
+    /// half speed. `items` are the keys goals and reviews name the song and
+    /// its parts by. A run to the click (a scale, a warm-up) is left as it
+    /// was played.
+    public func rescaleTempos(
+        ofSong songPath: String, items: Set<String>, by factor: Double
+    ) throws {
+        for rep in try steps(playing: songPath, items: items).flatMap({ $0.reps ?? [] }) {
+            rep.tempoBPM = rep.tempoBPM.map { Self.rescaled($0, by: factor) }
+        }
+        try rescaleTempoGoals(on: items, by: factor)
+        try commit()
+    }
+
+    /// The steps of anyone's sessions that played the song at `songPath`:
+    /// those on the song of a session on it, and reviews of it or its parts
+    /// (`items`) in any session.
+    private func steps(playing songPath: String, items: Set<String>) throws -> [SessionStep] {
+        let sessions = try context.fetch(
+            FetchDescriptor<PracticeSession>(predicate: #Predicate { $0.songPath == songPath }))
+        var steps = Dictionary(
+            sessions.flatMap(\.orderedSteps).filter(\.playsTheSessionsSong).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first })
+        let reviews = try context.fetch(FetchDescriptor<StepDetail>())
+            .filter { $0.item.map(items.contains) == true }
+        for detail in reviews {
+            let sessionID = detail.sessionID
+            let session = try context.fetch(
+                FetchDescriptor<PracticeSession>(predicate: #Predicate { $0.id == sessionID })
+            ).first
+            guard let step = session?.orderedSteps.first(where: { $0.order == detail.order })
+            else { continue }
+            steps[step.id] = step
+        }
+        return Array(steps.values)
+    }
+
+    /// Moves the tempo goals on `items` by `factor`: their number, and the
+    /// tempo their words name ("at 92 BPM").
+    private func rescaleTempoGoals(on items: Set<String>, by factor: Double) throws {
+        let goalIDs = Set(
+            try context.fetch(FetchDescriptor<GoalItem>()).filter { items.contains($0.key) }
+                .map(\.goalID))
+        let tempoGoals = try context.fetch(FetchDescriptor<Goal>()).filter {
+            goalIDs.contains($0.id) && $0.kind == .tempo
+        }
+        let byID = Dictionary(
+            tempoGoals.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for target in try context.fetch(FetchDescriptor<GoalTarget>()) {
+            guard let goal = byID[target.goalID] else { continue }
+            let tempo = Self.rescaled(target.value, by: factor)
+            goal.text = goal.text.replacing("at \(target.value) BPM", with: "at \(tempo) BPM")
+            target.value = tempo
+        }
+    }
+
+    /// `bpm` moved by `factor`, to the nearest whole beat a minute.
+    private static func rescaled(_ bpm: Int, by factor: Double) -> Int {
+        Int((Double(bpm) * factor).rounded())
+    }
+
     /// The time `person` has spent on `songPath`, and how often they came
     /// back to it once they could play it.
     public func time(on songPath: String, for person: Person) throws -> SongTime {
