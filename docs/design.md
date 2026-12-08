@@ -122,8 +122,11 @@ Two strips stay visible on every screen, and the bar holds the click:
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may
   look up missing cover art (Apple's iTunes Search, itunes.apple.com) and
   lyrics (LRCLIB, lrclib.net). They're asked the first time they're chosen,
-  with both off until they say yes, and can change it in their profile
-  (Settings › People › Edit). Lookups send only the song's own details
+  with both off until they say yes (*Not Now*, or *Turn On* once a switch
+  is on; "No name or account is sent"), and can change it in Settings ›
+  General, which shows the choice of whoever is practicing. A song with no
+  lyrics offers *Look Up Lyrics*, which with lyrics off turns them on for
+  that person, saying so, and looks. Lookups send only the song's own details
   (artist and title to Apple; title, artist, album and length to LRCLIB) and
   a User-Agent naming the app; no key, account or anything about the person.
   Allowed, cover art is filled in for songs with none in the background, one
@@ -664,12 +667,13 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 ### Settings
 
 - **General:** appearance (System, Light, Dark) for the whole app; step
-  chime; break reminder.
+  chime; break reminder; and Online, the lookups of the person practicing
+  (*Online lookups*).
 - **Library and storage:** library folder (choose, show in Finder); keep the
   Mac awake while importing; space used by stems, mixes, originals and the
   separation model; a per-song table to delete originals, stems or mixes, with
   what each deletion means. The model and the journal are never deleted here.
-- **People:** profiles and roles, and each person's online lookups.
+- **People:** profiles and roles.
 - Every tab is the same size, as in System Settings; a longer pane scrolls.
 
 ### About

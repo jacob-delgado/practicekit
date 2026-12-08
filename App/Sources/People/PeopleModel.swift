@@ -60,6 +60,11 @@ final class PeopleModel {
         }
     }
 
+    /// Keeps the choice of the person practicing, if anyone is.
+    func setCurrentLookups(_ choice: OnlineChoice) {
+        if let current { setLookups(choice, for: current) }
+    }
+
     /// What `person` lets PracticeKit look up online; nil until they're asked.
     func lookups(for person: Person) -> OnlineChoice? {
         choices[person.id]

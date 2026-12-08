@@ -96,30 +96,24 @@ struct Avatar: View {
     }
 }
 
-/// Asks for a person's name and role: a new person, or one being edited,
-/// whose profile also holds what they let PracticeKit look up online.
+/// Asks for a person's name and role: a new person, or one being edited.
 struct PersonSheet: View {
     let title: String
     let action: String
     let save: (String, Person.Role) -> Void
-    var saveLookups: (OnlineChoice) -> Void = { _ in }
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var role: Person.Role
-    @State private var lookups: OnlineChoice?
 
     init(
         title: String, action: String, name: String = "", role: Person.Role = .student,
-        lookups: OnlineChoice? = nil, saveLookups: @escaping (OnlineChoice) -> Void = { _ in },
         save: @escaping (String, Person.Role) -> Void
     ) {
         self.title = title
         self.action = action
         self.save = save
-        self.saveLookups = saveLookups
         _name = State(initialValue: name)
         _role = State(initialValue: role)
-        _lookups = State(initialValue: lookups)
     }
 
     var body: some View {
@@ -135,11 +129,6 @@ struct PersonSheet: View {
                     Text("Teacher: reads students' journals and comments").tag(Person.Role.teacher)
                 }
                 .pickerStyle(.radioGroup)
-                if lookups != nil {
-                    Section("Online") {
-                        OnlineLookupToggles(choice: lookupsBinding)
-                    }
-                }
             }
             HStack {
                 Spacer()
@@ -147,7 +136,6 @@ struct PersonSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button(action) {
                     save(name, role)
-                    if let lookups { saveLookups(lookups) }
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -155,15 +143,7 @@ struct PersonSheet: View {
             }
         }
         .padding(20)
-        .frame(width: lookups == nil ? 420 : 500)
-    }
-
-    private var lookupsBinding: Binding<OnlineChoice> {
-        Binding {
-            lookups ?? OnlineChoice()
-        } set: {
-            lookups = $0
-        }
+        .frame(width: 420)
     }
 }
 
