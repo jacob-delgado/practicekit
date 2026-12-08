@@ -1,23 +1,33 @@
 import Foundation
 
-/// Tap tempo: the tempo of the last few taps. A pause of more than two
-/// seconds starts over.
+/// Tap tempo: the tempo of the last few taps, a stray one left out. A
+/// pause of more than two seconds starts over.
 public struct TapTempo: Sendable {
     private var taps: [TimeInterval] = []
+    private let minimumTaps: Int
     private static let resetAfter: TimeInterval = 2
     private static let remembered = 5
 
-    /// No taps yet.
-    public init() {}
+    /// No taps yet; a tempo from `minimumTaps` taps on, at least two.
+    public init(minimumTaps: Int = 2) {
+        self.minimumTaps = max(minimumTaps, 2)
+    }
 
     /// Records a tap at `time` (seconds) and returns the tempo once there are
-    /// two taps, rounded to a whole BPM.
+    /// enough taps, rounded to a whole BPM: the mean of the gaps near their
+    /// median, so a stray tap between beats or a beat not tapped is left out.
     public mutating func tap(at time: TimeInterval) -> Double? {
         if let last = taps.last, time - last > Self.resetAfter { taps.removeAll() }
         taps.append(time)
         if taps.count > Self.remembered { taps.removeFirst() }
-        guard let first = taps.first, let last = taps.last, taps.count >= 2 else { return nil }
-        let interval = (last - first) / Double(taps.count - 1)
+        guard taps.count >= minimumTaps else { return nil }
+        let gaps = zip(taps.dropFirst(), taps).map { $0 - $1 }.sorted()
+        let median = gaps[gaps.count / 2]
+        let steady = gaps.filter { abs($0 - median) <= median * Self.leeway }
+        let interval = steady.reduce(0, +) / Double(steady.count)
         return (60 / interval).rounded()
     }
+
+    /// How far a gap may be from the median, as a share of it, and count.
+    private static let leeway = 0.25
 }

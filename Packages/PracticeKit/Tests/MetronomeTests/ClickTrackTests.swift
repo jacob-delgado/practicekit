@@ -202,6 +202,39 @@ struct TapTempoTests {
         #expect(tempos == [nil, 120, 120, 120])
     }
 
+    @Test func aStrayTapBetweenBeatsIsIgnored() {
+        // Arrange: taps half a second apart, one early tap among them
+        var tapper = TapTempo()
+
+        // Act
+        let tempos = [0.0, 0.5, 1.0, 1.2, 1.5, 2.0, 2.5].map { tapper.tap(at: $0) }
+
+        // Assert
+        #expect(tempos.last == 120)
+    }
+
+    @Test func aMissedBeatIsIgnored() {
+        // Arrange: taps half a second apart, one beat not tapped
+        var tapper = TapTempo()
+
+        // Act
+        let tempos = [0.0, 0.5, 1.0, 2.0, 2.5].map { tapper.tap(at: $0) }
+
+        // Assert
+        #expect(tempos.last == 120)
+    }
+
+    @Test func tooFewTapsGiveNoTempo() {
+        // Arrange: a song's tempo asks for four taps
+        var tapper = TapTempo(minimumTaps: 4)
+
+        // Act
+        let tempos = [0.0, 0.5, 1.0, 1.5].map { tapper.tap(at: $0) }
+
+        // Assert
+        #expect(tempos == [nil, nil, nil, 120])
+    }
+
     @Test func aLongPauseStartsOver() {
         // Arrange
         var tapper = TapTempo()
