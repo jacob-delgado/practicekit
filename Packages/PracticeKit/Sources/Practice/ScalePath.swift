@@ -26,6 +26,23 @@ public struct ScaleStep: Hashable, Sendable {
 
     /// "A minor pentatonic, position 1".
     public var title: String { "\(scale.name), \(position.name)" }
+
+    /// The step `id` names, as ``id`` writes it; nil for an id that names
+    /// none.
+    public init?(id: String) {
+        let parts = id.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 3, let key = Int(parts[0]), let type = ScaleType(rawValue: parts[1])
+        else { return nil }
+        let position: ScalePosition
+        if parts[2] == "open" {
+            position = .open
+        } else if let number = Int(parts[2]) {
+            position = .number(number)
+        } else {
+            return nil
+        }
+        self.init(Scale(key: PitchClass(key), type: type), position)
+    }
 }
 
 /// The three parts of a scale's gate (docs/design.md, *Guided step views*):

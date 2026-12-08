@@ -530,10 +530,10 @@ extension MainWindow {
         sessions.session?.songTempoBPM = sessionTempo
     }
 
-    /// The session's song's tempo as it plays; nil when the player shows
-    /// another song or none.
+    /// The tempo of the song the session's step plays, as it plays; nil
+    /// when the player shows another song or none.
     fileprivate var sessionTempo: Int? {
-        guard let session, let player, player.song.relativePath == session.songPath else {
+        guard let session, let player, player.song.relativePath == session.stepSong?.path else {
             return nil
         }
         return player.playingTempoBPM

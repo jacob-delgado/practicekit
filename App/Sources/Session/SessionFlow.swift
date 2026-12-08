@@ -44,7 +44,8 @@ final class SessionFlow {
             session = try SessionModel(
                 journal: journal, problems: today.problems, person: person, plan: plan,
                 songPath: today.songPath,
-                details: today.details(of: plan, songs: songs), pathScale: today.pathScale,
+                details: today.details(of: plan, songs: songs),
+                targets: today.targets(songs: songs),
                 rules: today.rules,
                 playableSongPaths: Set(songs.filter(\.isPlayable).map(\.relativePath)))
             problem = nil

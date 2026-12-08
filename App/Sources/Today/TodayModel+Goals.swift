@@ -27,12 +27,13 @@ extension TodayModel {
     /// rest in the plan's order. `songs` names the songs.
     func goalChoices(songs: [Song]) -> [GoalChoice] {
         var seen = Set<PracticeItem>()
+        let targets = targets(songs: songs)
         let choices = offeredSteps.compactMap { step -> GoalChoice? in
             guard
                 let item = PracticeItem(
-                    step: step.kind, item: step.item(pathScale: pathScale), songPath: songPath),
+                    step: step.kind, item: step.item(targets: targets), songPath: songPath),
                 seen.insert(item).inserted,
-                let name = step.detail(pathScale: pathScale, on: today, songs: songs)
+                let name = step.detail(targets: targets, on: today, songs: songs)
             else { return nil }
             return GoalChoice(item: item, name: name)
         }
