@@ -286,12 +286,15 @@ struct LibraryProblemsTests {
     @Test func aFailedSaveCanBeDismissed() {
         // Arrange
         let problems = LibraryProblems()
+        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
+        let couldDismiss = problems.canDismiss
 
         // Act
-        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
+        problems.dismiss()
 
         // Assert
-        #expect(problems.canDismiss)
+        #expect(couldDismiss)
+        #expect(problems.message == nil)
     }
 
     /// Each kind of work, as test arguments must be sendable.
