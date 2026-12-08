@@ -121,9 +121,9 @@ final class ImportModel {
         Task { notificationsBlocked = !(await notifier.requestPermission()) }
     }
 
-    /// Finds out whether notifications are still allowed.
+    /// Finds out whether notifications are refused.
     func checkNotifications() async {
-        notificationsBlocked = !(await notifier.isAllowed())
+        notificationsBlocked = await notifier.isRefused()
     }
 
     /// Where songs are saved, the space the waiting songs need, and the
