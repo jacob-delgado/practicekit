@@ -19,3 +19,12 @@ extension StepKind {
         }
     }
 }
+
+extension StepKind {
+    /// The tempo a rep in this step was played at: the song's for a step
+    /// that plays it (`songBPM`, at the speed it plays), else the click's
+    /// while it runs (`clickBPM`); nil with neither.
+    public func repTempo(songBPM: Int?, clickBPM: Int?) -> Int? {
+        playsSong ? songBPM : clickBPM
+    }
+}
