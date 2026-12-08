@@ -83,8 +83,9 @@ struct MetronomeSettingsTests {
 
     @Test(arguments: EmphasisPreset.allCases)
     func theBeatsSayWhichPresetSetThem(preset: EmphasisPreset) {
-        // Arrange
+        // Arrange: a beat set by hand, so no preset matches yet
         var settings = MetronomeSettings()
+        settings.setEmphasis(.silent, ofBeat: 0)
 
         // Act
         settings.apply(preset)
