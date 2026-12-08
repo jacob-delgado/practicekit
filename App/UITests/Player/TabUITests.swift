@@ -28,6 +28,8 @@ final class TabUITests: XCTestCase {
         staff.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).click()
         XCTAssertTrue(app.descendants(matching: .any)["Bar now"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.radioButtons["Lead"].exists)
+        // VoiceOver hears the bars and their notes
+        XCTAssertTrue(staff.label.hasPrefix("Tab: Bar 1: E string 1"), staff.label)
         try app.auditAccessibility()
     }
 

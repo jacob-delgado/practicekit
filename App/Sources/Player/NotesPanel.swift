@@ -89,10 +89,12 @@ private struct NoteRollCanvas: View {
         } action: {
             lastWidth = $0
         }
+        // A plain element's value never reaches VoiceOver on the Mac, so
+        // the label says what's drawn, as the fretboard's does.
         .accessibilityElement()
+        .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("Chart: Notes")
-        .accessibilityLabel("Notes over time")
-        .accessibilityValue(summary(window))
+        .accessibilityLabel("Notes over time: \(summary(window))")
     }
 
     @State private var lastWidth: CGFloat?

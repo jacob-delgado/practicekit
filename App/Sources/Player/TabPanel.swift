@@ -142,10 +142,12 @@ private struct TabStaff: View {
             model.seek(
                 toSeconds: window.lowerBound + (window.upperBound - window.lowerBound) * fraction)
         }
+        // A plain element's value never reaches VoiceOver on the Mac, so
+        // the label says what's drawn, as the fretboard's does.
         .accessibilityElement()
+        .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("Chart: Tab")
-        .accessibilityLabel("Tab")
-        .accessibilityValue(summary(window))
+        .accessibilityLabel("Tab: \(summary(window))")
     }
 
     /// Eight seconds following the play position, a quarter of the way in.
