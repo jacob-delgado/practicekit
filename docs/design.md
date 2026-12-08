@@ -611,9 +611,12 @@ One page with no scrolling:
   note its step lowers ("♭7"; major and minor named too: "minor, ♭6"),
   under "Brighter to darker; the note each step lowers:", since Dorian's
   step lowers the 3 while its ♮6 is what makes it; choosing a rung keeps
-  home and moves a note. Its chords, as triads or sevenths, with a diamond on
-  the chord that gives the mode away and a sentence naming the note it
-  holds. The same sounds as the scale step's *Hear what makes it* (backing
+  home and moves a note. Its chords, as triads or sevenths, with a diamond
+  on the chord the backing plays against home to bring out the mode, and
+  a sentence naming the note it holds, in plain words: "The diamond marks
+  the F chord: the backing plays it against home because it holds F, the
+  note that makes the mode" ("the F chord", since chord and note share a
+  name). The same sounds as the scale step's *Hear what makes it* (backing
   chords, drone, the scale over them, the comparison with major or minor),
   sharing the click the same way, and *Practice G Mixolydian in Today*,
   which sets Today's scale to it. Locrian is for understanding: it has no

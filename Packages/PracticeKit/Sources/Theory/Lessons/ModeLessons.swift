@@ -12,7 +12,7 @@ extension TheoryLesson {
                 id: "modes.song-by-one-chord", chapter: .modes,
                 title: "Find a song’s mode by one chord",
                 text:
-                    "Find home first: the chord the song keeps coming back to. Then look for the chord that gives the mode away: a major ♭VII means Mixolydian, a major IV in a minor song means Dorian, a major II means Lydian, a ♭II means Phrygian. Many songs mix; “mostly Mixolydian” is a fine answer.",
+                    "Find home first: the chord the song keeps coming back to. Then look for the chord that holds the note that makes the mode: a major ♭VII means Mixolydian, a major IV in a minor song means Dorian, a major II means Lydian, a ♭II means Phrygian. Many songs mix; “mostly Mixolydian” is a fine answer.",
                 hear: nil),
             brightestAndDarkest(home: home),
             TheoryLesson(

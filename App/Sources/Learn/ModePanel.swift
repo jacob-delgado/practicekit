@@ -90,7 +90,9 @@ struct ModePanel: View {
                     }
                     .accessibilityLabel(
                         "\(chord.numeral): \(chord.name)"
-                            + (givesAway ? ", the chord that gives \(modal.mode.name) away" : ""))
+                            + (givesAway
+                                ? ", the chord the backing plays to bring out \(modal.mode.name)"
+                                : ""))
                 }
             }
             .accessibilityElement(children: .contain)
