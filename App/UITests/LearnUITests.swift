@@ -337,7 +337,11 @@ final class LearnUITests: XCTestCase {
                 NSPredicate(format: "label == %@ OR value == %@", advice, advice)
             ).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(
-            text(beginning: "Find home first: the chord the song keeps coming back to.", in: app)
-                .waitForExistence(timeout: 5))
+            text(
+                beginning:
+                    "Find home first: the chord the song keeps coming back to, and whether it’s major or minor.",
+                in: app
+            )
+            .waitForExistence(timeout: 5))
     }
 }
