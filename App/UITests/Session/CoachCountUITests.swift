@@ -107,6 +107,24 @@ final class CoachCountUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheColdRunsLoopWarningClearsTheLoop() throws {
+        // Arrange: Song Parts 120's cold run due, its chorus looped
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession(song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.loopSection("Chorus")
+        let warning = "Today's cold run is the whole song: clear the loop first."
+        XCTAssertTrue(app.staticTexts[warning].waitForExistence(timeout: 5))
+
+        // Act: the coach's Clear Loop, beside its warning
+        app.groups["Steps"].buttons["Clear Loop"].click()
+
+        // Assert: no loop, and no warning
+        XCTAssertTrue(app.staticTexts[warning].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Clear Loop"].exists)
+    }
+
+    @MainActor
     func testALoopThatIsntASectionCanBeSavedAsOneFromTheCoach() throws {
         // Arrange: Song 120's cold run, then a loop over its opening
         // second, paused
