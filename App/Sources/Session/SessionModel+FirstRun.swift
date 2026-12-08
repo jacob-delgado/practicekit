@@ -53,6 +53,13 @@ extension SessionModel {
         return songPlaying.covering != .wholeSong
     }
 
+    /// Whether a step on the song plays a loop that isn't one of the
+    /// song's sections: its runs count here but aren't charted, until the
+    /// loop is saved as a section.
+    var playsAPlainLoop: Bool {
+        run.step.kind.playsSong && songPlaying.covering == .loop
+    }
+
     /// What the count of clean in a row is for, while a step on the song
     /// plays a stretch other than its own: "Chorus alone", or a loop's,
     /// which isn't charted; nil for the step's own.

@@ -54,6 +54,10 @@ struct CoachView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(model.streak) of \(model.coach.target) clean in a row")
                 .accessibilityAddTraits(.isStaticText)
+                if model.playsAPlainLoop {
+                    Button("Save Loop as Section…") { player?.isNamingLoop = true }
+                        .help("Name the loop as a section, so its runs are charted (⌥⌘S)")
+                }
                 Text(Rep.cleanMeans)
                 HStack {
                     Button("Clean") { model.record(.clean) }
@@ -144,6 +148,14 @@ private struct HelpCard: View {
     coachPreview(on: .song, minutes: 60) { session in
         session.record(.clean)
         if let later = session.kinds.lastIndex(of: .song) { session.go(to: later) }
+    }
+}
+
+#Preview("Counting a loop that isn't a section") {
+    coachPreview(on: .song) { session in
+        session.record(.clean)
+        session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92, covering: .loop)
+        session.record(.clean)
     }
 }
 
