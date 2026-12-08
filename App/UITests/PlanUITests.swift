@@ -28,14 +28,14 @@ final class PlanUITests: XCTestCase {
 
         // Act: Other, up to 91 minutes
         app.descendants(matching: .any)["Other"].firstMatch.click()
-        let more = app.steppers.firstMatch.incrementArrows.firstMatch
+        let more = app.buttons["More Minutes"]
         XCTAssertTrue(more.waitForExistence(timeout: 5))
         for _ in 0..<31 { more.click() }
 
         // Assert: the plan is the first sitting, with the break before the
         // second said
-        XCTAssertTrue(app.staticTexts["91 minutes"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Your 46-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["Minutes"].value as? String, "91 minutes")
         let note =
             "Over 90 minutes is better as two sittings. This plan is the first 46 minutes; then take at least 90 minutes off the guitar, and plan the other 45."
         XCTAssertTrue(
@@ -55,7 +55,7 @@ final class PlanUITests: XCTestCase {
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
-        sheet.steppers["Scale minutes"].incrementArrows.firstMatch.click()
+        sheet.buttons["More Scale Minutes"].click()
         XCTAssertTrue(sheet.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
         sheet.buttons["Done"].click()
 
@@ -112,8 +112,8 @@ final class PlanUITests: XCTestCase {
         planDrills(app)
         app.buttons["Edit Plan…"].click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.steppers["Scale minutes"].waitForExistence(timeout: 5))
-        sheet.steppers["Scale minutes"].incrementArrows.firstMatch.click()
+        XCTAssertTrue(sheet.buttons["More Scale Minutes"].waitForExistence(timeout: 5))
+        sheet.buttons["More Scale Minutes"].click()
         sheet.buttons["Done"].click()
         XCTAssertTrue(app.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
 

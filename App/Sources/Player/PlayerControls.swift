@@ -19,26 +19,10 @@ struct PlayerControls: View {
             }
             GridRow {
                 Text("Key").fontWeight(.medium)
-                // Two labeled buttons rather than a Stepper: plainer for a beginner,
-                // and the Stepper's gray arrows fail the contrast audit.
-                HStack(spacing: 8) {
-                    Button("Lower Key", systemImage: "minus") {
-                        model.keyShift = model.keyShift.lowered
-                    }
-                    .labelStyle(.evenIcon)
-                    .disabled(model.keyShift == KeyShift.playable.lowerBound)
-                    Text(model.heardKey.shown)
-                        .monospacedDigit()
-                        .frame(minWidth: 80)
-                        .accessibilityLabel("Key")
-                        .accessibilityValue(
-                            model.heardKey.spoken)
-                    Button("Raise Key", systemImage: "plus") {
-                        model.keyShift = model.keyShift.raised
-                    }
-                    .labelStyle(.evenIcon)
-                    .disabled(model.keyShift == KeyShift.playable.upperBound)
-                }
+                PlusMinus(
+                    "Key", value: $model.keyShift, in: KeyShift.playable,
+                    names: .init(fewer: "Lower Key", more: "Raise Key"),
+                    text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80)
             }
             GridRow {
                 Text("Tuning").fontWeight(.medium)

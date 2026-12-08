@@ -32,8 +32,12 @@ struct TunerView: View {
                 .font(.title3)
             strings
             HStack(spacing: 16) {
-                Stepper("A = \(Int(model.reference)) Hz", value: $model.reference, in: 430...450)
-                    .fixedSize()
+                PlusMinus(
+                    "Tuning pitch", value: $model.reference, in: 430...450,
+                    names: .init(fewer: "Lower A", more: "Raise A"),
+                    text: "A = \(Int(model.reference)) Hz"
+                )
+                .fixedSize()
                 if let ownTuner {
                     Button("I'll Use My Own Tuner", action: ownTuner)
                 }
