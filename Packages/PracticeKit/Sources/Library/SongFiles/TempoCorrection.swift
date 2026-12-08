@@ -25,3 +25,27 @@ public enum TempoCorrection: Hashable, Sendable {
         }
     }
 }
+
+extension TempoCorrection {
+    /// The tempos a song can be corrected to, in BPM: down to the
+    /// metronome's slowest, and up to the fastest songs counted in quarter
+    /// notes, past the metronome's 240.
+    public static let songTempos: ClosedRange<Double> = 30...300
+
+    /// Halve, Double, A third and Three times: those that give a tempo in
+    /// ``songTempos`` for `bpm`, the tempo found; none without one.
+    public static func offered(for bpm: Double?) -> [TempoCorrection] {
+        [.halve, .double, .third, .triple].filter {
+            $0.corrected(bpm).map(songTempos.contains) == true
+        }
+    }
+
+    /// The tempo tapped along with the song while it plays at `speed` (1 is
+    /// full speed): `heardBPM`, as tapped, taken back to full speed and
+    /// rounded to a whole BPM; nil outside ``songTempos``, as a held key's
+    /// taps are.
+    public static func tapped(_ heardBPM: Double, atSpeed speed: Double) -> TempoCorrection? {
+        let tempo = (heardBPM / speed).rounded()
+        return songTempos.contains(tempo) ? .tapped(bpm: tempo) : nil
+    }
+}
