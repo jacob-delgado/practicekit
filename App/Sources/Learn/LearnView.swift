@@ -182,13 +182,56 @@ struct LearnView: View {
     }
 }
 
-#Preview("Modes, from the pentatonic") {
+/// The page as the window's detail shows it, `width` by `height`, with
+/// no one practicing and no sound.
+@MainActor
+private func learnPreview(
+    _ model: LearnModel, width: CGFloat = 1100, height: CGFloat = 900
+) -> some View {
+    LearnView(model: model, person: nil)
+        .environment(ScaleListener(offline: true))
+        .environment(MetronomeModel(offline: true))
+        .frame(width: width, height: height)
+}
+
+/// G Mixolydian in the Modes view, its notes from the pentatonic on the
+/// neck.
+@MainActor
+private func mixolydianFromPentatonic() -> LearnModel {
     let model = LearnModel.preview()
     model.show(.modes)
     model.chooseMode(.mixolydian)
     model.neckView = .fromPentatonic
-    return LearnView(model: model, person: nil)
-        .environment(ScaleListener(offline: true))
-        .environment(MetronomeModel(offline: true))
-        .frame(width: 1100, height: 900)
+    return model
+}
+
+#Preview("Keys, a wide window") {
+    learnPreview(.preview())
+}
+
+#Preview("Keys, a wide window, dark") {
+    learnPreview(.preview())
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Keys, a medium window: the card under") {
+    learnPreview(.preview(), width: 760, height: 1100)
+}
+
+// The smallest window (760) less the sidebar as it opens (240).
+#Preview("Keys, the smallest window: all stacked") {
+    learnPreview(.preview(), width: 520, height: 1500)
+}
+
+#Preview("Modes, from the pentatonic") {
+    learnPreview(mixolydianFromPentatonic(), height: 1300)
+}
+
+#Preview("Modes, from the pentatonic, dark") {
+    learnPreview(mixolydianFromPentatonic(), height: 1300)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Modes, the smallest window") {
+    learnPreview(mixolydianFromPentatonic(), width: 520, height: 1900)
 }

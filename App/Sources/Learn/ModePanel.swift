@@ -210,13 +210,58 @@ private struct Ladder: View {
     }
 }
 
-#Preview("G Mixolydian") {
+/// The mode panel, `width` wide, showing `mode` on `home`, with `sound`
+/// already playing, silently.
+@MainActor
+private func modePanelPreview(
+    home: Int = 7, _ mode: Mode, sevenths: Bool = false, playing sound: StepSound = .silent,
+    width: CGFloat = 520
+) -> some View {
     let model = LearnModel.preview()
     model.show(.modes)
-    model.chooseMode(.mixolydian)
+    model.chooseHome(PitchClass(home))
+    model.chooseMode(mode)
+    model.sevenths = sevenths
+    let listener = ScaleListener(offline: true)
+    let metronome = MetronomeModel(offline: true)
+    listener.play(sound, of: Hearable(model.modal), click: metronome)
     return ModePanel(model: model) { _ in }
-        .environment(ScaleListener(offline: true))
-        .environment(MetronomeModel(offline: true))
-        .frame(width: 520)
+        .environment(listener)
+        .environment(metronome)
+        .frame(width: width)
         .padding()
+}
+
+#Preview("G Mixolydian") {
+    modePanelPreview(.mixolydian)
+}
+
+#Preview("G Mixolydian, dark") {
+    modePanelPreview(.mixolydian)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("G Mixolydian, sevenths, backing chords playing") {
+    modePanelPreview(.mixolydian, sevenths: true, playing: .chords(drone: false))
+}
+
+#Preview("G Mixolydian, a wide window's panel") {
+    modePanelPreview(.mixolydian, width: 364)
+}
+
+// The page gives the panel no less beside the circle.
+#Preview("G Mixolydian, at its narrowest") {
+    modePanelPreview(.mixolydian, width: 220)
+}
+
+#Preview("G Ionian: the yardstick") {
+    modePanelPreview(.ionian)
+}
+
+#Preview("C♯ Phrygian: a black key, respelled") {
+    modePanelPreview(home: 1, .phrygian)
+}
+
+#Preview("B Locrian: not drilled") {
+    modePanelPreview(home: 11, .locrian)
 }

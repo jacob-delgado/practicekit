@@ -124,12 +124,44 @@ struct Lessons: View {
     }
 }
 
-#Preview("Modes lessons") {
-    let model = LearnModel.preview()
-    model.show(.modes)
+/// The lessons of `showing` across the page, `width` wide, as the page
+/// opens after the sample student marked the chapter's first `done`
+/// lessons done.
+@MainActor
+private func lessonsPreview(
+    _ showing: LearnModel.Showing, done: Int = 0, width: CGFloat = 712
+) -> some View {
+    let library = PreviewLibrary.empty()
+    let model = LearnModel(journal: library.journal, problems: library.problems, silent: true)
+    model.refresh(for: library.person)
+    model.show(showing)
+    for lesson in model.lessons.prefix(done) { model.markDone(lesson) }
+    model.refresh(for: library.person)
     return Lessons(model: model)
         .environment(ScaleListener(offline: true))
         .environment(MetronomeModel(offline: true))
-        .frame(width: 720)
+        .frame(width: width)
         .padding()
+}
+
+#Preview("Keys lessons, none done") {
+    lessonsPreview(.keys)
+}
+
+#Preview("Keys lessons, two done") {
+    lessonsPreview(.keys, done: 2)
+}
+
+#Preview("Modes lessons") {
+    lessonsPreview(.modes)
+}
+
+#Preview("Modes lessons, three done") {
+    lessonsPreview(.modes, done: 3)
+}
+
+// The smallest window's page: 760 less the sidebar as it opens (240) and
+// the page's margins (48).
+#Preview("Modes lessons, the smallest window") {
+    lessonsPreview(.modes, width: 472)
 }

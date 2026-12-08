@@ -71,8 +71,27 @@ struct CircleOfFifths: View {
     }
 }
 
-#Preview("G chosen") {
-    CircleOfFifths(selected: Key(PitchClass(7))) { _ in }
+/// The circle at the size the Keys view draws it, `key` chosen.
+@MainActor
+private func circlePreview(_ key: Key) -> some View {
+    CircleOfFifths(selected: key) { _ in }
         .frame(width: 280, height: 280)
         .padding()
+}
+
+#Preview("G chosen") {
+    circlePreview(Key(PitchClass(7)))
+}
+
+#Preview("G chosen, dark") {
+    circlePreview(Key(PitchClass(7)))
+        .preferredColorScheme(.dark)
+}
+
+#Preview("C chosen, at the top") {
+    circlePreview(Key(PitchClass(0)))
+}
+
+#Preview("F♯ chosen: written both ways") {
+    circlePreview(Key(PitchClass(6)))
 }
