@@ -10,6 +10,8 @@ struct PlanSummary: View {
     let state: TodayModel.PlanState
     /// What the open steps stand for, to name the scale and the review.
     let targets: PlanTargets
+    /// The minutes of each sitting, of which the plan is the first.
+    var sittings: [Int] = []
     let songs: [Song]
     let edit: () -> Void
     let reset: () -> Void
@@ -34,7 +36,13 @@ struct PlanSummary: View {
                     Button("Edit Plan…", action: edit)
                 }
                 PlanTiles(steps: draft.steps, detail: detail)
-                if draft.totalMinutes > SessionPlan.longest {
+                if sittings.count == 2 {
+                    Label(
+                        "Over \(SessionPlan.longest) minutes is better as two sittings. This plan is the first \(sittings[0]) minutes; then take at least 90 minutes off the guitar, and plan the other \(sittings[1]).",
+                        systemImage: "clock"
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                } else if draft.totalMinutes > SessionPlan.longest {
                     Label(
                         "Practice past an hour and a half is better split: the method takes a long break after 60 to 90 minutes.",
                         systemImage: "clock"

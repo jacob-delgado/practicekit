@@ -66,6 +66,14 @@ public enum SessionPlan {
     /// to 90 minutes of practice, then at least 90 off).
     public static let longest = 90
 
+    /// The minutes of practice in each sitting of `minutes`: all of them up
+    /// to ``longest``; past it two sittings, the longer first, with the long
+    /// break the method advises between them.
+    public static func sittings(of minutes: Int) -> [Int] {
+        guard minutes > longest else { return [minutes] }
+        return [minutes - minutes / 2, minutes / 2]
+    }
+
     /// The steps for `minutes` of practice on `focus`.
     public static func suggest(
         minutes: Int, focus: PracticeFocus, rules: PracticeRules = PracticeRules()
@@ -74,7 +82,7 @@ public enum SessionPlan {
         guard minutes >= shortest else { throw .tooShort(minimum: shortest) }
         let stretch = rules.longestStretchMinutes
         guard minutes > rules.longSessionMinutes, rules.takesBreaks, stretch > 0 else {
-            return allocate(steps(of: focus, for: minutes, first: true, last: true), minutes)
+            return allocate(steps(of: focus, for: minutes, in: Stretch(index: 0, of: 1)), minutes)
         }
         let breaks = max(1, Int((Double(minutes) / Double(stretch)).rounded(.up)) - 1)
         let practice = minutes - breaks * rules.breakMinutes
@@ -82,10 +90,9 @@ public enum SessionPlan {
         var plan: [PlannedStep] = []
         for index in 0..<stretches {
             let length = practice / stretches + (index < practice % stretches ? 1 : 0)
-            let first = index == 0
-            let last = index == stretches - 1
-            plan += allocate(steps(of: focus, for: length, first: first, last: last), length)
-            if !last { plan.append(PlannedStep(.rest, minutes: rules.breakMinutes)) }
+            let place = Stretch(index: index, of: stretches)
+            plan += allocate(steps(of: focus, for: length, in: place), length)
+            if !place.isLast { plan.append(PlannedStep(.rest, minutes: rules.breakMinutes)) }
         }
         return plan
     }
@@ -127,27 +134,50 @@ public enum SessionPlan {
         }
     }
 
+    /// Where a stretch falls in the session.
+    private struct Stretch {
+        let index: Int
+        let count: Int
+
+        init(index: Int, of count: Int) {
+            self.index = index
+            self.count = count
+        }
+
+        var isFirst: Bool { index == 0 }
+        var isLast: Bool { index == count - 1 }
+        var isMiddle: Bool { !isFirst && !isLast }
+    }
+
     /// One stretch's steps, in the method's order. Tuning and hearing the
-    /// song open only the first stretch; review and eyes closed close only
-    /// the last; the chosen items come in each (the warm-up only first,
-    /// unless it is all that was chosen).
+    /// song open only the first stretch; eyes closed closes only the last.
+    /// The chosen items come in each (the warm-up only first, unless it is
+    /// all that was chosen), except that with a song a middle stretch gives
+    /// the scale and chord changes' time to the song and a review, so the
+    /// drills aren't repeated stretch after stretch. The review comes in
+    /// the middle stretches, or with none, in the last.
     private static func steps(
-        of focus: PracticeFocus, for minutes: Int, first: Bool, last: Bool
+        of focus: PracticeFocus, for minutes: Int, in place: Stretch
     )
         -> [PracticeStep]
     {
         let length = Length(minutes)
         let song = focus.song
         let onlyWarmUp = song == nil && focus.drills == [.warmUp]
+        let drillsWait = song != nil && place.isMiddle
+        let reviews =
+            song != nil && length == .full && (place.isMiddle || place.count < 3 && place.isLast)
         var steps: [PracticeStep] = []
-        if length != .short, first { steps.append(.tune) }
-        if let song, length != .short, first { steps.append(.hearIt(song)) }
-        if let warmUp = focus.drill(.warmUp), first || onlyWarmUp { steps.append(.drill(warmUp)) }
-        if let scale = focus.drill(.scale) { steps.append(.drill(scale)) }
+        if length != .short, place.isFirst { steps.append(.tune) }
+        if let song, length != .short, place.isFirst { steps.append(.hearIt(song)) }
+        if let warmUp = focus.drill(.warmUp), place.isFirst || onlyWarmUp {
+            steps.append(.drill(warmUp))
+        }
+        if let scale = focus.drill(.scale), !drillsWait { steps.append(.drill(scale)) }
         if let song { steps.append(.song(song)) }
-        if let changes = focus.drill(.changes) { steps.append(.drill(changes)) }
-        if song != nil, length == .full, last { steps.append(.review) }
-        if let song, length != .short, last { steps.append(.eyesClosed(song)) }
+        if let changes = focus.drill(.changes), !drillsWait { steps.append(.drill(changes)) }
+        if reviews { steps.append(.review) }
+        if let song, length != .short, place.isLast { steps.append(.eyesClosed(song)) }
         return steps
     }
 

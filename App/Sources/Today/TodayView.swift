@@ -23,7 +23,8 @@ struct TodayView: View {
                 if model.isSongStuck { notMoving }
                 length
                 PlanSummary(
-                    state: model.planState, targets: model.targets(songs: songs), songs: songs,
+                    state: model.planState, targets: model.targets(songs: songs),
+                    sittings: model.sittings, songs: songs,
                     edit: model.editPlan, reset: model.resetPlan)
                 fromReviewer
                 goals
