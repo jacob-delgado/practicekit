@@ -88,6 +88,9 @@ final class ProgressModel {
     /// That song's tempo held for the method's clean runs in a row, each
     /// day.
     private(set) var bestTempos: [DayTempo] = []
+    /// That song's best tempo held for them ever, whatever the range: it
+    /// reached full speed whether or not the range shows the day.
+    private(set) var bestTempoEver: Int?
     /// The most-drilled changes' best minute each day, at most four
     /// changes, so each line stays tellable apart.
     private(set) var changeDays: [ChangeDay] = []
@@ -213,6 +216,10 @@ final class ProgressModel {
         }.map(\.key)
         if tempoSong.map(tempoSongs.contains) != true { tempoSong = tempoSongs.first }
         bestTempos = tempoSong.flatMap { lines[$0] } ?? []
+        let ever = try journal.cleanStreakTempos(
+            for: person, in: DateInterval(start: .distantPast, end: interval.end),
+            inARow: AppSettings.rules.cleanToPass, calendar: calendar)
+        bestTempoEver = tempoSong.flatMap { ever[$0] }?.map(\.bpm).max()
     }
 
 }

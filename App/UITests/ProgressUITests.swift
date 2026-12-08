@@ -117,11 +117,15 @@ final class ProgressUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Progress"].click()
 
-        // Assert: charted at 120, with full speed as the goal
+        // Assert: charted at 120, full speed reached, and what's next
         let title = "Best tempo for 5 clean in a row: Song 120"
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
         XCTAssertTrue(chart.exists)
+        let said = "Full speed, 5 clean in a row. Next: a clean cold run"
+        let next = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))
+        XCTAssertTrue(next.firstMatch.exists)
         try app.auditAccessibility()
     }
 
