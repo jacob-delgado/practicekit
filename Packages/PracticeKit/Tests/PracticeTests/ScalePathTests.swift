@@ -18,6 +18,28 @@ struct ScalePathTests {
         return (review, review + 86_400)
     }
 
+    @Test func everyScaleOnThePathIsReadBackFromItsID() {
+        // Act
+        let read = ScalePath.beginner.map { ScaleStep(id: $0.id) }
+
+        // Assert
+        #expect(read == ScalePath.beginner)
+    }
+
+    @Test func anOpenPositionScaleIsReadBackFromItsID() {
+        // Arrange
+        let gMajor = ScaleStep(Scale(key: PitchClass(7), type: .major), .open)
+
+        // Act & Assert
+        #expect(ScaleStep(id: gMajor.id) == gMajor)
+    }
+
+    @Test(arguments: ["", "9-minorPentatonic", "x-major-1", "9-flamenco-1", "9-major-high"])
+    func anIDThatNamesNoScaleReadsAsNone(id: String) {
+        // Act & Assert
+        #expect(ScaleStep(id: id) == nil)
+    }
+
     @Test func theFirstScaleIsTheAMinorPentatonicBox() throws {
         // Act
         let first = try #require(ScalePath.current(passed: []))

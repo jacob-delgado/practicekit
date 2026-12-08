@@ -23,7 +23,7 @@ struct TodayView: View {
                 if model.isSongStuck { notMoving }
                 length
                 PlanSummary(
-                    state: model.planState, pathScale: model.pathScale, songs: songs,
+                    state: model.planState, targets: model.targets(songs: songs), songs: songs,
                     edit: model.editPlan, reset: model.resetPlan)
                 fromReviewer
                 goals
@@ -70,7 +70,7 @@ struct TodayView: View {
     }
 
     private func detail(_ step: PracticeStep) -> String? {
-        step.detail(pathScale: model.pathScale, on: .now, songs: songs)
+        step.detail(targets: model.targets(songs: songs), on: .now, songs: songs)
     }
 
     private var chosenSong: Song? { songs.first { $0.relativePath == model.songPath } }

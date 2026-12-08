@@ -60,6 +60,35 @@ final class SessionUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheReviewIsOfTheSongPracticedLast() throws {
+        // Arrange: a session on Song B, saved
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        app.startSession("5 min", song: "Song B")
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
+        // Act: plan 15 minutes on Song A
+        app.chooseSong("Song A")
+        choose("15 min", in: app)
+
+        // Assert: the plan's review names Song B
+        let review = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH 'Review, ' AND label ENDSWITH ', Song B'"))
+        XCTAssertTrue(review.firstMatch.waitForExistence(timeout: 5))
+
+        // Act: start, and on to the review
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+
+        // Assert: the review step shows Song B's player, to play it through
+        let step = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Review'"))
+        XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testAFiveMinuteSessionPassesAfterFiveCleanAndIsSaved() throws {
         // Arrange
         let app = launchToday()

@@ -80,7 +80,9 @@ struct PlanTiles: View {
 @MainActor
 private func planTilesPreview(_ model: TodayModel) -> some View {
     PlanTiles(steps: model.draft?.steps ?? []) {
-        $0.detail(pathScale: model.pathScale, on: .now, songs: PreviewLibrary.songs)
+        $0.detail(
+            targets: model.targets(songs: PreviewLibrary.songs), on: .now,
+            songs: PreviewLibrary.songs)
     }
     .frame(width: 592)
     .padding()

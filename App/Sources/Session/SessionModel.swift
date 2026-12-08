@@ -56,12 +56,14 @@ final class SessionModel {
     /// change.
     @ObservationIgnored private var chordSteps: [String: ChordStepModel] = [:]
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Practicing a guided session")
+    /// What the review step plays.
+    let review: ReviewTarget?
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
 
     init(
         journal: Journal, problems: LibraryProblems, person: Person, plan: ApprovedPlan,
-        songPath: String?, details: [String?], pathScale: ScaleStep?, rules: PracticeRules,
+        songPath: String?, details: [String?], targets: PlanTargets, rules: PracticeRules,
         playableSongPaths: Set<String>, at date: Date = .now
     ) throws {
         self.journal = journal
@@ -72,9 +74,10 @@ final class SessionModel {
             steps: zip(plan.steps, details).map { step, detail in
                 SessionStep.Plan(
                     kind: step.kind.rawValue, minutes: step.minutes, title: detail,
-                    item: step.step.item(pathScale: pathScale))
+                    item: step.step.item(targets: targets))
             },
             at: date)
+        review = targets.review
         kinds = plan.steps.map(\.kind)
         steps = plan.steps.map(\.step)
         self.details = details
@@ -133,9 +136,15 @@ final class SessionModel {
     /// Whether the step plays a song that can't play now: its separated
     /// tracks are gone, the player couldn't open it, or the song is gone.
     var stepSongCantPlay: Bool {
-        practiceStep.song.map {
+        stepSong.map {
             !playableSongPaths.contains($0.path) || failedSongPaths.contains($0.path)
         } ?? false
+    }
+    /// The song the step plays: a song step's, or the song the review is
+    /// of.
+    var stepSong: SongFocus? {
+        if case .review = practiceStep, case .song(let path) = review { return .whole(path: path) }
+        return practiceStep.song
     }
     /// Why the session is paused, or nil while it runs.
     var pause: SessionRun.Pause? { run.pause }

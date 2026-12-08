@@ -50,6 +50,11 @@ final class TodayModel {
     private(set) var pathScale: ScaleStep?
     /// Whether that scale is a review.
     private(set) var isPathReview = false
+    /// The songs practiced, by path, most recent first: what the review
+    /// can be of.
+    private(set) var recentSongPaths: [String] = []
+    /// The scale passed most recently: the review with no other song.
+    private(set) var lastPassedScale: ScaleStep?
     /// The song to work on, by its folder relative to the library.
     var songPath: String? { focus.song?.path }
     /// Whether the chosen song has gone its last practice days without a
@@ -209,7 +214,8 @@ final class TodayModel {
 
     /// What each planned step works on, in words, for the journal.
     func details(of plan: ApprovedPlan, songs: [Song], on day: Date = .now) -> [String?] {
-        plan.steps.map { $0.step.detail(pathScale: pathScale, on: day, songs: songs) }
+        let targets = targets(songs: songs)
+        return plan.steps.map { $0.step.detail(targets: targets, on: day, songs: songs) }
     }
 
     /// Reloads the goals and week for `person`.
@@ -240,6 +246,26 @@ final class TodayModel {
         let day = ScalePath.forDay(lastSeen: lastSeen, on: now)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
+        lastPassedScale = passed.max {
+            ($0.value.passedAt ?? .distantPast) < ($1.value.passedAt ?? .distantPast)
+        }
+        .flatMap { ScaleStep(id: $0.key) }
+        let sessions = try journal.sessions(
+            for: person, in: DateInterval(start: .distantPast, end: now))
+        var seen = Set<String>()
+        recentSongPaths = sessions.reversed().compactMap(\.songPath).filter {
+            seen.insert($0).inserted
+        }
+    }
+
+    /// What the plan's open steps stand for: the path's scale, and the
+    /// review, of a song in `songs` that can still play.
+    func targets(songs: [Song]) -> PlanTargets {
+        let playable = Set(songs.filter(\.isPlayable).map(\.relativePath))
+        let review = ReviewTarget(
+            recentSongs: recentSongPaths.filter(playable.contains), todaysSong: songPath,
+            lastPassedScale: lastPassedScale)
+        return PlanTargets(pathScale: pathScale, review: review)
     }
 
     /// Works out whether the chosen song is stuck; not, when its practice

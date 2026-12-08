@@ -21,20 +21,33 @@ struct PracticeItemTests {
             (.drill(.scale(.nextOnPath)), .scale(id: aMinor.id)),
             (.drill(.changes(.pair(change))), .change(id: change.id)),
             (.drill(.warmUp), nil),
-            (.review, nil),
+            (.review, .song(path: "Song B")),
         ]
     }
 
     @Test(arguments: try steps())
     func aSavedStepReadsBackAsTheItemItWorkedOn(step: PracticeStep, expected: PracticeItem?) {
         // Arrange: kept as the journal keeps it, A minor next on the path
-        let item = step.item(pathScale: Self.aMinor)
+        // and Song B to review
+        let item = step.item(
+            targets: PlanTargets(pathScale: Self.aMinor, review: .song(path: "Song B")))
 
         // Act
         let read = PracticeItem(step: step.kind, item: item, songPath: "Song A")
 
         // Assert
         #expect(read == expected)
+    }
+
+    @Test func aReviewOfAScaleReadsBackAsTheScale() {
+        // Arrange
+        let item = PracticeStep.review.item(targets: PlanTargets(review: .scale(Self.fMajor)))
+
+        // Act
+        let read = PracticeItem(step: .review, item: item, songPath: "Song A")
+
+        // Assert
+        #expect(read == .scale(id: Self.fMajor.id))
     }
 
     @Test(arguments: [

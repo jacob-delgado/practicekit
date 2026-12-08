@@ -8,8 +8,8 @@ import SwiftUI
 /// starting.
 struct PlanSummary: View {
     let state: TodayModel.PlanState
-    /// The next scale on the person's path, to name the scale step.
-    let pathScale: ScaleStep?
+    /// What the open steps stand for, to name the scale and the review.
+    let targets: PlanTargets
     let songs: [Song]
     let edit: () -> Void
     let reset: () -> Void
@@ -49,7 +49,7 @@ struct PlanSummary: View {
     }
 
     private func detail(_ step: PracticeStep) -> String? {
-        step.detail(pathScale: pathScale, on: .now, songs: songs)
+        step.detail(targets: targets, on: .now, songs: songs)
     }
 }
 
@@ -75,7 +75,8 @@ struct PlanSummary: View {
 @MainActor
 private func planSummaryPreview(_ model: TodayModel) -> some View {
     PlanSummary(
-        state: model.planState, pathScale: model.pathScale, songs: PreviewLibrary.songs,
+        state: model.planState, targets: model.targets(songs: PreviewLibrary.songs),
+        songs: PreviewLibrary.songs,
         edit: {}, reset: {}
     )
     .frame(width: 592, alignment: .leading)

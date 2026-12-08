@@ -53,17 +53,7 @@ struct SessionView: View {
                 unavailable("The tuner isn't available right now.")
             }
         case .hearIt(let focus), .song(let focus), .eyesClosed(let focus):
-            if let song = song(focus), let stems = song.stems {
-                PlayerView(
-                    song: song, stems: stems, problems: problems, recordsPlaying: false,
-                    loop: focus.part?.seconds, importAgain: importAgain,
-                    loaded: { model.playerOpened(focus.path, phase: $0) }
-                )
-                .id(song.id)
-            } else {
-                unavailable(
-                    missing(focus), importing: songs.contains { $0.relativePath == focus.path })
-            }
+            songStep(focus)
         case .drill(.warmUp):
             WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
         case .drill(.scale):
@@ -90,10 +80,32 @@ struct SessionView: View {
                 unavailable("These chord changes can't be recorded without someone practicing.")
             }
         case .review:
-            instructions("Play something you learned before, start to finish.")
+            switch model.review {
+            case .song(let path): songStep(.whole(path: path))
+            case .scale(let step):
+                instructions(
+                    "Play \(step.title) up and down, from memory, start to finish.")
+            case nil: instructions("Play something you learned before, start to finish.")
+            }
         case .rest:
             instructions(
                 "Put the guitar down. Stretch your hands and shoulders, and stay off your phone.")
+        }
+    }
+
+    /// The player for `focus`, or why it can't play.
+    @ViewBuilder
+    private func songStep(_ focus: SongFocus) -> some View {
+        if let song = song(focus), let stems = song.stems {
+            PlayerView(
+                song: song, stems: stems, problems: problems, recordsPlaying: false,
+                loop: focus.part?.seconds, importAgain: importAgain,
+                loaded: { model.playerOpened(focus.path, phase: $0) }
+            )
+            .id(song.id)
+        } else {
+            unavailable(
+                missing(focus), importing: songs.contains { $0.relativePath == focus.path })
         }
     }
 

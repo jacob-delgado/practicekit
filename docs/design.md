@@ -664,6 +664,11 @@ exact, a spare minute going first to the song, then scale, chord changes,
 warm-up. With more steps than minutes, the method's steps go first (hear it,
 eyes closed, review, tune); a chosen item never does.
 
+The review names what it plays, start to finish, so older work stays alive:
+the song practiced most recently that isn't today's, in its player; with no
+other song, the scale passed most recently, from memory; with neither,
+today's song whole. Its reps count toward that item's goals.
+
 | Length | Steps and weights |
 | --- | --- |
 | 5 min | Only what was chosen: song 3, scale 2, chord changes 2, warm-up 1 |

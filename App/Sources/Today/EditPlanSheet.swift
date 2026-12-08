@@ -210,7 +210,9 @@ private func editPlanPreview(_ model: TodayModel) -> some View {
             EditPlanSheet(
                 draft: draft, offered: model.offeredSteps,
                 detail: { step in
-                    step.detail(pathScale: model.pathScale, on: .now, songs: PreviewLibrary.songs)
+                    step.detail(
+                        targets: model.targets(songs: PreviewLibrary.songs), on: .now,
+                        songs: PreviewLibrary.songs)
                 },
                 done: { _ in })
         } else if case .waiting(let sentence) = model.planState {
