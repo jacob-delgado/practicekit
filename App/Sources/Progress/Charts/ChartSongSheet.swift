@@ -1,16 +1,17 @@
 import Journal
 import SwiftUI
 
-/// The tempo lines, to chart one: each song, with the sections that have
-/// a line of their own indented beneath it, and a search above the list,
-/// as the songs grow with the library. A section of a song without a line
-/// of its own says the song's name too. The list holds the focus, so
-/// arrows move through it and Return chooses, as a double click does; the
-/// search is a click away.
+/// The tempo lines, to chart one, listed as Today's chooser lists songs and
+/// their parts: each song, which charts its whole, with its sections
+/// indented beneath it. A song without a line of its own is listed above
+/// its sections all the same, saying so, and can't be chosen. A search
+/// above the list, as the songs grow with the library. The list holds the
+/// focus, so arrows move through it and Return chooses, as a double click
+/// does; the search is a click away.
 struct ChartSongSheet: View {
-    let lines: [TempoLine]
-    let songName: (String) -> String
-    let sectionName: (TempoLine) -> String
+    let choices: [TempoLineChoice]
+    /// A song's cover art, by its path.
+    let coverArt: (String) -> URL?
     let choose: (TempoLine) -> Void
     @State private var selection: TempoLine?
     @State private var query = ""
@@ -18,33 +19,49 @@ struct ChartSongSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     init(
-        lines: [TempoLine], chosen: TempoLine?, songName: @escaping (String) -> String,
-        sectionName: @escaping (TempoLine) -> String, choose: @escaping (TempoLine) -> Void
+        choices: [TempoLineChoice], chosen: TempoLine?, coverArt: @escaping (String) -> URL?,
+        choose: @escaping (TempoLine) -> Void
     ) {
-        self.lines = lines
-        self.songName = songName
-        self.sectionName = sectionName
+        self.choices = choices
+        self.coverArt = coverArt
         self.choose = choose
         _selection = State(initialValue: chosen)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose a Song to Chart").font(.title2.bold())
+            Text("Choose a Song or Section").font(.title2.bold())
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").accessibilityHidden(true)
-                TextField("Search songs", text: $query)
+                TextField("Search songs and sections", text: $query)
                     .textFieldStyle(.roundedBorder)
             }
             List(shown, id: \.line, selection: $selection) { choice in
-                Text(choice.name)
-                    .padding(.leading, choice.isIndented ? 16 : 0)
-                    .accessibilityLabel(choice.label)
+                Group {
+                    if choice.isSection {
+                        // Past its song's title, so it reads as one of it.
+                        Text(choice.name)
+                            .padding(.leading, 48)
+                            .accessibilityLabel(choice.label)
+                    } else {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(choice.name)
+                                if !choice.isChoosable { Text(Self.noLineYet).font(.callout) }
+                            }
+                        } icon: {
+                            CoverArtView(
+                                url: coverArt(choice.line.songPath), fallbackSymbol: "music.note",
+                                size: 18)
+                        }
+                    }
+                }
+                .selectionDisabled(!choice.isChoosable)
             }
             .listStyle(.bordered)
             .contextMenu(forSelectionType: TempoLine.self) { _ in
             } primaryAction: { chosen in
-                if let line = chosen.first { chart(line) }
+                if let line = chosen.first, isChoosable(line) { chart(line) }
             }
             .frame(minHeight: 240)
             .focused($listIsFocused)
@@ -55,10 +72,10 @@ struct ChartSongSheet: View {
                 try? await Task.sleep(for: .milliseconds(50))
                 listIsFocused = true
             }
-            .accessibilityLabel("Songs to chart")
+            .accessibilityLabel("Songs and sections to chart")
             // After the label, which would otherwise name this too.
             .overlay {
-                if shown.isEmpty { Text("No songs match “\(query)”.") }
+                if shown.isEmpty { Text("Nothing matches “\(query)”.") }
             }
             HStack {
                 Spacer()
@@ -68,11 +85,16 @@ struct ChartSongSheet: View {
                     if let selection { chart(selection) }
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(!shown.contains { $0.line == selection })
+                .disabled(!(selection.map(isChoosable) ?? false))
             }
         }
         .padding(20)
         .frame(width: 420)
+    }
+
+    /// Beneath a song without a line of its own.
+    private static var noLineYet: String {
+        "The whole song isn't \(AppSettings.rules.cleanToPass) clean in a row yet."
     }
 
     /// Charts `line` and closes the sheet.
@@ -81,45 +103,65 @@ struct ChartSongSheet: View {
         dismiss()
     }
 
-    /// The lines whose names hold what is searched for, each section's
-    /// with its song's; all of them before a search.
+    /// Whether `line` shows, and has a line to chart.
+    private func isChoosable(_ line: TempoLine) -> Bool {
+        shown.contains { $0.line == line && $0.isChoosable }
+    }
+
+    /// The rows whose names hold what is searched for, each section's with
+    /// its song's; all of them before a search.
     private var shown: [TempoLineChoice] {
-        TempoLineChoice.matching(
-            query,
-            in: TempoLineChoice.choices(
-                for: lines, songName: songName, sectionName: sectionName))
+        TempoLineChoice.matching(query, in: choices)
     }
 }
 
-#Preview("Choosing a song to chart") {
-    ChartSongSheet(
-        lines: PreviewLibrary.songs.map { TempoLine(songPath: $0.relativePath, sectionID: nil) },
-        chosen: TempoLine(songPath: PreviewLibrary.typicalSong.relativePath, sectionID: nil),
-        songName: { path in
-            PreviewLibrary.songs.first { $0.relativePath == path }?.name ?? path
-        },
-        sectionName: { _ in "" }, choose: { _ in })
-}
+#if DEBUG
+    extension ChartSongSheet {
+        /// The sheet for the preview library's songs, those of `lines`,
+        /// with `sections` named, starting where given.
+        fileprivate static func preview(
+            _ lines: [TempoLine], chosen: TempoLine?,
+            sections: [String: (name: String, start: String)] = [:]
+        ) -> ChartSongSheet {
+            ChartSongSheet(
+                choices: TempoLineChoice.choices(
+                    for: lines,
+                    songName: { path in
+                        PreviewLibrary.songs.first { $0.relativePath == path }?.name ?? path
+                    },
+                    sectionName: { sections[$0.sectionID ?? ""]?.name ?? "" },
+                    sectionStart: { sections[$0.sectionID ?? ""]?.start }),
+                chosen: chosen,
+                coverArt: { path in
+                    PreviewLibrary.songs.first { $0.relativePath == path }?.coverArt
+                },
+                choose: { _ in })
+        }
+    }
 
-#Preview("Choosing a song or one of its sections") {
-    // The first song and its chorus; the second by its solo and bridge,
-    // each named with it
-    let first = PreviewLibrary.typicalSong.relativePath
-    let second = PreviewLibrary.lessFamiliarSong.relativePath
-    ChartSongSheet(
-        lines: [
-            TempoLine(songPath: first, sectionID: nil),
-            TempoLine(songPath: first, sectionID: "chorus"),
-            TempoLine(songPath: second, sectionID: "solo"),
-            TempoLine(songPath: second, sectionID: "bridge"),
-        ],
-        chosen: TempoLine(songPath: first, sectionID: "chorus"),
-        songName: { path in
-            PreviewLibrary.songs.first { $0.relativePath == path }?.name ?? path
-        },
-        sectionName: {
-            ["chorus": "Chorus", "solo": "Guitar Solo", "bridge": "Bridge"][$0.sectionID ?? ""]
-                ?? ""
-        },
-        choose: { _ in })
-}
+    #Preview("Choosing a song to chart") {
+        ChartSongSheet.preview(
+            PreviewLibrary.songs.map { TempoLine(songPath: $0.relativePath, sectionID: nil) },
+            chosen: TempoLine(songPath: PreviewLibrary.typicalSong.relativePath, sectionID: nil))
+    }
+
+    #Preview("Choosing a song or one of its sections") {
+        // The first song, its choruses told apart by where they start; the
+        // second without a line of its own, above its solo and bridge
+        let first = PreviewLibrary.typicalSong.relativePath
+        let second = PreviewLibrary.lessFamiliarSong.relativePath
+        ChartSongSheet.preview(
+            [
+                TempoLine(songPath: first, sectionID: nil),
+                TempoLine(songPath: first, sectionID: "chorus"),
+                TempoLine(songPath: first, sectionID: "last-chorus"),
+                TempoLine(songPath: second, sectionID: "solo"),
+                TempoLine(songPath: second, sectionID: "bridge"),
+            ],
+            chosen: TempoLine(songPath: first, sectionID: "chorus"),
+            sections: [
+                "chorus": ("Chorus", "1:12"), "last-chorus": ("Chorus", "2:48"),
+                "solo": ("Guitar Solo", "2:05"), "bridge": ("Bridge", "2:40"),
+            ])
+    }
+#endif

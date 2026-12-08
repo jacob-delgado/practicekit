@@ -17,16 +17,21 @@ public struct HeldTempoLines: Equatable, Sendable {
 
     /// Every line with a day from `firstDay` on, and those days: song by
     /// song, the song with the latest day first (by path on a tie), each
-    /// song's whole line before its sections'.
+    /// song's whole line before its sections'. A song's whole line with a
+    /// day before then only stays, without days, above its sections'
+    /// lines, so a section is always seen with its song.
     public func lines(from firstDay: Date) -> [(line: TempoLine, days: [DayTempo])] {
         func from(_ days: [DayTempo]) -> [DayTempo] { days.filter { $0.day >= firstDay } }
         let paths = Set(songs.keys).union(sections.keys)
         let bySong = paths.map { path in
-            let whole = [(TempoLine(songPath: path, sectionID: nil), from(songs[path] ?? []))]
             let parts = (sections[path] ?? []).map {
                 (TempoLine(songPath: path, sectionID: $0.id), from($0.days))
             }
-            return (path, (whole + parts).filter { !$0.1.isEmpty })
+            .filter { !$0.1.isEmpty }
+            let wholeDays = from(songs[path] ?? [])
+            let keepsWhole = !wholeDays.isEmpty || (!parts.isEmpty && songs[path] != nil)
+            let whole = keepsWhole ? [(TempoLine(songPath: path, sectionID: nil), wholeDays)] : []
+            return (path, whole + parts)
         }
         .filter { !$0.1.isEmpty }
         let latest = { (lines: [(TempoLine, [DayTempo])]) in
@@ -105,41 +110,67 @@ public struct TempoLine: Hashable, Sendable {
     }
 }
 
-/// A tempo line as the chart's chooser lists it: a song's whole line, or
-/// a section's, beneath its song's line when the song has one.
+/// A row of the chart's chooser: a song, which charts its whole line,
+/// or one of its sections, beneath it. A song is listed above its
+/// sections even without a line of its own, and then can't be chosen.
 public struct TempoLineChoice: Equatable, Sendable {
     /// The line.
     public let line: TempoLine
-    /// As shown: the song's name; a section's, beneath its song's line;
-    /// or both, "Morning Light, Chorus", when the song has no line.
+    /// As shown: the song's name, or the section's, with where it starts
+    /// when another of the song's sections shares its name.
     public let name: String
     /// The song's name, and the section's after it: as VoiceOver says it,
     /// and as searched.
     public let label: String
-    /// Whether it sits beneath its song's line.
-    public let isIndented: Bool
+    /// Whether the line has days to chart; a song's own line may not.
+    public let isChoosable: Bool
 
-    /// The choices of `lines`, in their order, the songs named by path with
-    /// `songName` and the sections with `sectionName`.
+    /// Whether it is a section's, beneath its song.
+    public var isSection: Bool { line.sectionID != nil }
+
+    /// The rows for `lines`, each song's whole line before its sections',
+    /// with a row for a song that has none: the songs named by path with
+    /// `songName`, the sections with `sectionName`, and a section whose
+    /// name repeats in its song with `sectionStart` too ("1:12").
     public static func choices(
-        for lines: [TempoLine], songName: (String) -> String, sectionName: (TempoLine) -> String
+        for lines: [TempoLine], songName: (String) -> String,
+        sectionName: (TempoLine) -> String, sectionStart: (TempoLine) -> String?
     ) -> [TempoLineChoice] {
-        let songsWithALine = Set(lines.filter { $0.sectionID == nil }.map(\.songPath))
-        return lines.map { line in
+        let names = Dictionary(grouping: lines.filter { $0.sectionID != nil }) { line in
+            SongSection(path: line.songPath, name: sectionName(line))
+        }
+        var listed: Set<String> = []
+        return lines.flatMap { line -> [TempoLineChoice] in
             let song = songName(line.songPath)
             guard line.sectionID != nil else {
-                return TempoLineChoice(line: line, name: song, label: song, isIndented: false)
+                listed.insert(line.songPath)
+                return [TempoLineChoice(line: line, name: song, label: song, isChoosable: true)]
             }
-            let label = "\(song), \(sectionName(line))"
-            let isIndented = songsWithALine.contains(line.songPath)
-            return TempoLineChoice(
-                line: line, name: isIndented ? sectionName(line) : label, label: label,
-                isIndented: isIndented)
+            var name = sectionName(line)
+            if names[SongSection(path: line.songPath, name: name)]?.count ?? 0 > 1,
+                let start = sectionStart(line)
+            {
+                name += " (\(start))"
+            }
+            let section = TempoLineChoice(
+                line: line, name: name, label: "\(song), \(name)", isChoosable: true)
+            guard listed.insert(line.songPath).inserted else { return [section] }
+            let songLine = TempoLine(songPath: line.songPath, sectionID: nil)
+            return [
+                TempoLineChoice(line: songLine, name: song, label: song, isChoosable: false),
+                section,
+            ]
         }
     }
 
+    /// A section's name within its song.
+    private struct SongSection: Hashable {
+        let path: String
+        let name: String
+    }
+
     /// Those of `choices` whose label holds `query`, each with its song's
-    /// line; all of them when `query` is blank.
+    /// row; all of them when `query` is blank.
     public static func matching(
         _ query: String, in choices: [TempoLineChoice]
     )

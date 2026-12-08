@@ -597,11 +597,12 @@ Every suggestion the user takes is recorded.
 ### Progress
 
 - Filters: time range (week, 30 days, 12-week block, all) and, for the
-  tempo line, the song: *Choose Song…* at the end of the chart's title
-  row (the title names the song) opens a bordered list with a search,
-  since the songs grow with the library. The list has the keys (arrows,
-  Return); a double click or *Choose* charts the song, and a search
-  matching none says "No songs match".
+  tempo line, the song or section: *Choose Song or Section…* at the end
+  of the chart's title row (the title names it, "Harbor Road – Chorus",
+  a dash and not a comma, which a song's name may hold) opens a bordered
+  list with a search, since the songs grow with the library. The list
+  has the keys (arrows, Return); a double click or *Choose* charts the
+  line, and a search matching none says "Nothing matches".
 - **Are you getting better?** The last 7 days against the 30 days before
   them, for best clean tempo (first: it answers the question most
   directly), clean reps, cold runs clean, chord changes per minute and
@@ -624,9 +625,17 @@ Every suggestion the user takes is recorded.
   Only runs of the whole song make its line: a clean chorus is not a
   clean song. A section worked on, in a step on that part or looped in a
   step on the whole song, has a line of its own against the same full
-  speed, chosen with the songs in **Choose Song…**, indented beneath its
-  song ("Morning Light", then "Chorus"), or named with it when the song
-  has no line ("Morning Light, Chorus"). A loop is its section when it
+  speed. The chooser lists them as Today's song picker does: each song
+  with its cover art, which charts the whole song, and its sections
+  indented beneath it. A song whose whole song has no line yet is listed
+  all the same, saying "The whole song isn't 5 clean in a row yet", and
+  can't be chosen, so the layout never changes and the missing whole
+  run shows. Sections of a song that share a name, as a found song's
+  choruses do, say where each starts ("Chorus (1:12)"). A section's
+  chart draws its song's line in gray behind it, so the gap shows, calls
+  the dashed line "Song's full speed", and says beneath it that the
+  section was played on its own and that whether the song can be played
+  goes by runs of the whole song, with *Show Whole Song*. A loop is its section when it
   holds the section whole and reaches no more than a bar past either
   edge, as players loop from a beat early to catch a pickup or a bar
   late to land. A plain loop makes no line, as
