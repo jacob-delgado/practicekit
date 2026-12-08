@@ -122,7 +122,7 @@ struct JournalView: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
             Text(
-                "Click a day to open it. To mark a lesson day, right-click it, or use Session › Mark Today as a Lesson Day."
+                "Click a day with practice to open it. Mark a lesson day by Control-clicking it, from an open day, or for today from the Session menu."
             )
             .font(.caption)
         }
@@ -144,7 +144,8 @@ struct JournalView: View {
 }
 
 /// A calendar day: its number, a mark for a full or short practice day, and
-/// a mark for a lesson. Clicking it marks or unmarks a lesson day.
+/// a mark for a lesson. Clicking a day with practice opens it below;
+/// Control-clicking marks or unmarks a lesson day.
 private struct DayCell: View {
     let date: Date
     let day: JournalDay?
@@ -181,10 +182,10 @@ private struct DayCell: View {
         )
         .accessibilityHint(day == nil && !quizTaken ? "" : "Opens the day")
         .contextMenu {
-            Button(isLesson ? "Not a Lesson Day" : "Mark as Lesson Day", action: toggleLesson)
+            Button(isLesson ? "Unmark Lesson Day" : "Mark as Lesson Day", action: toggleLesson)
         }
         .accessibilityAction(
-            named: isLesson ? "Not a Lesson Day" : "Mark as Lesson Day", toggleLesson)
+            named: isLesson ? "Unmark Lesson Day" : "Mark as Lesson Day", toggleLesson)
     }
 
     private var symbol: String {
@@ -245,7 +246,8 @@ private struct DayRow: View {
                     )
                 }
                 Button(
-                    lesson == nil ? "Mark as Lesson Day" : "Not a Lesson Day", action: toggleLesson)
+                    lesson == nil ? "Mark as Lesson Day" : "Unmark Lesson Day", action: toggleLesson
+                )
             }
             .padding(.leading, 8)
             .padding(.top, 6)

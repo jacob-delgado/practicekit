@@ -152,7 +152,7 @@ final class JournalUITests: XCTestCase {
         let today = Date.now.formatted(.dateTime.month(.wide).day())
         let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(today):"))
             .firstMatch
-        XCTAssertTrue(app.buttons["Not a Lesson Day"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Unmark Lesson Day"].waitForExistence(timeout: 5))
         XCTAssertTrue(cell.label.hasSuffix("lesson day"), cell.label)
     }
 
@@ -174,7 +174,7 @@ final class JournalUITests: XCTestCase {
                 format: "value BEGINSWITH %@ AND value ENDSWITH %@", "\(weekday):", "lesson day"))
         XCTAssertTrue(day.firstMatch.waitForExistence(timeout: 5))
         app.menuBars.menuBarItems["Session"].click()
-        XCTAssertTrue(app.menuItems["Today Isn't a Lesson Day"].exists)
+        XCTAssertTrue(app.menuItems["Unmark Today as a Lesson Day"].exists)
         app.typeKey(.escape, modifierFlags: [])
     }
 
