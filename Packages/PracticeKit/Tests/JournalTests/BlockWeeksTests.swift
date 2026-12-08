@@ -217,6 +217,17 @@ struct BlockWeeksTests {
         #expect(song == SongTempo(path: "A", bpm: 60, fullSpeedBPM: 92))
     }
 
+    @Test func theWeeksSongIsKnownWithoutAFigure() {
+        // Arrange: A worked on longest, never five clean in a row
+        let week = Self.blockWeek(songs: [
+            "A": SongWeek(seconds: 1_800, heldBPM: nil),
+            "B": SongWeek(seconds: 600, heldBPM: 100),
+        ])
+
+        // Act & Assert: what the week was about, though it has no figure
+        #expect(week.songWorkedOnLongest == "A")
+    }
+
     @Test func theWeeksSongWithoutFiveCleanInARowHasNoFigure() {
         // Arrange: A worked on longest, never five clean in a row
         let week = Self.blockWeek(songs: [

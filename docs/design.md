@@ -533,7 +533,14 @@ Every suggestion the user takes is recorded.
   learned. A
   song counts from its step, eyes closed included, cold runs aside, as
   in Progress; a review plays older work, so it isn't counted. Weeks
-  that hit the goal circled).
+  that hit the goal circled. Under the weeks, a line for each figure
+  names what it is about, by its weeks, since a figure alone can't say
+  a new scale began and reads as ground lost: "A minor pentatonic,
+  position 1: weeks 1–5, passed in week 5; E minor pentatonic, open
+  position: weeks 7–11", and "Harbor Road: weeks 1–12, full speed in
+  week 11"). A song's weeks run across weeks with no song, but another
+  song worked on longest in between, even one with no figure, ends
+  them.
 - **Right:** days newest first, each **collapsible**. Collapsed: date,
   *Lesson* badge, minutes against plan, a colored dot and words for how it
   felt, goals met, songs. Expanded: summary, key numbers, goals, what

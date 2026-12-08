@@ -33,10 +33,46 @@ struct BlockView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Block")
+            VStack(alignment: .leading, spacing: 4) {
+                FigureNames(kind: .scale, runs: scaleRuns)
+                FigureNames(kind: .song, runs: songRuns)
+            }
+            .font(.caption)
+            .fixedSize(horizontal: false, vertical: true)
             // Each cell reads its figures out in full to VoiceOver.
             BlockLegend(weeks: weeks.count, goalDays: goalDays, inARow: inARow)
                 .accessibilityHidden(true)
         }
+    }
+
+    /// The scales the weeks worked on, each over its weeks, and the week
+    /// it passed its gate.
+    private var scaleRuns: [FigureRun] {
+        FigureRun.runs(
+            weeks.compactMap { week in
+                scales[week.number].map { scale in
+                    let name = "\(scale.step.scale.name), \(scale.step.position.name)"
+                    return FigureRun.Week(
+                        number: week.number, subject: name, name: name,
+                        reachedMark: scale.partsPassed == scale.parts)
+                }
+            }, reached: "passed")
+    }
+
+    /// The songs the weeks practiced longest, each over its weeks, and the
+    /// week it first held full speed. A week whose song has no figure
+    /// still names it, so another song's weeks either side aren't joined
+    /// across it.
+    private var songRuns: [FigureRun] {
+        FigureRun.runs(
+            weeks.compactMap { week in
+                week.songWorkedOnLongest.map { path in
+                    FigureRun.Week(
+                        number: week.number, subject: path, name: name(of: path),
+                        reachedMark: (week.mostPracticedSong(fullSpeeds: fullSpeeds)?.share ?? 0)
+                            >= 1)
+                }
+            }, reached: "full speed")
     }
 
     /// Each song's tempo at full speed, in whole BPM, by path.
@@ -48,6 +84,65 @@ struct BlockView: View {
 
     private func name(of path: String) -> String {
         songs.first { $0.relativePath == path }?.name ?? path
+    }
+}
+
+/// One scale or song over the weeks it was worked on, weeks without
+/// either between them included, and the first week it reached its mark.
+private struct FigureRun {
+    let subject: String
+    let name: String
+    let first: Int, last: Int
+    let reachedWeek: Int?
+    /// What reaching the mark is called: "passed", "full speed".
+    let reached: String
+
+    /// "A minor pentatonic, position 1: weeks 1–5, passed in week 5".
+    var text: String {
+        let weeks = first == last ? "week \(first)" : "weeks \(first)–\(last)"
+        return "\(name): \(weeks)" + (reachedWeek.map { ", \(reached) in week \($0)" } ?? "")
+    }
+
+    /// A week's scale or song: which (a song by its path, as two can
+    /// share a name), what it's called, and whether it reached the mark.
+    struct Week {
+        let number: Int
+        let subject: String
+        let name: String
+        let reachedMark: Bool
+    }
+
+    /// The runs of the same subject in `weeks`, in week order.
+    static func runs(_ weeks: [Week], reached: String) -> [Self] {
+        weeks.reduce(into: []) { runs, week in
+            let reachedNow = week.reachedMark ? week.number : nil
+            if let run = runs.last, run.subject == week.subject {
+                runs[runs.count - 1] = Self(
+                    subject: run.subject, name: week.name, first: run.first, last: week.number,
+                    reachedWeek: run.reachedWeek ?? reachedNow, reached: reached)
+            } else {
+                runs.append(
+                    Self(
+                        subject: week.subject, name: week.name, first: week.number,
+                        last: week.number, reachedWeek: reachedNow, reached: reached))
+            }
+        }
+    }
+}
+
+/// Which scale or song a kind of figure is about, by its weeks: a figure
+/// alone can't say a new scale began, which reads as ground lost.
+private struct FigureNames: View {
+    let kind: FigureKind
+    let runs: [FigureRun]
+
+    var body: some View {
+        if !runs.isEmpty {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Image(systemName: kind.symbol).accessibilityHidden(true)
+                Text(runs.map(\.text).joined(separator: "; "))
+            }
+        }
     }
 }
 
@@ -271,14 +366,12 @@ private func previewWeeks(practiced: Int) -> [BlockWeek] {
     }
 }
 
-/// The scale each practiced week worked on: the path's first scale, a part
-/// passed every other week, then the second.
+/// The scale each practiced week worked on: the path's first scale, its
+/// gate passed in week 5, then the second; every third week none.
 private func previewScales(practiced: Int) -> [Int: GateProgress] {
-    (1...practiced).filter { $0 % 3 != 0 }.reduce(into: [:]) { scales, number in
-        let passed = number / 2
-        scales[number] =
-            passed < 3
-            ? GateProgress(step: ScalePath.beginner[0], partsPassed: passed)
-            : GateProgress(step: ScalePath.beginner[1], partsPassed: min(passed - 3, 3))
+    let passed = [1: 0, 2: 1, 4: 2, 5: 3, 7: 0, 8: 1, 10: 2, 11: 2]
+    return passed.filter { $0.key <= practiced }.reduce(into: [:]) { scales, week in
+        scales[week.key] = GateProgress(
+            step: ScalePath.beginner[week.key <= 5 ? 0 : 1], partsPassed: week.value)
     }
 }
