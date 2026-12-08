@@ -57,10 +57,11 @@ struct ModeCircle: View {
     private func homeButton(_ key: Key) -> some View {
         let isHome = key.tonic == modal.home
         let made = ModalScale(home: key.tonic, mode: modal.mode)
+        let name = modal.homeName(key.tonic)
         return Button {
             chooseHome(key.tonic)
         } label: {
-            Text(key.tonicName)
+            Text(name)
                 .font(.callout.weight(.semibold))
                 .frame(width: 36, height: 30)
                 .background(isHome ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
@@ -68,8 +69,8 @@ struct ModeCircle: View {
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .help("Make \(key.tonicName) home: \(made.name)")
-        .accessibilityLabel("Make \(key.tonicName) home: \(made.name)")
+        .help("Make \(name) home: \(made.name)")
+        .accessibilityLabel("Make \(name) home: \(made.name)")
         .accessibilityAddTraits(isHome ? .isSelected : [])
     }
 
