@@ -100,13 +100,13 @@ final class LearnModel {
     }
 
     /// Shows keys or modes: a mode starts as the key's own major scale,
-    /// and a key as the parent of the mode shown.
+    /// written as the key is, and a key as the parent of the mode shown.
     func show(_ showing: Showing) {
         guard showing != self.showing else { return }
         self.showing = showing
         switch showing {
         case .keys: key = modal.parent
-        case .modes: modal = ModalScale(home: key.tonic, mode: .ionian)
+        case .modes: modal = key.modes[0]
         }
         if !neckChart.views.contains(neckView) { neckView = .notes }
     }

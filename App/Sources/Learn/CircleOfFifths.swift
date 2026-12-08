@@ -40,7 +40,8 @@ struct CircleOfFifths: View {
     /// A key on the circle; where the same notes are also written the other
     /// way (F♯ and G♭), that spelling sits small beneath it.
     private func keyButton(_ key: Key, label: String, also: String?, minor: Bool) -> some View {
-        let isSelected = key == selected
+        // By its notes: C♯ major is chosen on the button that writes it D♭.
+        let isSelected = key.tonic == selected.tonic
         return Button {
             choose(key)
         } label: {
@@ -94,4 +95,8 @@ private func circlePreview(_ key: Key) -> some View {
 
 #Preview("F♯ chosen: written both ways") {
     circlePreview(Key(PitchClass(6)))
+}
+
+#Preview("C♯ chosen: on the button that writes it D♭") {
+    circlePreview(Key(named: "C♯") ?? Key(PitchClass(1)))
 }
