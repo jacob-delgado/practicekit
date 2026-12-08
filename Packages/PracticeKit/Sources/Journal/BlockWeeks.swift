@@ -130,6 +130,13 @@ private struct StepPlace: Hashable {
 }
 
 extension BlockWeek {
+    /// The path of the song worked on longest that week, whether or not it
+    /// has a figure; by path on a tie, so the same week always names the
+    /// same song.
+    public var songWorkedOnLongest: String? {
+        songs.max { ($0.value.seconds, $1.key) < ($1.value.seconds, $0.key) }?.key
+    }
+
     /// The song worked on longest that week, with its held tempo against
     /// its full speed, given each song's full speed in BPM by path: what
     /// the week did for the song being learned. By time, since clean runs
@@ -137,12 +144,8 @@ extension BlockWeek {
     /// its full speed or held tempo isn't known, rather than another
     /// song's figure.
     public func mostPracticedSong(fullSpeeds: [String: Int]) -> SongTempo? {
-        // By path on a tie, so the same week always names the same song.
-        guard
-            let (path, week) = songs.max(by: {
-                ($0.value.seconds, $1.key) < ($1.value.seconds, $0.key)
-            }),
-            let bpm = week.heldBPM, let fullSpeed = fullSpeeds[path], fullSpeed > 0
+        guard let path = songWorkedOnLongest, let bpm = songs[path]?.heldBPM,
+            let fullSpeed = fullSpeeds[path], fullSpeed > 0
         else { return nil }
         return SongTempo(path: path, bpm: bpm, fullSpeedBPM: fullSpeed)
     }

@@ -134,7 +134,7 @@ final class JournalUITests: XCTestCase {
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
         app.buttons["It Was Clean"].click()
-        app.typeKey(.return, modifierFlags: [])
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Done"].click()
 
@@ -149,6 +149,26 @@ final class JournalUITests: XCTestCase {
         let said = week.value as? String ?? ""
         XCTAssertTrue(said.hasSuffix("song Song 120: 5 clean in a row at 120 of 120 BPM"), said)
         XCTAssertFalse(said.contains("scale"), said)
+    }
+
+    @MainActor
+    func testTheBlockNamesTheSongItsFiguresAreAboutAndWhenItReachedFullSpeed() throws {
+        // Arrange: five clean in a row on Song 120 at full speed
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession("5 min", song: "Song 120")
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Journal"].click()
+
+        // Assert: named under the weeks, a figure alone can't say which
+        XCTAssertTrue(
+            app.staticTexts["Song 120: week 1, full speed in week 1"].waitForExistence(
+                timeout: 10))
     }
 
     @MainActor
