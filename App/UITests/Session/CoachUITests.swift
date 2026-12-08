@@ -344,4 +344,24 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["Clean in a row: the whole song"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testOncePassedTheHeadingStillSaysWhatItCounts() throws {
+        // Arrange: Song Parts 120's cold run, then five clean of the whole
+        // song
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession(song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
+
+        // Act
+        app.loopSection("Chorus")
+
+        // Assert: passed, and what the dots count now
+        XCTAssertTrue(app.staticTexts["Clean in a row: Chorus alone"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].exists)
+        XCTAssertTrue(dots(0, in: app).exists)
+    }
 }

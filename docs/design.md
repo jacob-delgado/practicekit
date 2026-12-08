@@ -386,7 +386,9 @@ as the new section's, and the journal marks them as its, back to the
 last run over another stretch (an earlier loop in the step may have been
 another passage). A review's runs are never charted, so there a loop's
 count says only "Clean in a row: a loop", without the button (the
-Playback menu's *Save Loop as Section…*, ⌥⌘S, still works). With the
+Playback menu's *Save Loop as Section…*, ⌥⌘S, still works). Once the
+step has passed, "Passed: 5 clean in a row." heads the dots, with the
+count's own heading under it while it isn't the step's. With the
 day's cold run due and a loop on, the coach warns "Today's cold run is
 the whole song: clear the loop first.", as a run over a loop isn't the
 song's cold run; the player's *Clear Loop* clears it.

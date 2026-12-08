@@ -44,7 +44,12 @@ struct CoachView: View {
                     // is the count's first.
                     .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
                 }
-                Text(countHeading)
+                if model.coach.hasPassed {
+                    Text("Passed: \(model.coach.target) clean in a row.")
+                }
+                if let countHeading {
+                    Text(countHeading)
+                }
                 HStack(spacing: 6) {
                     ForEach(0..<model.coach.target, id: \.self) { dot in
                         Image(systemName: dot < model.streak ? "circle.fill" : "circle")
@@ -88,11 +93,12 @@ struct CoachView: View {
         }
     }
 
-    /// "Clean in a row", saying what for while it isn't the step's own
-    /// ("Clean in a row: Chorus alone"), or "Passed" once it has.
-    private var countHeading: String {
-        if model.coach.hasPassed { return "Passed: \(model.coach.target) clean in a row." }
-        return model.countsFor.map { "Clean in a row: \($0)" } ?? "Clean in a row"
+    /// What the dots count: "Clean in a row", saying what for while it
+    /// isn't the step's own ("Clean in a row: Chorus alone"). Once passed,
+    /// said only then, under the line saying so.
+    private var countHeading: String? {
+        if let countsFor = model.countsFor { return "Clean in a row: \(countsFor)" }
+        return model.coach.hasPassed ? nil : "Clean in a row"
     }
 }
 
@@ -171,6 +177,15 @@ private struct HelpCard: View {
 #Preview("Passed") {
     coachPreview(on: .warmUp) { session in
         for _ in 0..<session.coach.target { session.record(.clean) }
+    }
+}
+
+#Preview("Passed, then the chorus looped") {
+    coachPreview(on: .song) { session in
+        for _ in 0...session.coach.target { session.record(.clean) }
+        session.songPlaying = HowPlayed(
+            tempoBPM: 92, fullSpeedBPM: 92,
+            covering: .section(id: "chorus", name: "Chorus", loop: 30...45))
     }
 }
 
