@@ -12,6 +12,9 @@ struct PlanSummary: View {
     let targets: PlanTargets
     /// What the plan says about a long day's two sittings, if it is one.
     var sittingNote: String?
+    /// The other way a long day can be planned, and planning it.
+    var otherSittings: OtherSittings?
+    var planOtherSittings: () -> Void = {}
     let songs: [Song]
     let edit: () -> Void
     let reset: () -> Void
@@ -44,6 +47,9 @@ struct PlanSummary: View {
                         systemImage: "clock"
                     )
                     .fixedSize(horizontal: false, vertical: true)
+                }
+                if let otherSittings {
+                    Button(otherSittings.title, action: planOtherSittings)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -82,12 +88,21 @@ struct PlanSummary: View {
     return planSummaryPreview(model)
 }
 
+#Preview("Two hours in one sitting") {
+    let model = TodayModel.preview(
+        PreviewLibrary.practiced(), length: .other(120),
+        song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes])
+    model.planOtherSittings()
+    return planSummaryPreview(model)
+}
+
 /// The summary of `model`'s plan, as wide as Today's column.
 @MainActor
 private func planSummaryPreview(_ model: TodayModel) -> some View {
     PlanSummary(
         state: model.planState, targets: model.targets(songs: PreviewLibrary.songs),
-        sittingNote: model.sittingNote, songs: PreviewLibrary.songs,
+        sittingNote: model.sittingNote, otherSittings: model.otherSittings,
+        planOtherSittings: model.planOtherSittings, songs: PreviewLibrary.songs,
         edit: {}, reset: {}
     )
     .frame(width: 592, alignment: .leading)
