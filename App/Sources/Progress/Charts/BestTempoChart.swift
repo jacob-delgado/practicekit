@@ -15,18 +15,19 @@ struct BestTempoChart: View {
     /// Reads the model again after another song is chosen.
     let refresh: () -> Void
     @State private var hovered: Date?
+    @State private var isChoosingSong = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if model.tempoSongs.count > 1 {
-                // Radio buttons: a pop-up fails the audit, and the songs
-                // practiced are few.
-                Picker("Song", selection: $model.tempoSong) {
-                    ForEach(model.tempoSongs, id: \.self) { Text(name($0)).tag(Optional($0)) }
+                // A sheet with a search, not radio buttons: the songs with a
+                // line grow with the library. Not a pop-up, which fails the
+                // audit.
+                HStack {
+                    Text("Song")
+                    Button("\(model.tempoSong.map(name) ?? "None")…") { isChoosingSong = true }
+                        .accessibilityLabel("Song to chart: \(model.tempoSong.map(name) ?? "none")")
                 }
-                .pickerStyle(.radioGroup)
-                .fixedSize()
-                .onChange(of: model.tempoSong) { refresh() }
             }
             ChartCard(title: title, isEmpty: model.bestTempos.isEmpty) {
                 Chart {
@@ -68,6 +69,12 @@ struct BestTempoChart: View {
                 if let fullSpeed { LabeledContent("Full speed", value: "\(fullSpeed) BPM") }
             }
         }
+        .sheet(isPresented: $isChoosingSong) {
+            ChartSongSheet(paths: model.tempoSongs, chosen: model.tempoSong, name: name) {
+                model.tempoSong = $0
+                refresh()
+            }
+        }
     }
 
     /// "Dec 3: 92 BPM".
@@ -89,6 +96,72 @@ struct BestTempoChart: View {
 
     private func name(_ path: String) -> String {
         songs.first { $0.relativePath == path }?.name ?? path
+    }
+}
+
+/// The songs with a tempo line, to chart one: a search above the list, as
+/// the songs grow with the library. The list holds the focus, so arrows
+/// move through it and Return chooses; the search is a click away.
+private struct ChartSongSheet: View {
+    let paths: [String]
+    let name: (String) -> String
+    let choose: (String) -> Void
+    @State private var selection: String?
+    @State private var query = ""
+    @FocusState private var listIsFocused: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    init(
+        paths: [String], chosen: String?, name: @escaping (String) -> String,
+        choose: @escaping (String) -> Void
+    ) {
+        self.paths = paths
+        self.name = name
+        self.choose = choose
+        _selection = State(initialValue: chosen)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Choose a Song to Chart").font(.title2.bold())
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").accessibilityHidden(true)
+                TextField("Search songs", text: $query)
+                    .textFieldStyle(.roundedBorder)
+            }
+            List(shown, id: \.self, selection: $selection) { path in
+                Text(name(path))
+            }
+            .frame(minHeight: 240)
+            .focused($listIsFocused)
+            // The list takes the keys, not the search, which AppKit makes
+            // first responder as the sheet opens; it won't move focus to
+            // the list while the list is still being added.
+            .task {
+                try? await Task.sleep(for: .milliseconds(50))
+                listIsFocused = true
+            }
+            .accessibilityLabel("Songs to chart")
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Done") {
+                    if let selection, shown.contains(selection) { choose(selection) }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
+    }
+
+    /// The songs whose names hold what is searched for, all of them before
+    /// a search.
+    private var shown: [String] {
+        let words = query.trimmingCharacters(in: .whitespaces)
+        return words.isEmpty ? paths : paths.filter { name($0).localizedStandardContains(words) }
     }
 }
 
@@ -122,4 +195,12 @@ struct BestTempoChart: View {
     }
     .frame(width: 812)
     .padding()
+}
+
+#Preview("Choosing a song to chart") {
+    ChartSongSheet(
+        paths: PreviewLibrary.songs.map(\.relativePath),
+        chosen: PreviewLibrary.typicalSong.relativePath,
+        name: { path in PreviewLibrary.songs.first { $0.relativePath == path }?.name ?? path },
+        choose: { _ in })
 }
