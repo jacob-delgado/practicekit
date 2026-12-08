@@ -19,7 +19,6 @@ struct StepSoundTests {
         (.drone, .silent),
         (.chords(drone: false), .chords(drone: true)),
         (.chords(drone: true), .chords(drone: false)),
-        (.comparison, .drone),
     ])
     func theDroneButtonKeepsTheChords(from: StepSound, to: StepSound) {
         // Act & Assert
@@ -62,5 +61,18 @@ struct StepSoundTests {
     func startingTheBarsClickKeepsOnlyTheDrone(from: StepSound, to: StepSound) {
         // Act & Assert
         #expect(from.underTheBarsClick == to)
+    }
+
+    @Test(arguments: [StepSound.comparison, .alone(yardstick: false)])
+    func aSoundOverItsOwnDroneShowsTheDroneOnAndTurningItOffStopsIt(sound: StepSound) {
+        // Act & Assert: the comparison plays over a drone, so its toggle is on
+        #expect(sound.soundsDrone)
+        #expect(sound.togglingDrone() == .silent)
+    }
+
+    @Test func silenceHasNoDroneAndTurningItOnStartsOne() {
+        // Act & Assert
+        #expect(!StepSound.silent.soundsDrone)
+        #expect(StepSound.silent.togglingDrone() == .drone)
     }
 }

@@ -45,7 +45,7 @@ struct HearIt: View {
             Toggle("Backing Chords: \(chords)", isOn: toggle(\.hasChords) { $0.togglingChords() })
                 .help("Loops until you stop it, with its own click")
         }
-        Toggle("Drone on \(home)", isOn: toggle(\.hasDrone) { $0.togglingDrone() })
+        Toggle("Drone on \(home)", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
             .help("A held \(home) under whatever you play, and under the click")
     }
 

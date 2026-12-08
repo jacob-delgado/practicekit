@@ -28,6 +28,15 @@ public enum StepSound: Hashable, Sendable {
     /// Whether the drone is playing.
     public var hasDrone: Bool { self == .drone || self == .chords(drone: true) }
 
+    /// Whether a drone sounds, its own or under the comparison or an ear
+    /// check's round: what the drone's toggle shows.
+    public var soundsDrone: Bool {
+        switch self {
+        case .drone, .comparison, .alone, .chords(drone: true): true
+        case .silent, .chords(drone: false): false
+        }
+    }
+
     /// Whether it clicks the beat itself.
     public var clicks: Bool {
         switch self {
@@ -49,11 +58,13 @@ public enum StepSound: Hashable, Sendable {
     }
 
     /// After pressing the drone: on or off, the chords kept as they were.
+    /// The comparison and an ear check's round play over a drone, so
+    /// pressing it then turns it off, and them with it.
     public func togglingDrone() -> StepSound {
         switch self {
         case .chords(let drone): .chords(drone: !drone)
-        case .drone: .silent
-        case .silent, .comparison, .alone: .drone
+        case .drone, .comparison, .alone: .silent
+        case .silent: .drone
         }
     }
 

@@ -133,7 +133,7 @@ struct ModePanel: View {
             )
             .help("Loops until you stop it, with its own click")
         }
-        Toggle("Drone on \(modal.notes[0])", isOn: toggle(\.hasDrone) { $0.togglingDrone() })
+        Toggle("Drone on \(modal.notes[0])", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
         let hearing = listener.sound == .alone(yardstick: false)
         Button(
             hearing ? "Stop the Scale" : "Hear the Scale Over It",
