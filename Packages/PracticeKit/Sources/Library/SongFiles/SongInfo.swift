@@ -61,6 +61,11 @@ public struct SongInfo: Equatable, Sendable {
             artist: artist, album: album)
     }
 
+    /// The file in a song's folder.
+    public static func url(in songFolder: URL) -> URL {
+        songFolder.appending(path: "info.json")
+    }
+
     /// Writes the tempo and tuning into `info.json`, creating it and its
     /// folder if needed and keeping any other keys already there (the Python
     /// script stored more than these). The file is replaced atomically. A
