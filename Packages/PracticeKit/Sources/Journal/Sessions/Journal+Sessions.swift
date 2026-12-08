@@ -120,16 +120,19 @@ extension Journal {
         }
     }
 
-    /// Each song's clean cold runs in `interval` with a tempo, one a day,
-    /// oldest first, by song path: where the song stood before warming
-    /// up, which the held line, warm reps only, leaves out.
+    /// Each song's clean cold runs of the whole song in `interval` with a
+    /// tempo, the day's first, oldest first, by song path: where the song
+    /// stood before warming up, which the held line, warm reps only, leaves
+    /// out. A part's cold run is not the song's.
     public func cleanColdRunTempos(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [String: [DayTempo]] {
         var cold: [String: [Date: Int]] = [:]
+        let parts = try partSteps(of: person)
         for session in try sessions(for: person, in: interval) {
             guard let song = session.songPath else { continue }
-            for step in session.orderedSteps where step.playsTheSessionsSong {
+            for step in session.orderedSteps
+            where step.playsTheSessionsSong && !parts.contains(PartStep(step)) {
                 for rep in step.orderedReps where rep.isColdRun && rep.isClean {
                     guard let bpm = rep.tempoBPM else { continue }
                     let day = calendar.startOfDay(for: rep.playedAt)
