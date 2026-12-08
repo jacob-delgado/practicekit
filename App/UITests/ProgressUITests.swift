@@ -96,9 +96,9 @@ final class ProgressUITests: XCTestCase {
     }
 
     @MainActor
-    func testACleanRepOnASongChartsItsTempo() throws {
+    func testFiveCleanInARowOnASongChartTheirTempo() throws {
         // Arrange: a session on Song 120 (its tempo known: 120 BPM): the cold
-        // run, which isn't charted, then one clean rep at full speed
+        // run, which isn't one of them, then five clean at full speed
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
@@ -109,7 +109,7 @@ final class ProgressUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
         app.buttons["It Was Clean"].click()
-        app.typeKey(.return, modifierFlags: [])
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Good: the session"].click()
         app.sheets.buttons["Done"].click()
@@ -118,9 +118,9 @@ final class ProgressUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Progress"].click()
 
         // Assert: charted at 120, with full speed as the goal
-        XCTAssertTrue(
-            app.staticTexts["Best clean tempo: Song 120"].waitForExistence(timeout: 10))
-        let chart = app.descendants(matching: .any)["Chart: Best clean tempo: Song 120"]
+        let title = "Best tempo for 5 clean in a row: Song 120"
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
+        let chart = app.descendants(matching: .any)["Chart: \(title)"]
         XCTAssertTrue(chart.exists)
         try app.auditAccessibility()
     }

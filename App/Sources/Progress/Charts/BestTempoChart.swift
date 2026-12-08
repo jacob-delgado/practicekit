@@ -3,10 +3,11 @@ import Journal
 import Library
 import SwiftUI
 
-/// A song's best clean tempo, day by day, against its full speed
-/// (docs/design.md, *Progress*: best clean tempo over time with the goal
-/// line). With several songs, a menu picks one, since tempos of different
-/// songs don't compare.
+/// A song's best tempo for 5 clean in a row, day by day, against its full
+/// speed (docs/design.md, *Progress*: the tempo line, with the goal line):
+/// the coach's own measure, which one lucky run would overstate. With
+/// several songs, a menu picks one, since tempos of different songs don't
+/// compare.
 struct BestTempoChart: View {
     @Bindable var model: ProgressModel
     /// The library's songs, for names and full speeds.
@@ -75,7 +76,8 @@ struct BestTempoChart: View {
     }
 
     private var title: String {
-        model.tempoSong.map { "Best clean tempo: \(name($0))" } ?? "Best clean tempo"
+        let measure = "Best tempo for \(AppSettings.rules.cleanToPass) clean in a row"
+        return model.tempoSong.map { "\(measure): \(name($0))" } ?? measure
     }
 
     /// The song's own tempo: the goal.
