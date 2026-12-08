@@ -115,13 +115,13 @@ final class SessionFlowUITests: XCTestCase {
         app.typeKey(.rightArrow, modifierFlags: .command)
         XCTAssertTrue(app.staticTexts["Warm-up"].waitForExistence(timeout: 5))
 
-        // Act: stop, confirm, skip the rating
+        // Act: stop, confirm, close without a rating
         app.stopSession()
         let said = app.descendants(matching: .any).matching(
             NSPredicate(format: "value CONTAINS 'Stopped after' OR label CONTAINS 'Stopped after'")
         )
         .firstMatch.waitForExistence(timeout: 5)
-        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
 
         // Assert: back on Today, and today counts as practiced
         XCTAssertTrue(said)
@@ -141,7 +141,7 @@ final class SessionFlowUITests: XCTestCase {
 
         // Act
         app.stopSession()
-        app.sheets.buttons["Skip"].click()
+        app.typeKey(.return, modifierFlags: [])
 
         // Assert
         XCTAssertTrue(app.buttons["Drive pedal"].waitForExistence(timeout: 5))

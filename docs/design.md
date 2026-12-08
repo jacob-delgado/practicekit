@@ -295,8 +295,9 @@ by the input and output latency; tempo and length lock once a loop exists.
 - Either opens **Session saved**: whether it stopped early ("Stopped after 7
   of 15 minutes"), total time, cold run, best streak, goals met, then
   sad/OK/happy faces for the session, each song practiced, and the lesson on
-  a lesson day, plus Add a Note…. Skip (Esc) keeps the session without a
-  rating. Then the person goes back to where they planned it from: Today, or
+  a lesson day, plus Add a Note…. Done (Return) closes it, keeping what was
+  picked; a face left unpicked is a rating skipped. Then the person goes
+  back to where they planned it from: Today, or
   Play or the song when they came from there.
 - **Interruptions never lose practice:** quitting, closing the window,
   changing the library or removing the person practicing ends the session
