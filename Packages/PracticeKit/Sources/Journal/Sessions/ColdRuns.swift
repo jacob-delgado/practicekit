@@ -19,6 +19,48 @@ public struct ColdRunPoint: Equatable, Sendable {
         self.isClean = isClean
         self.guitar = guitar
     }
+
+    /// Whether it counts toward a song being ready at `fullSpeed`: clean,
+    /// at full speed or past it, with the guitar off so the person played
+    /// its part.
+    func playsAlone(atFullSpeed fullSpeed: Int) -> Bool {
+        isClean && bpm >= fullSpeed && guitar == .silent
+    }
+}
+
+/// How far a song is past full speed (docs/design.md, *The method*): first
+/// 5 clean in a row at its own tempo, then a clean cold run of the whole
+/// song at that tempo or faster with the guitar off, on as many days as
+/// the method asks, each after the day it first held full speed. A cold
+/// run comes before the day's reps, so one on that day came before it.
+public enum FullSpeedStage: Equatable, Sendable {
+    /// Not yet held at full speed.
+    case belowFullSpeed
+    /// Held at full speed since `since`, the start of the day it first
+    /// was, with `coldRunDays` days after it of a clean cold run at full
+    /// speed with the guitar off, fewer than needed.
+    case atFullSpeed(since: Date, coldRunDays: Int)
+    /// Held at full speed, and played alone cold on enough days: the
+    /// person can play the song.
+    case ready
+
+    /// The stage of a song at `fullSpeedBPM`, from each day's held tempo
+    /// and its cold runs, ever; `coldRunDaysNeeded` days of cold runs make
+    /// it ready.
+    public init(
+        held: [DayTempo], coldRuns: [ColdRunPoint], fullSpeedBPM: Int, coldRunDaysNeeded: Int
+    ) {
+        guard let firstDay = held.filter({ $0.bpm >= fullSpeedBPM }).map(\.day).min() else {
+            self = .belowFullSpeed
+            return
+        }
+        let days = Set(
+            coldRuns.filter { $0.day > firstDay && $0.playsAlone(atFullSpeed: fullSpeedBPM) }
+                .map(\.day))
+        self =
+            days.count >= coldRunDaysNeeded
+            ? .ready : .atFullSpeed(since: firstDay, coldRunDays: days.count)
+    }
 }
 
 extension Journal {

@@ -91,14 +91,11 @@ final class ProgressModel {
     /// That song's cold run each day, clean or not, with its tempo and its
     /// guitar: charted apart from the line, which is warm reps only.
     private(set) var coldRuns: [ColdRunPoint] = []
-    /// That song's best tempo held for them ever, whatever the range: it
-    /// reached full speed whether or not the range shows the day.
-    private(set) var bestTempoEver: Int?
-    /// That song's fastest clean cold run with the guitar off, ever: once
-    /// at full speed, the last step before the song is ready.
-    private(set) var guitarOffColdRunEver: Int?
-    /// Whether that song is marked Able to Play or Mastered.
-    private(set) var tempoSongCanPlay = false
+    /// That song's tempo held each day, and its cold runs, ever, whatever
+    /// the range: how far past full speed it is, whether or not the range
+    /// shows the days.
+    private var heldEver: [DayTempo] = []
+    private var coldRunsEver: [ColdRunPoint] = []
     /// The most-drilled changes' best minute each day, at most four
     /// changes, so each line stays tellable apart.
     private(set) var changeDays: [ChangeDay] = []
@@ -210,12 +207,24 @@ final class ProgressModel {
         return found
     }
 
+    /// How far the charted song is past `fullSpeedBPM`, its own tempo.
+    func fullSpeedStage(atBPM fullSpeedBPM: Int) -> FullSpeedStage {
+        FullSpeedStage(
+            held: heldEver, coldRuns: coldRunsEver, fullSpeedBPM: fullSpeedBPM,
+            coldRunDaysNeeded: AppSettings.rules.coldRunDaysToPass)
+    }
+
     /// The songs with a tempo line, most recently charted first, and the
     /// chosen one's tempo held for the method's clean runs in a row, a day.
     private func refreshTempo(for person: Person, in interval: DateInterval) throws {
         guard let journal else { return }
-        let lines = try journal.cleanStreakTempos(
-            for: person, in: interval, inARow: AppSettings.rules.cleanToPass, calendar: calendar)
+        // Read once, ever, whatever the range: how far past full speed a
+        // song is takes every day, and the range is a part of it.
+        let ever = DateInterval(start: .distantPast, end: interval.end)
+        let held = try journal.cleanStreakTempos(
+            for: person, in: ever, inARow: AppSettings.rules.cleanToPass, calendar: calendar)
+        let firstDay = calendar.startOfDay(for: interval.start)
+        let lines = held.mapValues { $0.filter { $0.day >= firstDay } }.filter { !$0.value.isEmpty }
         // The latest day first; by path on a tie, so the order holds.
         tempoSongs = lines.sorted {
             ($0.value.last?.day ?? .distantPast, $1.key) > (
@@ -224,19 +233,12 @@ final class ProgressModel {
         }.map(\.key)
         if tempoSong.map(tempoSongs.contains) != true { tempoSong = tempoSongs.first }
         bestTempos = tempoSong.flatMap { lines[$0] } ?? []
-        coldRuns =
+        heldEver = tempoSong.flatMap { held[$0] } ?? []
+        coldRunsEver =
             try tempoSong.flatMap {
-                try journal.coldRuns(for: person, in: interval, calendar: calendar)[$0]
+                try journal.coldRuns(for: person, in: ever, calendar: calendar)[$0]
             } ?? []
-        let ever = try journal.cleanStreakTempos(
-            for: person, in: DateInterval(start: .distantPast, end: interval.end),
-            inARow: AppSettings.rules.cleanToPass, calendar: calendar)
-        bestTempoEver = tempoSong.flatMap { ever[$0] }?.map(\.bpm).max()
-        guitarOffColdRunEver = try tempoSong.flatMap {
-            try journal.fastestCleanColdRunWithGuitarOff(ofSong: $0, for: person)
-        }
-        tempoSongCanPlay =
-            try tempoSong.flatMap { try journal.statuses(for: person)[$0] }?.canPlay == true
+        coldRuns = coldRunsEver.filter { $0.day >= firstDay }
     }
 
 }

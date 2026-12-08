@@ -166,14 +166,15 @@ private struct PreviewHistory {
         for step in session.orderedSteps {
             try journal.enter(step, at: clock)
             if step.kind == StepKind.song.rawValue {
-                // A cold run, clean every other day, two clean, a miss,
+                // A cold run, clean but every third day, two clean, a miss,
                 // then five clean in a row, so Progress has a tempo line
-                // to draw and cold runs beside it. Every fourth day the
+                // to draw and cold runs beside it. In the last week a clean
                 // cold run is at the day's held tempo, with the guitar off.
+                let coldRunIsClean = !daysAgo.isMultiple(of: 3)
                 for rep in 0..<9 {
-                    let held = rep == 0 && daysAgo.isMultiple(of: 4)
+                    let held = rep == 0 && coldRunIsClean && daysAgo < 8
                     try journal.recordRep(
-                        clean: rep == 0 ? daysAgo.isMultiple(of: 2) : rep != 3, coldRun: rep == 0,
+                        clean: rep == 0 ? coldRunIsClean : rep != 3, coldRun: rep == 0,
                         tempoBPM: tempoBPM + (held ? 4 : min(rep, 5)),
                         guitar: held ? .silent : .heard, in: step,
                         at: clock.addingTimeInterval(Double(rep) * 60))

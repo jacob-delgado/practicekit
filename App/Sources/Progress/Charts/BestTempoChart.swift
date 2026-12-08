@@ -16,6 +16,7 @@ struct BestTempoChart: View {
     let songs: [Song]
     /// Reads the model again after another song is chosen.
     let refresh: () -> Void
+    @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
     @State private var hovered: Date?
     @State private var isChoosingSong = false
 
@@ -100,7 +101,15 @@ struct BestTempoChart: View {
                     Button("Choose Song…") { isChoosingSong = true }
                 }
             }
-            if let reached = fullSpeedReached { TintedIconLabel.success(reached) }
+            if let fullSpeed, let song = songs.first(where: { $0.relativePath == model.tempoSong })
+            {
+                // The status as it is now, which the sidebar can change
+                // while Progress shows.
+                FullSpeedLine(
+                    stage: model.fullSpeedStage(atBPM: fullSpeed), songName: song.name,
+                    isMarked: songStatus?.status(of: song)?.canPlay == true
+                ) { markAbleToPlay(song) }
+            }
         }
         .sheet(isPresented: $isChoosingSong) {
             ChartSongSheet(paths: model.tempoSongs, chosen: model.tempoSong, name: name) {
@@ -155,20 +164,11 @@ struct BestTempoChart: View {
         return model.tempoSong.map { "\(measure): \(name($0))" } ?? measure
     }
 
-    /// What reaching full speed has done, once it has: 5 clean in a row,
-    /// then a clean cold run with the guitar off, the last step, after
-    /// which the line says so rather than ask for it again, and asks for
-    /// the song to be marked Able to Play until it is.
-    private var fullSpeedReached: String? {
-        guard let fullSpeed, let best = model.bestTempoEver, best >= fullSpeed else { return nil }
-        let inARow = "Full speed, \(AppSettings.rules.cleanToPass) clean in a row"
-        guard let cold = model.guitarOffColdRunEver, cold >= fullSpeed else {
-            return
-                "\(inARow). Next: a clean cold run at full speed, with the guitar turned off so you play its part."
-        }
-        let done =
-            "\(inARow), and a clean cold run at full speed with the guitar off: you can play this song."
-        return model.tempoSongCanPlay ? done : "\(done) Mark it Able to Play."
+    /// Moves `song` to Able to Play, as its menu in the sidebar does,
+    /// unless it can play already: Mastered stays Mastered.
+    private func markAbleToPlay(_ song: Song) {
+        guard songStatus?.status(of: song)?.canPlay != true else { return }
+        songStatus?.set(.ableToPlay, for: song)
     }
 
     /// The song's own tempo: the goal.
@@ -363,14 +363,15 @@ private struct ChartSongSheet: View {
 }
 
 #Preview("Full speed reached") {
-    // Morning Light as if its full speed were 72, which its 75 has passed,
-    // though its cold run with the guitar off, at 71, hasn't
+    // Morning Light as if its full speed were 72, which its 75 has held,
+    // the day of its last cold run with the guitar off
     fullSpeedPreview(72)
 }
 
-#Preview("Full speed, and the cold run with the guitar off") {
-    // As if its full speed were 70, which that cold run has passed too
-    fullSpeedPreview(70)
+#Preview("Full speed, and two cold runs with the guitar off after") {
+    // As if its full speed were 66, held 9 days ago: the cold runs with
+    // the guitar off 4 days ago and yesterday, at 71 and 75, came after
+    fullSpeedPreview(66)
 }
 
 /// The chart charting Morning Light, as if its full speed were `bpm`.
