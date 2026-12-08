@@ -70,6 +70,21 @@ final class MetronomeUITests: XCTestCase {
     }
 
     @MainActor
+    func testTwelveEightIsCountedInFourDottedQuarters() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+
+        // Act
+        window.radioButtons["12/8"].click()
+
+        // Assert: four beat lights, each three eighths
+        XCTAssertTrue(window.buttons["Beat 4: normal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(window.buttons["Beat 5: normal"].exists)
+        XCTAssertEqual(window.radioButtons["3 per beat"].value as? Int, 1)
+    }
+
+    @MainActor
     func testABeatSetByHandShowsTheEmphasisAsCustom() throws {
         // Arrange
         let app = openMetronome()
