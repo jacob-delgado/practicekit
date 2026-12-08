@@ -132,17 +132,18 @@ extension Key {
     /// Phrygian and B Locrian, which run clockwise round the circle. Each
     /// is spelled as the key is, so G♭ major's are C♭ Lydian to F Locrian
     /// and F♯ major's B Lydian to E♯ Locrian, never a mix of the two.
-    public var modes: [ModalScale] {
+    public var modes: [ModalScale] { Mode.allCases.map(mode) }
+
+    /// The key's mode `mode`, on its degree of the key and spelled as the
+    /// key is: G major's Ionian is G Ionian, its Lydian C Lydian.
+    public func mode(_ mode: Mode) -> ModalScale {
         let rotations: [Mode: Int] = [
             .ionian: 0, .dorian: 1, .phrygian: 2, .lydian: 3, .mixolydian: 4, .aeolian: 5,
             .locrian: 6,
         ]
-        let major = Mode.ionian.intervals
-        let notes = spelledScale
-        return Mode.allCases.map { mode in
-            let degree = rotations[mode] ?? 0
-            return ModalScale(
-                home: PitchClass(tonic.value + major[degree]), mode: mode, writtenAs: notes[degree])
-        }
+        let degree = rotations[mode] ?? 0
+        return ModalScale(
+            home: PitchClass(tonic.value + Mode.ionian.intervals[degree]), mode: mode,
+            writtenAs: spelledScale[degree])
     }
 }

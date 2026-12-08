@@ -106,7 +106,7 @@ final class LearnModel {
         self.showing = showing
         switch showing {
         case .keys: key = modal.parent
-        case .modes: modal = key.modes[0]
+        case .modes: modal = key.mode(.ionian)
         }
         if !neckChart.views.contains(neckView) { neckView = .notes }
     }
