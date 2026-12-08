@@ -2,10 +2,10 @@ import Foundation
 import Journal
 import Testing
 
-/// A session's reps step by step, apart by what each covered of the song,
-/// as Today's goals and Progress read them.
+/// A session's reps step by step, in stretches played back to back over
+/// the same of the song, as Today's goals and Progress read them.
 @MainActor
-struct RepsByCoverageTests {
+struct RepStretchesTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
     private static let chorus = RepCoverage.section(id: "chorus-id", name: "Chorus")
 
@@ -31,16 +31,19 @@ struct RepsByCoverageTests {
         return session
     }
 
-    @Test func aStepsRepsGoApartByWhatTheyCoveredInTheOrderPlayed() throws {
+    @Test func aStepsRepsGoInStretchesPlayedBackToBack() throws {
         // Arrange: a whole-song step looping the chorus and two bars, then
-        // a scale step
+        // playing it all again, then a scale step
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(
             [
                 (
                     .init(kind: "song", minutes: 10),
-                    [(90, .wholeSong), (80, Self.chorus), (70, .loop), (92, .wholeSong)]
+                    [
+                        (90, .wholeSong), (80, Self.chorus), (70, .loop), (92, .wholeSong),
+                        (94, .wholeSong),
+                    ]
                 ),
                 (
                     .init(kind: "scale", minutes: 5, title: "C Major", item: "c-major"),
@@ -49,15 +52,17 @@ struct RepsByCoverageTests {
             ], by: sam, in: journal)
 
         // Act
-        let groups = try journal.repsByCoverage(in: session)
+        let stretches = try journal.stretches(in: session)
 
-        // Assert: the scale's covers nothing of the song
-        #expect(groups.map(\.coverage) == [.wholeSong, Self.chorus, .loop, nil])
-        #expect(groups.map { $0.reps.compactMap(\.tempoBPM) } == [[90, 92], [80], [70], [60]])
-        #expect(groups.map(\.step.order) == [0, 0, 0, 1])
+        // Assert: the whole song twice, apart; the scale's covers nothing
+        // of the song
+        #expect(stretches.map(\.coverage) == [.wholeSong, Self.chorus, .loop, .wholeSong, nil])
+        #expect(
+            stretches.map { $0.reps.compactMap(\.tempoBPM) } == [[90], [80], [70], [92, 94], [60]])
+        #expect(stretches.map(\.step.order) == [0, 0, 0, 0, 1])
     }
 
-    @Test func aRepRecordedOverASectionInAStepOnAnotherPartIsThatSections() throws {
+    @Test func aRepOverASectionInAStepOnAnotherPartIsThatSections() throws {
         // Arrange: the verse looped in a step on the chorus
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -71,9 +76,9 @@ struct RepsByCoverageTests {
             ], by: sam, in: journal)
 
         // Act
-        let groups = try journal.repsByCoverage(in: session)
+        let stretches = try journal.stretches(in: session)
 
         // Assert
-        #expect(groups.map(\.coverage) == [Self.chorus, verse])
+        #expect(stretches.map(\.coverage) == [Self.chorus, verse])
     }
 }

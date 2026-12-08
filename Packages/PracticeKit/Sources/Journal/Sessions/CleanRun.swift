@@ -22,17 +22,22 @@ public struct CleanRun: Equatable, Sendable {
     }
 }
 
-extension PracticeSession {
-    /// Its longest run of clean warm reps in a row in one step, the faster
-    /// on a tie: a number of runs is only half the story without the
-    /// tempo they held. A run of `toPass` or more is held at its fastest
-    /// `toPass` in a row, as Progress charts it. Nil without a clean warm
-    /// rep.
-    public func longestCleanRun(passingAt toPass: Int) -> CleanRun? {
+extension Journal {
+    /// `session`'s longest run of clean warm reps in a row, the faster on
+    /// a tie, as Progress charts runs: back to back in one step over the
+    /// same of the song, a plain loop's not one. A number of runs is only
+    /// half the story without the tempo they held: a run of `toPass` or
+    /// more is held at its fastest `toPass` in a row. Nil without a clean
+    /// warm rep.
+    public func longestCleanRun(
+        in session: PracticeSession, passingAt toPass: Int
+    ) throws
+        -> CleanRun?
+    {
         var best: CleanRun?
-        for step in orderedSteps {
+        for stretch in try stretches(in: session) where stretch.coverage != .loop {
             var run: [Int?] = []
-            for rep in step.orderedReps where !rep.isColdRun {
+            for rep in stretch.reps where !rep.isColdRun {
                 run = rep.isClean ? run + [rep.tempoBPM] : []
                 guard !run.isEmpty else { continue }
                 let current = CleanRun(count: run.count, heldBPM: Self.held(run, toPass: toPass))

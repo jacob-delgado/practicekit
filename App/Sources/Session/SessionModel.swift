@@ -50,6 +50,8 @@ final class SessionModel {
     /// Whether the session's first run is the day's cold run, for the
     /// summary to name it.
     private(set) var startsWithDaysColdRun = true
+    /// The ended session's longest clean run, for the summary.
+    private(set) var longestCleanRun: CleanRun?
 
     /// The method's numbers the session coaches by.
     let rules: PracticeRules
@@ -460,6 +462,10 @@ extension SessionModel {
             try journal.end(
                 record, as: PracticeSession.Ending(rawValue: ending.rawValue) ?? .finished,
                 at: endedAt, pausedSeconds: paused, stepSeconds: paced)
+        }
+        problems.attempt(.notRead("your longest clean run")) { [self] in
+            longestCleanRun = try journal.longestCleanRun(
+                in: record, passingAt: rules.cleanToPass)
         }
         wakeLock.hold(false)
     }

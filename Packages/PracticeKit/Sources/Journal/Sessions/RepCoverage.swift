@@ -138,25 +138,19 @@ extension Journal {
         return Coverages(looped: Self.byRep(looped), parts: Self.partSteps(of: details))
     }
 
-    /// `session`'s reps step by step, apart by what each covered, in the
-    /// order each first was played. A step that doesn't play the session's
-    /// song covers nothing of it (nil), its reps together.
-    public func repsByCoverage(in session: PracticeSession) throws -> [CoveredReps] {
+    /// `session`'s reps step by step, in stretches played back to back
+    /// over the same of the song, in order: a run in a row is one
+    /// stretch's. A step that doesn't play the session's song covers
+    /// nothing of it (nil), its reps one stretch.
+    public func stretches(in session: PracticeSession) throws -> [CoveredReps] {
         let coverages = try coverages(in: session)
         return session.orderedSteps.flatMap { step in
             guard step.playsTheSessionsSong else {
                 return [CoveredReps(step: step, coverage: nil, reps: step.orderedReps)]
             }
-            var groups: [CoveredReps] = []
-            for rep in step.orderedReps {
-                let coverage = coverages.of(rep, in: step)
-                if let place = groups.firstIndex(where: { $0.coverage == coverage }) {
-                    groups[place].reps.append(rep)
-                } else {
-                    groups.append(CoveredReps(step: step, coverage: coverage, reps: [rep]))
-                }
+            return coverages.stretches(of: step).map {
+                CoveredReps(step: step, coverage: $0.coverage, reps: $0.reps)
             }
-            return groups
         }
     }
 
@@ -192,7 +186,7 @@ extension Journal {
     }
 }
 
-/// Reps of one step that covered the same of its song.
+/// Reps of one step played back to back over the same of its song.
 public struct CoveredReps {
     /// The step they were played in.
     public let step: SessionStep
@@ -200,7 +194,7 @@ public struct CoveredReps {
     /// song.
     public let coverage: RepCoverage?
     /// The reps, in the order played.
-    public fileprivate(set) var reps: [RepRecord]
+    public let reps: [RepRecord]
 }
 
 /// A step by its session and place, to match a step against its detail.

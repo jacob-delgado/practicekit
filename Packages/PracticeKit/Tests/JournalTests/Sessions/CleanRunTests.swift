@@ -3,16 +3,19 @@ import Journal
 import Testing
 
 /// A session's longest run of clean reps in a row, and the tempo it held,
-/// for its summary.
+/// for its summary: as Progress charts runs, back to back over the same of
+/// the song, a plain loop's not one.
 @MainActor
 struct CleanRunTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
 
-    /// A rep: clean or missed, the cold run or not, at a tempo.
+    /// A rep: clean or missed, the cold run or not, at a tempo, over what
+    /// of the song.
     private struct Played {
         var isClean = true
         var isColdRun = false
         let bpm: Int?
+        var covering = RepCoverage.wholeSong
     }
 
     /// A session on Song A in `journal` whose steps of `kinds` hold
@@ -29,8 +32,8 @@ struct CleanRunTests {
             for rep in played {
                 time += 60
                 try journal.recordRep(
-                    clean: rep.isClean, coldRun: rep.isColdRun, tempoBPM: rep.bpm, in: step,
-                    at: time)
+                    clean: rep.isClean, coldRun: rep.isColdRun, tempoBPM: rep.bpm,
+                    covering: rep.covering, in: step, at: time)
             }
         }
         return session
@@ -50,7 +53,7 @@ struct CleanRunTests {
             ])
 
         // Act
-        let run = session.longestCleanRun(passingAt: 5)
+        let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: the cold run not one of them
         #expect(run == CleanRun(count: 3, heldBPM: 86))
@@ -65,10 +68,28 @@ struct CleanRunTests {
             reps: [[Played(bpm: 70), Played(bpm: 70)], [Played(bpm: 90), Played(bpm: 90)]])
 
         // Act
-        let run = session.longestCleanRun(passingAt: 5)
+        let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: two, the faster on a tie
         #expect(run == CleanRun(count: 2, heldBPM: 90))
+    }
+
+    @Test func aLoopBetweenWholeRunsEndsTheirRunAndIsNoneItself() throws {
+        // Arrange: two whole runs, three over a plain loop, two whole again
+        let journal = try Journal(url: nil)
+        let session = try Self.session(
+            in: journal, ["song"],
+            reps: [
+                [Played(bpm: 80), Played(bpm: 80)]
+                    + Array(repeating: Played(bpm: 90, covering: .loop), count: 3)
+                    + [Played(bpm: 84), Played(bpm: 84)]
+            ])
+
+        // Act
+        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+
+        // Assert: as Progress charts it, not five in a row, nor the loop's
+        #expect(run == CleanRun(count: 2, heldBPM: 84))
     }
 
     @Test func aRunWithARepWithoutATempoHoldsNone() throws {
@@ -78,7 +99,7 @@ struct CleanRunTests {
             in: journal, ["song"], reps: [[Played(bpm: 80), Played(bpm: nil)]])
 
         // Act
-        let run = session.longestCleanRun(passingAt: 5)
+        let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert
         #expect(run == CleanRun(count: 2, heldBPM: nil))
@@ -95,7 +116,7 @@ struct CleanRunTests {
             ])
 
         // Act
-        let run = session.longestCleanRun(passingAt: 5)
+        let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: all ten, and the five at 70 Progress charts, not the 60
         // the first of them were played at
@@ -113,7 +134,7 @@ struct CleanRunTests {
             ])
 
         // Act
-        let run = session.longestCleanRun(passingAt: 5)
+        let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: six clean, but no five with a tempo each, as Progress
         // restarts its count there
@@ -128,7 +149,7 @@ struct CleanRunTests {
             reps: [[Played(isColdRun: true, bpm: 80), Played(isClean: false, bpm: 80)]])
 
         // Act
-        let run = session.longestCleanRun(passingAt: 5)
+        let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert
         #expect(run == nil)

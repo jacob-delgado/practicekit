@@ -2,15 +2,15 @@ import Journal
 import Practice
 
 extension Journal {
-    /// The reps of each step of `session`, in order, with what they worked
-    /// on: a song, a part, a scale or a chord change; nil for a step on no
-    /// one item. A step on the song keeps apart the reps over one of its
-    /// sections, which are that section's, and leaves out those over a
-    /// plain loop, which are neither the song's nor a section's.
+    /// The reps of `session`, in order, in stretches played back to back,
+    /// with what they worked on: a song, a part, a scale or a chord change;
+    /// nil for a step on no one item. In a step on the song, a stretch over
+    /// one of its sections is that section's, and one over a plain loop is
+    /// left out, being neither the song's nor a section's.
     func itemReps(of session: PracticeSession) throws -> [(item: PracticeItem?, reps: [RepRecord])]
     {
         let details = try details(of: session)
-        return try repsByCoverage(in: session).compactMap { group in
+        return try stretches(in: session).compactMap { group in
             switch group.coverage {
             case .section(let id, _):
                 return (.section(id: id), group.reps)

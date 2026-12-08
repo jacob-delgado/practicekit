@@ -89,7 +89,8 @@ public enum PracticeProgress {
         case minutes
     }
 
-    /// The reps of one step, on the item it worked on, in the order played.
+    /// Reps played back to back in one step on the item it worked on, in
+    /// the order played: a run in a row is one of these.
     public struct ItemReps: Sendable {
         /// What the step worked on; nil for a step on no one item.
         public let item: PracticeItem?
@@ -105,31 +106,34 @@ public enum PracticeProgress {
 
     /// A day's practice, as its goals measure it (docs/design.md, *Today*:
     /// tempo, clean streak, time goals). A tempo or a streak counts only
-    /// its item's reps.
+    /// its item's reps, back to back as the coach and Progress count them.
     public struct DayTotals: Sendable {
         /// Minutes practiced.
         public let minutes: Int
-        private let repsByItem: [PracticeItem: [Rep]]
+        private let stretchesByItem: [PracticeItem: [[Rep]]]
 
-        /// The totals of `steps`, in the order played, and `minutes`.
-        public init(steps: [ItemReps], minutes: Int) {
-            repsByItem = steps.reduce(into: [:]) { reps, step in
-                if let item = step.item { reps[item, default: []] += step.reps }
+        /// The totals of `stretches`, in the order played, and `minutes`.
+        public init(steps stretches: [ItemReps], minutes: Int) {
+            stretchesByItem = stretches.reduce(into: [:]) { byItem, stretch in
+                if let item = stretch.item { byItem[item, default: []].append(stretch.reps) }
             }
             self.minutes = minutes
         }
 
         /// The most clean reps in a row on `item` at `tempo` or faster, or
-        /// at any tempo when nil; cold runs are left out.
+        /// at any tempo when nil, in any one stretch; cold runs are left
+        /// out.
         public func longestCleanRun(on item: PracticeItem, atLeast tempo: Int? = nil) -> Int {
-            var run = 0
-            var longest = 0
-            for rep in repsByItem[item, default: []] where !rep.isColdRun {
-                let fastEnough = tempo.map { (rep.tempoBPM ?? 0) >= $0 } ?? true
-                run = rep.isClean && fastEnough ? run + 1 : 0
-                longest = max(longest, run)
-            }
-            return longest
+            stretchesByItem[item, default: []].map { reps in
+                var run = 0
+                var longest = 0
+                for rep in reps where !rep.isColdRun {
+                    let fastEnough = tempo.map { (rep.tempoBPM ?? 0) >= $0 } ?? true
+                    run = rep.isClean && fastEnough ? run + 1 : 0
+                    longest = max(longest, run)
+                }
+                return longest
+            }.max() ?? 0
         }
 
         /// Whether the day reached `target` by `measure`: minutes of any
