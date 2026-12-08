@@ -24,6 +24,32 @@ final class ProgressUITests: XCTestCase {
     }
 
     @MainActor
+    func testBestCleanTempoAnswersFirst() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+
+        // Act
+        app.outlines["Songs"].staticTexts["Progress"].click()
+
+        // Assert: every measure, best clean tempo first and cards last
+        let names = [
+            "Best clean tempo", "Clean reps", "Cold runs clean", "Chord changes per minute",
+            "Cards right first time",
+        ]
+        // Each measure reads as one text: its name, what it is built from,
+        // then its verdict.
+        let tops = names.map { name in
+            let measure = app.staticTexts.matching(
+                NSPredicate(format: "value BEGINSWITH %@", "\(name), ")
+            ).firstMatch
+            XCTAssertTrue(measure.waitForExistence(timeout: 5), name)
+            return measure.frame.minY
+        }
+        XCTAssertEqual(tops, tops.sorted())
+    }
+
+    @MainActor
     func testAFinishedSessionCountsInTheTotals() throws {
         // Arrange: one short session
         let app = FixtureLibrary(songs: ["Song A"]).launch()

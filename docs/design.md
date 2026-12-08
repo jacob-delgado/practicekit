@@ -469,9 +469,15 @@ Every suggestion the user takes is recorded.
 
 - Filters: time range (week, 30 days, 12-week block, all) and song.
 - **Are you getting better?** The last 7 days against the 30 days before
-  them, for best clean tempo, cold runs clean, chord changes per minute and
-  cards right first time. Each says *Clearly better*, *Better* or *About the
-  same* (within the person's normal ups and downs) and what it is built from.
+  them, for best clean tempo (first: it answers the question most
+  directly), clean reps, cold runs clean, chord changes per minute and
+  cards right first time. Best clean tempo takes each song, part, scale or
+  change's fastest clean run each day, cold runs aside, against that
+  item's own earlier average, so a scale at 60 BPM and a song at 120 count
+  alike; only items played in both spans count. Cards right first time is
+  each day's share of cards answered right the first time they came up
+  that day. Each says *Clearly better*, *Better* or *About the same*
+  (within the person's normal ups and downs) and what it is built from.
   Below the evidence floor it says *Not enough yet*.
 - **Totals:** practiced, the day streak (one day off a week; and the
   longest), sessions, songs by status, cards learned, lessons.

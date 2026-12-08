@@ -39,6 +39,55 @@ struct TrendTests {
     }
 }
 
+struct GettingBetterTests {
+    private static let verse = PracticeItem.section(id: "verse")
+    private static let scale = PracticeItem.scale(id: "A-minorPentatonic-1")
+    private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
+
+    @Test func eachItemsTempoIsAShareOfItsOwnAverageBefore() {
+        // Arrange: the verse at 100 then 110; the scale at 60 then 66
+        let before = [Self.verse: [100, 100], Self.scale: [60, 60]]
+        let recent = [Self.verse: [110], Self.scale: [66]]
+
+        // Act
+        let shares = GettingBetter.bestCleanTempos(recent: recent, before: before)
+
+        // Assert: both 10% faster, so alike, whatever their tempo
+        #expect(shares.recent.map { ($0 * 100).rounded() } == [110, 110])
+        #expect(shares.before == [1, 1, 1, 1])
+    }
+
+    @Test func anItemPlayedInOnlyOneSpanDoesntCount() {
+        // Arrange: the scale only recently, at a tempo the verse never reached
+        let before = [Self.verse: [100, 100]]
+        let recent = [Self.verse: [100], Self.scale: [200]]
+
+        // Act
+        let shares = GettingBetter.bestCleanTempos(recent: recent, before: before)
+
+        // Assert
+        #expect(shares.recent == [1])
+        #expect(shares.before == [1, 1])
+    }
+
+    @Test func eachDaySharesTheCardsRightTheFirstTimeTheyCameUp() {
+        // Arrange: day one, G missed then right, D right; day two, G right
+        let calendar = Calendar(identifier: .gregorian)
+        let answers = [
+            GettingBetter.Answer(cardID: "G", at: Self.noon, wasRight: false),
+            GettingBetter.Answer(cardID: "G", at: Self.noon + 60, wasRight: true),
+            GettingBetter.Answer(cardID: "D", at: Self.noon + 120, wasRight: true),
+            GettingBetter.Answer(cardID: "G", at: Self.noon + 86_400, wasRight: true),
+        ]
+
+        // Act
+        let shares = GettingBetter.rightFirstTime(answers, calendar: calendar)
+
+        // Assert: half on day one (G's second try doesn't count), all on day two
+        #expect(shares == [0.5, 1])
+    }
+}
+
 struct StreakTests {
     private static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
