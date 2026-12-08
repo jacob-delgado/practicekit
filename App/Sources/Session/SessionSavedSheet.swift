@@ -15,6 +15,24 @@ struct SessionSavedSheet: View {
     @State private var isAddingNote = false
     @FocusState private var isEditingNote: Bool
 
+    /// "12 min, 30 sec"; under a minute, not "0 sec", which reads as
+    /// nothing practiced.
+    private var time: String {
+        guard model.elapsed >= 60 else { return "Under a minute" }
+        return Duration.seconds(model.elapsed.rounded()).formatted(
+            .units(allowed: [.minutes, .seconds]))
+    }
+
+    /// "Stopped after 7 of 15 minutes.", and before a minute, not "0 of
+    /// 15", which reads as nothing practiced.
+    private var stopped: String {
+        let planned = model.record.plannedMinutes
+        guard model.elapsed >= 60 else {
+            return "Stopped after under a minute, of \(planned) planned."
+        }
+        return "Stopped after \(Int((model.elapsed / 60).rounded())) of \(planned) minutes."
+    }
+
     /// "3 of 5, at 80 BPM": a count alone doesn't say at what tempo, nor
     /// how far from passing. Past 5, the tempo is the best 5's, as
     /// Progress charts it: "8; the best 5 in a row at 70 BPM".
@@ -35,16 +53,12 @@ struct SessionSavedSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Session Saved").font(.system(.title2, design: .serif, weight: .bold))
             if model.ending == .stopped {
-                Text(
-                    "Stopped after \(Int((model.elapsed / 60).rounded())) of \(model.record.plannedMinutes) minutes. What you practiced is kept."
-                )
+                Text("\(stopped) What you practiced is kept.")
             }
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                 GridRow {
                     Text("Time")
-                    Text(
-                        Duration.seconds(model.elapsed.rounded()).formatted(
-                            .units(allowed: [.minutes, .seconds])))
+                    Text(time)
                 }
                 // Only a song has a cold run: the first play of the day. A
                 // later sitting's is its first run, an ordinary rep.
@@ -68,7 +82,7 @@ struct SessionSavedSheet: View {
                     }
                 }
             }
-            Faces(question: "How did it feel?", subject: "the session", choice: $feeling)
+            Faces(question: "How did the session go?", subject: "the session", choice: $feeling)
             if let song = model.record.songPath {
                 let name = URL(filePath: song).lastPathComponent
                 Faces(question: "How did \(name) go?", subject: name, choice: $songFeeling)
