@@ -54,7 +54,8 @@ public struct SongExporter: Sendable {
     }
 
     /// Makes every pending variant of `song`, reporting how many are done of
-    /// how many, and returns the files made. Cancelling stops between files.
+    /// how many, and returns the files made. Cancelling stops between files
+    /// and returns those already made, which stay.
     public func export(
         _ song: Song, progress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }
     ) async throws -> [URL] {
@@ -69,13 +70,20 @@ public struct SongExporter: Sendable {
         try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
         var made: [URL] = []
         for (index, variant) in variants.enumerated() {
-            try Task.checkCancellation()
+            guard !Task.isCancelled else { break }
             progress(index, variants.count)
-            made.append(
-                try await make(
-                    variant, of: song, from: stems, storedGain: stemFiles.storedGain, in: mixes))
+            do {
+                made.append(
+                    try await make(
+                        variant, of: song, from: stems, storedGain: stemFiles.storedGain, in: mixes
+                    ))
+            } catch is CancellationError {
+                // Stopped while making one: its working files are gone, and
+                // the files made before it are returned, to be counted.
+                break
+            }
         }
-        progress(variants.count, variants.count)
+        progress(made.count, variants.count)
         return made
     }
 
