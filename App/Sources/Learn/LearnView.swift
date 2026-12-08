@@ -165,7 +165,8 @@ struct LearnView: View {
                 "Fretboard: the notes of \(shownName), frets 0 to 12, showing \(model.neckView.rawValue.lowercased()); click a note to hear it",
             labels: Dictionary(
                 uniqueKeysWithValues: dots.map { ("\($0.note.string)-\($0.note.fret)", $0.label) }),
-            marked: places([.changed]), squared: places([.added]),
+            marked: places([.changed]), modeNotes: model.modal.changes.count,
+            squared: places([.added]),
             pentatonic: model.modal.fromPentatonic?.name, showsKey: true,
             play: { model.play(note: $0) }
         )

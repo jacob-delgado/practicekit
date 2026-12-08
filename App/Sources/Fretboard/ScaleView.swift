@@ -40,12 +40,12 @@ struct ScaleView: View {
 
     private func header(_ step: ScaleStep) -> some View {
         let mode = step.scale.type.mode.map { ModalScale(home: step.scale.key, mode: $0) }
-        let colorNotes = mode?.changes.map(\.note).joined(separator: " and ")
+        let notesThatMakeTheMode = mode?.changes.map(\.note).joined(separator: " and ")
         return VStack(alignment: .leading, spacing: 4) {
             Text(step.scale.name.capitalizedFirst).font(.pageTitle)
             Text(
                 "\(step.position.name.capitalizedFirst). Not tied to the song's key."
-                    + (colorNotes.map {
+                    + (notesThatMakeTheMode.map {
                         " The \($0) that makes it \(mode?.mode.name ?? ""), a diamond."
                     } ?? "")
             )
@@ -57,7 +57,7 @@ struct ScaleView: View {
         let notes = Fretboard.notes(of: step.scale, in: step.position)
         let highest = max(Fretboard.lastFret, notes.inPosition.map(\.fret).max() ?? 0)
         let frets = notes.inPosition.map(\.fret)
-        let marked = Self.colorNotes(of: step.scale)
+        let marked = Self.notesThatMakeTheMode(of: step.scale)
         return VStack(alignment: .leading, spacing: 8) {
             Picker("Show", selection: $show) {
                 ForEach(DotLabel.allCases) { Text($0.rawValue).tag($0) }
@@ -73,7 +73,7 @@ struct ScaleView: View {
                 marked: Set(
                     notes.inPosition.filter { marked.contains(Self.pitch(of: $0)) }
                         .map { "\($0.string)-\($0.fret)" }),
-                showsKey: true
+                modeNotes: marked.count, showsKey: true
             )
         }
     }
@@ -93,7 +93,7 @@ struct ScaleView: View {
     }
 
     /// The notes a mode changes from major or minor on its home; none for a scale.
-    private static func colorNotes(of scale: Scale) -> Set<PitchClass> {
+    private static func notesThatMakeTheMode(of scale: Scale) -> Set<PitchClass> {
         guard let mode = scale.type.mode else { return [] }
         return Set(
             ModalScale(home: scale.key, mode: mode).changes.compactMap { PitchClass(name: $0.note) }
@@ -248,7 +248,7 @@ private func scaleStepPreview(
 }
 
 extension ScaleStep {
-    /// G Mixolydian in the open G major shape: a mode, with its color note.
+    /// G Mixolydian in the open G major shape: a mode, with the note that makes it.
     fileprivate static let gMixolydian = ScaleStep(
         Scale(key: PitchClass(7), type: .mixolydian), .open)
 }
