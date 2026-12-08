@@ -154,7 +154,9 @@ private struct HelpCard: View {
 #Preview("Counting a loop that isn't a section") {
     coachPreview(on: .song) { session in
         session.record(.clean)
-        session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92, covering: .loop)
+        session.songPlaying = HowPlayed(
+            tempoBPM: 72, fullSpeedBPM: 92,
+            covering: .loop(LoopedPassage(seconds: 12...18, leeway: 2.6)))
         session.record(.clean)
     }
 }
