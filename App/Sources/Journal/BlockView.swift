@@ -80,7 +80,7 @@ struct BlockView: View {
     /// Each song's tempo at full speed, in whole BPM, by path.
     private var fullSpeeds: [String: Int] {
         songs.reduce(into: [:]) { speeds, song in
-            speeds[song.relativePath] = song.info.tempoBPM.map { Int($0.rounded()) }
+            speeds[song.relativePath] = song.info.fullSpeedBPM
         }
     }
 

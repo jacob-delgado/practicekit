@@ -7,6 +7,9 @@ public struct SongInfo: Equatable, Sendable {
     /// The song's tempo in beats per minute, its full speed: found on
     /// import, or as the person corrected it.
     public let tempoBPM: Double?
+    /// The tempo in whole BPM, as runs at full speed are recorded: what
+    /// Progress, the Journal and reports measure runs against.
+    public var fullSpeedBPM: Int? { tempoBPM.map { Int($0.rounded()) } }
     /// Whether the person confirmed or corrected `tempoBPM`; a found tempo
     /// is an estimate until then.
     public let isTempoConfirmed: Bool
