@@ -67,16 +67,21 @@ struct LearnView: View {
                         .frame(width: 280)
                 }
                 // The picker beside the title, or under it when five views
-                // don't fit beside it.
+                // don't fit beside it, or a column of choices when they
+                // don't fit in a row at all.
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         neckTitle.fixedSize()
                         Spacer()
-                        neckPicker
+                        neckPicker.pickerStyle(.segmented)
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         neckTitle
-                        neckPicker
+                        neckPicker.pickerStyle(.segmented)
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        neckTitle
+                        neckPicker.pickerStyle(.radioGroup)
                     }
                 }
                 board
@@ -84,11 +89,13 @@ struct LearnView: View {
                 Lessons(model: model)
             }
             .padding(24)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.width - 48
-            } action: {
-                width = $0
-            }
+        }
+        // The window's width, not the page's: a page measured from its own
+        // content grows to fit whatever it laid out last.
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width - 48
+        } action: {
+            width = $0
         }
         .task(id: person?.id) { model.refresh(for: person) }
         .task(id: songs.map(\.id)) {
@@ -150,7 +157,6 @@ struct LearnView: View {
         Picker("Show", selection: $model.neckView) {
             ForEach(model.neckChart.views) { Text($0.rawValue).tag($0) }
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
     }
