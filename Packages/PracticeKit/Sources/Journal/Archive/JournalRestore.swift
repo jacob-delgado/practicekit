@@ -319,7 +319,7 @@ extension Journal {
             pass.id = record.id
             return pass
         }
-        return added + (try restoreGuitarOffReps(archive))
+        return added + (try restoreGuitarOffReps(archive)) + (try restoreLoopedReps(archive))
     }
 
     /// The reps played with the guitar off.
@@ -330,6 +330,19 @@ extension Journal {
             let mark = GuitarOffRep(repID: record.repID, personID: record.personID)
             mark.id = record.id
             context.insert(mark)
+        }
+        return new.count
+    }
+
+    /// The reps played over a loop.
+    private func restoreLoopedReps(_ archive: JournalArchive) throws -> Int {
+        let known = Set(try context.fetch(FetchDescriptor<LoopedRep>()).map(\.id))
+        let new = archive.loopedReps.filter { !known.contains($0.id) }
+        for record in new {
+            let section = record.sectionID.map { ($0, record.sectionName ?? "") }
+            let looped = LoopedRep(repID: record.repID, personID: record.personID, section: section)
+            looped.id = record.id
+            context.insert(looped)
         }
         return new.count
     }

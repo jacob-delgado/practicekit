@@ -143,6 +143,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, repID: UUID, personID: UUID
     }
 
+    /// A rep played over a loop: a section, or a plain loop.
+    public struct LoopedRepRecord: Codable, Equatable, Sendable {
+        let id: UUID, repID: UUID, personID: UUID, sectionID: String?, sectionName: String?
+    }
+
     /// What a person lets PracticeKit look up online.
     public struct OnlineLookupsRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, coverArt: Bool, lyrics: Bool, chosenAt: Date
@@ -165,6 +170,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedCardAnswers = "cardAnswers"
         case savedGatePartPasses = "gatePartPasses"
         case savedGuitarOffReps = "guitarOffReps"
+        case savedLoopedReps = "loopedReps"
     }
 
     /// The format's version.
@@ -264,6 +270,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedGuitarOffReps = newValue }
     }
     private var savedGuitarOffReps: [GuitarOffRepRecord]?
+    /// The reps played over a loop. Empty in a backup made before they
+    /// were kept.
+    public var loopedReps: [LoopedRepRecord] {
+        get { savedLoopedReps ?? [] }
+        set { savedLoopedReps = newValue }
+    }
+    private var savedLoopedReps: [LoopedRepRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
@@ -273,7 +286,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
             + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
-            + guitarOffReps.count
+            + guitarOffReps.count + loopedReps.count
     }
 }
 
@@ -442,8 +455,18 @@ extension Journal {
                 id: $0.id, personID: $0.personID, scaleID: $0.scaleID, part: $0.part,
                 passedAt: $0.passedAt)
         }
-        archive.guitarOffReps = try all(GuitarOffRep.self).map {
+        try archiveRepMarks(into: &archive)
+    }
+
+    /// What is kept beside a rep: the guitar off, and a loop.
+    private func archiveRepMarks(into archive: inout JournalArchive) throws {
+        archive.guitarOffReps = try context.fetch(FetchDescriptor<GuitarOffRep>()).map {
             .init(id: $0.id, repID: $0.repID, personID: $0.personID)
+        }
+        archive.loopedReps = try context.fetch(FetchDescriptor<LoopedRep>()).map {
+            .init(
+                id: $0.id, repID: $0.repID, personID: $0.personID, sectionID: $0.sectionID,
+                sectionName: $0.sectionName)
         }
     }
 }
