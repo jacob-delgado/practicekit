@@ -20,7 +20,7 @@ extension PlayerModel {
     func applySavedSettings() throws(SongFile.Failure) {
         isApplyingSavedSettings = true
         defer { isApplyingSavedSettings = false }
-        let storedGain = song.stems?.storedGain ?? Decibels(0)
+        let storedGain = stems.storedGain
         if mix.storedGain != storedGain { mix.storedGain = storedGain }
         let saved = try SongSettings.load(from: song.folder)
         pendingSave?.cancel()

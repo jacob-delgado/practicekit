@@ -25,9 +25,8 @@ extension PlayerModel {
     /// time they're asked for.
     func findNotes() {
         let stem = notesStem
-        guard showsNotes, noteRolls[stem] == nil, !findingNotes.contains(stem),
-            let stems = song.stems
-        else { return }
+        guard showsNotes, noteRolls[stem] == nil, !findingNotes.contains(stem) else { return }
+        let stems = stems
         findingNotes.insert(stem)
         noteProblems[stem] = nil
         let offset = song.info.tuningOffset?.value ?? 0

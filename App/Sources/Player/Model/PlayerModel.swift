@@ -17,6 +17,8 @@ final class PlayerModel {
     }
 
     let song: Song
+    /// The song's separated tracks: a song without them has no player.
+    let stems: StemFiles
     /// Where a save beside the song that fails is said, with Try Again.
     @ObservationIgnored let problems: LibraryProblems
     private(set) var phase = Phase.loading
@@ -201,8 +203,9 @@ final class PlayerModel {
     }
 
     /// The player for `song`, set up as the person last left it (#29).
-    init(song: Song, problems: LibraryProblems) {
+    init(song: Song, stems: StemFiles, problems: LibraryProblems) {
         self.song = song
+        self.stems = stems
         self.problems = problems
         chordLane = ChordLane(folder: song.folder)
         tabLane = TabLane(folder: song.folder)
@@ -247,16 +250,14 @@ final class PlayerModel {
         attempts += 1
     }
 
-    /// Decodes the stems (off the main actor) and starts the player; a
-    /// player already loaded stays as it is.
+    /// Decodes the stems (off the main actor) and starts the player, when
+    /// loading: one already loaded, or failed until Try Again, stays as
+    /// it is.
     func load() async {
-        guard phase != .ready else { return }
+        guard phase == .loading else { return }
         sayUnreadFiles()
         loadTuning()
-        guard let stems = song.stems else {
-            phase = .failed(.tracksDeleted)
-            return
-        }
+        let stems = stems
         let decoded: Decoded
         do {
             decoded = try await Task.detached(priority: .userInitiated) {
@@ -495,7 +496,8 @@ extension PlayerModel {
         _ song: Song, problems: LibraryProblems, stemPeaks: [Stem: [Float]],
         durationSeconds: Double, sections: [SongSection] = []
     ) -> PlayerModel {
-        let model = PlayerModel(song: song, problems: problems)
+        let model = PlayerModel(
+            song: song, stems: PreviewLibrary.stems(in: song.folder), problems: problems)
         model.stemPeaks = stemPeaks
         model.peaks =
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
@@ -507,7 +509,8 @@ extension PlayerModel {
 
     /// A player for `song` that couldn't load, for `failure`. For previews.
     static func failed(_ song: Song, _ failure: LoadFailure) -> PlayerModel {
-        let model = PlayerModel(song: song, problems: LibraryProblems())
+        let model = PlayerModel(
+            song: song, stems: PreviewLibrary.stems(in: song.folder), problems: LibraryProblems())
         model.phase = .failed(failure)
         return model
     }
@@ -516,8 +519,6 @@ extension PlayerModel {
 extension PlayerModel {
     /// Why a song couldn't load.
     enum LoadFailure: Equatable {
-        /// Its separated tracks were deleted.
-        case tracksDeleted
         /// Its separated tracks are there but couldn't be read.
         case tracksUnreadable
         /// Its tracks were read, but the sound output wouldn't start.
@@ -526,8 +527,6 @@ extension PlayerModel {
         /// What happened and what to do, in a sentence or two.
         var message: String {
             switch self {
-            case .tracksDeleted:
-                "This song's separated tracks were deleted. Import it again to play it."
             case .tracksUnreadable:
                 "This song's separated tracks couldn't be read. Check that your library's drive is "
                     + "connected and try again, or import the song again."

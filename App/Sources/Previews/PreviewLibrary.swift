@@ -71,19 +71,22 @@ struct PreviewLibrary {
     /// The songs whose stems are all there.
     static var playableSongs: [Song] { songs.filter(\.isPlayable) }
 
+    /// Where a sample song in `folder` keeps its stems: named, never read,
+    /// as a preview's player starts loaded or failed, never loading.
+    static func stems(in folder: URL) -> StemFiles {
+        func stem(_ stem: Stem) -> URL { folder.appending(path: "stems/\(stem.rawValue).flac") }
+        return StemFiles(
+            drums: stem(.drums), bass: stem(.bass), other: stem(.other), vocals: stem(.vocals),
+            storedGain: Decibels(0))
+    }
+
     private static func song(
         _ name: String, tempoBPM: Double?, artist: String?, isPlayable: Bool = true
     ) -> Song {
         let folder = Self.folder.appending(path: name, directoryHint: .isDirectory)
-        func stem(_ stem: Stem) -> URL { folder.appending(path: "stems/\(stem.rawValue).flac") }
-        let stems =
-            isPlayable
-            ? StemFiles(
-                drums: stem(.drums), bass: stem(.bass), other: stem(.other),
-                vocals: stem(.vocals), storedGain: Decibels(0))
-            : nil
         return Song(
-            name: name, relativePath: name, folder: folder, stems: stems,
+            name: name, relativePath: name, folder: folder,
+            stems: isPlayable ? stems(in: folder) : nil,
             info: SongInfo(tempoBPM: tempoBPM, title: name, artist: artist), coverArt: nil)
     }
 }

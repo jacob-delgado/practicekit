@@ -6,7 +6,6 @@ extension PlayerModel {
     /// Finds a first draft of the chords from the song's stems, read from
     /// disk for it: the player holds its own copy, which it never shares.
     func findChords() async {
-        guard let stems = song.stems else { return }
         await chordLane.findDraft(
             stems: stems, key: keyGuess, tuningOffset: song.info.tuningOffset?.value ?? 0)
         // The chords found weigh in the song's likely key.
