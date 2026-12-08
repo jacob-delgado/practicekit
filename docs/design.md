@@ -300,7 +300,10 @@ by the input and output latency; tempo and length lock once a loop exists.
   far. On the last step Next becomes **Finish and Save**.
 - Either opens **Session saved**: whether it stopped early ("Stopped after 7
   of 15 minutes"), total time, cold run (or a later sitting's first run),
-  most clean in a row (not "streak", which is the days'), goals met, then
+  most clean in a row (not "streak", which is the days') with how far
+  from passing and the tempo it held ("3 of 5, at 80 BPM": a count
+  alone says neither; past 5, the best 5's tempo, as Progress charts it:
+  "8; the best 5 in a row at 70 BPM"), goals met, then
   Rough/OK/Good faces (how it went, not how hard the song is) for the
   session, each song practiced, and the lesson on a lesson day, plus Add a
   Note…. Done (Return) closes it, keeping what was
