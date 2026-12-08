@@ -145,10 +145,12 @@ struct FaceButton: View {
 }
 
 extension PracticeSession.Feeling {
-    /// How a session or a lesson felt, in a word: "Hard", "OK", "Good".
+    /// How a session or a lesson felt, in a word: "Rough", "OK", "Good".
+    /// Rough, not hard: it says how the session went, not how hard the
+    /// song is.
     var word: String {
         switch self {
-        case .sad: "Hard"
+        case .sad: "Rough"
         case .okay: "OK"
         case .happy: "Good"
         }
