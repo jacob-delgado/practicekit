@@ -163,7 +163,6 @@ struct MainWindow: View {
             .modifier(AsksAboutOnlineLookups(people: people))
             .modifier(FindsCoverArt(library: library, allowed: people.currentLookups.coverArt))
             .environment(\.onlineLookups, people.currentLookups)
-            .environment(\.setOnlineLookups, SetOnlineLookups(people: people))
             .modifier(
                 ReviewsThisWeek(
                     sharing: reportSharing, journal: journal, person: people.current,
