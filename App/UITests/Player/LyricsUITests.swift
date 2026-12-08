@@ -30,7 +30,7 @@ final class LyricsUITests: XCTestCase {
     @MainActor
     private func sendsSentence(in app: XCUIApplication) -> XCUIElement {
         app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Look Up Lyrics asks LRCLIB'")
+            NSPredicate(format: "value BEGINSWITH 'Look Up Lyrics asks lrclib.net'")
         ).firstMatch
     }
 

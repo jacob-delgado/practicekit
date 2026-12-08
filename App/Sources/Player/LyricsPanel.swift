@@ -53,7 +53,7 @@ struct LyricsPanel: View {
             }
             if !lookups.lyrics {
                 Text(
-                    "Look Up Lyrics asks LRCLIB (lrclib.net) for this song's lyrics alone, sending its title, artist, album and length."
+                    "Look Up Lyrics asks lrclib.net, a free lyrics site, for this song only, sending its title, artist, album and length."
                 )
                 .fixedSize(horizontal: false, vertical: true)
             }
