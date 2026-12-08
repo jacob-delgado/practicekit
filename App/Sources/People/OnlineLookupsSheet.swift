@@ -83,6 +83,9 @@ struct OnlineLookupsSheet: View {
     let save: (OnlineChoice) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var choice = OnlineChoice()
+    /// Whether a switch was changed: once one was, the default button keeps
+    /// what is set, even both off.
+    @State private var isTouched = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -103,16 +106,28 @@ struct OnlineLookupsSheet: View {
                 Spacer()
                 Button("Not Now", role: .cancel) { finish(OnlineChoice()) }
                     .keyboardShortcut(.cancelAction)
-                // Enabled once something is on: with both off it would do
-                // what Not Now does.
-                Button("Turn On") { finish(choice) }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(choice == OnlineChoice())
+                // Untouched, it turns both on, so Return answers yes, as the
+                // keyboard-first rule asks; once a switch was changed, it
+                // keeps what is set.
+                Button(defaultTitle) {
+                    finish(isTouched ? choice : OnlineChoice(coverArt: true, lyrics: true))
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)
         .frame(width: 460)
         .interactiveDismissDisabled()
+        .onChange(of: choice) { isTouched = true }
+    }
+
+    /// The default button, named for what it does.
+    private var defaultTitle: String {
+        switch (isTouched, choice == OnlineChoice()) {
+        case (false, _): "Turn On Both"
+        case (true, true): "Done"
+        case (true, false): "Turn On"
+        }
     }
 
     /// Keeps the choice, so they aren't asked again, and closes.
