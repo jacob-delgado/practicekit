@@ -139,6 +139,21 @@ struct ScalePathTests {
 }
 
 struct ScaleGateTests {
+    @Test(arguments: [
+        (
+            ScaleType.minorPentatonic,
+            "Each part counts only runs at its own tempo or faster. Eyes closed counts at any tempo."
+        ),
+        (ScaleType.mixolydian, "Only runs at 60 BPM or faster count toward the shape."),
+    ])
+    func theCountingRuleNamesEachPartsTempo(type: ScaleType, rule: String) {
+        // Arrange
+        let step = ScaleStep(Scale(key: PitchClass(7), type: type), .number(1))
+
+        // Act & Assert
+        #expect(step.countingRule == rule)
+    }
+
     @Test func aScalesGateIsItsRunsAtEightyAndSixtyThenEyesClosed() {
         // Arrange
         let step = ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))

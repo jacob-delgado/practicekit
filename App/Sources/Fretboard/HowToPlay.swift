@@ -19,7 +19,9 @@ struct HowToPlay: View {
 
     private var lines: [String] {
         [shapeLine, handLine, movesLine, stretchLine].compactMap(\.self)
-            + [Self.clickLine, Self.evennessLine] + [colorLine].compactMap(\.self) + [Self.routine]
+            + [clickLine, step.countingRule, Self.evennessLine] + [colorLine].compactMap(\.self) + [
+                Self.routine
+            ]
     }
 
     /// A mode is its home's major or minor in the same shape, a note changed.
@@ -79,8 +81,9 @@ struct HowToPlay: View {
     }
 
     /// To the click, and slower first: the gate's tempo is where it ends.
-    private static let clickLine =
-        "Play to the click, one note a click. Slower than \(GatePart.oneNotePerClick.tempoBPM ?? 80) BPM is fine at first: right comes before fast."
+    private var clickLine: String {
+        "Play to the click, one note a click. Start slower than \(step.gate.first?.tempoBPM ?? 80) BPM if you need to: right comes before fast."
+    }
 
     private static let evennessLine =
         "Keep every note even: the same length and loudness, each one on the click."

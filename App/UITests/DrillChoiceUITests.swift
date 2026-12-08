@@ -188,8 +188,10 @@ final class DrillChoiceUITests: XCTestCase {
             .exists)
         XCTAssertTrue(
             howTo.staticTexts[
-                "Play to the click, one note a click. Slower than 80 BPM is fine at first: right comes before fast."
+                "Play to the click, one note a click. Start slower than 80 BPM if you need to: right comes before fast."
             ].exists)
+        XCTAssertTrue(
+            howTo.staticTexts["Only runs at 60 BPM or faster count toward the shape."].exists)
         XCTAssertTrue(
             howTo.staticTexts[
                 "Keep every note even: the same length and loudness, each one on the click."

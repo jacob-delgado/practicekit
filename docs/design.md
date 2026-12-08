@@ -359,8 +359,10 @@ Every suggestion the user takes is recorded.
   minor, major/minor pentatonic, blues, and the modes Lydian, Mixolydian,
   Dorian and Phrygian), positions (open, frets 0–4, then numbered) on a
   15-fret neck with notes outside the position faded. **Gate:** up and down
-  at one note per click at 80 BPM; two notes per click at 60 BPM; last run
-  eyes closed, relaxed and even. **Scale path:** the app's own beginner
+  at one note per click at 80 BPM; two notes per click at 60 BPM; then eyes
+  closed, relaxed and even, at any tempo; each part 5 clean in a row, and
+  only runs at the part's tempo or faster count (the how-to says so beside
+  "start slower if you need to"). **Scale path:** the app's own beginner
   order; after the pentatonic boxes come the modes, most played first, each
   in a shape already known (its home's major or minor with one note
   changed: G Mixolydian is the open G major shape with F for F♯). The dots

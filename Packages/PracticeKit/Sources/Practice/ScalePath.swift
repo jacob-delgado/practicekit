@@ -69,7 +69,7 @@ public enum GatePart: String, CaseIterable, Sendable {
         switch self {
         case .oneNotePerClick: "Up and down, one note per click at 80 BPM"
         case .twoNotesPerClick: "Up and down, two notes per click at 60 BPM"
-        case .eyesClosed: "Once more with your eyes closed, relaxed and even"
+        case .eyesClosed: "With your eyes closed, relaxed and even, at any tempo"
         case .shape:
             "Shape: home to home and back, one note a click at 80 BPM, then two a click at 60. Last run eyes closed, relaxed and even."
         case .sound: "Sound: one minute over the backing chords and the drone"
@@ -94,6 +94,15 @@ extension ScaleStep {
     public var gate: [GatePart] {
         scale.type.mode == nil
             ? [.oneNotePerClick, .twoNotesPerClick, .eyesClosed] : [.shape, .sound, .ear]
+    }
+
+    /// Which runs count toward the gate, as `GateCoach` counts them: each
+    /// part's at its `passTempoBPM` or faster. A mode's only counted part
+    /// is its shape.
+    public var countingRule: String {
+        scale.type.mode == nil
+            ? "Each part counts only runs at its own tempo or faster. Eyes closed counts at any tempo."
+            : "Only runs at \(GatePart.shape.passTempoBPM ?? 60) BPM or faster count toward the shape."
     }
 
     /// What to do for `part`, naming a mode's notes: the one to land on, and
