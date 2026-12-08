@@ -68,7 +68,7 @@ extension SessionModel {
         switch songPlaying.covering {
         case .wholeSong:
             return nil
-        case .section(let id, let name):
+        case .section(let id, let name, _):
             if case .part(_, let part) = stepSong, part.id == id { return nil }
             return "\(name) alone"
         case .loop:
@@ -96,7 +96,7 @@ extension PlayedStretch {
     var coverage: RepCoverage {
         switch self {
         case .wholeSong: .wholeSong
-        case .section(let id, let name): .section(id: id, name: name)
+        case .section(let id, let name, _): .section(id: id, name: name)
         case .loop: .loop
         }
     }
