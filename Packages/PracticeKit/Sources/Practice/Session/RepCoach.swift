@@ -5,12 +5,21 @@ public enum Rep: Equatable, Sendable {
     /// Not clean.
     case miss
 
-    /// "clean at 72 BPM", "not clean, at 72 BPM"; without a tempo, "clean"
-    /// or "not clean".
-    public func said(atBPM bpm: Int?) -> String {
+    /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM)",
+    /// "clean at 96 BPM, past full speed (92)": a tempo alone doesn't say
+    /// how far from the song's own it is. Without a full speed, "clean at
+    /// 72 BPM"; without a tempo, "clean" or "not clean".
+    public func said(atBPM bpm: Int?, fullSpeedBPM fullSpeed: Int?) -> String {
         let word = self == .clean ? "clean" : "not clean"
         guard let bpm else { return word }
-        return self == .clean ? "\(word) at \(bpm) BPM" : "\(word), at \(bpm) BPM"
+        let tempo =
+            switch fullSpeed {
+            case nil: "\(bpm) BPM"
+            case let full? where bpm < full: "\(bpm) of \(full) BPM"
+            case let full? where bpm == full: "full speed (\(full) BPM)"
+            case let full?: "\(bpm) BPM, past full speed (\(full))"
+            }
+        return self == .clean ? "\(word) at \(tempo)" : "\(word), at \(tempo)"
     }
 }
 

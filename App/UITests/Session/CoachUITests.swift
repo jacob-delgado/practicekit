@@ -104,13 +104,13 @@ final class CoachUITests: XCTestCase {
 
         // Act
         app.buttons["It Was Clean"].click()
-        let coachSaysIt = app.staticTexts["Cold run: clean at 120 BPM"].waitForExistence(
-            timeout: 5)
+        let said = "Cold run: clean at full speed (120 BPM)"
+        let coachSaysIt = app.staticTexts[said].waitForExistence(timeout: 5)
         app.stopSession()
 
         // Assert: the coach says it, then Session Saved
-        XCTAssertTrue(coachSaysIt)
-        XCTAssertTrue(app.sheets.staticTexts["Clean at 120 BPM"].exists)
+        XCTAssertTrue(coachSaysIt, said)
+        XCTAssertTrue(app.sheets.staticTexts["Clean at full speed (120 BPM)"].exists)
     }
 
     @MainActor
@@ -127,12 +127,13 @@ final class CoachUITests: XCTestCase {
 
         // Act
         app.buttons["It Was Clean"].click()
-        let said = "Cold run: clean at 120 BPM, with the guitar off"
+        let said = "Cold run: clean at full speed (120 BPM), with the guitar off"
         let coachSaysIt = app.staticTexts[said].waitForExistence(timeout: 5)
         app.stopSession()
 
         // Assert: the coach says it, then Session Saved
         XCTAssertTrue(coachSaysIt, said)
-        XCTAssertTrue(app.sheets.staticTexts["Clean at 120 BPM, with the guitar off"].exists)
+        XCTAssertTrue(
+            app.sheets.staticTexts["Clean at full speed (120 BPM), with the guitar off"].exists)
     }
 }

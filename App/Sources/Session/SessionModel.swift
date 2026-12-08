@@ -234,14 +234,13 @@ final class SessionModel {
         if AppSettings.playsStepChime { NSSound(named: "Glass")?.play() }
     }
 
-    /// The session's song as it plays, in beats per minute (its tempo at
-    /// the player's speed); nil when it isn't the song showing. Kept with
-    /// each rep of a step that plays the song, for best clean tempo.
-    var songTempoBPM: Int?
-    /// The session's song's guitar part as it plays: silent or heard, and
-    /// heard when it isn't the song showing. Kept with each rep of a step
-    /// that plays the song, for the cold run with the guitar off.
-    var guitar = GuitarPart.heard
+    /// How the session's song plays: its tempo at the player's speed, its
+    /// own (full speed), and whether its guitar part is silent; no tempo,
+    /// and the guitar heard, when it isn't the song showing. Its tempo and
+    /// guitar are kept with each rep of a step that plays the song, for
+    /// best clean tempo and the cold run with the guitar off; its full
+    /// speed is what the coach says a run's tempo against.
+    var songPlaying = HowPlayed()
     /// How each step's first run was played, by step, once played.
     private(set) var firstRuns: [Int: HowPlayed] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
@@ -269,8 +268,8 @@ final class SessionModel {
         let step = record.orderedSteps[run.index]
         let recorded: RepCoach.Recorded
         do { recorded = try run.record(rep) } catch { return Self.nothingToDo(error) }
-        let tempo = run.step.kind.repTempo(songBPM: songTempoBPM, clickBPM: clickBPM)
-        let guitar = run.step.kind.playsSong ? guitar : .heard
+        let tempo = run.step.kind.repTempo(songBPM: songPlaying.tempoBPM, clickBPM: clickBPM)
+        let guitar = run.step.kind.playsSong ? songPlaying.guitar : .heard
         let date = Date.now
         problems.attempt(.notSaved("your rep")) { [journal] in
             try journal.recordRep(
@@ -278,8 +277,10 @@ final class SessionModel {
                 guitar: guitar, in: step, at: date)
         }
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
+        // Only a step that plays the song has a first run.
         if recorded.wasFirstRun {
-            firstRuns[run.index] = HowPlayed(tempoBPM: tempo, guitar: guitar)
+            firstRuns[run.index] = HowPlayed(
+                tempoBPM: tempo, fullSpeedBPM: songPlaying.fullSpeedBPM, guitar: guitar)
         }
         if recorded.broughtHelp { noteHelpShown() }
     }

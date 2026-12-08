@@ -33,8 +33,9 @@ struct SessionSavedSheet: View {
         return "Stopped after \(Int((model.elapsed / 60).rounded())) of \(planned) minutes."
     }
 
-    /// "Clean at 72 BPM", "Not clean, at 72 BPM", or "Not played": a clean
-    /// cold run slow is not the same day as one at full speed.
+    /// "Clean at 72 of 92 BPM", "Not clean, at full speed (92 BPM)", or
+    /// "Not played": a clean cold run slow is not the same day as one at
+    /// full speed.
     private var firstRun: String {
         guard let said = model.firstRunSaid else { return "Not played" }
         return said.prefix(1).uppercased() + said.dropFirst()
@@ -70,9 +71,10 @@ struct SessionSavedSheet: View {
                 // Only a song has a cold run: the first play of the day. A
                 // later sitting's is its first run, an ordinary rep.
                 if model.record.songPath != nil {
-                    GridRow {
+                    GridRow(alignment: .firstTextBaseline) {
                         Text(model.startsWithDaysColdRun ? "Cold run" : "First run")
-                        Text(firstRun)
+                        // Wrapped, not cut short: the guitar comes last.
+                        Text(firstRun).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 // Not "streak": the app's streak is of practice days.
@@ -292,9 +294,11 @@ private func savedPreview(
 ) -> some View {
     let flow = SessionFlow.preview(library, song: song)
     if let session = flow.session {
-        // The preview's player loads no song, so its tempo is told here.
-        session.songTempoBPM = song?.info.tempoBPM.map { Int($0) }
-        session.guitar = guitar
+        // The preview's player loads no song, so how it plays is told
+        // here: at full speed.
+        let fullSpeed = song?.info.tempoBPM.map { Int($0) }
+        session.songPlaying = HowPlayed(
+            tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar)
         let practiced = session.kinds.firstIndex(of: .song) ?? session.kinds.firstIndex(of: .warmUp)
         session.go(to: practiced ?? 0)
         for rep in [Rep.clean, .miss, .clean, .clean, .clean] { session.record(rep) }

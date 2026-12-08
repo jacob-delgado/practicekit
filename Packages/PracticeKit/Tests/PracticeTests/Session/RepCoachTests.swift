@@ -168,11 +168,16 @@ struct RepTempoTests {
     }
 
     @Test(arguments: [
-        (Rep.clean, Optional(72), "clean at 72 BPM"), (.miss, 72, "not clean, at 72 BPM"),
-        (.clean, nil, "clean"), (.miss, nil, "not clean"),
+        (Rep.clean, Optional(72), Optional(92), "clean at 72 of 92 BPM"),
+        (.miss, 72, 92, "not clean, at 72 of 92 BPM"),
+        (.clean, 92, 92, "clean at full speed (92 BPM)"),
+        (.miss, 92, 92, "not clean, at full speed (92 BPM)"),
+        (.clean, 96, 92, "clean at 96 BPM, past full speed (92)"),
+        (.clean, 72, nil, "clean at 72 BPM"), (.miss, 72, nil, "not clean, at 72 BPM"),
+        (.clean, nil, 92, "clean"), (.miss, nil, nil, "not clean"),
     ])
-    func aRunIsSaidWithItsTempo(rep: Rep, bpm: Int?, said: String) {
+    func aRunIsSaidWithItsTempoAgainstFullSpeed(rep: Rep, bpm: Int?, full: Int?, said: String) {
         // Act & Assert
-        #expect(rep.said(atBPM: bpm) == said)
+        #expect(rep.said(atBPM: bpm, fullSpeedBPM: full) == said)
     }
 }
