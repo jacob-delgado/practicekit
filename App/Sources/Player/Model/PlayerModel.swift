@@ -16,7 +16,9 @@ final class PlayerModel {
         case failed(LoadFailure)
     }
 
-    let song: Song
+    /// The song, with its info as last saved: correcting its tempo
+    /// replaces it (PlayerModel+Tempo.swift).
+    var song: Song
     /// The song's separated tracks: a song without them has no player.
     let stems: StemFiles
     /// Where a save beside the song that fails is said, with Try Again.
@@ -99,6 +101,8 @@ final class PlayerModel {
     var yourCapo = 0
     /// Whether the Tuning and Capo sheet is open.
     var isShowingTuning = false
+    /// Whether the Song Tempo sheet is open.
+    var isShowingTempo = false
     /// Whether the song's beats were found, so it can have a click.
     var hasBeats = false
     /// The takes recorded along with this song, oldest first.

@@ -1,7 +1,7 @@
 /// A correction to a song's found tempo. Tempo detection often lands on
 /// half or double the felt tempo, and in 6/8 or 12/8 on the eighth notes,
 /// three to a felt beat; tapping along gives the tempo outright.
-public enum TempoCorrection: Equatable, Sendable {
+public enum TempoCorrection: Hashable, Sendable {
     /// Half the found tempo.
     case halve
     /// Twice the found tempo.

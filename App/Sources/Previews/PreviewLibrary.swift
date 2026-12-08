@@ -61,6 +61,11 @@ struct PreviewLibrary {
         tempoBPM: 120, artist: "The Hollow Pines")
     /// A song whose stems were deleted, so it can't be played.
     static let stemsDeletedSong = song("Old Demo", tempoBPM: nil, artist: nil, isPlayable: false)
+    /// The typical song with its tempo confirmed.
+    static let confirmedTempoSong = typicalSong(with: typicalSong.info.confirmingTempo())
+    /// The typical song with no tempo found.
+    static let noTempoSong = typicalSong(
+        with: SongInfo(title: typicalSong.name, artist: typicalSong.info.artist))
 
     /// A typical library: playable songs, one with a long title, and one
     /// whose stems were deleted.
@@ -78,6 +83,13 @@ struct PreviewLibrary {
         return StemFiles(
             drums: stem(.drums), bass: stem(.bass), other: stem(.other), vocals: stem(.vocals),
             storedGain: Decibels(0))
+    }
+
+    /// The typical song, knowing `info` about itself.
+    private static func typicalSong(with info: SongInfo) -> Song {
+        Song(
+            name: typicalSong.name, relativePath: typicalSong.relativePath,
+            folder: typicalSong.folder, stems: typicalSong.stems, info: info, coverArt: nil)
     }
 
     private static func song(

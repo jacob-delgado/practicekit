@@ -3,10 +3,11 @@ import Library
 import SwiftUI
 import Theory
 
-/// The song's controls under the waveform: speed, key, recording, the click
-/// on its beats, and how rigs change.
+/// The song's controls under the waveform: speed, its tempo, key,
+/// recording, the click on its beats, and how rigs change.
 struct PlayerControls: View {
     @Bindable var model: PlayerModel
+    @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
@@ -16,6 +17,10 @@ struct PlayerControls: View {
                     .accessibilityLabel("Speed")
                     .accessibilityValue("\(Int((model.speed * 100).rounded())) percent")
                 Text("\(Int((model.speed * 100).rounded()))%").monospacedDigit()
+            }
+            GridRow {
+                Text("Tempo").fontWeight(.medium)
+                tempo
             }
             GridRow {
                 Text("Key").fontWeight(.medium)
@@ -86,6 +91,21 @@ struct PlayerControls: View {
 }
 
 extension PlayerControls {
+    /// The song's tempo, its full speed, opening Song Tempo to correct it;
+    /// beside it, while it is as found, the way to confirm it.
+    fileprivate var tempo: some View {
+        let line = model.tempoLine ?? "Not found"
+        return HStack {
+            Button(line) { model.isShowingTempo = true }
+                .accessibilityLabel("Tempo: \(line)")
+                .help("Correct the song's tempo, its full speed (⌥⌘B)")
+            if model.isTempoEstimated {
+                Button("Looks Right") { model.confirmTempo(savingWith: corrector) }
+                    .help("Keep the tempo found as the song's full speed")
+            }
+        }
+    }
+
     /// "Standard", or the recording's tuning and capo: "E♭ standard (half
     /// step down), capo 2".
     fileprivate var tuningLabel: String {
@@ -107,6 +127,18 @@ extension PlayerControls {
     model.keyShift = .up(2)
     model.speed = 0.85
     return PlayerControls(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("A tempo confirmed") {
+    PlayerControls(model: .preview(PreviewLibrary.confirmedTempoSong, sections: []))
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("No tempo found") {
+    PlayerControls(model: .preview(PreviewLibrary.noTempoSong, sections: []))
         .frame(width: 720)
         .padding()
 }
