@@ -185,4 +185,42 @@ struct SongInfoTests {
         // Assert
         #expect(SongInfo.load(from: file) == info)
     }
+
+    @Test func whatChangesWithATempoIsDoneOnceTheTempoIsSaved() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = folder.url.appending(path: "info.json")
+        let found = SongInfo(tempoBPM: 184)
+        try found.save(to: file)
+        let halved = SongInfo(tempoBPM: 92, isTempoConfirmed: true)
+        var savedWhenDone: SongInfo?
+
+        // Act
+        try halved.save(to: file, over: found) { savedWhenDone = SongInfo.load(from: file) }
+
+        // Assert
+        #expect(savedWhenDone == halved)
+        #expect(SongInfo.load(from: file) == halved)
+    }
+
+    @Test func aTempoWhoseChangesCantBeMadeIsPutBack() throws {
+        // Arrange: the journal's runs at the old tempo couldn't be moved
+        struct JournalFull: Error {}
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = folder.url.appending(path: "info.json")
+        let found = SongInfo(tempoBPM: 184, title: "Harbor Road")
+        try found.save(to: file)
+
+        // Act
+        #expect(throws: JournalFull.self) {
+            try SongInfo(tempoBPM: 92, isTempoConfirmed: true, title: "Harbor Road").save(
+                to: file, over: found
+            ) { throw JournalFull() }
+        }
+
+        // Assert: the song and its runs still agree
+        #expect(SongInfo.load(from: file) == found)
+    }
 }
