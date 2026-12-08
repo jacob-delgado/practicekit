@@ -97,6 +97,8 @@ final class ProgressModel {
     /// That song's fastest clean cold run with the guitar off, ever: once
     /// at full speed, the last step before the song is ready.
     private(set) var guitarOffColdRunEver: Int?
+    /// Whether that song is marked Able to Play or Mastered.
+    private(set) var tempoSongCanPlay = false
     /// The most-drilled changes' best minute each day, at most four
     /// changes, so each line stays tellable apart.
     private(set) var changeDays: [ChangeDay] = []
@@ -214,18 +216,18 @@ final class ProgressModel {
         guard let journal else { return }
         let lines = try journal.cleanStreakTempos(
             for: person, in: interval, inARow: AppSettings.rules.cleanToPass, calendar: calendar)
-        let coldRuns = try journal.cleanColdRunTempos(for: person, in: interval, calendar: calendar)
-        // A song charts with either; the latest day first, by path on a
-        // tie, so the order holds.
-        let lastDay = { (song: String) in
-            max(lines[song]?.last?.day ?? .distantPast, coldRuns[song]?.last?.day ?? .distantPast)
-        }
-        tempoSongs = Set(lines.keys).union(coldRuns.keys).sorted {
-            (lastDay($0), $1) > (lastDay($1), $0)
-        }
+        // The latest day first; by path on a tie, so the order holds.
+        tempoSongs = lines.sorted {
+            ($0.value.last?.day ?? .distantPast, $1.key) > (
+                $1.value.last?.day ?? .distantPast, $0.key
+            )
+        }.map(\.key)
         if tempoSong.map(tempoSongs.contains) != true { tempoSong = tempoSongs.first }
         bestTempos = tempoSong.flatMap { lines[$0] } ?? []
-        coldRunTempos = tempoSong.flatMap { coldRuns[$0] } ?? []
+        coldRunTempos =
+            try tempoSong.flatMap {
+                try journal.cleanColdRunTempos(for: person, in: interval, calendar: calendar)[$0]
+            } ?? []
         let ever = try journal.cleanStreakTempos(
             for: person, in: DateInterval(start: .distantPast, end: interval.end),
             inARow: AppSettings.rules.cleanToPass, calendar: calendar)
@@ -233,6 +235,8 @@ final class ProgressModel {
         guitarOffColdRunEver = try tempoSong.flatMap {
             try journal.fastestCleanColdRunWithGuitarOff(ofSong: $0, for: person)
         }
+        tempoSongCanPlay =
+            try tempoSong.flatMap { try journal.statuses(for: person)[$0] }?.canPlay == true
     }
 
 }
