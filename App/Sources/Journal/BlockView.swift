@@ -182,7 +182,7 @@ private struct BlockLegend: View {
                 )
             }
             Text(
-                "No figure: no scale that week, the song never \(inARow) clean in a row, or a song without a known tempo."
+                "No figure: no scale that week, the whole song never \(inARow) clean in a row (a part or a loop doesn't count), or a song without a known tempo."
             )
         }
         .font(.caption)
