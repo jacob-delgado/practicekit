@@ -111,6 +111,12 @@ public struct SessionRun: Equatable, Sendable {
         max(0, standing(at: now).timeIntervalSince(startedAt) - pausedTotal)
     }
 
+    /// Whether the run, by `now`, has practiced less than the shortest
+    /// session: a false start rather than one of the day's sittings.
+    public func isFalseStart(at now: Date) -> Bool {
+        elapsed(at: now) < Double(SessionPlan.shortest) * minuteLength
+    }
+
     /// Seconds spent paused by `now`, the time Stop was asked included.
     public func paused(at now: Date) -> TimeInterval {
         if isEnded { return pausedTotal }

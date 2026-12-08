@@ -20,6 +20,8 @@ enum AppSettings {
     static let recordingInput = "recordingInput"
     /// The Settings pane last shown, which Settings opens on again.
     static let settingsPane = "settingsPane"
+    /// Today's second sittings waiting, by person (``SecondSittings``).
+    static let secondSittings = "secondSittings"
 
     static var playsStepChime: Bool { flag(stepChime) }
     static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }

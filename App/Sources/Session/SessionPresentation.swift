@@ -86,7 +86,7 @@ struct SessionPresentation: ViewModifier {
     }
 
     private func close() {
-        let origin = flow.close()
+        let origin = flow.close(today: today)
         today.length = .unchosen
         today.refresh(for: person)
         selection = exists(origin) ? origin : .today

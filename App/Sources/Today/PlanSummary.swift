@@ -10,8 +10,8 @@ struct PlanSummary: View {
     let state: TodayModel.PlanState
     /// What the open steps stand for, to name the scale and the review.
     let targets: PlanTargets
-    /// The minutes of each sitting, of which the plan is the first.
-    var sittings: [Int] = []
+    /// What the plan says about a long day's two sittings, if it is one.
+    var sittingNote: String?
     let songs: [Song]
     let edit: () -> Void
     let reset: () -> Void
@@ -35,12 +35,9 @@ struct PlanSummary: View {
                     Button("Edit Plan…", action: edit)
                 }
                 PlanTiles(steps: draft.steps, detail: detail)
-                if sittings.count == 2 {
-                    Label(
-                        "Over \(SessionPlan.longest) minutes is better as two sittings. This plan is the first \(sittings[0]) minutes; then take at least 90 minutes off the guitar, and plan the other \(sittings[1]).",
-                        systemImage: "clock"
-                    )
-                    .fixedSize(horizontal: false, vertical: true)
+                if let sittingNote {
+                    Label(sittingNote, systemImage: "clock")
+                        .fixedSize(horizontal: false, vertical: true)
                 } else if draft.totalMinutes > SessionPlan.longest {
                     Label(
                         "Practice past an hour and a half is better split: the method takes a long break after 60 to 90 minutes.",
@@ -77,12 +74,20 @@ struct PlanSummary: View {
             song: PreviewLibrary.longTitleSong, drills: [.warmUp, .scale, .changes]))
 }
 
+#Preview("Two hours, the second sitting") {
+    let model = TodayModel.preview(
+        PreviewLibrary.practiced(), length: .other(120),
+        song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes])
+    model.sittingStarted()
+    return planSummaryPreview(model)
+}
+
 /// The summary of `model`'s plan, as wide as Today's column.
 @MainActor
 private func planSummaryPreview(_ model: TodayModel) -> some View {
     PlanSummary(
         state: model.planState, targets: model.targets(songs: PreviewLibrary.songs),
-        songs: PreviewLibrary.songs,
+        sittingNote: model.sittingNote, songs: PreviewLibrary.songs,
         edit: {}, reset: {}
     )
     .frame(width: 592, alignment: .leading)
