@@ -13,13 +13,14 @@ struct BlockWeeksTests {
         return calendar
     }
 
-    /// A finished session at `date` lasting `minutes`, with one clean rep at
-    /// `bpm` on Song A.
+    /// A finished session on Song A at `date` lasting `minutes`, with one
+    /// clean rep at `bpm` in a step of `kind`.
     private static func practice(
-        _ journal: Journal, _ person: Person, at date: Date, minutes: Double, bpm: Int? = nil
+        _ journal: Journal, _ person: Person, at date: Date, minutes: Double, bpm: Int? = nil,
+        kind: String = "song"
     ) throws {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)], at: date)
+            for: person, plannedMinutes: 10, songPath: "Song A", steps: [(kind, 10)], at: date)
         if let bpm, let step = session.orderedSteps.first {
             try journal.recordRep(
                 clean: true, coldRun: false, tempoBPM: bpm, in: step, at: date + 1)
@@ -49,14 +50,40 @@ struct BlockWeeksTests {
         #expect(
             weeks[0]
                 == BlockWeek(
-                    number: 1, start: Self.monday, fullDays: 1, shortDays: 1, bestTempo: 90,
-                    metGoal: false))
+                    number: 1, start: Self.monday, fullDays: 1, shortDays: 1,
+                    bestScaleTempo: nil, bestSongTempo: 90, metGoal: false))
         #expect(
             weeks[1]
                 == BlockWeek(
                     number: 2, start: Self.monday + 7 * Self.day, fullDays: 5, shortDays: 0,
-                    bestTempo: nil, metGoal: true))
-        #expect(weeks[2].fullDays == 0 && weeks[2].bestTempo == nil && !weeks[2].metGoal)
+                    bestScaleTempo: nil, bestSongTempo: nil, metGoal: true))
+        #expect(weeks[2].fullDays == 0 && weeks[2].bestSongTempo == nil && !weeks[2].metGoal)
+    }
+
+    @Test func aWeeksBestScaleAndSongTemposAreKeptApart() throws {
+        // Arrange: in one week a warm-up at 100, a scale at 80, the song at
+        // 92 and with eyes closed at 94, and a review of an older song at 120
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let reps = [
+            ("warmUp", 100), ("scale", 80), ("song", 92), ("eyesClosed", 94), ("review", 120),
+        ]
+        for (offset, rep) in reps.enumerated() {
+            try Self.practice(
+                journal, sam, at: Self.monday + Double(offset) * 3_600, minutes: 10, bpm: rep.1,
+                kind: rep.0)
+        }
+
+        // Act
+        let week = try #require(
+            try journal.blockWeeks(
+                for: sam, at: Self.monday + Self.day, blockWeeks: 12, goalDays: 5,
+                calendar: Self.calendar
+            ).first)
+
+        // Assert: each figure its own; the warm-up and the review in neither
+        #expect(week.bestScaleTempo == 80)
+        #expect(week.bestSongTempo == 94)
     }
 
     @Test func lessonDaysCountAsFullDaysTowardTheGoal() throws {

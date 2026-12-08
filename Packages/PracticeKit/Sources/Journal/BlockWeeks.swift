@@ -9,20 +9,27 @@ public struct BlockWeek: Equatable, Sendable {
     public let start: Date
     /// Days with ten minutes or more, and days with less.
     public let fullDays: Int, shortDays: Int
-    /// The fastest clean rep at a known tempo that week, nil without one.
-    public let bestTempo: Int?
+    /// The fastest clean scale rep at a known tempo that week, nil without
+    /// one.
+    public let bestScaleTempo: Int?
+    /// The fastest clean rep of the song being learned that week (its
+    /// step, eyes closed, or a short session's one item on it), nil
+    /// without one. A review plays older work, so it isn't counted.
+    public let bestSongTempo: Int?
     /// Whether the week's practice days reached the weekly goal.
     public let metGoal: Bool
 
     /// Week `number` from `start`, as practiced.
     public init(
-        number: Int, start: Date, fullDays: Int, shortDays: Int, bestTempo: Int?, metGoal: Bool
+        number: Int, start: Date, fullDays: Int, shortDays: Int, bestScaleTempo: Int?,
+        bestSongTempo: Int?, metGoal: Bool
     ) {
         self.number = number
         self.start = start
         self.fullDays = fullDays
         self.shortDays = shortDays
-        self.bestTempo = bestTempo
+        self.bestScaleTempo = bestScaleTempo
+        self.bestSongTempo = bestSongTempo
         self.metGoal = metGoal
     }
 }
@@ -53,12 +60,30 @@ extension Journal {
             let week = DateInterval(start: start, end: end)
             let practice = try practiceDays(for: person, in: week, calendar: calendar)
             let full = practice.values.filter { $0 == .full }.count
-            let tempos = try days(for: person, in: week, calendar: calendar)
-                .flatMap(\.sessions).flatMap(\.orderedSteps).flatMap(\.orderedReps)
-                .filter(\.isClean).compactMap(\.tempoBPM)
+            let steps = try days(for: person, in: week, calendar: calendar)
+                .flatMap(\.sessions).flatMap(\.orderedSteps)
             return BlockWeek(
                 number: index + 1, start: start, fullDays: full, shortDays: practice.count - full,
-                bestTempo: tempos.max(), metGoal: goalDays > 0 && practice.count >= goalDays)
+                bestScaleTempo: Self.bestCleanTempo(of: steps.filter { $0.kind == "scale" }),
+                bestSongTempo: Self.bestCleanTempo(of: steps.filter(\.playsTheSessionsSong)),
+                metGoal: goalDays > 0 && practice.count >= goalDays)
+        }
+    }
+
+    /// The fastest clean rep at a known tempo in `steps`.
+    private static func bestCleanTempo(of steps: [SessionStep]) -> Int? {
+        steps.flatMap(\.orderedReps).filter(\.isClean).compactMap(\.tempoBPM).max()
+    }
+}
+
+extension SessionStep {
+    /// Whether the step plays the song its session works on: the song,
+    /// eyes closed, or a short session's one item when it has a song.
+    fileprivate var playsTheSessionsSong: Bool {
+        switch kind {
+        case "song", "eyesClosed": true
+        case "oneItem": session?.songPath != nil
+        default: false
         }
     }
 }

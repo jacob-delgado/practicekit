@@ -179,6 +179,30 @@ final class JournalUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheBlockReadsEachWeeksBestSongTempo() throws {
+        // Arrange: a session on Song 120 at full speed, two clean reps
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession("5 min", song: "Song 120")
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        app.buttons["It was clean"].click()
+        app.typeKey(.return, modifierFlags: [])
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Journal"].click()
+
+        // Assert: this week names its best song tempo, and no scale
+        let week = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Week 1, this week:'")
+        ).firstMatch
+        XCTAssertTrue(week.waitForExistence(timeout: 10))
+        let said = week.value as? String ?? ""
+        XCTAssertTrue(said.hasSuffix("best song 120 BPM"), said)
+        XCTAssertFalse(said.contains("best scale"), said)
+    }
+
+    @MainActor
     func testClickingADayWithPracticeOpensIt() throws {
         // Arrange: one finished session today, its day collapsed
         let app = FixtureLibrary(songs: ["Song A"]).launch()
