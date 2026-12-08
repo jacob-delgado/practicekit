@@ -26,13 +26,16 @@ extension Journal {
         try commit()
     }
 
-    /// Records one rep in `step`.
+    /// Records one rep in `step`, and whether it was played with the
+    /// guitar off.
     public func recordRep(
-        clean: Bool, coldRun: Bool, tempoBPM: Int?, in step: SessionStep, at date: Date
+        clean: Bool, coldRun: Bool, tempoBPM: Int?, guitarOff: Bool = false, in step: SessionStep,
+        at date: Date
     ) throws {
         let rep = RepRecord(isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM, playedAt: date)
         context.insert(rep)
         rep.step = step
+        if guitarOff { markGuitarOff(rep, in: step) }
         try commit()
     }
 

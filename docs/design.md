@@ -850,6 +850,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `StepDetail` | what a step was in words ("F major, position 3"), and its item's identity | `Step` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
 | `Rep` | clean or miss, cold run flag, tempo, loop range, timestamp | `Step` or `PlayTime` |
+| `GuitarOffRep` | the rep was played with the guitar part silent (muted, its fader down, or other parts soloed); none means it was heard | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
 | `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |

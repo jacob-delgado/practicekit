@@ -138,6 +138,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, scaleID: String, part: String, passedAt: Date
     }
 
+    /// A rep played with the guitar off.
+    public struct GuitarOffRepRecord: Codable, Equatable, Sendable {
+        let id: UUID, repID: UUID, personID: UUID
+    }
+
     /// What a person lets PracticeKit look up online.
     public struct OnlineLookupsRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, coverArt: Bool, lyrics: Bool, chosenAt: Date
@@ -159,6 +164,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedTheoryLessonsDone = "theoryLessonsDone"
         case savedCardAnswers = "cardAnswers"
         case savedGatePartPasses = "gatePartPasses"
+        case savedGuitarOffReps = "guitarOffReps"
     }
 
     /// The format's version.
@@ -251,6 +257,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedGatePartPasses = newValue }
     }
     private var savedGatePartPasses: [GatePartPassRecord]?
+    /// The reps played with the guitar off. Empty in a backup made before
+    /// they were kept.
+    public var guitarOffReps: [GuitarOffRepRecord] {
+        get { savedGuitarOffReps ?? [] }
+        set { savedGuitarOffReps = newValue }
+    }
+    private var savedGuitarOffReps: [GuitarOffRepRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
@@ -260,6 +273,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
             + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
+            + guitarOffReps.count
     }
 }
 
@@ -427,6 +441,9 @@ extension Journal {
             .init(
                 id: $0.id, personID: $0.personID, scaleID: $0.scaleID, part: $0.part,
                 passedAt: $0.passedAt)
+        }
+        archive.guitarOffReps = try all(GuitarOffRep.self).map {
+            .init(id: $0.id, repID: $0.repID, personID: $0.personID)
         }
     }
 }
