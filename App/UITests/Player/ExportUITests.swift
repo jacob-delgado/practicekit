@@ -31,8 +31,9 @@ final class ExportUITests: XCTestCase {
 
     @MainActor
     func testStoppingAnExportSaysItWasStopped() throws {
-        // Arrange: every song, so it's still going when Stop is clicked
-        let app = openExportSheet(songs: ["Song A", "Song B", "Song C"])
+        // Arrange: eight songs, so it's surely still going when Stop is
+        // clicked
+        let app = openExportSheet(songs: "ABCDEFGH".map { "Song \($0)" })
         app.radioButtons["All songs"].click()
         app.buttons["Export"].click()
         let stop = app.buttons["Stop"]

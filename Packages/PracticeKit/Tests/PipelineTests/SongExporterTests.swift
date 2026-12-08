@@ -135,4 +135,27 @@ struct SongExporterTests {
             try await SongExporter(options: Self.options(.flac)).export(song)
         }
     }
+
+    @Test func stoppingReturnsTheFilesAlreadyMadeAndLeavesNoOthers() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Self.importedSong(in: workspace)
+        let exporter = SongExporter(options: Self.options())
+
+        // Act: stopped once the first file is made
+        let files = try await Task {
+            try await exporter.export(song) { done, _ in
+                if done == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        }.value
+
+        // Assert: what it returns is what it left, and not every mix
+        let mixes = song.folder.appending(path: "mixes")
+        let left = try FileManager.default.contentsOfDirectory(atPath: mixes.path)
+            .filter { !$0.hasPrefix(".") }
+        #expect(!files.isEmpty)
+        #expect(files.count < MixRecipe.all.count)
+        #expect(Set(files.map(\.lastPathComponent)) == Set(left))
+    }
 }
