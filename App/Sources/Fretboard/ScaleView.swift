@@ -193,6 +193,9 @@ private struct GateRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
+        // A row whose children are ignored has no role of its own, which
+        // the audit refuses; it reads as the text it is.
+        .accessibilityAddTraits(.isStaticText)
     }
 
     private var label: String {
