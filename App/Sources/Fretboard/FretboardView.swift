@@ -18,8 +18,12 @@ struct FretboardView: View {
     /// Text drawn in a note instead of its finger ("G", "5"), by
     /// "string-fret".
     var labels: [String: String] = [:]
-    /// Notes drawn as a diamond, by "string-fret": a mode's color note.
+    /// Notes drawn as a diamond, by "string-fret": the notes that make a
+    /// mode.
     var marked: Set<String> = []
+    /// How many notes the diamonds mark, for the key: a mode's changed
+    /// notes, one but for Locrian's two.
+    var modeNotes = 1
     /// Notes drawn as a square, by "string-fret": what a mode adds to a
     /// pentatonic.
     var squared: Set<String> = []
@@ -52,7 +56,8 @@ struct FretboardView: View {
         let drawsOpenStrings = frets.contains(0) && notes.contains { $0.fret == 0 }
         let shown: [(FretboardKey.Mark, Bool)] = [
             (.home, notes.contains(where: \.isRoot)), (.finger, showsFingers),
-            (.colorNote, !marked.isEmpty), (.added(to: pentatonic), !squared.isEmpty),
+            (.makesTheMode(notes: modeNotes), !marked.isEmpty),
+            (.added(to: pentatonic), !squared.isEmpty),
             (.openString, drawsOpenStrings), (.faded(fadedAre), !faded.isEmpty),
         ]
         return shown.filter(\.1).map(\.0)
@@ -160,7 +165,8 @@ struct FretboardView: View {
         let place = "\(note.string)-\(note.fret)"
         let isMarked = marked.contains(place)
         let color: Color = note.isRoot ? .orange : isMarked ? .purple : .accentColor
-        // The color note is a diamond, so its shape says it as well as its color.
+        // The note that makes the mode is a diamond, so its shape says it as
+        // well as its color.
         let shape =
             isMarked
             ? Self.diamond(around: center, radius: radius * 1.2)
@@ -204,7 +210,7 @@ extension FretboardView {
     .padding()
 }
 
-#Preview("G Mixolydian, the color note a diamond") {
+#Preview("G Mixolydian, the note that makes it a diamond") {
     let notes = Fretboard.notes(of: Scale(key: PitchClass(7), type: .mixolydian), in: .open)
     let fNatural = notes.inPosition.filter {
         Fretboard.pitch(string: $0.string, fret: $0.fret) == PitchClass(5)

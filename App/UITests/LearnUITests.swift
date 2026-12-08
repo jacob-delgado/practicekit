@@ -230,11 +230,16 @@ final class LearnUITests: XCTestCase {
         // Act
         app.radioButtons["From Pentatonic"].click()
 
-        // Assert
+        // Assert: the key names the diamond as the sentence does
         XCTAssertTrue(
             app.staticTexts[
                 "G major pentatonic, a box you know. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian."
             ].waitForExistence(timeout: 5))
+        let key = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Marks:'"))
+            .firstMatch
+        let marks = key.value as? String ?? ""
+        XCTAssertTrue(marks.contains("The note that makes the mode"), marks)
+        XCTAssertTrue(marks.contains("Added to G major pentatonic"), marks)
     }
 
     @MainActor

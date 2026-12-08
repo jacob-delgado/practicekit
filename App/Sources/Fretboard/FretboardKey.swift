@@ -6,7 +6,10 @@ import SwiftUI
 struct FretboardKey: View {
     /// A mark the board can show.
     enum Mark: Hashable {
-        case home, finger, colorNote
+        case home, finger
+        /// A diamond: the note, or notes, a mode changes from its home's
+        /// major or minor.
+        case makesTheMode(notes: Int)
         /// A square: a note a mode adds to `pentatonic`, when it is named.
         case added(to: String?)
         case openString
@@ -16,7 +19,8 @@ struct FretboardKey: View {
             switch self {
             case .home: "Home note (root)"
             case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 pinky"
-            case .colorNote: "Color note: it gives the mode its sound"
+            case .makesTheMode(let notes):
+                notes == 1 ? "The note that makes the mode" : "The notes that make the mode"
             case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
             case .openString: "Open string, played without fretting"
             case .faded(.otherPositions): "Faded: the scale in other positions, not played here"
@@ -78,7 +82,7 @@ struct FretboardKey: View {
                 .overlay {
                     Text("1").font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
                 }
-        case .colorNote: Diamond().fill(.purple)
+        case .makesTheMode: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
         case .openString: Circle().strokeBorder(Color.accentColor, lineWidth: 2)
         case .faded: Circle().fill(Color.accentColor.opacity(0.25))
@@ -90,7 +94,7 @@ struct FretboardKey: View {
     }
 }
 
-/// The color note's diamond, as the board draws it.
+/// The diamond of the note that makes the mode, as the board draws it.
 private struct Diamond: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in
@@ -106,7 +110,7 @@ private struct Diamond: Shape {
 extension FretboardKey.Mark {
     /// Every mark, for the previews.
     fileprivate static let all: [Self] = [
-        .home, .finger, .colorNote, .added(to: "G major pentatonic"), .openString,
+        .home, .finger, .makesTheMode(notes: 1), .added(to: "G major pentatonic"), .openString,
         .faded(.otherPositions), .faded(.restOfTheScale),
     ]
 }

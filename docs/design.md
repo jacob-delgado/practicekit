@@ -591,7 +591,8 @@ One page with no scrolling:
   bar; and *From Pentatonic*, the pentatonic it grows from, named in the
   key, with the notes it adds as squares (Locrian grows from neither). A
   key under the neck draws each mark the board shows and says what it
-  means: home note (root), finger, color note, added note, open string,
+  means: home note (root), finger, the note that makes the mode (the
+  notes, for Locrian's two), added note, open string where one is played,
   faded notes; each note plays.
 - **Flash card** linked to everything: decks *Due*, *the key from the circle*
   (*This Mode* in Modes, asking about the mode a fifth up so the answer is
