@@ -13,20 +13,22 @@ struct MixerInspector: View {
                     StemStrip(name: stem.displayName, settings: $model.mix[stem])
                 }
             }
+            // Radio buttons, not segments: five choices in words don't fit
+            // the inspector's width as segments, and a pop-up fails the
+            // audit.
             Section {
-                Picker("Range", selection: $model.focus) {
+                Picker("Hear only", selection: $model.focus) {
                     Text("Whole Song").tag(FocusBand?.none)
                     ForEach(FocusBand.allCases, id: \.self) { band in
-                        Text(band.title).tag(FocusBand?.some(band))
+                        Text("\(band.title): \(band.heard)").tag(FocusBand?.some(band))
                     }
                 }
-                .accessibilityLabel("Hear only")
+                .pickerStyle(.radioGroup)
+                .labelsHidden()
             } header: {
                 Text("Hear Only")
             } footer: {
-                Text(
-                    model.focus.map(\.frequencies)
-                        ?? "Filter the song to one register to pick out a part.")
+                Text("Filter the song to one range to pick out a part.")
             }
             Section("Tuning") {
                 Toggle("Match standard tuning (A440)", isOn: $model.correctsTuning)
@@ -87,12 +89,14 @@ extension FocusBand {
         }
     }
 
-    /// The band's frequencies, as the mixer explains it: "40 Hz to 250 Hz".
-    var frequencies: String {
-        func hertz(_ value: Double) -> String {
-            value >= 1_000 ? "\((value / 1_000).formatted()) kHz" : "\(Int(value)) Hz"
+    /// What the band holds, in the words a guitarist uses.
+    var heard: String {
+        switch self {
+        case .lows: "bass guitar, kick drum and low notes"
+        case .lowMids: "rhythm guitar, piano and voice"
+        case .highMids: "lead guitar and the pick's attack"
+        case .highs: "cymbals and the air above"
         }
-        return "\(hertz(range.lowerBound)) to \(hertz(range.upperBound))"
     }
 }
 
