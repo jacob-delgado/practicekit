@@ -147,3 +147,9 @@ extension Key {
             writtenAs: spelledScale[degree])
     }
 }
+
+extension ModalScale {
+    /// The same mode a fifth up, spelled by letter as the next key on the
+    /// circle writes it: F♯ Lydian above B Lydian, not G♭ Lydian.
+    public var fifthUp: ModalScale { parent.neighbors.dominant.mode(mode) }
+}

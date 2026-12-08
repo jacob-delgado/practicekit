@@ -128,4 +128,15 @@ struct ModePanelTests {
         // Act & Assert
         #expect(key.mode(mode).name == name)
     }
+
+    @Test(arguments: [
+        ("F♯", Mode.lydian, "F♯ Lydian"), ("C", .dorian, "A Dorian"), ("F", .ionian, "C Ionian"),
+    ])
+    func theSameModeAFifthUpIsSpelledByLetter(key: String, mode: Mode, fifthUp: String) throws {
+        // Arrange: B Lydian, D Dorian, F Ionian
+        let modal = try #require(Key(named: key)).mode(mode)
+
+        // Act & Assert: F♯ Lydian a fifth above B, not G♭ Lydian
+        #expect(modal.fifthUp.name == fifthUp)
+    }
 }

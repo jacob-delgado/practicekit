@@ -272,9 +272,8 @@ final class LearnModel {
         // A fifth up, so the answer is never the one on the page.
         case .shown:
             switch showing {
-            case .keys: Cards.about(Key(PitchClass(key.tonic.value + 7)))
-            case .modes:
-                Cards.about(ModalScale(home: PitchClass(modal.home.value + 7), mode: modal.mode))
+            case .keys: Cards.about(key.neighbors.dominant)
+            case .modes: Cards.about(modal.fifthUp)
             }
         case .modes:
             Cards.modes
