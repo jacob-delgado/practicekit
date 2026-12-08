@@ -36,6 +36,31 @@ public struct ChordTimeline: Equatable, Sendable, Codable {
         changes.lastIndex { $0.time <= time }
     }
 
+    /// The first change to start after `time`, if any.
+    public func next(after time: Double) -> Int? {
+        changes.firstIndex { $0.time > time }
+    }
+
+    /// How many of `beats` (the song's, in seconds) are counted from the
+    /// one playing at `time` to the next change, which comes on the beat
+    /// nearest it: 4 on a bar's first beat with the change on the next
+    /// bar's, 1 on the beat before it. Nil without beats or a change ahead.
+    public func beatsUntilNextChange(at time: Double, on beats: [Double]) -> Int? {
+        guard let first = beats.first, let last = beats.last, beats.count > 1,
+            let next = next(after: time)
+        else { return nil }
+        let change = changes[next].time
+        let spacing = (last - first) / Double(beats.count - 1)
+        guard
+            let onBeat = beats.indices.min(by: {
+                abs(beats[$0] - change) < abs(beats[$1] - change)
+            }),
+            abs(beats[onBeat] - change) <= spacing
+        else { return nil }
+        let count = onBeat - (beats.lastIndex { $0 <= time } ?? 0)
+        return count > 0 ? count : nil
+    }
+
     /// When the change at `index` ends: the next one's start, or `songEnd`.
     public func end(of index: Int, songEnd: Double) -> Double {
         changes.indices.contains(index + 1) ? changes[index + 1].time : songEnd

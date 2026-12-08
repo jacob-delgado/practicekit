@@ -33,6 +33,42 @@ struct ChordTimelineTests {
         #expect(Self.draft.index(at: time) == index)
     }
 
+    @Test(arguments: [(-1.0, 0), (0.0, 1), (3.99, 1), (4.0, 2), (8.0, nil)] as [(Double, Int?)])
+    func theNextChangeIsTheFirstToStartAfter(time: Double, index: Int?) {
+        // Act & Assert
+        #expect(Self.draft.next(after: time) == index)
+    }
+
+    /// Beats every half second from the start.
+    private static let beats = (0..<24).map { Double($0) * 0.5 }
+
+    /// On the beat C starts on, 8 beats on from G's; on the last beat
+    /// before it, 1; past it, the beats to D.
+    @Test(arguments: [(0.0, 8), (0.2, 8), (3.5, 1), (3.7, 1), (4.2, 8)])
+    func theBeatsToTheNextChangeCountFromTheBeatPlaying(time: Double, count: Int) {
+        // Act & Assert
+        #expect(Self.draft.beatsUntilNextChange(at: time, on: Self.beats) == count)
+    }
+
+    @Test func aChangeOffTheBeatIsCountedToTheBeatNearestIt() {
+        // Arrange: C added by hand a little after its beat at 4
+        let timeline = ChordTimeline(changes: [
+            .init(time: 0, chord: Self.chord("G")), .init(time: 4.15, chord: Self.chord("C")),
+        ])
+
+        // Act
+        let count = timeline.beatsUntilNextChange(at: 0, on: Self.beats)
+
+        // Assert
+        #expect(count == 8)
+    }
+
+    @Test func withoutBeatsOrAChangeAheadThereIsNoCount() {
+        // Act & Assert
+        #expect(Self.draft.beatsUntilNextChange(at: 0, on: []) == nil)
+        #expect(Self.draft.beatsUntilNextChange(at: 9, on: Self.beats) == nil)
+    }
+
     @Test func eachChordLastsUntilTheNextOrTheSongsEnd() {
         // Act & Assert
         #expect(Self.draft.end(of: 0, songEnd: 12) == 4)
