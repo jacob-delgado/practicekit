@@ -373,22 +373,23 @@ Runs in a row are back to back over the same stretch: the song playing
 over another stretch than the step's last run starts the count again,
 without a miss, and only once a run is taken (a Clean refused while
 paused changes nothing). A section is the same stretch however it's
-renamed; a loop that isn't one is the same while each edge has moved less
-than a bar, so a loop nudged by a beat goes on counting and one moved to
-another passage starts again. The heading says what the count is for
-while it isn't the step's own: "Clean in a row: Chorus alone" for a
-section looped,
-charted on its own line, or "Clean in a row: a loop, which isn't
-charted" for a loop that isn't a section, with *Save Loop as Section…*
-under the dots, so its runs are charted. A review's runs are never
-charted, so there it says only "Clean in a row: a loop", without the
-button (the Playback menu's *Save Loop as Section…*, ⌥⌘S, still works). Saving takes the runs played
-over the loop along: they count on as the new section's, and the journal
-marks them as its, back to the last run over another stretch (an
-earlier loop in the step may have been another passage). With the day's cold
-run due and a loop on, the coach warns "Today's cold run is the whole
-song: clear the loop first.", as a run over a loop isn't the song's cold
-run; the player's *Clear Loop* clears it.
+renamed; a loop that isn't one is the same while each edge has moved
+less than a bar, so a loop nudged by a beat goes on counting and one
+moved to another passage starts again. The heading says what the count
+is for while it isn't the step's own: "Clean in a row: Chorus alone" for
+a section looped, charted on its own line; "Clean in a row: the whole
+song" for the loop cleared in a step on one part, charted on the song's;
+or "Clean in a row: a loop, which isn't charted" for a loop that isn't a
+section, with *Save Loop as Section…* under the dots, so its runs are
+charted. Saving takes the runs played over the loop along: they count on
+as the new section's, and the journal marks them as its, back to the
+last run over another stretch (an earlier loop in the step may have been
+another passage). A review's runs are never charted, so there a loop's
+count says only "Clean in a row: a loop", without the button (the
+Playback menu's *Save Loop as Section…*, ⌥⌘S, still works). With the
+day's cold run due and a loop on, the coach warns "Today's cold run is
+the whole song: clear the loop first.", as a run over a loop isn't the
+song's cold run; the player's *Clear Loop* clears it.
 
 Clean and Miss are Return and Delete, or a pedal. Beside them, wherever
 they appear (the coach, above the buttons it decides; the metronome's
