@@ -1,0 +1,84 @@
+import Foundation
+import Journal
+import Testing
+
+/// A song's cold run is the day's first play of it: a later sitting the
+/// same day plays it warm from the earlier one.
+@MainActor
+struct ColdRunTests {
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    private static let hour: TimeInterval = 3_600
+
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
+    /// A session on `song` at `date` whose first rep is its cold run.
+    private static func coldRun(
+        of song: String, by person: Person, in journal: Journal, at date: Date
+    ) throws {
+        let session = try journal.startSession(
+            for: person, plannedMinutes: 30, songPath: song, steps: [("song", 30)], at: date)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(clean: true, coldRun: true, tempoBPM: 80, in: step, at: date + 60)
+    }
+
+    @Test func aLaterSittingTheSameDayFindsTheColdRunPlayed() throws {
+        // Arrange: Song A's cold run at 9:00
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.coldRun(of: "Song A", by: sam, in: journal, at: Self.monday + 9 * Self.hour)
+
+        // Act
+        let played = try journal.hasPlayedColdRun(
+            ofSong: "Song A", for: sam, onDayOf: Self.monday + 11 * Self.hour,
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(played)
+    }
+
+    @Test func anotherDayOrSongOrPersonHasItsOwnColdRun() throws {
+        // Arrange: Sam's cold run of Song A on Monday at 9:00
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try Self.coldRun(of: "Song A", by: sam, in: journal, at: Self.monday + 9 * Self.hour)
+        let later = Self.monday + 11 * Self.hour
+
+        // Act
+        let tuesday = try journal.hasPlayedColdRun(
+            ofSong: "Song A", for: sam, onDayOf: later + 24 * Self.hour, calendar: Self.calendar)
+        let otherSong = try journal.hasPlayedColdRun(
+            ofSong: "Song B", for: sam, onDayOf: later, calendar: Self.calendar)
+        let otherPerson = try journal.hasPlayedColdRun(
+            ofSong: "Song A", for: alex, onDayOf: later, calendar: Self.calendar)
+
+        // Assert
+        #expect(!tuesday)
+        #expect(!otherSong)
+        #expect(!otherPerson)
+    }
+
+    @Test func aSessionWithNoColdRunLeavesItToTheNext() throws {
+        // Arrange: a morning session on Song A with only a warm rep
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 30, songPath: "Song A", steps: [("song", 30)],
+            at: Self.monday + 9 * Self.hour)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.monday + 9 * Self.hour)
+
+        // Act
+        let played = try journal.hasPlayedColdRun(
+            ofSong: "Song A", for: sam, onDayOf: Self.monday + 11 * Self.hour,
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(!played)
+    }
+}

@@ -200,7 +200,16 @@ public struct SessionRun: Equatable, Sendable {
     public mutating func record(_ rep: Rep) throws(Failure) -> RepCoach.Recorded {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
         guard step.kind.countsReps else { throw .noReps }
-        return coaches[index].record(rep)
+        let recorded = coaches[index].record(rep)
+        if recorded.wasColdRun { coldRunPlayedEarlier() }
+        return recorded
+    }
+
+    /// The day's cold run of the session's song is played, earlier today
+    /// or in this session: a later step on the song asks for a warm first
+    /// run instead.
+    public mutating func coldRunPlayedEarlier() {
+        for step in coaches.indices { coaches[step].coldRunPlayedEarlier() }
     }
 
     /// Offers the step's coach's help for `reason`.

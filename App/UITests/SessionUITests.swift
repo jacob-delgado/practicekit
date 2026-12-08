@@ -111,6 +111,32 @@ final class SessionUITests: XCTestCase {
     }
 
     @MainActor
+    func testALaterSittingAsksForItsFirstRunNotTheColdRun() throws {
+        // Arrange: a first sitting on Song A, its cold run played
+        let app = launchToday()
+        app.startSession()
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        app.buttons["It was clean"].click()
+        app.stopSession()
+        let firstNamesTheColdRun = app.sheets.staticTexts["Cold run"].exists
+        app.sheets.buttons["Done"].click()
+
+        // Act: a second sitting on the same song, its first run played
+        app.startSession()
+        let asked = app.staticTexts[
+            "First run: play it once before warming up on it. Today's cold run came earlier."
+        ]
+        .waitForExistence(timeout: 10)
+        app.buttons["It was clean"].click()
+        app.stopSession()
+
+        // Assert: asked for, and saved as, the sitting's first run
+        XCTAssertTrue(firstNamesTheColdRun)
+        XCTAssertTrue(asked)
+        XCTAssertTrue(app.sheets.staticTexts["First run"].exists)
+    }
+
+    @MainActor
     func testTodayPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = launchToday()

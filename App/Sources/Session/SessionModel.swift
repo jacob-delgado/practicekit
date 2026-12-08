@@ -47,6 +47,9 @@ final class SessionModel {
     /// Whether the session is on one of the person's lesson days, so the
     /// summary asks how the lesson went.
     private(set) var isLessonDay = false
+    /// Whether the session's first run is the day's cold run, for the
+    /// summary to name it.
+    private(set) var startsWithDaysColdRun = true
 
     private let journal: Journal
     private let problems: LibraryProblems
@@ -93,6 +96,15 @@ final class SessionModel {
         }
         problems.attempt(.notRead("whether today is a lesson day")) { [self] in
             isLessonDay = try journal.lesson(on: date, for: person) != nil
+        }
+        if let songPath {
+            problems.attempt(.notRead("whether today's cold run is played")) { [self] in
+                // A later sitting plays the song warm: its first run is a rep.
+                let played = try journal.hasPlayedColdRun(
+                    ofSong: songPath, for: person, onDayOf: date)
+                if played { run.coldRunPlayedEarlier() }
+                startsWithDaysColdRun = !played
+            }
         }
         wakeLock.hold(true)
     }

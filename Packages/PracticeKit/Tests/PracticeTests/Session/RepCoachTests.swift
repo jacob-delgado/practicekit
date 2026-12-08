@@ -15,6 +15,37 @@ struct RepCoachTests {
         #expect(!coach.awaitsColdRun)
     }
 
+    @Test func afterTheDaysColdRunTheFirstRunIsAskedForAloneAndCounted() {
+        // Arrange: the song's cold run came earlier today
+        var coach = RepCoach(startsWithColdRun: true)
+        coach.coldRunPlayedEarlier()
+        let asksForItsFirstRun = coach.awaitsFirstRun && !coach.awaitsColdRun
+
+        // Act
+        let first = coach.record(.clean)
+        for _ in 1...4 { coach.record(.clean) }
+
+        // Assert: no cold run of its own; the first is one of five clean
+        #expect(asksForItsFirstRun)
+        #expect(!first.wasColdRun)
+        #expect(coach.coldRun == nil)
+        #expect(coach.hasPassed)
+    }
+
+    @Test func aCoachPastItsColdRunIsUnchangedByAnEarlierOne() {
+        // Arrange
+        var coach = RepCoach(startsWithColdRun: true)
+        coach.record(.miss)
+        coach.record(.clean)
+
+        // Act
+        coach.coldRunPlayedEarlier()
+
+        // Assert
+        #expect(coach.coldRun == .miss)
+        #expect(coach.streak == 1 && !coach.awaitsFirstRun)
+    }
+
     @Test func fiveCleanInARowPasses() {
         // Arrange
         var coach = RepCoach(startsWithColdRun: false)
