@@ -199,16 +199,22 @@ private struct Total: View {
 
 /// A chart with its title, or a line saying there is nothing yet, and its
 /// values as a list for anyone who would rather read them.
-struct ChartCard<ChartContent: View, Values: View>: View {
+struct ChartCard<ChartContent: View, Values: View, Accessory: View>: View {
     let title: String
     let isEmpty: Bool
     @ViewBuilder let chart: ChartContent
     @ViewBuilder let values: Values
+    /// A control at the end of the title's row, acting on the chart.
+    @ViewBuilder let accessory: Accessory
     @State private var showsValues = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.headline)
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.headline)
+                Spacer()
+                accessory
+            }
             if isEmpty {
                 Text("Not enough practice yet to draw this.")
             } else {
@@ -223,6 +229,18 @@ struct ChartCard<ChartContent: View, Values: View>: View {
         // Its own height, whatever it's offered: a chart of fixed-height
         // rows offered less drew over the title and the values.
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension ChartCard where Accessory == EmptyView {
+    /// A chart with nothing beside its title.
+    init(
+        title: String, isEmpty: Bool, @ViewBuilder chart: () -> ChartContent,
+        @ViewBuilder values: () -> Values
+    ) {
+        self.init(
+            title: title, isEmpty: isEmpty, chart: chart, values: values, accessory: { EmptyView() }
+        )
     }
 }
 

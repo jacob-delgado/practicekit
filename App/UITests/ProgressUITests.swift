@@ -140,8 +140,11 @@ final class ProgressUITests: XCTestCase {
             app.sheets.buttons["Done"].click()
         }
         app.outlines["Songs"].staticTexts["Progress"].click()
-        let chooser = app.buttons["Song to chart: Song 120"]
-        XCTAssertTrue(chooser.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts["Best tempo for 5 clean in a row: Song 120"]
+                .waitForExistence(timeout: 10))
+        let chooser = app.buttons["Choose Song…"]
+        XCTAssertTrue(chooser.exists)
         return (app, chooser)
     }
 
@@ -164,7 +167,7 @@ final class ProgressUITests: XCTestCase {
 
         // Act: choose it
         app.sheets.staticTexts["Song 90"].click()
-        app.sheets.buttons["Done"].click()
+        app.sheets.buttons["Choose"].click()
 
         // Assert: its line is charted
         XCTAssertTrue(
@@ -188,7 +191,43 @@ final class ProgressUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["Best tempo for 5 clean in a row: Song 90"].waitForExistence(timeout: 5)
         )
-        XCTAssertTrue(app.buttons["Song to chart: Song 90"].exists)
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+    }
+
+    @MainActor
+    func testTheSongToChartIsChosenByDoubleClick() throws {
+        // Arrange
+        let (app, chooser) = chartingTwoSongs()
+        chooser.click()
+        let song = app.sheets.staticTexts["Song 90"]
+        XCTAssertTrue(song.waitForExistence(timeout: 5))
+
+        // Act
+        song.doubleClick()
+
+        // Assert: charted, and the sheet closed
+        XCTAssertTrue(
+            app.staticTexts["Best tempo for 5 clean in a row: Song 90"].waitForExistence(timeout: 5)
+        )
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+    }
+
+    @MainActor
+    func testASearchMatchingNoSongSaysSo() throws {
+        // Arrange
+        let (app, chooser) = chartingTwoSongs()
+        chooser.click()
+        let search = app.sheets.textFields["Search songs"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+
+        // Act
+        search.click()
+        search.typeText("zz")
+
+        // Assert: said, and nothing to choose
+        XCTAssertTrue(app.sheets.staticTexts["No songs match “zz”."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.sheets.buttons["Choose"].isEnabled)
+        try app.auditAccessibility()
     }
 
     @MainActor

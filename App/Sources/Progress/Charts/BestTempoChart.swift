@@ -6,8 +6,8 @@ import SwiftUI
 /// A song's best tempo for 5 clean in a row, day by day, against its full
 /// speed (docs/design.md, *Progress*: the tempo line, with the goal line):
 /// the coach's own measure, which one lucky run would overstate. With
-/// several songs, a menu picks one, since tempos of different songs don't
-/// compare.
+/// several songs, Choose Song… beside the title picks one, since tempos
+/// of different songs don't compare.
 struct BestTempoChart: View {
     @Bindable var model: ProgressModel
     /// The library's songs, for names and full speeds.
@@ -19,16 +19,6 @@ struct BestTempoChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.tempoSongs.count > 1 {
-                // A sheet with a search, not radio buttons: the songs with a
-                // line grow with the library. Not a pop-up, which fails the
-                // audit.
-                HStack {
-                    Text("Song")
-                    Button("\(model.tempoSong.map(name) ?? "None")…") { isChoosingSong = true }
-                        .accessibilityLabel("Song to chart: \(model.tempoSong.map(name) ?? "none")")
-                }
-            }
             ChartCard(title: title, isEmpty: model.bestTempos.isEmpty) {
                 Chart {
                     ForEach(model.bestTempos, id: \.day) { point in
@@ -67,6 +57,14 @@ struct BestTempoChart: View {
                         value: "\(point.bpm) BPM")
                 }
                 if let fullSpeed { LabeledContent("Full speed", value: "\(fullSpeed) BPM") }
+            } accessory: {
+                // A sheet with a search, not radio buttons: the songs with a
+                // line grow with the library. Not a pop-up, which fails the
+                // audit. A verb, as a push button's title is; the title
+                // already names the song.
+                if model.tempoSongs.count > 1 {
+                    Button("Choose Song…") { isChoosingSong = true }
+                }
             }
         }
         .sheet(isPresented: $isChoosingSong) {
@@ -101,7 +99,8 @@ struct BestTempoChart: View {
 
 /// The songs with a tempo line, to chart one: a search above the list, as
 /// the songs grow with the library. The list holds the focus, so arrows
-/// move through it and Return chooses; the search is a click away.
+/// move through it and Return chooses, as a double click does; the
+/// search is a click away.
 private struct ChartSongSheet: View {
     let paths: [String]
     let name: (String) -> String
@@ -132,6 +131,11 @@ private struct ChartSongSheet: View {
             List(shown, id: \.self, selection: $selection) { path in
                 Text(name(path))
             }
+            .listStyle(.bordered)
+            .contextMenu(forSelectionType: String.self) { _ in
+            } primaryAction: { chosen in
+                if let path = chosen.first { chart(path) }
+            }
             .frame(minHeight: 240)
             .focused($listIsFocused)
             // The list takes the keys, not the search, which AppKit makes
@@ -142,19 +146,29 @@ private struct ChartSongSheet: View {
                 listIsFocused = true
             }
             .accessibilityLabel("Songs to chart")
+            // After the label, which would otherwise name this too.
+            .overlay {
+                if shown.isEmpty { Text("No songs match “\(query)”.") }
+            }
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Done") {
-                    if let selection, shown.contains(selection) { choose(selection) }
-                    dismiss()
+                Button("Choose") {
+                    if let selection { chart(selection) }
                 }
                 .keyboardShortcut(.defaultAction)
+                .disabled(!shown.contains { $0 == selection })
             }
         }
         .padding(20)
         .frame(width: 420)
+    }
+
+    /// Charts `path` and closes the sheet.
+    private func chart(_ path: String) {
+        choose(path)
+        dismiss()
     }
 
     /// The songs whose names hold what is searched for, all of them before

@@ -574,8 +574,11 @@ Every suggestion the user takes is recorded.
 ### Progress
 
 - Filters: time range (week, 30 days, 12-week block, all) and, for the
-  tempo line, the song: a list with a search, since the songs grow with
-  the library.
+  tempo line, the song: *Choose Song…* at the end of the chart's title
+  row (the title names the song) opens a bordered list with a search,
+  since the songs grow with the library. The list has the keys (arrows,
+  Return); a double click or *Choose* charts the song, and a search
+  matching none says "No songs match".
 - **Are you getting better?** The last 7 days against the 30 days before
   them, for best clean tempo (first: it answers the question most
   directly), clean reps, cold runs clean, chord changes per minute and
