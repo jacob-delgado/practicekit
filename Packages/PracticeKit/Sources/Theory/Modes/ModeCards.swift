@@ -8,11 +8,16 @@ extension Cards {
     /// Telling the modes apart: by ear, and by what makes each one.
     public static var modes: [Card] { modesByEar + modeColors }
 
-    /// The cards about `key`, leaving out the modes made of its notes.
+    /// The cards about `key`, leaving out the modes made of its notes. A
+    /// key the circle writes the other way (C♯ major, D♭ on the circle)
+    /// gets the circle spelling's cards too, as the chord and circle cards
+    /// are written for the circle's twelve.
     public static func about(_ key: Key) -> [Card] {
         let modeDecks = Set(modeCards.map(\.deck))
-        return all.filter {
-            !modeDecks.contains($0.deck) && ($0.prompt.contains(key.name) || $0.answer == key.name)
+        let names = Set([key.name, Key(key.tonic).name])
+        return all.filter { card in
+            !modeDecks.contains(card.deck)
+                && names.contains { card.prompt.contains($0) || card.answer == $0 }
         }
     }
 
