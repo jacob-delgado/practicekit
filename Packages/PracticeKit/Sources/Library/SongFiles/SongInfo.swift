@@ -4,8 +4,12 @@ import Foundation
 /// What analysis has learned about a song, and what its file said about
 /// itself, cached in its `info.json`.
 public struct SongInfo: Equatable, Sendable {
-    /// The detected tempo in beats per minute, if analyzed.
+    /// The song's tempo in beats per minute, its full speed: found on
+    /// import, or as the person corrected it.
     public let tempoBPM: Double?
+    /// Whether the person confirmed or corrected `tempoBPM`; a found tempo
+    /// is an estimate until then.
+    public let isTempoConfirmed: Bool
     /// How far the recording sits from A440; positive is sharp.
     public let tuningOffset: Semitones?
     /// The title tag of the file it was imported from.
@@ -17,10 +21,11 @@ public struct SongInfo: Equatable, Sendable {
 
     /// Info with the given values; nothing known by default.
     public init(
-        tempoBPM: Double? = nil, tuningOffset: Semitones? = nil, title: String? = nil,
-        artist: String? = nil, album: String? = nil
+        tempoBPM: Double? = nil, isTempoConfirmed: Bool = false, tuningOffset: Semitones? = nil,
+        title: String? = nil, artist: String? = nil, album: String? = nil
     ) {
         self.tempoBPM = tempoBPM
+        self.isTempoConfirmed = isTempoConfirmed
         self.tuningOffset = tuningOffset
         self.title = title
         self.artist = artist
@@ -34,8 +39,26 @@ public struct SongInfo: Equatable, Sendable {
     public static func load(from url: URL) -> SongInfo {
         guard let stored = SongFile.peek(Stored.self, from: url) else { return SongInfo() }
         return SongInfo(
-            tempoBPM: stored.bpm, tuningOffset: stored.tuning.map(Semitones.init),
-            title: stored.title, artist: stored.artist, album: stored.album)
+            tempoBPM: stored.bpm, isTempoConfirmed: stored.bpmConfirmed,
+            tuningOffset: stored.tuning.map(Semitones.init), title: stored.title,
+            artist: stored.artist, album: stored.album)
+    }
+
+    /// The info with its tempo corrected and so confirmed; nil when there
+    /// is no tempo to correct and `correction` needs one.
+    public func correctingTempo(_ correction: TempoCorrection) -> SongInfo? {
+        correction.corrected(tempoBPM).map { withTempo($0) }
+    }
+
+    /// The info with its tempo confirmed as it is.
+    public func confirmingTempo() -> SongInfo {
+        withTempo(tempoBPM)
+    }
+
+    private func withTempo(_ bpm: Double?) -> SongInfo {
+        SongInfo(
+            tempoBPM: bpm, isTempoConfirmed: true, tuningOffset: tuningOffset, title: title,
+            artist: artist, album: album)
     }
 
     /// Writes the tempo and tuning into `info.json`, creating it and its
@@ -51,6 +74,7 @@ public struct SongInfo: Equatable, Sendable {
             // Kept beside the song as info.damaged.json: nothing it held is lost.
         }
         stored["bpm"] = tempoBPM
+        stored["bpm_confirmed"] = isTempoConfirmed ? true : nil
         stored["tuning"] = tuningOffset?.value
         stored["title"] = title
         stored["artist"] = artist
@@ -73,9 +97,25 @@ public struct SongInfo: Equatable, Sendable {
     /// The keys `make_practice_tracks.py` writes, and the tags the app adds.
     private struct Stored: Decodable {
         let bpm: Double?
+        let bpmConfirmed: Bool
         let tuning: Double?
         let title: String?
         let artist: String?
         let album: String?
+
+        init(from decoder: any Decoder) throws {
+            let keys = try decoder.container(keyedBy: CodingKeys.self)
+            bpm = try keys.decodeIfPresent(Double.self, forKey: .bpm)
+            bpmConfirmed = try keys.decodeIfPresent(Bool.self, forKey: .bpmConfirmed) ?? false
+            tuning = try keys.decodeIfPresent(Double.self, forKey: .tuning)
+            title = try keys.decodeIfPresent(String.self, forKey: .title)
+            artist = try keys.decodeIfPresent(String.self, forKey: .artist)
+            album = try keys.decodeIfPresent(String.self, forKey: .album)
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case bpm, tuning, title, artist, album
+            case bpmConfirmed = "bpm_confirmed"
+        }
     }
 }
