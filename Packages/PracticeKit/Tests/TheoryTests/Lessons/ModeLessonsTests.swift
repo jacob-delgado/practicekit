@@ -58,6 +58,25 @@ struct ModeLessonsTests {
             ))
     }
 
+    @Test func theChordRulesSayWhichKindOfSongTheyHoldFor() throws {
+        // Act
+        let rules = try #require(Self.onG.first { $0.id == "modes.song-by-one-chord" })
+
+        // Assert: a ♭VII in a minor song is plain minor, not Mixolydian
+        #expect(
+            rules.text.contains(
+                "In a major song, a major ♭VII means Mixolydian and a major II means Lydian. In a minor song, a major IV means Dorian and a ♭II means Phrygian, while a ♭VII is plain minor."
+            ))
+    }
+
+    @Test func locrianSaysWhatItLowers() throws {
+        // Act
+        let locrian = try #require(Self.onG.first { $0.id == "modes.locrian" })
+
+        // Assert
+        #expect(locrian.text.hasPrefix("Locrian is minor with its 2nd and 5th lowered,"))
+    }
+
     @Test func theFamilyIsSpelledAsItsKeyIs() {
         // Act: home D♭, whose Mixolydian has G♭ major's notes
         let onDFlat = TheoryLesson.modes(home: PitchClass(1))
