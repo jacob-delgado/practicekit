@@ -31,7 +31,7 @@ final class DrillStepUITests: XCTestCase {
         app.finishSession()
 
         // Assert
-        XCTAssertTrue(app.sheets.staticTexts["Best streak"].exists)
+        XCTAssertTrue(app.sheets.staticTexts["Most clean in a row"].exists)
         XCTAssertFalse(app.sheets.staticTexts["Cold run"].exists)
     }
 

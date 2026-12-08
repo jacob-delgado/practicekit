@@ -40,9 +40,10 @@ struct SessionSavedSheet: View {
                                 ?? "Not played")
                     }
                 }
+                // Not "streak": the app's streak is of practice days.
                 GridRow {
-                    Text("Best streak")
-                    Text("\(model.bestStreak) clean in a row")
+                    Text("Most clean in a row")
+                    Text("\(model.bestStreak)")
                 }
                 if let goals = model.goalsToday {
                     GridRow {
