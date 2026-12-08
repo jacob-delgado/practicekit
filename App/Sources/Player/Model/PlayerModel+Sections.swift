@@ -1,5 +1,5 @@
-import Journal
 import Library
+import Practice
 
 /// Editing a song's sections: names, confirming suggestions, removing, and
 /// the rig each one plays with.
@@ -50,7 +50,7 @@ extension PlayerModel {
     /// What of the song a run covers with the loop as it is: the whole
     /// song with none, a section the loop spans to within a bar past each
     /// edge, or a plain loop.
-    var loopCovers: RepCoverage {
+    var loopCovers: PlayedStretch {
         guard let loop else { return .wholeSong }
         return sections.section(spanning: loop, leeway: barSeconds).map {
             .section(id: $0.id.uuidString, name: $0.name)

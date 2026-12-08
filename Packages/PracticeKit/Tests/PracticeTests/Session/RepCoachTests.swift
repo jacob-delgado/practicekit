@@ -2,6 +2,8 @@ import Practice
 import Testing
 
 struct RepCoachTests {
+    private static let chorus = PlayedStretch.section(id: "chorus-id", name: "Chorus")
+
     @Test func aSongItemStartsWithItsColdRun() {
         // Arrange
         var coach = RepCoach(startsWithColdRun: true)
@@ -109,19 +111,44 @@ struct RepCoachTests {
         #expect(!coach.hasPassed)
     }
 
-    @Test func playingSomethingElseStartsTheCountAgainWithoutAMiss() {
-        // Arrange: three clean, then the loop moved to another passage
+    @Test func playingAnotherStretchStartsTheCountAgainWithoutAMiss() {
+        // Arrange: three clean of the whole song
         var coach = RepCoach(startsWithColdRun: false)
-        for _ in 1...3 { coach.record(.clean) }
+        for _ in 1...3 { coach.record(.clean, over: .wholeSong) }
 
-        // Act
-        coach.startCountAgain()
-        for _ in 1...2 { coach.record(.clean) }
+        // Act: two over the chorus
+        for _ in 1...2 { coach.record(.clean, over: Self.chorus) }
 
         // Assert: two in a row, not five, and nothing missed
         #expect(coach.streak == 2)
         #expect(!coach.hasPassed)
         #expect(coach.reps == Array(repeating: .clean, count: 5))
+    }
+
+    @Test func theCountShowsNoneWhileTheSongPlaysAnotherStretch() {
+        // Arrange: three clean of the whole song
+        var coach = RepCoach(startsWithColdRun: false)
+        for _ in 1...3 { coach.record(.clean, over: .wholeSong) }
+
+        // Act
+        let overTheChorus = coach.streak(over: Self.chorus)
+        let overTheSong = coach.streak(over: .wholeSong)
+
+        // Assert: none for the chorus, whose first run starts it again
+        #expect(overTheChorus == 0)
+        #expect(overTheSong == 3)
+    }
+
+    @Test func aSectionRenamedBetweenRunsIsTheSameStretch() {
+        // Arrange: three clean over the chorus
+        var coach = RepCoach(startsWithColdRun: false)
+        for _ in 1...3 { coach.record(.clean, over: Self.chorus) }
+
+        // Act: two more, the chorus renamed Hook
+        for _ in 1...2 { coach.record(.clean, over: .section(id: "chorus-id", name: "Hook")) }
+
+        // Assert
+        #expect(coach.streak == 5)
     }
 
     @Test func threeMissesInARowBringHelpUntilItIsTaken() {
