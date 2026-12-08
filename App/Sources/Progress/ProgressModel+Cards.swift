@@ -26,14 +26,13 @@ extension ProgressModel {
         var learned: Int { boxes.last?.cards ?? 0 }
     }
 
-    static func cardTally(_ reviews: [CardReview]) -> CardTally {
+    static func cardTally(_ allReviews: [CardReview]) -> CardTally {
+        // A card whose ID changed is no longer in any deck.
+        let reviews = allReviews.filter { Cards.ids.contains($0.cardID) }
         guard !reviews.isEmpty else { return CardTally(boxes: [], reviews: 0) }
         return CardTally(
             boxes: Leitner.days.indices.map { index in
-                CardBox(
-                    box: index + 1,
-                    cards: reviews.filter { $0.box == index + 1 && Cards.ids.contains($0.cardID) }
-                        .count)
+                CardBox(box: index + 1, cards: reviews.filter { $0.box == index + 1 }.count)
             },
             reviews: reviews.map(\.reviews).reduce(0, +))
     }
