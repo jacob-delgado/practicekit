@@ -41,15 +41,44 @@ struct EmptyStateView: View {
     }
 }
 
-#Preview {
+// Framed as the window's detail at its smallest: 760 less the sidebar as
+// it opens (240).
+#Preview("No songs yet") {
     EmptyStateView(
         title: "No Songs Yet", symbol: "music.note.list",
-        message: "Songs you add to your library appear here.")
+        message: "Drag songs into this window, or choose File > Import Songs…"
+    )
+    .frame(width: 520, height: 420)
+}
+
+#Preview("No songs yet, dark") {
+    EmptyStateView(
+        title: "No Songs Yet", symbol: "music.note.list",
+        message: "Drag songs into this window, or choose File > Import Songs…"
+    )
+    .frame(width: 520, height: 420)
+    .preferredColorScheme(.dark)
 }
 
 #Preview("With a button") {
     EmptyStateView(
         title: "Can't Read This Report", symbol: "doc.questionmark",
         message: "It may have been made by a newer PracticeKit: update to open it.",
-        actions: [.init(title: "Check for Updates…") {}])
+        actions: [.init(title: "Check for Updates…") {}]
+    )
+    .frame(width: 520, height: 420)
+}
+
+#Preview("A long message, three buttons") {
+    EmptyStateView(
+        title: "Can't Play This Song", symbol: "waveform.slash",
+        message:
+            "This song's separated tracks couldn't be read. Check that your library's drive is "
+            + "connected and try again, or import the song again.",
+        actions: [
+            .init(title: "Try Again") {}, .init(title: "Show in Finder") {},
+            .init(title: "Import Again…") {},
+        ]
+    )
+    .frame(width: 520, height: 420)
 }
