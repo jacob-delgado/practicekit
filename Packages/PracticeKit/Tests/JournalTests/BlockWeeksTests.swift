@@ -13,24 +13,38 @@ struct BlockWeeksTests {
         return calendar
     }
 
-    /// A finished session on `song` at `date` lasting `minutes`, with one
-    /// clean rep at `bpm` in a step of `kind`, the cold run if `coldRun`.
+    /// A finished session on `song` at `date`, its one step of `kind`
+    /// played all `minutes` of it, with `reps` clean reps at `bpm`, cold
+    /// runs if `coldRun`.
     private static func practice(
         _ journal: Journal, _ person: Person, at date: Date, minutes: Double, bpm: Int? = nil,
-        kind: String = "song", song: String = "Song A", coldRun: Bool = false
+        reps: Int = 5, kind: String = "song", song: String = "Song A", coldRun: Bool = false
     ) throws {
         let session = try journal.startSession(
             for: person, plannedMinutes: 10, songPath: song, steps: [(kind, 10)], at: date)
-        if let bpm, let step = session.orderedSteps.first {
-            try journal.recordRep(
-                clean: true, coldRun: coldRun, tempoBPM: bpm, in: step, at: date + 1)
+        let step = try #require(session.orderedSteps.first)
+        try journal.enter(step, at: date)
+        if let bpm {
+            for rep in 0..<reps {
+                try journal.recordRep(
+                    clean: true, coldRun: coldRun, tempoBPM: bpm, in: step,
+                    at: date + Double(rep + 1))
+            }
         }
+        try journal.leave(step, at: date + minutes * 60)
         try journal.finish(session, at: date + minutes * 60, pausedSeconds: 0)
     }
 
+    private static func blockWeek(songs: [String: SongWeek]) -> BlockWeek {
+        BlockWeek(
+            number: 1, start: monday, fullDays: 3, shortDays: 0, practicedScales: false,
+            songs: songs, metGoal: false)
+    }
+
     @Test func eachWeekOfTheBlockCountsItsDaysAndKeepsItsBestTempo() throws {
-        // Arrange: week 1 has a full day at 80 and a short day at 90; week 2
-        // has five full days, meeting a five-day goal
+        // Arrange: week 1 has a full day at 80 and a short day at 90, five
+        // clean in a row each; week 2 has five full days, meeting a
+        // five-day goal
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.monday + 3_600, minutes: 20, bpm: 80)
@@ -42,7 +56,7 @@ struct BlockWeeksTests {
 
         // Act: in week 2
         let weeks = try journal.blockWeeks(
-            for: sam, at: Self.monday + 9 * Self.day, blockWeeks: 12, goalDays: 5,
+            for: sam, at: Self.monday + 9 * Self.day, blockWeeks: 12, goalDays: 5, inARow: 5,
             calendar: Self.calendar)
 
         // Assert: twelve weeks from the block's start; the rest empty
@@ -52,18 +66,21 @@ struct BlockWeeksTests {
                 == BlockWeek(
                     number: 1, start: Self.monday, fullDays: 1, shortDays: 1,
                     practicedScales: false,
-                    songs: ["Song A": SongWeek(cleanRuns: 2, bestBPM: 90)], metGoal: false))
+                    songs: ["Song A": SongWeek(seconds: 25 * 60, heldBPM: 90)], metGoal: false))
         #expect(
             weeks[1]
                 == BlockWeek(
                     number: 2, start: Self.monday + 7 * Self.day, fullDays: 5, shortDays: 0,
-                    practicedScales: false, songs: [:], metGoal: true))
+                    practicedScales: false,
+                    songs: ["Song A": SongWeek(seconds: 75 * 60, heldBPM: nil)],
+                    metGoal: true))
         #expect(weeks[2].fullDays == 0 && weeks[2].songs.isEmpty && !weeks[2].metGoal)
     }
 
     @Test func aWeeksScalesAndSongAreKeptApart() throws {
-        // Arrange: in one week a warm-up at 100, a scale at 80, the song at
-        // 92 and with eyes closed at 94, and a review of an older song at 120
+        // Arrange: in one week ten minutes each of a warm-up at 100, a scale
+        // at 80, the song at 92 and with eyes closed at 94, and a review of
+        // an older song at 120
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let reps = [
@@ -78,14 +95,14 @@ struct BlockWeeksTests {
         // Act
         let week = try #require(
             try journal.blockWeeks(
-                for: sam, at: Self.monday + Self.day, blockWeeks: 12, goalDays: 5,
+                for: sam, at: Self.monday + Self.day, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)
 
-        // Assert: the scale practiced; the song's own runs only, not the
+        // Assert: the scale practiced; the song's own steps only, not the
         // warm-up's, the scale's or the review's
         #expect(week.practicedScales)
-        #expect(week.songs == ["Song A": SongWeek(cleanRuns: 2, bestBPM: 94)])
+        #expect(week.songs == ["Song A": SongWeek(seconds: 20 * 60, heldBPM: 94)])
     }
 
     @Test func aScaleStepNeverReachedIsntAScaleWorkedOn() throws {
@@ -102,7 +119,7 @@ struct BlockWeeksTests {
         // Act
         let week = try #require(
             try journal.blockWeeks(
-                for: sam, at: Self.monday + Self.day, blockWeeks: 12, goalDays: 5,
+                for: sam, at: Self.monday + Self.day, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)
 
@@ -110,36 +127,88 @@ struct BlockWeeksTests {
         #expect(!week.practicedScales)
     }
 
-    @Test func eachSongKeepsItsOwnBestWarmTempo() throws {
-        // Arrange: Song A clean at 80 after a cold run at 95; Song B at 70
+    @Test func eachSongKeepsItsOwnTempoForFiveCleanInARow() throws {
+        // Arrange: Song A's cold run at 95, then five clean at 80; Song B
+        // five clean at 70, and four at 90
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.practice(journal, sam, at: Self.monday, minutes: 10, bpm: 95, coldRun: true)
+        try Self.practice(
+            journal, sam, at: Self.monday, minutes: 10, bpm: 95, reps: 1, coldRun: true)
         try Self.practice(journal, sam, at: Self.monday + 3_600, minutes: 10, bpm: 80)
         try Self.practice(
             journal, sam, at: Self.monday + 7_200, minutes: 10, bpm: 70, song: "Song B")
+        try Self.practice(
+            journal, sam, at: Self.monday + 10_800, minutes: 10, bpm: 90, reps: 4,
+            song: "Song B")
 
         // Act
         let week = try #require(
             try journal.blockWeeks(
-                for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, calendar: Self.calendar
+                for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
+                calendar: Self.calendar
             ).first)
 
-        // Assert: the cold run neither counted nor charted
+        // Assert: the cold run's time counted, its tempo not; four in a row
+        // hold no tempo
         #expect(
             week.songs == [
-                "Song A": SongWeek(cleanRuns: 1, bestBPM: 80),
-                "Song B": SongWeek(cleanRuns: 1, bestBPM: 70),
+                "Song A": SongWeek(seconds: 20 * 60, heldBPM: 80),
+                "Song B": SongWeek(seconds: 20 * 60, heldBPM: 70),
             ])
     }
 
-    @Test func theWeeksSongIsTheOneWithTheMostCleanRuns() {
-        // Arrange: A three clean runs, best 60 of 92; B one, at 100 of 100
-        let week = BlockWeek(
-            number: 1, start: Self.monday, fullDays: 3, shortDays: 0, practicedScales: false,
-            songs: [
-                "A": SongWeek(cleanRuns: 3, bestBPM: 60), "B": SongWeek(cleanRuns: 1, bestBPM: 100),
-            ], metGoal: false)
+    @Test func oneFastRunIsntTheWeeksTempo() throws {
+        // Arrange: one clean run at 100, then four at 80
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        for (offset, bpm) in [100, 80, 80, 80, 80].enumerated() {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: bpm, in: step,
+                at: Self.monday + Double(offset + 1) * 60)
+        }
+        try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
+
+        // Act
+        let week = try #require(
+            try journal.blockWeeks(
+                for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
+                calendar: Self.calendar
+            ).first)
+
+        // Assert: held at the slowest of the five
+        #expect(week.songs["Song A"]?.heldBPM == 80)
+    }
+
+    @Test func aSongsTimeIsTheTimeInItsStepsPausesLeftOut() throws {
+        // Arrange: Song A's step open half an hour, 25 minutes of it paused
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(journal, sam, at: Self.monday + 3_600, minutes: 30, bpm: 80)
+        let session = try #require(
+            try journal.sessions(
+                for: sam, in: DateInterval(start: .distantPast, end: .distantFuture)
+            ).first)
+        try journal.recordStepTimes([300], of: session, for: sam)
+
+        // Act
+        let weeks = try journal.blockWeeks(
+            for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
+            calendar: Self.calendar)
+
+        // Assert: the five minutes played, not the half hour open
+        #expect(weeks.first?.songs["Song A"]?.seconds == 300)
+    }
+
+    @Test func theWeeksSongIsTheOneWorkedOnLongest() {
+        // Arrange: A half an hour, held at 60 of 92; B ten minutes, at 100
+        // of 100
+        let week = Self.blockWeek(songs: [
+            "A": SongWeek(seconds: 1_800, heldBPM: 60), "B": SongWeek(seconds: 600, heldBPM: 100),
+        ])
 
         // Act
         let song = week.mostPracticedSong(fullSpeeds: ["A": 92, "B": 100])
@@ -148,14 +217,26 @@ struct BlockWeeksTests {
         #expect(song == SongTempo(path: "A", bpm: 60, fullSpeedBPM: 92))
     }
 
+    @Test func theWeeksSongWithoutFiveCleanInARowHasNoFigure() {
+        // Arrange: A worked on longest, never five clean in a row
+        let week = Self.blockWeek(songs: [
+            "A": SongWeek(seconds: 1_800, heldBPM: nil),
+            "B": SongWeek(seconds: 600, heldBPM: 100),
+        ])
+
+        // Act
+        let song = week.mostPracticedSong(fullSpeeds: ["A": 92, "B": 100])
+
+        // Assert: not another song's figure in its place
+        #expect(song == nil)
+    }
+
     @Test(arguments: [nil, 0])
     func aMostPracticedSongWithoutAFullSpeedHasNoFigure(fullSpeed: Int?) {
         // Arrange: A the most practiced, its full speed unknown
-        let week = BlockWeek(
-            number: 1, start: Self.monday, fullDays: 3, shortDays: 0, practicedScales: false,
-            songs: [
-                "A": SongWeek(cleanRuns: 3, bestBPM: 60), "B": SongWeek(cleanRuns: 1, bestBPM: 100),
-            ], metGoal: false)
+        let week = Self.blockWeek(songs: [
+            "A": SongWeek(seconds: 1_800, heldBPM: 60), "B": SongWeek(seconds: 600, heldBPM: 100),
+        ])
 
         // Act
         let song = week.mostPracticedSong(
@@ -182,7 +263,7 @@ struct BlockWeeksTests {
 
         // Act
         let weeks = try journal.blockWeeks(
-            for: sam, at: Self.monday + 5 * Self.day, blockWeeks: 12, goalDays: 5,
+            for: sam, at: Self.monday + 5 * Self.day, blockWeeks: 12, goalDays: 5, inARow: 5,
             calendar: Self.calendar)
 
         // Assert
@@ -198,7 +279,8 @@ struct BlockWeeksTests {
         // Act & Assert
         #expect(
             try journal.blockWeeks(
-                for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, calendar: Self.calendar
+                for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
+                calendar: Self.calendar
             ).isEmpty)
     }
 }

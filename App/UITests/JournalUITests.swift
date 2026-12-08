@@ -127,8 +127,9 @@ final class JournalUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheBlockReadsTheSongPracticedMostAndItsBestTempo() throws {
-        // Arrange: a session on Song 120 at full speed, two clean reps
+    func testTheBlockReadsTheSongPracticedMostAndItsTempoForFiveInARow() throws {
+        // Arrange: a session on Song 120 at full speed: the cold run, then
+        // five clean in a row
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
@@ -146,7 +147,7 @@ final class JournalUITests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(week.waitForExistence(timeout: 10))
         let said = week.value as? String ?? ""
-        XCTAssertTrue(said.hasSuffix("song Song 120: best 120 of 120 BPM"), said)
+        XCTAssertTrue(said.hasSuffix("song Song 120: 5 clean in a row at 120 of 120 BPM"), said)
         XCTAssertFalse(said.contains("scale"), said)
     }
 
