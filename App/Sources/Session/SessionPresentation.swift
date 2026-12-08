@@ -15,6 +15,18 @@ struct SessionPresentation: ViewModifier {
     let exists: (SidebarItem) -> Bool
     @Environment(MetronomeModel.self) private var metronome
 
+    /// The session and the click's tempo, which a new session or a change
+    /// of either hands to the session.
+    private struct ClickTempo: Equatable {
+        let session: ObjectIdentifier?
+        let bpm: Int?
+    }
+
+    /// The click's tempo while it runs.
+    private var clickBPM: Int? {
+        metronome.isRunning ? Int(metronome.settings.tempoBPM.rounded()) : nil
+    }
+
     func body(content: Content) -> some View {
         content
             .focusedSceneValue(\.session, flow.session)
@@ -23,6 +35,10 @@ struct SessionPresentation: ViewModifier {
             // the session's end, stops a click the step started.
             .onChange(of: flow.session?.clickTempo, initial: true) { _, tempo in
                 metronome.follow(stepTempo: tempo)
+            }
+            // Reps away from the song are played to the click, at its tempo.
+            .task(id: ClickTempo(session: flow.session.map(ObjectIdentifier.init), bpm: clickBPM)) {
+                flow.session?.clickBPM = clickBPM
             }
             .onChange(of: flow.session?.isEnded == true) { _, isEnded in
                 guard isEnded else { return }

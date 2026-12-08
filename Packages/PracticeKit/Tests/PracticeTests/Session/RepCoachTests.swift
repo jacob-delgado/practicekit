@@ -69,3 +69,18 @@ struct RepCoachTests {
         #expect(coach.target == 3)
     }
 }
+
+struct RepTempoTests {
+    @Test(arguments: [StepKind.song, .hearIt, .eyesClosed, .review, .oneItem])
+    func aStepThatPlaysTheSongTakesTheSongsTempo(kind: StepKind) {
+        // Act & Assert
+        #expect(kind.repTempo(songBPM: 120, clickBPM: 80) == 120)
+    }
+
+    @Test(arguments: [StepKind.scale, .warmUp, .chordChanges])
+    func anyOtherStepTakesTheClicksTempo(kind: StepKind) {
+        // Act & Assert: the click's, or none with the click off
+        #expect(kind.repTempo(songBPM: 120, clickBPM: 80) == 80)
+        #expect(kind.repTempo(songBPM: 120, clickBPM: nil) == nil)
+    }
+}

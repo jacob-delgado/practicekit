@@ -121,6 +121,36 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
+    func testAScaleGoalCountsRunsAtTheClicksTempo() throws {
+        // Arrange: the scale alone, and a goal on it of 5 clean in a row at
+        // 80 BPM, the tempo its step clicks at
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.chooseDrill("Scale")
+        app.buttons["Add a Goal…"].click()
+        XCTAssertTrue(app.popovers.radioButtons["Tempo"].waitForExistence(timeout: 5))
+        app.popovers.radioButtons["Tempo"].click()
+        app.popovers.textFields["5 clean in a row at … BPM"].doubleClick()
+        app.typeText("80")
+        app.popovers.buttons["Add"].click()
+        let goal = app.checkBoxes["A minor pentatonic, position 1: 5 clean in a row at 80 BPM"]
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+
+        // Act: the scale step, with five clean runs to its click
+        choose("5 min", in: app)
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 10))
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
+        // Assert
+        XCTAssertTrue(goal.waitForExistence(timeout: 10))
+        XCTAssertEqual(goal.value as? Int, 1)
+    }
+
+    @MainActor
     func testAGoalCanBeForAnyOfTodaysItems() throws {
         // Arrange: Song 120 chosen; a tempo goal offers it and the next scale
         // on the path

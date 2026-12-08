@@ -204,8 +204,11 @@ final class SessionModel {
 
     /// The session's song as it plays, in beats per minute (its tempo at
     /// the player's speed); nil when it isn't the song showing. Kept with
-    /// each rep, for best clean tempo.
+    /// each rep of a step that plays the song, for best clean tempo.
     var songTempoBPM: Int?
+    /// The click's tempo while it runs; nil while it is stopped. Kept with
+    /// each rep of any other step (a scale, a warm-up, chord changes).
+    var clickBPM: Int?
 
     /// The session's song, by its path in the library.
     var songPath: String? { record.songPath }
@@ -228,7 +231,7 @@ final class SessionModel {
         let step = record.orderedSteps[run.index]
         let recorded: RepCoach.Recorded
         do { recorded = try run.record(rep) } catch { return Self.nothingToDo(error) }
-        let tempo = songTempoBPM
+        let tempo = run.step.kind.repTempo(songBPM: songTempoBPM, clickBPM: clickBPM)
         let date = Date.now
         problems.attempt(.notSaved("your rep")) { [journal] in
             try journal.recordRep(
