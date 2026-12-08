@@ -113,8 +113,17 @@ final class ImportModel {
         queue.clearSettled()
     }
 
+    /// Whether "Tell me when each song is ready" can't work, as
+    /// notifications aren't allowed.
+    private(set) var notificationsBlocked = false
+
     func requestNotificationPermission() {
-        Task { await notifier.requestPermission() }
+        Task { notificationsBlocked = !(await notifier.requestPermission()) }
+    }
+
+    /// Finds out whether notifications are still allowed.
+    func checkNotifications() async {
+        notificationsBlocked = !(await notifier.isAllowed())
     }
 
     /// Where songs are saved, the space the waiting songs need, and the

@@ -2,15 +2,25 @@ import UserNotifications
 
 /// Tells the person when a song is ready, if they asked to be told.
 struct ReadyNotifier {
-    func requestPermission() async {
+    /// Asks to notify, the first time; whether notifications are allowed.
+    func requestPermission() async -> Bool {
         do {
-            _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [
+            return try await UNUserNotificationCenter.current().requestAuthorization(options: [
                 .alert, .sound,
             ])
         } catch {
-            // A refusal is the person's answer; the setting simply has no
-            // effect.
+            // The system couldn't ask: as good as a refusal, which the
+            // import screen says, with where to allow them.
+            return false
         }
+    }
+
+    /// Whether notifications are allowed now: the person can turn them off
+    /// in System Settings at any time.
+    func isAllowed() async -> Bool {
+        let status = await UNUserNotificationCenter.current().notificationSettings()
+            .authorizationStatus
+        return status == .authorized || status == .provisional
     }
 
     func announce(_ song: String) async {

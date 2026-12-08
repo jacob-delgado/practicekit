@@ -1,3 +1,4 @@
+import AppKit
 import Audio
 import Library
 import Pipeline
@@ -64,7 +65,24 @@ struct ImportView: View {
                 .onChange(of: notify) { _, isOn in
                     if isOn { model.requestNotificationPermission() }
                 }
+                .task(id: notify) { if notify { await model.checkNotifications() } }
+            if notify && model.notificationsBlocked {
+                HStack {
+                    TintedIconLabel.problem(
+                        "PracticeKit isn't allowed to send notifications, so it can't tell you. Allow them in System Settings."
+                    )
+                    Button("Open Notification Settings", action: openNotificationSettings)
+                }
+            }
             Text(model.spaceSummary)
+        }
+    }
+
+    private func openNotificationSettings() {
+        if let url = URL(
+            string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")
+        {
+            NSWorkspace.shared.open(url)
         }
     }
 }
