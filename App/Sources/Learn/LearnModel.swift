@@ -305,6 +305,9 @@ final class LearnModel {
 
     func box(of card: Card) -> Int { reviews[card.id]?.box ?? 1 }
 
+    /// Whether `card` has never been answered.
+    func isNew(_ card: Card) -> Bool { reviews[card.id] == nil }
+
     func showAnswer() { isShowingAnswer = true }
 
     /// Records the answer, moves the card between boxes, and turns to the next.

@@ -43,4 +43,10 @@ struct LeitnerTests {
             !Leitner.isDue(
                 box: 1, reviewed: Self.day(5), now: Self.day(5) + 3_600, calendar: Self.calendar))
     }
+
+    @Test(arguments: [(1, "Every day"), (2, "Every 3 days"), (3, "Every week")])
+    func eachBoxIsNamedForHowOftenItComesUp(box: Int, name: String) {
+        // Act & Assert
+        #expect(Leitner.howOften(box: box) == name)
+    }
 }
