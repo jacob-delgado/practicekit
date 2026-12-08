@@ -269,8 +269,8 @@ final class LearnUITests: XCTestCase {
         app.buttons["Play the Sound"].click()
         app.buttons["Show Answer"].click()
 
-        // Assert: a mode, on A when heard
-        let answer = app.staticTexts.matching(
+        // Assert: a mode, on A when heard, on the card
+        let answer = app.groups["Flash card"].staticTexts.matching(
             NSPredicate(
                 format: "value MATCHES %@",
                 "(A (Dorian|Mixolydian|Phrygian|Lydian|Ionian|Aeolian): .*)"
