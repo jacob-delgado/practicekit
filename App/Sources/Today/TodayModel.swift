@@ -23,6 +23,9 @@ final class TodayModel {
 
     /// The minutes planned, if chosen.
     var minutes: Int? { length.minutes }
+    /// The minutes of each sitting: one, or past an hour and a half two,
+    /// of which the plan is the first.
+    var sittings: [Int] { minutes.map(SessionPlan.sittings(of:)) ?? [] }
     /// What to work on: a song (or a part), drills, or both.
     private(set) var focus = PracticeFocus() {
         didSet {
@@ -144,7 +147,8 @@ final class TodayModel {
         let inputs = PlanInputs(focus: focus, minutes: minutes, rules: rules)
         guard inputs != plannedFor || draft == nil else { return }
         do {
-            let steps = try SessionPlan.suggest(minutes: minutes, focus: focus, rules: rules)
+            let steps = try SessionPlan.suggest(
+                minutes: SessionPlan.sittings(of: minutes)[0], focus: focus, rules: rules)
             show(.ready(PlanDraft(suggested: steps)), for: inputs)
         } catch SessionPlan.Failure.tooShort(let minimum) {
             show(.waiting("A session is at least \(minimum) minutes."), for: nil)

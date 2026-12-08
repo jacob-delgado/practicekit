@@ -173,6 +173,47 @@ struct SessionPlanTests {
         #expect(plan.last?.step == .eyesClosed(Self.song))
     }
 
+    @Test(arguments: [(30, [30]), (90, [90]), (91, [46, 45]), (120, [60, 60]), (180, [90, 90])])
+    func pastAnHourAndAHalfIsTwoSittings(minutes: Int, sittings: [Int]) {
+        // Act & Assert
+        #expect(SessionPlan.sittings(of: minutes) == sittings)
+    }
+
+    @Test func aMiddleStretchGivesTheDrillsTimeToTheSongAndTheReview() throws {
+        // Arrange
+        var focus = PracticeFocus()
+        focus.choose(Self.song)
+        try focus.choose(.scale(.nextOnPath))
+        try focus.choose(.changes(.fromSong))
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 90, focus: focus)
+
+        // Assert: the drills open and close; the middle is the song and the
+        // review, which the last then leaves out, ending on the song
+        let stretches = plan.split { $0.step == .rest }.map { $0.map(\.kind) }
+        #expect(
+            stretches == [
+                [.tune, .hearIt, .scale, .song, .chordChanges],
+                [.song, .review],
+                [.scale, .song, .chordChanges, .eyesClosed],
+            ])
+    }
+
+    @Test func withoutASongEveryStretchKeepsItsDrills() throws {
+        // Arrange
+        var focus = PracticeFocus()
+        try focus.choose(.scale(.nextOnPath))
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 90, focus: focus)
+
+        // Assert
+        let stretches = plan.split { $0.step == .rest }.map { $0.map(\.kind) }
+        #expect(stretches.count == 3)
+        #expect(stretches.allSatisfy { $0.contains(.scale) })
+    }
+
     @Test func turningBreaksOffKeepsOneStretch() throws {
         // Arrange
         var focus = PracticeFocus()

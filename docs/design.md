@@ -231,7 +231,11 @@ by the input and output latency; tempo and length lock once a loop exists.
   each step's share of the time: its minutes, its name, what it works on.
   Song steps are tinted, a break only outlined; a long plan wraps onto more
   rows. "Go over or under; the journal records what happened." Past 90
-  minutes it notes the long break the method advises.
+  minutes the plan is the first of two sittings, half the time (the longer
+  half), and says so: "Over 90 minutes is better as two sittings. This plan
+  is the first 46 minutes; then take at least 90 minutes off the guitar,
+  and plan the other 45." A plan edited past 90 minutes notes the long
+  break the method advises.
 - **Edit Plan…** (also in the Session menu) opens a sheet to change the
   plan before approving it: each step's minutes (1 to 60), its place (Move
   Up and Down, ⌥⌘↑ and ⌥⌘↓ on the selected step, or drag), removing a
@@ -674,7 +678,8 @@ today's song whole. Its reps count toward that item's goals.
 | 5 min | Only what was chosen: song 3, scale 2, chord changes 2, warm-up 1 |
 | 6–10 min | Tune 1, hear it first 1, warm-up 2, scale 3, song 5, chord changes 3, eyes closed 1 |
 | 11–30 min | Tune 2, hear it first 1, warm-up 3, scale 3, song 6, chord changes 4, review 4, eyes closed 2 |
-| Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, review and eyes closed close the last, the scale, song and chord changes are in each |
+| Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, eyes closed closes the last, so the session ends on the song; the song is in each, and so are the scale and chord changes, except that with a song a middle stretch gives their time to the song and the review, so the drills aren't repeated stretch after stretch; the review is in the middle stretches, or with none, in the last |
+| Over 90 min | Two sittings: the plan is the first, half the time |
 
 ## Data model
 
