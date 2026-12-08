@@ -61,13 +61,14 @@ extension SessionModel {
     }
 
     /// What the count of clean in a row is for, while a step on the song
-    /// plays a stretch other than its own: "Chorus alone", or a loop's,
-    /// said to be uncharted only in a step whose runs are charted; nil for
-    /// the step's own.
+    /// plays a stretch other than its own: "Chorus alone", "the whole
+    /// song" in a step on one part, or a loop's, said to be uncharted only
+    /// in a step whose runs are charted; nil for the step's own.
     var countsFor: String? {
         guard run.step.kind.playsSong else { return nil }
         switch songPlaying.covering {
         case .wholeSong:
+            if case .part = stepSong { return "the whole song" }
             return nil
         case .section(let id, let name, _):
             if case .part(_, let part) = stepSong, part.id == id { return nil }

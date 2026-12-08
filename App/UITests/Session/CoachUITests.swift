@@ -324,4 +324,24 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Clean in a row: a loop"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Save Loop as Section…"].exists)
     }
+
+    @MainActor
+    func testTheWholeSongInAStepOnAPartSaysSo() throws {
+        // Arrange: a session on Song Parts' chorus, looped, its cold run
+        // played
+        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
+        app.chooseSong("Song Parts, Chorus")
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 15))
+        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.staticTexts["Clean in a row"].waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Clear Loop"].click()
+
+        // Assert: the count is the whole song's, charted as the song's
+        XCTAssertTrue(
+            app.staticTexts["Clean in a row: the whole song"].waitForExistence(timeout: 5))
+    }
 }
