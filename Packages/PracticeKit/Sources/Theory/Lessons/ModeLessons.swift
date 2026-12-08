@@ -42,7 +42,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.mixolydian", chapter: .modes, title: "Mixolydian: major with a flat 7th",
             text:
-                "\(mixolydian.name) is \(home) major with \(change?.note ?? "") instead of \(change?.instead ?? ""). With no leading note pulling up to \(home), it sounds relaxed and bluesy: rock, blues and folk. Loop the backing chords (\(chords.joined(separator: " – "))) and land on \(change?.note ?? "") over the \(home) chord.",
+                "\(mixolydian.name) is \(home) major with \(change?.note ?? "") instead of \(change?.instead ?? ""). With no leading tone pulling up to \(home), it sounds relaxed and bluesy: rock, blues and folk. Loop the backing chords (\(chords.joined(separator: " – "))) and land on \(change?.note ?? "") over the \(home) chord.",
             hear: Hear(
                 label: "Hear \(mixolydian.name) Over Its Chords", scale: mixolydian, sound: .chords)
         )

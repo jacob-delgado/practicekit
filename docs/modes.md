@@ -74,7 +74,7 @@ In words:
 
 ## Mixolydian
 
-Major with a flat 7th (♭7): no leading note pulling up to home, so it sounds relaxed and bluesy. In a word: bluesy major.
+Major with a flat 7th (♭7): no leading tone pulling up to home, so it sounds relaxed and bluesy. In a word: bluesy major.
 
 Heard in rock, blues and folk.
 
