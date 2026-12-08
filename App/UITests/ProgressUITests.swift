@@ -97,8 +97,8 @@ final class ProgressUITests: XCTestCase {
 
     @MainActor
     func testACleanRepOnASongChartsItsTempo() throws {
-        // Arrange: a session on Song 120 (its tempo known: 120 BPM), one
-        // clean rep at full speed
+        // Arrange: a session on Song 120 (its tempo known: 120 BPM): the cold
+        // run, which isn't charted, then one clean rep at full speed
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
@@ -109,6 +109,7 @@ final class ProgressUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
         app.buttons["It was clean"].click()
+        app.typeKey(.return, modifierFlags: [])
         app.finishSession()
         app.sheets.buttons["Good: the session"].click()
         app.sheets.buttons["Done"].click()

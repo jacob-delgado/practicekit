@@ -94,16 +94,16 @@ extension Journal {
     }
 
     /// The fastest clean rep on `songPath` each day in `interval`, oldest
-    /// first, for charting best clean tempo. Reps without a tempo give no
-    /// point: blank, never zero.
+    /// first, for charting best clean tempo, from each session's
+    /// `cleanSongRuns`. Reps without a tempo give no point: blank, never
+    /// zero.
     public func bestCleanTempos(
         on songPath: String, for person: Person, in interval: DateInterval,
         calendar: Calendar = .current
     ) throws -> [DayTempo] {
         let reps = try sessions(for: person, in: interval)
             .filter { $0.songPath == songPath }
-            .flatMap(\.orderedSteps).flatMap(\.orderedReps)
-            .filter(\.isClean)
+            .flatMap(\.cleanSongRuns)
         var best: [Date: Int] = [:]
         for rep in reps {
             guard let bpm = rep.tempoBPM else { continue }
