@@ -9,8 +9,12 @@ struct CoachView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if model.coach.awaitsColdRun {
-                Text("Cold run first: play it once before warming up on it.")
+            if model.coach.awaitsFirstRun {
+                Text(
+                    model.coach.awaitsColdRun
+                        ? "Cold run first: play it once before warming up on it."
+                        : "First run: play it once before warming up on it. Today's cold run came earlier."
+                )
                 HStack {
                     Button("It was clean") { model.record(.clean) }
                     Button("It wasn't") { model.record(.miss) }
@@ -93,6 +97,14 @@ private struct HelpCard: View {
     coachPreview(on: .song)
 }
 
+#Preview("First run, the day's cold run played") {
+    // An hour plays the song in each of its two stretches.
+    coachPreview(on: .song, minutes: 60) { session in
+        session.record(.clean)
+        if let later = session.kinds.lastIndex(of: .song) { session.go(to: later) }
+    }
+}
+
 #Preview("Two clean in a row") {
     coachPreview(on: .warmUp) { session in
         session.record(.clean)
@@ -120,14 +132,14 @@ private struct HelpCard: View {
     }
 }
 
-/// The coach on the first `kind` step of a 15-minute session on a song
+/// The coach on the first `kind` step of a session of `minutes` on a song
 /// with a warm-up, after `act`, as wide as the current step's card.
 @MainActor
 private func coachPreview(
-    on kind: StepKind, _ act: (SessionModel) -> Void = { _ in }
+    on kind: StepKind, minutes: Int = 15, _ act: (SessionModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
-    let flow = SessionFlow.preview(library, song: PreviewLibrary.typicalSong)
+    let flow = SessionFlow.preview(library, minutes: minutes, song: PreviewLibrary.typicalSong)
     if let session = flow.session {
         session.go(to: session.kinds.firstIndex(of: kind) ?? 0)
         act(session)

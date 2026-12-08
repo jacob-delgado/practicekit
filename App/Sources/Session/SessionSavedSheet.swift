@@ -30,10 +30,11 @@ struct SessionSavedSheet: View {
                         Duration.seconds(model.elapsed.rounded()).formatted(
                             .units(allowed: [.minutes, .seconds])))
                 }
-                // Only a song has a cold run: the first play of the day.
+                // Only a song has a cold run: the first play of the day. A
+                // later sitting's is its first run, an ordinary rep.
                 if model.record.songPath != nil {
                     GridRow {
-                        Text("Cold run")
+                        Text(model.startsWithDaysColdRun ? "Cold run" : "First run")
                         Text(
                             model.coldRun.map { $0 == .clean ? "Clean" : "Not clean" }
                                 ?? "Not played")

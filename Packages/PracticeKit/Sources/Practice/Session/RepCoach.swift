@@ -8,11 +8,17 @@ public enum Rep: Equatable, Sendable {
 
 /// The coach for an item: a cold run first, then clean reps in a row until
 /// it passes. A miss starts the count again; misses in a row bring help.
+/// The cold run is the day's first play of the song; once it is played, a
+/// later step on the song asks for its first run alone the same way, and
+/// counts it as a rep.
 public struct RepCoach: Equatable, Sendable {
     /// Where the coach is with the item.
     public enum Phase: Equatable, Sendable {
         /// The next try is the cold run.
         case awaitingColdRun
+        /// The next try is a first run after the day's cold run: asked for
+        /// alone, but warm, so it counts as a rep.
+        case awaitingFirstRun
         /// Counting tries: clean in a row, and misses in a row.
         case counting(streak: Int, missesInARow: Int)
     }
@@ -56,6 +62,20 @@ public struct RepCoach: Equatable, Sendable {
 
     /// Whether the next rep is the cold run.
     public var awaitsColdRun: Bool { phase == .awaitingColdRun }
+    /// Whether the next rep is asked for alone, before warming up on the
+    /// item: the cold run, or a first run after it.
+    public var awaitsFirstRun: Bool {
+        switch phase {
+        case .awaitingColdRun, .awaitingFirstRun: true
+        case .counting: false
+        }
+    }
+
+    /// The day's cold run of the song came earlier: a coach still waiting
+    /// for one waits for an ordinary first run instead.
+    public mutating func coldRunPlayedEarlier() {
+        if phase == .awaitingColdRun { phase = .awaitingFirstRun }
+    }
     /// Clean reps in a row now.
     public var streak: Int {
         if case .counting(let streak, _) = phase { streak } else { 0 }
@@ -75,11 +95,19 @@ public struct RepCoach: Equatable, Sendable {
     /// help.
     @discardableResult
     public mutating func record(_ rep: Rep) -> Recorded {
-        guard case .counting(let streak, let misses) = phase else {
+        switch phase {
+        case .awaitingColdRun:
             coldRun = rep
             phase = .counting(streak: 0, missesInARow: 0)
             return Recorded(wasColdRun: true, broughtHelp: false)
+        case .awaitingFirstRun: return count(rep, afterStreak: 0, misses: 0)
+        case .counting(let streak, let misses):
+            return count(rep, afterStreak: streak, misses: misses)
         }
+    }
+
+    /// Counts a rep after `streak` clean and `misses` missed in a row.
+    private mutating func count(_ rep: Rep, afterStreak streak: Int, misses: Int) -> Recorded {
         reps.append(rep)
         switch rep {
         case .clean:
