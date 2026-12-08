@@ -11,15 +11,17 @@ public struct Meter: Hashable, Sendable {
         self.noteValue = noteValue
     }
 
-    /// The time signatures the metronome offers.
+    /// The time signatures the metronome offers: 12/8 for a slow blues or
+    /// ballad.
     public static let offered = [
         Meter(beats: 2, noteValue: 4), Meter(beats: 3, noteValue: 4),
         Meter(beats: 4, noteValue: 4), Meter(beats: 5, noteValue: 4),
         Meter(beats: 6, noteValue: 8), Meter(beats: 7, noteValue: 8),
+        Meter(beats: 12, noteValue: 8),
     ]
 
     /// Whether its eighths fall in threes, each three a beat of a dotted
-    /// quarter: 6/8 is felt in two, not six.
+    /// quarter: 6/8 is felt in two, not six, and 12/8 in four.
     public var isCompound: Bool { noteValue == 8 && beats > 3 && beats.isMultiple(of: 3) }
 
     /// The beats counted in a bar: 2 in 6/8.

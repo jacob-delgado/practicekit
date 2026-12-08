@@ -2,17 +2,25 @@ import Metronome
 import Testing
 
 struct MetronomeSettingsTests {
-    @Test func sixEightIsCountedInTwoDottedQuarterBeatsOfThreeEighths() {
+    /// 6/8 is felt in two, and 12/8, a slow blues's or ballad's, in four.
+    @Test(arguments: [(Meter(beats: 6, noteValue: 8), 2), (Meter(beats: 12, noteValue: 8), 4)])
+    func aCompoundMeterIsCountedInDottedQuarterBeatsOfThreeEighths(meter: Meter, beats: Int) {
         // Arrange
         var settings = MetronomeSettings()
 
         // Act
-        settings.setMeter(Meter(beats: 6, noteValue: 8))
+        settings.setMeter(meter)
 
-        // Assert: two beats, the first accented, each clicking its three eighths
-        #expect(settings.beatsPerBar == 2)
+        // Assert: the first beat accented, each clicking its three eighths
+        #expect(settings.beatsPerBar == beats)
         #expect(settings.clicksPerBeat == 3)
-        #expect((0..<2).map(settings.emphasis(ofBeat:)) == [.accent, .normal])
+        #expect(settings.emphasis(ofBeat: 0) == .accent)
+        #expect((1..<beats).map(settings.emphasis(ofBeat:)).allSatisfy { $0 == .normal })
+    }
+
+    @Test func twelveEightIsOfferedForSlowBluesAndBallads() {
+        // Act & Assert
+        #expect(Meter.offered.contains(Meter(beats: 12, noteValue: 8)))
     }
 
     @Test(arguments: [(Meter(beats: 7, noteValue: 8), 7), (Meter(beats: 5, noteValue: 4), 5)])

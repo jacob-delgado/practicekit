@@ -164,13 +164,15 @@ practice*, with *Count this as practice* and *Start today's session*.
 
 - Start/Stop, beat lights (accent amber, normal blue).
 - BPM 30–240 with −/+, slider and *Tap tempo*.
-- Time signature: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8.
-- 6/8 is counted as musicians count it: two beats of a dotted quarter
-  note, each three eighths, so the tempo is in dotted quarters and the
-  lights show two beats. 7/8 counts eighths. A line under the tempo says
-  which.
+- Time signature: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 12/8 (a slow blues or
+  ballad).
+- 6/8 and 12/8 are counted as musicians count them: beats of a dotted
+  quarter note, two or four to a bar, each three eighths, so the tempo is
+  in dotted quarters and the lights show the beats. 7/8 counts eighths. A
+  line under the tempo says which.
 - Clicks: 1 to 4 per beat, whatever note gets the beat (subdivisions
-  softer). Choosing 6/8 sets 3 per beat, its eighths; leaving it, 1.
+  softer). Choosing 6/8 or 12/8 sets 3 per beat, its eighths; leaving
+  them, 1.
 - Per-beat emphasis (accent, normal, silent), set by clicking a beat's
   light, with presets in a segmented control: *Accent on 1*, *All Even*,
   and the backbeat alone in the meters that have one (*2 Only* in 2/4,
