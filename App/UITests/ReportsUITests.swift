@@ -175,6 +175,40 @@ final class ReportsUITests: XCTestCase {
     }
 
     @MainActor
+    func testAReviewerSeesEachRepsTempoAndTheSongsFullSpeed() throws {
+        // Arrange: a session on Song 120 at full speed, the cold run and two
+        // clean, which felt good
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession("5 min", song: "Song 120")
+        XCTAssertTrue(app.buttons["It was clean"].waitForExistence(timeout: 10))
+        app.buttons["It was clean"].click()
+        for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
+        app.finishSession()
+        app.sheets.buttons["Good: the session"].click()
+        app.sheets.buttons["Done"].click()
+
+        // Act: this week's report, opened for review
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+
+        // Assert: the session's song at full speed and how it felt, then
+        // the step's cold run and each rep's tempo
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        XCTAssertTrue(review.waitForExistence(timeout: 10))
+        let heading = "Song 120 (full speed 120 BPM), felt good"
+        XCTAssertTrue(
+            review.staticTexts.matching(
+                NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", heading, heading)
+            ).firstMatch.waitForExistence(timeout: 5))
+        let line = "Song, Song 120: Cold run clean at 120 BPM · clean at 120, 120 BPM"
+        XCTAssertTrue(
+            review.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", line, line)
+            ).firstMatch.exists)
+    }
+
+    @MainActor
     func testAReportCanBeSharedThroughTheShareMenu() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()

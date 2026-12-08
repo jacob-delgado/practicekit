@@ -123,7 +123,7 @@ struct ReviewView: View {
                         Text(heading(session)).fontWeight(.medium)
                         ForEach(Array(session.namedSteps.enumerated()), id: \.offset) { _, step in
                             Text(
-                                step.tally.line.map { "\(Self.title(of: step)): \($0)" }
+                                step.line.map { "\(Self.title(of: step)): \($0)" }
                                     ?? Self.title(of: step))
                         }
                         if !session.note.isEmpty {
@@ -182,7 +182,8 @@ struct ReviewView: View {
         }
     }
 
-    /// "Monday, December 7: 22 of 30 min, Basket Case, stopped early".
+    /// "Monday, December 7: 22 of 30 min, Basket Case (full speed 92
+    /// BPM), stopped early, felt OK".
     private func heading(_ session: PracticeReport.Session) -> String {
         let ended =
             switch session.ending {
@@ -190,8 +191,14 @@ struct ReviewView: View {
             case "interrupted": ", cut short"
             default: ""
             }
+        let song = session.song.map { name in
+            ", \(name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
+        }
+        let felt = session.feeling.flatMap(PracticeSession.Feeling.init).map {
+            ", felt \(FaceButton.wordInSentence($0))"
+        }
         return
-            "\(session.startedAt.formatted(.dateTime.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(session.song.map { ", \($0)" } ?? "")\(ended)"
+            "\(session.startedAt.formatted(.dateTime.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(song ?? "")\(ended)\(felt ?? "")"
     }
 
     /// "Scale, F major, position 3": the step's kind, and what it worked on.

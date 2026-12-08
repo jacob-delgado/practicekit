@@ -57,8 +57,9 @@ public struct StepTally: Codable, Equatable, Sendable {
         return slowest == fastest ? " at \(fastest) BPM" : " at \(slowest)–\(fastest) BPM"
     }
 
-    /// One line a change, its minutes in the order they were timed.
-    private var changeLines: [String] {
+    /// One line a change, its minutes in the order they were timed: "G→C:
+    /// 18 then 21 in a minute".
+    public var changeLines: [String] {
         var order: [String] = []
         var counts: [String: [Int]] = [:]
         for minute in changes {

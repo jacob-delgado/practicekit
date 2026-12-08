@@ -617,7 +617,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 - **Review** (a teacher or friend opens it): the person's week, comments on a
   day or a moment, suggested goals, progress marks (for example
   *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
-  own journal.
+  own journal. Each session says its song's full speed and how it felt
+  ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
+  teacher judges readiness to move up by: "Cold run clean at 60 BPM · clean
+  at 61, 63, 65, 65 BPM · missed at 67 BPM" (three or more alike in a row
+  as "80 ×6").
 - **Reply:** comments go into the journal; each suggested goal and progress
   mark is accepted or declined by the person.
 
