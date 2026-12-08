@@ -1,7 +1,7 @@
 /// How far a song is moved from the key it was recorded in: whole
 /// semitones, which on a guitar are frets, up when positive. Saved as the
 /// bare number of semitones.
-public struct KeyShift: Hashable, Sendable, Comparable, Codable {
+public struct KeyShift: Hashable, Sendable, Strideable, Codable {
     /// Semitones up; negative is down.
     public let semitones: Int
 
@@ -41,6 +41,12 @@ public struct KeyShift: Hashable, Sendable, Comparable, Codable {
 
     /// Whether `lhs` moves the song lower than `rhs`.
     public static func < (lhs: KeyShift, rhs: KeyShift) -> Bool { lhs.semitones < rhs.semitones }
+
+    /// The frets from this move to `other`.
+    public func distance(to other: KeyShift) -> Int { other.semitones - semitones }
+
+    /// This move, `frets` higher.
+    public func advanced(by frets: Int) -> KeyShift { KeyShift(semitones: semitones + frets) }
 
     /// Reads the bare number of semitones.
     public init(from decoder: any Decoder) throws {
