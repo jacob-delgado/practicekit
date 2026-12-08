@@ -143,4 +143,33 @@ struct BestTempoTests {
         let cold = try #require(session.orderedSteps.first?.orderedReps.first)
         #expect(cold.isColdRun && !cold.isClean && cold.tempoBPM == 72)
     }
+
+    @Test func eachDaysCleanColdRunIsAPointApartFromTheHeldLine() throws {
+        // Arrange: Monday clean at 72, then five warm at 80; Tuesday missed
+        // at 75; Wednesday clean at 78
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday,
+            reps: Array(repeating: (true, 80), count: 5), coldRun: 72)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday + 86_400, reps: [], coldRun: 75,
+            coldRunMissed: true)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday + 2 * 86_400, reps: [], coldRun: 78)
+
+        // Act
+        let coldRuns = try journal.cleanColdRunTempos(
+            for: sam, in: Self.week, calendar: Self.calendar)
+
+        // Assert: the clean ones, and the line still only the warm reps'
+        #expect(
+            coldRuns == [
+                "Song A": [
+                    DayTempo(day: Self.monday, bpm: 72),
+                    DayTempo(day: Self.monday + 2 * 86_400, bpm: 78),
+                ]
+            ])
+        #expect(try Self.lines(journal, sam) == ["Song A": [DayTempo(day: Self.monday, bpm: 80)]])
+    }
 }

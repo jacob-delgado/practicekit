@@ -100,6 +100,7 @@ final class ProgressUITests: XCTestCase {
         // Arrange: a session on Song 120 (its tempo known: 120 BPM): the cold
         // run, which isn't one of them, then five clean at full speed
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        let today = Date.now.formatted(.dateTime.month().day())
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
         app.buttons["Song to work on today: none chosen"].click()
@@ -108,6 +109,7 @@ final class ProgressUITests: XCTestCase {
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
         app.buttons["It Was Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
@@ -117,7 +119,8 @@ final class ProgressUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Progress"].click()
 
-        // Assert: charted at 120, full speed reached, and what's next
+        // Assert: charted at 120 with the clean cold run beside it, full
+        // speed reached, and what's next
         let title = "Best tempo for 5 clean in a row: Song 120"
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
@@ -127,6 +130,9 @@ final class ProgressUITests: XCTestCase {
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))
         XCTAssertTrue(next.firstMatch.exists)
         try app.auditAccessibility()
+        chart.hover()
+        let note = "Pointed at \(today): 120 BPM; cold run clean at 120 BPM"
+        XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
     }
 
     /// Five clean in a row on Song 90, then on Song 120 (each with its
