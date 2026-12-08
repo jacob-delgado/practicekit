@@ -40,6 +40,7 @@ struct HowPlayed: Equatable {
     var tempoBPM: Int?
     var fullSpeedBPM: Int?
     var guitar = GuitarPart.heard
+    var covering = RepCoverage.wholeSong
 
     /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM), with
     /// the guitar off".
