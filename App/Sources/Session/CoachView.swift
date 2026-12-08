@@ -22,6 +22,8 @@ struct CoachView: View {
                 if model.coldRunIsOverALoop {
                     TintedIconLabel.problem(
                         "Today's cold run is the whole song: clear the loop first.")
+                    Button("Clear Loop") { player?.setLoop(nil) }
+                        .help("Clear Loop (\\)")
                 }
                 HStack {
                     Button("It Was Clean") { model.record(.clean) }
@@ -133,6 +135,14 @@ private struct HelpCard: View {
 
 #Preview("Cold run first") {
     coachPreview(on: .song)
+}
+
+#Preview("Cold run due, a loop on") {
+    coachPreview(on: .song) { session in
+        session.songPlaying = HowPlayed(
+            tempoBPM: 92, fullSpeedBPM: 92,
+            covering: .section(id: "chorus", name: "Chorus", loop: 30...45))
+    }
 }
 
 #Preview("After a clean cold run at 72 of 92 BPM") {
