@@ -32,10 +32,10 @@ struct FlashCard: View {
                 if model.isShowingAnswer {
                     Text(card.answer).font(.title2.weight(.bold))
                     HStack {
-                        Button("Not Yet") { model.answer(knewIt: false) }
+                        Button("Not Yet") { model.answer(card, knewIt: false) }
                             .keyboardShortcut(
                                 keysAreClean ? nil : KeyboardShortcut(.delete, modifiers: []))
-                        Button("I Knew It") { model.answer(knewIt: true) }
+                        Button("I Knew It") { model.answer(card, knewIt: true) }
                             .keyboardShortcut(keysAreClean ? nil : .defaultAction)
                     }
                 } else {
