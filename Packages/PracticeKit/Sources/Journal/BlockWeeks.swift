@@ -5,14 +5,35 @@ import Foundation
 public struct SongWeek: Equatable, Sendable {
     /// The seconds spent in the steps that played it.
     public let seconds: TimeInterval
-    /// Its best tempo held for that many clean warm runs in a row, at the
-    /// slowest of them, in BPM; nil when no such run had a tempo.
+    /// Its best tempo held for that many clean warm runs in a row of the
+    /// whole song, at the slowest of them, in BPM; nil when no such run
+    /// had a tempo.
     public let heldBPM: Int?
+    /// The section played alone that held the fastest tempo for that many
+    /// clean warm runs in a row; nil when none did.
+    public let bestSection: HeldSection?
 
-    /// `seconds` spent on the song, its tempo held at `heldBPM`.
-    public init(seconds: TimeInterval, heldBPM: Int?) {
+    /// `seconds` spent on the song, the whole of it held at `heldBPM`, and
+    /// `bestSection` the fastest of its sections played alone.
+    public init(seconds: TimeInterval, heldBPM: Int?, bestSection: HeldSection? = nil) {
         self.seconds = seconds
         self.heldBPM = heldBPM
+        self.bestSection = bestSection
+    }
+}
+
+/// A section of a song played alone, and its tempo held for clean runs in
+/// a row.
+public struct HeldSection: Equatable, Sendable {
+    /// The section's name when it was played: "Chorus".
+    public let name: String
+    /// Its tempo held for clean runs in a row, in BPM.
+    public let bpm: Int
+
+    /// The section called `name`, held at `bpm`.
+    public init(name: String, bpm: Int) {
+        self.name = name
+        self.bpm = bpm
     }
 }
 
@@ -114,15 +135,25 @@ extension Journal {
         var weeks: [String: SongWeek] = [:]
         for step in steps {
             guard let session = step.session, let song = session.songPath else { continue }
-            let held = coverages.stretches(of: step).filter { $0.coverage == .wholeSong }
+            let stretches = coverages.stretches(of: step)
+            let held = stretches.filter { $0.coverage == .wholeSong }
                 .flatMap { heldTempos(of: $0.reps, inARow: inARow, calendar: calendar) }
                 .map { $0.1 }
+            let sections = stretches.compactMap { stretch -> HeldSection? in
+                guard case .section(_, let name) = stretch.coverage,
+                    let bpm = heldTempos(of: stretch.reps, inARow: inARow, calendar: calendar)
+                        .map({ $0.1 }).max()
+                else { return nil }
+                return HeldSection(name: name, bpm: bpm)
+            }
             let seconds =
                 spent[StepPlace(session: session.id, order: step.order)] ?? step.secondsSpent
             let before = weeks[song]
             weeks[song] = SongWeek(
                 seconds: (before?.seconds ?? 0) + seconds,
-                heldBPM: ([before?.heldBPM].compactMap { $0 } + held).max())
+                heldBPM: ([before?.heldBPM].compactMap { $0 } + held).max(),
+                bestSection: ([before?.bestSection].compactMap { $0 } + sections)
+                    .max { $0.bpm < $1.bpm })
         }
         return weeks
     }
@@ -153,6 +184,36 @@ extension BlockWeek {
             let fullSpeed = fullSpeeds[path], fullSpeed > 0
         else { return nil }
         return SongTempo(path: path, bpm: bpm, fullSpeedBPM: fullSpeed)
+    }
+}
+
+extension BlockWeek {
+    /// The fastest section of the song worked on longest, played alone,
+    /// against the song's full speed, when the whole song has no figure
+    /// that week: a week of section work isn't a lost week, nor a clean
+    /// song. Nil when the whole song has a figure, or no section held.
+    public func sectionAlone(fullSpeeds: [String: Int]) -> SectionTempo? {
+        guard mostPracticedSong(fullSpeeds: fullSpeeds) == nil,
+            let path = songWorkedOnLongest, let section = songs[path]?.bestSection,
+            let fullSpeed = fullSpeeds[path], fullSpeed > 0
+        else { return nil }
+        return SectionTempo(
+            name: section.name,
+            tempo: SongTempo(path: path, bpm: section.bpm, fullSpeedBPM: fullSpeed))
+    }
+}
+
+/// A section played alone, its held tempo against its song's full speed.
+public struct SectionTempo: Equatable, Sendable {
+    /// The section's name: "Chorus".
+    public let name: String
+    /// Its held tempo, against the song's full speed.
+    public let tempo: SongTempo
+
+    /// The section called `name`, at `tempo`.
+    public init(name: String, tempo: SongTempo) {
+        self.name = name
+        self.tempo = tempo
     }
 }
 
