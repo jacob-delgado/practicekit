@@ -96,7 +96,7 @@ Two strips stay visible on every screen, and the bar holds the click:
    becomes fast and right, and beginners skip it because it's harder, so it
    is never more than a key away:
    - A step with a tempo starts the click at it: the warm-up at 60, the
-     scale at 80 (the first part of its gate). The next step, or the
+     scale at the tempo of the gate part being played (80, then 60). The next step, or the
      session's end, stops a click the step started, never one the person
      started. Turned off, the tempo reads "Click off (80 BPM)", and in
      such a step the bar adds "This step plays at 80 BPM".
@@ -356,7 +356,15 @@ Every suggestion the user takes is recorded.
   the chords and drone, landing on the changed note, ending each phrase
   on home) and its **ear**: the app plays the mode or its home's major or
   minor over a drone, five rounds in a random order, and the person says
-  which; 4 right passes. A passed
+  which; 4 right passes. **The coach passes the gate:** each run is
+  counted with Clean or Miss, and 5 clean in a row pass the part being
+  played, at its tempo or faster to the click (one note a click at 80, two
+  at 60, a mode's shape from 60; the eyes-closed run and the sound at any
+  tempo); a miss or a slower run starts the count again, and the next
+  part starts from nothing. Each part shows its count ("3 of 5 clean").
+  The click moves to the part's tempo. *I Know This One* marks the whole
+  scale passed for a player who can play it already, and *Undo* (or
+  Edit › Undo) puts it back as it was. A passed
   scale becomes a 1-minute review on day 7; a teacher can send a different
   order. The scale is not tied to the song's key. A scale chosen
   on Today runs through the same gate, and once passed is a minute's

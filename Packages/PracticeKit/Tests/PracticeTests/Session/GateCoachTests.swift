@@ -13,6 +13,7 @@ struct GateCoachTests {
         let passed = (1...5).map { _ in coach.record(.clean, tempoBPM: 80) }
 
         // Assert: the fifth passed it; two notes a click is next, at none yet
+        #expect(coach.target == 5)
         #expect(passed == [nil, nil, nil, nil, .oneNotePerClick])
         #expect(coach.current == .twoNotesPerClick && coach.streak == 0)
     }
