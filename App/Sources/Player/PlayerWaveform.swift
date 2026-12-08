@@ -43,7 +43,7 @@ struct PlayerWaveform: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(faded ? "\(name) (not heard)" : name)
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption)
             waveform(peaks: peaks, at: position, height: height, faded: faded)
                 .accessibilityLabel("\(name) waveform")
         }

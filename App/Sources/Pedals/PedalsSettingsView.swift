@@ -39,20 +39,16 @@ struct PedalAssignments: View {
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 if let problem = model.learnProblem {
-                    Label(problem, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
+                    TintedIconLabel.problem(problem)
                 }
                 Text(
                     "Press Assign…, then the pedal. A page turner's key works too; Escape cancels."
                 )
-                .foregroundStyle(.secondary)
             }
         }
         Section("MIDI devices") {
             if model.devices.isEmpty {
                 Text("None connected. Page turners that type keys need nothing connected here.")
-                    .foregroundStyle(.secondary)
             }
             ForEach(model.devices, id: \.name) { device in
                 LabeledContent(device.name, value: device.status)

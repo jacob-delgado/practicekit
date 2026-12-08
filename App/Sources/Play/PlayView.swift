@@ -159,7 +159,7 @@ struct PlayView: View {
             Label("Counted as practice.", systemImage: "checkmark.circle")
         } else {
             Text("Playing here counts as playing, not practice.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption)
         }
     }
 

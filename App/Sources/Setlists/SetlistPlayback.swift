@@ -47,7 +47,7 @@ private struct SetlistBanner: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Setlist \(run.name): \(run.index + 1) of \(run.songs.count)")
                     .fontWeight(.semibold)
-                Text(detail).font(.callout).foregroundStyle(.secondary)
+                Text(detail).font(.callout)
             }
             Spacer()
             if run.countdown != nil {

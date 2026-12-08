@@ -62,7 +62,6 @@ private struct QuizStart: View {
             )
             .fixedSize(horizontal: false, vertical: true)
             Text("You get one go a day. Leaving the quiz before the end finishes it for today.")
-                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             TopicRanks(standings: model.standings)
             let streak = model.summary.streak

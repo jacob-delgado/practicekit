@@ -109,7 +109,6 @@ struct ReviewView: View {
             Text(
                 "\(report.from.formatted(date: .abbreviated, time: .omitted)) to \(report.to.formatted(date: .abbreviated, time: .omitted)), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
             )
-            .foregroundStyle(.secondary)
         }
     }
 
@@ -128,7 +127,7 @@ struct ReviewView: View {
     private func sessions(_ report: PracticeReport) -> some View {
         Section("Sessions") {
             if report.sessions.isEmpty {
-                Text("No sessions in these days.").foregroundStyle(.secondary)
+                Text("No sessions in these days.")
             }
             ForEach(Self.days(of: report), id: \.self) { day in
                 ForEach(sessions(of: report, on: day)) { session in
@@ -147,7 +146,7 @@ struct ReviewView: View {
                             )
                         }
                         if !session.note.isEmpty {
-                            Text("“\(session.note)”").foregroundStyle(.secondary)
+                            Text("“\(session.note)”")
                         }
                         TextField(
                             "Comment", text: binding(session.id),

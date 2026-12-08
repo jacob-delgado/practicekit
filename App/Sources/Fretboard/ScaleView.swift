@@ -30,7 +30,7 @@ struct ScaleView: View {
                 }
                 content
                 if let problem = model.problem {
-                    Text(problem).foregroundStyle(.red)
+                    TintedIconLabel.problem(problem)
                 }
             }
             .padding(24)
@@ -120,8 +120,8 @@ struct ScaleView: View {
             Button("I Know This One", action: know)
                 .help("Mark the whole scale passed, if you can play it already. You can undo this.")
         case .passed(let step, let next, let known):
-            Label("You passed \(step.title).", systemImage: "checkmark.seal.fill")
-                .font(.headline).foregroundStyle(.green)
+            TintedIconLabel.success("You passed \(step.title).", systemImage: "checkmark.seal.fill")
+                .font(.headline)
             Text(
                 next.map { "Next time: \($0.title). This one comes back for review on day 7." }
                     ?? "That was the last scale on the path. Each one comes back for review on day 7."
@@ -137,10 +137,9 @@ struct ScaleView: View {
         case .pathDone:
             Text("Every scale on the path is passed.").font(.pageTitle)
             Text("Each one comes back for a minute's review on day 7 of the week.")
-                .foregroundStyle(.secondary)
         case .failed(let sentence):
-            Text(sentence).foregroundStyle(.red)
-            Text("Go on to the next step, or stop the session.").foregroundStyle(.secondary)
+            TintedIconLabel.problem(sentence)
+            Text("Go on to the next step, or stop the session.")
         }
     }
 }

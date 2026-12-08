@@ -140,12 +140,11 @@ struct PlayerView: View {
                     if let songStatus {
                         StatusControl(model: songStatus, song: model.song)
                         if let reached = songStatus.reached(model.song) {
-                            Text(reached).font(.caption).foregroundStyle(.secondary)
+                            Text(reached).font(.caption)
                         }
                     }
                     Label(recording.text, systemImage: recording.symbol)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
                     if let time = songStatus?.times[model.song.relativePath] {
                         Text(Self.describe(time))
                             .font(.callout)
@@ -155,7 +154,6 @@ struct PlayerView: View {
                         HStack {
                             Label(line, systemImage: "music.quarternote.3")
                                 .font(.callout)
-                                .foregroundStyle(.secondary)
                                 .help(
                                     model.isKeyChosen
                                         ? "The key you chose for the song."
@@ -333,7 +331,7 @@ private struct TakesList: View {
             InputProblemView(problem: problem)
         }
         if let problem = model.takeProblem {
-            Text(problem).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            TintedIconLabel.problem(problem)
         }
         if !model.takes.isEmpty || !model.unreadableTakes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {

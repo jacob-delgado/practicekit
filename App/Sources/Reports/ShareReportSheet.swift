@@ -64,7 +64,6 @@ struct ShareReportSheet: View {
             Text(
                 "Your sessions, steps and song statuses for these days. Songs go by name; their audio is never sent."
             )
-            .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             Picker("Days", selection: $range) {
                 ForEach(Range.allCases) { Text($0.rawValue).tag($0) }
@@ -115,7 +114,7 @@ struct ShareReportSheet: View {
                     Button("Try Again") { readDays() }
                 }
             }
-            if let problem { Text(problem).foregroundStyle(.red) }
+            if let problem { TintedIconLabel.problem(problem) }
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }

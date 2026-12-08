@@ -123,7 +123,7 @@ private struct ImportRow: View {
                 Text(item.file.deletingPathExtension().lastPathComponent).fontWeight(.medium)
                 Text(statusText)
                 if let foundText {
-                    Text(foundText).foregroundStyle(.secondary)
+                    Text(foundText)
                 }
                 ForEach(concerns, id: \.explanation) { concern in
                     // Only the symbol is orange: orange text fails contrast.

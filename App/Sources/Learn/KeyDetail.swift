@@ -33,7 +33,7 @@ struct KeyDetail: View {
                         model.play(chord: chord)
                     } label: {
                         VStack(spacing: 0) {
-                            Text(Key.numerals[index]).font(.caption).foregroundStyle(.secondary)
+                            Text(Key.numerals[index]).font(.caption)
                             Text(key.symbol(chord)).fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)

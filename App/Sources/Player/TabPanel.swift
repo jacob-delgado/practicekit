@@ -25,12 +25,10 @@ struct TabPanel: View {
                 Text(
                     "No tab yet. Import a Guitar Pro 7 or 8 (.gp) or MusicXML (.musicxml, .mxl) file."
                 )
-                .foregroundStyle(.secondary)
             }
             if let problem = lane.problem {
-                Label(problem, systemImage: "exclamationmark.triangle")
+                TintedIconLabel.problem(problem)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
             }
         }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: Self.types) {
@@ -54,7 +52,7 @@ struct TabPanel: View {
             if let bar = lane.sync.flatMap({ sync in
                 sync.bar(at: model.positionSeconds).map { sync.bars[$0].number }
             }) {
-                Text("Bar \(bar)").monospacedDigit().foregroundStyle(.secondary)
+                Text("Bar \(bar)").monospacedDigit()
                     .accessibilityLabel("Bar now")
                     .accessibilityValue("\(bar)")
             }

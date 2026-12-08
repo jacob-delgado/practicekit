@@ -14,7 +14,6 @@ struct QuizResults: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Your rating in each topic").font(.title3.weight(.semibold))
                 Text("It rises with right answers, more for hard ones, and falls with misses.")
-                    .foregroundStyle(.secondary)
                 QuizRatingCharts(
                     points: model.summary.ratingPoints, standings: model.standings,
                     changes: Dictionary(
@@ -41,18 +40,18 @@ private struct Summary: View {
             Text(
                 "A right answer earns 10 points at Beginner up to 50 at Expert; answering within 10 seconds adds half again, within 20 a quarter. Taking your time never costs anything."
             )
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 16) {
                 Label("^[\(streak.current) day](inflect: true) in a row", systemImage: "flame")
-                Text("Longest \(streak.longest)").foregroundStyle(.secondary)
+                Text("Longest \(streak.longest)")
                 if streak.perfect > 0 {
                     Label(
                         streak.perfect == 1 ? "1 perfect 10" : "\(streak.perfect) perfect 10s",
                         systemImage: "star")
                 }
             }
-            Text("Come back tomorrow for the next one.").foregroundStyle(.secondary)
+            Text("Come back tomorrow for the next one.")
         }
     }
 
@@ -130,7 +129,7 @@ private struct QuestionList: View {
                         Spacer()
                         RankBadge(rank: question.item.question.rank)
                     }
-                    Text(answerLine(question)).foregroundStyle(.secondary)
+                    Text(answerLine(question))
                     Text(question.item.question.explanation).font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
                 }

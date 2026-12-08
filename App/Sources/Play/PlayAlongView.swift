@@ -70,7 +70,7 @@ struct PlayAlongView: View {
                 }
             }
             if let problem = model.problem {
-                Text(problem).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                TintedIconLabel.problem(problem)
             }
         }
         .onDisappear { model.stop() }

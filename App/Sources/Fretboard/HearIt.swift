@@ -25,7 +25,7 @@ struct HearIt: View {
                 VStack(alignment: .leading) { sounds }
             }
             .toggleStyle(.button)
-            if let problem = listener.problem { Text(problem).foregroundStyle(.red) }
+            if let problem = listener.problem { TintedIconLabel.problem(problem) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)

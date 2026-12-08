@@ -102,8 +102,11 @@ The root's binding references apply; these are the decisions already made:
   title's accessibility element and fails the contrast audit.
 - **Secondary color only for large text.** The system secondary gray fails the
   audit's contrast check at body size on some displays (CI's did), so body
-  text uses the primary color; secondary is for titles and larger, or for
-  decorative symbols hidden from accessibility.
+  text uses the primary color; secondary is for titles and larger, for
+  decorative symbols hidden from accessibility, and for a drawn chart's axis
+  labels (bar and fret numbers, string names), as Swift Charts draws its
+  own. Red or green text is fainter still: a problem or a success is
+  `TintedIconLabel`, primary words behind a red or green symbol.
 - **Copy is plain and short**: "Slower" and "Key", not "time ratio" and
   "semitones", in primary UI.
 

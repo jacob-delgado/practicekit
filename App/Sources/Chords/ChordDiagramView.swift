@@ -67,7 +67,7 @@ struct ChordDiagramView: View {
         let y = box.top - (voicing.capo > 0 ? 15 : 9)
         for (string, fret) in voicing.frets.enumerated() where (fret ?? 0) == 0 {
             context.draw(
-                Text(fret == nil ? "×" : "○").font(.caption2).foregroundStyle(.secondary),
+                Text(fret == nil ? "×" : "○").font(.caption2),
                 at: CGPoint(x: box.x(string), y: y))
         }
     }

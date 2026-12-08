@@ -51,12 +51,10 @@ struct ChordLaneView: View {
                 Text(
                     "No chords yet: find a first draft from the sound, or add them as the song plays."
                 )
-                .foregroundStyle(.secondary)
             }
             if let problem = lane.problem {
-                Label(problem, systemImage: "exclamationmark.triangle")
+                TintedIconLabel.problem(problem)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
             }
         }
         .sheet(item: $naming) { naming in
@@ -193,7 +191,6 @@ struct ChordNameSheet: View {
                 .onSubmit(commit)
             Text("Major, minor (m), 7, m7, maj7, sus2, sus4, 5, dim, m7♭5, 6 or add9.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }

@@ -13,13 +13,13 @@ struct CardsChart: View {
                 Chart(tally.boxes) { box in
                     BarMark(x: .value("Box", box.name), y: .value("Cards", box.cards))
                         .annotation(position: .top) {
-                            Text("\(box.cards)").font(.caption).foregroundStyle(.secondary)
+                            Text("\(box.cards)").font(.caption)
                         }
                 }
                 .chartYAxis(.hidden)
                 .frame(height: 140)
                 Text(tally.reviews == 1 ? "1 review in all" : "\(tally.reviews) reviews in all")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption)
             }
         } values: {
             ForEach(tally.boxes) { box in

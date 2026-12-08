@@ -1,0 +1,48 @@
+import SwiftUI
+
+/// A sentence behind a colored symbol: the words in the primary color, as
+/// red or green text is too faint to read at body size, and the symbol's
+/// color saying what kind of sentence it is.
+struct TintedIconLabel: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        Label {
+            Text(title).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(tint).accessibilityHidden(true)
+        }
+    }
+}
+
+extension TintedIconLabel {
+    /// A problem, said in a sentence, behind a red warning sign.
+    static func problem(_ sentence: String) -> TintedIconLabel {
+        TintedIconLabel(title: sentence, systemImage: "exclamationmark.triangle.fill", tint: .red)
+    }
+
+    /// Something done right, behind a green mark.
+    static func success(
+        _ sentence: String, systemImage: String = "checkmark.circle.fill"
+    )
+        -> TintedIconLabel
+    {
+        TintedIconLabel(title: sentence, systemImage: systemImage, tint: .green)
+    }
+}
+
+#Preview("A problem, and something done right") {
+    VStack(alignment: .leading, spacing: 12) {
+        TintedIconLabel.problem(
+            "The microphone couldn't be opened. Allow PracticeKit in System Settings › Privacy.")
+        TintedIconLabel.success("Right")
+        TintedIconLabel.success(
+            "You passed G major, position 1.", systemImage: "checkmark.seal.fill"
+        )
+        .font(.headline)
+    }
+    .frame(width: 420, alignment: .leading)
+    .padding()
+}

@@ -28,9 +28,8 @@ struct LyricsPanel: View {
                 missing
             }
             if let problem = model.lyricsProblem {
-                Label(problem, systemImage: "exclamationmark.triangle")
+                TintedIconLabel.problem(problem)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
             }
         }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: Self.lyricsTypes) {
@@ -40,7 +39,7 @@ struct LyricsPanel: View {
 
     private var missing: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("No lyrics for this song yet.").foregroundStyle(.secondary)
+            Text("No lyrics for this song yet.")
             HStack {
                 Button("Import Lyrics File…") { isImporting = true }
                     .help("An .lrc file, whose lines carry their times, or plain text")

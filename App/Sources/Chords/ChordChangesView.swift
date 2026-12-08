@@ -13,7 +13,7 @@ struct ChordChangesView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Chord changes").font(.pageTitle)
-                    Text(subtitle).foregroundStyle(.secondary)
+                    Text(subtitle)
                 }
                 Picker("Part", selection: $model.tab) {
                     Text("1. Choose Shapes").tag(ChordStepModel.Tab.shapes)
@@ -27,7 +27,7 @@ struct ChordChangesView: View {
                 case .changes: ChangesTab(model: model)
                 }
                 if let problem = model.problem {
-                    Text(problem).foregroundStyle(.red)
+                    TintedIconLabel.problem(problem)
                 }
             }
             .padding(24)
@@ -132,7 +132,6 @@ private struct ShapesTab: View {
             suggested(suggestion)
         } else if model.chords.progression.isEmpty {
             Text("Type the song's chords to choose how to play each one and drill its changes.")
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -169,7 +168,7 @@ private struct WayButton: View {
                 ChordDiagramView(voicing: way)
                 Text(way.fretMarks).font(.callout.monospaced())
                 Text(difficulty).font(.caption.bold())
-                Text(way.note).font(.caption).foregroundStyle(.secondary)
+                Text(way.note).font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 150, alignment: .leading)
@@ -198,7 +197,6 @@ private struct ChangesTab: View {
     var body: some View {
         if model.ranked.isEmpty {
             Text("Add at least two chords in Choose Shapes to practice changing between them.")
-                .foregroundStyle(.secondary)
         }
         ForEach(model.ranked, id: \.change) { ranked in
             Button {
@@ -211,7 +209,7 @@ private struct ChangesTab: View {
                         Text(frequency)
                     }
                     Spacer()
-                    Text(scoreText(ranked.change)).foregroundStyle(.secondary)
+                    Text(scoreText(ranked.change))
                 }
                 .contentShape(Rectangle())
             }

@@ -88,7 +88,7 @@ struct MetronomeView: View {
                 }
             }
             if let problem = model.problem {
-                Text(problem)
+                TintedIconLabel.problem(problem)
             }
         }
         .formStyle(.grouped)

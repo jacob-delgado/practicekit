@@ -57,7 +57,6 @@ struct OnlineLookupsSheet: View {
             .fixedSize(horizontal: false, vertical: true)
             Text("You can change this any time in Settings › People.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
             HStack {
                 Spacer()
                 Button("Not Now", role: .cancel) { finish(OnlineChoice()) }

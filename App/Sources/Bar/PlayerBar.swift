@@ -94,7 +94,6 @@ private struct Display: View {
                     .accessibilityHidden(true)
                 detail
                     .font(.caption)
-                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -163,7 +162,7 @@ private struct Figure: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(value).font(.callout.weight(.bold)).monospacedDigit()
-            Text(unit).font(.caption2).foregroundStyle(.secondary)
+            Text(unit).font(.caption2)
         }
         .frame(minWidth: 34)
         .accessibilityElement(children: .combine)
@@ -315,7 +314,6 @@ private struct RigOn: View {
                     "\(next.section) coming: \(PlayModel.slotNames[next.slot]), \(rig.rigs[next.slot].name)"
                 )
                 .font(.caption2)
-                .foregroundStyle(.secondary)
                 .offset(y: -14)
                 .fixedSize()
             }
