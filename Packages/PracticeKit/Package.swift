@@ -98,7 +98,7 @@ let package = Package(
         .testTarget(name: "BackupTests", dependencies: ["Backup", "Library", "Journal"]),
         .target(name: "Controllers"),
         .testTarget(name: "ControllersTests", dependencies: ["Controllers"]),
-        .target(name: "Reports", dependencies: ["Journal"]),
+        .target(name: "Reports", dependencies: ["Journal", "Practice"]),
         .testTarget(name: "ReportsTests", dependencies: ["Reports", "Journal"]),
         .target(name: "Updates", dependencies: [.product(name: "Sparkle", package: "Sparkle")]),
         // LAME 3.100's encoder, verbatim (ThirdParty/README.md); its

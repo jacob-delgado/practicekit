@@ -211,6 +211,8 @@ final class ReportsUITests: XCTestCase {
             review.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", line, line)
             ).firstMatch.exists)
+        // and at the top, the song's best clean tempo that day
+        XCTAssertTrue(review.staticTexts["Song 120: 120 BPM (full speed 120 BPM)"].exists)
     }
 
     @MainActor
