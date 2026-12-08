@@ -18,9 +18,12 @@ struct BestTempoChart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if model.tempoSongs.count > 1 {
+                // Radio buttons: a pop-up fails the audit, and the songs
+                // practiced are few.
                 Picker("Song", selection: $model.tempoSong) {
                     ForEach(model.tempoSongs, id: \.self) { Text(name($0)).tag(Optional($0)) }
                 }
+                .pickerStyle(.radioGroup)
                 .fixedSize()
                 .onChange(of: model.tempoSong) { refresh() }
             }

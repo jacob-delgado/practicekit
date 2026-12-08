@@ -103,12 +103,14 @@ final class PlayerUITests: XCTestCase {
         // Act
         app.typeKey("1", modifierFlags: [.command, .control])
 
-        // Assert
+        // Assert: at the mixer's end, which the form draws only in view
         app.buttons["Show Mixer"].click()
-        let names = ["Whole Song", "Lows", "Low Mids", "High Mids", "Highs"]
-        let hear = app.popUpButtons.matching(NSPredicate(format: "value IN %@", names)).firstMatch
-        XCTAssertTrue(hear.waitForExistence(timeout: 5))
-        XCTAssertEqual(hear.value as? String, "Lows")
+        let mixer = app.scrollViews.containing(.radioGroup, identifier: "Drums speaker").firstMatch
+        XCTAssertTrue(mixer.waitForExistence(timeout: 5))
+        mixer.scroll(byDeltaX: 0, deltaY: -3_000)
+        let lows = app.radioButtons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Hear only, Lows:' AND value == 1"))
+        XCTAssertTrue(lows.firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor
