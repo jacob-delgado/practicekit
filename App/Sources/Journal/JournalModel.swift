@@ -43,11 +43,18 @@ final class JournalModel {
     }
 
     /// The month's days in calendar rows, with nil padding before the first.
-    var grid: [Date?] {
+    private var grid: [Date?] {
         guard let range = calendar.range(of: .day, in: .month, for: month) else { return [] }
         let leading = (calendar.component(.weekday, from: month) - calendar.firstWeekday + 7) % 7
         let dates = range.compactMap { calendar.date(byAdding: .day, value: $0 - 1, to: month) }
         return Array(repeating: nil, count: leading) + dates
+    }
+
+    /// The month's days by week, each week seven places long: nil before
+    /// the first and after the last.
+    var weeks: [[Date?]] {
+        let days = grid + Array(repeating: nil, count: (7 - grid.count % 7) % 7)
+        return stride(from: 0, to: days.count, by: 7).map { Array(days[$0..<$0 + 7]) }
     }
 
     var weekdaySymbols: [String] {
