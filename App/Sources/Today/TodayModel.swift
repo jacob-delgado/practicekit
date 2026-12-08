@@ -356,11 +356,21 @@ extension TodayModel {
             grouping: sessions.filter { $0.songPath == songPath },
             by: { calendar.startOfDay(for: $0.startedAt) })
         let order = days.keys.sorted()
-        // The design's rule is by tempo; with no tempo recorded, by passes
-        let bestByDay = order.map { day in
-            (days[day] ?? []).flatMap(\.orderedSteps).flatMap(\.orderedReps)
-                .filter(\.isClean).compactMap(\.tempoBPM).max()
+        // The design's rule is by tempo, the whole song's or a section's
+        // played alone; with no tempo recorded, by passes.
+        let covered = try order.map { day in
+            try (days[day] ?? []).flatMap { try journal.repsByCoverage(in: $0) }
         }
+        let best = { (coverage: RepCoverage) in
+            covered.map { groups in
+                groups.filter { $0.coverage == coverage }.flatMap(\.reps).filter(\.isClean)
+                    .compactMap(\.tempoBPM).max()
+            }
+        }
+        let sections = Set(
+            covered.joined().compactMap { group in
+                if case .section = group.coverage { group.coverage } else { nil }
+            })
         let passedByDay = order.map { day in
             (days[day] ?? []).contains { session in
                 session.orderedSteps.contains { step in
@@ -369,7 +379,8 @@ extension TodayModel {
                 }
             }
         }
-        let verdict = PracticeProgress.tempo(bestByDay: bestByDay, rules: rules)
+        let verdict = PracticeProgress.tempo(
+            wholeSongByDay: best(.wholeSong), sectionsByDay: sections.map(best), rules: rules)
         isStuckByTempo = verdict == .notMoving
         switch verdict {
         case .notMoving: isSongStuck = true

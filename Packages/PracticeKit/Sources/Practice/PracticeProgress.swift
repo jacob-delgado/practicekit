@@ -49,6 +49,19 @@ public enum PracticeProgress {
         return daysSince >= rules.stuckDays ? .notMoving : .moving
     }
 
+    /// A song's progress by tempo: the whole song's, each practice day's
+    /// best clean run of it, oldest first, nil on a day without one; and
+    /// each section's, played on its own, day for day. Either getting
+    /// faster is the song moving, as working a section alone is how the
+    /// method climbs back to the whole.
+    public static func tempo(
+        wholeSongByDay: [Int?], sectionsByDay: [[Int?]], rules: PracticeRules = PracticeRules()
+    ) -> TempoVerdict {
+        let verdicts = ([wholeSongByDay] + sectionsByDay).map { tempo(bestByDay: $0, rules: rules) }
+        if verdicts.contains(.moving) { return .moving }
+        return verdicts.contains(.notMoving) ? .notMoving : .unknown
+    }
+
     /// One rep, as goals measure it.
     public struct Rep: Sendable {
         /// Whether it was clean.
