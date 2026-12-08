@@ -616,8 +616,15 @@ Every suggestion the user takes is recorded.
   slowest rep, cold runs aside; one lucky run would overstate it), a song
   at a time, with its full speed as the goal line and the tempo axis
   starting near the slowest, not zero, so a climb from 55 to 76 shows.
-  Only the whole song's steps make the line: a clean chorus is not a
-  clean song. Each day's first cold run of the whole song is a point
+  Only runs of the whole song make its line: a clean chorus is not a
+  clean song. A section worked on, in a step on that part or looped in a
+  step on the whole song, has a line of its own against the same full
+  speed, chosen with the songs in **Choose Song…**, indented beneath its
+  song ("Morning Light", then "Chorus"), or named with it when the song
+  has no line ("Morning Light, Chorus"). A plain loop makes no line, as
+  it works a passage out rather than measuring it, and its runs neither
+  count toward a run of 5 nor break one. The cold runs and what follows
+  full speed are the whole song's. Each day's first cold run of the whole song is a point
   beside the line, in the same color, told apart by shape: a hollow ring
   when clean, wider than the line's dots with a gap, so one at the day's
   held tempo shows around the dot; a hollow square when clean with the

@@ -98,7 +98,7 @@ extension PreviewLibrary {
     /// failure is said through ``problems``.
     func practice(
         _ kind: StepKind, minutes: Int, on song: Song? = nil, at start: Date,
-        cleanReps: Int = 0, tempoBPM: Int? = nil,
+        cleanReps: Int = 0, tempoBPM: Int? = nil, covering: RepCoverage = .wholeSong,
         feeling: PracticeSession.Feeling? = nil, note: String = ""
     ) {
         guard let journal, let person else { return }
@@ -109,7 +109,8 @@ extension PreviewLibrary {
             for step in session.orderedSteps {
                 for _ in 0..<cleanReps {
                     try journal.recordRep(
-                        clean: true, coldRun: false, tempoBPM: tempoBPM, in: step, at: start)
+                        clean: true, coldRun: false, tempoBPM: tempoBPM, covering: covering,
+                        in: step, at: start)
                 }
             }
             let end = start.addingTimeInterval(Double(minutes * 60))
