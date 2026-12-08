@@ -401,8 +401,12 @@ Every suggestion the user takes is recorded.
   major or minor shape with the note changed; where the first finger
   starts, where the hand moves up for a string, and which strings stretch
   two whole steps (fingers 1, 2 and 4); then how to practice it: to the
-  click, one note a click, slower than 80 BPM at first ("right comes before
-  fast"); every note even, the same length and loudness on the click; for a
+  click, as the part being played asks (one note a click at 80 BPM, slower
+  at first and 5 BPM faster after 5 clean in a row, "right comes before
+  fast"; then two a click at 60; then eyes closed), with which runs count;
+  for a mode the shape's whole line (one a click at 80, then two at 60,
+  counted from 60); every note even, the same length and loudness, in
+  time with the click; for a
   mode, the note to listen for over the drone ("listen for F: it is the
   note that makes G Mixolydian sound like itself"); and the routine. **Hear what makes it
   Mixolydian** (*Hear it* for a scale that isn't a mode) has three
