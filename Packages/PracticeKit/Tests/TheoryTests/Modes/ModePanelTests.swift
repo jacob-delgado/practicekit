@@ -78,4 +78,42 @@ struct ModePanelTests {
             ])
         #expect(family.allSatisfy { $0.parent.tonic.value == 0 })
     }
+
+    @Test(arguments: [
+        (
+            "F♯",
+            [
+                "B Lydian", "F♯ Ionian", "C♯ Mixolydian", "G♯ Dorian", "D♯ Aeolian",
+                "A♯ Phrygian", "E♯ Locrian",
+            ]
+        ),
+        (
+            "G♭",
+            [
+                "C♭ Lydian", "G♭ Ionian", "D♭ Mixolydian", "A♭ Dorian", "E♭ Aeolian",
+                "B♭ Phrygian", "F Locrian",
+            ]
+        ),
+    ])
+    func aFamilyIsSpelledAsItsKeyIs(key: String, names: [String]) throws {
+        // Arrange
+        let parent = try #require(Key(named: key))
+
+        // Act
+        let family = parent.modes
+
+        // Assert
+        #expect(family.map(\.name) == names)
+    }
+
+    @Test func aModesFamilyIncludesItSpelledTheSameWay() throws {
+        // Arrange: D♭ Mixolydian, whose notes are G♭ major's
+        let modal = try Self.scale("D♭", .mixolydian)
+
+        // Act
+        let family = modal.parent.modes
+
+        // Assert
+        #expect(family.contains { $0.name == modal.name })
+    }
 }
