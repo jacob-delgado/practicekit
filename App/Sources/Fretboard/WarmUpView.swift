@@ -12,7 +12,7 @@ struct WarmUpView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(exercise.title).font(.pageTitle)
-                    Text("Not a speed test: \(WarmUp.tempoBPM) BPM, even and relaxed.")
+                    Text(exercise.pace)
                 }
                 if !exercise.notes.isEmpty {
                     FretboardView(notes: exercise.notes, summary: summary, showsKey: true)

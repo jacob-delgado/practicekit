@@ -50,6 +50,19 @@ public enum WarmUp: Equatable, Sendable {
         }
     }
 
+    /// How fast, or not: the tempo where there is a click, with what goes
+    /// on each one.
+    public var pace: String {
+        switch self {
+        case .spider, .fingerOrder:
+            "Not a speed test: two notes per click at \(Self.tempoBPM) BPM, even and relaxed."
+        case .independence:
+            "Not a speed test: lift on one click and put it back on the next, at \(Self.tempoBPM) BPM."
+        case .loosening:
+            "No click today: loosen up and check for tension."
+        }
+    }
+
     /// What to do, step by step.
     public var instructions: [String] {
         switch self {
@@ -60,13 +73,13 @@ public enum WarmUp: Equatable, Sendable {
             ]
         case .fingerOrder(let order):
             [
-                "Play frets 5 to 8 with fingers in the order \(order.map(String.init).joined(separator: "-")) on each string.",
-                "It's done when every note is even at \(Self.tempoBPM) BPM.",
+                "Play frets \(order.map { String(4 + $0) }.joined(separator: ", ")) (fingers \(order.map(String.init).joined(separator: "-"))) on each string, from the low E string to the high E and back.",
+                "It's done when every note is even, two notes per click at \(Self.tempoBPM) BPM.",
             ]
         case .independence(let finger):
             [
                 "Put all four fingers down on the G string, frets 5 to 8.",
-                "Lift finger \(finger) and put it back while the other three stay down. Slowly.",
+                "Lift finger \(finger) on one click and put it back on the next, while the other three stay down.",
             ]
         case .loosening:
             [

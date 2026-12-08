@@ -122,7 +122,8 @@ final class DrillStepUITests: XCTestCase {
 
         // Assert
         let note = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Not a speed test'"))
+            NSPredicate(
+                format: "value BEGINSWITH 'Not a speed test' OR value BEGINSWITH 'No click today'"))
         XCTAssertTrue(note.firstMatch.waitForExistence(timeout: 5))
         let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         screenshot.name = "warm-up"

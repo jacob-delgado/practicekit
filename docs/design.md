@@ -379,10 +379,13 @@ Every suggestion the user takes is recorded.
   tuner*. Reference A = 440 Hz.
 - **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
   weekly rotation: spider (frets 5–8, 60 BPM, two notes per click), finger
-  order (one permutation per day, checked off when even at 60 BPM), finger
-  independence (one finger lifts while the others stay down), and on day 7
-  loosening and a tension check. The fretboard shows finger numbers. It says
-  plainly that it is not a speed test, and ends with a minimum-pressure check.
+  order (one permutation per day, named by its frets, "frets 5, 7, 6, 8
+  (fingers 1-3-2-4)", two notes per click, checked off when even at 60
+  BPM), finger independence (one finger lifts on a click and goes back on
+  the next while the others stay down), and on day 7 loosening and a
+  tension check, with no click. The fretboard shows finger numbers. It says
+  plainly that it is not a speed test, with each exercise's own pace, and
+  ends with a minimum-pressure check.
 - **Scale** (one scale at a time until it passes): key, type (major, natural
   minor, major/minor pentatonic, blues, and the modes Lydian, Mixolydian,
   Dorian and Phrygian), positions (open, frets 0–4, then numbered) on a
