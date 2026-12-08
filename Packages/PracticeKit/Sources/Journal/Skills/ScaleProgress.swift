@@ -30,6 +30,49 @@ public final class ScaleProgress {
     }
 }
 
+/// When a person first passed one part of a scale's gate, for the
+/// Journal's block (docs/design.md, *Journal*). Kept beside
+/// ``ScaleProgress``, which names the parts but not when.
+@Model
+public final class GatePartPass {
+    /// The identity.
+    public var id = UUID()
+    /// Whose pass it is: a ``Person/id``.
+    public var personID = UUID()
+    /// The scale, as the scale path names it.
+    public var scaleID = ""
+    /// The part of its gate, by name.
+    public var part = ""
+    /// When it was first passed.
+    public var passedAt = Date.distantPast
+
+    /// `person`'s pass of `part` of `scaleID` at `date`.
+    public init(personID: UUID, scaleID: String, part: String, at date: Date) {
+        self.personID = personID
+        self.scaleID = scaleID
+        self.part = part
+        passedAt = date
+    }
+}
+
+/// One part of a scale's gate, passed: a plain value of ``GatePartPass``.
+public struct PartPassed: Equatable, Sendable {
+    /// The scale, as the scale path names it.
+    public let scaleID: String
+    /// The part, by name.
+    public let part: String
+    /// When it was first passed; `Date.distantPast` when the journal kept
+    /// it before it kept when.
+    public let at: Date
+
+    /// `part` of `scaleID`, passed `at`.
+    public init(scaleID: String, part: String, at: Date) {
+        self.scaleID = scaleID
+        self.part = part
+        self.at = at
+    }
+}
+
 /// Version 2 adds ``ScaleProgress``; nothing else changed.
 public enum JournalSchemaV2: VersionedSchema {
     /// 2.0.0.
@@ -62,7 +105,11 @@ extension Journal {
                 context.insert(new)
                 return new
             }()
-        if !progress.partsPassed.contains(part) { progress.partsPassed.append(part) }
+        if !progress.partsPassed.contains(part) {
+            progress.partsPassed.append(part)
+            context.insert(
+                GatePartPass(personID: person.id, scaleID: scaleID, part: part, at: date))
+        }
         if progress.passedAt == nil, allParts.isSubset(of: Set(progress.partsPassed)) {
             progress.passedAt = date
         }
@@ -81,7 +128,33 @@ extension Journal {
             progress.partsPassed = parts
             progress.passedAt = nil
         }
+        let id = person.id
+        try context.delete(
+            model: GatePartPass.self,
+            where: #Predicate {
+                $0.personID == id && $0.scaleID == scaleID && !parts.contains($0.part)
+            })
         try commit()
+    }
+
+    /// Every gate part `person` has passed, oldest first. A part the
+    /// journal kept before it kept when counts from when its scale passed,
+    /// or from the distant past while the scale is unfinished.
+    public func gatePartPasses(for person: Person) throws -> [PartPassed] {
+        let id = person.id
+        let dated = try context.fetch(
+            FetchDescriptor<GatePartPass>(predicate: #Predicate { $0.personID == id })
+        ).map { PartPassed(scaleID: $0.scaleID, part: $0.part, at: $0.passedAt) }
+        let known = Set(dated.map { "\($0.scaleID)/\($0.part)" })
+        let undated = try scaleProgress(for: person).values.flatMap { progress in
+            progress.partsPassed.filter { !known.contains("\(progress.scaleID)/\($0)") }.map {
+                PartPassed(
+                    scaleID: progress.scaleID, part: $0, at: progress.passedAt ?? .distantPast)
+            }
+        }
+        return (dated + undated).sorted {
+            ($0.at, $0.scaleID, $0.part) < ($1.at, $1.scaleID, $1.part)
+        }
     }
 
     /// Records that `person` reviewed the passed scale `scaleID` at `date`.
@@ -95,5 +168,6 @@ extension Journal {
     func removeScaleProgress(of person: Person) throws {
         let id = person.id
         try context.delete(model: ScaleProgress.self, where: #Predicate { $0.personID == id })
+        try context.delete(model: GatePartPass.self, where: #Predicate { $0.personID == id })
     }
 }
