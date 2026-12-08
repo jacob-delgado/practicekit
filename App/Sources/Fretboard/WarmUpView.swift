@@ -15,7 +15,7 @@ struct WarmUpView: View {
                     Text("Not a speed test: \(WarmUp.tempoBPM) BPM, even and relaxed.")
                 }
                 if !exercise.notes.isEmpty {
-                    FretboardView(notes: exercise.notes, summary: summary)
+                    FretboardView(notes: exercise.notes, summary: summary, showsKey: true)
                 }
                 ForEach(Array(exercise.instructions.enumerated()), id: \.offset) { index, step in
                     Label {

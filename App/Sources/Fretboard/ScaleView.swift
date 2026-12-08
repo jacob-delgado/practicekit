@@ -71,7 +71,8 @@ struct ScaleView: View {
                 labels: labels(notes.inPosition, of: step.scale),
                 marked: Set(
                     notes.inPosition.filter { marked.contains(Self.pitch(of: $0)) }
-                        .map { "\($0.string)-\($0.fret)" })
+                        .map { "\($0.string)-\($0.fret)" }),
+                showsKey: true
             )
         }
     }
