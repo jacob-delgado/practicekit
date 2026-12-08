@@ -152,7 +152,7 @@ final class JournalUITests: XCTestCase {
     }
 
     @MainActor
-    func testAWeekOfOnlyALoopedPartHasNoFigureForTheSong() throws {
+    func testAWeekOfOnlyALoopedSectionReadsTheSectionNotTheSong() throws {
         // Arrange: five clean in a row of Song Parts 120 with its chorus
         // looped, in a step on the whole song
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
@@ -167,14 +167,18 @@ final class JournalUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Journal"].click()
 
-        // Assert: the day counts, but a clean chorus is not a clean song
+        // Assert: the week's section work shows, but a clean chorus is
+        // not a clean song
         let week = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Week 1, this week:'")
         ).firstMatch
         XCTAssertTrue(week.waitForExistence(timeout: 10))
         let said = week.value as? String ?? ""
         XCTAssertTrue(said.contains("1 short day"), said)
-        XCTAssertFalse(said.contains("clean in a row"), said)
+        XCTAssertTrue(
+            said.hasSuffix(
+                "song Song Parts 120: Chorus alone 5 clean in a row at 120 of 120 BPM, the whole song not yet"
+            ), said)
     }
 
     @MainActor

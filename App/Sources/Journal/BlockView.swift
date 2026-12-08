@@ -5,7 +5,8 @@ import SwiftUI
 
 /// The practice block at a glance (docs/design.md, *Journal*): each week's
 /// full and short days, the gate parts passed of the scale it worked on,
-/// the tempo held for clean runs in a row of the song it practiced most,
+/// the tempo held for clean runs in a row of the song it practiced most
+/// (or, when the whole song held none, of its best section played alone),
 /// and a ring on the weeks with the practice days the method asks for.
 struct BlockView: View {
     let weeks: [BlockWeek]
@@ -25,9 +26,10 @@ struct BlockView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 6)], spacing: 10) {
                 ForEach(weeks, id: \.number) { week in
                     let song = week.mostPracticedSong(fullSpeeds: fullSpeeds)
+                    let section = week.sectionAlone(fullSpeeds: fullSpeeds)
                     WeekCell(
-                        week: week, scale: scales[week.number], song: song,
-                        songName: song.map { name(of: $0.path) },
+                        week: week, scale: scales[week.number], song: song, section: section,
+                        songName: (song?.path ?? section?.tempo.path).map(name(of:)),
                         isCurrent: week.number == current, goalDays: goalDays, inARow: inARow)
                 }
             }
@@ -173,19 +175,20 @@ private struct BlockLegend: View {
             Text(
                 "A full day is 10 minutes or more, or a lesson. Any practice counts, even 5 minutes."
             )
-            HStack(spacing: 16) {
-                FigureKey(kind: .scale, meaning: "Scale: gate parts passed by the week's end")
-                FigureKey(
-                    kind: .song,
-                    meaning:
-                        "Song practiced longest: best tempo for \(inARow) clean in a row, as a share of its full speed"
-                )
-            }
+            FigureKey(kind: .scale, meaning: "Scale: gate parts passed by the week's end")
+            FigureKey(
+                kind: .song,
+                meaning:
+                    "Song practiced longest: best tempo for \(inARow) clean in a row of the whole song, as a share of its full speed"
+            )
             Text(
-                "No figure: no scale that week, the whole song never \(inARow) clean in a row (a part or a loop doesn't count), or a song without a known tempo."
+                "In parentheses, as (78%): the whole song never played \(inARow) clean in a row that week, so its best section played on its own."
+            )
+            Text(
+                "No figure: no scale that week; neither the song nor a section played \(inARow) clean in a row (a loop on its own doesn't count); or the song's tempo isn't known."
             )
         }
-        .font(.caption)
+        .font(.callout)
         .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -196,6 +199,8 @@ private struct WeekCell: View {
     let scale: GateProgress?
     /// The song the week practiced most.
     let song: SongTempo?
+    /// Its best section played alone, when the whole song has no figure.
+    let section: SectionTempo?
     let songName: String?
     let isCurrent: Bool
     let goalDays: Int
@@ -214,7 +219,7 @@ private struct WeekCell: View {
             DaysBar(full: week.fullDays, short: week.shortDays)
             VStack(alignment: .leading, spacing: 1) {
                 FigureLine(kind: .scale, figure: scale.map { "\($0.partsPassed) of \($0.parts)" })
-                FigureLine(kind: .song, figure: song.map { Self.percent($0.share) })
+                FigureLine(kind: .song, figure: songFigure)
             }
         }
         .padding(.vertical, 4)
@@ -241,9 +246,20 @@ private struct WeekCell: View {
             parts.append(
                 "song \(songName): \(inARow) clean in a row at \(song.bpm) of \(song.fullSpeedBPM) BPM"
             )
+        } else if let section, let songName {
+            parts.append(
+                "song \(songName): \(section.name) alone \(inARow) clean in a row at \(section.tempo.bpm) of \(section.tempo.fullSpeedBPM) BPM, the whole song not yet"
+            )
         }
         if week.metGoal { parts.append("\(goalDays) or more practice days") }
         return parts.joined(separator: ", ")
+    }
+
+    /// The whole song's share of full speed, or its best section's in
+    /// parentheses, set apart as the legend says.
+    private var songFigure: String? {
+        if let song { return Self.percent(song.share) }
+        return section.map { "(\(Self.percent($0.tempo.share)))" }
     }
 
     private func days(_ count: Int, _ kind: String) -> String {
@@ -352,11 +368,13 @@ private func previewWeeks(practiced: Int) -> [BlockWeek] {
             number: number, start: week, fullDays: fullDays, shortDays: shortDays,
             // Every third week without a scale, to show its blank.
             practicedScales: number % 3 != 0,
-            // The song being learned, an older one played faster, and in
-            // week 4 one never timed practiced longest, to show its blank.
+            // The song being learned, in week 6 only its chorus alone, an
+            // older one played faster, and in week 4 one never timed
+            // practiced longest, to show its blank.
             songs: [
                 PreviewLibrary.typicalSong.relativePath: SongWeek(
-                    seconds: 3_600, heldBPM: 60 + number * 3),
+                    seconds: 3_600, heldBPM: number == 6 ? nil : 60 + number * 3,
+                    bestSection: HeldSection(name: "Chorus", bpm: 70 + number * 3)),
                 PreviewLibrary.lessFamiliarSong.relativePath: SongWeek(
                     seconds: 900, heldBPM: 140),
                 PreviewLibrary.stemsDeletedSong.relativePath: SongWeek(

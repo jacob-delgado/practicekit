@@ -575,8 +575,12 @@ Every suggestion the user takes is recorded.
   learned. A
   song counts from its step, eyes closed included, cold runs aside, as
   in Progress; a review plays older work, so it isn't counted. Only runs
-  of the whole song make its figure, as in Progress: a week of a part or
-  of loops alone has the song's time but no figure. Weeks
+  of the whole song make its figure, as in Progress. A week of sections
+  alone shows its fastest section's share in parentheses ("(78%)", read
+  out as "Chorus alone 5 clean in a row at 72 of 92 BPM, the whole song
+  not yet"), so section work isn't a lost week nor a clean song; a week
+  of plain loops alone has the song's time but no figure. The legend,
+  at callout size, says what parentheses and no figure mean. Weeks
   that hit the goal circled. Under the weeks, a line for each figure
   names what it is about, by its weeks, since a figure alone can't say
   a new scale began and reads as ground lost: "A minor pentatonic,
