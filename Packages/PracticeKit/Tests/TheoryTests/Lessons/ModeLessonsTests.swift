@@ -25,7 +25,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[1].text
-                == "G Mixolydian is G major with F instead of F♯. With no leading note pulling up to G, it sounds relaxed and bluesy: rock, blues and folk. Loop the backing chords (G – F/G) and land on F over the G chord."
+                == "G Mixolydian is G major with F instead of F♯. With no leading tone pulling up to G, it sounds relaxed and bluesy: rock, blues and folk. Loop the backing chords (G – F/G) and land on F over the G chord."
         )
         #expect(onE[1].text.hasPrefix("E Mixolydian is E major with D instead of D♯."))
     }
