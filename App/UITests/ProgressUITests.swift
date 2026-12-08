@@ -125,6 +125,72 @@ final class ProgressUITests: XCTestCase {
         try app.auditAccessibility()
     }
 
+    /// Five clean in a row on Song 90, then on Song 120 (each with its
+    /// tempo known), then Progress, charting Song 120: its chooser, once it
+    /// shows.
+    @MainActor
+    private func chartingTwoSongs() -> (XCUIApplication, XCUIElement) {
+        let app = FixtureLibrary(songs: ["Song 90", "Song 120"]).launch()
+        for song in ["Song 90", "Song 120"] {
+            app.startSession("5 min", song: song)
+            XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+            app.buttons["It Was Clean"].click()
+            for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+            app.finishSession()
+            app.sheets.buttons["Done"].click()
+        }
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        let chooser = app.buttons["Song to chart: Song 120"]
+        XCTAssertTrue(chooser.waitForExistence(timeout: 10))
+        return (app, chooser)
+    }
+
+    @MainActor
+    func testTheSongToChartIsFoundBySearching() throws {
+        // Arrange
+        let (app, chooser) = chartingTwoSongs()
+
+        // Act: search for 9
+        chooser.click()
+        let search = app.sheets.textFields["Search songs"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.click()
+        search.typeText("9")
+
+        // Assert: only Song 90 is left to choose
+        XCTAssertTrue(app.sheets.staticTexts["Song 90"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.sheets.staticTexts["Song 120"].exists)
+        try app.auditAccessibility()
+
+        // Act: choose it
+        app.sheets.staticTexts["Song 90"].click()
+        app.sheets.buttons["Done"].click()
+
+        // Assert: its line is charted
+        XCTAssertTrue(
+            app.staticTexts["Best tempo for 5 clean in a row: Song 90"].waitForExistence(timeout: 5)
+        )
+    }
+
+    @MainActor
+    func testTheSongToChartIsChosenByKeys() throws {
+        // Arrange
+        let (app, chooser) = chartingTwoSongs()
+        chooser.click()
+        let search = app.sheets.textFields["Search songs"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+
+        // Act: the next song down, and Return
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the list, not the search, had the keys: Song 90 is charted
+        XCTAssertTrue(
+            app.staticTexts["Best tempo for 5 clean in a row: Song 90"].waitForExistence(timeout: 5)
+        )
+        XCTAssertTrue(app.buttons["Song to chart: Song 90"].exists)
+    }
+
     @MainActor
     func testATimedMinuteOfChangesIsCharted() throws {
         // Arrange: a session on Song A at its chord changes step, G to D
