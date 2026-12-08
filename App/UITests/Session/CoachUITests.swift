@@ -30,6 +30,17 @@ final class CoachUITests: XCTestCase {
         app.startSession(song: song)
         XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
         app.buttons["It Was Clean"].click()
+        loopTheOpening(in: app)
+        XCTAssertTrue(
+            app.staticTexts["Clean in a row: a loop, which isn't charted"].waitForExistence(
+                timeout: 5))
+        return app
+    }
+
+    /// Plays the song showing, sets a loop over its opening second or so
+    /// with "]", and pauses.
+    @MainActor
+    private func loopTheOpening(in app: XCUIApplication) {
         app.buttons["Play"].click()
         XCTAssertTrue(
             app.staticTexts.matching(
@@ -37,10 +48,6 @@ final class CoachUITests: XCTestCase {
             ).firstMatch.waitForExistence(timeout: 5))
         app.typeKey("]", modifierFlags: [])
         app.buttons["Pause"].click()
-        XCTAssertTrue(
-            app.staticTexts["Clean in a row: a loop, which isn't charted"].waitForExistence(
-                timeout: 5))
-        return app
     }
 
     /// In Save Loop as Section's sheet, opening, names the loop `name` and
@@ -290,5 +297,31 @@ final class CoachUITests: XCTestCase {
         // Assert: Riff's line, five in a row with the loop's four
         let title = "Best tempo for 5 clean in a row: Song 120 – Riff"
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testALoopInAReviewIsntSaidToBeUncharted() throws {
+        // Arrange: a session on Song B saved, then 15 minutes on Song A, on
+        // to its review of Song B
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        app.startSession(song: "Song B")
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        let review = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Review'"))
+        XCTAssertTrue(review.firstMatch.waitForExistence(timeout: 5))
+
+        // Act
+        loopTheOpening(in: app)
+
+        // Assert: what the count is for, with no word of a chart, which a
+        // review's runs are never on
+        XCTAssertTrue(app.staticTexts["Clean in a row: a loop"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Save Loop as Section…"].exists)
     }
 }
