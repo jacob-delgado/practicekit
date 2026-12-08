@@ -36,8 +36,11 @@ final class LearnModel {
     /// The backing chord sounding now, for the targets; nil while none plays.
     var chordNow: ModeGuide.BackingChord?
     var deck = Deck.due {
-        didSet { position = 0; isShowingAnswer = false }
+        didSet { position = 0; isShowingAnswer = false; deckDay = .now }
     }
+    /// The day the deck was chosen, whose order it keeps while open: at
+    /// midnight, the card shown is still the one answered.
+    private var deckDay = Date.now
     private(set) var position = 0
     private(set) var isShowingAnswer = false
     private(set) var reviews: [String: CardReview] = [:]
@@ -275,13 +278,16 @@ final class LearnModel {
             case .keys: Cards.about(key.neighbors.dominant)
             case .modes: Cards.about(modal.fifthUp)
             }
+        // Mixed: each Which Mode card is on A, so in a fixed order the
+        // order would give the answer before the ear did.
         case .modes:
-            Cards.modes
+            Cards.inDailyOrder(Cards.modes, on: deckDay)
         case .fretboard:
-            Cards.inDailyOrder(Cards.all.filter { $0.deck == .fretboard }, on: .now)
+            Cards.inDailyOrder(Cards.all.filter { $0.deck == .fretboard }, on: deckDay)
         case .intervals:
             Cards.inDailyOrder(
-                Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) }, on: .now)
+                Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) },
+                on: deckDay)
         }
     }
 

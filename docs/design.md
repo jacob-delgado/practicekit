@@ -660,12 +660,14 @@ One page with no scrolling:
   faded notes; each note plays.
 - **Flash card** linked to everything: decks *Due*, *A Fifth Up* (the key
   or mode a fifth up from the one on the page, spelled by letter as the
-  page's neighbors are, so the answer is never on the page), *Which Mode* (a drone on A, then a scale over it: which mode?, every
-  mode on the same home so the drone's note never names it; and
-  what makes each one), *Your songs*, *Fretboard* (the natural notes to
+  page's neighbors are, so the answer is never on the page), *Which Mode*
+  (a drone on A, then a scale over it: which mode?, every mode on the same
+  home so the drone's note never names it; and what makes each one; in the
+  day's order, so the order never names it either), *Your songs*, *Fretboard* (the natural notes to
   fret 12, an open string named by its number, in an order of the day so
   no answer follows from the one before), *Intervals* (by ear and by
-  size, lesson 2's, in the day's order too). *Play the
+  size, lesson 2's, in the day's order too). A deck keeps the order of the
+  day it was chosen while it's open. *Play the
   sound* on every card; ear-training cards play an interval, a scale over
   a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
   box 3 weekly; right moves up, wrong goes back to box 1. Return shows

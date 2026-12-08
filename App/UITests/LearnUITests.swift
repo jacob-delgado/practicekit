@@ -258,17 +258,24 @@ final class LearnUITests: XCTestCase {
         // Arrange
         let app = openMixolydian()
         app.radioButtons["Which Mode"].click()
-        XCTAssertTrue(
-            app.staticTexts["Listen: a drone on A, then a scale over it. Which mode?"]
-                .waitForExistence(timeout: 5))
+        // The deck is in an order of the day: by ear, or what makes a mode
+        let prompt = app.staticTexts.matching(
+            NSPredicate(
+                format: "value BEGINSWITH %@ OR value BEGINSWITH %@",
+                "Listen: a drone on A, then a scale over it.", "Which mode is "))
+        XCTAssertTrue(prompt.firstMatch.waitForExistence(timeout: 5))
 
         // Act
         app.buttons["Play the Sound"].click()
         app.buttons["Show Answer"].click()
 
-        // Assert
-        XCTAssertTrue(
-            app.staticTexts["A Dorian: minor with F♯, the ♮6"].waitForExistence(timeout: 5))
+        // Assert: a mode, on A when heard
+        let answer = app.staticTexts.matching(
+            NSPredicate(
+                format: "value MATCHES %@",
+                "(A (Dorian|Mixolydian|Phrygian|Lydian|Ionian|Aeolian): .*)"
+                    + "|Lydian|Mixolydian|Dorian|Phrygian|Locrian"))
+        XCTAssertTrue(answer.firstMatch.waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
 
