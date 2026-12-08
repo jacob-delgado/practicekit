@@ -101,10 +101,17 @@ private struct HelpCard: View {
     coachPreview(on: .song)
 }
 
-#Preview("After a clean cold run at 72 BPM") {
+#Preview("After a clean cold run at 72 of 92 BPM") {
     coachPreview(on: .song) { session in
-        session.songTempoBPM = 72
+        session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92)
         session.record(.clean)
+    }
+}
+
+#Preview("After a missed cold run at full speed, with the guitar off") {
+    coachPreview(on: .song) { session in
+        session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
+        session.record(.miss)
     }
 }
 

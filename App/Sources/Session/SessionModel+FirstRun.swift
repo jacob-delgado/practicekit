@@ -15,8 +15,8 @@ extension SessionModel {
     /// The day's cold run, or, after it, this session's first run.
     var firstRun: Rep? { namedFirstRunStep.flatMap { run.coaches[$0].firstRun } }
 
-    /// How `firstRun` went, as played: "clean at 72 BPM, with the guitar
-    /// off"; nil before it is played.
+    /// How `firstRun` went, as played: "clean at 72 of 92 BPM, with the
+    /// guitar off"; nil before it is played.
     var firstRunSaid: String? {
         guard let step = namedFirstRunStep, let first = run.coaches[step].firstRun else {
             return nil
@@ -25,7 +25,7 @@ extension SessionModel {
     }
 
     /// How the step's first run went, as played, once played: "Cold run:
-    /// clean at 72 BPM", or a later sitting's "First run: …".
+    /// clean at 72 of 92 BPM", or a later sitting's "First run: …".
     var stepFirstRunLine: String? {
         guard let first = coach.firstRun else { return nil }
         let label = coach.coldRun == nil ? "First run" : "Cold run"
@@ -33,14 +33,18 @@ extension SessionModel {
     }
 }
 
-/// How a run was played: its tempo, when known, and whether the song's
-/// guitar part was heard.
+/// How a run was played, or the session's song plays: its tempo at the
+/// player's speed and the song's own (full speed), when known, and whether
+/// the song's guitar part was heard.
 struct HowPlayed: Equatable {
     var tempoBPM: Int?
+    var fullSpeedBPM: Int?
     var guitar = GuitarPart.heard
 
-    /// "clean at 72 BPM", "not clean, at 72 BPM, with the guitar off".
+    /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM), with
+    /// the guitar off".
     func said(_ rep: Rep) -> String {
-        rep.said(atBPM: tempoBPM) + (guitar == .silent ? ", with the guitar off" : "")
+        rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
+            + (guitar == .silent ? ", with the guitar off" : "")
     }
 }

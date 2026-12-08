@@ -130,10 +130,11 @@ struct MainWindow: View {
                 selection: library.selection, person: people.current, setlists: setlists,
                 run: $setlistRun)
         )
-        // A session's reps keep the tempo its song is playing at, and
-        // whether its guitar part is silent.
-        .onChange(of: sessionTempo, initial: true) { _, tempo in session?.songTempoBPM = tempo }
-        .onChange(of: sessionGuitar, initial: true) { _, guitar in session?.guitar = guitar }
+        // A session's reps keep the tempo its song is playing at, against
+        // its full speed, and whether its guitar part is silent.
+        .onChange(of: sessionPlaying, initial: true) { _, playing in
+            session?.songPlaying = playing
+        }
         // A song whose sections have rigs switches the live rig as it plays.
         .onChange(of: player?.sectionRigSlot) { _, slot in
             if let slot, play.isPlaying { play.slot = slot }
@@ -582,18 +583,18 @@ extension MainWindow {
 
     fileprivate func startSession() {
         sessions.start(journal: journal, person: people.current, today: today, songs: library.songs)
-        sessions.session?.songTempoBPM = sessionTempo
-        sessions.session?.guitar = sessionGuitar
+        sessions.session?.songPlaying = sessionPlaying
     }
 
-    /// The tempo of the song the session's step plays, as it plays; nil
+    /// How the song the session's step plays is playing: its tempo, its
+    /// full speed and its guitar part; no tempo, and the guitar heard,
     /// when the player shows another song or none.
-    fileprivate var sessionTempo: Int? { sessionPlayer?.playingTempoBPM }
-
-    /// The guitar part of the song the session's step plays, as it plays;
-    /// heard when the player shows another song or none.
-    fileprivate var sessionGuitar: GuitarPart {
-        sessionPlayer?.guitarIsSilent == true ? .silent : .heard
+    fileprivate var sessionPlaying: HowPlayed {
+        guard let player = sessionPlayer else { return HowPlayed() }
+        return HowPlayed(
+            tempoBPM: player.playingTempoBPM,
+            fullSpeedBPM: player.song.info.tempoBPM.map { Int($0.rounded()) },
+            guitar: player.guitarIsSilent ? .silent : .heard)
     }
 
     /// The player, while it shows the song the session's step plays.
