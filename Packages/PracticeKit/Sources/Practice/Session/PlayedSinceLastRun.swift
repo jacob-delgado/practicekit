@@ -6,7 +6,9 @@
 /// clean run is the whole song's only once the playing has covered most
 /// of it, else the passage played's, as a plain loop's run. A miss with
 /// no loop is the whole song's however far it got, since stopping is how
-/// a run of the song is missed.
+/// a run of the song is missed. Its tempo is the slowest played, and it
+/// was played with the guitar off only if the guitar was silent all along,
+/// not as either stands when Clean is pressed.
 public struct PlayedSinceLastRun: Equatable, Sendable {
     /// How much of the song, played with no loop, makes a run the whole
     /// song's: all but a long outro's fade, where Clean is pressed on the
@@ -24,6 +26,11 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
     private var shares: [Share] = []
     /// The parts of the song played with no loop, apart and in order.
     private var wholeSongPlayed: [ClosedRange<Double>] = []
+    /// The slowest the song played, in beats per minute; nil while its
+    /// tempo isn't known.
+    public private(set) var slowestBPM: Int?
+    /// Whether the song's guitar part was heard at any moment played.
+    public private(set) var heardTheGuitar = false
 
     /// Nothing played yet of a song `songSeconds` long, whose passages
     /// are the same while each edge moves less than `leeway` seconds.
@@ -60,10 +67,19 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
         if case .wholeSong = stretch { addWholeSong(start...end) }
     }
 
+    /// Notes the song playing at `bpm`, nil when its tempo isn't known,
+    /// with its guitar part `heard` or silent.
+    public mutating func noteSound(tempoBPM bpm: Int?, guitarHeard heard: Bool) {
+        if let bpm { slowestBPM = min(slowestBPM ?? bpm, bpm) }
+        heardTheGuitar = heardTheGuitar || heard
+    }
+
     /// Forgets what was played: a run was marked.
     public mutating func startAgain() {
         shares = []
         wholeSongPlayed = []
+        slowestBPM = nil
+        heardTheGuitar = false
     }
 
     /// Adds `played` to the parts played with no loop, joining it to any

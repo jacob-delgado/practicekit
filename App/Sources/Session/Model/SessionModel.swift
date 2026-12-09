@@ -218,9 +218,11 @@ final class SessionModel {
 
     /// How the session's song plays: its tempo at the player's speed, its
     /// own (full speed), and whether its guitar part is silent; no tempo,
-    /// and the guitar heard, when it isn't the song showing. Its tempo and
-    /// guitar are kept with each rep of a step that plays the song, for
-    /// best clean tempo and the cold run with the guitar off; its full
+    /// and the guitar heard, when it isn't the song showing. A rep of a
+    /// step that plays the song keeps the slowest tempo played since the
+    /// last, and the guitar off only if it was off all along
+    /// (``played(forRun:)``), or these with nothing played, for best clean
+    /// tempo and the cold run with the guitar off; its full
     /// speed is what the coach says a run's tempo against, and sizes its
     /// help's slowing down by. A plain loop
     /// saved as a section takes the step's runs over it along.
@@ -288,7 +290,7 @@ final class SessionModel {
         } catch {
             return Self.nothingToDo(error)
         }
-        let tempo = run.step.kind.repTempo(songBPM: songPlaying.tempoBPM, clickBPM: clickBPM)
+        let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
         let date = Date.now
         let songPath = run.step.kind.playsSong ? song(ofStep: run.index)?.path : nil
         problems.attempt(.notSaved("your rep")) { [journal, corrector] in

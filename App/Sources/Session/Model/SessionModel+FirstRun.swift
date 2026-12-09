@@ -105,14 +105,18 @@ extension SessionModel {
 }
 
 extension SessionModel {
-    /// How the run being marked `rep` was played: what the song played
-    /// over since the last run, the stretch played longest, or with
-    /// nothing played, the loop on now; nothing of the song in a step that
-    /// doesn't play it.
+    /// How the run being marked `rep` was played since the last run: over
+    /// the stretch played longest, at the slowest tempo played, and with
+    /// the guitar off only if it was off all along; with nothing played,
+    /// as the song plays now. Nothing of the song in a step that doesn't
+    /// play it.
     func played(forRun rep: Rep) -> HowPlayed {
         guard run.step.kind.playsSong else { return HowPlayed() }
         var played = songPlaying
-        if let covered = runsPlayed?.takePlayedRun(markedAs: rep) { played.covering = covered }
+        guard let since = runsPlayed?.takePlayed() else { return played }
+        if let covered = since.covered(by: rep) { played.covering = covered }
+        if let slowest = since.slowestBPM { played.tempoBPM = slowest }
+        played.guitar = since.heardTheGuitar ? .heard : .silent
         return played
     }
 }
@@ -121,9 +125,9 @@ extension SessionModel {
 /// showing that song.
 @MainActor
 protocol RunsPlayed: AnyObject {
-    /// What a run marked `rep` covered of what was played since the last
-    /// run was marked, forgotten as it is read; nil when nothing was.
-    func takePlayedRun(markedAs rep: Rep) -> PlayedStretch?
+    /// What was played since the last run was marked, forgotten as it is
+    /// read; nil when nothing was.
+    func takePlayed() -> PlayedSinceLastRun?
     /// Forgets what was played: another step begins, and what was played
     /// in the last (a listen in Hear It) is none of its runs.
     func forgetPlayed()
