@@ -8,8 +8,10 @@ import Theory
 /// and saved.
 struct MinuteDrillView: View {
     @Bindable var model: ChordStepModel
-    /// The change's last and best, said once a minute is saved.
-    let score: String
+    /// The change's last and best ("Last 18, best 21"), nil before its
+    /// first minute: said beside the count, to measure it against, and
+    /// once it is saved.
+    let score: String?
     @Environment(MetronomeModel.self) private var metronome
     @State private var count = 0
     @State private var isTypingCount = false
@@ -44,7 +46,7 @@ struct MinuteDrillView: View {
             case .chosen(_, .counting):
                 counting
             case .chosen(_, .saved(let saved)):
-                Text("Saved \(saved). \(score).")
+                Text(score.map { "Saved \(saved). \($0)." } ?? "Saved \(saved).")
                 Button("Another Minute") { model.startDrill(countIn: metronome.leadIn()) }
             }
         }
@@ -80,7 +82,8 @@ struct MinuteDrillView: View {
     /// How many clean changes, stepped with − and + or typed, and Save.
     @ViewBuilder
     private var counting: some View {
-        Text("Time. How many clean changes?").font(.headline)
+        Text("Time's up. How many clean changes?").font(.headline)
+        if let score { Text("\(score).") }
         HStack {
             PlusMinus(
                 names: .init(fewer: "Fewer Clean Changes", more: "More Clean Changes"),
