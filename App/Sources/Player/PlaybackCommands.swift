@@ -26,7 +26,7 @@ struct PlaybackCommands: Commands {
 
     /// The register heard on its own in the window in front.
     private var focus: Binding<FocusBand?> {
-        Binding(get: { player?.focus }, set: { player?.focus = $0 })
+        Binding(get: { player?.focus }, set: { playerWithoutASheet?.focus = $0 })
     }
 
     /// Whether the player in front shows a lane for each stem.
@@ -105,18 +105,20 @@ struct PlaybackCommands: Commands {
                 Text("2 Seconds").tag(2.0)
                 Text("4 Seconds").tag(4.0)
             }
-            Button("Save Loop as Section…") { player?.isNamingLoop = true }
+            Button("Save Loop as Section…") { playerWithoutASheet?.isNamingLoop = true }
                 .keyboardShortcut("s", modifiers: [.command, .option])
                 .disabled(player?.loop == nil)
             Divider()
-            Button("Next Section") { player?.jumpToSection(forward: true) }
+            Button("Next Section") { playerWithoutASheet?.jumpToSection(forward: true) }
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
                 .disabled(player?.sections.all.isEmpty != false)
-            Button("Previous Section") { player?.jumpToSection(forward: false) }
+            Button("Previous Section") { playerWithoutASheet?.jumpToSection(forward: false) }
                 .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
                 .disabled(player?.sections.all.isEmpty != false)
             Button("Loop Section") {
-                if let section = player?.currentSection { player?.loop(section) }
+                if let player = playerWithoutASheet, let section = player.currentSection {
+                    player.loop(section)
+                }
             }
             .keyboardShortcut("l", modifiers: .command)
             .disabled(player?.currentSection == nil)
@@ -129,10 +131,10 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut(.downArrow, modifiers: .option)
             Button("Key Up") { playerWithoutASheet.map { $0.keyShift = $0.keyShift.raised } }
                 .keyboardShortcut(.upArrow, modifiers: .option)
-            Button("Tuning and Capo…") { player?.isShowingTuning = true }
+            Button("Tuning and Capo…") { playerWithoutASheet?.isShowingTuning = true }
                 .keyboardShortcut("t", modifiers: [.command, .option])
                 .disabled(player == nil)
-            Button("Song Tempo…") { player?.isShowingTempo = true }
+            Button("Song Tempo…") { playerWithoutASheet?.isShowingTempo = true }
                 .keyboardShortcut("b", modifiers: [.command, .option])
                 .disabled(player == nil)
             Divider()
