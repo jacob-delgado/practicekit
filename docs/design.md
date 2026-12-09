@@ -531,11 +531,16 @@ Every suggestion the user takes is recorded.
   part starts from nothing. Each part shows its count ("3 of 5 clean").
   The click moves to the part's tempo. *I Know This One* marks the whole
   scale passed for a player who can play it already, and *Undo* (or
-  Edit › Undo) puts it back as it was. A passed
-  scale becomes a 1-minute review on day 7; a teacher can send a different
-  order. The scale is not tied to the song's key. A scale chosen
-  on Today runs through the same gate, and once passed is a minute's
-  review.
+  Edit › Undo) puts it back as it was. Once a week, on the warm-up's
+  loosening day (the same day of the week every week, which the step
+  names: "Each Wednesday"), the step is instead a minute's review of the
+  passed scale played longest ago, so passed scales come back one at a
+  time; passing a scale says so, with the next on the path. With every
+  scale on the path passed, the step says so and offers *Review Now* on
+  the one played longest ago, or any scale through Choose Scale on Today.
+  A teacher can send a different order. The scale is not tied to the
+  song's key. A scale chosen on Today runs through the same gate, and once
+  passed is a minute's review.
 - **Chord changes,** in two tabs. *1. Choose shapes:* the song's key first,
   "Key: G Mixolydian (probably)", with *Confirm Key* and *Change Key…* (home
   note; major, minor, Mixolydian or Dorian). The guess weighs the song's

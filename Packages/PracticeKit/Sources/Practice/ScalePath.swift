@@ -149,8 +149,9 @@ extension ScaleStep {
 }
 
 /// The app's own beginner order through the scales: one at a time until it
-/// passes its gate. A passed scale comes back as a one-minute review on day
-/// 7 of the week. The scale is not tied to the song's key.
+/// passes its gate. Once a week, on the review day, the scale step brings
+/// back the passed scale played longest ago for a minute's review instead.
+/// The scale is not tied to the song's key.
 public enum ScalePath {
     /// The order, easiest first: the minor pentatonic box most players learn
     /// first, then open shapes, the blues, the major scale, and the rest of
@@ -197,7 +198,7 @@ public enum ScalePath {
     }
 
     /// The scale the path asks for on `date`: a passed one due for review
-    /// (day 7), else the next to learn; nil once every scale is passed and
+    /// (the review day), else the next to learn; nil once every scale is passed and
     /// none is due. `lastSeen` maps each passed scale to when it was last
     /// reviewed, or passed. The scale step and Today both ask this, so the
     /// plan names the scale the session shows.
@@ -211,15 +212,34 @@ public enum ScalePath {
         return current(passed: Set(lastSeen.keys), path: path).map(Day.learn)
     }
 
-    /// The passed scale to review on `date`, on day 7 of the week only: the
-    /// one reviewed longest ago (or never). `lastSeen` maps each passed
-    /// scale to when it was last reviewed, or passed if never reviewed.
+    /// The passed scale to review on `date`, on the review day only (see
+    /// ``nextReviewDay(from:calendar:)``): the one seen longest ago.
+    /// `lastSeen` maps each passed scale to when it was last reviewed, or
+    /// passed if never reviewed.
     public static func review(
         lastSeen: [String: Date], on date: Date, path: [ScaleStep] = beginner,
         calendar: Calendar = .current
     ) -> ScaleStep? {
         guard WarmUp.exercise(on: date, calendar: calendar) == .loosening else { return nil }
-        return path.filter { lastSeen[$0.id] != nil }
+        return seenLongestAgo(lastSeen: lastSeen, path: path)
+    }
+
+    /// The first review day on or after `date`'s day: the warm-up's
+    /// loosening day, which comes every seventh day and so falls on the
+    /// same day of the week each week.
+    public static func nextReviewDay(from date: Date, calendar: Calendar = .current) -> Date {
+        let today = calendar.startOfDay(for: date)
+        let week = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        return week.first { WarmUp.exercise(on: $0, calendar: calendar) == .loosening } ?? today
+    }
+
+    /// The passed scale on `path` played longest ago: the one the next
+    /// review brings back. `lastSeen` maps each passed scale to when it was
+    /// last reviewed, or passed if never reviewed.
+    public static func seenLongestAgo(
+        lastSeen: [String: Date], path: [ScaleStep] = beginner
+    ) -> ScaleStep? {
+        path.filter { lastSeen[$0.id] != nil }
             .min { (lastSeen[$0.id] ?? .distantPast) < (lastSeen[$1.id] ?? .distantPast) }
     }
 }

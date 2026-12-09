@@ -198,6 +198,59 @@ final class DrillStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testAPassedScaleSaysWhenPassedScalesComeBack() throws {
+        // Arrange: the scale step
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        let know = app.buttons["I Know This One"]
+        XCTAssertTrue(know.waitForExistence(timeout: 5))
+
+        // Act
+        know.click()
+
+        // Assert: the next scale, and the weekly review that brings this one back
+        let after = app.staticTexts.matching(
+            NSPredicate(
+                format: "value BEGINSWITH 'Next time: ' AND value CONTAINS %@",
+                "this step is a minute's review instead, of the passed scale you played longest ago"
+            ))
+        XCTAssertTrue(after.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testWithEveryScalePassedTheStepOffersOneToReview() throws {
+        // Arrange: every scale on the path passed
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.everyScalePassed = true
+        let app = library.launch()
+        let review = app.staticTexts[
+            "Review: play it up and down for one minute, relaxed and even."]
+
+        // Act
+        app.startSession(song: nil, drills: ["Scale"])
+
+        // Assert: said, with what to do next
+        let done = app.staticTexts["Every scale on the path is passed."]
+        if !done.waitForExistence(timeout: 5), review.exists {
+            throw XCTSkip("Today is the review day, which brings a passed scale back by itself.")
+        }
+        XCTAssertTrue(done.exists)
+        let next = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH %@", "To play one now, review A minor pentatonic")
+        )
+        XCTAssertTrue(next.firstMatch.exists)
+        try app.auditAccessibility()
+
+        // Act: review it now
+        app.buttons["Review Now"].click()
+
+        // Assert: the scale played longest ago, for a minute
+        XCTAssertTrue(review.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].exists)
+        XCTAssertTrue(app.buttons["Mark Reviewed"].exists)
+    }
+
+    @MainActor
     func testChordChangesAreEnteredChosenAndDrilled() throws {
         // Arrange: a 15-minute session on Song A, at its chord changes step
         let app = FixtureLibrary(songs: ["Song A"]).launch()

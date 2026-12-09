@@ -121,6 +121,52 @@ struct ScalePathTests {
         #expect(learn == .learn(path[1]))
     }
 
+    @Test(arguments: 0..<7)
+    func theNextReviewDayIsTheFirstLooseningDayFromToday(offset: Int) throws {
+        // Arrange
+        let (reviewDay, _) = try Self.days()
+        let today = reviewDay + Double(offset) * 86_400 + 3_600
+
+        // Act
+        let next = ScalePath.nextReviewDay(from: today, calendar: Self.calendar)
+
+        // Assert: that day itself, else the one a week on
+        #expect(next == (offset == 0 ? reviewDay : reviewDay + 7 * 86_400))
+    }
+
+    @Test func theReviewDayIsTheSameDayOfTheWeekEachWeek() throws {
+        // Arrange
+        let (reviewDay, _) = try Self.days()
+        let weeksLater = reviewDay + 30 * 7 * 86_400
+
+        // Act
+        let first = ScalePath.nextReviewDay(from: reviewDay, calendar: Self.calendar)
+        let later = ScalePath.nextReviewDay(from: weeksLater - 86_400, calendar: Self.calendar)
+
+        // Assert
+        #expect(
+            Self.calendar.component(.weekday, from: first)
+                == Self.calendar.component(.weekday, from: later))
+        #expect(WarmUp.exercise(on: later, calendar: Self.calendar) == .loosening)
+    }
+
+    @Test func theScaleSeenLongestAgoIsThePathsOwnWhateverTheDay() throws {
+        // Arrange: every scale passed, the second seen longest ago, and a
+        // scale off the path older still
+        let (_, otherDay) = try Self.days()
+        let path = ScalePath.beginner
+        var lastSeen = Dictionary(uniqueKeysWithValues: path.map { ($0.id, otherDay - 86_400) })
+        lastSeen[path[1].id] = otherDay - 9 * 86_400
+        lastSeen[ScaleStep(Scale(key: PitchClass(2), type: .major), .number(1)).id] =
+            otherDay - 40 * 86_400
+
+        // Act
+        let longestAgo = ScalePath.seenLongestAgo(lastSeen: lastSeen)
+
+        // Assert
+        #expect(longestAgo == path[1])
+    }
+
     @Test func nothingPassedMeansNothingToReview() throws {
         // Arrange
         let (reviewDay, _) = try Self.days()

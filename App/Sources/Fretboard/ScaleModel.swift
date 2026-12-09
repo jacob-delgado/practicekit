@@ -5,8 +5,8 @@ import Practice
 import Theory
 
 /// The scale step: the person's current scale on the path and its gate, or
-/// on day 7 a passed scale to review; or a scale they chose, with its gate
-/// until it is passed and a review after. The coach passes the gate part
+/// on the review day a passed scale to review; or a scale they chose, with
+/// its gate until it is passed and a review after. The coach passes the gate part
 /// by part (5 clean in a row at the part's tempo); a person who knows the
 /// scale already can mark it passed, and undo that.
 @MainActor
@@ -21,16 +21,21 @@ final class ScaleModel {
         /// before the person marked it known, for Undo, and is nil when
         /// the coach passed it.
         case passed(ScaleStep, next: ScaleStep?, known: Set<GatePart>?)
-        /// Day 7: a minute on a scale already passed.
+        /// A minute on a scale already passed: the review day's, or one
+        /// the person chose or asked to review now.
         case review(ScaleStep, done: Bool)
-        /// Every scale on the path is passed and none is due for review.
-        case pathDone
+        /// Every scale on the path is passed and none is due for review;
+        /// `review` is the one played longest ago, to review now.
+        case pathDone(review: ScaleStep?)
         /// The person's scale progress couldn't be read; says so.
         case failed(String)
     }
 
-    private(set) var mode = Mode.pathDone
+    private(set) var mode = Mode.pathDone(review: nil)
     private(set) var problem: String?
+    /// The next day the step reviews a passed scale instead of the next to
+    /// learn: the same day of the week every week.
+    let reviewDay: Date
     private let journal: Journal
     private let person: Person
     private let rules: PracticeRules
@@ -42,6 +47,14 @@ final class ScaleModel {
         self.journal = journal
         self.person = person
         self.rules = rules
+        reviewDay = ScalePath.nextReviewDay(from: date)
+        #if DEBUG
+            do {
+                try UITestScales.passEveryOneIfAsked(in: journal, for: person, on: date)
+            } catch {
+                problem = "The test's passed scales couldn't be saved."
+            }
+        #endif
         load(choice, on: date)
     }
 
@@ -131,6 +144,13 @@ final class ScaleModel {
         }
     }
 
+    /// Once every scale on the path is passed, reviews the one played
+    /// longest ago now rather than waiting for the review day.
+    func reviewNow() {
+        guard case .pathDone(let step?) = mode else { return }
+        mode = .review(step, done: false)
+    }
+
     /// Records that the review scale was played.
     func reviewed(at date: Date = .now) {
         guard case .review(let step, false) = mode else { return }
@@ -171,7 +191,7 @@ final class ScaleModel {
             mode = .learning(
                 step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
         case nil:
-            mode = .pathDone
+            mode = .pathDone(review: ScalePath.seenLongestAgo(lastSeen: lastSeen))
         }
     }
 }

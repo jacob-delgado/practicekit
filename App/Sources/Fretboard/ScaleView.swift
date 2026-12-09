@@ -4,8 +4,8 @@ import SwiftUI
 import Theory
 
 /// The scale step's main view: the scale on a 15-fret neck with the notes
-/// outside its position faded, and the gate to pass (or, on day 7, a
-/// minute's review).
+/// outside its position faded, and the gate to pass (or, on the review day,
+/// a minute's review).
 struct ScaleView: View {
     @Bindable var model: ScaleModel
     /// What the dots say: which finger, which note, or which degree.
@@ -124,10 +124,7 @@ struct ScaleView: View {
         case .passed(let step, let next, let known):
             TintedIconLabel.success("You passed \(step.title).", systemImage: "checkmark.seal.fill")
                 .font(.headline)
-            Text(
-                next.map { "Next time: \($0.title). This one comes back for review on day 7." }
-                    ?? "That was the last scale on the path. Each one comes back for review on day 7."
-            )
+            Text(Self.afterPassing(next: next, reviewDay: model.reviewDay))
             if known != nil {
                 Button("Undo", action: undoKnown)
                     .help("Put the scale back as it was before you marked it known.")
@@ -136,9 +133,18 @@ struct ScaleView: View {
             Text("Review: play it up and down for one minute, relaxed and even.").font(.headline)
             Button(done ? "Reviewed" : "Mark Reviewed") { model.reviewed() }
                 .disabled(done)
-        case .pathDone:
+        case .pathDone(let review):
             Text("Every scale on the path is passed.").font(.pageTitle)
-            Text("Each one comes back for a minute's review on day 7 of the week.")
+            Text(
+                "Each \(Self.weekday(model.reviewDay)), this step is a minute's review of the one you played longest ago."
+            )
+            if let review {
+                Text(
+                    "To play one now, review \(review.title) here, or after this session choose any scale with Choose Scale on Today."
+                )
+                Button("Review Now") { model.reviewNow() }
+                    .help("Play \(review.title) for a minute, as the weekly review would.")
+            }
         case .failed(let sentence):
             TintedIconLabel.problem(sentence)
             Text("Go on to the next step, or stop the session.")
@@ -147,6 +153,20 @@ struct ScaleView: View {
 }
 
 extension ScaleView {
+    /// What comes after a scale is passed: the next on the path, and the
+    /// weekly review that brings passed scales back one at a time.
+    static func afterPassing(next: ScaleStep?, reviewDay: Date) -> String {
+        let review =
+            "Each \(weekday(reviewDay)), this step is a minute's review instead, of the passed scale you played longest ago"
+        guard let next else { return "That was the last scale on the path. \(review)." }
+        return "Next time: \(next.title). \(review), so this one comes back in its turn."
+    }
+
+    /// The day of the week `date` falls on: "Wednesday".
+    static func weekday(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.wide))
+    }
+
     /// Where `part` stands in `gate`.
     fileprivate static func state(of part: GatePart, in gate: GateCoach) -> GateRow.State {
         if gate.passed.contains(part) { return .passed }
@@ -279,15 +299,31 @@ extension ScaleStep {
     }
 }
 
-#Preview("Day 7 review") {
+#Preview("A passed scale's minute of review") {
     scaleStepPreview(.chosen(.gMixolydian), passed: [.gMixolydian])
 }
 
 #Preview("Every scale passed") {
-    // Not day 7 of the week, when a passed scale comes back for review.
-    let date =
-        WarmUp.exercise(on: .now) == .loosening ? Date.now.addingTimeInterval(86_400) : .now
-    return scaleStepPreview(.nextOnPath, passed: ScalePath.beginner, on: date)
+    scaleStepPreview(.nextOnPath, passed: ScalePath.beginner, on: notTheReviewDay)
+}
+
+#Preview("Every scale passed, one reviewed now") {
+    scaleStepPreview(.nextOnPath, passed: ScalePath.beginner, on: notTheReviewDay) {
+        $0.reviewNow()
+    }
+}
+
+#Preview("The last scale just passed") {
+    scaleStepPreview(.nextOnPath, passed: Array(ScalePath.beginner.dropLast()), on: notTheReviewDay)
+    { model in
+        for part in model.step?.gate ?? [] { model.pass(part) }
+    }
+}
+
+/// Today, or tomorrow when today is the review day, which brings a passed
+/// scale back instead.
+private var notTheReviewDay: Date {
+    WarmUp.exercise(on: .now) == .loosening ? Date.now.addingTimeInterval(86_400) : .now
 }
 
 #Preview("A mode's gate, dark") {

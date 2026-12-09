@@ -35,6 +35,9 @@ struct FixtureLibrary {
     /// Whether every quiz question shows a chord's shape on the neck with a
     /// string left unplayed, which a day's quiz shows only now and then.
     var quizShowsMutedChordsOnTheNeck = false
+    /// Whether the person has passed every scale on the path, the day
+    /// before, which takes weeks of practice to reach.
+    var everyScalePassed = false
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -68,6 +71,9 @@ struct FixtureLibrary {
         }
         if quizShowsMutedChordsOnTheNeck {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_QUIZ"] = "muted-chords-on-the-neck"
+        }
+        if everyScalePassed {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_SCALES"] = "every-one-passed"
         }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")
