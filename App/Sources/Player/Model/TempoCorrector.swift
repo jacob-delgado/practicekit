@@ -68,6 +68,13 @@ final class TempoCorrector {
     /// The songs whose runs disagree with their tempo, by the song's path.
     @ObservationIgnored private var disagreeing: [String: Disagreeing] = [:]
 
+    /// A tempo saved, and what it moved, for Undo to put back.
+    struct Saved {
+        let saving: Saving
+        /// The runs and goals moved, as they were; nil when none moved.
+        let moved: MovedTempos?
+    }
+
     @ObservationIgnored private let journal: Journal?
 
     /// Corrects tempos in `journal`'s runs and goals; with none (it didn't
@@ -131,14 +138,16 @@ final class TempoCorrector {
     /// the old tempo moved with it. Both are saved or neither; when the
     /// info can't be put back either, the failure says the song has its new
     /// tempo and its runs the old, for Try Again to make them agree.
-    func save(_ saving: Saving) throws {
+    @discardableResult
+    func save(_ saving: Saving) throws -> Saved {
         let path = saving.song.relativePath
         let movesBefore = disagreeing[path]?.since ?? .now
+        var moved: MovedTempos?
         do {
             try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
                 guard let change = saving.change else { return }
                 guard let journal else { throw Failure.journalNotOpened }
-                try journal.rescaleTempos(
+                moved = try journal.rescaleTempos(
                     ofSong: path, items: saving.items, by: change, recordedBefore: movesBefore)
             }
         } catch is SongInfo.Disagreement {
@@ -150,6 +159,21 @@ final class TempoCorrector {
         }
         disagreeing[path] = nil
         changed(saving.song, by: saving.change)
+        return Saved(saving: saving, moved: moved)
+    }
+
+    /// Puts `saved`'s song back at the tempo it had, estimated again if it
+    /// was, and its runs and goals as they were. Both are put back or
+    /// neither.
+    func undo(_ saved: Saved) throws {
+        let saving = saved.saving
+        try saving.previous.putBack(to: SongInfo.url(in: saving.song.folder), over: saving.info) {
+            guard let moved = saved.moved else { return }
+            guard let journal else { throw Failure.journalNotOpened }
+            try journal.restoreTempos(moved)
+        }
+        changed(
+            saving.song, by: saving.change.flatMap { FullSpeedChange(from: $0.new, to: $0.old) })
     }
 
     /// Says `song`'s tempo changed: every window reads the library again,
