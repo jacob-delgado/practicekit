@@ -24,7 +24,7 @@ struct TunerView: View {
             Needle(cents: model.reading?.cents)
                 .frame(height: 60)
                 .frame(maxWidth: 480)
-            Text(model.reading?.advice ?? (model.isListening ? "Play one string" : " "))
+            advice
                 .font(.title3)
             strings
             if Int(pitch) != 440 {
@@ -48,7 +48,6 @@ struct TunerView: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(model.reading.map { $0.string?.note ?? $0.note } ?? "–")
                     .font(.system(size: 96, weight: .semibold))
-                    .foregroundStyle(model.reading?.isInTune == true ? .green : .primary)
                 if let reading = model.reading, reading.string == nil {
                     Text("\(reading.octave)").font(.title)
                 }
@@ -59,6 +58,16 @@ struct TunerView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(model.reading.map(Self.spokenNote) ?? "No note")
         .accessibilityAddTraits(.isStaticText)
+    }
+
+    /// What to do: in tune behind a green mark, as green words are too
+    /// faint to read.
+    @ViewBuilder private var advice: some View {
+        if let reading = model.reading, reading.isInTune {
+            TintedIconLabel.success(reading.advice)
+        } else {
+            Text(model.reading?.advice ?? (model.isListening ? "Play one string" : " "))
+        }
     }
 
     /// "5th string, A".
@@ -234,12 +243,8 @@ private struct Needle: View {
                 context.stroke(line, with: .color(.secondary), lineWidth: isTarget ? 2 : 1)
             }
             if let cents {
-                let x = middle + max(-50, min(50, cents)) * perCent
-                let inTune = abs(cents) < TunerReading.inTuneCents
-                var needle = Path()
-                needle.move(to: CGPoint(x: x, y: 0))
-                needle.addLine(to: CGPoint(x: x, y: size.height))
-                context.stroke(needle, with: .color(inTune ? .green : .orange), lineWidth: 4)
+                drawNeedle(
+                    at: middle + max(-50, min(50, cents)) * perCent, cents, in: context, size)
             }
         }
         .accessibilityRepresentation {
@@ -250,6 +255,25 @@ private struct Needle: View {
             }
             .accessibilityValue(Self.words(for: cents))
         }
+    }
+
+    /// The needle: a line in the primary color, which stands out on
+    /// either appearance, under a cap colored green in tune and orange
+    /// off it.
+    private func drawNeedle(
+        at x: Double, _ cents: Double, in context: GraphicsContext, _ size: CGSize
+    ) {
+        let capRadius = 6.0
+        var needle = Path()
+        needle.move(to: CGPoint(x: x, y: capRadius))
+        needle.addLine(to: CGPoint(x: x, y: size.height))
+        context.stroke(needle, with: .color(.primary), lineWidth: 3)
+        let cap = Path(
+            ellipseIn: CGRect(
+                x: x - capRadius, y: 0, width: 2 * capRadius, height: 2 * capRadius))
+        let inTune = abs(cents) < TunerReading.inTuneCents
+        context.fill(cap, with: .color(inTune ? .green : .orange))
+        context.stroke(cap, with: .color(.primary), lineWidth: 1.5)
     }
 
     /// The needle as VoiceOver reads it, in the advice's words: how far
