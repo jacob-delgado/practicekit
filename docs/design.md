@@ -487,7 +487,9 @@ or the song's step in a later stretch, plays it warm, so it asks for its
 **First run** instead ("First run: play it once, straight through. It
 counts toward 5 clean in a row.", without the bookkeeping of which run
 came earlier), with the same two buttons, and saves it as an ordinary
-rep. Once it's played, the coach says how it went above the dots,
+rep. VoiceOver reads the dots by what is left, as the scale gate's
+count says it: "2 clean in a row, 3 to go", not "2 of 5", which reads
+as a score. Once it's played, the coach says how it went above the dots,
 a success line behind a green check when clean, and under a cold run that
 wasn't, "That's normal for a cold run: it shows what to work on today.",
 since a novice rarely plays it clean and Clean's bar stays where it is; a cold run's set
