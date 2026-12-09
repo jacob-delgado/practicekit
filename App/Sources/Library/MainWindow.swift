@@ -139,6 +139,9 @@ struct MainWindow: View {
         .onChange(of: sessionPlaying, initial: true) { _, playing in
             session?.songPlaying = playing
         }
+        // A tempo corrected mid-session moves the tempo the coach's next
+        // time steps from.
+        .onChange(of: tempoCorrector.corrections.count) { session?.tempoMoved() }
         // A song whose sections have rigs switches the live rig as it plays.
         .onChange(of: player?.sectionRigSlot) { _, slot in
             if let slot, play.isPlaying { play.slot = slot }

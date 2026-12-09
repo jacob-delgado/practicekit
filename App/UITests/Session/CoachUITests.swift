@@ -114,6 +114,34 @@ final class CoachUITests: XCTestCase {
     }
 
     @MainActor
+    func testATempoCorrectedAfterAPassMovesNextTimesTempo() throws {
+        // Arrange: Song 120 passed at 95% (114 BPM)
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(
+            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+        app.typeKey("-", modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
+        app.buttons["It Was Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(app.staticTexts["Next time: 114 BPM again."].waitForExistence(timeout: 5))
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act: the song's tempo halved, to 60
+        sheet.chooseTempo(Song120Tempo.half)
+        sheet.buttons["Use 60 BPM"].click()
+
+        // Assert: the pass and next time at the tempo kept
+        XCTAssertTrue(app.staticTexts["Next time: 57 BPM again."].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts[
+                "That means it's reliable at 57 BPM, not luck. A tempo passed on 2 separate days steps up, until full speed (60 BPM)."
+            ].exists)
+    }
+
+    @MainActor
     func testASongThatCanNoLongerPlayTakesNoRunsAndOffersItsImport() throws {
         // Arrange: a session on Song A's step
         let app = FixtureLibrary(songs: ["Song A"]).launch()
