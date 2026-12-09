@@ -410,16 +410,16 @@ Ear-training questions start on a different root each time they play.
 | Which notes are in the C major scale? |  | C D E F G A B | C D E F G A B♭; C D E F♯ G A B; C D E♭ F G A B | C major has no sharps or flats, so its notes are C D E F G A B. Each letter appears once. |
 | Which notes are in the G major scale? |  | G A B C D E F♯ | G A B C D E F; G A B C♯ D E F♯; G A B♭ C D E F♯ | G major has 1 sharp (F♯), so its notes are G A B C D E F♯. Each letter appears once. |
 | Which notes are in the F major scale? |  | F G A B♭ C D E | F G A B♭ C D E♭; F G A B C D E; F G A♭ B♭ C D E | F major has 1 flat (B♭), so its notes are F G A B♭ C D E. Each letter appears once. |
-| F♯ is in G major. |  | True | False | G major's notes are G A B C D E F♯, so F♯ is one of them. |
-| F is in G major. |  | False | True | G major's notes are G A B C D E F♯, so F is not one of them. |
-| C is in G major. |  | True | False | G major's notes are G A B C D E F♯, so C is one of them. |
-| B♭ is in F major. |  | True | False | F major's notes are F G A B♭ C D E, so B♭ is one of them. |
-| B is in F major. |  | False | True | F major's notes are F G A B♭ C D E, so B is not one of them. |
-| E is in F major. |  | True | False | F major's notes are F G A B♭ C D E, so E is one of them. |
-| C♯ is in C major. |  | False | True | C major's notes are C D E F G A B, so C♯ is not one of them. |
-| B is in C major. |  | True | False | C major's notes are C D E F G A B, so B is one of them. |
-| F♯ is in C major. |  | False | True | C major's notes are C D E F G A B, so F♯ is not one of them. |
-| B♭ is in G major. |  | False | True | G major's notes are G A B C D E F♯, so B♭ is not one of them. |
+| F♯ is in the G major scale. |  | True | False | The G major scale is G A B C D E F♯, so F♯ is in it. |
+| F is in the G major scale. |  | False | True | The G major scale is G A B C D E F♯: it has F♯, not F. |
+| C is in the G major scale. |  | True | False | The G major scale is G A B C D E F♯, so C is in it. |
+| B♭ is in the F major scale. |  | True | False | The F major scale is F G A B♭ C D E, so B♭ is in it. |
+| B is in the F major scale. |  | False | True | The F major scale is F G A B♭ C D E: it has B♭, not B. |
+| E is in the F major scale. |  | True | False | The F major scale is F G A B♭ C D E, so E is in it. |
+| C♯ is in the C major scale. |  | False | True | The C major scale is C D E F G A B: it has C, not C♯. |
+| B is in the C major scale. |  | True | False | The C major scale is C D E F G A B, so B is in it. |
+| F♯ is in the C major scale. |  | False | True | The C major scale is C D E F G A B: it has F, not F♯. |
+| B♭ is in the G major scale. |  | False | True | The G major scale is G A B C D E F♯: it has B, not B♭. |
 
 ### Developing (7)
 
@@ -563,10 +563,10 @@ Ear-training questions start on a different root each time they play.
 | What is the relative minor of C major? |  | A minor | C minor; E minor; D minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: C down to A. |
 | What is the relative minor of G major? |  | E minor | G minor; B minor; A minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: G down to E. |
 | What is the relative minor of F major? |  | D minor | F minor; A minor; G minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: F down to D. |
-| Am is the relative minor of C major. |  | True | False | C major's relative minor starts on its 6th note: A minor. |
-| Em is the relative minor of C major. |  | False | True | C major's relative minor starts on its 6th note: A minor. E minor is the relative minor of G major. |
-| Dm is the relative minor of F major. |  | True | False | F major's relative minor starts on its 6th note: D minor. |
-| Bm is the relative minor of G major. |  | False | True | G major's relative minor starts on its 6th note: E minor. B minor is the relative minor of D major. |
+| A minor is the relative minor of C major. |  | True | False | C major's relative minor starts on its 6th note: A minor. |
+| E minor is the relative minor of C major. |  | False | True | C major's relative minor starts on its 6th note: A minor. E minor is the relative minor of G major. |
+| D minor is the relative minor of F major. |  | True | False | F major's relative minor starts on its 6th note: D minor. |
+| B minor is the relative minor of G major. |  | False | True | G major's relative minor starts on its 6th note: E minor. B minor is the relative minor of D major. |
 
 ### Developing (14)
 
@@ -582,10 +582,10 @@ Ear-training questions start on a different root each time they play.
 | Which key is a fifth below F major, one step counter-clockwise on the circle? |  | B♭ major | C major; E♭ major; G major | A perfect fifth below F is B♭: F is the fifth above it. Counter-clockwise, each step adds a flat or takes away a sharp. |
 | What is the relative minor of D major? |  | B minor | D minor; F♯ minor; E minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: D down to B. |
 | What is the relative minor of B♭ major? |  | G minor | B♭ minor; D minor; C minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: B♭ down to G. |
-| Am is the relative minor of D major. |  | False | True | D major's relative minor starts on its 6th note: B minor. A minor is the relative minor of C major. |
-| Bm is the relative minor of D major. |  | True | False | D major's relative minor starts on its 6th note: B minor. |
-| Gm is the relative minor of B♭ major. |  | True | False | B♭ major's relative minor starts on its 6th note: G minor. |
-| Dm is the relative minor of B♭ major. |  | False | True | B♭ major's relative minor starts on its 6th note: G minor. D minor is the relative minor of F major. |
+| A minor is the relative minor of D major. |  | False | True | D major's relative minor starts on its 6th note: B minor. A minor is the relative minor of C major. |
+| B minor is the relative minor of D major. |  | True | False | D major's relative minor starts on its 6th note: B minor. |
+| G minor is the relative minor of B♭ major. |  | True | False | B♭ major's relative minor starts on its 6th note: G minor. |
+| D minor is the relative minor of B♭ major. |  | False | True | B♭ major's relative minor starts on its 6th note: G minor. D minor is the relative minor of F major. |
 
 ### Intermediate (45)
 
@@ -615,10 +615,10 @@ Ear-training questions start on a different root each time they play.
 | What is the relative minor of G♭ major? |  | E♭ minor | B♭ minor; A♭ minor; F minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: G♭ down to E♭. |
 | What is the relative minor of C♯ major? |  | A♯ minor | C♯ minor; D♯ minor; G♯ minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: C♯ down to A♯. |
 | What is the relative minor of C♭ major? |  | A♭ minor | E♭ minor; B♭ minor; F minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: C♭ down to A♭. |
-| F♯m is the relative minor of A major. |  | True | False | A major's relative minor starts on its 6th note: F♯ minor. |
-| G♯m is the relative minor of E major. |  | False | True | E major's relative minor starts on its 6th note: C♯ minor. G♯ minor is the relative minor of B major. |
-| Cm is the relative minor of E♭ major. |  | True | False | E♭ major's relative minor starts on its 6th note: C minor. |
-| Cm is the relative minor of A♭ major. |  | False | True | A♭ major's relative minor starts on its 6th note: F minor. C minor is the relative minor of E♭ major. |
+| F♯ minor is the relative minor of A major. |  | True | False | A major's relative minor starts on its 6th note: F♯ minor. |
+| G♯ minor is the relative minor of E major. |  | False | True | E major's relative minor starts on its 6th note: C♯ minor. G♯ minor is the relative minor of B major. |
+| C minor is the relative minor of E♭ major. |  | True | False | E♭ major's relative minor starts on its 6th note: C minor. |
+| C minor is the relative minor of A♭ major. |  | False | True | A♭ major's relative minor starts on its 6th note: F minor. C minor is the relative minor of E♭ major. |
 | What is the relative major of A minor? |  | C major | A major; G major; F major | Go up a minor third from the minor key's tonic: A up to C. A minor and C major share the same notes. |
 | What is the relative major of E minor? |  | G major | E major; D major; C major | Go up a minor third from the minor key's tonic: E up to G. E minor and G major share the same notes. |
 | What is the relative major of B minor? |  | D major | B major; A major; G major | Go up a minor third from the minor key's tonic: B up to D. B minor and D major share the same notes. |
@@ -670,11 +670,11 @@ Ear-training questions start on a different root each time they play.
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
-| F♯ major and G♭ major contain the same notes. |  | True | False | F♯ major: F♯ G♯ A♯ B C♯ D♯ E♯. G♭ major: G♭ A♭ B♭ C♭ D♭ E♭ F. Every note sounds the same; only the spelling differs, so the circle shows both at one spot. |
-| C♯ major and D♭ major contain the same notes. |  | True | False | C♯ major: C♯ D♯ E♯ F♯ G♯ A♯ B♯. D♭ major: D♭ E♭ F G♭ A♭ B♭ C. Every note sounds the same; only the spelling differs, so the circle shows both at one spot. |
-| B major and C♭ major contain the same notes. |  | True | False | B major: B C♯ D♯ E F♯ G♯ A♯. C♭ major: C♭ D♭ E♭ F♭ G♭ A♭ B♭. Every note sounds the same; only the spelling differs, so the circle shows both at one spot. |
-| C♯ major and D major contain the same notes. |  | False | True | C♯ major: C♯ D♯ E♯ F♯ G♯ A♯ B♯. D major: D E F♯ G A B C♯. They are different keys a half step apart; they share only C♯ and F♯. |
-| F♯ major and G major contain the same notes. |  | False | True | F♯ major: F♯ G♯ A♯ B C♯ D♯ E♯. G major: G A B C D E F♯. They are different keys a half step apart; they share only F♯ and B. |
+| F♯ major and G♭ major sound the same. |  | True | False | F♯ major: F♯ G♯ A♯ B C♯ D♯ E♯. G♭ major: G♭ A♭ B♭ C♭ D♭ E♭ F. Every note sounds the same; only the spelling differs, so the circle shows both at one spot. |
+| C♯ major and D♭ major sound the same. |  | True | False | C♯ major: C♯ D♯ E♯ F♯ G♯ A♯ B♯. D♭ major: D♭ E♭ F G♭ A♭ B♭ C. Every note sounds the same; only the spelling differs, so the circle shows both at one spot. |
+| B major and C♭ major sound the same. |  | True | False | B major: B C♯ D♯ E F♯ G♯ A♯. C♭ major: C♭ D♭ E♭ F♭ G♭ A♭ B♭. Every note sounds the same; only the spelling differs, so the circle shows both at one spot. |
+| C♯ major and D major sound the same. |  | False | True | C♯ major: C♯ D♯ E♯ F♯ G♯ A♯ B♯. D major: D E F♯ G A B C♯. They are different keys a half step apart; they share only C♯ and F♯. |
+| F♯ major and G major sound the same. |  | False | True | F♯ major: F♯ G♯ A♯ B C♯ D♯ E♯. G major: G A B C D E F♯. They are different keys a half step apart; they share only F♯ and B. |
 | In C major, what is the V of V (the dominant's own dominant chord)? |  | D | G; A; F | C major's V is G; a fifth above that is D. As V of V it is played major (often D7), two steps clockwise from C. |
 | In G major, what is the V of V (the dominant's own dominant chord)? |  | A | D; E; C | G major's V is D; a fifth above that is A. As V of V it is played major (often A7), two steps clockwise from G. |
 | In D major, what is the V of V (the dominant's own dominant chord)? |  | E | A; B; G | D major's V is A; a fifth above that is E. As V of V it is played major (often E7), two steps clockwise from D. |
@@ -706,25 +706,25 @@ Ear-training questions start on a different root each time they play.
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
-| What chord is this? | Chord box x32010 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, E, G, C, E. Those are the notes of C (C E G), with C lowest. |
-| What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 2, B fret 2, high E fret 0 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯, E. Those are the notes of A (A C♯ E), with A lowest. |
-| What chord is this? | Chord box 320003 | G | Gm; A♭; G7; C; Gsus4 | Reading the chord box low string to high: G, B, D, G, B, G. Those are the notes of G (G B D), with G lowest. |
-| What chord is this? | Dots: low E fret 0, A fret 2, D fret 2, G fret 1, B fret 0, high E fret 0 | E | Em; F; E7; A; Esus4 | Reading the dots on the neck low string to high: E, B, E, G♯, B, E. Those are the notes of E (E G♯ B), with E lowest. |
-| What chord is this? | Chord box xx0232 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯. Those are the notes of D (D F♯ A), with D lowest. |
-| What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 2, B fret 1, high E fret 0 | Am | A; B♭m; Am7; Dm; Adim | Reading the dots on the neck low string to high: A, E, A, C, E. Those are the notes of Am (A C E), with A lowest. |
-| What chord is this? | Chord box 022000 | Em | E; Fm; Em7; Am; Edim | Reading the chord box low string to high: E, B, E, G, B, E. Those are the notes of Em (E G B), with E lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 0, G fret 2, B fret 3, high E fret 1 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the dots on the neck low string to high: D, A, D, F. Those are the notes of Dm (D F A), with D lowest. |
-| Which chord has the notes C E G? |  | C | Cm; D♭; C7; F; Csus4 | C E G is C: a major third (4 half steps) and a perfect fifth (7) above C. |
-| Which chord has the notes A C♯ E? |  | A | Am; B♭; A7; D; Asus4 | A C♯ E is A: a major third (4 half steps) and a perfect fifth (7) above A. |
-| Which chord has the notes G B D? |  | G | Gm; A♭; G7; C; Gsus4 | G B D is G: a major third (4 half steps) and a perfect fifth (7) above G. |
-| Which chord has the notes E G♯ B? |  | E | Em; F; E7; A; Esus4 | E G♯ B is E: a major third (4 half steps) and a perfect fifth (7) above E. |
-| Which chord has the notes D F♯ A? |  | D | Dm; E♭; D7; G; Dsus4 | D F♯ A is D: a major third (4 half steps) and a perfect fifth (7) above D. |
-| Which chord has the notes A C E? |  | Am | A; B♭m; Am7; Dm; Adim | A C E is Am: a minor third (3 half steps) and a perfect fifth (7) above A. |
-| Which chord has the notes E G B? |  | Em | E; Fm; Em7; Am; Edim | E G B is Em: a minor third (3 half steps) and a perfect fifth (7) above E. |
-| Which chord has the notes D F A? |  | Dm | D; E♭m; Dm7; Gm; Ddim | D F A is Dm: a minor third (3 half steps) and a perfect fifth (7) above D. |
-| Which notes are in a C major chord? |  | C E G | C E♭ G; C F G; C D G | C stacks a major third (4 half steps) and a perfect fifth (7) above C: C E G. |
-| Which notes are in a G major chord? |  | G B D | G B♭ D; G C D; G A D | G stacks a major third (4 half steps) and a perfect fifth (7) above G: G B D. |
-| Which notes are in a D major chord? |  | D F♯ A | D F A; D G A; D E A | D stacks a major third (4 half steps) and a perfect fifth (7) above D: D F♯ A. |
+| What chord is this? | Chord box x32010 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, E, G, C, E. Those are the notes of C major (C E G), with C lowest. |
+| What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 2, B fret 2, high E fret 0 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯, E. Those are the notes of A major (A C♯ E), with A lowest. |
+| What chord is this? | Chord box 320003 | G | Gm; A♭; G7; C; Gsus4 | Reading the chord box low string to high: G, B, D, G, B, G. Those are the notes of G major (G B D), with G lowest. |
+| What chord is this? | Dots: low E fret 0, A fret 2, D fret 2, G fret 1, B fret 0, high E fret 0 | E | Em; F; E7; A; Esus4 | Reading the dots on the neck low string to high: E, B, E, G♯, B, E. Those are the notes of E major (E G♯ B), with E lowest. |
+| What chord is this? | Chord box xx0232 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯. Those are the notes of D major (D F♯ A), with D lowest. |
+| What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 2, B fret 1, high E fret 0 | Am | A; B♭m; Am7; Dm; Adim | Reading the dots on the neck low string to high: A, E, A, C, E. Those are the notes of A minor (A C E), with A lowest. |
+| What chord is this? | Chord box 022000 | Em | E; Fm; Em7; Am; Edim | Reading the chord box low string to high: E, B, E, G, B, E. Those are the notes of E minor (E G B), with E lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 0, G fret 2, B fret 3, high E fret 1 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the dots on the neck low string to high: D, A, D, F. Those are the notes of D minor (D F A), with D lowest. |
+| Which chord has the notes C E G? |  | C | Cm; D♭; C7; F; Csus4 | C E G is C major: a major third (4 half steps) and a perfect fifth (7) above C. |
+| Which chord has the notes A C♯ E? |  | A | Am; B♭; A7; D; Asus4 | A C♯ E is A major: a major third (4 half steps) and a perfect fifth (7) above A. |
+| Which chord has the notes G B D? |  | G | Gm; A♭; G7; C; Gsus4 | G B D is G major: a major third (4 half steps) and a perfect fifth (7) above G. |
+| Which chord has the notes E G♯ B? |  | E | Em; F; E7; A; Esus4 | E G♯ B is E major: a major third (4 half steps) and a perfect fifth (7) above E. |
+| Which chord has the notes D F♯ A? |  | D | Dm; E♭; D7; G; Dsus4 | D F♯ A is D major: a major third (4 half steps) and a perfect fifth (7) above D. |
+| Which chord has the notes A C E? |  | Am | A; B♭m; Am7; Dm; Adim | A C E is A minor: a minor third (3 half steps) and a perfect fifth (7) above A. |
+| Which chord has the notes E G B? |  | Em | E; Fm; Em7; Am; Edim | E G B is E minor: a minor third (3 half steps) and a perfect fifth (7) above E. |
+| Which chord has the notes D F A? |  | Dm | D; E♭m; Dm7; Gm; Ddim | D F A is D minor: a minor third (3 half steps) and a perfect fifth (7) above D. |
+| Which notes are in a C major chord? |  | C E G | C E♭ G; C F G; C D G | C major stacks a major third (4 half steps) and a perfect fifth (7) above C: C E G. |
+| Which notes are in a G major chord? |  | G B D | G B♭ D; G C D; G A D | G major stacks a major third (4 half steps) and a perfect fifth (7) above G: G B D. |
+| Which notes are in a D major chord? |  | D F♯ A | D F A; D G A; D E A | D major stacks a major third (4 half steps) and a perfect fifth (7) above D: D F♯ A. |
 
 ### Developing (51)
 
@@ -771,11 +771,11 @@ Ear-training questions start on a different root each time they play.
 | Which chord has the notes A D E? |  | Asus4 | Asus2; B♭sus4; A; Dsus4; A7 | A D E is Asus4: a perfect fourth (5 half steps) in place of the third, and a fifth above A. The same notes make Dsus2 when D is lowest. |
 | Which chord has the notes D G A? |  | Dsus4 | Dsus2; E♭sus4; D; Gsus4; D7 | D G A is Dsus4: a perfect fourth (5 half steps) in place of the third, and a fifth above D. The same notes make Gsus2 when G is lowest. |
 | Which chord has the notes E A B? |  | Esus4 | Esus2; Fsus4; E; Asus4; E7 | E A B is Esus4: a perfect fourth (5 half steps) in place of the third, and a fifth above E. The same notes make Asus2 when A is lowest. |
-| Which notes are in an A major chord? |  | A C♯ E | A C E; A D E; A B E | A stacks a major third (4 half steps) and a perfect fifth (7) above A: A C♯ E. |
-| Which notes are in an E major chord? |  | E G♯ B | E G B; E A B; E F♯ B | E stacks a major third (4 half steps) and a perfect fifth (7) above E: E G♯ B. |
-| Which notes are in Am? |  | A C E | A C♯ E; A C E♭; A D E | Am stacks a minor third (3 half steps) and a perfect fifth (7) above A: A C E. |
-| Which notes are in Em? |  | E G B | E G♯ B; E G B♭; E A B | Em stacks a minor third (3 half steps) and a perfect fifth (7) above E: E G B. |
-| Which notes are in Dm? |  | D F A | D F♯ A; D F A♭; D G A | Dm stacks a minor third (3 half steps) and a perfect fifth (7) above D: D F A. |
+| Which notes are in an A major chord? |  | A C♯ E | A C E; A D E; A B E | A major stacks a major third (4 half steps) and a perfect fifth (7) above A: A C♯ E. |
+| Which notes are in an E major chord? |  | E G♯ B | E G B; E A B; E F♯ B | E major stacks a major third (4 half steps) and a perfect fifth (7) above E: E G♯ B. |
+| Which notes are in Am? |  | A C E | A C♯ E; A C E♭; A D E | A minor stacks a minor third (3 half steps) and a perfect fifth (7) above A: A C E. |
+| Which notes are in Em? |  | E G B | E G♯ B; E G B♭; E A B | E minor stacks a minor third (3 half steps) and a perfect fifth (7) above E: E G B. |
+| Which notes are in Dm? |  | D F A | D F♯ A; D F A♭; D G A | D minor stacks a minor third (3 half steps) and a perfect fifth (7) above D: D F A. |
 | What are the I, IV and V chords in C major? |  | C, F, G | C, F, Gm; C, G, Dm; C, Em, G | Build a triad on the 1st, 4th and 5th notes of C major (C D E F G A B): all three are major, C, F, G. |
 | What are the I, IV and V chords in G major? |  | G, C, D | G, C, Dm; G, D, Am; G, Bm, D | Build a triad on the 1st, 4th and 5th notes of G major (G A B C D E F♯): all three are major, G, C, D. |
 | What are the I, IV and V chords in D major? |  | D, G, A | D, G, Am; D, A, Em; D, F♯m, A | Build a triad on the 1st, 4th and 5th notes of D major (D E F♯ G A B C♯): all three are major, D, G, A. |
@@ -786,16 +786,16 @@ Ear-training questions start on a different root each time they play.
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
-| What chord is this? | Dots: low E fret 1, A fret 3, D fret 3, G fret 2, B fret 1, high E fret 1 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A, C, F. Those are the notes of F (F A C), with F lowest. |
-| What chord is this? | Chord box 244322 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯, C♯, F♯. Those are the notes of F♯ (F♯ A♯ C♯), with F♯ lowest. |
-| What chord is this? | Dots: low E fret 3, A fret 5, D fret 5, G fret 4, B fret 3, high E fret 3 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B, D, G. Those are the notes of G (G B D), with G lowest. |
-| What chord is this? | Chord box 466544 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the chord box low string to high: A♭, E♭, A♭, C, E♭, A♭. Those are the notes of A♭ (A♭ C E♭), with A♭ lowest. |
-| What chord is this? | Dots: low E fret 5, A fret 7, D fret 7, G fret 6, B fret 5, high E fret 5 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯, E, A. Those are the notes of A (A C♯ E), with A lowest. |
-| What chord is this? | Chord box 688766 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D, F, B♭. Those are the notes of B♭ (B♭ D F), with B♭ lowest. |
-| What chord is this? | Dots: low E fret 7, A fret 9, D fret 9, G fret 8, B fret 7, high E fret 7 | B | Bm; C; B7; E; Bsus4 | Reading the dots on the neck low string to high: B, F♯, B, D♯, F♯, B. Those are the notes of B (B D♯ F♯), with B lowest. |
-| What chord is this? | Chord box 8-10-10-9-8-8 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, G, C, E, G, C. Those are the notes of C (C E G), with C lowest. |
-| What chord is this? | Dots: low E fret 9, A fret 11, D fret 11, G fret 10, B fret 9, high E fret 9 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the dots on the neck low string to high: D♭, A♭, D♭, F, A♭, D♭. Those are the notes of D♭ (D♭ F A♭), with D♭ lowest. |
-| What chord is this? | Chord box 10-12-12-11-10-10 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯, A, D. Those are the notes of D (D F♯ A), with D lowest. |
+| What chord is this? | Dots: low E fret 1, A fret 3, D fret 3, G fret 2, B fret 1, high E fret 1 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A, C, F. Those are the notes of F major (F A C), with F lowest. |
+| What chord is this? | Chord box 244322 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯, C♯, F♯. Those are the notes of F♯ major (F♯ A♯ C♯), with F♯ lowest. |
+| What chord is this? | Dots: low E fret 3, A fret 5, D fret 5, G fret 4, B fret 3, high E fret 3 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B, D, G. Those are the notes of G major (G B D), with G lowest. |
+| What chord is this? | Chord box 466544 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the chord box low string to high: A♭, E♭, A♭, C, E♭, A♭. Those are the notes of A♭ major (A♭ C E♭), with A♭ lowest. |
+| What chord is this? | Dots: low E fret 5, A fret 7, D fret 7, G fret 6, B fret 5, high E fret 5 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯, E, A. Those are the notes of A major (A C♯ E), with A lowest. |
+| What chord is this? | Chord box 688766 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D, F, B♭. Those are the notes of B♭ major (B♭ D F), with B♭ lowest. |
+| What chord is this? | Dots: low E fret 7, A fret 9, D fret 9, G fret 8, B fret 7, high E fret 7 | B | Bm; C; B7; E; Bsus4 | Reading the dots on the neck low string to high: B, F♯, B, D♯, F♯, B. Those are the notes of B major (B D♯ F♯), with B lowest. |
+| What chord is this? | Chord box 8-10-10-9-8-8 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, G, C, E, G, C. Those are the notes of C major (C E G), with C lowest. |
+| What chord is this? | Dots: low E fret 9, A fret 11, D fret 11, G fret 10, B fret 9, high E fret 9 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the dots on the neck low string to high: D♭, A♭, D♭, F, A♭, D♭. Those are the notes of D♭ major (D♭ F A♭), with D♭ lowest. |
+| What chord is this? | Chord box 10-12-12-11-10-10 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯, A, D. Those are the notes of D major (D F♯ A), with D lowest. |
 | What chord is this? | Dots: low E fret 1, A fret 3, D fret 3, G muted, B muted, high E muted | F5 | F; F♯5; Fm; B♭5; Fsus4 | Reading the dots on the neck low string to high: F, C, F. Those are the notes of F5 (F C), with F lowest. |
 | What chord is this? | Chord box 244xxx | F♯5 | F♯; G5; F♯m; B5; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯. Those are the notes of F♯5 (F♯ C♯), with F♯ lowest. |
 | What chord is this? | Dots: low E fret 3, A fret 5, D fret 5, G muted, B muted, high E muted | G5 | G; A♭5; Gm; C5; Gsus4 | Reading the dots on the neck low string to high: G, D, G. Those are the notes of G5 (G D), with G lowest. |
@@ -816,26 +816,26 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Chord box 8-9-10-8-x-x | Cdim | Cm; C♯dim; Cm7♭5; Fdim; C | Reading the chord box low string to high: C, G♭, C, E♭. Those are the notes of Cdim (C E♭ G♭), with C lowest. |
 | What chord is this? | Dots: low E fret 9, A fret 10, D fret 11, G fret 9, B muted, high E muted | C♯dim | C♯m; Ddim; C♯m7♭5; F♯dim; C♯ | Reading the dots on the neck low string to high: C♯, G, C♯, E. Those are the notes of C♯dim (C♯ E G), with C♯ lowest. |
 | What chord is this? | Chord box 10-11-12-10-x-x | Ddim | Dm; D♯dim; Dm7♭5; Gdim; D | Reading the chord box low string to high: D, A♭, D, F. Those are the notes of Ddim (D F A♭), with D lowest. |
-| What chord is this? | Dots: low E fret 1, A fret 3, D fret 3, G fret 1, B fret 1, high E fret 1 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the dots on the neck low string to high: F, C, F, A♭, C, F. Those are the notes of Fm (F A♭ C), with F lowest. |
-| What chord is this? | Chord box 244222 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the chord box low string to high: F♯, C♯, F♯, A, C♯, F♯. Those are the notes of F♯m (F♯ A C♯), with F♯ lowest. |
-| What chord is this? | Dots: low E fret 3, A fret 5, D fret 5, G fret 3, B fret 3, high E fret 3 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the dots on the neck low string to high: G, D, G, B♭, D, G. Those are the notes of Gm (G B♭ D), with G lowest. |
-| What chord is this? | Chord box 466444 | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | Reading the chord box low string to high: G♯, D♯, G♯, B, D♯, G♯. Those are the notes of G♯m (G♯ B D♯), with G♯ lowest. |
-| What chord is this? | Dots: low E fret 5, A fret 7, D fret 7, G fret 5, B fret 5, high E fret 5 | Am | A; B♭m; Am7; Dm; Adim | Reading the dots on the neck low string to high: A, E, A, C, E, A. Those are the notes of Am (A C E), with A lowest. |
-| What chord is this? | Chord box 688666 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the chord box low string to high: B♭, F, B♭, D♭, F, B♭. Those are the notes of B♭m (B♭ D♭ F), with B♭ lowest. |
-| What chord is this? | Dots: low E fret 7, A fret 9, D fret 9, G fret 7, B fret 7, high E fret 7 | Bm | B; Cm; Bm7; Em; Bdim | Reading the dots on the neck low string to high: B, F♯, B, D, F♯, B. Those are the notes of Bm (B D F♯), with B lowest. |
-| What chord is this? | Chord box 8-10-10-8-8-8 | Cm | C; C♯m; Cm7; Fm; Cdim | Reading the chord box low string to high: C, G, C, E♭, G, C. Those are the notes of Cm (C E♭ G), with C lowest. |
-| What chord is this? | Dots: low E fret 9, A fret 11, D fret 11, G fret 9, B fret 9, high E fret 9 | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | Reading the dots on the neck low string to high: C♯, G♯, C♯, E, G♯, C♯. Those are the notes of C♯m (C♯ E G♯), with C♯ lowest. |
-| What chord is this? | Chord box 10-12-12-10-10-10 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the chord box low string to high: D, A, D, F, A, D. Those are the notes of Dm (D F A), with D lowest. |
-| What chord is this? | Chord box x13331 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D, F. Those are the notes of B♭ (B♭ D F), with B♭ lowest. |
-| What chord is this? | Dots: low E muted, A fret 2, D fret 4, G fret 4, B fret 4, high E fret 2 | B | Bm; C; B7; E; Bsus4 | Reading the dots on the neck low string to high: B, F♯, B, D♯, F♯. Those are the notes of B (B D♯ F♯), with B lowest. |
-| What chord is this? | Chord box x35553 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, G, C, E, G. Those are the notes of C (C E G), with C lowest. |
-| What chord is this? | Dots: low E muted, A fret 4, D fret 6, G fret 6, B fret 6, high E fret 4 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the dots on the neck low string to high: D♭, A♭, D♭, F, A♭. Those are the notes of D♭ (D♭ F A♭), with D♭ lowest. |
-| What chord is this? | Chord box x57775 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯, A. Those are the notes of D (D F♯ A), with D lowest. |
-| What chord is this? | Dots: low E muted, A fret 6, D fret 8, G fret 8, B fret 8, high E fret 6 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G, B♭. Those are the notes of E♭ (E♭ G B♭), with E♭ lowest. |
-| What chord is this? | Chord box x79997 | E | Em; F; E7; A; Esus4 | Reading the chord box low string to high: E, B, E, G♯, B. Those are the notes of E (E G♯ B), with E lowest. |
-| What chord is this? | Dots: low E muted, A fret 8, D fret 10, G fret 10, B fret 10, high E fret 8 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A, C. Those are the notes of F (F A C), with F lowest. |
-| What chord is this? | Chord box x-9-11-11-11-9 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯, C♯. Those are the notes of F♯ (F♯ A♯ C♯), with F♯ lowest. |
-| What chord is this? | Dots: low E muted, A fret 10, D fret 12, G fret 12, B fret 12, high E fret 10 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B, D. Those are the notes of G (G B D), with G lowest. |
+| What chord is this? | Dots: low E fret 1, A fret 3, D fret 3, G fret 1, B fret 1, high E fret 1 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the dots on the neck low string to high: F, C, F, A♭, C, F. Those are the notes of F minor (F A♭ C), with F lowest. |
+| What chord is this? | Chord box 244222 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the chord box low string to high: F♯, C♯, F♯, A, C♯, F♯. Those are the notes of F♯ minor (F♯ A C♯), with F♯ lowest. |
+| What chord is this? | Dots: low E fret 3, A fret 5, D fret 5, G fret 3, B fret 3, high E fret 3 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the dots on the neck low string to high: G, D, G, B♭, D, G. Those are the notes of G minor (G B♭ D), with G lowest. |
+| What chord is this? | Chord box 466444 | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | Reading the chord box low string to high: G♯, D♯, G♯, B, D♯, G♯. Those are the notes of G♯ minor (G♯ B D♯), with G♯ lowest. |
+| What chord is this? | Dots: low E fret 5, A fret 7, D fret 7, G fret 5, B fret 5, high E fret 5 | Am | A; B♭m; Am7; Dm; Adim | Reading the dots on the neck low string to high: A, E, A, C, E, A. Those are the notes of A minor (A C E), with A lowest. |
+| What chord is this? | Chord box 688666 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the chord box low string to high: B♭, F, B♭, D♭, F, B♭. Those are the notes of B♭ minor (B♭ D♭ F), with B♭ lowest. |
+| What chord is this? | Dots: low E fret 7, A fret 9, D fret 9, G fret 7, B fret 7, high E fret 7 | Bm | B; Cm; Bm7; Em; Bdim | Reading the dots on the neck low string to high: B, F♯, B, D, F♯, B. Those are the notes of B minor (B D F♯), with B lowest. |
+| What chord is this? | Chord box 8-10-10-8-8-8 | Cm | C; C♯m; Cm7; Fm; Cdim | Reading the chord box low string to high: C, G, C, E♭, G, C. Those are the notes of C minor (C E♭ G), with C lowest. |
+| What chord is this? | Dots: low E fret 9, A fret 11, D fret 11, G fret 9, B fret 9, high E fret 9 | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | Reading the dots on the neck low string to high: C♯, G♯, C♯, E, G♯, C♯. Those are the notes of C♯ minor (C♯ E G♯), with C♯ lowest. |
+| What chord is this? | Chord box 10-12-12-10-10-10 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the chord box low string to high: D, A, D, F, A, D. Those are the notes of D minor (D F A), with D lowest. |
+| What chord is this? | Chord box x13331 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D, F. Those are the notes of B♭ major (B♭ D F), with B♭ lowest. |
+| What chord is this? | Dots: low E muted, A fret 2, D fret 4, G fret 4, B fret 4, high E fret 2 | B | Bm; C; B7; E; Bsus4 | Reading the dots on the neck low string to high: B, F♯, B, D♯, F♯. Those are the notes of B major (B D♯ F♯), with B lowest. |
+| What chord is this? | Chord box x35553 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, G, C, E, G. Those are the notes of C major (C E G), with C lowest. |
+| What chord is this? | Dots: low E muted, A fret 4, D fret 6, G fret 6, B fret 6, high E fret 4 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the dots on the neck low string to high: D♭, A♭, D♭, F, A♭. Those are the notes of D♭ major (D♭ F A♭), with D♭ lowest. |
+| What chord is this? | Chord box x57775 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯, A. Those are the notes of D major (D F♯ A), with D lowest. |
+| What chord is this? | Dots: low E muted, A fret 6, D fret 8, G fret 8, B fret 8, high E fret 6 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G, B♭. Those are the notes of E♭ major (E♭ G B♭), with E♭ lowest. |
+| What chord is this? | Chord box x79997 | E | Em; F; E7; A; Esus4 | Reading the chord box low string to high: E, B, E, G♯, B. Those are the notes of E major (E G♯ B), with E lowest. |
+| What chord is this? | Dots: low E muted, A fret 8, D fret 10, G fret 10, B fret 10, high E fret 8 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A, C. Those are the notes of F major (F A C), with F lowest. |
+| What chord is this? | Chord box x-9-11-11-11-9 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯, C♯. Those are the notes of F♯ major (F♯ A♯ C♯), with F♯ lowest. |
+| What chord is this? | Dots: low E muted, A fret 10, D fret 12, G fret 12, B fret 12, high E fret 10 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B, D. Those are the notes of G major (G B D), with G lowest. |
 | What chord is this? | Chord box x133xx | B♭5 | B♭; B5; B♭m; E♭5; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭. Those are the notes of B♭5 (B♭ F), with B♭ lowest. |
 | What chord is this? | Dots: low E muted, A fret 2, D fret 4, G fret 4, B muted, high E muted | B5 | B; C5; Bm; E5; Bsus4 | Reading the dots on the neck low string to high: B, F♯, B. Those are the notes of B5 (B F♯), with B lowest. |
 | What chord is this? | Chord box x355xx | C5 | C; D♭5; Cm; F5; Csus4 | Reading the chord box low string to high: C, G, C. Those are the notes of C5 (C G), with C lowest. |
@@ -856,23 +856,23 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Dots: low E muted, A fret 8, D fret 9, G fret 10, B fret 9, high E muted | Fdim | Fm; F♯dim; Fm7♭5; A♯dim; F | Reading the dots on the neck low string to high: F, C♭, F, A♭. Those are the notes of Fdim (F A♭ C♭), with F lowest. |
 | What chord is this? | Chord box x-9-10-11-10-x | F♯dim | F♯m; Gdim; F♯m7♭5; Bdim; F♯ | Reading the chord box low string to high: F♯, C, F♯, A. Those are the notes of F♯dim (F♯ A C), with F♯ lowest. |
 | What chord is this? | Dots: low E muted, A fret 10, D fret 11, G fret 12, B fret 11, high E muted | Gdim | Gm; G♯dim; Gm7♭5; Cdim; G | Reading the dots on the neck low string to high: G, D♭, G, B♭. Those are the notes of Gdim (G B♭ D♭), with G lowest. |
-| What chord is this? | Chord box x13321 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the chord box low string to high: B♭, F, B♭, D♭, F. Those are the notes of B♭m (B♭ D♭ F), with B♭ lowest. |
-| What chord is this? | Dots: low E muted, A fret 2, D fret 4, G fret 4, B fret 3, high E fret 2 | Bm | B; Cm; Bm7; Em; Bdim | Reading the dots on the neck low string to high: B, F♯, B, D, F♯. Those are the notes of Bm (B D F♯), with B lowest. |
-| What chord is this? | Chord box x35543 | Cm | C; C♯m; Cm7; Fm; Cdim | Reading the chord box low string to high: C, G, C, E♭, G. Those are the notes of Cm (C E♭ G), with C lowest. |
-| What chord is this? | Dots: low E muted, A fret 4, D fret 6, G fret 6, B fret 5, high E fret 4 | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | Reading the dots on the neck low string to high: C♯, G♯, C♯, E, G♯. Those are the notes of C♯m (C♯ E G♯), with C♯ lowest. |
-| What chord is this? | Chord box x57765 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the chord box low string to high: D, A, D, F, A. Those are the notes of Dm (D F A), with D lowest. |
-| What chord is this? | Dots: low E muted, A fret 6, D fret 8, G fret 8, B fret 7, high E fret 6 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the dots on the neck low string to high: E♭, B♭, E♭, G♭, B♭. Those are the notes of E♭m (E♭ G♭ B♭), with E♭ lowest. |
-| What chord is this? | Chord box x79987 | Em | E; Fm; Em7; Am; Edim | Reading the chord box low string to high: E, B, E, G, B. Those are the notes of Em (E G B), with E lowest. |
-| What chord is this? | Dots: low E muted, A fret 8, D fret 10, G fret 10, B fret 9, high E fret 8 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the dots on the neck low string to high: F, C, F, A♭, C. Those are the notes of Fm (F A♭ C), with F lowest. |
-| What chord is this? | Chord box x-9-11-11-10-9 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the chord box low string to high: F♯, C♯, F♯, A, C♯. Those are the notes of F♯m (F♯ A C♯), with F♯ lowest. |
-| What chord is this? | Dots: low E muted, A fret 10, D fret 12, G fret 12, B fret 11, high E fret 10 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the dots on the neck low string to high: G, D, G, B♭, D. Those are the notes of Gm (G B♭ D), with G lowest. |
-| Which chord has the notes F A C? |  | F | Fm; F♯; F7; B♭; Fsus4 | F A C is F: a major third (4 half steps) and a perfect fifth (7) above F. |
-| Which chord has the notes F♯ A♯ C♯? |  | F♯ | F♯m; G; F♯7; B; F♯sus4 | F♯ A♯ C♯ is F♯: a major third (4 half steps) and a perfect fifth (7) above F♯. |
-| Which chord has the notes A♭ C E♭? |  | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | A♭ C E♭ is A♭: a major third (4 half steps) and a perfect fifth (7) above A♭. |
-| Which chord has the notes B♭ D F? |  | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | B♭ D F is B♭: a major third (4 half steps) and a perfect fifth (7) above B♭. |
-| Which chord has the notes B D♯ F♯? |  | B | Bm; C; B7; E; Bsus4 | B D♯ F♯ is B: a major third (4 half steps) and a perfect fifth (7) above B. |
-| Which chord has the notes D♭ F A♭? |  | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | D♭ F A♭ is D♭: a major third (4 half steps) and a perfect fifth (7) above D♭. |
-| Which chord has the notes E♭ G B♭? |  | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | E♭ G B♭ is E♭: a major third (4 half steps) and a perfect fifth (7) above E♭. |
+| What chord is this? | Chord box x13321 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the chord box low string to high: B♭, F, B♭, D♭, F. Those are the notes of B♭ minor (B♭ D♭ F), with B♭ lowest. |
+| What chord is this? | Dots: low E muted, A fret 2, D fret 4, G fret 4, B fret 3, high E fret 2 | Bm | B; Cm; Bm7; Em; Bdim | Reading the dots on the neck low string to high: B, F♯, B, D, F♯. Those are the notes of B minor (B D F♯), with B lowest. |
+| What chord is this? | Chord box x35543 | Cm | C; C♯m; Cm7; Fm; Cdim | Reading the chord box low string to high: C, G, C, E♭, G. Those are the notes of C minor (C E♭ G), with C lowest. |
+| What chord is this? | Dots: low E muted, A fret 4, D fret 6, G fret 6, B fret 5, high E fret 4 | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | Reading the dots on the neck low string to high: C♯, G♯, C♯, E, G♯. Those are the notes of C♯ minor (C♯ E G♯), with C♯ lowest. |
+| What chord is this? | Chord box x57765 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the chord box low string to high: D, A, D, F, A. Those are the notes of D minor (D F A), with D lowest. |
+| What chord is this? | Dots: low E muted, A fret 6, D fret 8, G fret 8, B fret 7, high E fret 6 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the dots on the neck low string to high: E♭, B♭, E♭, G♭, B♭. Those are the notes of E♭ minor (E♭ G♭ B♭), with E♭ lowest. |
+| What chord is this? | Chord box x79987 | Em | E; Fm; Em7; Am; Edim | Reading the chord box low string to high: E, B, E, G, B. Those are the notes of E minor (E G B), with E lowest. |
+| What chord is this? | Dots: low E muted, A fret 8, D fret 10, G fret 10, B fret 9, high E fret 8 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the dots on the neck low string to high: F, C, F, A♭, C. Those are the notes of F minor (F A♭ C), with F lowest. |
+| What chord is this? | Chord box x-9-11-11-10-9 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the chord box low string to high: F♯, C♯, F♯, A, C♯. Those are the notes of F♯ minor (F♯ A C♯), with F♯ lowest. |
+| What chord is this? | Dots: low E muted, A fret 10, D fret 12, G fret 12, B fret 11, high E fret 10 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the dots on the neck low string to high: G, D, G, B♭, D. Those are the notes of G minor (G B♭ D), with G lowest. |
+| Which chord has the notes F A C? |  | F | Fm; F♯; F7; B♭; Fsus4 | F A C is F major: a major third (4 half steps) and a perfect fifth (7) above F. |
+| Which chord has the notes F♯ A♯ C♯? |  | F♯ | F♯m; G; F♯7; B; F♯sus4 | F♯ A♯ C♯ is F♯ major: a major third (4 half steps) and a perfect fifth (7) above F♯. |
+| Which chord has the notes A♭ C E♭? |  | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | A♭ C E♭ is A♭ major: a major third (4 half steps) and a perfect fifth (7) above A♭. |
+| Which chord has the notes B♭ D F? |  | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | B♭ D F is B♭ major: a major third (4 half steps) and a perfect fifth (7) above B♭. |
+| Which chord has the notes B D♯ F♯? |  | B | Bm; C; B7; E; Bsus4 | B D♯ F♯ is B major: a major third (4 half steps) and a perfect fifth (7) above B. |
+| Which chord has the notes D♭ F A♭? |  | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | D♭ F A♭ is D♭ major: a major third (4 half steps) and a perfect fifth (7) above D♭. |
+| Which chord has the notes E♭ G B♭? |  | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | E♭ G B♭ is E♭ major: a major third (4 half steps) and a perfect fifth (7) above E♭. |
 | Which chord has the notes F A♭ C♭? |  | Fdim | Fm; F♯dim; Fm7♭5; A♯dim; F | F A♭ C♭ is Fdim: a minor third (3 half steps) and a flat fifth (6) above F. |
 | Which chord has the notes F♯ A C? |  | F♯dim | F♯m; Gdim; F♯m7♭5; Bdim; F♯ | F♯ A C is F♯dim: a minor third (3 half steps) and a flat fifth (6) above F♯. |
 | Which chord has the notes G B♭ D♭? |  | Gdim | Gm; G♯dim; Gm7♭5; Cdim; G | G B♭ D♭ is Gdim: a minor third (3 half steps) and a flat fifth (6) above G. |
@@ -885,19 +885,19 @@ Ear-training questions start on a different root each time they play.
 | Which chord has the notes D F A♭? |  | Ddim | Dm; D♯dim; Dm7♭5; Gdim; D | D F A♭ is Ddim: a minor third (3 half steps) and a flat fifth (6) above D. |
 | Which chord has the notes D♯ F♯ A? |  | D♯dim | D♯m; Edim; D♯m7♭5; G♯dim; D♯ | D♯ F♯ A is D♯dim: a minor third (3 half steps) and a flat fifth (6) above D♯. |
 | Which chord has the notes E G B♭? |  | Edim | Em; Fdim; Em7♭5; Adim; E | E G B♭ is Edim: a minor third (3 half steps) and a flat fifth (6) above E. |
-| Which chord has the notes F A♭ C? |  | Fm | F; F♯m; Fm7; B♭m; Fdim | F A♭ C is Fm: a minor third (3 half steps) and a perfect fifth (7) above F. |
-| Which chord has the notes F♯ A C♯? |  | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | F♯ A C♯ is F♯m: a minor third (3 half steps) and a perfect fifth (7) above F♯. |
-| Which chord has the notes G B♭ D? |  | Gm | G; G♯m; Gm7; Cm; Gdim | G B♭ D is Gm: a minor third (3 half steps) and a perfect fifth (7) above G. |
-| Which chord has the notes G♯ B D♯? |  | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | G♯ B D♯ is G♯m: a minor third (3 half steps) and a perfect fifth (7) above G♯. |
-| Which chord has the notes B♭ D♭ F? |  | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | B♭ D♭ F is B♭m: a minor third (3 half steps) and a perfect fifth (7) above B♭. |
-| Which chord has the notes B D F♯? |  | Bm | B; Cm; Bm7; Em; Bdim | B D F♯ is Bm: a minor third (3 half steps) and a perfect fifth (7) above B. |
-| Which chord has the notes C E♭ G? |  | Cm | C; C♯m; Cm7; Fm; Cdim | C E♭ G is Cm: a minor third (3 half steps) and a perfect fifth (7) above C. |
-| Which chord has the notes C♯ E G♯? |  | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | C♯ E G♯ is C♯m: a minor third (3 half steps) and a perfect fifth (7) above C♯. |
-| Which chord has the notes E♭ G♭ B♭? |  | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | E♭ G♭ B♭ is E♭m: a minor third (3 half steps) and a perfect fifth (7) above E♭. |
-| Which notes are in an F major chord? |  | F A C | F A♭ C; F B♭ C; F G C | F stacks a major third (4 half steps) and a perfect fifth (7) above F: F A C. |
-| Which notes are in a B♭ major chord? |  | B♭ D F | B♭ D♭ F; B♭ E♭ F; B♭ C F | B♭ stacks a major third (4 half steps) and a perfect fifth (7) above B♭: B♭ D F. |
-| Which notes are in Bm? |  | B D F♯ | B D♯ F♯; B D F; B E F♯ | Bm stacks a minor third (3 half steps) and a perfect fifth (7) above B: B D F♯. |
-| Which notes are in F♯m? |  | F♯ A C♯ | F♯ A♯ C♯; F♯ A C; F♯ B C♯ | F♯m stacks a minor third (3 half steps) and a perfect fifth (7) above F♯: F♯ A C♯. |
+| Which chord has the notes F A♭ C? |  | Fm | F; F♯m; Fm7; B♭m; Fdim | F A♭ C is F minor: a minor third (3 half steps) and a perfect fifth (7) above F. |
+| Which chord has the notes F♯ A C♯? |  | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | F♯ A C♯ is F♯ minor: a minor third (3 half steps) and a perfect fifth (7) above F♯. |
+| Which chord has the notes G B♭ D? |  | Gm | G; G♯m; Gm7; Cm; Gdim | G B♭ D is G minor: a minor third (3 half steps) and a perfect fifth (7) above G. |
+| Which chord has the notes G♯ B D♯? |  | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | G♯ B D♯ is G♯ minor: a minor third (3 half steps) and a perfect fifth (7) above G♯. |
+| Which chord has the notes B♭ D♭ F? |  | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | B♭ D♭ F is B♭ minor: a minor third (3 half steps) and a perfect fifth (7) above B♭. |
+| Which chord has the notes B D F♯? |  | Bm | B; Cm; Bm7; Em; Bdim | B D F♯ is B minor: a minor third (3 half steps) and a perfect fifth (7) above B. |
+| Which chord has the notes C E♭ G? |  | Cm | C; C♯m; Cm7; Fm; Cdim | C E♭ G is C minor: a minor third (3 half steps) and a perfect fifth (7) above C. |
+| Which chord has the notes C♯ E G♯? |  | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | C♯ E G♯ is C♯ minor: a minor third (3 half steps) and a perfect fifth (7) above C♯. |
+| Which chord has the notes E♭ G♭ B♭? |  | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | E♭ G♭ B♭ is E♭ minor: a minor third (3 half steps) and a perfect fifth (7) above E♭. |
+| Which notes are in an F major chord? |  | F A C | F A♭ C; F B♭ C; F G C | F major stacks a major third (4 half steps) and a perfect fifth (7) above F: F A C. |
+| Which notes are in a B♭ major chord? |  | B♭ D F | B♭ D♭ F; B♭ E♭ F; B♭ C F | B♭ major stacks a major third (4 half steps) and a perfect fifth (7) above B♭: B♭ D F. |
+| Which notes are in Bm? |  | B D F♯ | B D♯ F♯; B D F; B E F♯ | B minor stacks a minor third (3 half steps) and a perfect fifth (7) above B: B D F♯. |
+| Which notes are in F♯m? |  | F♯ A C♯ | F♯ A♯ C♯; F♯ A C; F♯ B C♯ | F♯ minor stacks a minor third (3 half steps) and a perfect fifth (7) above F♯: F♯ A C♯. |
 | Which notes are in Bdim? |  | B D F | B D F♯; B D♯ F♯; B E F♯ | Bdim stacks a minor third (3 half steps) and a flat fifth (6) above B: B D F. |
 | What is the ii chord in C major? |  | Dm | D; Em; C | In a major key the chords run I ii iii IV V vi vii°: major, minor, minor, major, major, minor, diminished. The 2nd note of C major is D, so ii is Dm. |
 | What is the iii chord in C major? |  | Em | E; F; Dm | In a major key the chords run I ii iii IV V vi vii°: major, minor, minor, major, major, minor, diminished. The 3rd note of C major is E, so iii is Em. |
@@ -976,14 +976,14 @@ Ear-training questions start on a different root each time they play.
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
-| What chord is this? | Dots: low E fret 11, A fret 13, D fret 13, G fret 12, B fret 11, high E fret 11 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G, B♭, E♭. Those are the notes of E♭ (E♭ G B♭), with E♭ lowest. |
-| What chord is this? | Chord box 12-14-14-13-12-12 | E | Em; F; E7; A; Esus4 | Reading the chord box low string to high: E, B, E, G♯, B, E. Those are the notes of E (E G♯ B), with E lowest. |
-| What chord is this? | Dots: low E fret 13, A fret 15, D fret 15, G fret 14, B fret 13, high E fret 13 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A, C, F. Those are the notes of F (F A C), with F lowest. |
-| What chord is this? | Chord box 14-16-16-15-14-14 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯, C♯, F♯. Those are the notes of F♯ (F♯ A♯ C♯), with F♯ lowest. |
-| What chord is this? | Dots: low E fret 15, A fret 17, D fret 17, G fret 16, B fret 15, high E fret 15 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B, D, G. Those are the notes of G (G B D), with G lowest. |
-| What chord is this? | Chord box 16-18-18-17-16-16 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the chord box low string to high: A♭, E♭, A♭, C, E♭, A♭. Those are the notes of A♭ (A♭ C E♭), with A♭ lowest. |
-| What chord is this? | Dots: low E fret 17, A fret 19, D fret 19, G fret 18, B fret 17, high E fret 17 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯, E, A. Those are the notes of A (A C♯ E), with A lowest. |
-| What chord is this? | Chord box 18-20-20-19-18-18 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D, F, B♭. Those are the notes of B♭ (B♭ D F), with B♭ lowest. |
+| What chord is this? | Dots: low E fret 11, A fret 13, D fret 13, G fret 12, B fret 11, high E fret 11 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G, B♭, E♭. Those are the notes of E♭ major (E♭ G B♭), with E♭ lowest. |
+| What chord is this? | Chord box 12-14-14-13-12-12 | E | Em; F; E7; A; Esus4 | Reading the chord box low string to high: E, B, E, G♯, B, E. Those are the notes of E major (E G♯ B), with E lowest. |
+| What chord is this? | Dots: low E fret 13, A fret 15, D fret 15, G fret 14, B fret 13, high E fret 13 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A, C, F. Those are the notes of F major (F A C), with F lowest. |
+| What chord is this? | Chord box 14-16-16-15-14-14 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯, C♯, F♯. Those are the notes of F♯ major (F♯ A♯ C♯), with F♯ lowest. |
+| What chord is this? | Dots: low E fret 15, A fret 17, D fret 17, G fret 16, B fret 15, high E fret 15 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B, D, G. Those are the notes of G major (G B D), with G lowest. |
+| What chord is this? | Chord box 16-18-18-17-16-16 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the chord box low string to high: A♭, E♭, A♭, C, E♭, A♭. Those are the notes of A♭ major (A♭ C E♭), with A♭ lowest. |
+| What chord is this? | Dots: low E fret 17, A fret 19, D fret 19, G fret 18, B fret 17, high E fret 17 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯, E, A. Those are the notes of A major (A C♯ E), with A lowest. |
+| What chord is this? | Chord box 18-20-20-19-18-18 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D, F, B♭. Those are the notes of B♭ major (B♭ D F), with B♭ lowest. |
 | What chord is this? | Dots: low E fret 11, A fret 13, D fret 13, G muted, B muted, high E muted | E♭5 | E♭; E5; E♭m; A♭5; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭. Those are the notes of E♭5 (E♭ B♭), with E♭ lowest. |
 | What chord is this? | Chord box 12-14-14-x-x-x | E5 | E; F5; Em; A5; Esus4 | Reading the chord box low string to high: E, B, E. Those are the notes of E5 (E B), with E lowest. |
 | What chord is this? | Dots: low E fret 13, A fret 15, D fret 15, G muted, B muted, high E muted | F5 | F; F♯5; Fm; B♭5; Fsus4 | Reading the dots on the neck low string to high: F, C, F. Those are the notes of F5 (F C), with F lowest. |
@@ -1018,14 +1018,14 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Chord box 16-17-18-16-x-x | G♯dim | G♯m; Adim; G♯m7♭5; C♯dim; G♯ | Reading the chord box low string to high: G♯, D, G♯, B. Those are the notes of G♯dim (G♯ B D), with G♯ lowest. |
 | What chord is this? | Dots: low E fret 17, A fret 18, D fret 19, G fret 17, B muted, high E muted | Adim | Am; A♯dim; Am7♭5; Ddim; A | Reading the dots on the neck low string to high: A, E♭, A, C. Those are the notes of Adim (A C E♭), with A lowest. |
 | What chord is this? | Chord box 18-19-20-18-x-x | A♯dim | A♯m; Bdim; A♯m7♭5; D♯dim; A♯ | Reading the chord box low string to high: A♯, E, A♯, C♯. Those are the notes of A♯dim (A♯ C♯ E), with A♯ lowest. |
-| What chord is this? | Dots: low E fret 11, A fret 13, D fret 13, G fret 11, B fret 11, high E fret 11 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the dots on the neck low string to high: E♭, B♭, E♭, G♭, B♭, E♭. Those are the notes of E♭m (E♭ G♭ B♭), with E♭ lowest. |
-| What chord is this? | Chord box 12-14-14-12-12-12 | Em | E; Fm; Em7; Am; Edim | Reading the chord box low string to high: E, B, E, G, B, E. Those are the notes of Em (E G B), with E lowest. |
-| What chord is this? | Dots: low E fret 13, A fret 15, D fret 15, G fret 13, B fret 13, high E fret 13 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the dots on the neck low string to high: F, C, F, A♭, C, F. Those are the notes of Fm (F A♭ C), with F lowest. |
-| What chord is this? | Chord box 14-16-16-14-14-14 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the chord box low string to high: F♯, C♯, F♯, A, C♯, F♯. Those are the notes of F♯m (F♯ A C♯), with F♯ lowest. |
-| What chord is this? | Dots: low E fret 15, A fret 17, D fret 17, G fret 15, B fret 15, high E fret 15 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the dots on the neck low string to high: G, D, G, B♭, D, G. Those are the notes of Gm (G B♭ D), with G lowest. |
-| What chord is this? | Chord box 16-18-18-16-16-16 | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | Reading the chord box low string to high: G♯, D♯, G♯, B, D♯, G♯. Those are the notes of G♯m (G♯ B D♯), with G♯ lowest. |
-| What chord is this? | Dots: low E fret 17, A fret 19, D fret 19, G fret 17, B fret 17, high E fret 17 | Am | A; B♭m; Am7; Dm; Adim | Reading the dots on the neck low string to high: A, E, A, C, E, A. Those are the notes of Am (A C E), with A lowest. |
-| What chord is this? | Chord box 18-20-20-18-18-18 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the chord box low string to high: B♭, F, B♭, D♭, F, B♭. Those are the notes of B♭m (B♭ D♭ F), with B♭ lowest. |
+| What chord is this? | Dots: low E fret 11, A fret 13, D fret 13, G fret 11, B fret 11, high E fret 11 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the dots on the neck low string to high: E♭, B♭, E♭, G♭, B♭, E♭. Those are the notes of E♭ minor (E♭ G♭ B♭), with E♭ lowest. |
+| What chord is this? | Chord box 12-14-14-12-12-12 | Em | E; Fm; Em7; Am; Edim | Reading the chord box low string to high: E, B, E, G, B, E. Those are the notes of E minor (E G B), with E lowest. |
+| What chord is this? | Dots: low E fret 13, A fret 15, D fret 15, G fret 13, B fret 13, high E fret 13 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the dots on the neck low string to high: F, C, F, A♭, C, F. Those are the notes of F minor (F A♭ C), with F lowest. |
+| What chord is this? | Chord box 14-16-16-14-14-14 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the chord box low string to high: F♯, C♯, F♯, A, C♯, F♯. Those are the notes of F♯ minor (F♯ A C♯), with F♯ lowest. |
+| What chord is this? | Dots: low E fret 15, A fret 17, D fret 17, G fret 15, B fret 15, high E fret 15 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the dots on the neck low string to high: G, D, G, B♭, D, G. Those are the notes of G minor (G B♭ D), with G lowest. |
+| What chord is this? | Chord box 16-18-18-16-16-16 | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | Reading the chord box low string to high: G♯, D♯, G♯, B, D♯, G♯. Those are the notes of G♯ minor (G♯ B D♯), with G♯ lowest. |
+| What chord is this? | Dots: low E fret 17, A fret 19, D fret 19, G fret 17, B fret 17, high E fret 17 | Am | A; B♭m; Am7; Dm; Adim | Reading the dots on the neck low string to high: A, E, A, C, E, A. Those are the notes of A minor (A C E), with A lowest. |
+| What chord is this? | Chord box 18-20-20-18-18-18 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the chord box low string to high: B♭, F, B♭, D♭, F, B♭. Those are the notes of B♭ minor (B♭ D♭ F), with B♭ lowest. |
 | What chord is this? | Dots: low E fret 1, A fret 3, D fret 1, G fret 1, B fret 1, high E fret 1 | Fm7 | F7; F♯m7; Fm; B♭m7; Fm7♭5 | Reading the dots on the neck low string to high: F, C, E♭, A♭, C, F. Those are the notes of Fm7 (F A♭ C E♭), with F lowest. |
 | What chord is this? | Chord box 242222 | F♯m7 | F♯7; Gm7; F♯m; Bm7; F♯m7♭5 | Reading the chord box low string to high: F♯, C♯, E, A, C♯, F♯. Those are the notes of F♯m7 (F♯ A C♯ E), with F♯ lowest. |
 | What chord is this? | Dots: low E fret 3, A fret 5, D fret 3, G fret 3, B fret 3, high E fret 3 | Gm7 | G7; G♯m7; Gm; Cm7; Gm7♭5 | Reading the dots on the neck low string to high: G, D, F, B♭, D, G. Those are the notes of Gm7 (G B♭ D F), with G lowest. |
@@ -1101,14 +1101,14 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Dots: low E fret 16, A fret 18, D fret 18, G fret 18, B fret 16, high E fret 16 | A♭sus4 | A♭sus2; Asus4; A♭; D♭sus4; A♭7 | Reading the dots on the neck low string to high: A♭, E♭, A♭, D♭, E♭, A♭. Those are the notes of A♭sus4 (A♭ D♭ E♭), with A♭ lowest. The same notes make D♭sus2 when D♭ is lowest. |
 | What chord is this? | Chord box 17-19-19-19-17-17 | Asus4 | Asus2; B♭sus4; A; Dsus4; A7 | Reading the chord box low string to high: A, E, A, D, E, A. Those are the notes of Asus4 (A D E), with A lowest. The same notes make Dsus2 when D is lowest. |
 | What chord is this? | Dots: low E fret 18, A fret 20, D fret 20, G fret 20, B fret 18, high E fret 18 | B♭sus4 | B♭sus2; Bsus4; B♭; E♭sus4; B♭7 | Reading the dots on the neck low string to high: B♭, F, B♭, E♭, F, B♭. Those are the notes of B♭sus4 (B♭ E♭ F), with B♭ lowest. The same notes make E♭sus2 when E♭ is lowest. |
-| What chord is this? | Chord box x-11-13-13-13-11 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the chord box low string to high: A♭, E♭, A♭, C, E♭. Those are the notes of A♭ (A♭ C E♭), with A♭ lowest. |
-| What chord is this? | Dots: low E muted, A fret 12, D fret 14, G fret 14, B fret 14, high E fret 12 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯, E. Those are the notes of A (A C♯ E), with A lowest. |
-| What chord is this? | Chord box x-13-15-15-15-13 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D, F. Those are the notes of B♭ (B♭ D F), with B♭ lowest. |
-| What chord is this? | Dots: low E muted, A fret 14, D fret 16, G fret 16, B fret 16, high E fret 14 | B | Bm; C; B7; E; Bsus4 | Reading the dots on the neck low string to high: B, F♯, B, D♯, F♯. Those are the notes of B (B D♯ F♯), with B lowest. |
-| What chord is this? | Chord box x-15-17-17-17-15 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, G, C, E, G. Those are the notes of C (C E G), with C lowest. |
-| What chord is this? | Dots: low E muted, A fret 16, D fret 18, G fret 18, B fret 18, high E fret 16 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the dots on the neck low string to high: D♭, A♭, D♭, F, A♭. Those are the notes of D♭ (D♭ F A♭), with D♭ lowest. |
-| What chord is this? | Chord box x-17-19-19-19-17 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯, A. Those are the notes of D (D F♯ A), with D lowest. |
-| What chord is this? | Dots: low E muted, A fret 18, D fret 20, G fret 20, B fret 20, high E fret 18 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G, B♭. Those are the notes of E♭ (E♭ G B♭), with E♭ lowest. |
+| What chord is this? | Chord box x-11-13-13-13-11 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the chord box low string to high: A♭, E♭, A♭, C, E♭. Those are the notes of A♭ major (A♭ C E♭), with A♭ lowest. |
+| What chord is this? | Dots: low E muted, A fret 12, D fret 14, G fret 14, B fret 14, high E fret 12 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯, E. Those are the notes of A major (A C♯ E), with A lowest. |
+| What chord is this? | Chord box x-13-15-15-15-13 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D, F. Those are the notes of B♭ major (B♭ D F), with B♭ lowest. |
+| What chord is this? | Dots: low E muted, A fret 14, D fret 16, G fret 16, B fret 16, high E fret 14 | B | Bm; C; B7; E; Bsus4 | Reading the dots on the neck low string to high: B, F♯, B, D♯, F♯. Those are the notes of B major (B D♯ F♯), with B lowest. |
+| What chord is this? | Chord box x-15-17-17-17-15 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, G, C, E, G. Those are the notes of C major (C E G), with C lowest. |
+| What chord is this? | Dots: low E muted, A fret 16, D fret 18, G fret 18, B fret 18, high E fret 16 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the dots on the neck low string to high: D♭, A♭, D♭, F, A♭. Those are the notes of D♭ major (D♭ F A♭), with D♭ lowest. |
+| What chord is this? | Chord box x-17-19-19-19-17 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯, A. Those are the notes of D major (D F♯ A), with D lowest. |
+| What chord is this? | Dots: low E muted, A fret 18, D fret 20, G fret 20, B fret 20, high E fret 18 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G, B♭. Those are the notes of E♭ major (E♭ G B♭), with E♭ lowest. |
 | What chord is this? | Chord box x-11-13-13-x-x | A♭5 | A♭; A5; A♭m; D♭5; A♭sus4 | Reading the chord box low string to high: A♭, E♭, A♭. Those are the notes of A♭5 (A♭ E♭), with A♭ lowest. |
 | What chord is this? | Dots: low E muted, A fret 12, D fret 14, G fret 14, B muted, high E muted | A5 | A; B♭5; Am; D5; Asus4 | Reading the dots on the neck low string to high: A, E, A. Those are the notes of A5 (A E), with A lowest. |
 | What chord is this? | Chord box x-13-15-15-x-x | B♭5 | B♭; B5; B♭m; E♭5; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭. Those are the notes of B♭5 (B♭ F), with B♭ lowest. |
@@ -1143,14 +1143,14 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Dots: low E muted, A fret 16, D fret 17, G fret 18, B fret 17, high E muted | C♯dim | C♯m; Ddim; C♯m7♭5; F♯dim; C♯ | Reading the dots on the neck low string to high: C♯, G, C♯, E. Those are the notes of C♯dim (C♯ E G), with C♯ lowest. |
 | What chord is this? | Chord box x-17-18-19-18-x | Ddim | Dm; D♯dim; Dm7♭5; Gdim; D | Reading the chord box low string to high: D, A♭, D, F. Those are the notes of Ddim (D F A♭), with D lowest. |
 | What chord is this? | Dots: low E muted, A fret 18, D fret 19, G fret 20, B fret 19, high E muted | D♯dim | D♯m; Edim; D♯m7♭5; G♯dim; D♯ | Reading the dots on the neck low string to high: D♯, A, D♯, F♯. Those are the notes of D♯dim (D♯ F♯ A), with D♯ lowest. |
-| What chord is this? | Chord box x-11-13-13-12-11 | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | Reading the chord box low string to high: G♯, D♯, G♯, B, D♯. Those are the notes of G♯m (G♯ B D♯), with G♯ lowest. |
-| What chord is this? | Dots: low E muted, A fret 12, D fret 14, G fret 14, B fret 13, high E fret 12 | Am | A; B♭m; Am7; Dm; Adim | Reading the dots on the neck low string to high: A, E, A, C, E. Those are the notes of Am (A C E), with A lowest. |
-| What chord is this? | Chord box x-13-15-15-14-13 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the chord box low string to high: B♭, F, B♭, D♭, F. Those are the notes of B♭m (B♭ D♭ F), with B♭ lowest. |
-| What chord is this? | Dots: low E muted, A fret 14, D fret 16, G fret 16, B fret 15, high E fret 14 | Bm | B; Cm; Bm7; Em; Bdim | Reading the dots on the neck low string to high: B, F♯, B, D, F♯. Those are the notes of Bm (B D F♯), with B lowest. |
-| What chord is this? | Chord box x-15-17-17-16-15 | Cm | C; C♯m; Cm7; Fm; Cdim | Reading the chord box low string to high: C, G, C, E♭, G. Those are the notes of Cm (C E♭ G), with C lowest. |
-| What chord is this? | Dots: low E muted, A fret 16, D fret 18, G fret 18, B fret 17, high E fret 16 | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | Reading the dots on the neck low string to high: C♯, G♯, C♯, E, G♯. Those are the notes of C♯m (C♯ E G♯), with C♯ lowest. |
-| What chord is this? | Chord box x-17-19-19-18-17 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the chord box low string to high: D, A, D, F, A. Those are the notes of Dm (D F A), with D lowest. |
-| What chord is this? | Dots: low E muted, A fret 18, D fret 20, G fret 20, B fret 19, high E fret 18 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the dots on the neck low string to high: E♭, B♭, E♭, G♭, B♭. Those are the notes of E♭m (E♭ G♭ B♭), with E♭ lowest. |
+| What chord is this? | Chord box x-11-13-13-12-11 | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | Reading the chord box low string to high: G♯, D♯, G♯, B, D♯. Those are the notes of G♯ minor (G♯ B D♯), with G♯ lowest. |
+| What chord is this? | Dots: low E muted, A fret 12, D fret 14, G fret 14, B fret 13, high E fret 12 | Am | A; B♭m; Am7; Dm; Adim | Reading the dots on the neck low string to high: A, E, A, C, E. Those are the notes of A minor (A C E), with A lowest. |
+| What chord is this? | Chord box x-13-15-15-14-13 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the chord box low string to high: B♭, F, B♭, D♭, F. Those are the notes of B♭ minor (B♭ D♭ F), with B♭ lowest. |
+| What chord is this? | Dots: low E muted, A fret 14, D fret 16, G fret 16, B fret 15, high E fret 14 | Bm | B; Cm; Bm7; Em; Bdim | Reading the dots on the neck low string to high: B, F♯, B, D, F♯. Those are the notes of B minor (B D F♯), with B lowest. |
+| What chord is this? | Chord box x-15-17-17-16-15 | Cm | C; C♯m; Cm7; Fm; Cdim | Reading the chord box low string to high: C, G, C, E♭, G. Those are the notes of C minor (C E♭ G), with C lowest. |
+| What chord is this? | Dots: low E muted, A fret 16, D fret 18, G fret 18, B fret 17, high E fret 16 | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | Reading the dots on the neck low string to high: C♯, G♯, C♯, E, G♯. Those are the notes of C♯ minor (C♯ E G♯), with C♯ lowest. |
+| What chord is this? | Chord box x-17-19-19-18-17 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the chord box low string to high: D, A, D, F, A. Those are the notes of D minor (D F A), with D lowest. |
+| What chord is this? | Dots: low E muted, A fret 18, D fret 20, G fret 20, B fret 19, high E fret 18 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the dots on the neck low string to high: E♭, B♭, E♭, G♭, B♭. Those are the notes of E♭ minor (E♭ G♭ B♭), with E♭ lowest. |
 | What chord is this? | Chord box x13121 | B♭m7 | B♭7; Bm7; B♭m; E♭m7; B♭m7♭5 | Reading the chord box low string to high: B♭, F, A♭, D♭, F. Those are the notes of B♭m7 (B♭ D♭ F A♭), with B♭ lowest. |
 | What chord is this? | Dots: low E muted, A fret 2, D fret 4, G fret 2, B fret 3, high E fret 2 | Bm7 | B7; Cm7; Bm; Em7; Bm7♭5 | Reading the dots on the neck low string to high: B, F♯, A, D, F♯. Those are the notes of Bm7 (B D F♯ A), with B lowest. |
 | What chord is this? | Chord box x35343 | Cm7 | C7; C♯m7; Cm; Fm7; Cm7♭5 | Reading the chord box low string to high: C, G, B♭, E♭, G. Those are the notes of Cm7 (C E♭ G B♭), with C lowest. |
@@ -1338,13 +1338,13 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Dots: low E fret 3, A fret 2, D fret 0, G fret 2, B fret 0, high E fret 3 | Gadd9 | G; A♭add9; Gsus2; Cadd9; Gmaj7 | Reading the dots on the neck low string to high: G, B, D, A, B, G. Those are the notes of Gadd9 (G A B D), with G lowest. |
 | What chord is this? | Chord box 024100 | Eadd9 | E; Fadd9; Esus2; Aadd9; Emaj7 | Reading the chord box low string to high: E, B, F♯, G♯, B, E. Those are the notes of Eadd9 (E F♯ G♯ B), with E lowest. |
 | What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 4, B fret 2, high E fret 0 | Aadd9 | A; B♭add9; Asus2; Dadd9; Amaj7 | Reading the dots on the neck low string to high: A, E, B, C♯, E. Those are the notes of Aadd9 (A B C♯ E), with A lowest. |
-| What chord is this? | Chord box 2x0232 | D/F♯ | G/B; C/G; C/E; Am/G; A/E | Reading the chord box low string to high: F♯, D, A, D, F♯. Those are the notes of D (D F♯ A), with F♯/G♭ in the bass: D/F♯. |
-| What chord is this? | Dots: low E muted, A fret 2, D fret 0, G fret 0, B fret 0, high E fret 3 | G/B | D/F♯; C/G; C/E; Am/G; A/E | Reading the dots on the neck low string to high: B, D, G, B, G. Those are the notes of G (G B D), with B in the bass: G/B. |
-| What chord is this? | Chord box 332010 | C/G | D/F♯; G/B; C/E; Am/G; A/E | Reading the chord box low string to high: G, C, E, G, C, E. Those are the notes of C (C E G), with G in the bass: C/G. |
-| What chord is this? | Dots: low E fret 0, A fret 3, D fret 2, G fret 0, B fret 1, high E fret 0 | C/E | D/F♯; G/B; C/G; Am/G; A/E | Reading the dots on the neck low string to high: E, C, E, G, C, E. Those are the notes of C (C E G), with E in the bass: C/E. |
-| What chord is this? | Chord box 3x2210 | Am/G | D/F♯; G/B; C/G; C/E; A/E | Reading the chord box low string to high: G, E, A, C, E. Those are the notes of Am (A C E), with G in the bass: Am/G. |
-| What chord is this? | Dots: low E fret 0, A fret 0, D fret 2, G fret 2, B fret 2, high E fret 0 | A/E | D/F♯; G/B; C/G; C/E; Am/G | Reading the dots on the neck low string to high: E, A, E, A, C♯, E. Those are the notes of A (A C♯ E), with E in the bass: A/E. |
-| What chord is this? | Chord box 4x2100 | E/G♯ | D/F♯; G/B; C/G; C/E; Am/G | Reading the chord box low string to high: G♯, E, G♯, B, E. Those are the notes of E (E G♯ B), with G♯/A♭ in the bass: E/G♯. |
+| What chord is this? | Chord box 2x0232 | D/F♯ | G/B; C/G; C/E; Am/G; A/E | Reading the chord box low string to high: F♯, D, A, D, F♯. Those are the notes of D major (D F♯ A), with F♯/G♭ in the bass: D/F♯. |
+| What chord is this? | Dots: low E muted, A fret 2, D fret 0, G fret 0, B fret 0, high E fret 3 | G/B | D/F♯; C/G; C/E; Am/G; A/E | Reading the dots on the neck low string to high: B, D, G, B, G. Those are the notes of G major (G B D), with B in the bass: G/B. |
+| What chord is this? | Chord box 332010 | C/G | D/F♯; G/B; C/E; Am/G; A/E | Reading the chord box low string to high: G, C, E, G, C, E. Those are the notes of C major (C E G), with G in the bass: C/G. |
+| What chord is this? | Dots: low E fret 0, A fret 3, D fret 2, G fret 0, B fret 1, high E fret 0 | C/E | D/F♯; G/B; C/G; Am/G; A/E | Reading the dots on the neck low string to high: E, C, E, G, C, E. Those are the notes of C major (C E G), with E in the bass: C/E. |
+| What chord is this? | Chord box 3x2210 | Am/G | D/F♯; G/B; C/G; C/E; A/E | Reading the chord box low string to high: G, E, A, C, E. Those are the notes of A minor (A C E), with G in the bass: Am/G. |
+| What chord is this? | Dots: low E fret 0, A fret 0, D fret 2, G fret 2, B fret 2, high E fret 0 | A/E | D/F♯; G/B; C/G; C/E; Am/G | Reading the dots on the neck low string to high: E, A, E, A, C♯, E. Those are the notes of A major (A C♯ E), with E in the bass: A/E. |
+| What chord is this? | Chord box 4x2100 | E/G♯ | D/F♯; G/B; C/G; C/E; Am/G | Reading the chord box low string to high: G♯, E, G♯, B, E. Those are the notes of E major (E G♯ B), with G♯/A♭ in the bass: E/G♯. |
 | What chord is this? | Chord box x13333 | B♭6 | B♭maj7; B6; B♭7; E♭6; B♭ | Reading the chord box low string to high: B♭, F, B♭, D, G. Those are the notes of B♭6 (B♭ D F G), with B♭ lowest. The same notes make Gm7 when G is lowest. |
 | What chord is this? | Dots: low E muted, A fret 2, D fret 4, G fret 4, B fret 4, high E fret 4 | B6 | Bmaj7; C6; B7; E6; B | Reading the dots on the neck low string to high: B, F♯, B, D♯, G♯. Those are the notes of B6 (B D♯ F♯ G♯), with B lowest. The same notes make G♯m7 when G♯ is lowest. |
 | What chord is this? | Chord box x35555 | C6 | Cmaj7; D♭6; C7; F6; C | Reading the chord box low string to high: C, G, C, E, A. Those are the notes of C6 (C E G A), with C lowest. The same notes make Am7 when A is lowest. |
@@ -1363,40 +1363,40 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Dots: low E muted, A fret 16, D fret 18, G fret 18, B fret 18, high E fret 18 | D♭6 | D♭maj7; D6; D♭7; F♯6; D♭ | Reading the dots on the neck low string to high: D♭, A♭, D♭, F, B♭. Those are the notes of D♭6 (D♭ F A♭ B♭), with D♭ lowest. The same notes make B♭m7 when B♭ is lowest. |
 | What chord is this? | Chord box x-17-19-19-19-19 | D6 | Dmaj7; E♭6; D7; G6; D | Reading the chord box low string to high: D, A, D, F♯, B. Those are the notes of D6 (D F♯ A B), with D lowest. The same notes make Bm7 when B is lowest. |
 | What chord is this? | Dots: low E muted, A fret 18, D fret 20, G fret 20, B fret 20, high E fret 20 | E♭6 | E♭maj7; E6; E♭7; A♭6; E♭ | Reading the dots on the neck low string to high: E♭, B♭, E♭, G, C. Those are the notes of E♭6 (E♭ G B♭ C), with E♭ lowest. The same notes make Cm7 when C is lowest. |
-| What chord is this? | Chord box x43121 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the chord box low string to high: D♭, F, A♭, D♭, F. Those are the notes of D♭ (D♭ F A♭), with D♭ lowest. |
-| What chord is this? | Dots: low E muted, A fret 5, D fret 4, G fret 2, B fret 3, high E fret 2 | D | Dm; E♭; D7; G; Dsus4 | Reading the dots on the neck low string to high: D, F♯, A, D, F♯. Those are the notes of D (D F♯ A), with D lowest. |
-| What chord is this? | Chord box x65343 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the chord box low string to high: E♭, G, B♭, E♭, G. Those are the notes of E♭ (E♭ G B♭), with E♭ lowest. |
-| What chord is this? | Dots: low E muted, A fret 7, D fret 6, G fret 4, B fret 5, high E fret 4 | E | Em; F; E7; A; Esus4 | Reading the dots on the neck low string to high: E, G♯, B, E, G♯. Those are the notes of E (E G♯ B), with E lowest. |
-| What chord is this? | Chord box x87565 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the chord box low string to high: F, A, C, F, A. Those are the notes of F (F A C), with F lowest. |
-| What chord is this? | Dots: low E muted, A fret 9, D fret 8, G fret 6, B fret 7, high E fret 6 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the dots on the neck low string to high: F♯, A♯, C♯, F♯, A♯. Those are the notes of F♯ (F♯ A♯ C♯), with F♯ lowest. |
-| What chord is this? | Chord box x-10-9-7-8-7 | G | Gm; A♭; G7; C; Gsus4 | Reading the chord box low string to high: G, B, D, G, B. Those are the notes of G (G B D), with G lowest. |
-| What chord is this? | Dots: low E muted, A fret 11, D fret 10, G fret 8, B fret 9, high E fret 8 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the dots on the neck low string to high: A♭, C, E♭, A♭, C. Those are the notes of A♭ (A♭ C E♭), with A♭ lowest. |
-| What chord is this? | Chord box x-12-11-9-10-9 | A | Am; B♭; A7; D; Asus4 | Reading the chord box low string to high: A, C♯, E, A, C♯. Those are the notes of A (A C♯ E), with A lowest. |
-| What chord is this? | Dots: low E muted, A fret 13, D fret 12, G fret 10, B fret 11, high E fret 10 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the dots on the neck low string to high: B♭, D, F, B♭, D. Those are the notes of B♭ (B♭ D F), with B♭ lowest. |
-| What chord is this? | Chord box x-14-13-11-12-11 | B | Bm; C; B7; E; Bsus4 | Reading the chord box low string to high: B, D♯, F♯, B, D♯. Those are the notes of B (B D♯ F♯), with B lowest. |
-| What chord is this? | Dots: low E muted, A fret 15, D fret 14, G fret 12, B fret 13, high E fret 12 | C | Cm; D♭; C7; F; Csus4 | Reading the dots on the neck low string to high: C, E, G, C, E. Those are the notes of C (C E G), with C lowest. |
-| What chord is this? | Chord box x-16-15-13-14-13 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the chord box low string to high: D♭, F, A♭, D♭, F. Those are the notes of D♭ (D♭ F A♭), with D♭ lowest. |
-| What chord is this? | Dots: low E muted, A fret 17, D fret 16, G fret 14, B fret 15, high E fret 14 | D | Dm; E♭; D7; G; Dsus4 | Reading the dots on the neck low string to high: D, F♯, A, D, F♯. Those are the notes of D (D F♯ A), with D lowest. |
-| What chord is this? | Chord box x-18-17-15-16-15 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the chord box low string to high: E♭, G, B♭, E♭, G. Those are the notes of E♭ (E♭ G B♭), with E♭ lowest. |
-| What chord is this? | Dots: low E muted, A fret 19, D fret 18, G fret 16, B fret 17, high E fret 16 | E | Em; F; E7; A; Esus4 | Reading the dots on the neck low string to high: E, G♯, B, E, G♯. Those are the notes of E (E G♯ B), with E lowest. |
-| What chord is this? | Chord box x-20-19-17-18-17 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the chord box low string to high: F, A, C, F, A. Those are the notes of F (F A C), with F lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 1, G fret 3, B fret 4, high E fret 3 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G. Those are the notes of E♭ (E♭ G B♭), with E♭ lowest. |
-| What chord is this? | Chord box xx2454 | E | Em; F; E7; A; Esus4 | Reading the chord box low string to high: E, B, E, G♯. Those are the notes of E (E G♯ B), with E lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 3, G fret 5, B fret 6, high E fret 5 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A. Those are the notes of F (F A C), with F lowest. |
-| What chord is this? | Chord box xx4676 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯. Those are the notes of F♯ (F♯ A♯ C♯), with F♯ lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 5, G fret 7, B fret 8, high E fret 7 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B. Those are the notes of G (G B D), with G lowest. |
-| What chord is this? | Chord box xx6898 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the chord box low string to high: A♭, E♭, A♭, C. Those are the notes of A♭ (A♭ C E♭), with A♭ lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 7, G fret 9, B fret 10, high E fret 9 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯. Those are the notes of A (A C♯ E), with A lowest. |
-| What chord is this? | Chord box x-x-8-10-11-10 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D. Those are the notes of B♭ (B♭ D F), with B♭ lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 9, G fret 11, B fret 12, high E fret 11 | B | Bm; C; B7; E; Bsus4 | Reading the dots on the neck low string to high: B, F♯, B, D♯. Those are the notes of B (B D♯ F♯), with B lowest. |
-| What chord is this? | Chord box x-x-10-12-13-12 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, G, C, E. Those are the notes of C (C E G), with C lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 11, G fret 13, B fret 14, high E fret 13 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the dots on the neck low string to high: D♭, A♭, D♭, F. Those are the notes of D♭ (D♭ F A♭), with D♭ lowest. |
-| What chord is this? | Chord box x-x-12-14-15-14 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯. Those are the notes of D (D F♯ A), with D lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 13, G fret 15, B fret 16, high E fret 15 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G. Those are the notes of E♭ (E♭ G B♭), with E♭ lowest. |
-| What chord is this? | Chord box x-x-14-16-17-16 | E | Em; F; E7; A; Esus4 | Reading the chord box low string to high: E, B, E, G♯. Those are the notes of E (E G♯ B), with E lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 15, G fret 17, B fret 18, high E fret 17 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A. Those are the notes of F (F A C), with F lowest. |
-| What chord is this? | Chord box x-x-16-18-19-18 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯. Those are the notes of F♯ (F♯ A♯ C♯), with F♯ lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 17, G fret 19, B fret 20, high E fret 19 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B. Those are the notes of G (G B D), with G lowest. |
+| What chord is this? | Chord box x43121 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the chord box low string to high: D♭, F, A♭, D♭, F. Those are the notes of D♭ major (D♭ F A♭), with D♭ lowest. |
+| What chord is this? | Dots: low E muted, A fret 5, D fret 4, G fret 2, B fret 3, high E fret 2 | D | Dm; E♭; D7; G; Dsus4 | Reading the dots on the neck low string to high: D, F♯, A, D, F♯. Those are the notes of D major (D F♯ A), with D lowest. |
+| What chord is this? | Chord box x65343 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the chord box low string to high: E♭, G, B♭, E♭, G. Those are the notes of E♭ major (E♭ G B♭), with E♭ lowest. |
+| What chord is this? | Dots: low E muted, A fret 7, D fret 6, G fret 4, B fret 5, high E fret 4 | E | Em; F; E7; A; Esus4 | Reading the dots on the neck low string to high: E, G♯, B, E, G♯. Those are the notes of E major (E G♯ B), with E lowest. |
+| What chord is this? | Chord box x87565 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the chord box low string to high: F, A, C, F, A. Those are the notes of F major (F A C), with F lowest. |
+| What chord is this? | Dots: low E muted, A fret 9, D fret 8, G fret 6, B fret 7, high E fret 6 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the dots on the neck low string to high: F♯, A♯, C♯, F♯, A♯. Those are the notes of F♯ major (F♯ A♯ C♯), with F♯ lowest. |
+| What chord is this? | Chord box x-10-9-7-8-7 | G | Gm; A♭; G7; C; Gsus4 | Reading the chord box low string to high: G, B, D, G, B. Those are the notes of G major (G B D), with G lowest. |
+| What chord is this? | Dots: low E muted, A fret 11, D fret 10, G fret 8, B fret 9, high E fret 8 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the dots on the neck low string to high: A♭, C, E♭, A♭, C. Those are the notes of A♭ major (A♭ C E♭), with A♭ lowest. |
+| What chord is this? | Chord box x-12-11-9-10-9 | A | Am; B♭; A7; D; Asus4 | Reading the chord box low string to high: A, C♯, E, A, C♯. Those are the notes of A major (A C♯ E), with A lowest. |
+| What chord is this? | Dots: low E muted, A fret 13, D fret 12, G fret 10, B fret 11, high E fret 10 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the dots on the neck low string to high: B♭, D, F, B♭, D. Those are the notes of B♭ major (B♭ D F), with B♭ lowest. |
+| What chord is this? | Chord box x-14-13-11-12-11 | B | Bm; C; B7; E; Bsus4 | Reading the chord box low string to high: B, D♯, F♯, B, D♯. Those are the notes of B major (B D♯ F♯), with B lowest. |
+| What chord is this? | Dots: low E muted, A fret 15, D fret 14, G fret 12, B fret 13, high E fret 12 | C | Cm; D♭; C7; F; Csus4 | Reading the dots on the neck low string to high: C, E, G, C, E. Those are the notes of C major (C E G), with C lowest. |
+| What chord is this? | Chord box x-16-15-13-14-13 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the chord box low string to high: D♭, F, A♭, D♭, F. Those are the notes of D♭ major (D♭ F A♭), with D♭ lowest. |
+| What chord is this? | Dots: low E muted, A fret 17, D fret 16, G fret 14, B fret 15, high E fret 14 | D | Dm; E♭; D7; G; Dsus4 | Reading the dots on the neck low string to high: D, F♯, A, D, F♯. Those are the notes of D major (D F♯ A), with D lowest. |
+| What chord is this? | Chord box x-18-17-15-16-15 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the chord box low string to high: E♭, G, B♭, E♭, G. Those are the notes of E♭ major (E♭ G B♭), with E♭ lowest. |
+| What chord is this? | Dots: low E muted, A fret 19, D fret 18, G fret 16, B fret 17, high E fret 16 | E | Em; F; E7; A; Esus4 | Reading the dots on the neck low string to high: E, G♯, B, E, G♯. Those are the notes of E major (E G♯ B), with E lowest. |
+| What chord is this? | Chord box x-20-19-17-18-17 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the chord box low string to high: F, A, C, F, A. Those are the notes of F major (F A C), with F lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 1, G fret 3, B fret 4, high E fret 3 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G. Those are the notes of E♭ major (E♭ G B♭), with E♭ lowest. |
+| What chord is this? | Chord box xx2454 | E | Em; F; E7; A; Esus4 | Reading the chord box low string to high: E, B, E, G♯. Those are the notes of E major (E G♯ B), with E lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 3, G fret 5, B fret 6, high E fret 5 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A. Those are the notes of F major (F A C), with F lowest. |
+| What chord is this? | Chord box xx4676 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯. Those are the notes of F♯ major (F♯ A♯ C♯), with F♯ lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 5, G fret 7, B fret 8, high E fret 7 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B. Those are the notes of G major (G B D), with G lowest. |
+| What chord is this? | Chord box xx6898 | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | Reading the chord box low string to high: A♭, E♭, A♭, C. Those are the notes of A♭ major (A♭ C E♭), with A♭ lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 7, G fret 9, B fret 10, high E fret 9 | A | Am; B♭; A7; D; Asus4 | Reading the dots on the neck low string to high: A, E, A, C♯. Those are the notes of A major (A C♯ E), with A lowest. |
+| What chord is this? | Chord box x-x-8-10-11-10 | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | Reading the chord box low string to high: B♭, F, B♭, D. Those are the notes of B♭ major (B♭ D F), with B♭ lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 9, G fret 11, B fret 12, high E fret 11 | B | Bm; C; B7; E; Bsus4 | Reading the dots on the neck low string to high: B, F♯, B, D♯. Those are the notes of B major (B D♯ F♯), with B lowest. |
+| What chord is this? | Chord box x-x-10-12-13-12 | C | Cm; D♭; C7; F; Csus4 | Reading the chord box low string to high: C, G, C, E. Those are the notes of C major (C E G), with C lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 11, G fret 13, B fret 14, high E fret 13 | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | Reading the dots on the neck low string to high: D♭, A♭, D♭, F. Those are the notes of D♭ major (D♭ F A♭), with D♭ lowest. |
+| What chord is this? | Chord box x-x-12-14-15-14 | D | Dm; E♭; D7; G; Dsus4 | Reading the chord box low string to high: D, A, D, F♯. Those are the notes of D major (D F♯ A), with D lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 13, G fret 15, B fret 16, high E fret 15 | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | Reading the dots on the neck low string to high: E♭, B♭, E♭, G. Those are the notes of E♭ major (E♭ G B♭), with E♭ lowest. |
+| What chord is this? | Chord box x-x-14-16-17-16 | E | Em; F; E7; A; Esus4 | Reading the chord box low string to high: E, B, E, G♯. Those are the notes of E major (E G♯ B), with E lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 15, G fret 17, B fret 18, high E fret 17 | F | Fm; F♯; F7; B♭; Fsus4 | Reading the dots on the neck low string to high: F, C, F, A. Those are the notes of F major (F A C), with F lowest. |
+| What chord is this? | Chord box x-x-16-18-19-18 | F♯ | F♯m; G; F♯7; B; F♯sus4 | Reading the chord box low string to high: F♯, C♯, F♯, A♯. Those are the notes of F♯ major (F♯ A♯ C♯), with F♯ lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 17, G fret 19, B fret 20, high E fret 19 | G | Gm; A♭; G7; C; Gsus4 | Reading the dots on the neck low string to high: G, D, G, B. Those are the notes of G major (G B D), with G lowest. |
 | What chord is this? | Chord box xx1323 | E♭7 | E♭maj7; E7; E♭m7; A♭7; E♭ | Reading the chord box low string to high: E♭, B♭, D♭, G. Those are the notes of E♭7 (E♭ G B♭ D♭), with E♭ lowest. |
 | What chord is this? | Dots: low E muted, A muted, D fret 2, G fret 4, B fret 3, high E fret 4 | E7 | Emaj7; F7; Em7; A7; E | Reading the dots on the neck low string to high: E, B, D, G♯. Those are the notes of E7 (E G♯ B D), with E lowest. |
 | What chord is this? | Chord box xx3545 | F7 | Fmaj7; F♯7; Fm7; B♭7; F | Reading the chord box low string to high: F, C, E♭, A. Those are the notes of F7 (F A C E♭), with F lowest. |
@@ -1415,23 +1415,23 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Dots: low E muted, A muted, D fret 16, G fret 18, B fret 17, high E fret 18 | F♯7 | F♯maj7; G7; F♯m7; B7; F♯ | Reading the dots on the neck low string to high: F♯, C♯, E, A♯. Those are the notes of F♯7 (F♯ A♯ C♯ E), with F♯ lowest. |
 | What chord is this? | Chord box x-x-17-19-18-19 | G7 | Gmaj7; A♭7; Gm7; C7; G | Reading the chord box low string to high: G, D, F, B. Those are the notes of G7 (G B D F), with G lowest. |
 | What chord is this? | Dots: low E muted, A muted, D fret 18, G fret 20, B fret 19, high E fret 20 | A♭7 | A♭maj7; A7; A♭m7; D♭7; A♭ | Reading the dots on the neck low string to high: A♭, E♭, G♭, C. Those are the notes of A♭7 (A♭ C E♭ G♭), with A♭ lowest. |
-| What chord is this? | Chord box xx1342 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the chord box low string to high: E♭, B♭, E♭, G♭. Those are the notes of E♭m (E♭ G♭ B♭), with E♭ lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 2, G fret 4, B fret 5, high E fret 3 | Em | E; Fm; Em7; Am; Edim | Reading the dots on the neck low string to high: E, B, E, G. Those are the notes of Em (E G B), with E lowest. |
-| What chord is this? | Chord box xx3564 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the chord box low string to high: F, C, F, A♭. Those are the notes of Fm (F A♭ C), with F lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 4, G fret 6, B fret 7, high E fret 5 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the dots on the neck low string to high: F♯, C♯, F♯, A. Those are the notes of F♯m (F♯ A C♯), with F♯ lowest. |
-| What chord is this? | Chord box xx5786 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the chord box low string to high: G, D, G, B♭. Those are the notes of Gm (G B♭ D), with G lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 6, G fret 8, B fret 9, high E fret 7 | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | Reading the dots on the neck low string to high: G♯, D♯, G♯, B. Those are the notes of G♯m (G♯ B D♯), with G♯ lowest. |
-| What chord is this? | Chord box x-x-7-9-10-8 | Am | A; B♭m; Am7; Dm; Adim | Reading the chord box low string to high: A, E, A, C. Those are the notes of Am (A C E), with A lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 8, G fret 10, B fret 11, high E fret 9 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the dots on the neck low string to high: B♭, F, B♭, D♭. Those are the notes of B♭m (B♭ D♭ F), with B♭ lowest. |
-| What chord is this? | Chord box x-x-9-11-12-10 | Bm | B; Cm; Bm7; Em; Bdim | Reading the chord box low string to high: B, F♯, B, D. Those are the notes of Bm (B D F♯), with B lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 10, G fret 12, B fret 13, high E fret 11 | Cm | C; C♯m; Cm7; Fm; Cdim | Reading the dots on the neck low string to high: C, G, C, E♭. Those are the notes of Cm (C E♭ G), with C lowest. |
-| What chord is this? | Chord box x-x-11-13-14-12 | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | Reading the chord box low string to high: C♯, G♯, C♯, E. Those are the notes of C♯m (C♯ E G♯), with C♯ lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 12, G fret 14, B fret 15, high E fret 13 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the dots on the neck low string to high: D, A, D, F. Those are the notes of Dm (D F A), with D lowest. |
-| What chord is this? | Chord box x-x-13-15-16-14 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the chord box low string to high: E♭, B♭, E♭, G♭. Those are the notes of E♭m (E♭ G♭ B♭), with E♭ lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 14, G fret 16, B fret 17, high E fret 15 | Em | E; Fm; Em7; Am; Edim | Reading the dots on the neck low string to high: E, B, E, G. Those are the notes of Em (E G B), with E lowest. |
-| What chord is this? | Chord box x-x-15-17-18-16 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the chord box low string to high: F, C, F, A♭. Those are the notes of Fm (F A♭ C), with F lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 16, G fret 18, B fret 19, high E fret 17 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the dots on the neck low string to high: F♯, C♯, F♯, A. Those are the notes of F♯m (F♯ A C♯), with F♯ lowest. |
-| What chord is this? | Chord box x-x-17-19-20-18 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the chord box low string to high: G, D, G, B♭. Those are the notes of Gm (G B♭ D), with G lowest. |
+| What chord is this? | Chord box xx1342 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the chord box low string to high: E♭, B♭, E♭, G♭. Those are the notes of E♭ minor (E♭ G♭ B♭), with E♭ lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 2, G fret 4, B fret 5, high E fret 3 | Em | E; Fm; Em7; Am; Edim | Reading the dots on the neck low string to high: E, B, E, G. Those are the notes of E minor (E G B), with E lowest. |
+| What chord is this? | Chord box xx3564 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the chord box low string to high: F, C, F, A♭. Those are the notes of F minor (F A♭ C), with F lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 4, G fret 6, B fret 7, high E fret 5 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the dots on the neck low string to high: F♯, C♯, F♯, A. Those are the notes of F♯ minor (F♯ A C♯), with F♯ lowest. |
+| What chord is this? | Chord box xx5786 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the chord box low string to high: G, D, G, B♭. Those are the notes of G minor (G B♭ D), with G lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 6, G fret 8, B fret 9, high E fret 7 | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | Reading the dots on the neck low string to high: G♯, D♯, G♯, B. Those are the notes of G♯ minor (G♯ B D♯), with G♯ lowest. |
+| What chord is this? | Chord box x-x-7-9-10-8 | Am | A; B♭m; Am7; Dm; Adim | Reading the chord box low string to high: A, E, A, C. Those are the notes of A minor (A C E), with A lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 8, G fret 10, B fret 11, high E fret 9 | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | Reading the dots on the neck low string to high: B♭, F, B♭, D♭. Those are the notes of B♭ minor (B♭ D♭ F), with B♭ lowest. |
+| What chord is this? | Chord box x-x-9-11-12-10 | Bm | B; Cm; Bm7; Em; Bdim | Reading the chord box low string to high: B, F♯, B, D. Those are the notes of B minor (B D F♯), with B lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 10, G fret 12, B fret 13, high E fret 11 | Cm | C; C♯m; Cm7; Fm; Cdim | Reading the dots on the neck low string to high: C, G, C, E♭. Those are the notes of C minor (C E♭ G), with C lowest. |
+| What chord is this? | Chord box x-x-11-13-14-12 | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | Reading the chord box low string to high: C♯, G♯, C♯, E. Those are the notes of C♯ minor (C♯ E G♯), with C♯ lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 12, G fret 14, B fret 15, high E fret 13 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the dots on the neck low string to high: D, A, D, F. Those are the notes of D minor (D F A), with D lowest. |
+| What chord is this? | Chord box x-x-13-15-16-14 | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | Reading the chord box low string to high: E♭, B♭, E♭, G♭. Those are the notes of E♭ minor (E♭ G♭ B♭), with E♭ lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 14, G fret 16, B fret 17, high E fret 15 | Em | E; Fm; Em7; Am; Edim | Reading the dots on the neck low string to high: E, B, E, G. Those are the notes of E minor (E G B), with E lowest. |
+| What chord is this? | Chord box x-x-15-17-18-16 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the chord box low string to high: F, C, F, A♭. Those are the notes of F minor (F A♭ C), with F lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 16, G fret 18, B fret 19, high E fret 17 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the dots on the neck low string to high: F♯, C♯, F♯, A. Those are the notes of F♯ minor (F♯ A C♯), with F♯ lowest. |
+| What chord is this? | Chord box x-x-17-19-20-18 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the chord box low string to high: G, D, G, B♭. Those are the notes of G minor (G B♭ D), with G lowest. |
 | Which chord has the notes A C♯ E F♯? |  | A6 | Amaj7; B♭6; A7; D6; A | A C♯ E F♯ is A6: a major triad with a major sixth (9 half steps) above A. The same notes make F♯m7 when F♯ is lowest. |
 | Which chord has the notes D F♯ A B? |  | D6 | Dmaj7; E♭6; D7; G6; D | D F♯ A B is D6: a major triad with a major sixth (9 half steps) above D. The same notes make Bm7 when B is lowest. |
 | Which chord has the notes E G♯ B C♯? |  | E6 | Emaj7; F6; E7; A6; E | E G♯ B C♯ is E6: a major triad with a major sixth (9 half steps) above E. The same notes make C♯m7 when C♯ is lowest. |

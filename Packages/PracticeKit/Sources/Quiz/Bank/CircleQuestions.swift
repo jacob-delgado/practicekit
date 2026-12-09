@@ -97,7 +97,7 @@ extension QuizBank {
             let isTrue = key.relativeMinorName == minor
             return QuizQuestion(
                 id: "circle.isRelative.\(tonic).\(minor)", topic: .circleOfFifths, rank: rank,
-                statement: "\(minor)m is the relative minor of \(key.name).", isTrue: isTrue,
+                statement: "\(minor) minor is the relative minor of \(key.name).", isTrue: isTrue,
                 explanation:
                     "\(key.name)'s relative minor starts on its 6th note: \(key.relativeMinorName) minor."
                     + (isTrue
@@ -206,7 +206,7 @@ extension QuizBank {
             guard let first = Key(named: one), let second = Key(named: other) else { return nil }
             return QuizQuestion(
                 id: "circle.sameNotes.\(one).\(other)", topic: .circleOfFifths, rank: .expert,
-                statement: "\(first.name) and \(second.name) contain the same notes.",
+                statement: "\(first.name) and \(second.name) sound the same.",
                 isTrue: isTrue,
                 explanation:
                     "\(first.name): \(first.spelledScale.joined(separator: " ")). \(second.name): \(second.spelledScale.joined(separator: " ")). "

@@ -83,6 +83,60 @@ struct QuizBankTests {
         #expect(question.explanation == explanation)
     }
 
+    @Test(arguments: [
+        (
+            "keys.inKey.C.F♯", "F♯ is in the C major scale.",
+            "The C major scale is C D E F G A B: it has F, not F♯."
+        ),
+        (
+            "keys.inKey.G.F♯", "F♯ is in the G major scale.",
+            "The G major scale is G A B C D E F♯, so F♯ is in it."
+        ),
+    ])
+    func aNoteIsSaidToBeInAScale(id: String, statement: String, explanation: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.prompt == statement)
+        #expect(question.explanation == explanation)
+    }
+
+    @Test(arguments: [
+        ("chords.notes.E", "E G♯ B is E major: "), ("chords.notes.Am", "A C E is A minor: "),
+        ("chords.spell.C", "C major stacks "),
+    ])
+    func whyNamesAMajorOrMinorChordInFull(id: String, opening: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.explanation.hasPrefix(opening), "\(question.explanation)")
+    }
+
+    @Test func aShapesWhyNamesItsChordInFull() throws {
+        // Act: the open E, a box or dots
+        let shape = try #require(
+            QuizBank.all.first { $0.prompt == "What chord is this?" && $0.answer == "E" })
+
+        // Assert
+        #expect(
+            shape.explanation.contains("Those are the notes of E major (E G♯ B), with E lowest."),
+            "\(shape.explanation)")
+    }
+
+    @Test(arguments: [
+        ("circle.isRelative.C.A", "A minor is the relative minor of C major."),
+        ("circle.sameNotes.F♯.G♭", "F♯ major and G♭ major sound the same."),
+    ])
+    func aKeyIsNamedAsAKey(id: String, statement: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.prompt == statement)
+    }
+
     @Test func aChordShapeShownOnTheNeckKeepsTheStringsItMutes() throws {
         // Arrange
         let onTheNeck = QuizBank.all.compactMap { question -> ChordVoicing? in
