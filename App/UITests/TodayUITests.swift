@@ -17,9 +17,10 @@ final class TodayUITests: XCTestCase {
         // Act: open the picker
         song.click()
 
-        // Assert: nothing chosen yet, so Done waits
+        // Assert: a song or a verse, chorus and the like, nothing chosen
+        // yet, so Done waits
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.buttons["Cancel"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Choose a Song or a Section"].waitForExistence(timeout: 5))
         XCTAssertFalse(sheet.buttons["Done"].isEnabled)
 
         // Act: choose Song A
