@@ -601,7 +601,10 @@ The coach offers help when any of these happen:
 - ***I'm Stuck*:** the same, plus find the cause before the next try.
 - ***Feeling Tense*:** least pressure that rings, drop the shoulders and shake
   out, slow down; sharp pain, numbness or an aching wrist means stop for today.
-- **No progress for 5 practice days** (shown on Today): drop back and rebuild.
+- **No progress for 5 practice days** (shown on Today): names the clean
+  tempo it is stuck at ("without a clean tempo faster than 84 BPM"), says
+  plateaus are normal, and says to drop back and rebuild, with the goal
+  that does it named beside *Add as Today's Goal*.
 
 *I'm Stuck* and *Feeling Tense* are buttons beneath Clean and Miss, bordered
 like them, since they are actions; the help closes with *Got It*. Every

@@ -25,8 +25,9 @@ public enum PracticeProgress {
     public enum TempoVerdict: Equatable, Sendable {
         /// Its best clean tempo went up within `rules.stuckDays` days.
         case moving
-        /// It hasn't for `rules.stuckDays` practice days or more.
-        case notMoving
+        /// It hasn't for `rules.stuckDays` practice days or more: its best
+        /// clean tempo is still `atBPM`.
+        case notMoving(atBPM: Int)
         /// No day has a tempo, so the pass rule decides instead.
         case unknown
     }
@@ -48,20 +49,21 @@ public enum PracticeProgress {
                 daysSince += 1
             }
         }
-        return daysSince >= rules.stuckDays ? .notMoving : .moving
+        return daysSince >= rules.stuckDays ? .notMoving(atBPM: best) : .moving
     }
 
     /// A song's progress by tempo: the whole song's, each practice day's
     /// best clean run of it, oldest first, nil on a day without one; and
     /// each section's, played on its own, day for day. Either getting
     /// faster is the song moving, as working a section alone is how the
-    /// method climbs back to the whole.
+    /// method climbs back to the whole. Not moving, it is stuck at the
+    /// whole song's best tempo, or with none, a section's.
     public static func tempo(
         wholeSongByDay: [Int?], sectionsByDay: [[Int?]], rules: PracticeRules = PracticeRules()
     ) -> TempoVerdict {
         let verdicts = ([wholeSongByDay] + sectionsByDay).map { tempo(bestByDay: $0, rules: rules) }
         if verdicts.contains(.moving) { return .moving }
-        return verdicts.contains(.notMoving) ? .notMoving : .unknown
+        return verdicts.first { $0 != .unknown } ?? .unknown
     }
 
     /// One rep, as goals measure it.

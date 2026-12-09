@@ -21,7 +21,8 @@ struct PracticeProgressTests {
 
     @Test func fiveDaysWithoutABetterTempoIsStuck() {
         // Act & Assert: 80 BPM, then five days no faster
-        #expect(PracticeProgress.tempo(bestByDay: [80, 78, 80, nil, 79, 80]) == .notMoving)
+        #expect(
+            PracticeProgress.tempo(bestByDay: [80, 78, 80, nil, 79, 80]) == .notMoving(atBPM: 80))
     }
 
     @Test func aFasterDayWithinFiveIsMoving() {
@@ -40,10 +41,11 @@ struct PracticeProgressTests {
             [80, 80, 80, nil, 80, 80], [[nil, nil, 60, 64, 68, nil]],
             PracticeProgress.TempoVerdict.moving
         ),
-        // the song and its chorus both flat: not moving
-        ([80, 80, 80, 80, 80, 80], [[60, 60, 60, 60, 60, 60]], .notMoving),
-        // only the chorus played, flat: not moving
-        ([nil, nil, nil, nil, nil, nil], [[60, 60, 60, 60, 60, 60]], .notMoving),
+        // the song and its chorus both flat: not moving, at the song's
+        // tempo
+        ([80, 80, 80, 80, 80, 80], [[60, 60, 60, 60, 60, 60]], .notMoving(atBPM: 80)),
+        // only the chorus played, flat: not moving, at the chorus's
+        ([nil, nil, nil, nil, nil, nil], [[60, 60, 60, 60, 60, 60]], .notMoving(atBPM: 60)),
         // no tempo at all: the pass rule decides
         ([nil, nil, nil, nil, nil, nil], [], .unknown),
     ])

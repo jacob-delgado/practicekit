@@ -105,9 +105,9 @@ final class TodayModel {
     /// Whether the chosen song has gone its last practice days without a
     /// pass, so Today suggests dropping back and rebuilding.
     private(set) var isSongStuck = false
-    /// Whether that was by its tempo (not faster in its last practice days)
-    /// rather than by passes.
-    private(set) var isStuckByTempo = false
+    /// The clean tempo it is stuck at, when it was by its tempo (not
+    /// faster in its last practice days) rather than by passes.
+    private(set) var stuckAtBPM: Int?
     private(set) var lessonDays: Set<Date> = []
     /// A reviewer's suggestions waiting for the person's answer.
     private(set) var suggestions: [ReportSuggestion] = []
@@ -445,9 +445,11 @@ extension TodayModel {
         }
         let verdict = PracticeProgress.tempo(
             wholeSongByDay: best(.wholeSong), sectionsByDay: sections.map(best), rules: rules)
-        isStuckByTempo = verdict == .notMoving
+        stuckAtBPM = nil
         switch verdict {
-        case .notMoving: isSongStuck = true
+        case .notMoving(let bpm):
+            stuckAtBPM = bpm
+            isSongStuck = true
         case .moving: isSongStuck = false
         case .unknown:
             isSongStuck = PracticeProgress.isStuck(passedByDay: passedByDay, rules: rules)
