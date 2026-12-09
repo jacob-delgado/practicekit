@@ -52,7 +52,7 @@ struct PlayerControls: View {
                         "Click on the song's beats",
                         isOn: Binding(
                             get: { model.clickVolume > 0 },
-                            set: { model.clickVolume = $0 ? 0.8 : 0 })
+                            set: { model.clickVolume = $0 ? Click.songLevel : 0 })
                     )
                     .help("A click that follows the band, even where it speeds up or slows down")
                 }
@@ -189,7 +189,7 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
     let model = PlayerModel.preview(withFilesIn: name)
     model.hasBeats = true
     model.foundBeatsBPM = foundBPM
-    model.clickVolume = 0.8
+    model.clickVolume = Click.songLevel
     return model
 }
 
