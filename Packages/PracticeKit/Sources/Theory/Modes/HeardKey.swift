@@ -31,6 +31,15 @@ public struct HeardKey: Equatable, Sendable {
         HeardKey(recorded: recorded, shift: shift.down(by: capo))
     }
 
+    /// What to play behind a capo of the person's own on fret `capo`:
+    /// "Play G shapes with capo 2; the song stays in A." Nil when the
+    /// recording's key isn't known.
+    public func shapesAdvice(capo: Int) -> String? {
+        guard let heard, let shapes = behind(capo: capo).heard else { return nil }
+        let shape = shapes.notes[0] + (shapes.isMinor ? "m" : "")
+        return "Play \(shape) shapes with capo \(capo); the song stays in \(Self.name(of: heard))."
+    }
+
     /// The chord the recording has where `heard` is heard: what a chord
     /// named by ear is kept as, whatever the shift.
     public func recorded(_ heard: Chord) -> Chord {

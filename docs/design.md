@@ -899,9 +899,12 @@ suggestion the user takes is recorded.
   (standard, E♭/D/C♯ standard, Drop D/C♯/C, Open G/D, DADGAD) and the
   band's capo, in `tuning.json` beside it; an old `transpose.txt` rule is
   read into it once. *Shift the Song Up 2 Frets* shifts the song so the band's
-  shapes fit the person's guitar and capo (by −offset − band's capo +
-  your capo), and says what it makes up for (the song's tuning, the
-  band's capo, the person's); *Retune* opens the tuner on the song's tuning. Drop
+  shapes fit the person's guitar with no capo or the band's (by −offset −
+  band's capo + your capo), and says what it makes up for (the song's
+  tuning, the band's capo). A capo of the person's own, at another fret,
+  is for shapes of their own: the song stays in its key, no shift is
+  offered, and the sheet says what to play ("Play G shapes with capo 2;
+  the song stays in A"); *Retune* opens the tuner on the song's tuning. Drop
   and open tunings can only be retuned to. Once the person retunes, the
   chord lane names each chord by the shape they finger, E and not E♭ on a
   guitar tuned down for an E♭-standard song, and says so ("Shapes for E♭

@@ -45,6 +45,7 @@ struct TuningSheet: View {
             // tunings.
             Form {
                 Section("Play along") {
+                    if let advice = model.ownShapesAdvice { Text(advice) }
                     standardRow
                     retuneRow
                 }
@@ -104,7 +105,7 @@ struct TuningSheet: View {
                     retune(tuning)
                 }
                 Text(
-                    (model.standardShift == nil
+                    (tuning.offsetFromStandard == nil
                         ? "\(tuning.name) can't be matched by shifting the song. " : "")
                         + "Opens the tuner with the song's strings: "
                         + "\(tuning.stringNames.joined(separator: " "))."
