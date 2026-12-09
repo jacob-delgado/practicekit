@@ -1,9 +1,11 @@
 import SwiftUI
+import Tuner
 
 /// Settings few people change, with the technical words they need: the
 /// pitch of A above middle C the tuner tunes to.
 struct AdvancedSettingsView: View {
-    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var pitch = 440.0
+    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var pitch = PitchOfA
+        .standard.hertz
 
     var body: some View {
         Form {
@@ -24,7 +26,7 @@ struct AdvancedSettingsView: View {
 }
 
 #Preview("A = 440 Hz") {
-    UserDefaults.previews.set(440.0, forKey: AppSettings.tuningPitch)
+    UserDefaults.previews.set(PitchOfA.standard.hertz, forKey: AppSettings.tuningPitch)
     return AdvancedSettingsView().settingsPane()
 }
 

@@ -37,8 +37,8 @@ public struct TuningTarget: Equatable, Sendable {
         self.choice = choice
     }
 
-    /// What the tuner shows for `hertz` with A4 at `pitchOfA` hertz.
-    public func reading(hertz: Double, pitchOfA: Double) -> TunerReading {
+    /// What the tuner shows for `hertz` with A4 at `pitchOfA`.
+    public func reading(hertz: Double, pitchOfA: PitchOfA) -> TunerReading {
         TunerReading(hertz: hertz, pitchOfA: pitchOfA, tuning: tuning, choice: choice)
     }
 }

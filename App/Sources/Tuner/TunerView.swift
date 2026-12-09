@@ -64,8 +64,8 @@ struct TunerView: View {
 
     @ViewBuilder private var tunesTo: some View {
         TuningChooser(tuning: $model.tuning)
-        if Int(model.pitchOfA) != 440 {
-            Text("Tuning to A = \(Int(model.pitchOfA)) Hz, as set in Settings › Advanced")
+        if !model.pitchOfA.isStandard {
+            Text("Tuning to A = \(Int(model.pitchOfA.hertz)) Hz, as set in Settings › Advanced")
         }
     }
 
@@ -329,7 +329,7 @@ private struct Needle: View {
 }
 
 #Preview("Tuning to A = 442 Hz, set in Settings") {
-    TunerView(model: .preview(.string(hertz: 110.5), pitch: 442))
+    TunerView(model: .preview(.string(hertz: 110.5), pitch: PitchOfA(hertz: 442)))
         .frame(width: 560, height: 480)
 }
 
@@ -346,7 +346,7 @@ private struct Needle: View {
 }
 
 #Preview("C♯ standard at A = 442 Hz, the tuning and pitch side by side") {
-    TunerView(model: .preview(.silence, tuning: .cSharpStandard, pitch: 442))
+    TunerView(model: .preview(.silence, tuning: .cSharpStandard, pitch: PitchOfA(hertz: 442)))
         .frame(width: 560, height: 480)
 }
 

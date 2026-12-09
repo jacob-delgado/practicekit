@@ -37,7 +37,7 @@ final class TunerModel {
     }
     /// The pitch of A4 in hertz, as the app's settings give it: 440 unless
     /// the person changes it in Settings › Advanced.
-    var pitchOfA: Double
+    var pitchOfA: PitchOfA
     /// The tuning, and the string measured from.
     private(set) var target = TuningTarget()
     /// The tuning to tune to; a song's own when its player asks. Another
@@ -59,7 +59,7 @@ final class TunerModel {
     private var quietBlocks = 0
 
     init(
-        source: any SampleSource, pitchOfA: Double, silentReference: Bool = false,
+        source: any SampleSource, pitchOfA: PitchOfA, silentReference: Bool = false,
         mayListen: @escaping @MainActor () async -> Bool = TunerModel.microphoneAllowed
     ) {
         self.source = source
@@ -146,7 +146,7 @@ extension TunerModel {
     /// blocks after listening starts, after Xcode has taken its picture.
     static func preview(
         _ signal: SynthesizedInput.Signal, tuning: GuitarTuning = .standard,
-        chosenString: Int? = nil, allowed: Bool = true, pitch: Double = 440
+        chosenString: Int? = nil, allowed: Bool = true, pitch: PitchOfA = .standard
     ) -> TunerModel {
         let model = TunerModel(
             source: SynthesizedInput(signal), pitchOfA: pitch, silentReference: true,

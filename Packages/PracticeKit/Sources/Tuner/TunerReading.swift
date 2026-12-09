@@ -26,9 +26,9 @@ public struct GuitarString: Equatable, Sendable {
         }
     }
 
-    /// Its pitch with A4 at `pitchOfA` hertz.
-    public func hertz(pitchOfA: Double) -> Double {
-        pitchOfA * pow(2, Double(midi - 69) / 12)
+    /// Its pitch with A4 at `pitchOfA`.
+    public func hertz(pitchOfA: PitchOfA) -> Double {
+        pitchOfA.hertz(ofMIDI: midi)
     }
 }
 
@@ -75,14 +75,14 @@ public struct TunerReading: Equatable, Sendable {
     /// The nearest note as a MIDI number.
     private let heardMIDI: Int
 
-    /// The reading for `hertz` with A4 at `pitchOfA` hertz, on the string
+    /// The reading for `hertz` with A4 at `pitchOfA`, on the string
     /// `choice` names, or the nearest of `tuning`'s, and spelled as the
     /// tuning is written.
     public init(
-        hertz: Double, pitchOfA: Double = 440, tuning: GuitarTuning = .standard,
+        hertz: Double, pitchOfA: PitchOfA = .standard, tuning: GuitarTuning = .standard,
         choice: StringChoice = .auto
     ) {
-        let sounding = 69 + 12 * log2(hertz / pitchOfA)
+        let sounding = pitchOfA.midi(ofHertz: hertz)
         heardMIDI = Int(sounding.rounded())
         note = PitchClass(heardMIDI).name(flats: tuning.isWrittenInFlats)
         octave = Int((Double(heardMIDI) / 12).rounded(.down)) - 1

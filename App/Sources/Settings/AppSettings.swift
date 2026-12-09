@@ -1,5 +1,6 @@
 import AppKit
 import Practice
+import Tuner
 
 /// The app's own settings. Settings that are not per person live in
 /// `UserDefaults`, not the journal (docs/design.md, *Data model*).
@@ -42,10 +43,11 @@ enum AppSettings {
 
     static var playsStepChime: Bool { flag(stepChime) }
     @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner, in: store) }
-    /// The pitch of A the tuner tunes to: 440 Hz unless changed.
-    @MainActor static var tuningPitchHertz: Double {
-        let chosen = store.object(forKey: tuningPitch) as? Double ?? 440
-        return min(max(chosen, tuningPitches.lowerBound), tuningPitches.upperBound)
+    /// The pitch of A the tuner tunes to: the standard unless changed.
+    @MainActor static var tuningPitchOfA: PitchOfA {
+        let chosen = store.object(forKey: tuningPitch) as? Double ?? PitchOfA.standard.hertz
+        return PitchOfA(
+            hertz: min(max(chosen, tuningPitches.lowerBound), tuningPitches.upperBound))
     }
 
     /// The method's rules with the person's choices applied.

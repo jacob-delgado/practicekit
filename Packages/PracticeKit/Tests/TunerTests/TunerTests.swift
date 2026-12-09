@@ -22,7 +22,7 @@ struct PitchDetectorTests {
         }
     }
 
-    @Test(arguments: GuitarTuning.standard.strings.map { $0.hertz(pitchOfA: 440) })
+    @Test(arguments: GuitarTuning.standard.strings.map { $0.hertz(pitchOfA: .standard) })
     func everyOpenStringIsHeardWithinACent(hertz: Double) throws {
         // Act
         let pitch = try #require(PitchDetector.pitch(of: Self.string(hertz), sampleRate: Self.rate))
@@ -68,7 +68,7 @@ struct TunerReadingTests {
         // Assert
         #expect(reading.string?.name == "D")
         #expect(reading.string?.number == 6)
-        #expect(abs((reading.string?.hertz(pitchOfA: 440) ?? 0) - 73.42) < 0.01)
+        #expect(abs((reading.string?.hertz(pitchOfA: .standard) ?? 0) - 73.42) < 0.01)
     }
 
     @Test(arguments: [(2.5, true), (-2.5, true), (4.0, false), (-4.0, false)])
@@ -126,7 +126,7 @@ struct TunerReadingTests {
     func aGuitarInStandardIsNotInTuneForEFlatStandard(string: GuitarString) {
         // Act: each string at its standard pitch, E♭ standard chosen
         let reading = TunerReading(
-            hertz: string.hertz(pitchOfA: 440), tuning: .halfStepDown)
+            hertz: string.hertz(pitchOfA: .standard), tuning: .halfStepDown)
 
         // Assert: a half step sharp of the same string, in flats
         #expect(reading.string?.number == string.number)
@@ -162,9 +162,21 @@ struct TunerReadingTests {
         #expect(reading.advice == "Not close to any string: play one open string")
     }
 
+    @Test(arguments: [(440.0, true), (440.4, true), (442.0, false), (439.0, false)])
+    func aPitchOfAIsStandardToTheHertzShown(_ hertz: Double, _ standard: Bool) {
+        // Arrange
+        let pitch = PitchOfA(hertz: hertz)
+
+        // Act
+        let isStandard = pitch.isStandard
+
+        // Assert
+        #expect(isStandard == standard)
+    }
+
     @Test func aStringsPitchMovesWithThePitchOfA() {
         // Act: the A string with A4 at 442 Hz
-        let atFourFortyTwo = TunerReading(hertz: 110 * 442 / 440, pitchOfA: 442)
+        let atFourFortyTwo = TunerReading(hertz: 110 * 442 / 440, pitchOfA: PitchOfA(hertz: 442))
         let atFourForty = TunerReading(hertz: 110 * 442 / 440)
 
         // Assert
