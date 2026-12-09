@@ -118,4 +118,66 @@ struct PlayedSinceLastRunTests {
         // Assert
         #expect(played.covered(by: .clean) == nil)
     }
+
+    @Test func aRunIsAtTheSlowestTempoPlayed() {
+        // Arrange
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+
+        // Act: played at 70, then sped up to 80 before the mark
+        played.noteSound(tempoBPM: 70, guitarHeard: false)
+        played.noteSound(tempoBPM: 80, guitarHeard: false)
+
+        // Assert
+        #expect(played.slowestBPM == 70)
+    }
+
+    @Test func aSongWithNoTempoGivesTheRunNone() {
+        // Arrange
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+
+        // Act
+        played.noteSound(tempoBPM: nil, guitarHeard: false)
+
+        // Assert
+        #expect(played.slowestBPM == nil)
+    }
+
+    @Test func theGuitarHeardAMomentIsARunWithTheGuitar() {
+        // Arrange
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        played.noteSound(tempoBPM: 80, guitarHeard: false)
+
+        // Act: unmuted for a moment, then muted again before the mark
+        played.noteSound(tempoBPM: 80, guitarHeard: true)
+        played.noteSound(tempoBPM: 80, guitarHeard: false)
+
+        // Assert
+        #expect(played.heardTheGuitar)
+    }
+
+    @Test func theGuitarOffThroughoutIsARunWithoutIt() {
+        // Arrange
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+
+        // Act
+        played.noteSound(tempoBPM: 80, guitarHeard: false)
+        played.noteSound(tempoBPM: 80, guitarHeard: false)
+
+        // Assert
+        #expect(!played.heardTheGuitar)
+    }
+
+    @Test func aRunMarkedForgetsTheTempoAndTheGuitar() {
+        // Arrange
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        played.noteSound(tempoBPM: 70, guitarHeard: true)
+
+        // Act
+        played.startAgain()
+        played.noteSound(tempoBPM: 80, guitarHeard: false)
+
+        // Assert
+        #expect(played.slowestBPM == 80)
+        #expect(!played.heardTheGuitar)
+    }
 }
