@@ -34,7 +34,8 @@ struct ReviewMinuteView: View {
     @Environment(MetronomeModel.self) private var metronome
     /// The click's settings as it counts the minute in, kept here: the
     /// click lets go of them as the count-in ends, a moment before the
-    /// minute starts, and would show the bar a change made meanwhile.
+    /// minute starts, and would show the bar a change made meanwhile. Nil
+    /// in a view rebuilt during the count-in, which reads the click's.
     @State private var countInSettings: MetronomeSettings?
 
     private static let clockFont = Font.system(size: 48, weight: .semibold).monospacedDigit()
@@ -97,7 +98,7 @@ struct ReviewMinuteView: View {
     /// The count-in's beat now, counted up as the click counts it, with
     /// the bar's beats: "3 of 4", which can't be read as a countdown.
     private func countIn(at date: Date) -> some View {
-        let settings = countInSettings ?? metronome.settings
+        let settings = countInSettings ?? metronome.leadInSettings ?? metronome.settings
         let beat = settings.leadInBeat(secondsLeft: minute.countInRemaining(at: date) ?? 0)
         return Text("\(beat) of \(settings.beatsPerBar)")
             .font(Self.clockFont)
