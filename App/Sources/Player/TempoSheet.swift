@@ -34,6 +34,8 @@ struct TempoSheet: View {
     /// Whether the tempo chosen is being used, so a second Return in the
     /// same moment doesn't save it twice.
     @State private var isUsing = false
+    /// Opens the tempo field: a digit pressed, or the empty own row chosen.
+    @State private var fieldOpening: TempoField.Opening?
     /// The click's volume before the sheet opened, to put back.
     @State private var clickBefore: Float?
     /// What a preview has done before it opens; nil in the app.
@@ -79,6 +81,7 @@ struct TempoSheet: View {
         // which comes from its window: a screen too short for it scrolls
         // its tempos (form).
         .presentationSizing(.fitted)
+        .background { digitKeys }
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
         .onChange(of: model.hasBeats) { clickOn() }
@@ -166,7 +169,7 @@ struct TempoSheet: View {
             ) {
                 TempoField(
                     optional: typedBPM, range: TempoCorrection.songTempos, look: .field,
-                    onEdit: edited)
+                    name: "Tempo chosen", opening: fieldOpening, onEdit: edited)
             }
             .fixedSize()
         }
@@ -307,7 +310,9 @@ extension TempoSheet {
         } set: { row in
             switch row {
             case .listed(let listed): choice = listed
-            case .own: if let own { choice = own }
+            case .own:
+                // Empty, it says to type a tempo: the field opens for it.
+                if let own { choice = own } else { fieldOpening = .init(typed: nil) }
             }
             refused = nil
         }
@@ -477,6 +482,20 @@ extension TempoSheet {
         }
         guard hasTempo else { return "Use Tempo" }
         return model.isTempoEstimated ? "Sounds Right" : "Done"
+    }
+
+    /// The digits, while no field is open: one opens the tempo field with
+    /// it typed, so a tab's tempo is typed straight off the keyboard.
+    private var digitKeys: some View {
+        ForEach(0..<10, id: \.self) { digit in
+            Button("Type \(digit)") { fieldOpening = .init(typed: "\(digit)") }
+                .keyboardShortcut(
+                    typing == nil && canCorrect
+                        ? KeyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: [])
+                        : nil)
+        }
+        .hidden()
+        .accessibilityHidden(true)
     }
 
     /// Whether Return does anything: a tempo to use, or one to keep, and
