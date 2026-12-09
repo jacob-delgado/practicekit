@@ -100,6 +100,25 @@ struct SongImporterTests {
         #expect(importer.isImported(source))
     }
 
+    @Test func importingASongAgainKeepsTheTempoThePersonCorrected() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source)
+        let corrected = SongInfo(tempoBPM: 77, isTempoConfirmed: true)
+        try corrected.save(to: SongInfo.url(in: folder))
+
+        // Act
+        _ = try await importer.importSong(from: source)
+
+        // Assert
+        let info = SongInfo.load(from: SongInfo.url(in: folder))
+        #expect(info.tempoBPM == 77)
+        #expect(info.isTempoConfirmed)
+    }
+
     @Test func aFileThatIsNotAudioIsUnreadable() async throws {
         // Arrange
         let workspace = try Workspace()

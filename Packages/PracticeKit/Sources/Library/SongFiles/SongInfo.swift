@@ -74,24 +74,15 @@ public struct SongInfo: Equatable, Sendable {
     /// script stored more than these). The file is replaced atomically. A
     /// file that can't be read stops the save, so its other keys aren't lost;
     /// a damaged one is set aside beside the song and the info starts afresh.
+    /// A found tempo never replaces one the person confirmed or corrected,
+    /// which the journal's runs are kept at: importing the song again finds
+    /// its tempo afresh.
     public func save(to url: URL) throws {
-        var stored: [String: Any] = [:]
-        do {
-            stored = try SongFile.read(from: url, parse: Self.keys) ?? [:]
-        } catch SongFile.Failure.damaged {
-            // Kept beside the song as info.damaged.json: nothing it held is lost.
+        var stored = try Self.storedKeys(at: url)
+        if isTempoConfirmed || stored["bpm_confirmed"] as? Bool != true {
+            setTempo(in: &stored)
         }
-        stored["bpm"] = tempoBPM
-        stored["bpm_confirmed"] = isTempoConfirmed ? true : nil
-        stored["tuning"] = tuningOffset?.value
-        stored["title"] = title
-        stored["artist"] = artist
-        stored["album"] = album
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let data = try JSONSerialization.data(
-            withJSONObject: stored, options: [.prettyPrinted, .sortedKeys])
-        try data.write(to: url, options: .atomic)
+        try write(stored, to: url)
     }
 
     /// Saves the info to `url`, then does `alongside`, what must change
@@ -104,8 +95,46 @@ public struct SongInfo: Equatable, Sendable {
         do {
             try alongside()
         } catch {
-            try previous.save(to: url)
+            try previous.putBack(at: url)
             throw error
+        }
+    }
+
+    /// Saves the info back as it was before a save whose other half
+    /// failed, its tempo too, confirmed or not.
+    private func putBack(at url: URL) throws {
+        var stored = try Self.storedKeys(at: url)
+        setTempo(in: &stored)
+        try write(stored, to: url)
+    }
+
+    private func setTempo(in stored: inout [String: Any]) {
+        stored["bpm"] = tempoBPM
+        stored["bpm_confirmed"] = isTempoConfirmed ? true : nil
+    }
+
+    /// Writes the info's tuning and tags over `stored`, the file's keys.
+    private func write(_ stored: [String: Any], to url: URL) throws {
+        var stored = stored
+        stored["tuning"] = tuningOffset?.value
+        stored["title"] = title
+        stored["artist"] = artist
+        stored["album"] = album
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = try JSONSerialization.data(
+            withJSONObject: stored, options: [.prettyPrinted, .sortedKeys])
+        try data.write(to: url, options: .atomic)
+    }
+
+    /// The keys in the file at `url`; none when there is no file, or a
+    /// damaged one was set aside.
+    private static func storedKeys(at url: URL) throws -> [String: Any] {
+        do {
+            return try SongFile.read(from: url, parse: keys) ?? [:]
+        } catch SongFile.Failure.damaged {
+            // Kept beside the song as info.damaged.json: nothing it held is lost.
+            return [:]
         }
     }
 
