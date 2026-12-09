@@ -724,17 +724,19 @@ Every suggestion the user takes is recorded.
   The click on the song's beats follows the confirmed tempo (or, while
   the sheet is open, the tempo chosen): when that is about a third,
   half, twice or three times the tempo of the beats found in the drums
-  (within about 8%; narrower, a tempo confirmed at 44 on beats at 92
-  would click 92, not every other beat at 46), it plays every third or
+  (within about 8%, so a tempo confirmed at 44 on beats at 92 clicks
+  every other beat, at 46), it plays every third or
   second beat found (from
   the beats struck hardest, *The click* above), or splits each gap
   between them in two or three, the accent counting clicks; otherwise,
   and while the tempo is estimated (a second guess at the same beats),
   it plays the beats as found. The bar's "Click: 92 BPM, on the song's
   beats" is the tempo it plays at, at the song's speed; "on the beats
-  found" until the tempo is confirmed, adding "(song's tempo: 88)" when
-  what the click plays, at the song's speed, is more than a BPM from
-  the tempo confirmed at that speed, with a tooltip on
+  found" until the tempo is confirmed, adding "(song's tempo: 88)", at
+  the song's speed, when what the click plays is more than a BPM from
+  the tempo confirmed, at full speed, so moving Speed never changes
+  which it says (at a slower speed the two can round to one number, and
+  then it adds nothing), with a tooltip on
   correcting a click twice or half as fast. The chord lane and the tab
   follow the beats found.
 - **Groups:** *Working on*, *Can play*, *Want to learn*. **Status** per person
