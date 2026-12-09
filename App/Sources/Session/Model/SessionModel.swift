@@ -337,7 +337,7 @@ final class SessionModel {
             firstRuns[run.index] = FirstRun(
                 played: HowPlayed(
                     tempoBPM: tempo, fullSpeedBPM: songPlaying.fullSpeedBPM,
-                    guitar: played.guitar),
+                    guitar: played.guitar, covering: played.covering),
                 at: date)
         }
         if recorded.broughtHelp { noteHelpShown() }

@@ -19,12 +19,12 @@ extension SessionModel {
     var firstRun: Rep? { namedFirstRunStep.flatMap { run.coaches[$0].firstRun } }
 
     /// How `firstRun` went, as played: "clean at 72 of 92 BPM, with the
-    /// guitar off"; nil before it is played.
+    /// song's guitar off"; nil before it is played.
     var firstRunSaid: String? {
         guard let step = namedFirstRunStep, let first = run.coaches[step].firstRun else {
             return nil
         }
-        return howFirstRunPlayed(inStep: step).said(first)
+        return said(first, inStep: step)
     }
 
     /// What the cold run asks for: "Cold run first: play Harbor Road once,
@@ -45,7 +45,23 @@ extension SessionModel {
     var stepFirstRunLine: String? {
         guard let first = coach.firstRun else { return nil }
         let label = coach.coldRun == nil ? "First run" : "Cold run"
-        return "\(label): \(howFirstRunPlayed(inStep: run.index).said(first))"
+        return "\(label): \(said(first, inStep: run.index))"
+    }
+
+    /// How the first run of step `step` went, and, for a cold run of the
+    /// whole song slower than where the song was left off, that tempo:
+    /// "clean at 64 of 92 BPM; you left off at 70". A clean cold run well
+    /// under the last day's would otherwise read as a success. Not for a
+    /// run at full speed, held past it before: that is what it asks for.
+    private func said(_ first: Rep, inStep step: Int) -> String {
+        let played = howFirstRunPlayed(inStep: step)
+        let words = played.said(first)
+        guard run.coaches[step].coldRun != nil, case .whole = song(ofStep: step),
+            played.covering == .wholeSong, let bpm = played.tempoBPM,
+            let leftOff = songBefore.held.last?.bpm, bpm < leftOff,
+            bpm < played.fullSpeedBPM ?? .max
+        else { return words }
+        return "\(words); you left off at \(leftOff)"
     }
 
     /// How the first run of step `step` was played, at the tempo the

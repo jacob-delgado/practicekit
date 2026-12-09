@@ -122,4 +122,24 @@ final class ColdRunUITests: XCTestCase {
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
             ).firstMatch.waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testAColdRunSlowerThanWhereTheSongWasLeftOffSaysWhere() throws {
+        // Arrange: Song 120 held at full speed yesterday, slowed today
+        let app = FixtureLibrary(songs: ["Song 120"], heldYesterday: ("Song 120", 120)).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
+        app.typeKey("-", modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Clean"].click()
+
+        // Assert: clean, but under where it was left off
+        let said = "Cold run: clean at 114 of 120 BPM; you left off at 120"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", said, said)
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
 }
