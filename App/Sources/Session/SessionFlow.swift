@@ -3,6 +3,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import SongTempo
 
 /// The window's guided session, from Start to the summary's close: one per
 /// window, so the session's clock, chime, menu and summary work on every
@@ -34,7 +35,10 @@ final class SessionFlow {
 
     /// Starts a session for `person` with the plan Today shows: starting is
     /// approving it.
-    func start(journal: Journal?, person: Person?, today: TodayModel, songs: [Song]) {
+    func start(
+        journal: Journal?, corrector: TempoCorrector, person: Person?, today: TodayModel,
+        songs: [Song]
+    ) {
         guard let journal, let person, let draft = today.draft else {
             problem = "Choose who's practicing, what to work on and how long, then start."
             return
@@ -42,7 +46,8 @@ final class SessionFlow {
         do {
             let plan = try draft.approve()
             session = try SessionModel(
-                journal: journal, problems: today.problems, person: person, plan: plan,
+                journal: journal, problems: today.problems, corrector: corrector, person: person,
+                plan: plan,
                 songPath: today.songPath,
                 details: today.details(of: plan, songs: songs),
                 targets: today.targets(songs: songs),
@@ -111,8 +116,8 @@ extension SessionFlow {
             library, length: .preset(minutes), song: song, drills: drills)
         let flow = SessionFlow()
         flow.start(
-            journal: library.journal, person: library.person, today: today,
-            songs: PreviewLibrary.songs)
+            journal: library.journal, corrector: TempoCorrector(journal: library.journal),
+            person: library.person, today: today, songs: PreviewLibrary.songs)
         return flow
     }
 }

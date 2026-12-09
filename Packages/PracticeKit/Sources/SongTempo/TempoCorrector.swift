@@ -62,8 +62,14 @@ public final class TempoCorrector {
         public let playedBefore: Date
     }
 
-    /// The last change saved; nil before any.
-    public private(set) var lastCorrection: Correction?
+    /// Every change of a song's tempo published, oldest first: each saved,
+    /// partly saved or undone. Only ever added to, so what keeps a run's
+    /// tempo outside the journal reads every change, never only the last.
+    public private(set) var corrections: [Correction] = []
+
+    /// The last change published, saved, partly saved or undone; nil
+    /// before any.
+    public var lastCorrection: Correction? { corrections.last }
     /// The last change of each song, by its path: only that one can be
     /// undone, or redone once undone.
     @ObservationIgnored private var latest: [String: UUID] = [:]
@@ -283,7 +289,7 @@ public final class TempoCorrector {
     private func publish(_ correction: Correction) -> Correction {
         announce()
         latest[correction.songPath] = correction.id
-        lastCorrection = correction
+        corrections.append(correction)
         return correction
     }
 }

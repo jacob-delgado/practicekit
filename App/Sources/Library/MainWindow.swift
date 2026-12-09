@@ -139,11 +139,6 @@ struct MainWindow: View {
         .onChange(of: sessionPlaying, initial: true) { _, playing in
             session?.songPlaying = playing
         }
-        // A tempo corrected mid-session moves the runs it remembers too.
-        .onChange(of: tempoCorrector.lastCorrection) { _, correction in
-            guard let correction else { return }
-            session?.tempoCorrected(correction)
-        }
         // A song whose sections have rigs switches the live rig as it plays.
         .onChange(of: player?.sectionRigSlot) { _, slot in
             if let slot, play.isPlaying { play.slot = slot }
@@ -591,7 +586,9 @@ extension MainWindow {
     }
 
     fileprivate func startSession() {
-        sessions.start(journal: journal, person: people.current, today: today, songs: library.songs)
+        sessions.start(
+            journal: journal, corrector: tempoCorrector, person: people.current, today: today,
+            songs: library.songs)
         sessions.session?.songPlaying = sessionPlaying
     }
 

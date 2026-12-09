@@ -11,7 +11,7 @@ import Testing
 struct TempoCorrectorTests {
     @Test func halvingTheTempoSavesItAndHalvesTheRuns() throws {
         // Arrange
-        let song = try HarborRoad()
+        let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: song.journal)
         let halving = try corrector.saving(.halve, for: song.song)
@@ -26,7 +26,7 @@ struct TempoCorrectorTests {
 
     @Test func aTempoConfirmedAsFoundMovesNoRun() throws {
         // Arrange
-        let song = try HarborRoad()
+        let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: song.journal)
         let confirming = try corrector.saving(nil, for: song.song)
@@ -42,7 +42,7 @@ struct TempoCorrectorTests {
 
     @Test func aTempoWhoseRunsCantMoveIsPutBack() throws {
         // Arrange
-        let song = try HarborRoad()
+        let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: song.journal)
         let halving = try corrector.saving(.halve, for: song.song)
@@ -59,7 +59,7 @@ struct TempoCorrectorTests {
     @Test func aTempoThatCantBePutBackIsSaidToBePartlySaved() throws {
         // Arrange: the runs can't move, and by then the song's folder
         // can't be written either
-        let song = try HarborRoad()
+        let song = try PlayedSong()
         defer { song.remove() }
         var announced = 0
         let corrector = TempoCorrector(journal: song.journal) { announced += 1 }
@@ -79,7 +79,7 @@ struct TempoCorrectorTests {
     @Test func tryingAPartlySavedTempoAgainMovesTheRunsPlayedBeforeIt() throws {
         // Arrange: halved, but only the tempo saved; then a run played at
         // the new tempo
-        let song = try HarborRoad()
+        let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: song.journal)
         let halving = try corrector.saving(.halve, for: song.song)
@@ -98,7 +98,7 @@ struct TempoCorrectorTests {
 
     @Test func undoPutsTheTempoAndTheRunsBack() throws {
         // Arrange
-        let song = try HarborRoad()
+        let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: song.journal)
         let saved = try corrector.save(try corrector.saving(.halve, for: song.song))
@@ -113,7 +113,7 @@ struct TempoCorrectorTests {
 
     @Test func aTempoCanOnlyBeCorrectedWithTheJournalOpen() throws {
         // Arrange
-        let song = try HarborRoad()
+        let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: nil)
         let halving = try corrector.saving(.halve, for: song.song)
@@ -128,7 +128,7 @@ struct TempoCorrectorTests {
 
     @Test func whatACorrectionMovesIsSaidBeforeItIsChosen() throws {
         // Arrange
-        let song = try HarborRoad()
+        let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: song.journal)
 
