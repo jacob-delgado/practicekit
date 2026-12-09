@@ -55,3 +55,24 @@ extension RepCoach {
         }
     }
 }
+
+extension RepCoach {
+    /// What a whole-song step says when its minutes can't hold the clean
+    /// runs that pass it, each `runSeconds` long at `bpm`: "5 whole runs
+    /// at 72 BPM take about 22 minutes, more than this step's 4." with
+    /// what to do with the time instead. Nil once passed, on a part's
+    /// step, which passes on the part, when the runs fit, and in a step
+    /// that isn't the song's own, as the eyes-closed step closing the
+    /// session on a run or two of it.
+    public func wholeRunsLine(runSeconds: Double, atBPM bpm: Int?, stepMinutes: Int) -> String? {
+        let runsSeconds = runSeconds * Double(target)
+        guard runs == .coldRunThenReps, own == .wholeSong, !hasPassed,
+            runsSeconds > Double(stepMinutes * 60)
+        else { return nil }
+        let tempo = bpm.map { " at \($0) BPM" } ?? ""
+        let minutes = Int((runsSeconds / 60).rounded())
+        return "\(target) whole runs\(tempo) take about \(minutes) minutes, more than this step's"
+            + " \(stepMinutes). Loop the hardest part to \(target) clean today, then play the"
+            + " whole song once."
+    }
+}

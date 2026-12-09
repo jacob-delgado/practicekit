@@ -538,7 +538,13 @@ slowest of the five, on a loop "5 clean in a row on the loop at 72
 BPM. Widen it a bar each side, then play the whole song at 72.", on a
 section "5 clean in a row on Chorus alone at 72 BPM. Now play it with
 the bar before it, then the whole song at 72." (the part's name for a
-step on one part). Once the
+step on one part). When 5 runs of the whole song, at the speed it
+plays, take longer than a whole-song step's minutes, the coach says so
+until something else is said: "5 whole runs at 72 BPM take about 22
+minutes, more than this step's 4. Loop the hardest part to 5 clean
+today, then play the whole song once." A plan's song step is short, and
+a step that can't pass in its time is the plan's doing, not the
+student's. Once the
 step has passed, "Passed: 5 clean in a row." heads the dots, with the
 count's own heading under it while it isn't the step's. Under it the
 coach says what passing means and where it leaves the tempo (*The

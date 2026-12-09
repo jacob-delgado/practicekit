@@ -56,6 +56,8 @@ struct CoachView: View {
                     // A loop or another section doesn't pass a song step:
                     // its runs are worth saying, with what comes next.
                     Text(held).fontWeight(.semibold)
+                } else if let wholeRuns = model.wholeRunsLine {
+                    Text(wholeRuns)
                 }
                 if let countHeading {
                     Text(countHeading)
@@ -281,6 +283,13 @@ private struct HelpCard: View {
         if let reps = session.kinds.lastIndex(of: .song) { session.go(to: reps) }
         session.record(.miss)
         session.go(to: coldRun)
+    }
+}
+
+#Preview("A song too long at 72 BPM for the step to pass") {
+    coachPreview(on: .song) { session in
+        session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92, wholeRunSeconds: 261)
+        session.record(.clean)
     }
 }
 
