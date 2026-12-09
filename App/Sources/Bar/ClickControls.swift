@@ -133,9 +133,10 @@ struct ClickControls: View {
     }
 }
 
-/// A light a beat, which beat of the bar just clicked: the first and any
-/// accent larger, a strong accent largest, and a gap between the bar's
-/// groups, as the Metronome window draws them.
+/// A light a beat, which beat of the bar just clicked, drawn as the
+/// Metronome window draws them: an accent larger and amber, a strong
+/// accent largest, a silent beat an empty dashed ring, and a gap between
+/// the bar's groups.
 private struct BeatLights: View {
     let settings: MetronomeSettings
     let beat: Int?
@@ -151,16 +152,23 @@ private struct BeatLights: View {
         .accessibilityHidden(true)
     }
 
+    @ViewBuilder
     private func light(_ index: Int) -> some View {
         let emphasis = settings.emphasis(ofBeat: index)
-        let isStressed = index == 0 || emphasis.isAccented
-        let size: CGFloat = emphasis == .strongAccent ? 13 : isStressed ? 11 : 8
-        return Circle()
-            .strokeBorder(.secondary, lineWidth: beat == index ? 0 : 1.5)
-            .background(
-                Circle().fill(beat == index ? (isStressed ? Color.orange : .accentColor) : .clear)
-            )
-            .frame(width: size, height: size)
+        let size: CGFloat = emphasis == .strongAccent ? 13 : emphasis.isAccented ? 11 : 8
+        Group {
+            if let color = emphasis.lightColor {
+                Circle()
+                    .strokeBorder(.secondary, lineWidth: beat == index ? 0 : 1.5)
+                    .background(Circle().fill(beat == index ? color : .clear))
+            } else {
+                // Its turn rings it solid, though it doesn't click.
+                Circle().strokeBorder(
+                    beat == index ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary),
+                    style: StrokeStyle(lineWidth: 1, dash: beat == index ? [] : [2, 2]))
+            }
+        }
+        .frame(width: size, height: size)
     }
 }
 

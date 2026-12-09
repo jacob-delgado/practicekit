@@ -76,10 +76,9 @@ private struct BeatLight: View {
     }
 
     @ViewBuilder private var light: some View {
-        switch emphasis {
-        case .strongAccent, .accent: disc(.orange)
-        case .normal: disc(.blue)
-        case .silent:
+        if let color = emphasis.lightColor {
+            disc(color)
+        } else {
             Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
         }
     }
@@ -92,14 +91,22 @@ private struct BeatLight: View {
     }
 
     /// The light itself, inside a strong accent's ring.
-    private var lightSize: CGFloat {
-        switch emphasis {
-        case .strongAccent, .accent: 38
-        case .normal, .silent: 28
-        }
-    }
+    private var lightSize: CGFloat { emphasis.isAccented ? 38 : 28 }
 
     private var size: CGFloat { emphasis == .strongAccent ? Self.largest : lightSize }
+}
+
+extension BeatEmphasis {
+    /// A beat's light's color, the same in the bar and the Metronome
+    /// window: amber for an accent, strong or not, blue for a plain beat;
+    /// none for a silent one, drawn as an empty dashed ring.
+    var lightColor: Color? {
+        switch self {
+        case .strongAccent, .accent: .orange
+        case .normal: .blue
+        case .silent: nil
+        }
+    }
 }
 
 #Preview("4/4, beat 1 accented") {
