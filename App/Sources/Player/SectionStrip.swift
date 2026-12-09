@@ -146,7 +146,9 @@ struct SectionNameSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title).font(.title2.bold())
-            TextField("Name", text: $name, prompt: Text("Chorus"))
+            // An example that reads as one: a bare "Chorus" looked
+            // already typed in.
+            TextField("Name", text: $name, prompt: Text("Such as Verse or Chorus"))
                 .onSubmit(commit)
             HStack {
                 Spacer()
