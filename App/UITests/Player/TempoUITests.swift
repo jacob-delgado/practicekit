@@ -64,15 +64,22 @@ final class TempoUITests: XCTestCase {
         XCTAssertTrue(sheet.radioButtons["As found: 120 BPM"].exists)
         try app.auditAccessibility()
 
-        // Act: tap: T four times
-        for _ in 0..<4 { app.typeKey("t", modifierFlags: []) }
+        // Act: tap: T six times, three quarters of a second apart, on a
+        // clock rather than after each key, so the gaps stay even: 80 BPM
+        let start = Date.now
+        for beat in 0..<6 {
+            Thread.sleep(until: start + Double(beat) * 0.75)
+            app.typeKey("t", modifierFlags: [])
+        }
 
-        // Assert: tapped, and chosen to use
+        // Assert: tapped at about 80, and chosen to use
         let tapped = sheet.radioButtons.matching(NSPredicate(format: "label BEGINSWITH 'Tapped: '"))
         XCTAssertTrue(tapped.firstMatch.waitForExistence(timeout: 5))
         let use = sheet.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Use '")).firstMatch
         XCTAssertTrue(use.exists)
         let bpm = String(use.label.dropFirst("Use ".count))
+        let tappedBPM = try XCTUnwrap(Double(bpm.dropLast(" BPM".count)), bpm)
+        XCTAssertEqual(tappedBPM, 80, accuracy: 6, "a key's delivery jitters a little")
 
         // Act: use it: Return
         app.typeKey(.return, modifierFlags: [])
