@@ -14,7 +14,7 @@ final class ScaleStepUITests: XCTestCase {
         app.startSession(song: nil, drills: ["Scale"])
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
         let first = app.descendants(matching: .any)[
-            "Now: Up and down, one note per click at 80 BPM. 0 of 5 clean."]
+            "Now: Up and down, one note per click at 80 BPM. 5 clean in a row to go."]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         screenshot.name = "scale"
@@ -27,7 +27,7 @@ final class ScaleStepUITests: XCTestCase {
 
         // Assert: the first part passed; the next, and the click, at 60
         let second = app.descendants(matching: .any)[
-            "Now: Up and down, two notes per click at 60 BPM. 0 of 5 clean."]
+            "Now: Up and down, two notes per click at 60 BPM. 5 clean in a row to go."]
         XCTAssertTrue(second.waitForExistence(timeout: 5))
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Click: 60 BPM"].exists)
 
@@ -125,7 +125,7 @@ final class ScaleStepUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["E minor pentatonic"].exists)
         XCTAssertTrue(
             app.descendants(matching: .any)[
-                "Now: Up and down, one note per click at 80 BPM. 0 of 5 clean."
+                "Now: Up and down, one note per click at 80 BPM. 5 clean in a row to go."
             ].exists)
     }
 

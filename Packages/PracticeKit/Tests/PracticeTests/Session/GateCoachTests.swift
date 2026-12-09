@@ -79,4 +79,19 @@ struct GateCoachTests {
         // Assert
         #expect(passed.last == .shape && coach.current == .sound)
     }
+
+    @Test(arguments: [
+        (0, "5 clean in a row to go"), (3, "3 clean in a row, 2 to go"),
+        (4, "4 clean in a row, 1 to go"),
+    ])
+    func aPartsCountSaysWhatIsLeft(clean: Int, said: String) {
+        // Arrange
+        let target = 5
+
+        // Act
+        let count = GateCoach.count(clean: clean, of: target)
+
+        // Assert
+        #expect(count == said)
+    }
 }

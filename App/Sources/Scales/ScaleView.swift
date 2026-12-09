@@ -250,7 +250,8 @@ private struct GateRow: View {
             Spacer()
             switch state {
             case .passed: Text("Passed")
-            case .now(let clean, let target): Text("\(clean) of \(target) clean").monospacedDigit()
+            case .now(let clean, let target):
+                Text(GateCoach.count(clean: clean, of: target)).monospacedDigit()
             case .next: EmptyView()
             }
         }
@@ -264,7 +265,8 @@ private struct GateRow: View {
     private var label: String {
         switch state {
         case .passed: "Passed: \(title)."
-        case .now(let clean, let target): "Now: \(title). \(clean) of \(target) clean."
+        case .now(let clean, let target):
+            "Now: \(title). \(GateCoach.count(clean: clean, of: target))."
         case .next: "Next: \(title)."
         }
     }
