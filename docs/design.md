@@ -1243,7 +1243,9 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   don't change your rating").
 - **Time:** hidden while answering; never punished. A right answer earns
   10 × rank (Beginner 10 to Expert 50), and 50% more within 10 seconds
-  or 25% more within 20, as the results say it. A question heard is
+  or 25% more within 20, as the results say it (for the first 7 quiz
+  days; after them folded under *How points work*, where read daily it
+  was noise). A question heard is
   timed from its last playing, so listening again, the habit an ear
   question wants, never costs the bonus.
 - **Results:** score out of 10, or for a quiz left early how far it got

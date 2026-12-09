@@ -49,11 +49,13 @@ private struct Summary: View {
             }
             Text("\(model.points) points in \(Self.duration(model.seconds))")
                 .font(.title3)
-            Text(
-                "A right answer earns 10 points at Beginner up to 50 at Expert, and 50% more within 10 seconds, 25% more within 20, timed for a sound from the last time you play it. Taking your time never costs anything."
-            )
-            .font(.callout)
-            .fixedSize(horizontal: false, vertical: true)
+            // Read every day of the first week, then folded away, where
+            // repeated daily it was noise.
+            if model.summary.quizDays > Self.daysPointsAreExplained {
+                DisclosureGroup("How points work") { pointsRule.padding(.top, 4) }
+            } else {
+                pointsRule
+            }
             HStack(spacing: 16) {
                 Label("^[\(streak.current) day](inflect: true) in a row", systemImage: "flame")
                 Text("Longest \(streak.longest)")
@@ -86,6 +88,17 @@ private struct Summary: View {
     static func duration(_ seconds: Double) -> String {
         Duration.seconds(seconds.rounded()).formatted(
             .units(allowed: [.minutes, .seconds], width: .wide))
+    }
+
+    /// The quiz days the points rule shows open, before it folds away.
+    private static let daysPointsAreExplained = 7
+
+    private var pointsRule: some View {
+        Text(
+            "A right answer earns 10 points at Beginner up to 50 at Expert, and 50% more within 10 seconds, 25% more within 20, timed for a sound from the last time you play it. Taking your time never costs anything."
+        )
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
