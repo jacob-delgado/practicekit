@@ -320,6 +320,7 @@ private struct DayRow: View {
                     Spacer()
                     Text(summary).monospacedDigit()
                 }
+                .alignmentGuide(.firstLineCenter) { $0[VerticalAlignment.center] }
                 // The day at a glance, without opening it (docs/design.md,
                 // *Journal*): how it felt and what was played.
                 if let details {
@@ -330,6 +331,9 @@ private struct DayRow: View {
                         .font(.caption)
                 }
             }
+            // The disclosure triangle centers on its label: on the day's
+            // line, not between it and the lines under it.
+            .alignmentGuide(VerticalAlignment.center) { $0[.firstLineCenter] }
         }
     }
 
@@ -486,4 +490,16 @@ private struct QuizDayRow: View {
         model: .preview(library), person: library.person, songs: PreviewLibrary.songs
     )
     .frame(width: 760, height: 900)
+}
+
+extension VerticalAlignment {
+    /// The middle of a label's first line, which a disclosure triangle
+    /// lines up with.
+    private enum FirstLineCenter: AlignmentID {
+        static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
+            dimensions[VerticalAlignment.center]
+        }
+    }
+
+    fileprivate static let firstLineCenter = VerticalAlignment(FirstLineCenter.self)
 }
