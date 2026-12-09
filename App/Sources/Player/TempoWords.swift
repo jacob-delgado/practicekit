@@ -1,3 +1,4 @@
+import AudioEngine
 import Journal
 import Library
 
@@ -10,8 +11,11 @@ struct TempoWords {
     /// Whether the tempo is as found, not yet confirmed.
     let isEstimated: Bool
     /// Whether the song's beats were found, so the click plays the tempo
-    /// chosen.
+    /// chosen when it can.
     let hasBeats: Bool
+    /// The tempo of the beats found, which the click plays, or a share of
+    /// (``ClickGrid``); nil until they are found.
+    var foundBeatsBPM: Double?
     /// Whether the journal is open, so a tempo can be chosen.
     let canCorrect: Bool
     /// The correction chosen; nil keeps the tempo there is.
@@ -68,8 +72,8 @@ struct TempoWords {
         }
         let listen =
             hasBeats
-            ? " Play the song: the click follows the tempo chosen. Choose the one that lands "
-                + "with your foot: counting 1 2 3 4, the snare usually hits on 2 and 4."
+            ? " Play the song with the click: choose the tempo whose click lands with your "
+                + "foot. Counting 1 2 3 4, the snare usually hits on 2 and 4."
             : " Not sure? Tap along below."
         guard isEstimated else {
             return "The beat you'd tap your foot to. If it isn't, choose another." + listen
@@ -149,7 +153,7 @@ struct TempoWords {
     /// the runs `moves` counts.
     func note(refused: Double??, moves: TempoCorrector.Moves?) -> String? {
         if let refused { return refusedNote(refused) }
-        let notes = [roundingNote, moveNote(moves)].compactMap(\.self)
+        let notes = [clickNote, roundingNote, moveNote(moves)].compactMap(\.self)
         return notes.isEmpty ? nil : notes.joined(separator: " ")
     }
 
@@ -171,16 +175,35 @@ struct TempoWords {
             + "\(Int(double))."
     }
 
+    /// For a tempo the click can't play: it keeps to the beats found, so
+    /// listening to it says nothing of the tempo chosen.
+    private var clickNote: String? {
+        guard let foundBeatsBPM, let chosen = choice.flatMap(tempo.tempo(of:)) ?? tempo.fullSpeed,
+            !ClickGrid.canPlay(chosen, onBeatsAt: foundBeatsBPM)
+        else { return nil }
+        return "The click can't play \(chosen) BPM: it plays the beats found, "
+            + "\(Int(foundBeatsBPM.rounded())) BPM."
+    }
+
     /// For a tempo typed near the one estimated: tabs round, so the
-    /// recording may be the better measure.
+    /// recording may be the better measure. The click plays the same beats
+    /// for both, so it can't tell them apart.
     private var roundingNote: String? {
         guard isEstimated, case .typed(let typed) = choice, let estimated = tempo.fullSpeed,
-            abs(Double(typed) / Double(estimated) - 1) <= 0.08
+            abs(Double(typed) / Double(estimated) - 1) <= Self.roundingLeeway
         else { return nil }
-        let agrees = hasBeats ? "the click agrees with" : "your foot agrees with"
-        return "The recording measures \(estimated) BPM. Tabs often round: keep \(estimated) "
-            + "unless \(agrees) \(typed)."
+        let sameClick = foundBeatsBPM.map {
+            ClickGrid(fullSpeedBPM: typed, foundBPM: $0)
+                == ClickGrid(fullSpeedBPM: estimated, foundBPM: $0)
+        }
+        let same = sameClick == true ? ", and the click plays the same beats for both" : ""
+        return "The recording measures \(estimated) BPM\(same). Tabs often round: keep "
+            + "\(estimated) unless you're sure of \(typed)."
     }
+
+    /// How far a tab's tempo can be from the one estimated and still be
+    /// the same beat, rounded.
+    private static let roundingLeeway = 0.08
 
     /// What the correction chosen does to the runs: the best clean run's
     /// tempo before and after, in the slider's terms, once `moves` is

@@ -226,6 +226,23 @@ struct ClickGridTests {
         #expect(derived == grid)
     }
 
+    @Test(arguments: [
+        (tempo: 92, found: 91.6, plays: true),
+        (tempo: 46, found: 92, plays: true),
+        (tempo: 88, found: 92, plays: true),
+        (tempo: 104, found: 92, plays: false),
+        (tempo: 138, found: 92, plays: false),
+    ])
+    func theClickPlaysATempoOnlyNearTheBeatsFoundOrAShareOfThem(
+        tempo: Int, found: Double, plays: Bool
+    ) {
+        // Act
+        let canPlay = ClickGrid.canPlay(tempo, onBeatsAt: found)
+
+        // Assert
+        #expect(canPlay == plays)
+    }
+
     @Test func withNoTempoOrNoBeatsTheClickPlaysTheBeatsFound() {
         // Act
         let grids = [
