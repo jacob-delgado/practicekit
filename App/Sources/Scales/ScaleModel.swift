@@ -213,9 +213,7 @@ final class ScaleModel {
         }
         check = ScalePath.check(histories, on: date, rules: rules)
         func learning(_ step: ScaleStep) -> Mode {
-            let parts = progress[step.id]?.partsPassed.compactMap(GatePart.init) ?? []
-            return .learning(
-                step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
+            self.learning(step, partsPassed: progress[step.id]?.partsPassed ?? [])
         }
         switch (choice, ScalePath.forDay(histories, on: date, rules: rules)) {
         case (.chosen(let step), _):
@@ -233,6 +231,12 @@ final class ScaleModel {
         // A review's own first run is from memory: no check of it first.
         if case .review(let step, _, _) = mode, step == check { check = nil }
     }
+
+    /// `step`'s gate, with `partsPassed` passed.
+    private func learning(_ step: ScaleStep, partsPassed: [String]) -> Mode {
+        let parts = partsPassed.compactMap(GatePart.init)
+        return .learning(step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
+    }
 }
 
 /// Runs from memory: the check before the step's work, and the review's
@@ -245,6 +249,7 @@ extension ScaleModel {
             guard let result = saveColdRun(rep, of: check, at: date) else { return }
             self.check = nil
             coldRunResult = result
+            relearnIfSlipped(result)
             return
         }
         guard case .review(let step, let minute, nil) = mode,
@@ -252,6 +257,20 @@ extension ScaleModel {
         else { return }
         mode = .review(step, minute: minute, coldRun: rep)
         coldRunResult = result
+        relearnIfSlipped(result)
+    }
+
+    /// A scale that slipped is learned again before anything else: the
+    /// step goes to its gate, from the part it passes again.
+    private func relearnIfSlipped(_ result: ColdRunResult) {
+        guard case .slipped(let step) = result else { return }
+        do {
+            mode = learning(
+                step,
+                partsPassed: try journal.scaleProgress(for: person)[step.id]?.partsPassed ?? [])
+        } catch {
+            mode = .failed("Your scale progress couldn't be read.")
+        }
     }
 
     /// Saves `rep` as a run of `step` from memory: a miss that makes too

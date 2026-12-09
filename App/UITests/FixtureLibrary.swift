@@ -46,6 +46,9 @@ struct FixtureLibrary {
         /// The path's first, the day before, so it is played from memory
         /// first.
         case firstYesterday = "first-passed-yesterday"
+        /// The path's first, three days before, and missed from memory
+        /// once since, so one more miss puts it back on the path.
+        case firstMissedOnce = "first-missed-once"
     }
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
