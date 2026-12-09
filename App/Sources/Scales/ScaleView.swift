@@ -132,7 +132,7 @@ struct ScaleView: View {
     private var content: some View {
         switch model.mode {
         case .checking(let check, _):
-            ScaleCheckView(step: check)
+            ScaleCheckView(step: check, nextMissSlips: model.nextMissSlips(check))
         case .learning(let step, let gate):
             Text("The gate: 5 clean in a row pass each part. Count each run with Clean or Miss.")
                 .font(.headline)

@@ -150,10 +150,15 @@ final class ScaleStepUITests: XCTestCase {
         var library = FixtureLibrary(songs: ["Song A"])
         library.scalesPassed = .firstMissedOnce
         let app = library.launch()
+
+        // Act: the step opens
         app.startSession(song: nil, drills: ["Scale"])
+
+        // Assert: from memory, told first what one more miss does
         XCTAssertTrue(
             app.staticTexts["From memory: A minor pentatonic, position 1"].waitForExistence(
                 timeout: 5))
+        XCTAssertTrue(Self.text(containing: "miss it again and it goes back", in: app).exists)
 
         // Act: missed again
         app.typeKey(.delete, modifierFlags: [])
