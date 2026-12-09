@@ -9,19 +9,23 @@ struct FeelingChoice: View {
     let question: String
     @Binding var choice: PracticeSession.Feeling?
 
+    /// The question close above its choices, apart from what is around
+    /// it, and under them that picking one is optional.
     var body: some View {
-        Text(question).font(.headline)
-            .fixedSize(horizontal: false, vertical: true)
-        Picker(question, selection: $choice) {
-            ForEach(PracticeSession.Feeling.allCases, id: \.self) { option in
-                Text(option.word).tag(Optional(option))
+        VStack(alignment: .leading, spacing: 6) {
+            Text(question).font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+            Picker(question, selection: $choice) {
+                ForEach(PracticeSession.Feeling.allCases, id: \.self) { option in
+                    Text(option.word).tag(Optional(option))
+                }
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            Text(PracticeSession.Feeling.aboutRightMeans + " Skip it if you like.")
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        Text(PracticeSession.Feeling.aboutRightMeans)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

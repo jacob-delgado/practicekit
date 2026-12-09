@@ -451,7 +451,7 @@ by the input and output latency; tempo and length lock once a loop exists.
   holds a word or a symbol, not both. In the control's own color, since
   hard isn't bad (deliberate practice should feel hard), and under it
   "About right is hard but
-  doable: some runs clean, some not." The journal reads it after what
+  doable: some runs clean, some not. Skip it if you like." The journal reads it after what
   was played, a rating being of that, at the tempo the question asked
   about: "Morning Light · felt about right at 80 BPM" on the day,
   "6:00 PM: 20 of 30 min planned on Morning Light. Felt about right at
