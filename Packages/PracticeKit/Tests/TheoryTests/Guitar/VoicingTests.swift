@@ -84,7 +84,7 @@ struct VoicingTests {
 
     /// The low E and A strings are left out, so the strum starts below
     /// them, as the note says.
-    @Test(arguments: ["F", "Fm", "F7", "Bm", "Cm", "B♭m"])
+    @Test(arguments: ["F", "Fm", "F7", "Bm", "Cm", "B♭m", "E♭"])
     func aFourStringShapesStrumStartsOnTheDString(symbol: String) throws {
         // Act
         let way = try Self.way(symbol, "small")
@@ -92,6 +92,27 @@ struct VoicingTests {
         // Assert
         #expect(way.frets.firstIndex { $0 != nil } == 2, "\(way.chart)")
         #expect(way.note.hasSuffix("Start your strum on the D string."), "\(way.note)")
+    }
+
+    /// A major chord's four-string shape is the lower of the E shape's
+    /// top four strings and the open D shape moved up: E♭ as xx1343, not
+    /// at frets 11 to 13.
+    @Test(arguments: [
+        ("E♭", [nil, nil, 1, 3, 4, 3], [nil, nil, 1, 2, 4, 3]),
+        ("C", [nil, nil, 10, 9, 8, 8], [nil, nil, 3, 2, 1, 1]),
+        ("F", [nil, nil, 3, 2, 1, 1], [nil, nil, 3, 2, 1, 1]),
+    ])
+    func aMajorFourStringShapeIsTheLowerOfTwo(
+        symbol: String, frets: [Int?], fingers: [Int?]
+    )
+        throws
+    {
+        // Act
+        let way = try Self.way(symbol, "small")
+
+        // Assert
+        #expect(way.frets == frets)
+        #expect(way.fingers == fingers)
     }
 
     /// The barre lower on the neck first, as a teacher gives them: Bm's
