@@ -1,0 +1,52 @@
+# The seconds each UI test class took on CI, "<seconds> <class>", sorted by
+# class: what scripts/ui-test-shard.sh deals the classes out by, so the parts
+# end together. A class missing here is weighed by its tests.
+#
+# When one part runs minutes longer than the others, replace the lines
+# below with a passing run's, whose parts each upload ui-test-seconds-<part>:
+#   gh run download <run> --pattern 'ui-test-seconds-*' --dir tmp/seconds
+#   sort -k2 tmp/seconds/*/*.txt
+18 BackupUITests
+33 CantPlayUITests
+133 ChordsUITests
+114 ClickUITests
+298 CoachCountUITests
+84 CoachUITests
+162 DrillChoiceUITests
+275 DrillStepUITests
+173 ExportUITests
+53 FlashCardUITests
+156 GoalsUITests
+60 ImportUITests
+294 JournalUITests
+137 LayoutUITests
+269 LearnUITests
+77 LessonDayUITests
+11 LibraryWindowUITests
+91 LoopUITests
+55 LooperUITests
+72 LyricsUITests
+105 MetronomeUITests
+13 NavigationUITests
+23 NotesUITests
+104 OnlineLookupsUITests
+31 PeopleUITests
+352 PlanUITests
+196 PlayUITests
+212 PlayerUITests
+173 ProgressUITests
+124 QuizUITests
+149 ReportsUITests
+193 SessionFlowUITests
+23 SessionSummaryUITests
+316 SessionUITests
+96 SetlistUITests
+219 SettingsUITests
+19 SongStatusUITests
+37 StemLanesUITests
+361 TempoChartUITests
+199 TempoChoiceUITests
+205 TempoUITests
+58 TunerUITests
+66 TuningUITests
+20 WeekUITests

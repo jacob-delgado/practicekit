@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Tests for ui-test-shard.sh: every UI test class lands in exactly one shard,
-# the split balances test counts, and a bad shard or no classes fails.
+# the split balances the seconds measured, or test counts where none are,
+# and a bad shard, a bad time or no classes fails.
 #
 # Usage:
 #   scripts/ui-test-shard_test.sh
@@ -74,7 +75,36 @@ TunerUITests" split 1 1
 expect_output fail "a shard past the last" "shard 3 of 2" split 3 2
 expect_output fail "shard zero" "shard 0 of 2" split 0 2
 expect_output fail "not a number" "shard and shards must be whole numbers" split one 2
-expect_output fail "no arguments" "Usage" "${shard}"
+expect_output fail "no arguments" "scripts/ui-test-shard.sh <shard> <shards>" "${shard}"
+
+# seconds writes the fixture's measured times, one "<seconds> <class>" line
+# each, under a comment.
+#   seconds <line>...
+seconds() {
+  mkdir -p "${repo}/scripts"
+  printf '# Measured on CI.\n\n' >"${repo}/scripts/ui-test-seconds.txt"
+  printf '%s\n' "$@" >>"${repo}/scripts/ui-test-seconds.txt"
+}
+
+# Measured, the largest first: Notes (100) to 1, Tuner (30), Loop (20) and
+# Play (10) to 2, though Play has the most tests.
+seconds "100 NotesUITests" "10 PlayUITests" "30 TunerUITests" "20 LoopUITests"
+expect_output pass "by the seconds measured" "NotesUITests" split 1 2
+expect_output pass "the rest by seconds" "LoopUITests
+PlayUITests
+TunerUITests" split 2 2
+
+# A class not measured weighs its tests at the measured classes' seconds a
+# test: 80 seconds over 6 tests, so Tuner 40 and Loop 27. Play (50) to 1,
+# Tuner to 2, Notes (30) to 2, Loop to 1.
+seconds "30 NotesUITests" "50 PlayUITests" "70 GoneUITests"
+expect_output pass "a class not measured, by its tests" "LoopUITests
+PlayUITests" split 1 2
+
+seconds "about-a-minute TunerUITests"
+expect_output fail "a time that isn't a number" \
+  "ui-test-seconds.txt: 'about-a-minute TunerUITests' is not '<seconds> <class>'" split 1 2
+rm "${repo}/scripts/ui-test-seconds.txt"
 
 empty="${workdir}/empty"
 git init -q "${empty}"

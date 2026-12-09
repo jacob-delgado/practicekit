@@ -2,9 +2,12 @@
 #
 # Prints the UI test classes one of several CI runners runs, one per line, so
 # the suite runs in parallel. The suite took 68 minutes on one runner, almost
-# all of it testing, not building. Classes are dealt largest first, each to
-# the shard with the fewest tests so far: test counts stand in for time,
-# which no file has to keep current, and a new class joins a shard by itself.
+# all of it testing, not building. Classes are dealt longest first, each to
+# the shard with the least time so far: a class takes the seconds CI measured
+# for it (scripts/ui-test-seconds.txt), or one not measured yet, its tests at
+# the measured classes' seconds a test, so a new class joins a shard by
+# itself. Test counts alone left one part half again as long as another: a
+# test takes from 5 seconds to over a minute.
 #
 # Usage:
 #   scripts/ui-test-shard.sh <shard> <shards>
@@ -16,7 +19,7 @@
 set -euo pipefail
 
 usage() {
-  sed -n '9,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '12,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
 }
 
 if (($# != 2)); then
@@ -55,7 +58,41 @@ if [[ -z "${classes}" ]]; then
   exit 1
 fi
 
-sort -k1,1nr -k2,2 <<<"${classes}" | awk -v shard="${shard}" -v shards="${shards}" '
+# "<seconds> <class>" lines measured on CI, without comments or blank lines.
+measured=""
+readonly seconds_file="${root}/scripts/ui-test-seconds.txt"
+if [[ -f "${seconds_file}" ]]; then
+  measured="$(grep -v -E '^[[:space:]]*(#|$)' "${seconds_file}" || true)"
+fi
+readonly measured
+while IFS= read -r line; do
+  if [[ -n "${line}" && ! "${line}" =~ ^[0-9]+(\.[0-9]+)?\ [A-Za-z0-9_]+$ ]]; then
+    echo "ui-test-shard: ui-test-seconds.txt: '${line}' is not '<seconds> <class>'" >&2
+    exit 1
+  fi
+done <<<"${measured}"
+
+# "<seconds> <class>" for every class: measured, or its tests at the measured
+# classes' seconds a test (one with none measured, so test counts deal).
+weighed="$(
+  awk '
+    FNR == NR { if (NF) seconds[$2] = $1; next }
+    { tests[$2] = $1; names[++count] = $2 }
+    END {
+      for (i = 1; i <= count; i++) {
+        if (names[i] in seconds) { total += seconds[names[i]]; measuredTests += tests[names[i]] }
+      }
+      perTest = measuredTests > 0 ? total / measuredTests : 1
+      for (i = 1; i <= count; i++) {
+        name = names[i]
+        print (name in seconds ? seconds[name] : tests[name] * perTest), name
+      }
+    }
+  ' <(printf '%s\n' "${measured}") <(printf '%s\n' "${classes}")
+)"
+readonly weighed
+
+sort -k1,1gr -k2,2 <<<"${weighed}" | awk -v shard="${shard}" -v shards="${shards}" '
   {
     least = 1
     for (i = 2; i <= shards; i++) if (load[i] < load[least]) least = i

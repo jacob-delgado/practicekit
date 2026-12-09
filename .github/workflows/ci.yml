@@ -100,7 +100,8 @@ jobs:
 
   # The UI suite runs in parts on runners side by side: on one runner its
   # 200 tests took 68 minutes, almost all of it testing rather than
-  # building. scripts/ui-test-shard.sh deals the suites out by test count.
+  # building. scripts/ui-test-shard.sh deals the suites out by the seconds
+  # each took on CI (scripts/ui-test-seconds.txt), so the parts end together.
   ui-test:
     name: UI tests and accessibility audit (${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: scope
