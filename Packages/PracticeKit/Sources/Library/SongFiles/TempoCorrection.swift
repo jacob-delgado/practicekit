@@ -27,10 +27,11 @@ public enum TempoCorrection: Hashable, Sendable {
 }
 
 extension TempoCorrection {
-    /// The tempos a song can be corrected to, in BPM: down to the
-    /// metronome's slowest, and up to the fastest songs counted in quarter
-    /// notes, past the metronome's 240.
-    public static let songTempos: ClosedRange<Double> = 30...300
+    /// The tempos a song's beat can have, in BPM, for the corrections
+    /// offered and the taps taken alike: from a slow ballad's 40 to the
+    /// metronome's fastest, 240, so the click can always play it. Past
+    /// that is eighth notes, below it half notes.
+    public static let songTempos: ClosedRange<Double> = 40...240
 
     /// Halve, Double, A third and Three times: those that give a tempo in
     /// ``songTempos`` for `bpm`, the tempo found; none without one.
