@@ -1014,7 +1014,9 @@ suggestion the user takes is recorded.
 
 ### Journal
 
-- **Left:** a month calendar (dot size is minutes; lesson days marked;
+- **Left:** a month calendar (dot size is minutes; today's number in a
+  filled circle, as a calendar marks it; days still to come without a
+  practice mark, where an empty ring read as a day missed; lesson days marked;
   *Add a lesson…*), then the **12-week block** (full and short days, a
   lesson day counting as full; the scale worked on and its gate's parts
   passed by the week's end ("2 of 3"; the scale of the week's last pass,

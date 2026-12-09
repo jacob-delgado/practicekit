@@ -116,6 +116,33 @@ final class JournalUITests: XCTestCase {
         XCTAssertTrue(app.windows["Library"].waitForExistence(timeout: 10))
     }
 
+    /// Today is marked, as a calendar marks it, and the days still to come
+    /// aren't drawn as days without practice.
+    @MainActor
+    func testTheCalendarMarksTodayAndLeavesTheDaysToComeBlank() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+
+        // Act
+        app.outlines["Songs"].staticTexts["Journal"].click()
+
+        // Assert
+        let today = Date.now.formatted(.dateTime.month(.wide).day())
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):"))
+                .firstMatch.waitForExistence(timeout: 10))
+        let calendar = Calendar.current
+        let isTheMonthsLastDay =
+            calendar.component(.day, from: .now)
+            == calendar.range(of: .day, in: .month, for: .now)?.count
+        XCTAssertTrue(
+            isTheMonthsLastDay
+                || app.buttons.matching(NSPredicate(format: "label ENDSWITH ': still to come'"))
+                    .firstMatch.exists
+        )
+    }
+
     @MainActor
     func testTheJournalPassesTheAccessibilityAudit() throws {
         // Arrange
@@ -236,8 +263,9 @@ final class JournalUITests: XCTestCase {
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Journal"].click()
         let today = Date.now.formatted(.dateTime.month(.wide).day())
-        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(today):"))
-            .firstMatch
+        let cell = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):")
+        ).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         if app.buttons["Collapse All"].exists { app.buttons["Collapse All"].click() }
 
