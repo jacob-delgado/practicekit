@@ -354,8 +354,9 @@ extension Rep {
     /// What a pass says, under it where no tempo goes with it: a day's
     /// pass could be a good day, so it claims no more than today.
     static let passedMeans = "Not luck today."
-    /// Right notes, since a wrong chord played clearly isn't clean; muted
-    /// ones muted, since a palm mute or a dead note is meant to stop.
+    /// Right notes, since a wrong chord played clearly isn't clean; no
+    /// stray strings, the commonest fault of a strum, the strings a chord
+    /// box marks × among them.
     private static let cleanDefinition =
-        "Clean: right notes, each clear (muted ones muted), no stray strings, in time, no stops."
+        "Clean: right notes, each clear, no stray strings (those marked × stay silent), in time, no stops."
 }

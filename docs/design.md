@@ -495,11 +495,11 @@ row, or one under the other where a row doesn't fit. The cold run's are
 Clean and Miss too: one choice, one pair of words. Beside them, wherever
 they appear (the coach, above the buttons it decides, the cold run's
 included; the metronome's speed trainer), one line says what counts:
-"Clean: right notes, each clear (muted ones muted), no stray strings, in
-time, no stops. Unsure? Call it a miss." Right notes, since a wrong chord
-played clearly isn't clean; muted ones muted, since a palm mute or a
-dead note is meant to stop; no stray strings, the commonest fault of a
-strum.
+"Clean: right notes, each clear, no stray strings (those marked × stay
+silent), in time, no stops. Unsure? Call it a miss." Right notes, since
+a wrong chord played clearly isn't clean; no stray strings, the
+commonest fault of a strum, the strings a chord box marks × among
+them, named so a novice knows which to keep silent.
 
 #### Struggling help
 
