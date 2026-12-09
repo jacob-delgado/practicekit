@@ -14,24 +14,39 @@ struct GateCoachTests {
 
         // Assert: the fifth passed it; two notes a click is next, at none yet
         #expect(coach.target == 5)
-        #expect(passed == [nil, nil, nil, nil, .oneNotePerClick])
+        #expect(passed == [.counted, .counted, .counted, .counted, .passed(.oneNotePerClick)])
         #expect(coach.current == .twoNotesPerClick && coach.streak == 0)
     }
 
-    @Test func aMissOrASlowerRunStartsTheCountAgain() {
+    @Test func aMissStartsTheCountAgain() {
         // Arrange: three clean at 80
         var coach = GateCoach(gate: Self.scale, passed: [])
         for _ in 1...3 { coach.record(.clean, tempoBPM: 80) }
 
-        // Act & Assert: a miss, then a clean at 75, then one with the click off
-        coach.record(.miss, tempoBPM: 80)
+        // Act
+        let counted = coach.record(.miss, tempoBPM: 80)
+
+        // Assert
+        #expect(counted == .startedAgain)
         #expect(coach.streak == 0)
-        coach.record(.clean, tempoBPM: 80)
-        coach.record(.clean, tempoBPM: 75)
-        #expect(coach.streak == 0)
-        coach.record(.clean, tempoBPM: 80)
-        coach.record(.clean, tempoBPM: nil)
-        #expect(coach.streak == 0)
+    }
+
+    @Test func aSlowerCleanRunHoldsTheCount() {
+        // Arrange: three clean at 80
+        var coach = GateCoach(gate: Self.scale, passed: [])
+        for _ in 1...3 { coach.record(.clean, tempoBPM: 80) }
+
+        // Act: clean at 70, then with the click off, then at 80 twice
+        let slower = coach.record(.clean, tempoBPM: 70)
+        let unclicked = coach.record(.clean, tempoBPM: nil)
+        let held = coach.streak
+        let passed = (1...2).map { _ in coach.record(.clean, tempoBPM: 80) }
+
+        // Assert: neither added nor reset; the two at 80 made five
+        #expect(slower == .held(underBPM: 80))
+        #expect(unclicked == .held(underBPM: 80))
+        #expect(held == 3)
+        #expect(passed == [.counted, .passed(.oneNotePerClick)])
     }
 
     @Test func eachPartCountsAtItsOwnTempo() {
@@ -42,7 +57,7 @@ struct GateCoachTests {
         let passed = (1...5).map { _ in coach.record(.clean, tempoBPM: 60) }
 
         // Assert
-        #expect(passed.last == .twoNotesPerClick)
+        #expect(passed.last == .passed(.twoNotesPerClick))
         #expect(coach.current == .eyesClosed)
     }
 
@@ -54,7 +69,7 @@ struct GateCoachTests {
         let passed = (1...5).map { _ in coach.record(.clean, tempoBPM: nil) }
 
         // Assert: the gate is passed
-        #expect(passed.last == .eyesClosed)
+        #expect(passed.last == .passed(.eyesClosed))
         #expect(coach.current == nil && coach.isPassed)
     }
 
@@ -77,7 +92,7 @@ struct GateCoachTests {
         let passed = (1...5).map { _ in coach.record(.clean, tempoBPM: 60) }
 
         // Assert
-        #expect(passed.last == .shape && coach.current == .sound)
+        #expect(passed.last == .passed(.shape) && coach.current == .sound)
     }
 
     @Test(arguments: [
@@ -93,5 +108,31 @@ struct GateCoachTests {
 
         // Assert
         #expect(count == said)
+    }
+
+    @Test(arguments: [
+        (
+            Int?.some(70), 3,
+            "Clean at 70 BPM: under 80, so it doesn't count. Your 3 in a row stand."
+        ),
+        (
+            Int?.some(70), 1,
+            "Clean at 70 BPM: under 80, so it doesn't count. Your 1 in a row stands."
+        ),
+        (Int?.some(70), 0, "Clean at 70 BPM: under 80, so it doesn't count."),
+        (
+            Int?.none, 2,
+            "Clean with the click off: only runs to the click at 80 BPM or faster count. Your 2 in a row stand."
+        ),
+    ])
+    func aHeldRunSaysWhyItDidNotCount(tempo: Int?, standing: Int, said: String) {
+        // Arrange
+        let slowestBPM = 80
+
+        // Act
+        let line = GateCoach.held(atBPM: tempo, underBPM: slowestBPM, standing: standing)
+
+        // Assert
+        #expect(line == said)
     }
 }

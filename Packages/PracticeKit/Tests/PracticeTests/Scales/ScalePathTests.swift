@@ -254,11 +254,11 @@ struct ScaleGateTests {
     @Test(arguments: [
         (
             ScaleType.minorPentatonic, GatePart?.some(.oneNotePerClick),
-            "Now one note a click at 80 BPM: only runs at 80 BPM or faster count. Start slower if you need to, and after 5 clean in a row go 5 BPM faster: right comes before fast."
+            "Now one note a click at 80 BPM: runs at 80 BPM or faster count toward 5 in a row; a slower clean run keeps the count where it is, and a miss starts it again. Start slower if you need to, and after 5 clean in a row go 5 BPM faster: right comes before fast."
         ),
         (
             ScaleType.minorPentatonic, GatePart?.some(.twoNotesPerClick),
-            "Now two notes a click at 60 BPM, each pair even: 120 notes a minute, faster than the 80 before. Only runs at 60 BPM or faster count."
+            "Now two notes a click at 60 BPM, each pair even: 120 notes a minute, faster than the 80 before. Runs at 60 BPM or faster count toward 5 in a row; a slower clean run keeps the count where it is, and a miss starts it again."
         ),
         (
             ScaleType.minorPentatonic, GatePart?.some(.eyesClosed),
@@ -270,11 +270,11 @@ struct ScaleGateTests {
         ),
         (
             ScaleType.mixolydian, GatePart?.some(.shape),
-            "One note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster). Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
+            "One note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster). 5 clean in a row at 60 BPM or faster passes the shape, and 80 is where to aim: start at 60 if you need to, as right comes before fast. A slower clean run keeps the count where it is; a miss starts it again."
         ),
         (
             ScaleType.mixolydian, GatePart?.some(.ear),
-            "One note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster). Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
+            "One note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster). 5 clean in a row at 60 BPM or faster passes the shape, and 80 is where to aim: start at 60 if you need to, as right comes before fast. A slower clean run keeps the count where it is; a miss starts it again."
         ),
     ])
     func theClickAdviceFollowsThePartBeingPlayed(type: ScaleType, part: GatePart?, advice: String) {

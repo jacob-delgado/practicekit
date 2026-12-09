@@ -55,9 +55,14 @@ final class ScaleModel {
         case slipped(ScaleStep)
     }
 
-    private(set) var mode = Mode.pathDone(review: nil)
+    private(set) var mode = Mode.pathDone(review: nil) {
+        didSet { heldRun = nil }
+    }
     /// How the last run from memory went: the check's, or the review's.
     private(set) var coldRunResult: ColdRunResult?
+    /// Why the last run, clean but slower than its part's tempo, held the
+    /// count instead of adding to it; nil after any other run.
+    private(set) var heldRun: String?
     private(set) var problem: String?
     /// The next day the step reviews a passed scale instead of the next to
     /// learn: the same day of the week every week.
@@ -144,11 +149,15 @@ final class ScaleModel {
     func record(_ rep: Rep, tempoBPM: Int?, at date: Date = .now) {
         guard case .learning(let step, var gate) = mode else { return }
         let before = gate
-        guard let part = gate.record(rep, tempoBPM: tempoBPM) else {
-            mode = .learning(step, gate: gate)
+        let counted = gate.record(rep, tempoBPM: tempoBPM)
+        if case .passed(let part) = counted {
+            save([part], of: step, gate: gate, otherwise: before, at: date)
             return
         }
-        save([part], of: step, gate: gate, otherwise: before, at: date)
+        mode = .learning(step, gate: gate)
+        if case .held(let slowestBPM) = counted {
+            heldRun = GateCoach.held(atBPM: tempoBPM, underBPM: slowestBPM, standing: gate.streak)
+        }
     }
 
     /// Records that `part` of the current scale's gate was passed: the ear

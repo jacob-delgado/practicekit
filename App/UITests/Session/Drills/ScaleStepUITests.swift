@@ -41,6 +41,34 @@ final class ScaleStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testACleanRunUnderThePartsTempoHoldsTheCount() throws {
+        // Arrange: the scale step, three clean at 80, then the click
+        // slowed to 70
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(bar.buttons["Click: 80 BPM"].waitForExistence(timeout: 5))
+        bar.buttons["Slower"].click()
+        bar.buttons["Slower"].click()
+        XCTAssertTrue(bar.buttons["Click: 70 BPM"].waitForExistence(timeout: 5))
+
+        // Act
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: said why it didn't count, and the three stand
+        let held = "Clean at 70 BPM: under 80, so it doesn't count. Your 3 in a row stand."
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", held, held))
+                .firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)[
+                "Now: Up and down, one note per click at 80 BPM. 3 clean in a row, 2 to go."
+            ].exists)
+    }
+
+    @MainActor
     func testIKnowThisOnePassesTheScaleAndCanBeUndone() throws {
         // Arrange: the scale step
         let app = FixtureLibrary(songs: ["Song A"]).launch()

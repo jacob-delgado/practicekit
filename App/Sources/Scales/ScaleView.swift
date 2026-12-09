@@ -145,6 +145,9 @@ struct ScaleView: View {
                     GateRow(title: step.describe(part), state: Self.state(of: part, in: gate))
                 }
             }
+            if let heldRun = model.heldRun {
+                Text(heldRun)
+            }
             Button("I Know This One", action: know)
                 .help("Mark the whole scale passed, if you can play it already. You can undo this.")
         case .passed(let step, let next, let known):
@@ -328,6 +331,13 @@ extension ScaleStep {
 #Preview("Three clean runs of five") {
     scaleStepPreview(.nextOnPath) { model in
         for _ in 1...3 { model.record(.clean, tempoBPM: 80) }
+    }
+}
+
+#Preview("A slower clean run holds the count") {
+    scaleStepPreview(.nextOnPath) { model in
+        for _ in 1...3 { model.record(.clean, tempoBPM: 80) }
+        model.record(.clean, tempoBPM: 70)
     }
 }
 
