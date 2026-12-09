@@ -35,7 +35,8 @@ struct TempoSheet: View {
     /// Whether the tempo chosen is being used, so a second Return in the
     /// same moment doesn't save it twice.
     @State private var isUsing = false
-    /// Opens the tempo field: a digit pressed, or the empty own row chosen.
+    /// Opens the tempo field: digits pressed, or the empty own row chosen;
+    /// nil once the field has the keyboard, or is closed.
     @State private var fieldOpening: TempoField.Opening?
     /// The click's volume before the sheet opened, to put back.
     @State private var clickBefore: Float?
@@ -366,6 +367,7 @@ extension TempoSheet {
             typing = Typing(choice: choice, own: own)
         case .focused:
             typing?.isFocused = true
+            fieldOpening = nil
         case .typed(let bpm):
             refused = nil
             guard let bpm, TempoCorrection.songTempos.contains(bpm.rounded()) else {
@@ -378,8 +380,10 @@ extension TempoSheet {
             refused = Refused(bpm: bpm)
         case .ended:
             typing = nil
+            fieldOpening = nil
         case .submitted:
             typing = nil
+            fieldOpening = nil
             use()
         case .cancelled:
             if let typing {
@@ -387,6 +391,7 @@ extension TempoSheet {
                 own = typing.own
             }
             typing = nil
+            fieldOpening = nil
             refused = nil
         }
     }
@@ -507,11 +512,15 @@ extension TempoSheet {
     /// it typed, so a tab's tempo is typed straight off the keyboard.
     private var digitKeys: some View {
         ForEach(0..<10, id: \.self) { digit in
-            Button("Type \(digit)") { fieldOpening = .init(typed: "\(digit)") }
-                .keyboardShortcut(
-                    typing?.isFocused != true && canCorrect
-                        ? KeyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: [])
-                        : nil)
+            // Every digit pressed so far, so none is lost when two come
+            // before the field shows the first.
+            Button("Type \(digit)") {
+                fieldOpening = .init(typed: (fieldOpening?.typed ?? "") + "\(digit)")
+            }
+            .keyboardShortcut(
+                typing?.isFocused != true && canCorrect
+                    ? KeyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: [])
+                    : nil)
         }
         .hidden()
         .accessibilityHidden(true)
