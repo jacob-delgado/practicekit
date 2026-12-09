@@ -56,7 +56,7 @@ struct MinuteDrillView: View {
 
     /// The count-in's beat now, counted up as the click counts it: "3".
     private func countIn(at date: Date) -> some View {
-        let settings = metronome.settings
+        let settings = metronome.leadInSettings ?? metronome.settings
         let beats = settings.leadInBars * settings.beatsPerBar
         let left = model.drill.countInRemaining(at: date) ?? 0
         let beatsLeft = Int((left * settings.tempoBPM / 60).rounded(.up))

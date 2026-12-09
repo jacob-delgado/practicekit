@@ -586,7 +586,9 @@ suggestion the user takes is recorded.
   and best, *Hear the change*). The minute is counted in with the click's
   own count-in (its bars, at least one, at its tempo, beats shown as
   they click), so the first change isn't lost; a click already running
-  plays on after it. While it runs, *Stop the Minute* ends it without a
+  starts its bar over to count it in, and plays on after it. Start or
+  stop the click during the count-in, or change its tempo, and the
+  count-in plays on as it began: the change follows it. While it runs, *Stop the Minute* ends it without a
   count and *Restart the Minute* starts it over, counted in. The count
   of clean changes is stepped with − and +, or typed: it is drawn as a
   field, which opens when clicked or when a digit is pressed (typed in
