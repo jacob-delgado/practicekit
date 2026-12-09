@@ -45,6 +45,7 @@ struct StorageSettingsView: View {
                 Text(
                     "A song's separated tracks are its drums, bass, guitar and vocals, apart, which the player plays. Deleting them keeps the song in your library, but it can't play until you import it again. Deleting exported mixes removes only files Export can make again."
                 )
+                .foregroundStyle(.primary)
             }
             if let problem = model.problem {
                 TintedIconLabel.problem(problem)

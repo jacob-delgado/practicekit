@@ -20,9 +20,12 @@ struct OnlineLookupToggles: View {
     var body: some View {
         Toggle(isOn: $choice.coverArt) {
             Text("Look up missing cover art")
+            // Primary, not the gray a switch gives its description, which
+            // fails the contrast audit at body size (App/CLAUDE.md).
             Text(
                 "Asks Apple's iTunes Search (itunes.apple.com) for songs with no artwork, sending the song's artist and title."
             )
+            .foregroundStyle(.primary)
         }
         .accessibilityLabel("Look up missing cover art")
         Toggle(isOn: $choice.lyrics) {
@@ -30,6 +33,7 @@ struct OnlineLookupToggles: View {
             Text(
                 "Asks LRCLIB (lrclib.net), a free, open lyrics database, sending the song's title, artist, album and length."
             )
+            .foregroundStyle(.primary)
         }
         .accessibilityLabel("Look up lyrics")
     }
@@ -53,7 +57,7 @@ struct OnlineLookupsSection: View {
                 // Named when there is someone else, whose choice this isn't.
                 Text(people.people.count > 1 ? "Online, for \(current.name)" : "Online")
             } footer: {
-                Text(footer)
+                Text(footer).foregroundStyle(.primary)
             }
             .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
                 if (note.object as? PeopleModel) !== people { people.reload() }

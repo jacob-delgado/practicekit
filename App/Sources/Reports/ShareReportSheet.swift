@@ -104,7 +104,9 @@ struct ShareReportSheet: View {
                             })
                     ) {
                         Text(day.formatted(.dateTime.weekday(.wide).month().day()))
-                        Text(notes.text).lineLimit(2)
+                        // Primary, not the gray a switch gives its
+                        // description, which fails the contrast audit.
+                        Text(notes.text).lineLimit(2).foregroundStyle(.primary)
                     }
                     .accessibilityLabel(
                         "\(day.formatted(.dateTime.weekday(.wide).month().day())): \(notes.text)")

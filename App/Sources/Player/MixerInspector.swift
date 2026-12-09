@@ -27,6 +27,7 @@ struct MixerInspector: View {
                 Text(
                     "Turns off Guitar & Other, so you can play the part yourself: the guitar, and keys or anything else that isn't drums, bass or vocals."
                 )
+                .foregroundStyle(.primary)
             }
             ForEach(Stem.allCases, id: \.self) { stem in
                 Section(stem.displayName) {
@@ -51,6 +52,7 @@ struct MixerInspector: View {
                 Text(
                     "Filters what the faders let through. To pick out the guitar, solo Guitar & Other first."
                 )
+                .foregroundStyle(.primary)
             }
             Section("Tuning") {
                 Toggle("Match standard tuning (A440)", isOn: $model.correctsTuning)

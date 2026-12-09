@@ -66,7 +66,9 @@ struct DrillRows: View {
                 set: { isOn in model.setDrill(slot, on: isOn) })
         ) {
             Text(title)
-            Text(detail)
+            // Primary, not the gray a switch gives its description, which
+            // fails the contrast audit at body size (App/CLAUDE.md).
+            Text(detail).foregroundStyle(.primary)
         }
         .accessibilityLabel(title)
         .accessibilityHint(detail)
