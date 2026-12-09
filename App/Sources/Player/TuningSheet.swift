@@ -151,8 +151,9 @@ struct TuningSheetPresenter: ViewModifier {
         .frame(height: 708)
 }
 
-#Preview("Your capo on fret 2") {
+#Preview("Your capo on fret 2, a song in A") {
     let model = PlayerModel.preview()
+    model.likelyKey = ModalScale(home: PitchClass(9), mode: .ionian)
     model.yourCapo = 2
     return TuningSheet(model: model) { _ in }
         .frame(height: 708)
