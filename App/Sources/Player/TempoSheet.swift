@@ -41,6 +41,9 @@ struct TempoSheet: View {
                     }
                     .pickerStyle(.radioGroup)
                     Text(explanation).font(.callout)
+                        .help(
+                            "Songs in 6/8 or 12/8: a tempo finder often counts each eighth note, "
+                                + "three to every beat you'd tap.")
                     if !canCorrect {
                         Label(
                             "The tempo can't change while your practice journal isn't open: "
@@ -128,8 +131,8 @@ struct TempoSheet: View {
         }
         guard model.isTempoEstimated else { return moves }
         return "Found by listening, so it can be off: often by twice or half the beat you'd tap "
-            + "your foot to, or three times it in 6/8 or 12/8, where each eighth note was "
-            + "counted. " + moves
+            + "your foot to, or by three times it in a song whose beats each split in three, "
+            + "like a slow blues. " + moves
     }
 
     private var tapHint: String {
@@ -148,6 +151,7 @@ struct TempoSheet: View {
         let event = NSApp.currentEvent
         // A held key repeats far faster than anyone taps: only a press counts.
         if let event, event.type == .keyDown, event.isARepeat { return }
+        defer { announce() }
         guard let heard = tapper.tap(at: Self.time(of: event)) else { return }
         guard case .tapped(let bpm) = TempoCorrection.tapped(heard, atSpeed: model.speed) else {
             refused = heard / model.speed
@@ -156,6 +160,13 @@ struct TempoSheet: View {
         refused = nil
         tapped = bpm
         choice = .tapped(bpm: bpm)
+    }
+
+    /// Says how the tapping is going after each tap, for someone who can't
+    /// see the hint change: the taps still needed, or the tempo tapped.
+    private func announce() {
+        let said = refused == nil ? tapped.map { label(.tapped(bpm: $0)) } : nil
+        AccessibilityNotification.Announcement(said ?? tapHint).post()
     }
 
     /// When a tap was made: the press or click's own time, so a busy moment
