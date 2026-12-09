@@ -204,6 +204,15 @@ struct FretboardView: View {
         } else {
             context.fill(shape, with: .color(color.opacity(faded ? 0.25 : 1)))
         }
+        // Home is ringed, so its shape says it as well as its color.
+        if note.isRoot {
+            let ring = radius * FretboardLayout.homeRing
+            context.stroke(
+                Path(
+                    ellipseIn: CGRect(
+                        x: center.x - ring, y: center.y - ring, width: ring * 2, height: ring * 2)),
+                with: .color(color.opacity(faded ? 0.35 : 1)), lineWidth: 1.5)
+        }
         if let text = labels["\(note.string)-\(note.fret)"] ?? note.finger.map(String.init), !faded
         {
             context.draw(

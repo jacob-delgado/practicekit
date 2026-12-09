@@ -485,9 +485,10 @@ Every suggestion the user takes is recorded.
   Dorian and Phrygian), positions (open, frets 0–4, then numbered) on a
   15-fret neck with notes outside the position faded. Every neck the app
   draws names its strings at the left, E A D G B e from the low one, the
-  high string lowercase as tab writes it, and leaves out an inlay dot
-  wherever it would touch a note, so none reads as part of one.
-  **Gate:** up and down
+  high string lowercase as tab writes it; draws home as an orange dot in
+  a ring, its shape saying it as well as its color, the key under the
+  board the same; and leaves out an inlay dot wherever it would touch a
+  note, so none reads as part of one. **Gate:** up and down
   at one note per click at 80 BPM; two notes per click at 60 BPM; then eyes
   closed, relaxed and even, at any tempo; each part 5 clean in a row, and
   only runs at the part's tempo or faster count (the how-to says so beside

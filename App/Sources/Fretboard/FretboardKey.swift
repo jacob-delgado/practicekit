@@ -1,4 +1,5 @@
 import SwiftUI
+import Theory
 
 /// What a fretboard's marks mean, under the board: only the marks it
 /// shows, drawn as the board draws them, so a beginner can read the board
@@ -66,7 +67,7 @@ struct FretboardKey: View {
         // Both faded colors, since the board fades its home notes too.
         case .faded:
             HStack(spacing: 2) {
-                swatch(Circle().fill(Color.orange.opacity(0.25)))
+                swatch(HomeMark(fill: 0.25, ring: 0.35))
                 swatch(Circle().fill(Color.accentColor.opacity(0.25)))
             }
         default: swatch(shape(of: mark))
@@ -76,7 +77,7 @@ struct FretboardKey: View {
     @ViewBuilder
     private func shape(of mark: Mark) -> some View {
         switch mark {
-        case .home: Circle().fill(.orange)
+        case .home: HomeMark(fill: 1, ring: 1)
         case .finger:
             Circle().fill(Color.accentColor)
                 .overlay {
@@ -91,6 +92,24 @@ struct FretboardKey: View {
 
     private func swatch(_ shape: some View) -> some View {
         shape.frame(width: 14, height: 14)
+    }
+}
+
+/// Home as the board draws it: an orange dot inside an orange ring, its
+/// shape saying it as well as its color; `fill` and `ring` are their
+/// opacities, lower for a faded note.
+private struct HomeMark: View {
+    let fill: Double
+    let ring: Double
+
+    var body: some View {
+        // The ring's line at the swatch's edge, and the dot inside it as
+        // much smaller as the board draws it.
+        let dot = (14 - 1.5) / FretboardLayout.homeRing
+        ZStack {
+            Circle().strokeBorder(Color.orange.opacity(ring), lineWidth: 1.5)
+            Circle().fill(Color.orange.opacity(fill)).frame(width: dot, height: dot)
+        }
     }
 }
 
