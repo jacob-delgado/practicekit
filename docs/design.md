@@ -218,17 +218,20 @@ practice*, with *Count this as practice* and *Start today's session*.
   them, 1.
 - Per-beat emphasis (strong accent, accent, normal, silent), set by
   clicking a beat's light, each click a level quieter and silent back to
-  the strong accent, with presets in a segmented control: *Accent on 1*,
-  *All Even*, and the backbeat alone in the meters that have one (*2 Only*
-  in 2/4, *2 and 4 Only* in 4/4), and the groupings musicians count an odd
-  meter in, each group's first beat accented: 7/8 as *2+2+3*, *3+2+2* or
-  *2+3+2*, 5/4 as *3+2* or *2+3*. With every group's start accented a
-  player can lose where the bar begins, so a grouping makes beat 1 a
-  strong accent: as loud as an accent and higher still (the hi-hat
-  brighter; the spoken count says "one" as loud as an accent). It shows
-  the preset the beats match, and none when they were set by hand. Under
-  the lights a line says what clicking one does: "Click a light to change
-  its beat: strong accent, accent, normal or silent."
+  the strong accent, with presets in a segmented control (*Emphasis*):
+  *Accent on 1*, *All Even*, and the backbeat alone in the meters that
+  have one (*2 Only* in 2/4, *2 and 4 Only* in 4/4). The groupings
+  musicians count an odd meter in have a row of their own (*Groups*),
+  under the time signature and only in the meters that have them, so the
+  Emphasis row keeps its size whatever the meter; each accents its groups'
+  first beats: 7/8 as *2+2+3*, *3+2+2* or *2+3+2*, 5/4 as *3+2* or *2+3*.
+  With every group's start accented a player can lose where the bar
+  begins, so a grouping makes beat 1 a strong accent: as loud as an accent
+  and higher still (the hi-hat brighter; the spoken count says "one" as
+  loud as an accent). The rows show the preset the beats match, and none
+  when they were set by hand. Under the lights a line says what clicking
+  one does: "Click a light to change its beat: strong accent, accent,
+  normal or silent."
 - Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1 (the
   default, a bar to come in on) or 2 bars. It plays every click the
   rhythm plays and the beats it leaves silent, the first accented and any

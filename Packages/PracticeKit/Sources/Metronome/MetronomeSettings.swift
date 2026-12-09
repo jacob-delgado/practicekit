@@ -23,6 +23,13 @@ public enum EmphasisPreset: Hashable, Sendable {
     /// The first beat of each group accented and the bar's first most,
     /// the rest normal: 7/8 as 2+2+3 accents 3 and 5, and 1 above them.
     case grouped(BeatGrouping)
+
+    /// The grouping it accents, if it is one: the metronome offers those
+    /// in a row of their own.
+    public var grouping: BeatGrouping? {
+        guard case .grouped(let grouping) = self else { return nil }
+        return grouping
+    }
 }
 
 /// The sound of the clicks.

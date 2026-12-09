@@ -20,16 +20,24 @@ struct MetronomeView: View {
                     ForEach(Meter.offered, id: \.self) { Text($0.name).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                if !model.settings.meter.groupings.isEmpty {
+                    Picker("Groups", selection: grouping) {
+                        ForEach(model.settings.meter.groupings, id: \.self) { grouping in
+                            Text(grouping.name).tag(Optional(grouping))
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
                 // Counted against the beat, whatever note gets it: in 6/8
                 // "eighths" would be sixteenths, and 3 per beat clicks them.
                 Picker("Clicks", selection: $model.settings.clicksPerBeat) {
                     ForEach(1...4, id: \.self) { Text("\($0) per beat").tag($0) }
                 }
                 .pickerStyle(.segmented)
-                // Beats set by hand by clicking the lights match no
-                // segment, so none shows chosen.
+                // Beats grouped, or set by hand by clicking the lights,
+                // match no segment, so none shows chosen.
                 Picker("Emphasis", selection: emphasis) {
-                    ForEach(model.settings.presets, id: \.self) { preset in
+                    ForEach(emphasisPresets, id: \.self) { preset in
                         Text(name(of: preset)).tag(Optional(preset))
                     }
                 }
@@ -205,10 +213,23 @@ struct MetronomeView: View {
         .frame(minHeight: BeatLight.largest)
     }
 
+    /// The presets but the groupings, which have a row of their own.
+    private var emphasisPresets: [EmphasisPreset] {
+        model.settings.presets.filter { $0.grouping == nil }
+    }
+
+    /// The preset the beats match, unless a grouping.
     private var emphasis: Binding<EmphasisPreset?> {
         Binding(
-            get: { model.settings.preset },
+            get: { model.settings.preset.flatMap { $0.grouping == nil ? $0 : nil } },
             set: { preset in preset.map { model.settings.apply($0) } })
+    }
+
+    /// The grouping the beats match, if they match one.
+    private var grouping: Binding<BeatGrouping?> {
+        Binding(
+            get: { model.settings.preset?.grouping },
+            set: { grouping in grouping.map { model.settings.apply(.grouped($0)) } })
     }
 
     private func name(of preset: EmphasisPreset) -> String {
