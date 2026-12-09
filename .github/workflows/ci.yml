@@ -96,6 +96,7 @@ jobs:
       - run: just test-cover
       - run: swift test --package-path Tools/TestShape --quiet
       - run: just test-scripts
+      - run: just build-release
 
   # The UI suite runs in parts on runners side by side: on one runner its
   # 200 tests took 68 minutes, almost all of it testing rather than
