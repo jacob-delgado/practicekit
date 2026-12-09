@@ -38,12 +38,15 @@ struct TempoWords {
         let name = shortLabel(listed)
         guard let found = tempo.found else { return name }
         return switch listed {
-        case .halve: "\(name): if your foot lands on every other beat at \(found)"
+        case .halve:
+            "\(name): if your foot lands on every other beat at \(found), as in a ballad with "
+                + "busy hi-hats"
         case .double: "\(name): if your foot lands twice each beat at \(found), as in fast punk"
-        case .third: "\(name): if your foot lands every third beat at \(found), as in a slow blues"
+        case .third:
+            "\(name): if your foot lands on every third beat at \(found), as in a slow blues"
         case .triple:
-            "\(name): if your foot lands three times each beat at \(found), as in a waltz found "
-                + "once a bar"
+            "\(name): if your foot lands three times each beat at \(found), as in a waltz "
+                + "where only the 1 was heard"
         case .asFound, .tapped, .typed: name
         }
     }
@@ -75,13 +78,15 @@ struct TempoWords {
     /// How sure the tempo is, and how to tell.
     private var explanation: String {
         guard hasTempo else {
-            return "No tempo was found in this song. Tap along below, or type the tempo a tab "
-                + "prints."
+            return "No tempo was found in this song. Press Space, count \(Self.counting(4)) with "
+                + "it (the snare usually hits on 2 and 4) and tap along below, or type the tempo "
+                + "a tab prints (in 6/8 or 12/8, often two thirds of it)."
         }
         let sure =
             isEstimated
             ? "Estimated by listening, so it may be \(offBy) the beat you'd tap your foot to."
-            : "Confirmed as the beat you'd tap your foot to. If it isn't, choose another."
+            : "You confirmed this as the beat you'd tap your foot to. If it isn't, choose "
+                + "another."
         return sure + " " + howToTell
     }
 
@@ -90,13 +95,18 @@ struct TempoWords {
     private var howToTell: String {
         let waltz = offersThirds ? " In a waltz, count \(Self.counting(3))." : ""
         guard hasBeats else {
-            return "Count \(Self.counting(4)) with the song (the snare usually hits on 2 and 4) "
-                + "and tap along below." + waltz
+            return "Press Space, count \(Self.counting(4)) with the song (the snare usually hits "
+                + "on 2 and 4) and tap along below." + waltz
         }
-        return "Press Space to play the song with the click, and choose the tempo whose click "
-            + "lands with your foot. Counting \(Self.counting(4)), the snare usually hits on 2 "
-            + "and 4." + waltz
+        return
+            "Press Space, tap your foot to the song, and choose the tempo that \(Self.onceAFoot), "
+            + "not twice or every other time. Counting \(Self.counting(4)), the snare usually "
+            + "hits on 2 and 4." + waltz
     }
+
+    /// What the click does at the foot's beat: once each footfall, which
+    /// twice or half as fast doesn't.
+    private static let onceAFoot = "clicks once each time your foot lands"
 
     /// "1 2 3 4", counting to `beats`, kept on one line.
     private static func counting(_ beats: Int) -> String {
@@ -161,30 +171,35 @@ struct TempoWords {
         }
     }
 
-    /// The question a match of another beat asks: tapping strums, or only
-    /// the snare, gives twice or half the foot's beat.
+    /// The question a match of another beat asks: tapping strums gives
+    /// twice or three times the foot's beat; only the snare, half of it;
+    /// only each bar's first beat in a waltz, a third.
     private static func check(_ correction: TempoCorrection) -> String {
         switch correction {
         case .double, .triple: " Sure that's your foot, not the strums?"
-        case .halve, .third: " Sure that's every beat, not just the snare?"
+        case .halve: " Sure that's every beat, not just the snare?"
+        case .third: " Sure that's every beat, not just the first of each bar?"
         case .asFound, .tapped, .typed: ""
         }
     }
 
-    /// "104 BPM is close to 92: taps often rush.", with what to do: keep
-    /// 92 if it's the tempo chosen, else choose it.
+    /// "104 BPM is close to 92: early taps often rush.", with what to do:
+    /// with the click, keep 92 if it's chosen, else choose it and listen;
+    /// without, keep tapping to check, as 92 is likely the beat.
     private func nearHint(tapped bpm: Int, near listed: Int?) -> String {
         guard let listed else { return "\(Self.shown(bpm)) so far: keep tapping to steady it." }
-        let drift = bpm > listed ? "rush" : "drag"
-        let verb = listed == chosenTempo ? "keep" : "choose"
+        let close =
+            "\(Self.shown(bpm)) is close to \(listed): early taps often "
+            + (bpm > listed ? "rush" : "drag")
+        guard hasBeats else {
+            return close + ", so \(listed) is likely the beat. Keep tapping, slow and even, to "
+                + "check."
+        }
         let check =
-            hasBeats
-            ? (verb == "keep"
-                ? "keep \(listed) if its click lands with your foot"
-                : "choose \(listed) and listen to its click")
-            : "\(verb) \(listed) if it's your foot's beat"
-        return "\(Self.shown(bpm)) is close to \(listed): taps often \(drift). Keep tapping, or "
-            + "\(check)."
+            listed == chosenTempo
+            ? "keep \(listed) if it \(Self.onceAFoot)"
+            : "choose \(listed) and listen to the click"
+        return close + ". Keep tapping, or \(check)."
     }
 
     /// The tempo chosen, in whole BPM; nil with none.
@@ -218,8 +233,9 @@ struct TempoWords {
 
     /// What the click plays for the tempo chosen, under Tap along; nil
     /// without beats found. When it can't play that tempo (more than a BPM
-    /// off what it plays), what to make of it: a tempo near the drums'
-    /// beats is most likely taps that rushed or dragged.
+    /// off what it plays), what it plays instead, and what to make of it:
+    /// a tempo near the beats found is most likely taps that rushed or
+    /// dragged.
     func clickLine(isOn: Bool) -> String? {
         guard let foundBeatsBPM, let chosen = chosenTempo else { return nil }
         guard isOn else { return "Tick Click to hear the tempo chosen against the song." }
@@ -229,17 +245,19 @@ struct TempoWords {
         let plays = Int(
             ClickGrid(fullSpeedBPM: chosen, foundBPM: foundBeatsBPM)
                 .tempoBPM(ofFound: foundBeatsBPM).rounded())
+        let instead =
+            plays == Int(foundBeatsBPM.rounded())
+            ? "the beats found, \(plays) BPM" : "\(plays) BPM, on the beats found"
         // A tab's tempo near the beats: the footer says what to choose.
         guard roundingNote == nil else {
-            return "The click can't play \(chosen): it plays the drums' beats, \(plays) BPM."
+            return "The click can't play \(chosen): it plays \(instead)."
         }
+        let cant = "The click plays \(instead): it can't play \(chosen)."
         guard Self.nearestShare(of: foundBeatsBPM, to: chosen) == plays else {
-            return "The click can't play \(Self.shown(chosen)), so it plays the drums' beats, "
-                + "\(plays) BPM. Choose the tempo listed whose click lands with your foot."
+            return cant + " Choose the tempo listed that \(Self.onceAFoot)."
         }
-        let off = chosen > plays ? "too fast" : "too slow"
-        return "The drums' beats come at \(plays) BPM, so the click can't play \(chosen). If "
-            + "its click lands with your foot, \(chosen) is \(off): choose \(plays)."
+        return cant + " Clicking once each time your foot lands? Choose \(plays). If not, keep "
+            + "\(chosen)."
     }
 
     /// The tempo of a third, half, all, twice or three times the beats
@@ -268,8 +286,8 @@ struct TempoWords {
             return "Estimated at \(estimated) BPM by listening. \(tabs): keep \(estimated) "
                 + "unless you're sure of \(typed)."
         }
-        return "The song's beats come at \(estimated) BPM. \(tabs): choose \(estimated) to "
-            + "match this one."
+        return "The beats found come at \(estimated) BPM. \(tabs): choose \(estimated) to "
+            + "match this recording."
     }
 
     /// How far a tab's tempo can be from the one estimated and still be

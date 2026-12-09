@@ -41,11 +41,12 @@ extension XCUIElement {
     /// Chooses the tempo `line` reads in this sheet ("60 BPM, half: if
     /// your foot lands…") by its circle, where a person clicks: a grouped
     /// form's radio row is as wide as the box, and its middle, between the
-    /// words and the circle, chooses nothing.
+    /// words and the circle, chooses nothing. The circle sits beside the
+    /// first line of words, which may wrap onto a second.
     @MainActor
     func chooseTempo(_ line: String) {
-        tempoRow(line).coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
-            .withOffset(CGVector(dx: -8, dy: 0)).click()
+        tempoRow(line).coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0))
+            .withOffset(CGVector(dx: -8, dy: 8)).click()
     }
 
     /// The tempo `line` reads in this sheet. On a screen too short for the
@@ -74,5 +75,7 @@ extension XCUIElement {
 /// What Song Tempo lists for Song 120, found at 120 BPM.
 enum Song120Tempo {
     static let found = "120 BPM, estimated"
-    static let half = "60 BPM, half: if your foot lands on every other beat at 120"
+    static let half =
+        "60 BPM, half: if your foot lands on every other beat at 120, as in a ballad with busy "
+        + "hi-hats"
 }
