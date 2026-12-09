@@ -59,7 +59,7 @@ final class JournalUITests: XCTestCase {
         let felt = app.staticTexts.matching(
             NSPredicate(
                 format:
-                    "label BEGINSWITH 'Felt about right.' OR value BEGINSWITH 'Felt about right.'"))
+                    "label ENDSWITH ' · felt about right' OR value ENDSWITH ' · felt about right'"))
         XCTAssertTrue(felt.firstMatch.exists)
     }
 

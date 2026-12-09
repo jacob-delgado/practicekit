@@ -445,8 +445,10 @@ by the input and output latency; tempo and length lock once a loop exists.
   word with a gauge of its own, its needle low for too easy and high for
   too hard, in one neutral color, since hard isn't bad (deliberate
   practice should feel hard), and under them "About right is hard but
-  doable: some runs clean, some not." The journal reads "Felt about
-  right." A lesson is rated on its day in the journal, not here: it
+  doable: some runs clean, some not." The journal reads it after what
+  was played, a rating being of that: "Morning Light · felt about
+  right" on the day, "6:00 PM: 20 of 30 min planned on Morning Light.
+  Felt about right." in it, and "Lesson felt about right." A lesson is rated on its day in the journal, not here: it
   isn't practice, and is often had away from the Mac. Then Add a
   Note…. Done (Return) closes it, keeping what was
   picked; a rating left unpicked is skipped. Then the person goes
