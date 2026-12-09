@@ -118,10 +118,11 @@ final class QuizUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
 
-        // Assert: scored out of ten, the rest not reached and said to count
-        // as missed, no Start
+        // Assert: said to have stopped after one, the rest not reached and
+        // said to count as missed, no Start
         try skipIfTheDayEnded(since: began)
-        XCTAssertTrue(app.staticTexts["1 of 10 right"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["Stopped after 1 question: 1 right"].waitForExistence(timeout: 5))
         let notReached = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS 'Not reached' OR value CONTAINS 'Not reached'"))
         XCTAssertTrue(notReached.firstMatch.exists)
@@ -160,7 +161,8 @@ final class QuizUITests: XCTestCase {
 
         // Assert: one day is a single point, so no chart draws it
         try skipIfTheDayEnded(since: began)
-        XCTAssertTrue(app.staticTexts["1 of 10 right"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["Stopped after 1 question: 1 right"].waitForExistence(timeout: 5))
         let notEnough = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Not enough yet'"))
         XCTAssertTrue(notEnough.firstMatch.exists)
@@ -221,7 +223,8 @@ final class QuizUITests: XCTestCase {
         try app.auditAccessibility()
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
-        XCTAssertTrue(app.staticTexts["1 of 10 right"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["Stopped after 1 question: 1 right"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
 }

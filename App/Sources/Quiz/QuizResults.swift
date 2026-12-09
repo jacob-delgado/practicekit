@@ -32,8 +32,9 @@ private struct Summary: View {
     var body: some View {
         let streak = model.summary.streak
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(model.score) of \(QuizPlanner.length) right")
+            Text(Self.headline(answered: QuizPlanner.length - model.unanswered, right: model.score))
                 .font(.system(size: 40, weight: .bold, design: .rounded))
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if model.unanswered > 0 {
                 Text(Self.unansweredLine(model.unanswered))
@@ -57,6 +58,15 @@ private struct Summary: View {
             }
             Text("Come back tomorrow for the next one.")
         }
+    }
+
+    /// The score out of 10, or, for a quiz left early, how far it got:
+    /// "1 of 10 right" in large type read as failing a quiz barely begun.
+    static func headline(answered: Int, right: Int) -> String {
+        guard answered < QuizPlanner.length else { return "\(right) of \(answered) right" }
+        guard answered > 0 else { return "Stopped before the first answer" }
+        let questions = answered == 1 ? "1 question" : "\(answered) questions"
+        return "Stopped after \(questions): \(right) right"
     }
 
     /// What became of the questions left when the quiz ended early.
