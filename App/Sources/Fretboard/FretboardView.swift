@@ -66,8 +66,8 @@ struct FretboardView: View {
             (.home, notes.contains(where: \.isRoot)), (.finger, showsFingers),
             (.makesTheMode(notes: modeNotes), !marked.isEmpty),
             (.added(to: pentatonic), !squared.isEmpty),
-            (.openString, drawsOpenStrings), (.faded(fadedAre), !faded.isEmpty),
-            (.fadedOpenString(fadedAre), fadesOpenStrings),
+            (.openString, drawsOpenStrings),
+            (.faded(fadedAre, withOpenStrings: fadesOpenStrings), !faded.isEmpty),
         ]
         return shown.filter(\.1).map(\.0)
     }
