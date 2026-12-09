@@ -234,11 +234,19 @@ private struct Ladder: View {
                 .padding(.horizontal, 4).padding(.vertical, 4)
                 // Each rung its column's width and its row's height.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // A selected row's colors, which keep white text readable
+                // in Dark Mode, where the accent is too light for it.
                 .background(
-                    isShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear),
+                    isShown
+                        ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor))
+                        : AnyShapeStyle(.clear),
                     in: .rect(cornerRadius: 8)
                 )
-                .foregroundStyle(isShown ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .foregroundStyle(
+                    isShown
+                        ? AnyShapeStyle(Color(nsColor: .alternateSelectedControlTextColor))
+                        : AnyShapeStyle(.primary)
+                )
                 .overlay { RoundedRectangle(cornerRadius: 8).stroke(.quaternary) }
                 .contentShape(.rect)
             }
