@@ -21,9 +21,10 @@ public struct TapTempo: Sendable {
     public var tapCount: Int { taps.count }
 
     /// Records a tap at `time` (seconds) and returns the tempo once enough
-    /// gaps between taps agree, rounded to a whole BPM: the mean of the
-    /// gaps near their median, so a stray tap between beats or a beat not
-    /// tapped is left out rather than taken for the beat.
+    /// gaps between taps agree, unrounded, for its user to round once,
+    /// after any working out: the mean of the gaps near their median, so a
+    /// stray tap between beats or a beat not tapped is left out rather than
+    /// taken for the beat.
     public mutating func tap(at time: TimeInterval) -> Double? {
         if let last = taps.last, time - last > Self.resetAfter { taps.removeAll() }
         taps.append(time)
@@ -34,7 +35,7 @@ public struct TapTempo: Sendable {
         let steady = gaps.filter { abs($0 - median) <= median * Self.leeway }
         guard steady.count >= minimumTaps - 1 else { return nil }
         let interval = steady.reduce(0, +) / Double(steady.count)
-        return (60 / interval).rounded()
+        return 60 / interval
     }
 
     /// How far a gap may be from the median, as a share of it, and count.

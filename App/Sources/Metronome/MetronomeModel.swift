@@ -105,7 +105,7 @@ final class MetronomeModel {
 
     func tap() {
         if let tempo = tapper.tap(at: ProcessInfo.processInfo.systemUptime) {
-            settings.tempoBPM = tempo
+            settings.tempoBPM = tempo.rounded()
         }
     }
 
