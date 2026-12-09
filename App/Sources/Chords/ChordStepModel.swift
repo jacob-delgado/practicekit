@@ -43,9 +43,16 @@ final class ChordStepModel {
     private let person: Person
     @ObservationIgnored private let tone: ReferenceTone
 
-    /// A minute, or two seconds under UI test so a test can finish one.
+    /// A minute: 60 seconds, or under UI test 2, so a test can finish
+    /// one, or as many as `PRACTICEKIT_UI_TEST_DRILL_MINUTE` says, so a
+    /// test can act while one runs.
     static var drillSeconds: Double {
         #if DEBUG
+            if let seconds = ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_DRILL_MINUTE"]
+                .flatMap(Double.init)
+            {
+                return seconds
+            }
             if UITestLibrary.isActive { return 2 }
         #endif
         return 60
