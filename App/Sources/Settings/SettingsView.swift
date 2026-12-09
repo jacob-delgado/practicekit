@@ -67,6 +67,16 @@ struct GeneralSettingsView: View {
     @AppStorage(AppSettings.recordingInput) private var recordingInput = 0
     /// The sound input chosen in System Settings, read as the pane opens.
     @State private var inputName: String?
+    @State private var inputCount: Int?
+
+    /// Where takes are recorded from, and where that is chosen.
+    private var recordingFrom: String {
+        guard let inputName else { return "No sound input is chosen in System Settings › Sound." }
+        return (inputCount ?? 0) > 1
+            ? "The input on \(inputName) your guitar is plugged into. Choose another device in "
+                + "System Settings › Sound."
+            : "\(inputName). Choose another device in System Settings › Sound."
+    }
 
     var body: some View {
         Form {
@@ -83,27 +93,28 @@ struct GeneralSettingsView: View {
             }
             // One row, as a switch with its description: the input on the
             // right edge with the other controls, and on the left what it's
-            // an input of, where "Input 1" alone didn't say.
+            // an input of, where "Input 1" alone didn't say. A device with
+            // one input has nothing to choose.
             LabeledContent {
-                Picker("Record from", selection: $recordingInput) {
-                    Text("Input 1").tag(0)
-                    Text("Input 2").tag(1)
+                if (inputCount ?? 0) > 1 {
+                    Picker("Record from", selection: $recordingInput) {
+                        Text("Input 1").tag(0)
+                        Text("Input 2").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help(
+                        "The input on \(inputName ?? "your interface") your guitar is plugged into")
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .help(
-                    "The input your guitar is plugged into, on the sound input chosen in System Settings"
-                )
             } label: {
                 Text("Record from")
-                Text(
-                    inputName.map { "On \($0), the sound input chosen in System Settings." }
-                        ?? "No sound input is chosen in System Settings › Sound."
-                )
-                .foregroundStyle(.primary)
+                Text(recordingFrom).foregroundStyle(.primary)
             }
-            .task { inputName = LiveInput.chosenName }
+            .task {
+                inputName = LiveInput.chosenName
+                inputCount = LiveInput.chosenInputCount
+            }
             Toggle("Chime when a step's time is up", isOn: $playsStepChime)
                 .accessibilityLabel("Chime when a step's time is up")
             Toggle(isOn: $plansBreaks) {

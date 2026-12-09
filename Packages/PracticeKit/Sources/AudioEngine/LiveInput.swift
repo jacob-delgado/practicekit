@@ -35,6 +35,17 @@ public final class LiveInput: SampleSource {
         AVCaptureDevice.default(for: .audio)?.localizedName
     }
 
+    /// How many inputs the sound input chosen in System Settings has: 1
+    /// for most microphones, 2 for a two-input interface; nil with none.
+    /// Reading it asks no permission.
+    public static var chosenInputCount: Int? {
+        guard let device = AVCaptureDevice.default(for: .audio),
+            let format = CMAudioFormatDescriptionGetStreamBasicDescription(
+                device.activeFormat.formatDescription)
+        else { return nil }
+        return Int(format.pointee.mChannelsPerFrame)
+    }
+
     /// Starts hearing the input; blocks arrive on the input's own thread.
     public func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws {
         let input = engine.inputNode
