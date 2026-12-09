@@ -53,11 +53,20 @@ final class TempoCorrector {
         case noTempoToCorrect
     }
 
-    /// The info each song's runs are still at, by the song's path, while
-    /// its new tempo is saved but its runs couldn't be moved nor its old
-    /// info put back: the next change to its tempo starts from it, so the
-    /// runs end up agreeing with whatever is saved next.
-    @ObservationIgnored private var disagreeing: [String: SongInfo] = [:]
+    /// A song whose new tempo is saved but whose runs couldn't be moved
+    /// nor its old info put back.
+    private struct Disagreeing {
+        /// The info its runs are still at: the next change to its tempo
+        /// starts from it, so the runs end up agreeing with what's saved.
+        let previous: SongInfo
+        /// When the new tempo was saved: runs played since are at it
+        /// already, so they don't move. The app quitting first leaves the
+        /// runs at the old tempo until it's changed again.
+        let since: Date
+    }
+
+    /// The songs whose runs disagree with their tempo, by the song's path.
+    @ObservationIgnored private var disagreeing: [String: Disagreeing] = [:]
 
     @ObservationIgnored private let journal: Journal?
 
@@ -88,7 +97,7 @@ final class TempoCorrector {
             info = saved.confirmingTempo()
         }
         return Saving(
-            song: song, previous: disagreeing[song.relativePath] ?? saved, info: info,
+            song: song, previous: disagreeing[song.relativePath]?.previous ?? saved, info: info,
             items: try items(of: song))
     }
 
@@ -124,24 +133,29 @@ final class TempoCorrector {
     /// tempo and its runs the old, for Try Again to make them agree.
     func save(_ saving: Saving) throws {
         let path = saving.song.relativePath
+        let movesBefore = disagreeing[path]?.since ?? .now
         do {
             try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
                 guard let change = saving.change else { return }
                 guard let journal else { throw Failure.journalNotOpened }
                 try journal.rescaleTempos(
-                    ofSong: saving.song.relativePath, items: saving.items, by: change,
-                    recordedBefore: .now)
+                    ofSong: path, items: saving.items, by: change, recordedBefore: movesBefore)
             }
         } catch is SongInfo.Disagreement {
-            disagreeing[path] = saving.previous
+            disagreeing[path] =
+                disagreeing[path] ?? Disagreeing(previous: saving.previous, since: .now)
             throw LibraryProblems.PartlySaved(
                 saved: "\(saving.song.name)'s new tempo",
                 notDone: "move the runs played at its old tempo to match")
         }
         disagreeing[path] = nil
+        changed(saving.song, by: saving.change)
+    }
+
+    /// Says `song`'s tempo changed: every window reads the library again,
+    /// and what keeps runs in memory moves them by `change`.
+    private func changed(_ song: Song, by change: FullSpeedChange?) {
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
-        if let change = saving.change {
-            lastCorrection = Correction(songPath: saving.song.relativePath, change: change)
-        }
+        if let change { lastCorrection = Correction(songPath: song.relativePath, change: change) }
     }
 }
