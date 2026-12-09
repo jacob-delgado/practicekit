@@ -27,6 +27,9 @@ final class QuizSounds {
                 await Self.pluck(notes.map { root + $0 }, apart: .milliseconds(450), on: tone)
             case .together(let notes), .strum(let notes):
                 tone.strum(hertz: notes.map { Self.hertz(root + $0) })
+            case .chords(let chords):
+                await Self.strum(
+                    chords.map { $0.map { root + $0 } }, apart: .milliseconds(1_200), on: tone)
             case .cadenceThenNote(let minor, let note):
                 await Self.cadence(minor: minor, then: note, on: root, with: tone)
             }
