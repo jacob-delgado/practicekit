@@ -295,8 +295,9 @@ struct MetronomeView: View {
 
 /// A beat's light, told apart by shape as well as color: an accent is a
 /// larger amber light, a strong accent the same ringed, a normal beat a
-/// blue one, and a silent beat an empty dashed ring. Lit, it is brighter
-/// and ringed.
+/// blue one, and a silent beat an empty dashed ring. Each is outlined, so
+/// it stands out from the card at 3:1 whatever its color. Lit, it is
+/// brighter and ringed.
 private struct BeatLight: View {
     let emphasis: BeatEmphasis
     let isLit: Bool
@@ -319,11 +320,18 @@ private struct BeatLight: View {
 
     @ViewBuilder private var light: some View {
         switch emphasis {
-        case .strongAccent, .accent: Circle().fill(.orange.opacity(isLit ? 1 : 0.35))
-        case .normal: Circle().fill(.blue.opacity(isLit ? 1 : 0.35))
+        case .strongAccent, .accent: disc(.orange)
+        case .normal: disc(.blue)
         case .silent:
             Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
         }
+    }
+
+    /// A filled light: unlit, dimmer but still its color.
+    private func disc(_ color: Color) -> some View {
+        Circle()
+            .fill(color.opacity(isLit ? 1 : 0.6))
+            .overlay(Circle().strokeBorder(.secondary, lineWidth: 1.5))
     }
 
     /// The light itself, inside a strong accent's ring.
