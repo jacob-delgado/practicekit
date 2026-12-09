@@ -24,7 +24,7 @@ struct QuizQuestionView: View {
                 QuizPresentationView(presentation: question.presentation) { model.replay() }
                 Choices(model: model, asked: asked)
                 if let outcome = asked.outcome {
-                    Feedback(question: question, outcome: outcome)
+                    Feedback(question: question, outcome: outcome) { model.playContrast() }
                     Button(asked.order + 1 < QuizPlanner.length ? "Next Question" : "See Results") {
                         model.next()
                     }
@@ -109,6 +109,8 @@ private struct Choices: View {
 private struct Feedback: View {
     let question: QuizQuestion
     let outcome: QuizOutcome
+    /// Plays the question's contrast, after a miss.
+    let playContrast: () -> Void
     @State private var showsWhy = false
 
     var body: some View {
@@ -125,6 +127,9 @@ private struct Feedback: View {
                 )
                 .font(.headline)
                 Text(question.explanation).fixedSize(horizontal: false, vertical: true)
+                if let contrast = question.contrast {
+                    Button(contrast.title, systemImage: "speaker.wave.2", action: playContrast)
+                }
             }
         }
         .padding(12)

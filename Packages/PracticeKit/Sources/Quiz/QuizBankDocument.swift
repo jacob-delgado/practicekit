@@ -65,6 +65,7 @@ extension QuizBank {
         case .melody(let notes): "notes \(list(notes)) in turn"
         case .together(let notes): "notes \(list(notes)) together"
         case .strum(let notes): "a chord of \(list(notes))"
+        case .chords(let chords): "chords of " + chords.map(list).joined(separator: ", then ")
         case .cadenceThenNote(let minor, let note):
             "a \(minor ? "minor" : "major") cadence, then \(note)"
         }

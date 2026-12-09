@@ -1225,7 +1225,8 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   lower?": Higher, Lower), so the answer reads as the question asks; or
   four choices (three wrong ones drawn from each question's plausible
   pool); keys 1 to 4, or T and F; Return for next; Space replays a sound. Straight after each answer: right, or the answer
-  and why.
+  and why; a major-or-minor chord missed offers *Hear Major, Then Minor*,
+  the same chord both ways on its root, the contrast a teacher plays.
 - **Necks:** a chord's shape shown on the neck crosses the strings it
   leaves unplayed and draws a finger laid across strings as one bar with
   its finger once, as a chord box does. A neck starts at the nut whenever

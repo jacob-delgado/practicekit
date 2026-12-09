@@ -302,6 +302,19 @@ struct QuizBankTests {
         #expect(question.explanation == explanation)
     }
 
+    /// A missed major-or-minor chord is played both ways on its root, the
+    /// contrast a teacher plays, for the ear to learn the difference.
+    @Test(arguments: ["ear.majorMinor.major", "ear.majorMinor.minor.broken"])
+    func aMajorOrMinorChordMissedCanBeHeardBothWays(id: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        let contrast = try #require(question.contrast)
+        #expect(contrast.title == "Hear Major, Then Minor")
+        #expect(contrast.sound == .chords([[0, 4, 7], [0, 3, 7]]))
+    }
+
     @Test func aChordShapeShownOnTheNeckKeepsTheStringsItMutes() throws {
         // Arrange
         let onTheNeck = QuizBank.all.compactMap { question -> ChordVoicing? in

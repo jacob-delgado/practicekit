@@ -24,28 +24,44 @@ final class QuizSounds {
         playing = Task { [tone] in
             switch sound {
             case .melody(let notes):
-                for (index, note) in notes.enumerated() {
-                    if index > 0 { try? await Task.sleep(for: .milliseconds(450)) }
-                    guard !Task.isCancelled else { return }
-                    tone.pluck(hertz: Self.hertz(root + note))
-                }
+                await Self.pluck(notes.map { root + $0 }, apart: .milliseconds(450), on: tone)
             case .together(let notes), .strum(let notes):
                 tone.strum(hertz: notes.map { Self.hertz(root + $0) })
             case .cadenceThenNote(let minor, let note):
-                let third = minor ? 3 : 4
-                let chords = [
-                    [0, third, 7], [5, minor ? 8 : 9, 12], [7, 11, 14], [0, third, 7],
-                ]
-                for chord in chords {
-                    guard !Task.isCancelled else { return }
-                    tone.strum(hertz: chord.map { Self.hertz(root + $0) })
-                    try? await Task.sleep(for: .milliseconds(750))
-                }
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled else { return }
-                tone.pluck(hertz: Self.hertz(root + 12 + note))
+                await Self.cadence(minor: minor, then: note, on: root, with: tone)
             }
         }
+    }
+
+    /// `notes` plucked one after another, `apart`.
+    private static func pluck(_ notes: [Int], apart: Duration, on tone: ReferenceTone) async {
+        for (index, note) in notes.enumerated() {
+            if index > 0 { try? await Task.sleep(for: apart) }
+            guard !Task.isCancelled else { return }
+            tone.pluck(hertz: hertz(note))
+        }
+    }
+
+    /// `chords` strummed one after another, `apart`.
+    private static func strum(_ chords: [[Int]], apart: Duration, on tone: ReferenceTone) async {
+        for (index, chord) in chords.enumerated() {
+            if index > 0 { try? await Task.sleep(for: apart) }
+            guard !Task.isCancelled else { return }
+            tone.strum(hertz: chord.map(hertz))
+        }
+    }
+
+    /// The key's I, IV, V, I (major) or i, iv, V, i (minor) on `root`,
+    /// then `note` an octave up.
+    private static func cadence(
+        minor: Bool, then note: Int, on root: Int, with tone: ReferenceTone
+    ) async {
+        let third = minor ? 3 : 4
+        let chords = [[0, third, 7], [5, minor ? 8 : 9, 12], [7, 11, 14], [0, third, 7]]
+        await strum(chords.map { $0.map { root + $0 } }, apart: .milliseconds(750), on: tone)
+        try? await Task.sleep(for: .milliseconds(1_050))
+        guard !Task.isCancelled else { return }
+        tone.pluck(hertz: hertz(root + 12 + note))
     }
 
     func stop() {
