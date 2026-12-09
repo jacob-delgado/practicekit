@@ -38,11 +38,12 @@ extension TheoryLesson {
     private static func mixolydianLesson(_ mixolydian: ModalScale) -> TheoryLesson {
         let home = mixolydian.notes[0]
         let change = mixolydian.changes.first
-        let chords = ModeGuide.backing(home: mixolydian.home, mode: .mixolydian).map(\.symbol)
+        let bridge = ModeGuide.bridge(of: mixolydian) ?? ""
+        let chords = ModeGuide.backing(home: mixolydian.home, mode: .mixolydian).map(\.explained)
         return TheoryLesson(
             id: "modes.mixolydian", chapter: .modes, title: "Mixolydian: major with a flat 7th",
             text:
-                "\(mixolydian.name) is \(home) major with \(change?.note ?? "") instead of \(change?.instead ?? ""). With no leading tone pulling up to \(home), it sounds relaxed and bluesy: rock, blues and folk. Loop the backing chords (\(chords.joined(separator: " – "))) and land on \(change?.note ?? "") over the \(home) chord.",
+                "\(bridge) Without major's leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Play the backing chords (\(chords.joined(separator: " – "))) and land on \(change?.note ?? "") over the \(home) chord.",
             hear: Hear(
                 label: "Hear \(mixolydian.name) Over Its Chords", scale: mixolydian, sound: .chords)
         )
@@ -50,12 +51,12 @@ extension TheoryLesson {
 
     private static func dorianLesson(_ dorian: ModalScale) -> TheoryLesson {
         let home = dorian.notes[0]
-        let change = dorian.changes.first
-        let chords = ModeGuide.backing(home: dorian.home, mode: .dorian).map(\.symbol)
+        let bridge = ModeGuide.bridge(of: dorian) ?? ""
+        let chords = ModeGuide.backing(home: dorian.home, mode: .dorian).map(\.explained)
         return TheoryLesson(
             id: "modes.dorian", chapter: .modes, title: "Dorian: minor with a natural 6th",
             text:
-                "\(dorian.name) is \(home) minor with \(change?.note ?? "") instead of \(change?.instead ?? ""), a natural 6th. Still minor, but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))).",
+                "\(bridge) Its natural 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))).",
             hear: Hear(
                 label: "Hear \(home) Minor, Then \(dorian.name)", scale: dorian, sound: .comparison)
         )

@@ -62,11 +62,20 @@ struct HearIt: View {
             get: { listener.sound[keyPath: isOn] }, set: { _ in change(to: next(listener.sound)) })
     }
 
-    /// "G – F": the mode's backing loop.
+    /// "G – F/G": the mode's backing loop, as its switch names it.
     private var chords: String? {
         mode.map {
             ModeGuide.backing(home: $0.home, mode: $0.mode).map(\.symbol).joined(separator: " – ")
         }
+    }
+
+    /// "G – F/G, an F chord over G in the bass": the backing loop as the
+    /// advice says it.
+    private var chordsExplained: String {
+        mode.map {
+            ModeGuide.backing(home: $0.home, mode: $0.mode).map(\.explained)
+                .joined(separator: " – ")
+        } ?? ""
     }
 
     private var comparisonTitle: String {
@@ -86,7 +95,7 @@ struct HearIt: View {
         let notes = mode.changes.map(\.note).joined(separator: " and ")
         let homeChord = ModeGuide.backing(home: mode.home, mode: mode.mode).first?.symbol ?? home
         return
-            "Loop the backing chords (\(chords ?? "")) and let \(notes) ring over the \(homeChord) chord: that is the sound of \(mode.mode.name). Then play the scale over them, landing on \(notes)."
+            "Play the backing chords (\(chordsExplained)) and let \(notes) ring over the \(homeChord) chord: that is the sound of \(mode.mode.name). Then play the scale over them, landing on \(notes)."
     }
 }
 

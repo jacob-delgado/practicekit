@@ -685,7 +685,9 @@ suggestion the user takes is recorded.
   sounds, one at a time: the scale up and down over a drone at the
   click's tempo, a mode after its home's major or minor (*Hear G Major,
   Then G Mixolydian*) so the changed note stands out; a mode's backing
-  chords (*Backing Chords: G – F/G*), strummed over a bass on home; and
+  chords (*Backing Chords: G – F/G*), strummed over a bass on home, the
+  advice explaining a slash chord ("F/G, an F chord over G in the
+  bass") and saying *Play*, as a *loop* is the player's; and
   *Drone on G*, alone or under the chords. A sound with its own click
   takes the bar's and gives it back when stopped; starting the bar's
   click stops it and leaves the drone. A mode's **gate** is that shape
@@ -1316,7 +1318,11 @@ One page with no scrolling:
   chosen. Lessons point at
   the circle, the fretboard or the songs. The seven Modes lessons run from
   one note changed on the same home to the family on the circle, told on
-  the home shown; three have a button that shows the mode and plays it
+  the home shown, a mode's own lesson opening on the sentence that names
+  its home ("G Mixolydian is G major with F♯ lowered to F: the notes of
+  C major, with G as home.") and saying a term where it first counts
+  ("major's leading tone, F♯, a half step under G and pulling up to
+  it"); three have a button that shows the mode and plays it
   after major or minor, or over its chords. Keys then Modes is one path:
   a lesson is done when the person ticks *Done* under its text (nothing
   is inferred), the first lesson not done is *Next*, one across both
