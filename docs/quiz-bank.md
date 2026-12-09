@@ -766,11 +766,11 @@ Ear-training questions start on a different root each time they play.
 | Which chord has the notes A C♯ E G♯? |  | Amaj7 | A7; B♭maj7; A; Dmaj7; Am7 | A C♯ E G♯ is Amaj7: a major triad with a major seventh (11 half steps) above A. |
 | Which chord has the notes D F♯ A C♯? |  | Dmaj7 | D7; E♭maj7; D; Gmaj7; Dm7 | D F♯ A C♯ is Dmaj7: a major triad with a major seventh (11 half steps) above D. |
 | Which chord has the notes G B D F♯? |  | Gmaj7 | G7; A♭maj7; G; Cmaj7; Gm7 | G B D F♯ is Gmaj7: a major triad with a major seventh (11 half steps) above G. |
-| Which chord has the notes A B E? |  | Asus2 | Asus4; B♭sus2; A; Dsus2; Am | A B E is Asus2: a major second (2 half steps) in place of the third, and a fifth above A. The same notes make Esus4 when E is lowest. |
-| Which chord has the notes D E A? |  | Dsus2 | Dsus4; E♭sus2; D; Gsus2; Dm | D E A is Dsus2: a major second (2 half steps) in place of the third, and a fifth above D. The same notes make Asus4 when A is lowest. |
-| Which chord has the notes A D E? |  | Asus4 | Asus2; B♭sus4; A; Dsus4; A7 | A D E is Asus4: a perfect fourth (5 half steps) in place of the third, and a fifth above A. The same notes make Dsus2 when D is lowest. |
-| Which chord has the notes D G A? |  | Dsus4 | Dsus2; E♭sus4; D; Gsus4; D7 | D G A is Dsus4: a perfect fourth (5 half steps) in place of the third, and a fifth above D. The same notes make Gsus2 when G is lowest. |
-| Which chord has the notes E A B? |  | Esus4 | Esus2; Fsus4; E; Asus4; E7 | E A B is Esus4: a perfect fourth (5 half steps) in place of the third, and a fifth above E. The same notes make Asus2 when A is lowest. |
+| Which chord has the notes A B E? |  | Asus2 | Asus4; B♭sus2; A; Dsus2; Am | A B E is Asus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above A. The same notes make Esus4 when E is lowest. |
+| Which chord has the notes D E A? |  | Dsus2 | Dsus4; E♭sus2; D; Gsus2; Dm | D E A is Dsus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above D. The same notes make Asus4 when A is lowest. |
+| Which chord has the notes A D E? |  | Asus4 | Asus2; B♭sus4; A; Dsus4; A7 | A D E is Asus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above A. The same notes make Dsus2 when D is lowest. |
+| Which chord has the notes D G A? |  | Dsus4 | Dsus2; E♭sus4; D; Gsus4; D7 | D G A is Dsus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above D. The same notes make Gsus2 when G is lowest. |
+| Which chord has the notes E A B? |  | Esus4 | Esus2; Fsus4; E; Asus4; E7 | E A B is Esus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above E. The same notes make Asus2 when A is lowest. |
 | Which notes are in an A major chord? |  | A C♯ E | A C E; A D E; A B E | A major stacks a major third (4 half steps) and a perfect fifth (7 half steps) above A: A C♯ E. |
 | Which notes are in an E major chord? |  | E G♯ B | E G B; E A B; E F♯ B | E major stacks a major third (4 half steps) and a perfect fifth (7 half steps) above E: E G♯ B. |
 | Which notes are in Am? |  | A C E | A C♯ E; A C E♭; A D E | A minor stacks a minor third (3 half steps) and a perfect fifth (7 half steps) above A: A C E. |
@@ -1256,18 +1256,18 @@ Ear-training questions start on a different root each time they play.
 | Which chord has the notes C E♭ G B♭? |  | Cm7 | C7; C♯m7; Cm; Fm7; Cm7♭5 | C E♭ G B♭ is Cm7: a minor triad with a minor seventh (10 half steps) above C. |
 | Which chord has the notes C♯ E G♯ B? |  | C♯m7 | C♯7; Dm7; C♯m; F♯m7; C♯m7♭5 | C♯ E G♯ B is C♯m7: a minor triad with a minor seventh (10 half steps) above C♯. |
 | Which chord has the notes E♭ G♭ B♭ D♭? |  | E♭m7 | E♭7; Em7; E♭m; G♯m7; E♭m7♭5 | E♭ G♭ B♭ D♭ is E♭m7: a minor triad with a minor seventh (10 half steps) above E♭. |
-| Which chord has the notes F A♭ C♭ E♭? |  | Fm7♭5 | Fm7; F♯m7♭5; Fdim; A♯m7♭5; F7 | F A♭ C♭ E♭ is Fm7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above F. |
-| Which chord has the notes F♯ A C E? |  | F♯m7♭5 | F♯m7; Gm7♭5; F♯dim; Bm7♭5; F♯7 | F♯ A C E is F♯m7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above F♯. |
-| Which chord has the notes G B♭ D♭ F? |  | Gm7♭5 | Gm7; G♯m7♭5; Gdim; Cm7♭5; G7 | G B♭ D♭ F is Gm7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above G. |
-| Which chord has the notes G♯ B D F♯? |  | G♯m7♭5 | G♯m7; Am7♭5; G♯dim; C♯m7♭5; G♯7 | G♯ B D F♯ is G♯m7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above G♯. |
-| Which chord has the notes A C E♭ G? |  | Am7♭5 | Am7; A♯m7♭5; Adim; Dm7♭5; A7 | A C E♭ G is Am7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above A. |
-| Which chord has the notes A♯ C♯ E G♯? |  | A♯m7♭5 | A♯m7; Bm7♭5; A♯dim; D♯m7♭5; A♯7 | A♯ C♯ E G♯ is A♯m7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above A♯. |
-| Which chord has the notes B D F A? |  | Bm7♭5 | Bm7; Cm7♭5; Bdim; Em7♭5; B7 | B D F A is Bm7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above B. |
-| Which chord has the notes C E♭ G♭ B♭? |  | Cm7♭5 | Cm7; C♯m7♭5; Cdim; Fm7♭5; C7 | C E♭ G♭ B♭ is Cm7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above C. |
-| Which chord has the notes C♯ E G B? |  | C♯m7♭5 | C♯m7; Dm7♭5; C♯dim; F♯m7♭5; C♯7 | C♯ E G B is C♯m7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above C♯. |
-| Which chord has the notes D F A♭ C? |  | Dm7♭5 | Dm7; D♯m7♭5; Ddim; Gm7♭5; D7 | D F A♭ C is Dm7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above D. |
-| Which chord has the notes D♯ F♯ A C♯? |  | D♯m7♭5 | D♯m7; Em7♭5; D♯dim; G♯m7♭5; D♯7 | D♯ F♯ A C♯ is D♯m7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above D♯. |
-| Which chord has the notes E G B♭ D? |  | Em7♭5 | Em7; Fm7♭5; Edim; Am7♭5; E7 | E G B♭ D is Em7♭5: a minor third, a flat fifth (6 half steps) and a minor seventh above E. |
+| Which chord has the notes F A♭ C♭ E♭? |  | Fm7♭5 | Fm7; F♯m7♭5; Fdim; A♯m7♭5; F7 | F A♭ C♭ E♭ is Fm7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above F. |
+| Which chord has the notes F♯ A C E? |  | F♯m7♭5 | F♯m7; Gm7♭5; F♯dim; Bm7♭5; F♯7 | F♯ A C E is F♯m7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above F♯. |
+| Which chord has the notes G B♭ D♭ F? |  | Gm7♭5 | Gm7; G♯m7♭5; Gdim; Cm7♭5; G7 | G B♭ D♭ F is Gm7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above G. |
+| Which chord has the notes G♯ B D F♯? |  | G♯m7♭5 | G♯m7; Am7♭5; G♯dim; C♯m7♭5; G♯7 | G♯ B D F♯ is G♯m7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above G♯. |
+| Which chord has the notes A C E♭ G? |  | Am7♭5 | Am7; A♯m7♭5; Adim; Dm7♭5; A7 | A C E♭ G is Am7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above A. |
+| Which chord has the notes A♯ C♯ E G♯? |  | A♯m7♭5 | A♯m7; Bm7♭5; A♯dim; D♯m7♭5; A♯7 | A♯ C♯ E G♯ is A♯m7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above A♯. |
+| Which chord has the notes B D F A? |  | Bm7♭5 | Bm7; Cm7♭5; Bdim; Em7♭5; B7 | B D F A is Bm7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above B. |
+| Which chord has the notes C E♭ G♭ B♭? |  | Cm7♭5 | Cm7; C♯m7♭5; Cdim; Fm7♭5; C7 | C E♭ G♭ B♭ is Cm7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above C. |
+| Which chord has the notes C♯ E G B? |  | C♯m7♭5 | C♯m7; Dm7♭5; C♯dim; F♯m7♭5; C♯7 | C♯ E G B is C♯m7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above C♯. |
+| Which chord has the notes D F A♭ C? |  | Dm7♭5 | Dm7; D♯m7♭5; Ddim; Gm7♭5; D7 | D F A♭ C is Dm7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above D. |
+| Which chord has the notes D♯ F♯ A C♯? |  | D♯m7♭5 | D♯m7; Em7♭5; D♯dim; G♯m7♭5; D♯7 | D♯ F♯ A C♯ is D♯m7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above D♯. |
+| Which chord has the notes E G B♭ D? |  | Em7♭5 | Em7; Fm7♭5; Edim; Am7♭5; E7 | E G B♭ D is Em7♭5: a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above E. |
 | Which chord has the notes F♯ A♯ C♯ E♯? |  | F♯maj7 | F♯7; Gmaj7; F♯; Bmaj7; F♯m7 | F♯ A♯ C♯ E♯ is F♯maj7: a major triad with a major seventh (11 half steps) above F♯. |
 | Which chord has the notes A♭ C E♭ G? |  | A♭maj7 | A♭7; Amaj7; A♭; D♭maj7; A♭m7 | A♭ C E♭ G is A♭maj7: a major triad with a major seventh (11 half steps) above A♭. |
 | Which chord has the notes B♭ D F A? |  | B♭maj7 | B♭7; Bmaj7; B♭; E♭maj7; B♭m7 | B♭ D F A is B♭maj7: a major triad with a major seventh (11 half steps) above B♭. |
@@ -1275,30 +1275,30 @@ Ear-training questions start on a different root each time they play.
 | Which chord has the notes D♭ F A♭ C? |  | D♭maj7 | D♭7; Dmaj7; D♭; F♯maj7; D♭m7 | D♭ F A♭ C is D♭maj7: a major triad with a major seventh (11 half steps) above D♭. |
 | Which chord has the notes E♭ G B♭ D? |  | E♭maj7 | E♭7; Emaj7; E♭; A♭maj7; E♭m7 | E♭ G B♭ D is E♭maj7: a major triad with a major seventh (11 half steps) above E♭. |
 | Which chord has the notes E G♯ B D♯? |  | Emaj7 | E7; Fmaj7; E; Amaj7; Em7 | E G♯ B D♯ is Emaj7: a major triad with a major seventh (11 half steps) above E. |
-| Which chord has the notes F B♭ C? |  | Fsus4 | Fsus2; F♯sus4; F; B♭sus4; F7 | F B♭ C is Fsus4: a perfect fourth (5 half steps) in place of the third, and a fifth above F. The same notes make B♭sus2 when B♭ is lowest. |
-| Which chord has the notes F♯ B C♯? |  | F♯sus4 | F♯sus2; Gsus4; F♯; Bsus4; F♯7 | F♯ B C♯ is F♯sus4: a perfect fourth (5 half steps) in place of the third, and a fifth above F♯. The same notes make Bsus2 when B is lowest. |
-| Which chord has the notes G C D? |  | Gsus4 | Gsus2; A♭sus4; G; Csus4; G7 | G C D is Gsus4: a perfect fourth (5 half steps) in place of the third, and a fifth above G. The same notes make Csus2 when C is lowest. |
-| Which chord has the notes A♭ D♭ E♭? |  | A♭sus4 | A♭sus2; Asus4; A♭; D♭sus4; A♭7 | A♭ D♭ E♭ is A♭sus4: a perfect fourth (5 half steps) in place of the third, and a fifth above A♭. The same notes make D♭sus2 when D♭ is lowest. |
-| Which chord has the notes B♭ E♭ F? |  | B♭sus4 | B♭sus2; Bsus4; B♭; E♭sus4; B♭7 | B♭ E♭ F is B♭sus4: a perfect fourth (5 half steps) in place of the third, and a fifth above B♭. The same notes make E♭sus2 when E♭ is lowest. |
-| Which chord has the notes B E F♯? |  | Bsus4 | Bsus2; Csus4; B; Esus4; B7 | B E F♯ is Bsus4: a perfect fourth (5 half steps) in place of the third, and a fifth above B. The same notes make Esus2 when E is lowest. |
-| Which chord has the notes C F G? |  | Csus4 | Csus2; D♭sus4; C; Fsus4; C7 | C F G is Csus4: a perfect fourth (5 half steps) in place of the third, and a fifth above C. The same notes make Fsus2 when F is lowest. |
-| Which chord has the notes D♭ G♭ A♭? |  | D♭sus4 | D♭sus2; Dsus4; D♭; F♯sus4; D♭7 | D♭ G♭ A♭ is D♭sus4: a perfect fourth (5 half steps) in place of the third, and a fifth above D♭. The same notes make G♭sus2 when G♭ is lowest. |
-| Which chord has the notes E♭ A♭ B♭? |  | E♭sus4 | E♭sus2; Esus4; E♭; A♭sus4; E♭7 | E♭ A♭ B♭ is E♭sus4: a perfect fourth (5 half steps) in place of the third, and a fifth above E♭. The same notes make A♭sus2 when A♭ is lowest. |
-| Which chord has the notes B♭ C F? |  | B♭sus2 | B♭sus4; Bsus2; B♭; E♭sus2; B♭m | B♭ C F is B♭sus2: a major second (2 half steps) in place of the third, and a fifth above B♭. The same notes make Fsus4 when F is lowest. |
-| Which chord has the notes B C♯ F♯? |  | Bsus2 | Bsus4; Csus2; B; Esus2; Bm | B C♯ F♯ is Bsus2: a major second (2 half steps) in place of the third, and a fifth above B. The same notes make F♯sus4 when F♯ is lowest. |
-| Which chord has the notes C D G? |  | Csus2 | Csus4; D♭sus2; C; Fsus2; Cm | C D G is Csus2: a major second (2 half steps) in place of the third, and a fifth above C. The same notes make Gsus4 when G is lowest. |
-| Which chord has the notes D♭ E♭ A♭? |  | D♭sus2 | D♭sus4; Dsus2; D♭; F♯sus2; D♭m | D♭ E♭ A♭ is D♭sus2: a major second (2 half steps) in place of the third, and a fifth above D♭. The same notes make A♭sus4 when A♭ is lowest. |
-| Which chord has the notes E♭ F B♭? |  | E♭sus2 | E♭sus4; Esus2; E♭; A♭sus2; E♭m | E♭ F B♭ is E♭sus2: a major second (2 half steps) in place of the third, and a fifth above E♭. The same notes make B♭sus4 when B♭ is lowest. |
-| Which chord has the notes E F♯ B? |  | Esus2 | Esus4; Fsus2; E; Asus2; Em | E F♯ B is Esus2: a major second (2 half steps) in place of the third, and a fifth above E. The same notes make Bsus4 when B is lowest. |
-| Which chord has the notes F G C? |  | Fsus2 | Fsus4; F♯sus2; F; B♭sus2; Fm | F G C is Fsus2: a major second (2 half steps) in place of the third, and a fifth above F. The same notes make Csus4 when C is lowest. |
-| Which chord has the notes F♯ G♯ C♯? |  | F♯sus2 | F♯sus4; Gsus2; F♯; Bsus2; F♯m | F♯ G♯ C♯ is F♯sus2: a major second (2 half steps) in place of the third, and a fifth above F♯. The same notes make C♯sus4 when C♯ is lowest. |
-| Which chord has the notes G A D? |  | Gsus2 | Gsus4; A♭sus2; G; Csus2; Gm | G A D is Gsus2: a major second (2 half steps) in place of the third, and a fifth above G. The same notes make Dsus4 when D is lowest. |
-| Which chord has the notes A♭ B♭ E♭? |  | A♭sus2 | A♭sus4; Asus2; A♭; D♭sus2; A♭m | A♭ B♭ E♭ is A♭sus2: a major second (2 half steps) in place of the third, and a fifth above A♭. The same notes make E♭sus4 when E♭ is lowest. |
+| Which chord has the notes F B♭ C? |  | Fsus4 | Fsus2; F♯sus4; F; B♭sus4; F7 | F B♭ C is Fsus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above F. The same notes make B♭sus2 when B♭ is lowest. |
+| Which chord has the notes F♯ B C♯? |  | F♯sus4 | F♯sus2; Gsus4; F♯; Bsus4; F♯7 | F♯ B C♯ is F♯sus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above F♯. The same notes make Bsus2 when B is lowest. |
+| Which chord has the notes G C D? |  | Gsus4 | Gsus2; A♭sus4; G; Csus4; G7 | G C D is Gsus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above G. The same notes make Csus2 when C is lowest. |
+| Which chord has the notes A♭ D♭ E♭? |  | A♭sus4 | A♭sus2; Asus4; A♭; D♭sus4; A♭7 | A♭ D♭ E♭ is A♭sus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above A♭. The same notes make D♭sus2 when D♭ is lowest. |
+| Which chord has the notes B♭ E♭ F? |  | B♭sus4 | B♭sus2; Bsus4; B♭; E♭sus4; B♭7 | B♭ E♭ F is B♭sus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above B♭. The same notes make E♭sus2 when E♭ is lowest. |
+| Which chord has the notes B E F♯? |  | Bsus4 | Bsus2; Csus4; B; Esus4; B7 | B E F♯ is Bsus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above B. The same notes make Esus2 when E is lowest. |
+| Which chord has the notes C F G? |  | Csus4 | Csus2; D♭sus4; C; Fsus4; C7 | C F G is Csus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above C. The same notes make Fsus2 when F is lowest. |
+| Which chord has the notes D♭ G♭ A♭? |  | D♭sus4 | D♭sus2; Dsus4; D♭; F♯sus4; D♭7 | D♭ G♭ A♭ is D♭sus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above D♭. The same notes make G♭sus2 when G♭ is lowest. |
+| Which chord has the notes E♭ A♭ B♭? |  | E♭sus4 | E♭sus2; Esus4; E♭; A♭sus4; E♭7 | E♭ A♭ B♭ is E♭sus4: a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps) above E♭. The same notes make A♭sus2 when A♭ is lowest. |
+| Which chord has the notes B♭ C F? |  | B♭sus2 | B♭sus4; Bsus2; B♭; E♭sus2; B♭m | B♭ C F is B♭sus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above B♭. The same notes make Fsus4 when F is lowest. |
+| Which chord has the notes B C♯ F♯? |  | Bsus2 | Bsus4; Csus2; B; Esus2; Bm | B C♯ F♯ is Bsus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above B. The same notes make F♯sus4 when F♯ is lowest. |
+| Which chord has the notes C D G? |  | Csus2 | Csus4; D♭sus2; C; Fsus2; Cm | C D G is Csus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above C. The same notes make Gsus4 when G is lowest. |
+| Which chord has the notes D♭ E♭ A♭? |  | D♭sus2 | D♭sus4; Dsus2; D♭; F♯sus2; D♭m | D♭ E♭ A♭ is D♭sus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above D♭. The same notes make A♭sus4 when A♭ is lowest. |
+| Which chord has the notes E♭ F B♭? |  | E♭sus2 | E♭sus4; Esus2; E♭; A♭sus2; E♭m | E♭ F B♭ is E♭sus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above E♭. The same notes make B♭sus4 when B♭ is lowest. |
+| Which chord has the notes E F♯ B? |  | Esus2 | Esus4; Fsus2; E; Asus2; Em | E F♯ B is Esus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above E. The same notes make Bsus4 when B is lowest. |
+| Which chord has the notes F G C? |  | Fsus2 | Fsus4; F♯sus2; F; B♭sus2; Fm | F G C is Fsus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above F. The same notes make Csus4 when C is lowest. |
+| Which chord has the notes F♯ G♯ C♯? |  | F♯sus2 | F♯sus4; Gsus2; F♯; Bsus2; F♯m | F♯ G♯ C♯ is F♯sus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above F♯. The same notes make C♯sus4 when C♯ is lowest. |
+| Which chord has the notes G A D? |  | Gsus2 | Gsus4; A♭sus2; G; Csus2; Gm | G A D is Gsus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above G. The same notes make Dsus4 when D is lowest. |
+| Which chord has the notes A♭ B♭ E♭? |  | A♭sus2 | A♭sus4; Asus2; A♭; D♭sus2; A♭m | A♭ B♭ E♭ is A♭sus2: a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps) above A♭. The same notes make E♭sus4 when E♭ is lowest. |
 | Which notes are in G7? |  | G B D F | G B D F♯; G B♭ D F; G B D E | G7 stacks a major triad with a minor seventh (10 half steps) above G: G B D F. |
 | Which notes are in D7? |  | D F♯ A C | D F♯ A C♯; D F A C; D F♯ A B | D7 stacks a major triad with a minor seventh (10 half steps) above D: D F♯ A C. |
 | Which notes are in Cmaj7? |  | C E G B | C E G B♭; C E G A; C E♭ G B♭ | Cmaj7 stacks a major triad with a major seventh (11 half steps) above C: C E G B. |
 | Which notes are in Am7? |  | A C E G | A C♯ E G; A C E♭ G; A C♯ E G♯ | Am7 stacks a minor triad with a minor seventh (10 half steps) above A: A C E G. |
-| Which notes are in Bm7♭5? |  | B D F A | B D F♯ A; B D♯ F♯ A; B D♯ F♯ A♯ | Bm7♭5 stacks a minor third, a flat fifth (6 half steps) and a minor seventh above B: B D F A. |
+| Which notes are in Bm7♭5? |  | B D F A | B D F♯ A; B D♯ F♯ A; B D♯ F♯ A♯ | Bm7♭5 stacks a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps) above B: B D F A. |
 | Which notes are in Fmaj7? |  | F A C E | F A C E♭; F A C D; F A♭ C E♭ | Fmaj7 stacks a major triad with a major seventh (11 half steps) above F: F A C E. |
 | Which notes are in E7? |  | E G♯ B D | E G♯ B D♯; E G B D; E G♯ B C♯ | E7 stacks a major triad with a minor seventh (10 half steps) above E: E G♯ B D. |
 | What is the Imaj7 chord in C major? |  | Cmaj7 | Cm7; C7; Cm7♭5 | Stacking the key's own notes four deep gives maj7, m7, m7, maj7, 7, m7 and m7♭5. On C, the 1st note of C major, that is Cmaj7. |
@@ -1436,10 +1436,10 @@ Ear-training questions start on a different root each time they play.
 | Which chord has the notes D F♯ A B? |  | D6 | Dmaj7; E♭6; D7; G6; D | D F♯ A B is D6: a major triad with a major sixth (9 half steps) above D. The same notes make Bm7 when B is lowest. |
 | Which chord has the notes E G♯ B C♯? |  | E6 | Emaj7; F6; E7; A6; E | E G♯ B C♯ is E6: a major triad with a major sixth (9 half steps) above E. The same notes make C♯m7 when C♯ is lowest. |
 | Which chord has the notes G B D E? |  | G6 | Gmaj7; A♭6; G7; C6; G | G B D E is G6: a major triad with a major sixth (9 half steps) above G. The same notes make Em7 when E is lowest. |
-| Which chord has the notes C D E G? |  | Cadd9 | C; D♭add9; Csus2; Fadd9; Cmaj7 | C D E G is Cadd9: a major triad with the ninth (the second, an octave up) added above C. |
-| Which chord has the notes G A B D? |  | Gadd9 | G; A♭add9; Gsus2; Cadd9; Gmaj7 | G A B D is Gadd9: a major triad with the ninth (the second, an octave up) added above G. |
-| Which chord has the notes E F♯ G♯ B? |  | Eadd9 | E; Fadd9; Esus2; Aadd9; Emaj7 | E F♯ G♯ B is Eadd9: a major triad with the ninth (the second, an octave up) added above E. |
-| Which chord has the notes A B C♯ E? |  | Aadd9 | A; B♭add9; Asus2; Dadd9; Amaj7 | A B C♯ E is Aadd9: a major triad with the ninth (the second, an octave up) added above A. |
+| Which chord has the notes C D E G? |  | Cadd9 | C; D♭add9; Csus2; Fadd9; Cmaj7 | C D E G is Cadd9: a major triad with a major ninth (14 half steps, an octave and a whole step) added above C. |
+| Which chord has the notes G A B D? |  | Gadd9 | G; A♭add9; Gsus2; Cadd9; Gmaj7 | G A B D is Gadd9: a major triad with a major ninth (14 half steps, an octave and a whole step) added above G. |
+| Which chord has the notes E F♯ G♯ B? |  | Eadd9 | E; Fadd9; Esus2; Aadd9; Emaj7 | E F♯ G♯ B is Eadd9: a major triad with a major ninth (14 half steps, an octave and a whole step) added above E. |
+| Which chord has the notes A B C♯ E? |  | Aadd9 | A; B♭add9; Asus2; Dadd9; Amaj7 | A B C♯ E is Aadd9: a major triad with a major ninth (14 half steps, an octave and a whole step) added above A. |
 | Which chord has the notes B♭ D F G? |  | B♭6 | B♭maj7; B6; B♭7; E♭6; B♭ | B♭ D F G is B♭6: a major triad with a major sixth (9 half steps) above B♭. The same notes make Gm7 when G is lowest. |
 | Which chord has the notes B D♯ F♯ G♯? |  | B6 | Bmaj7; C6; B7; E6; B | B D♯ F♯ G♯ is B6: a major triad with a major sixth (9 half steps) above B. The same notes make G♯m7 when G♯ is lowest. |
 | Which chord has the notes C E G A? |  | C6 | Cmaj7; D♭6; C7; F6; C | C E G A is C6: a major triad with a major sixth (9 half steps) above C. The same notes make Am7 when A is lowest. |
@@ -1449,9 +1449,9 @@ Ear-training questions start on a different root each time they play.
 | Which chord has the notes F♯ A♯ C♯ D♯? |  | F♯6 | F♯maj7; G6; F♯7; B6; F♯ | F♯ A♯ C♯ D♯ is F♯6: a major triad with a major sixth (9 half steps) above F♯. The same notes make D♯m7 when D♯ is lowest. |
 | Which chord has the notes A♭ C E♭ F? |  | A♭6 | A♭maj7; A6; A♭7; D♭6; A♭ | A♭ C E♭ F is A♭6: a major triad with a major sixth (9 half steps) above A♭. The same notes make Fm7 when F is lowest. |
 | Which notes are in C6? |  | C E G A | C E G B; C E G B♭; C D E G | C6 stacks a major triad with a major sixth (9 half steps) above C: C E G A. |
-| Which notes are in Gadd9? |  | G A B D | G B D E; G B D F♯; G B D F | Gadd9 stacks a major triad with the ninth (the second, an octave up) added above G: G A B D. |
+| Which notes are in Gadd9? |  | G A B D | G B D E; G B D F♯; G B D F | Gadd9 stacks a major triad with a major ninth (14 half steps, an octave and a whole step) added above G: G A B D. |
 | Which notes are in A6? |  | A C♯ E F♯ | A C♯ E G♯; A C♯ E G; A B C♯ E | A6 stacks a major triad with a major sixth (9 half steps) above A: A C♯ E F♯. |
-| Which notes are in Cadd9? |  | C D E G | C E G A; C E G B; C E G B♭ | Cadd9 stacks a major triad with the ninth (the second, an octave up) added above C: C D E G. |
+| Which notes are in Cadd9? |  | C D E G | C E G A; C E G B; C E G B♭ | Cadd9 stacks a major triad with a major ninth (14 half steps, an octave and a whole step) added above C: C D E G. |
 
 ## Ear Training
 
