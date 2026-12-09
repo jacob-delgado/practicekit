@@ -63,6 +63,26 @@ struct QuizBankTests {
         #expect(Set(questions.map(\.presentation)).count == 4)
     }
 
+    /// A scale heard coming down is explained by its third counted up
+    /// from home, not by the third note heard, its sixth.
+    @Test(arguments: [
+        (
+            "ear.scaleMood.major.down",
+            "It was the major scale: the third note up from home is 4 half steps (4 frets) above it, bright like a major chord."
+        ),
+        (
+            "ear.scaleMood.minor",
+            "It was the natural minor scale: the third note up from home is only 3 half steps (3 frets) above it, darker."
+        ),
+    ])
+    func aScalesMoodIsExplainedByItsThirdUpFromHome(id: String, explanation: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.explanation == explanation)
+    }
+
     @Test func everyQuestionSaysWhy() {
         // Act & Assert
         for question in QuizBank.all {
