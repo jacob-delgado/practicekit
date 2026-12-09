@@ -1484,10 +1484,10 @@ Ear-training questions start on a different root each time they play.
 | Which interval do you hear? | Plays notes 0, 5 in turn | Perfect fourth | Major third; Perfect fifth; Major second; Octave | Perfect fourth going up: 5 half steps (5 frets), open and settled. |
 | Which interval do you hear? | Plays notes 0, 7 in turn | Perfect fifth | Perfect fourth; Major third; Major second; Octave | Perfect fifth going up: 7 half steps (7 frets), the root and fifth of a power chord. |
 | Which interval do you hear? | Plays notes 0, 12 in turn | Octave | Perfect fifth; Perfect fourth; Major third; Major second | Octave going up: 12 half steps (12 frets), the same note, higher. |
-| Is this scale major or minor? | Plays notes 0, 2, 4, 5, 7, 9, 11, 12 in turn | Major | Minor | It was the major scale: its third note is 4 half steps (4 frets) up, bright like a major chord. |
-| Is this scale major or minor? | Plays notes 0, 2, 3, 5, 7, 8, 10, 12 in turn | Minor | Major | It was the natural minor scale: its third note is only 3 half steps (3 frets) up, darker. |
-| Is this scale major or minor? | Plays notes 12, 11, 9, 7, 5, 4, 2, 0 in turn | Major | Minor | It was the major scale: its third note is 4 half steps (4 frets) up, bright like a major chord. |
-| Is this scale major or minor? | Plays notes 12, 10, 8, 7, 5, 3, 2, 0 in turn | Minor | Major | It was the natural minor scale: its third note is only 3 half steps (3 frets) up, darker. |
+| Is this scale major or minor? | Plays notes 0, 2, 4, 5, 7, 9, 11, 12 in turn | Major | Minor | It was the major scale: the third note up from home is 4 half steps (4 frets) above it, bright like a major chord. |
+| Is this scale major or minor? | Plays notes 0, 2, 3, 5, 7, 8, 10, 12 in turn | Minor | Major | It was the natural minor scale: the third note up from home is only 3 half steps (3 frets) above it, darker. |
+| Is this scale major or minor? | Plays notes 12, 11, 9, 7, 5, 4, 2, 0 in turn | Major | Minor | It was the major scale: the third note up from home is 4 half steps (4 frets) above it, bright like a major chord. |
+| Is this scale major or minor? | Plays notes 12, 10, 8, 7, 5, 3, 2, 0 in turn | Minor | Major | It was the natural minor scale: the third note up from home is only 3 half steps (3 frets) above it, darker. |
 
 ### Intermediate (17)
 

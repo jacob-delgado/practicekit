@@ -175,9 +175,11 @@ extension QuizBank {
             topic: .earTraining, rank: .developing, prompt: "Is this scale major or minor?",
             presentation: .sound(.melody(down ? notes.reversed() : notes)),
             answer: major ? "Major" : "Minor", either: "Major", or: "Minor",
+            // Counted up from home whichever way it was played: coming down,
+            // the third note heard is the sixth.
             explanation: major
-                ? "It was the major scale: its third note is \(halfStepsAndFrets(4)) up, bright like a major chord."
-                : "It was the natural minor scale: its third note is only \(halfStepsAndFrets(3)) up, darker."
+                ? "It was the major scale: the third note up from home is \(halfStepsAndFrets(4)) above it, bright like a major chord."
+                : "It was the natural minor scale: the third note up from home is only \(halfStepsAndFrets(3)) above it, darker."
         )
     }
 
