@@ -181,9 +181,14 @@ final class ScaleModel {
             }
             return
         }
-        let passed = progress.filter { $0.value.passedAt != nil }
-        let lastSeen = passed.compactMapValues { $0.reviewedAt ?? $0.passedAt }
-        switch ScalePath.forDay(lastSeen: lastSeen, on: date) {
+        let histories: [ScaleHistory]
+        do {
+            histories = try journal.scaleHistories(for: person)
+        } catch {
+            mode = .failed("Your scale progress couldn't be read.")
+            return
+        }
+        switch ScalePath.forDay(histories, on: date, rules: rules) {
         case .review(let step):
             mode = .review(step, done: false)
         case .learn(let step):
@@ -191,7 +196,8 @@ final class ScaleModel {
             mode = .learning(
                 step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
         case nil:
-            mode = .pathDone(review: ScalePath.seenLongestAgo(lastSeen: lastSeen))
+            mode = .pathDone(
+                review: ScalePath.seenLongestAgo(histories, on: date, rules: rules))
         }
     }
 }

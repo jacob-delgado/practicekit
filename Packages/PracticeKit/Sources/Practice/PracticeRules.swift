@@ -33,6 +33,17 @@ public struct PracticeRules: Equatable, Sendable, Codable {
     /// Whether a long session plans a break; the person can turn it off in
     /// Settings.
     public var takesBreaks = true
+    /// Days after a scale passes that the scale step opens with one run of
+    /// it from memory, a check: soon after, then further apart, so it is
+    /// recalled just as it would start to fade. After the last, it joins
+    /// the weekly review.
+    public var scaleCheckDays = [1, 3, 7]
+    /// Days after a passed scale is missed from memory that it is played
+    /// from memory again.
+    public var daysToCheckAgainAfterMiss = 2
+    /// Misses from memory in a row that put a passed scale back on the
+    /// path, to pass its first part again: one miss could be a cold hand.
+    public var missesToRelearn = 2
 
     /// The longest stretch of practice a long session plans between
     /// breaks: its practice is split evenly into stretches no longer than

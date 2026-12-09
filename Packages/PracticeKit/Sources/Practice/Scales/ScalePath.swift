@@ -149,8 +149,9 @@ extension ScaleStep {
 }
 
 /// The app's own beginner order through the scales: one at a time until it
-/// passes its gate. Once a week, on the review day, the scale step brings
-/// back the passed scale played longest ago for a minute's review instead.
+/// passes its gate. A passed scale is played from memory on its check
+/// days, then joins the weekly turn: on the review day, the scale step
+/// brings back the one played longest ago for a minute's review instead.
 /// The scale is not tied to the song's key.
 public enum ScalePath {
     /// The order, easiest first: the minor pentatonic box most players learn
@@ -198,30 +199,32 @@ public enum ScalePath {
     }
 
     /// The scale the path asks for on `date`: a passed one due for review
-    /// (the review day), else the next to learn; nil once every scale is passed and
-    /// none is due. `lastSeen` maps each passed scale to when it was last
-    /// reviewed, or passed. The scale step and Today both ask this, so the
-    /// plan names the scale the session shows.
+    /// (the review day), else one that slipped, to learn again, else the
+    /// next to learn; nil once every scale is passed and none is due. The
+    /// scale step and Today both ask this, so the plan names the scale the
+    /// session shows. A check due (``check(_:on:rules:path:calendar:)``)
+    /// comes first, in the same step.
     public static func forDay(
-        lastSeen: [String: Date], on date: Date, path: [ScaleStep] = beginner,
-        calendar: Calendar = .current
+        _ histories: [ScaleHistory], on date: Date, rules: PracticeRules = PracticeRules(),
+        path: [ScaleStep] = beginner, calendar: Calendar = .current
     ) -> Day? {
-        if let review = review(lastSeen: lastSeen, on: date, path: path, calendar: calendar) {
+        if let review = review(histories, on: date, rules: rules, path: path, calendar: calendar) {
             return .review(review)
         }
-        return current(passed: Set(lastSeen.keys), path: path).map(Day.learn)
+        if let slipped = relearn(histories, path: path) { return .learn(slipped) }
+        let passed = Set(histories.filter { $0.passedAt != nil }.map(\.scaleID))
+        return current(passed: passed, path: path).map(Day.learn)
     }
 
     /// The passed scale to review on `date`, on the review day only (see
-    /// ``nextReviewDay(from:calendar:)``): the one seen longest ago.
-    /// `lastSeen` maps each passed scale to when it was last reviewed, or
-    /// passed if never reviewed.
+    /// ``nextReviewDay(from:calendar:)``): the one in the weekly turn
+    /// seen longest ago.
     public static func review(
-        lastSeen: [String: Date], on date: Date, path: [ScaleStep] = beginner,
-        calendar: Calendar = .current
+        _ histories: [ScaleHistory], on date: Date, rules: PracticeRules = PracticeRules(),
+        path: [ScaleStep] = beginner, calendar: Calendar = .current
     ) -> ScaleStep? {
         guard WarmUp.exercise(on: date, calendar: calendar) == .loosening else { return nil }
-        return seenLongestAgo(lastSeen: lastSeen, path: path)
+        return seenLongestAgo(histories, on: date, rules: rules, path: path, calendar: calendar)
     }
 
     /// The first review day on or after `date`'s day: the warm-up's
@@ -233,14 +236,20 @@ public enum ScalePath {
         return week.first { WarmUp.exercise(on: $0, calendar: calendar) == .loosening } ?? today
     }
 
-    /// The passed scale on `path` played longest ago: the one the next
-    /// review brings back. `lastSeen` maps each passed scale to when it was
-    /// last reviewed, or passed if never reviewed.
+    /// The scale in the weekly turn on `date` seen longest ago, on the
+    /// path or chosen off it: the one the next review brings back, the
+    /// path's first on a tie.
     public static func seenLongestAgo(
-        lastSeen: [String: Date], path: [ScaleStep] = beginner
+        _ histories: [ScaleHistory], on date: Date, rules: PracticeRules = PracticeRules(),
+        path: [ScaleStep] = beginner, calendar: Calendar = .current
     ) -> ScaleStep? {
-        path.filter { lastSeen[$0.id] != nil }
-            .min { (lastSeen[$0.id] ?? .distantPast) < (lastSeen[$1.id] ?? .distantPast) }
+        let turn = histories.compactMap { history in
+            history.isInWeeklyTurn(on: date, rules: rules, calendar: calendar)
+                ? history.lastSeen.map { (history.scaleID, $0) } : nil
+        }
+        return
+            turn.min { ($0.1, rank($0.0, on: path), $0.0) < ($1.1, rank($1.0, on: path), $1.0) }
+            .flatMap { ScaleStep(id: $0.0) }
     }
 }
 
