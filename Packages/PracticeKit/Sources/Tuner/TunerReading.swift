@@ -68,10 +68,12 @@ public struct TunerReading: Equatable, Sendable {
     /// Whether the note is close enough to call in tune.
     public var isInTune: Bool { abs(cents) < Self.inTuneCents }
 
-    /// What to do, in plain words.
+    /// What to do, in plain words; the needle shows how far. A sharp
+    /// string is loosened below the note and brought up to it, as a string
+    /// tuned up to pitch holds it.
     public var advice: String {
         if isInTune { return "In tune" }
-        let amount = "\(Int(abs(cents).rounded())) cents"
-        return cents > 0 ? "\(amount) sharp: tune down" : "\(amount) flat: tune up"
+        return cents > 0
+            ? "Sharp: loosen below the note, then tune up to it" : "Flat: tune up to the note"
     }
 }

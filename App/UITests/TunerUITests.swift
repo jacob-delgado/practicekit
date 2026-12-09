@@ -15,14 +15,18 @@ final class TunerUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheTunerHearsAnASharpAndSaysToTuneDown() throws {
+    func testTheTunerHearsAnASharpAndSaysToComeUpToTheNote() throws {
         // Act: the test input plays the A string 8 cents sharp
         let app = openTuner()
 
-        // Assert
+        // Assert: what to do, in plain words with no cents
         let tuner = app.windows["Tuner"]
         XCTAssertTrue(tuner.staticTexts["A 2"].waitForExistence(timeout: 10))
-        XCTAssertTrue(tuner.staticTexts["8 cents sharp: tune down"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            tuner.staticTexts["Sharp: loosen below the note, then tune up to it"]
+                .waitForExistence(timeout: 5))
+        let cents = tuner.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'cents'"))
+        XCTAssertEqual(cents.count, 0)
     }
 
     @MainActor
