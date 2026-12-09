@@ -47,6 +47,11 @@ struct SongPickerSheet: View {
                         }
                     }
                 }
+                // A double-click chooses, as in a Mac chooser.
+                .contextMenu(forSelectionType: Choice.self) { _ in
+                } primaryAction: { chosen in
+                    if let choice = chosen.first { finish(choosing: choice) }
+                }
                 .frame(minHeight: 240)
                 .accessibilityLabel("Songs to choose from")
             }
@@ -55,13 +60,7 @@ struct SongPickerSheet: View {
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Done") {
-                    if let selection {
-                        let part = songs.first { $0.relativePath == selection.path }
-                            .flatMap { sections[$0.id] }?
-                            .first { $0.id == selection.sectionID }
-                        choose(selection.path, part)
-                    }
-                    dismiss()
+                    if let selection { finish(choosing: selection) }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(selection == nil)
@@ -74,6 +73,15 @@ struct SongPickerSheet: View {
                 sections[song.id] = parts(song)
             }
         }
+    }
+
+    /// Works on `choice`, the song or its section, and closes.
+    private func finish(choosing choice: Choice) {
+        let part = songs.first { $0.relativePath == choice.path }
+            .flatMap { sections[$0.id] }?
+            .first { $0.id == choice.sectionID }
+        choose(choice.path, part)
+        dismiss()
     }
 }
 
