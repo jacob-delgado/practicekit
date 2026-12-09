@@ -326,10 +326,12 @@ by the input and output latency; tempo and length lock once a loop exists.
   of your 120 minutes" on a long day): each step's minutes (1 to 60), its
   place (select it, then Move Up or Move Down under the list, ⌥⌘↑ or ⌥⌘↓,
   or drag it: one way to move, as a Mac list has), removing a step, and
-  adding one of the method's steps or what's chosen. The list shows all
-  eight steps of a full plan without scrolling, on the smallest screen
-  too. The total
-  follows the edits, and Done waits for at least 5 minutes. *Reset to
+  adding one of the method's steps or what's chosen. The list is as tall
+  as its steps, up to eight and a half rows: a full plan's eight fit
+  whole, on the smallest screen too, with no space under a shorter one,
+  and a longer plan shows half a row to say the list scrolls. A step
+  removed leaves its room, so what's under the list stays under the
+  pointer. The total follows the edits, and Done waits for at least 5 minutes. *Reset to
   Suggested* goes back, in the sheet and on Today. Changing what to work on
   or the length suggests a new plan. *Start Session* approves the plan; a
   plan never starts on its own.
