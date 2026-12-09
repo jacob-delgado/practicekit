@@ -30,6 +30,30 @@ final class TunerUITests: XCTestCase {
     }
 
     @MainActor
+    func testATuningIsChosenFromTheList() throws {
+        // Arrange
+        let app = openTuner()
+        let tuner = app.windows["Tuner"]
+        let tuning = tuner.buttons["Tuning: Standard"]
+        XCTAssertTrue(tuning.waitForExistence(timeout: 5))
+
+        // Act: open the list, and choose E♭ standard
+        tuning.click()
+        let eFlat = app.popovers.radioButtons["E♭ standard (half step down)"]
+        let listed = eFlat.waitForExistence(timeout: 5)
+        eFlat.click()
+
+        // Assert: one click chose it from the ten and closed the list, its
+        // strings in flats
+        XCTAssertTrue(listed, "the tunings are listed")
+        XCTAssertTrue(
+            tuner.buttons["Tuning: E♭ standard (half step down)"].waitForExistence(timeout: 5))
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: eFlat)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(tuner.buttons["Play the B♭ string"].exists)
+    }
+
+    @MainActor
     func testTheTunerPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openTuner()

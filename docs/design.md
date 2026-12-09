@@ -453,7 +453,8 @@ Every suggestion the user takes is recorded.
   ends, with an in-tune band
   (within 3 cents: past that, a fretted chord audibly beats) that shows,
   with the middle mark, only once a note is heard, so the idle tuner never
-  looks in tune; the six strings (tap to hear a reference), tuning advice in plain words,
+  looks in tune; *Tuning: Standard*, which lists the ten tunings to
+  choose one from; the six strings (tap to hear a reference), tuning advice in plain words,
   never cents ("Sharp: loosen below the note, then tune up to it", as a
   string tuned up to pitch holds it; "Flat: tune up to the note"), *I'll
   use my own tuner*. Reference A = 440 Hz.
