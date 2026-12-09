@@ -343,7 +343,8 @@ by the input and output latency; tempo and length lock once a loop exists.
   *Start Session* approves the plan; a plan never starts on its own.
 - **Today's goals:** tempo, clean streak, time or items, free text; each
   marked *from your teacher*, *added by you* or *suggested by PracticeKit*
-  (shown only when none are set). Check off, add, remove. A tempo or a
+  (shown only when none are set, and only with a song chosen, since it is
+  about the song's hardest part). Check off, add, remove. A tempo or a
   clean streak is for one thing today can work on (the song or its part,
   listed first, a scale, a chord change), and only its reps count: a tempo
   goal is met by 5 clean in a row at that tempo or faster ("Harbor Road,

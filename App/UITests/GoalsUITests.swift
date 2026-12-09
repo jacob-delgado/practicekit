@@ -65,8 +65,9 @@ final class GoalsUITests: XCTestCase {
 
     @MainActor
     func testTheSuggestedGoalIsAddedWithOneClick() throws {
-        // Arrange: no goals yet, so PracticeKit suggests one
+        // Arrange: a song and no goals yet, so PracticeKit suggests one
         let app = launchToday()
+        app.chooseSong("Song A")
         let add = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH 'Add the suggested goal: '")
         ).firstMatch
@@ -79,6 +80,24 @@ final class GoalsUITests: XCTestCase {
         // Assert: it is today's goal, marked as suggested
         XCTAssertTrue(app.checkBoxes[suggestion].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["suggested by PracticeKit"].exists)
+    }
+
+    @MainActor
+    func testNoGoalIsSuggestedWithoutASong() throws {
+        // Arrange: Song A chosen, and its goal suggested
+        let app = launchToday()
+        app.chooseSong("Song A")
+        let add = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Add the suggested goal: '")
+        ).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+
+        // Act: drills only
+        app.buttons["Remove Song"].click()
+
+        // Assert: nothing suggested about a song that isn't today's
+        XCTAssertTrue(add.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add a Goal…"].exists)
     }
 
     @MainActor

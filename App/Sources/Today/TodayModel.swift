@@ -326,9 +326,11 @@ final class TodayModel {
         }
     }
 
-    /// The suggestion shown when no goal is set: the method's own target.
-    var suggestedGoal: String {
-        "Play the hardest part \(rules.cleanToPass) times clean in a row"
+    /// The suggestion shown when no goal is set: the method's own target
+    /// for the song chosen. None without a song, which it would be about.
+    var suggestedGoal: String? {
+        guard songPath != nil else { return nil }
+        return "Play the hardest part \(rules.cleanToPass) times clean in a row"
     }
 }
 
