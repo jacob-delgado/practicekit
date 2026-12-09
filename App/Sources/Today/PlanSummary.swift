@@ -39,9 +39,9 @@ struct PlanSummary: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 2) {
+                    // Plain text, at the margin of the line under it.
                     if let sittingNote {
-                        Label(sittingNote, systemImage: "clock")
-                            .fixedSize(horizontal: false, vertical: true)
+                        Text(sittingNote).fixedSize(horizontal: false, vertical: true)
                     }
                     Text("Go over or under; the journal records what happened.")
                 }
