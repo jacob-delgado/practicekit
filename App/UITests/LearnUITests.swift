@@ -348,7 +348,7 @@ final class LearnUITests: XCTestCase {
 
         // Assert: advice, not a lock
         let advice =
-            "Best after the Keys lessons, A minor pentatonic (position 1), G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1)."
+            "Best after the Keys lessons, A minor pentatonic (position 1), G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1). They're open now; this is only advice."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", advice, advice)

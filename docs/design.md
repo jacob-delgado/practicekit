@@ -1437,8 +1437,10 @@ One page with no scrolling:
   names what they are built from, where a mode is chosen: "Best after the
   Keys lessons, A minor pentatonic (position 1), G major pentatonic
   (position 1), G major (open position), A natural minor (position 1)
-  and C major (position 1).": the boxes, then the major or minor each of
-  the path's modes changes a note of. Once some are done, each is still
+  and C major (position 1). They're open now; this is only advice.": the
+  boxes, then the major or minor each of the path's modes changes a note
+  of, and that they're open, as "best after" alone read as a lock. Once
+  some are done, each is still
   named once: "Best after the Keys lessons and five scales. Done: the
   Keys lessons. Still to do: A minor pentatonic (position 1), …", over
   the Modes lessons

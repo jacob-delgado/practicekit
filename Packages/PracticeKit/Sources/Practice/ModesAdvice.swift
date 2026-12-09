@@ -5,13 +5,15 @@ extension TheoryLesson {
     /// What the modes build on, said as advice: the Keys lessons and the
     /// scales on the path each mode changes a note of, each named once,
     /// as all of them or as what's done and what's still to do. Nil once
-    /// all are done. The modes stay open either way.
+    /// all are done. The modes stay open either way, and it says so, as
+    /// "best after" alone read as a lock.
     public static func modesAdvice(done: Set<String>, passedScales: Set<String>) -> String? {
         let keysDone = keys.allSatisfy { done.contains($0.id) }
         let foundations = ScalePath.modesFoundations
         let scalesDone = foundations.filter { passedScales.contains($0.id) }
+        let open = " They're open now; this is only advice."
         guard keysDone || !scalesDone.isEmpty else {
-            return "Best after \(listing(withKeys: true, scales: foundations))."
+            return "Best after \(listing(withKeys: true, scales: foundations))." + open
         }
         guard let left = stillToDo(done: done, passedScales: passedScales) else { return nil }
         let doneNow =
@@ -20,6 +22,7 @@ extension TheoryLesson {
             : listing(withKeys: keysDone, scales: scalesDone)
         return
             "Best after the Keys lessons and \(spelledOut(foundations.count)) scales. Done: \(doneNow). Still to do: \(left)."
+            + open
     }
 
     /// The advice where room is short, as in Choose Scale: only what is
