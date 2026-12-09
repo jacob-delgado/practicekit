@@ -4,6 +4,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import SongTempo
 
 /// A guided session as it runs: the steps, the coach for each, the clock,
 /// and the journal records they write to.
@@ -57,6 +58,9 @@ final class SessionModel {
     let rules: PracticeRules
     private let journal: Journal
     private let problems: LibraryProblems
+    /// Song tempos corrected, which the runs the session keeps (its first
+    /// runs, a rep saved on Try Again) move with.
+    let corrector: TempoCorrector
     /// The scale step's scale and gate, when the plan has a scale step.
     let scales: ScaleModel?
     /// Each chord changes step's model, by the song's path or the pair's
@@ -69,12 +73,13 @@ final class SessionModel {
     var isFocused = false
 
     init(
-        journal: Journal, problems: LibraryProblems, person: Person, plan: ApprovedPlan,
-        songPath: String?, details: [String?], targets: PlanTargets, rules: PracticeRules,
-        playableSongPaths: Set<String>, at date: Date = .now
+        journal: Journal, problems: LibraryProblems, corrector: TempoCorrector, person: Person,
+        plan: ApprovedPlan, songPath: String?, details: [String?], targets: PlanTargets,
+        rules: PracticeRules, playableSongPaths: Set<String>, at date: Date = .now
     ) throws {
         self.journal = journal
         self.problems = problems
+        self.corrector = corrector
         self.playableSongPaths = playableSongPaths
         record = try journal.startSession(
             for: person, plannedMinutes: plan.totalMinutes, songPath: songPath,
@@ -247,13 +252,9 @@ final class SessionModel {
             carryRuns(from: oldValue.covering)
         }
     }
-    /// How each step's first run was played, by step, once played; moved
-    /// when its song's tempo is corrected (SessionModel+FirstRun.swift).
-    var firstRuns: [Int: HowPlayed] = [:]
-    /// The corrections of a song's tempo made during the session, oldest
-    /// first, for a rep saved late (Try Again) to move as its saved
-    /// neighbors did.
-    @ObservationIgnored var tempoCorrections: [TempoCorrectionMade] = []
+    /// How each step's first run was played, by step, once played; said
+    /// at the tempo kept now (SessionModel+FirstRun.swift).
+    var firstRuns: [Int: FirstRun] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?
@@ -287,10 +288,11 @@ final class SessionModel {
         let tempo = run.step.kind.repTempo(songBPM: songPlaying.tempoBPM, clickBPM: clickBPM)
         let date = Date.now
         let songPath = run.step.kind.playsSong ? song(ofStep: run.index)?.path : nil
-        problems.attempt(.notSaved("your rep")) { [journal, weak self] in
-            // Saved on Try Again after a correction, it moves as the reps
-            // saved before the correction did.
-            let saved = self?.tempo(tempo, ofSong: songPath, playedAt: date) ?? tempo
+        problems.attempt(.notSaved("your rep")) { [journal, corrector] in
+            // Saved on Try Again after a correction, even one saved by the
+            // same Try Again a moment before, it moves as the reps saved
+            // before the correction did.
+            let saved = corrector.tempo(tempo, ofSong: songPath, playedAt: date)
             try journal.recordRep(
                 clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: saved,
                 guitar: played.guitar, covering: played.covering.coverage, in: step, at: date)
@@ -298,8 +300,11 @@ final class SessionModel {
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
         // Only a step that plays the song has a first run.
         if recorded.wasFirstRun {
-            firstRuns[run.index] = HowPlayed(
-                tempoBPM: tempo, fullSpeedBPM: songPlaying.fullSpeedBPM, guitar: played.guitar)
+            firstRuns[run.index] = FirstRun(
+                played: HowPlayed(
+                    tempoBPM: tempo, fullSpeedBPM: songPlaying.fullSpeedBPM,
+                    guitar: played.guitar),
+                at: date)
         }
         if recorded.broughtHelp { noteHelpShown() }
     }

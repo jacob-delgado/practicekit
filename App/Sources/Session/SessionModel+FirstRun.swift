@@ -24,7 +24,7 @@ extension SessionModel {
         guard let step = namedFirstRunStep, let first = run.coaches[step].firstRun else {
             return nil
         }
-        return (firstRuns[step] ?? HowPlayed()).said(first)
+        return howFirstRunPlayed(inStep: step).said(first)
     }
 
     /// How the step's first run went, as played, once played: "Cold run:
@@ -32,66 +32,21 @@ extension SessionModel {
     var stepFirstRunLine: String? {
         guard let first = coach.firstRun else { return nil }
         let label = coach.coldRun == nil ? "First run" : "Cold run"
-        return "\(label): \((firstRuns[run.index] ?? HowPlayed()).said(first))"
+        return "\(label): \(howFirstRunPlayed(inStep: run.index).said(first))"
     }
 
-    /// Moves the first runs of the steps that played the corrected song
-    /// as the journal moved their reps, so the coach and Session Saved say
-    /// the tempo that is kept: an undo puts back exactly those its change
-    /// moved. A run played against another full speed (a correction saved
-    /// on Try Again) was never at the old tempo, so it stays.
-    func tempoCorrected(_ correction: TempoCorrector.Correction) {
-        let path = correction.songPath
-        if let undone = tempoCorrections.last(where: { $0.correction.id == correction.undoing }) {
-            for (step, played) in undone.firstRunsBefore { firstRuns[step] = played }
-        }
-        if let finishing = correction.finishing {
-            moveFirstRuns(ofSong: path, by: finishing.change)
-        }
-        let before = correction.move.map { moveFirstRuns(ofSong: path, by: $0.change) } ?? [:]
-        tempoCorrections.append(
-            TempoCorrectionMade(correction: correction, firstRunsBefore: before))
-    }
-
-    /// Moves the first runs played on the song at `path` against
-    /// `change`'s old full speed to its new one, returning them as they
-    /// were, by step.
-    @discardableResult
-    private func moveFirstRuns(ofSong path: String, by change: FullSpeedChange) -> [Int: HowPlayed]
-    {
-        var before: [Int: HowPlayed] = [:]
-        for (step, played) in firstRuns
-        where song(ofStep: step)?.path == path && played.fullSpeedBPM == change.old {
-            before[step] = played
-            firstRuns[step] = HowPlayed(
-                tempoBPM: played.tempoBPM.map(change.moved), fullSpeedBPM: change.new,
-                guitar: played.guitar)
-        }
-        return before
-    }
-
-    /// `bpm`, a rep's tempo on the song at `path` played at `date`, moved
-    /// as the journal moved the reps saved by then: by each change since
-    /// whose runs it would have been among, and back exactly by an undo of
-    /// one that moved it.
-    func tempo(_ bpm: Int?, ofSong path: String?, playedAt date: Date) -> Int? {
-        var bpm = bpm
-        var beforeChange: [UUID: Int?] = [:]
-        for made in tempoCorrections where made.correction.songPath == path {
-            let correction = made.correction
-            if let undone = correction.undoing, let was = beforeChange[undone] {
-                bpm = was
-                continue
-            }
-            if let finishing = correction.finishing, date < finishing.playedBefore {
-                bpm = bpm.map(finishing.change.moved)
-            }
-            if let move = correction.move, date < move.playedBefore {
-                beforeChange[correction.id] = bpm
-                bpm = bpm.map(move.change.moved)
-            }
-        }
-        return bpm
+    /// How the first run of step `step` was played, at the tempo the
+    /// journal keeps its rep at now: moved with its song's tempo since, as
+    /// the journal moved the rep, so the coach and Session Saved say the
+    /// tempo that is kept.
+    private func howFirstRunPlayed(inStep step: Int) -> HowPlayed {
+        guard let first = firstRuns[step] else { return HowPlayed() }
+        let path = song(ofStep: step)?.path
+        var played = first.played
+        played.tempoBPM = corrector.tempo(played.tempoBPM, ofSong: path, playedAt: first.at)
+        played.fullSpeedBPM = corrector.tempo(
+            played.fullSpeedBPM, ofSong: path, playedAt: first.at)
+        return played
     }
 
     /// The song step `index` plays: a song step's, or the song a review is
@@ -148,11 +103,10 @@ extension SessionModel {
     }
 }
 
-/// A change to a song's tempo saved during the session, and the first
-/// runs it moved as they were, for an undo of it to put back.
-struct TempoCorrectionMade {
-    let correction: TempoCorrector.Correction
-    let firstRunsBefore: [Int: HowPlayed]
+/// A step's first run as it was played, and when.
+struct FirstRun {
+    let played: HowPlayed
+    let at: Date
 }
 
 /// How a run was played, or the session's song plays: its tempo at the

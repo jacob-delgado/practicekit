@@ -40,10 +40,11 @@ final class Disk {
     }
 }
 
-/// Harbor Road, found at 184 BPM, in a folder of its own, with Sam's runs
-/// on it at 70 and 84 BPM in a journal on a disk that can fill up.
+/// A song (Harbor Road, found at 184 BPM) in a folder of its own, with
+/// Sam's runs on it at 70 and 84 BPM in a journal on a disk that can fill
+/// up.
 @MainActor
-struct HarborRoad {
+struct PlayedSong {
     /// When Sam played the runs: an hour ago.
     static let played = Date.now - 3_600
 
@@ -55,20 +56,20 @@ struct HarborRoad {
     /// The session Sam played the runs in.
     let session: PracticeSession
 
-    init(tempoBPM: Double = 184) throws {
+    init(name: String = "Harbor Road", tempoBPM: Double = 184) throws {
         folder = FileManager.default.temporaryDirectory
-            .appending(path: "SongTempoTests-\(UUID().uuidString)/Harbor Road")
-        let info = SongInfo(tempoBPM: tempoBPM, title: "Harbor Road")
+            .appending(path: "SongTempoTests-\(UUID().uuidString)/\(name)")
+        let info = SongInfo(tempoBPM: tempoBPM, title: name)
         try info.save(to: SongInfo.url(in: folder))
         song = Song(
-            name: "Harbor Road", relativePath: "Harbor Road", folder: folder, stems: nil,
-            info: info, coverArt: nil)
+            name: name, relativePath: name, folder: folder, stems: nil, info: info,
+            coverArt: nil)
         let disk = Disk()
         self.disk = disk
         journal = try Journal(url: nil) { try disk.save($0) }
         sam = try journal.addPerson(named: "Sam", role: .student)
         session = try journal.startSession(
-            for: sam, plannedMinutes: 20, songPath: "Harbor Road",
+            for: sam, plannedMinutes: 20, songPath: name,
             steps: [.init(kind: "song", minutes: 10)], at: Self.played)
         try play([70, 84], at: Self.played)
     }
