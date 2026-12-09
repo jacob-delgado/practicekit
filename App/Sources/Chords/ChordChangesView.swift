@@ -301,6 +301,7 @@ private func chordStepPreview(
     return Group {
         if let model { ChordChangesView(model: model) }
     }
+    .environment(MetronomeModel(offline: true))
     .frame(width: 900, height: 700)
 }
 

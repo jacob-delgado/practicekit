@@ -556,9 +556,14 @@ Every suggestion the user takes is recorded.
   difficulty; the choice is saved per song and plays when picked. *2. Practice changes:* the song's
   changes ranked by need (frequency and the person's slowest), each showing
   the chosen shapes, and a **one-minute changes** drill (timer, count, last
-  and best, *Hear the change*). The minute holds while the session is
-  paused. Two chords chosen on Today are drilled the same way, kept under no
-  song, and chart with every other change in Progress. A song saved with
+  and best, *Hear the change*). The minute is counted in with the click's
+  own count-in (its bars, at least one, at its tempo, beats shown as
+  they click), so the first change isn't lost; a click already running
+  plays on after it. While it runs, *Stop the Minute* ends it without a
+  count and *Restart the Minute* starts it over, counted in. The minute
+  holds while the session is paused; a pause during the count-in starts
+  it over. Two chords chosen on Today are drilled the same way, kept
+  under no song, and chart with every other change in Progress. A song saved with
   its Key moved is drilled as it is heard: its chords, its key and the
   chords found are moved with it ("Key: A major (probably), with the song
   moved up 2 frets"), since those are the shapes the hands play along to;

@@ -2,37 +2,76 @@ import Practice
 import SwiftUI
 import Theory
 
-/// The one-minute changes drill on the chosen change: the minute counted
-/// down, then the clean changes counted and saved.
+/// The one-minute changes drill on the chosen change: counted in with the
+/// click's count-in, so the first change isn't lost; the minute counted
+/// down, with Stop and Restart; then the clean changes counted and saved.
 struct MinuteDrillView: View {
     @Bindable var model: ChordStepModel
     /// The change's last and best, said once a minute is saved.
     let score: String
+    @Environment(MetronomeModel.self) private var metronome
     @State private var count = 0
 
     private static let clockFont = Font.system(size: 48, weight: .semibold).monospacedDigit()
 
     var body: some View {
-        switch model.drill {
-        case .none, .chosen(_, .ready):
-            Button("Start the Minute") { model.startDrill() }
-        case .chosen(_, .running), .chosen(_, .held):
-            TimelineView(.periodic(from: .now, by: 0.2)) { context in
-                let left = model.drill.remaining(at: context.date) ?? 0
-                Text("\(max(0, Int(left.rounded(.up)))) s")
-                    .font(Self.clockFont)
-                    .onChange(of: context.date) { _, date in model.tick(date) }
+        Group {
+            switch model.drill {
+            case .none, .chosen(_, .ready):
+                Button("Start the Minute") { model.startDrill(countIn: metronome.leadIn()) }
+            case .chosen(_, .countingIn):
+                TimelineView(.periodic(from: .now, by: 0.05)) { context in
+                    countIn(at: context.date)
+                        .onChange(of: context.date) { _, date in model.tick(date) }
+                }
+                Text("Counting in: start changing on the beat after the count.")
+                underWay
+            case .chosen(_, .running), .chosen(_, .held):
+                TimelineView(.periodic(from: .now, by: 0.2)) { context in
+                    let left = model.drill.remaining(at: context.date) ?? 0
+                    Text("\(max(0, Int(left.rounded(.up)))) s")
+                        .font(Self.clockFont)
+                        .onChange(of: context.date) { _, date in model.tick(date) }
+                }
+                if case .chosen(_, .held) = model.drill {
+                    Text("Held while the session is paused.")
+                } else {
+                    Text("Change back and forth. Count each clean change.")
+                }
+                underWay
+            case .chosen(_, .counting):
+                counting
+            case .chosen(_, .saved(let saved)):
+                Text("Saved \(saved). \(score).")
+                Button("Another Minute") { model.startDrill(countIn: metronome.leadIn()) }
             }
-            if case .chosen(_, .held) = model.drill {
-                Text("Held while the session is paused.")
-            } else {
-                Text("Change back and forth. Count each clean change.")
-            }
-        case .chosen(_, .counting):
-            counting
-        case .chosen(_, .saved(let saved)):
-            Text("Saved \(saved). \(score).")
-            Button("Another Minute") { model.startDrill() }
+        }
+        // A count-in cut short, by Stop or a pause, takes its clicks along.
+        .onChange(of: model.isCountingIn) { _, isCountingIn in
+            if !isCountingIn { metronome.endLeadIn() }
+        }
+    }
+
+    /// The count-in's beat now, counted up as the click counts it: "3".
+    private func countIn(at date: Date) -> some View {
+        let settings = metronome.settings
+        let beats = settings.leadInBars * settings.beatsPerBar
+        let left = model.drill.countInRemaining(at: date) ?? 0
+        let beatsLeft = Int((left * settings.tempoBPM / 60).rounded(.up))
+        let played = min(max(beats - beatsLeft, 0), beats - 1)
+        let beat = played % settings.beatsPerBar + 1
+        return Text("\(beat)")
+            .font(Self.clockFont)
+            .accessibilityLabel("Counting in, beat \(beat)")
+    }
+
+    /// Stop and Restart, while a minute is under way.
+    private var underWay: some View {
+        HStack {
+            Button("Stop the Minute") { model.stopDrill() }
+                .help("End the minute without counting it")
+            Button("Restart the Minute") { model.restartDrill(countIn: metronome.leadIn()) }
+                .help("Start the minute over, counted in")
         }
     }
 
@@ -70,11 +109,17 @@ private func minutePreview(setUp: (ChordStepModel) -> Void) -> some View {
     return VStack(alignment: .leading, spacing: 16) {
         if let model { MinuteDrillView(model: model, score: "Last 18, best 21") }
     }
+    .environment(MetronomeModel(offline: true))
     .frame(width: 600, alignment: .leading)
     .padding(24)
 }
 
-#Preview("Running") {
+#Preview("Counting in") {
+    // A long count-in, so the preview holds it.
+    minutePreview { $0.startDrill(countIn: 600) }
+}
+
+#Preview("Running, with Stop and Restart") {
     minutePreview { $0.startDrill() }
 }
 
