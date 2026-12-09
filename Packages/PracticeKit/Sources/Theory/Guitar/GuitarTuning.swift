@@ -62,13 +62,15 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
 
     /// Each string's name as tab writes it, low string first: its note,
     /// the top string's in lowercase when a lower string shares it, so the
-    /// two E strings differ ("E A D G B e").
+    /// two E strings differ ("E A D G B e"), and when it is E, the high e
+    /// of chord boxes, which Drop D keeps ("D A D G B e").
     public var tabNames: [String] {
         let notes = stringNames
         return notes.indices.map { index in
             let isTop = index == notes.count - 1
             let sharesName = notes[..<index].contains(notes[index])
-            return isTop && sharesName ? notes[index].lowercased() : notes[index]
+            return isTop && (sharesName || notes[index] == "E")
+                ? notes[index].lowercased() : notes[index]
         }
     }
 

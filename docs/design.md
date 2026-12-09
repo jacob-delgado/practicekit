@@ -541,10 +541,12 @@ suggestion the user takes is recorded.
   saying, with the string named under it ("5th string, A"), measured from
   that string, never from the nearest note: a string still in standard is
   never in tune for Drop D or E♭ standard. *Auto* and the six strings are
-  one row to choose from, the chosen one filled and underlined. Auto, the
+  one row to choose from, the chosen one filled and underlined, each
+  string numbered with its tab name ("6 D", "4 D", "1 e"), so Drop D's two
+  D strings differ. Auto, the
   default, measures from the nearest string within two and a half half
-  steps, so strings plucked in turn need no clicks, and shades the string
-  it found. Clicking a string (each shows a speaker) plays its note and
+  steps, so strings plucked in turn need no clicks, and names the string
+  it found under the needle. Clicking a string (each shows a speaker) plays its note and
   measures from it alone, however far off the sound is, until Auto or
   another tuning: a guitar in standard tuned down to C♯ standard sounds
   nearer the next string's notes. Past the needle's ends the advice names
