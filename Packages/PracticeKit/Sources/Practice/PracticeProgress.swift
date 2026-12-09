@@ -168,8 +168,15 @@ extension PracticeProgress {
             case again
             /// A step up, to `toBPM`.
             case up(toBPM: Int)
+            /// Back up to `toBPM`, where it was held on the last earlier
+            /// day, faster than a step up from today's pass: a day that
+            /// started lower doesn't take the ladder back down.
+            case backTo(bpm: Int)
             /// Full speed again: the top of the ladder.
             case fullSpeed
+
+            /// Whether it steps up from today's pass.
+            var isUp: Bool { if case .up = self { true } else { false } }
         }
 
         /// The best tempo an item held on a day before today.
@@ -189,6 +196,8 @@ extension PracticeProgress {
         /// The tempo passed at, in BPM: the slowest of the clean run that
         /// passed.
         public let passedBPM: Int
+        /// How many clean in a row pass.
+        private let inARow: Int
         /// The song's own tempo, when known: the top of the ladder.
         public let fullSpeedBPM: Int?
         /// What to play next time.
@@ -215,6 +224,8 @@ extension PracticeProgress {
         ) {
             self.passedBPM = passedBPM
             self.fullSpeedBPM = fullSpeedBPM
+            inARow = rules.cleanToPass
+            let leftOff = earlierDays.max { $0.day < $1.day }?.bpm
             let passes = earlierDays.filter { $0.bpm >= passedBPM }.map(\.day).sorted()
             let days = passes.count + 1
             let top = fullSpeedBPM ?? .max
@@ -224,12 +235,14 @@ extension PracticeProgress {
             next =
                 if passedBPM >= top {
                     .fullSpeed
+                } else if let leftOff, leftOff > stepUpBPM {
+                    .backTo(bpm: min(leftOff, top))
                 } else if stepsUp {
                     .up(toBPM: stepUpBPM)
                 } else {
                     .again
                 }
-            let named = stepsUp ? passes.suffix(rules.daysToTempoUp - 1) : []
+            let named = next.isUp ? passes.suffix(rules.daysToTempoUp - 1) : []
             let locale = calendar.locale ?? .current
             earlierPasses =
                 named.isEmpty
@@ -239,16 +252,18 @@ extension PracticeProgress {
         }
 
         /// What the pass says of today, and what passing again would do:
-        /// "Not luck at 80 BPM today. Pass 80 on another day and it goes
-        /// up." A day's pass could be a good day, so it claims no more.
+        /// "That wasn't luck: 5 in a row at 80 BPM. Pass 80 on another day
+        /// and it goes up." A day's pass could be a good day, so it claims
+        /// no more.
         public var meaning: String {
+            let notLuck = "That wasn't luck: \(inARow) in a row at"
             switch next {
-            case .fullSpeed: return "Not luck at full speed today."
-            case .up: return "Not luck at \(Self.bpm(passedBPM)) today."
+            case .fullSpeed: return "\(notLuck) full speed."
+            case .up, .backTo: return "\(notLuck) \(Self.bpm(passedBPM))."
             case .again:
                 let when = daysStillToPass == 1 ? "another day" : "\(daysStillToPass) more days"
                 return
-                    "Not luck at \(Self.bpm(passedBPM)) today. Pass \(passedBPM) on \(when) and it goes up."
+                    "\(notLuck) \(Self.bpm(passedBPM)). Pass \(passedBPM) on \(when) and it goes up."
             }
         }
 
@@ -262,6 +277,9 @@ extension PracticeProgress {
                 let tempo = bpm == fullSpeedBPM ? Self.fullSpeed(bpm) : Self.bpm(bpm)
                 guard let earlierPasses else { return "Next time: \(tempo)." }
                 return "You also passed \(passedBPM) \(earlierPasses), so next time: \(tempo)."
+            case .backTo(let bpm):
+                let tempo = bpm == fullSpeedBPM ? Self.fullSpeed(bpm) : Self.bpm(bpm)
+                return "Next time: back to \(tempo), where you left off."
             }
         }
 
@@ -269,11 +287,14 @@ extension PracticeProgress {
         /// a step past it, then leave the hands with a clean run at the
         /// tempo passed.
         public var restOfStep: String {
-            guard next != .fullSpeed else {
-                return "Loop the hardest bars, then end with one clean at full speed."
+            let reach: Int
+            switch next {
+            case .fullSpeed: return "Loop the hardest bars, then end with one clean at full speed."
+            case .backTo(let bpm): reach = bpm
+            case .again, .up: reach = stepUpBPM
             }
             return
-                "Try a few at \(stepUpBPM) (misses are fine), loop the hardest bars, then end with one clean at \(passedBPM)."
+                "Try a few at \(reach) (misses are fine), loop the hardest bars, then end with one clean at \(passedBPM)."
         }
 
         /// "80 BPM", never broken across lines.

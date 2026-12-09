@@ -109,7 +109,7 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
         XCTAssertTrue(
             app.staticTexts[
-                "Not luck at 114\u{A0}BPM today. Pass 114 on another day and it goes up."
+                "That wasn't luck: 5 in a row at 114\u{A0}BPM. Pass 114 on another day and it goes up."
             ].exists)
         XCTAssertTrue(app.staticTexts["Next time: 114\u{A0}BPM again."].exists)
         XCTAssertTrue(
@@ -144,8 +144,10 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["Next time: 57\u{A0}BPM again."].waitForExistence(timeout: 5))
         XCTAssertTrue(
-            app.staticTexts["Not luck at 57\u{A0}BPM today. Pass 57 on another day and it goes up."]
-                .exists)
+            app.staticTexts[
+                "That wasn't luck: 5 in a row at 57\u{A0}BPM. Pass 57 on another day and it goes up."
+            ]
+            .exists)
         XCTAssertTrue(
             app.staticTexts[
                 "Try a few at 60 (misses are fine), loop the hardest bars, then end with one clean at 57."

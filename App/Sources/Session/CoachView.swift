@@ -482,7 +482,7 @@ extension Rep {
     static let cleanMeans = "\(cleanDefinition) Unsure? Call it a miss."
     /// What a pass says, under it where no tempo goes with it: a day's
     /// pass could be a good day, so it claims no more than today.
-    static let passedMeans = "Not luck today."
+    static let passedMeans = "That wasn't luck."
     /// Right notes, since a wrong chord played clearly isn't clean; no
     /// stray strings, the commonest fault of a strum, the strings a chord
     /// box marks × among them.
