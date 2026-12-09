@@ -115,6 +115,12 @@ public enum SessionPlan {
                 since.map { (0...Self.lastsSeconds).contains($0) } == true
                 ? .tunedWithinTheHour : .due
         }
+
+        /// The last moment a guitar tuned at `tunedAt` counts as tuned:
+        /// past it, tuning is due again.
+        public static func lapses(afterTuningAt tunedAt: Date) -> Date {
+            tunedAt.addingTimeInterval(lastsSeconds)
+        }
     }
 
     /// The steps for `minutes` of practice on `focus`, its song played
