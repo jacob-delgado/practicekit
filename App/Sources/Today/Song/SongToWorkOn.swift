@@ -13,15 +13,7 @@ struct SongToWorkOn: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center) {
-                if songs.contains(where: \.isPlayable) { chooser } else { importer }
-                if model.songPath != nil {
-                    Button("Remove Song", systemImage: "xmark.circle") { model.clearSong() }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .help("Work on drills only")
-                }
-            }
+            if songs.contains(where: \.isPlayable) { chooser } else { importer }
             // A section's rise is progress the song's flat line hides,
             // and the next step is the whole song a little faster.
             if let ahead = model.sectionAhead(songs: songs) {
@@ -33,28 +25,38 @@ struct SongToWorkOn: View {
         }
     }
 
+    /// The card: choosing the song, and inside it, removing the one chosen,
+    /// so the card spans the page as the drill rows below it do.
     private var chooser: some View {
-        Button(action: choose) {
-            HStack(spacing: 16) {
-                CoverArtView(url: chosenSong?.coverArt, fallbackSymbol: "music.note", size: 64)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Song to work on today").font(.headline)
-                    Text(chosenSong?.name ?? "Choose a song (optional)")
-                    // On a line of its own: after a long title, ", Chorus"
-                    // was missed, and the plan read as the whole song's.
-                    if let part = model.focus.song?.part, chosenSong != nil {
-                        Text("Part: \(part.name)").fontWeight(.semibold)
+        HStack(spacing: 12) {
+            Button(action: choose) {
+                HStack(spacing: 16) {
+                    CoverArtView(url: chosenSong?.coverArt, fallbackSymbol: "music.note", size: 64)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Song to work on today").font(.headline)
+                        Text(chosenSong?.name ?? "Choose a song (optional)")
+                        // On a line of its own: after a long title, ", Chorus"
+                        // was missed, and the plan read as the whole song's.
+                        if let part = model.focus.song?.part, chosenSong != nil {
+                            Text("Part: \(part.name)").fontWeight(.semibold)
+                        }
                     }
+                    Spacer()
+                    Image(systemName: "chevron.right").accessibilityHidden(true)
                 }
-                Spacer()
-                Image(systemName: "chevron.right").accessibilityHidden(true)
+                .contentShape(.rect)
             }
-            .padding(12)
-            .contentShape(.rect)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Song to work on today: \(chosenName ?? "none chosen")")
+            if model.songPath != nil {
+                Button("Remove Song", systemImage: "xmark.circle") { model.clearSong() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Work on drills only")
+            }
         }
-        .buttonStyle(.plain)
+        .padding(12)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
-        .accessibilityLabel("Song to work on today: \(chosenName ?? "none chosen")")
     }
 
     private var importer: some View {
