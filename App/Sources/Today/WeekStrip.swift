@@ -6,7 +6,8 @@ import SwiftUI
 /// Today's "This week": each day full, short, a rest day or still to come,
 /// lesson days marked, today ringed, and the practice days against the
 /// week's aim beside the heading, with a key to the marks. Each mark
-/// differs by shape as well as color.
+/// differs by shape as well as color; a day before the first practice is
+/// blank.
 struct WeekStrip: View {
     let model: TodayModel
 
@@ -34,8 +35,11 @@ struct WeekStrip: View {
         let name = day.formatted(.dateTime.weekday(.wide))
         return VStack(spacing: 4) {
             WeekdayLetter(day: day, isToday: isToday)
-            Image(systemName: kind.symbol)
+            // Blank before the first practice, as tall as a mark, so the
+            // days stay in line.
+            Image(systemName: kind.symbol ?? "circle")
                 .foregroundStyle(kind.isPractice ? .green : .secondary)
+                .opacity(kind.symbol == nil ? 0 : 1)
                 .accessibilityHidden(true)
             Image(systemName: DayKind.lessonSymbol)
                 .font(.caption2)
@@ -50,26 +54,31 @@ struct WeekStrip: View {
         .accessibilityAddTraits(.isStaticText)
     }
 
+    /// What `day` was or will be. A past day with no practice is a rest
+    /// day once the person has practiced; before that, it is blank.
     private func dayKind(_ day: Date) -> DayKind {
         if model.fullDays.contains(day) { return .full }
         if model.practicedDays.contains(day) { return .short }
-        return day < model.today ? .rest : .ahead
+        guard day < model.today else { return .ahead }
+        return model.firstPracticeDay.map { day > $0 } == true ? .rest : .beforeStart
     }
 }
 
 /// A day of the week: a full or short practice day, a rest day (past,
-/// with no practice), or one still to come.
+/// with no practice), one still to come, or one before the first practice.
 private enum DayKind: CaseIterable {
-    case full, short, rest, ahead
+    case full, short, rest, ahead, beforeStart
 
     static let lessonSymbol = "graduationcap.fill"
 
-    var symbol: String {
+    /// Its mark; none before the first practice.
+    var symbol: String? {
         switch self {
         case .full: "checkmark.circle.fill"
         case .short: "circle.lefthalf.filled"
         case .rest: "moon.zzz"
         case .ahead: "circle"
+        case .beforeStart: nil
         }
     }
 
@@ -82,16 +91,18 @@ private enum DayKind: CaseIterable {
         case .short: "a short practice day"
         case .rest: "a rest day"
         case .ahead: "not yet"
+        case .beforeStart: "before you started"
         }
     }
 
-    /// What the key says the mark means.
-    var meaning: String {
+    /// What the key says the mark means; a blank day needs no key.
+    var meaning: String? {
         switch self {
         case .full: "Full day"
         case .short: "Short day"
         case .rest: "Rest day"
         case .ahead: "To come"
+        case .beforeStart: nil
         }
     }
 }
@@ -139,9 +150,11 @@ private struct WeekKey: View {
     @ViewBuilder
     private var practiceEntries: some View {
         ForEach(DayKind.allCases, id: \.self) { kind in
-            entry(kind.meaning) {
-                Image(systemName: kind.symbol)
-                    .foregroundStyle(kind.isPractice ? .green : .secondary)
+            if let symbol = kind.symbol, let meaning = kind.meaning {
+                entry(meaning) {
+                    Image(systemName: symbol)
+                        .foregroundStyle(kind.isPractice ? .green : .secondary)
+                }
             }
         }
     }

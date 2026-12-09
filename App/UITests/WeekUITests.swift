@@ -42,4 +42,23 @@ final class WeekUITests: XCTestCase {
         }
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testDaysBeforeTheFirstPracticeAreBlank() throws {
+        // Arrange
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: today), week.start < today,
+            let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
+        else { throw XCTSkip("Today starts the week: no day of it before today.") }
+        let weekday = yesterday.formatted(.dateTime.weekday(.wide))
+
+        // Act
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+
+        // Assert: yesterday, before any practice, isn't a missed day
+        XCTAssertTrue(
+            app.staticTexts["\(weekday): before you started"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["\(weekday): a rest day"].exists)
+    }
 }
