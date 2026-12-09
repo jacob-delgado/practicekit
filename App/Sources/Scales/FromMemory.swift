@@ -14,12 +14,18 @@ struct ScaleCheckView: View {
             Text(
                 "Play it once up and down from memory, one note a click at \(step.reviewPart.tempoBPM ?? 80) BPM, then press Clean or Miss."
             )
+            Text(Self.cleanOrMiss)
             Text(
-                "A passed scale comes back like this in the days after it passes, so it stays learned."
+                "A passed scale comes back like this in the days after it passes, so it stays learned. A miss only brings it back sooner."
             )
         }
         .fixedSize(horizontal: false, vertical: true)
     }
+
+    /// What a run from memory is judged by: the shape kept, not every
+    /// note perfect.
+    static let cleanOrMiss =
+        "Clean: up and down without stopping, in the shape; one slipped note still counts. Miss: you stopped, lost the shape, or had to think where to go next."
 }
 
 /// A passed scale's minute of review: counted in by the click, its first
@@ -44,6 +50,9 @@ struct ReviewMinuteView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Review: once from memory, then a relaxed minute").font(.headline)
             Text(instructions).fixedSize(horizontal: false, vertical: true)
+            if coldRun == nil {
+                Text(ScaleCheckView.cleanOrMiss).fixedSize(horizontal: false, vertical: true)
+            }
             clock
         }
         // A count-in cut short, by a pause, takes its clicks along.
@@ -56,7 +65,9 @@ struct ReviewMinuteView: View {
 
     private var instructions: String {
         guard coldRun == nil else {
-            return "Now play it relaxed, up and down, until the minute is up."
+            let home = step.scale.notes.first ?? ""
+            return
+                "Now play it relaxed until the minute is up: up and down, then short phrases of your own, each ending on \(home), its home note. Drone on \(home), below, holds home under you."
         }
         return
             "The click counts you in at \(tempo) BPM. Play it once up and down from memory, one note a click, then press Clean or Miss. Then play it relaxed until the minute is up."
