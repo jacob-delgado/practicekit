@@ -56,8 +56,11 @@ public enum Cards {
     public static let ids = Set(all.map(\.id))
 
     private static let stringNames = ["high E", "B", "G", "D", "A", "low E"]
-    /// An open string by its number, the thinnest and thickest said so: its
-    /// note would be the answer.
+
+    /// Open string `number` (1 the high E) by its number, the thinnest and
+    /// thickest said so, for asking its note: its name would give it away.
+    public static func openString(_ number: Int) -> String { openStrings[number - 1] }
+
     private static let openStrings = [
         "the open 1st string (the thinnest)", "the open 2nd string", "the open 3rd string",
         "the open 4th string", "the open 5th string", "the open 6th string (the thickest)",
@@ -102,7 +105,7 @@ public enum Cards {
                 guard name.count == 1 else { return nil }
                 let place =
                     fret == 0
-                    ? openStrings[string - 1]
+                    ? openString(string)
                     : "fret \(fret) on the \(stringNames[string - 1]) string"
                 return card(
                     .fretboard, "\(string)-\(fret)", "Which note is \(place)?", name,

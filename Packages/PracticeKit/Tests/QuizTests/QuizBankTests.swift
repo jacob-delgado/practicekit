@@ -196,6 +196,21 @@ struct QuizBankTests {
             question.explanation.hasSuffix("with F♯ in the bass: D/F♯."), "\(question.explanation)")
     }
 
+    /// The neck names its strings, so an open string is asked by its
+    /// number, as the flash card asks it, with no neck to read it from.
+    @Test(arguments: [
+        ("fretboard.note.6-0", "Which note is the open 6th string (the thickest)?"),
+        ("fretboard.note.3-0", "Which note is the open 3rd string?"),
+    ])
+    func anOpenStringIsAskedWithoutGivingItsNote(id: String, prompt: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.prompt == prompt)
+        #expect(question.presentation == .text)
+    }
+
     @Test func aMajorThirdFallingSoundsLikeAMajorChordsThirdFallingToItsRoot() throws {
         // Act
         let question = try #require(QuizBank.all.first { $0.id == "ear.down.4" })

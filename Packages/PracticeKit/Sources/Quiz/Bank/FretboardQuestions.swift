@@ -38,14 +38,16 @@ extension QuizBank {
                     natural && rank <= .developing
                     ? [1, -1, 2, -2].map { letterNeighbor(of: pitch, by: $0) }
                     : [1, -1, 2, -2, 3].map { noteName(PitchClass(pitch.value + $0)) }
-                let prompt =
-                    fret == 0
-                    ? "Which note is the open \(stringNames[string - 1]) string?"
-                    : "Which note is marked on the neck?"
+                // The neck names its strings, so an open string is asked
+                // by its number, with no neck to read its name from.
+                let isOpen = fret == 0
                 return QuizQuestion(
                     id: "fretboard.note.\(string)-\(fret)", topic: .fretboard, rank: rank,
-                    prompt: prompt,
-                    presentation: .fretboard([FretNote(string: string, fret: fret, finger: nil)]),
+                    prompt: isOpen
+                        ? "Which note is \(Cards.openString(string))?"
+                        : "Which note is marked on the neck?",
+                    presentation: isOpen
+                        ? .text : .fretboard([FretNote(string: string, fret: fret, finger: nil)]),
                     answer: answer, others: others(answer, from: rotated(pool, by: fret), count: 5),
                     explanation: walk(string: string, fret: fret),
                     cardID: natural && fret <= 11 ? "fretboard-\(string)-\(fret)" : nil)
