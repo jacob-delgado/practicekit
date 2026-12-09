@@ -139,6 +139,7 @@ public struct TunerReading: Equatable, Sendable {
         if heardMIDI > string.midi { return "This is \(note): loosen it down to \(string.note)" }
         if heardMIDI < string.midi { return "This is \(note): tighten it up to \(string.note)" }
         return cents > 0
-            ? "Sharp: loosen below the note, then tune up to it" : "Flat: tune up to the note"
+            ? "Sharp: loosen it a little below \(string.note), then tighten up to it"
+            : "Flat: tighten up to \(string.note)"
     }
 }
