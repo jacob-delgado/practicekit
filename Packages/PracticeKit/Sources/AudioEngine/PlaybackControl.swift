@@ -39,8 +39,12 @@ public struct PlaybackControl: Equatable, Sendable {
     /// How loud the takes play along: 0 is off.
     public var takeVolume: Float = 1
     /// Beats in a bar, for which click is accented; the first click played
-    /// is taken as a bar's first.
+    /// is taken as a bar's first, unless ``accentOffset`` moves it.
     public var beatsPerBar = 4
+    /// How many clicks after the first played a bar's first falls,
+    /// wrapping at ``beatsPerBar``: 1 accents the second click, and every
+    /// `beatsPerBar`th after it.
+    public var accentOffset = 0
     /// Which of the beats found the click plays, and from which.
     public var clickGrid = ClickGrid.asFound
     /// The register to hear on its own, or nil for the whole song.

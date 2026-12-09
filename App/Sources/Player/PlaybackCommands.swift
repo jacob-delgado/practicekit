@@ -56,6 +56,8 @@ struct PlaybackCommands: Commands {
             let click = Click(metronome: metronome, player: player)
             Button(click.isRunning ? "Stop the Click" : "Start the Click") { click.toggle() }
                 .keyboardShortcut("k", modifiers: .command)
+            Button("Move Accent") { player?.moveAccent() }
+                .disabled(player?.hasBeats != true || player?.clickVolume == 0)
             Divider()
             // Disabled with no song open, so Space reaches the metronome's
             // Start in its own window.

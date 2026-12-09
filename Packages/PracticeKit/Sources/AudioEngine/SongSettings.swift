@@ -19,6 +19,9 @@ public struct SongSettings: Equatable, Sendable, Codable {
     public var clickVolume: Float = 0
     /// Beats in a bar, so the click accents the first: 3 for a waltz.
     public var beatsPerBar = 4
+    /// How many clicks after the first played the accent falls, so it
+    /// lands on each bar's first beat (Move Accent).
+    public var accentOffset = 0
 
     /// The speeds the player's slider offers; a saved speed outside them
     /// (a hand-edited or damaged file) reads as the nearest.
@@ -30,7 +33,7 @@ public struct SongSettings: Equatable, Sendable, Codable {
     /// The settings of `mix` and the rest.
     public init(
         mix: MixSettings, speed: Double, keyShift: KeyShift, correctsTuning: Bool,
-        clickVolume: Float = 0, beatsPerBar: Int = 4
+        clickVolume: Float = 0, beatsPerBar: Int = 4, accentOffset: Int = 0
     ) {
         strips = Dictionary(uniqueKeysWithValues: Stem.allCases.map { ($0.rawValue, mix[$0]) })
         self.speed = speed
@@ -38,10 +41,11 @@ public struct SongSettings: Equatable, Sendable, Codable {
         self.correctsTuning = correctsTuning
         self.clickVolume = clickVolume
         self.beatsPerBar = beatsPerBar
+        self.accentOffset = accentOffset
     }
 
     private enum CodingKeys: String, CodingKey {
-        case strips, speed, keyShift, correctsTuning, clickVolume, beatsPerBar
+        case strips, speed, keyShift, correctsTuning, clickVolume, beatsPerBar, accentOffset
     }
 
     /// Reads what was saved, taking the default for anything a file from an
@@ -55,6 +59,7 @@ public struct SongSettings: Equatable, Sendable, Codable {
         correctsTuning = try values.decodeIfPresent(Bool.self, forKey: .correctsTuning) ?? true
         clickVolume = try values.decodeIfPresent(Float.self, forKey: .clickVolume) ?? 0
         beatsPerBar = try values.decodeIfPresent(Int.self, forKey: .beatsPerBar) ?? 4
+        accentOffset = try values.decodeIfPresent(Int.self, forKey: .accentOffset) ?? 0
     }
 
     /// The strips applied to `mix`, keeping its stored gain.

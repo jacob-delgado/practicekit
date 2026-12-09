@@ -178,6 +178,13 @@ public final class PracticePlayer {
         set { control.beatsPerBar = newValue }
     }
 
+    /// How many clicks after the first played the click's accent falls,
+    /// wrapping at ``beatsPerBar``.
+    public var accentOffset: Int {
+        get { control.accentOffset }
+        set { control.accentOffset = newValue }
+    }
+
     /// Which of the song's beats the click plays.
     public var clickGrid: ClickGrid {
         get { control.clickGrid }

@@ -66,6 +66,10 @@ struct PlayerControls: View {
                             .pickerStyle(.segmented)
                             .labelsHidden()
                             .fixedSize()
+                            Button("Move Accent") { model.moveAccent() }
+                                .help(
+                                    "Move the accent to the next click, so it falls on each "
+                                        + "bar's first beat")
                             Slider(value: $model.clickVolume, in: 0.05...1)
                                 .frame(maxWidth: 160)
                                 .accessibilityLabel("Click volume")
@@ -156,6 +160,25 @@ extension PlayerControls {
     let model = PlayerModel.preview()
     model.hasBeats = true
     model.isRecording = true
+    return PlayerControls(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+/// The sample song with its beats found at `foundBPM` and its click on,
+/// saving into a folder of its own named `name`.
+@MainActor
+private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
+    let model = PlayerModel.preview(withFilesIn: name)
+    model.hasBeats = true
+    model.foundBeatsBPM = foundBPM
+    model.clickVolume = 0.8
+    return model
+}
+
+#Preview("The click on, its accent moved") {
+    let model = clicking(foundBPM: 92, savingIn: "Player Controls Accent")
+    model.moveAccent()
     return PlayerControls(model: model)
         .frame(width: 720)
         .padding()

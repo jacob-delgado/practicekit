@@ -163,16 +163,15 @@ struct SongClick {
         source: Range<Int>, inputOffset: Int, block: Block, delay: Int, control: PlaybackControl
     ) {
         guard let beats, block.inputFrames > 0 else { return }
-        let grid = control.clickGrid
         // A beat before the block may have clicks between it and the next
         // that fall within it.
         var index = max(beats.firstIndex(atOrAfter: source.lowerBound) - 1, 0)
         while index < beats.frames.count, beats.frames[index] < source.upperBound {
-            if grid.clicks(beat: index) {
+            if control.clickGrid.clicks(beat: index) {
                 scheduleClicks(
                     ofBeat: index, in: source,
                     at: Placing(offset: inputOffset, block: block, delay: delay),
-                    grid: grid, beatsPerBar: control.beatsPerBar)
+                    control: control)
             }
             index += 1
         }
@@ -186,13 +185,13 @@ struct SongClick {
         let delay: Int
     }
 
-    /// Schedules the clicks `grid` plays from beat `index` found up to the
-    /// next, those within `source`.
+    /// Schedules the clicks `control`'s grid plays from beat `index` found
+    /// up to the next, those within `source`.
     private mutating func scheduleClicks(
-        ofBeat index: Int, in source: Range<Int>, at placing: Placing, grid: ClickGrid,
-        beatsPerBar: Int
+        ofBeat index: Int, in source: Range<Int>, at placing: Placing, control: PlaybackControl
     ) {
         guard let beats else { return }
+        let grid = control.clickGrid
         let frame = beats.frames[index]
         let gap = index + 1 < beats.frames.count ? beats.frames[index + 1] - frame : 0
         let parts = gap > 0 ? grid.clicksPerBeat : 1
@@ -203,10 +202,9 @@ struct SongClick {
             let output = Int(
                 Double(input) * Double(placing.block.outputFrames)
                     / Double(placing.block.inputFrames))
-            let number = grid.clickNumber(beat: index, part: part)
             pending[pendingCount] = Pending(
                 framesFromNow: output + placing.delay,
-                accented: number % max(beatsPerBar, 1) == 0)
+                accented: control.accents(click: grid.clickNumber(beat: index, part: part)))
             pendingCount += 1
         }
     }
@@ -236,5 +234,14 @@ struct SongClick {
             }
         }
         pendingCount = kept
+    }
+}
+
+extension PlaybackControl {
+    /// Whether click `number`, counted from 0 at the first played, starts a
+    /// bar: every ``beatsPerBar``th, from ``accentOffset`` around the bar.
+    func accents(click number: Int) -> Bool {
+        let bar = max(beatsPerBar, 1)
+        return number % bar == (accentOffset % bar + bar) % bar
     }
 }
