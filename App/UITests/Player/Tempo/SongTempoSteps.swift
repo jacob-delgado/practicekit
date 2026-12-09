@@ -4,15 +4,15 @@ import XCTest
 /// found, and tapping along by key.
 extension XCUIApplication {
     /// Opens Song 120, whose tempo was found on import, in the player of
-    /// `window` (the app's front window by default), and gives its tempo.
+    /// `window` (the app's front window by default), and gives the button
+    /// that checks its tempo in Song Tempo.
     @MainActor
     @discardableResult
     func openSong120(in window: XCUIElement? = nil) -> XCUIElement {
         let window = window ?? windows.firstMatch
         window.outlines["Songs"].staticTexts["Song 120"].click()
-        let tempo = window.songTempo(reading: "120 BPM, estimated")
-        XCTAssertTrue(tempo.waitForExistence(timeout: 10))
-        return tempo
+        XCTAssertTrue(window.songTempo(reading: "120 BPM, estimated").waitForExistence(timeout: 10))
+        return window.buttons["Check Tempo…"]
     }
 
     /// Presses T ten times, `seconds` apart on a clock rather than after
@@ -33,13 +33,13 @@ extension XCUIElement {
     /// The song's tempo in this element, once it reads `line`: "120 BPM".
     @MainActor
     func songTempo(reading line: String) -> XCUIElement {
-        buttons.matching(
+        staticTexts.matching(
             NSPredicate(format: "label == 'Song Tempo' AND value == %@", line)
         ).firstMatch
     }
 
-    /// Chooses the tempo `line` reads in this sheet ("60 BPM, half: a
-    /// slower count") by its circle, where a person clicks: a grouped
+    /// Chooses the tempo `line` reads in this sheet ("60 BPM, half: if
+    /// your foot lands…") by its circle, where a person clicks: a grouped
     /// form's radio row is as wide as the box, and its middle, between the
     /// words and the circle, chooses nothing.
     @MainActor
@@ -49,15 +49,20 @@ extension XCUIElement {
             .withOffset(CGVector(dx: -8, dy: 0)).click()
     }
 
-    /// Types `bpm` as this sheet's tempo, as a tab prints it, and sets it
-    /// with Return.
+    /// Opens this sheet's tempo field, as a tab prints a tempo, and gives
+    /// it, everything in it selected to type over.
     @MainActor
-    func typeTempo(_ bpm: String) {
+    func openTempoField() -> XCUIElement {
         buttons["Tempo"].click()
         let field = textFields["Tempo in beats a minute"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.click()
         field.typeKey("a", modifierFlags: .command)
-        field.typeText(bpm + "\r")
+        return field
     }
+}
+
+/// What Song Tempo lists for Song 120, found at 120 BPM.
+enum Song120Tempo {
+    static let found = "120 BPM, estimated"
+    static let half = "60 BPM, half: if your foot lands on every other beat at 120"
 }
