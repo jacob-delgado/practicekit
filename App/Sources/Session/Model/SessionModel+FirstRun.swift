@@ -237,7 +237,7 @@ extension SessionModel {
         else { return nil }
         // As played: the whole song, not a loop, at its full speed then.
         let played = howFirstRunPlayed(inStep: step)
-        guard played.covering == .wholeSong, played.guitar == .silent,
+        guard played.backing == .song, played.covering == .wholeSong, played.guitar == .silent,
             let bpm = played.tempoBPM, let fullSpeed = played.fullSpeedBPM, bpm >= fullSpeed
         else { return nil }
         let needed = rules.coldRunDaysToPass
@@ -250,6 +250,8 @@ extension SessionModel {
 struct SongPracticed {
     var held: [DayTempo] = []
     var coldRuns: [ColdRunPoint] = []
+    /// The tempo it was last played at, in its own step.
+    var lastTempoBPM: Int?
 }
 
 extension SongPracticed {
@@ -262,6 +264,9 @@ extension SongPracticed {
         let ever = DateInterval(start: .distantPast, end: date)
         held = try journal.heldTempoLines(for: person, in: ever, inARow: inARow).songs[path] ?? []
         coldRuns = try journal.coldRuns(for: person, in: ever)[path] ?? []
+        // Oldest first, so the last with a tempo is the latest.
+        lastTempoBPM = try journal.sessions(for: person, in: ever)
+            .filter { $0.songPath == path }.compactMap(\.songTempoBPM).last
     }
 }
 
@@ -273,21 +278,44 @@ struct FirstRun {
 
 /// How a run was played, or the session's song plays: its tempo at the
 /// player's speed and the song's own (full speed), when known, whether the
-/// song's guitar part was heard, and what of the song it covers.
+/// song's guitar part was heard, what of the song it covers, and whether
+/// it was to the song or the click alone.
 struct HowPlayed: Equatable {
+    /// What a run is played along to.
+    enum Backing: Equatable {
+        /// The song's tracks.
+        case song
+        /// The click alone, the song's tracks gone: not the song's run.
+        case clickAlone
+    }
+
     var tempoBPM: Int?
     var fullSpeedBPM: Int?
     var guitar = GuitarPart.heard
     var covering = PlayedStretch.wholeSong
+    var backing = Backing.song
     /// How long the whole song plays at the player's speed, once loaded.
     var wholeRunSeconds: Double?
 
     /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM), with
     /// the song's guitar off": the song's, not the one in the person's
-    /// hands, which they'd otherwise turn down.
+    /// hands, which they'd otherwise turn down; "clean at 80 BPM, to the
+    /// click alone".
     func said(_ rep: Rep) -> String {
-        rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
-            + (guitar == .silent ? ", with the song's guitar off" : "")
+        let tempo = rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
+        switch backing {
+        case .clickAlone: return tempo + ", to the click alone"
+        case .song: return tempo + (guitar == .silent ? ", with the song's guitar off" : "")
+        }
+    }
+
+    /// What a run played so covered, as the journal keeps it: the click
+    /// alone is none of the song's stretches.
+    var coverage: RepCoverage {
+        switch backing {
+        case .song: covering.coverage
+        case .clickAlone: .clickAlone
+        }
     }
 }
 

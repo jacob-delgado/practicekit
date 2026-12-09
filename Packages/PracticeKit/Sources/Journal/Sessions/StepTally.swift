@@ -46,8 +46,11 @@ public struct StepTally: Codable, Equatable, Sendable {
         case section(String)
         /// A plain loop over these seconds of the song; nil when not kept.
         case loop(ClosedRange<Double>?)
+        /// The click alone, the song's tracks gone.
+        case clickAlone
 
-        /// "the whole song", "Chorus", "loop 1:02–1:08" or "a loop".
+        /// "the whole song", "Chorus", "loop 1:02–1:08", "a loop" or "the
+        /// click alone".
         var said: String {
             switch self {
             case .wholeSong: "the whole song"
@@ -55,6 +58,7 @@ public struct StepTally: Codable, Equatable, Sendable {
             case .loop(let seconds?):
                 "loop \(Self.clock(seconds.lowerBound))–\(Self.clock(seconds.upperBound))"
             case .loop(nil): "a loop"
+            case .clickAlone: "the click alone"
             }
         }
 

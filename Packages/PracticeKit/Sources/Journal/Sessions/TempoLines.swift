@@ -84,7 +84,7 @@ public struct HeldTempoLines: Equatable, Sendable {
                 let best = sections[song]?[id]?[day] ?? bpm
                 sections[song, default: [:]][id, default: [:]][day] = max(best, bpm)
                 names[TempoLine(songPath: song, sectionID: id)] = name
-            case .loop:
+            case .loop, .clickAlone:
                 return
             }
         }

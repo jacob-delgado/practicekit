@@ -188,14 +188,34 @@ final class CoachUITests: XCTestCase {
         // Act
         app.buttons["Play It with the Click"].click()
 
-        // Assert: what to do, and runs count again
+        // Assert: what to do, runs count again, and the tracks can still
+        // come back
         let said =
-            "Play Song 120 along with the click, which starts at 120 BPM. Change its tempo in "
-            + "the bar below if you need to, and mark each run as you would with the song."
+            "Play Song 120 to the click, starting at 120 BPM. Change the tempo in the bar below "
+            + "if you need to, and mark each run as you would with the song. Runs to the click "
+            + "alone count for today, not toward playing the song with its tracks."
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", said, said))
                 .firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Clean"].isEnabled)
+        XCTAssertTrue(app.buttons["Import Again…"].exists)
+
+        // Act: the cold run, to the click
+        app.buttons["Clean"].click()
+
+        // Assert: said as played to the click, not with the guitar off
+        let coldRun = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "(label BEGINSWITH 'Cold run: clean' AND label ENDSWITH ', to the click alone')"
+                    + " OR (value BEGINSWITH 'Cold run: clean' AND value ENDSWITH ', to the click alone')"
+            ))
+        XCTAssertTrue(coldRun.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(
+            app.staticTexts.matching(
+                NSPredicate(
+                    format: "label CONTAINS 'guitar off' OR value CONTAINS 'guitar off'")
+            ).firstMatch.exists)
     }
 
     @MainActor

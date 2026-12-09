@@ -43,22 +43,24 @@ extension SessionModel {
     }
 
     /// How a run with the click is played: at the click's tempo, against
-    /// the song's full speed, with the song's guitar off, as nothing of the
-    /// song plays, over what the step works on; nil off the click.
+    /// the song's full speed, to the click alone, with the song's guitar
+    /// off, as nothing of the song plays, over what the step works on; nil
+    /// off the click.
     func playedWithClick(atBPM bpm: Int?) -> HowPlayed? {
         guard let click = stepClickInstead, let focus = stepSong else { return nil }
         let covering =
             focus.part.map { PlayedStretch.section(id: $0.id, name: $0.name, loop: $0.seconds) }
             ?? .wholeSong
         return HowPlayed(
-            tempoBPM: bpm, fullSpeedBPM: click.fullSpeedBPM, guitar: .silent, covering: covering)
+            tempoBPM: bpm, fullSpeedBPM: click.fullSpeedBPM, guitar: .silent, covering: covering,
+            backing: .clickAlone)
     }
 
-    /// Where the click starts for the step's song played with it: the
-    /// tempo last held on the session's song, or the full speed of
-    /// another's, or of one never held.
+    /// Where the click starts for the step's song played with it: on the
+    /// session's song, the tempo last held, or one never held, the tempo it
+    /// was last played at; full speed for another's, or one never played.
     func clickInsteadTempo(fullSpeedBPM: Int) -> Int {
-        let held = stepSong?.path == songPath ? songBefore.held.last?.bpm : nil
-        return held ?? fullSpeedBPM
+        guard stepSong?.path == songPath else { return fullSpeedBPM }
+        return songBefore.held.last?.bpm ?? songBefore.lastTempoBPM ?? fullSpeedBPM
     }
 }
