@@ -92,7 +92,8 @@ extension Journal {
     /// since was kept at the new tempo already (as when the new tempo was
     /// saved but its runs could only move on a later try). Everything
     /// is read before anything changes, so a read that fails changes
-    /// nothing. Returns what moved, as it was, for ``restoreTempos(_:)``.
+    /// nothing. Returns what moved, as it was, for
+    /// ``restoreTempos(_:recordedBefore:)``.
     @discardableResult
     public func rescaleTempos(
         ofSong songPath: String, items: Set<String>, by change: FullSpeedChange,

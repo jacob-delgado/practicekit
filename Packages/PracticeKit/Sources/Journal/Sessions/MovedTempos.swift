@@ -2,10 +2,10 @@ import Foundation
 
 /// What a correction of a song's tempo moved, as it was before
 /// (``Journal/rescaleTempos(ofSong:items:by:recordedBefore:)``), for
-/// ``Journal/restoreTempos(_:)`` to put back exactly. Moving a tempo back
-/// doesn't: each moved tempo is rounded to a whole BPM, so 91 halves to 46
-/// and 46 doubles to 92. What was kept at the new tempo since moves back
-/// by the change undone.
+/// ``Journal/restoreTempos(_:recordedBefore:)`` to put back exactly.
+/// Moving a tempo back doesn't: each moved tempo is rounded to a whole
+/// BPM, so 91 halves to 46 and 46 doubles to 92. What was kept at the new
+/// tempo since moves back by the change undone.
 public struct MovedTempos: Sendable {
     /// A tempo goal's words and number before they moved.
     struct GoalTempo: Sendable {
