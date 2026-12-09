@@ -27,15 +27,26 @@ public enum QuizScoring {
         public let day: Date
         /// Right answers, out of 10.
         public let score: Int
+        /// Questions answered, right or wrong; fewer than 10 on a day the
+        /// quiz was left early.
+        public let answered: Int
         /// Points, bonus included.
         public let points: Int
         /// Time spent answering, in seconds.
         public let seconds: Double
 
-        /// A day's sum.
-        public init(day: Date, score: Int, points: Int, seconds: Double) {
+        /// Whether the quiz was left early that day, so its score is not
+        /// out of 10.
+        public var wasStopped: Bool { answered < QuizPlanner.length }
+
+        /// A day's sum: `answered` questions, all 10 unless it was left early.
+        public init(
+            day: Date, score: Int, answered: Int = QuizPlanner.length, points: Int,
+            seconds: Double
+        ) {
             self.day = day
             self.score = score
+            self.answered = answered
             self.points = points
             self.seconds = seconds
         }
@@ -46,6 +57,7 @@ public enum QuizScoring {
         Dictionary(grouping: records, by: \.day).map { day, answers in
             Day(
                 day: day, score: answers.filter { $0.outcome == .right }.count,
+                answered: answers.filter { $0.outcome != .unanswered }.count,
                 points: answers.reduce(0) {
                     $0 + points(rank: $1.rank, outcome: $1.outcome, seconds: $1.seconds)
                 },

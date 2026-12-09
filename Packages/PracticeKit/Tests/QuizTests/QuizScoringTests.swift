@@ -95,6 +95,25 @@ struct QuizScoringTests {
         #expect(days.first?.points == 50)
     }
 
+    /// A quiz left early is a stopped day, not a low score: the questions
+    /// left are kept as unanswered.
+    @Test(arguments: [(1, true), (10, false)])
+    func aDayLeftEarlyIsStopped(answered: Int, isStopped: Bool) {
+        // Arrange
+        let records = (0..<QuizPlanner.length).map { order in
+            QuizAnswerRecord(
+                day: Self.monday, order: order, questionID: "q\(order)", topic: .chords,
+                rank: .beginner, outcome: order < answered ? .right : .unanswered, seconds: 5)
+        }
+
+        // Act
+        let day = QuizScoring.days(from: records).first
+
+        // Assert
+        #expect(day?.answered == answered)
+        #expect(day?.wasStopped == isStopped)
+    }
+
     /// A chart needs two days for a line. Fewer days ever is "not enough
     /// yet"; months of quizzes with one in the range shown is the range's
     /// shortfall, not the person's.

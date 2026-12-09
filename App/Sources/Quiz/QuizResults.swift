@@ -116,11 +116,39 @@ private struct LastThirtyDays: View {
                 Text(shortfall.sentence("in the last 30 days"))
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                bars("Score", value: \.score, unit: "right", domain: 0...10)
-                bars("Points", value: \.points, unit: "points", domain: nil)
+                score
+                points
                 time
             }
         }
+    }
+
+    /// Right answers out of 10 a day; a day left early is marked Stopped
+    /// rather than drawn as a low score, which it isn't.
+    private var score: some View {
+        ChartCard(title: "Score", isEmpty: false) {
+            Chart(days, id: \.day) { day in
+                if day.wasStopped {
+                    RuleMark(x: .value("Day", day.day, unit: .day), yStart: 0, yEnd: 10)
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .foregroundStyle(.secondary)
+                        .annotation(position: .top) { Text("Stopped").font(.caption) }
+                } else {
+                    BarMark(x: .value("Day", day.day, unit: .day), y: .value("Score", day.score))
+                }
+            }
+            .chartYScale(domain: 0...10)
+        } values: {
+            ForEach(days, id: \.day) { day in
+                Text("\(day.day.formatted(date: .abbreviated, time: .omitted)): \(scoreLine(day))")
+            }
+        }
+    }
+
+    private func scoreLine(_ day: QuizScoring.Day) -> String {
+        guard day.wasStopped else { return "\(day.score) right" }
+        let questions = day.answered == 1 ? "1 question" : "\(day.answered) questions"
+        return "stopped after \(questions), \(day.score) right"
     }
 
     private var time: some View {
@@ -140,22 +168,17 @@ private struct LastThirtyDays: View {
         }
     }
 
-    private func bars(
-        _ title: String, value: KeyPath<QuizScoring.Day, Int>, unit: String,
-        domain: ClosedRange<Int>?
-    ) -> some View {
-        ChartCard(title: title, isEmpty: false) {
+    /// Points a day, bonus included.
+    private var points: some View {
+        ChartCard(title: "Points", isEmpty: false) {
             Chart(days, id: \.day) { day in
-                BarMark(
-                    x: .value("Day", day.day, unit: .day), y: .value(title, day[keyPath: value]))
+                BarMark(x: .value("Day", day.day, unit: .day), y: .value("Points", day.points))
             }
-            .chartYScale(
-                domain: domain.map { Double($0.lowerBound)...Double($0.upperBound) }
-                    ?? 0...Double(max(days.map { $0[keyPath: value] }.max() ?? 1, 1)))
+            .chartYScale(domain: 0...Double(max(days.map(\.points).max() ?? 1, 1)))
         } values: {
             ForEach(days, id: \.day) { day in
                 Text(
-                    "\(day.day.formatted(date: .abbreviated, time: .omitted)): \(day[keyPath: value]) \(unit)"
+                    "\(day.day.formatted(date: .abbreviated, time: .omitted)): \(day.points) points"
                 )
             }
         }
