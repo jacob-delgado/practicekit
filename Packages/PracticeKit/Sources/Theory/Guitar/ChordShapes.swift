@@ -272,8 +272,10 @@ public enum ChordShapes {
             .dominant7: ([0, 2, 0, 1, 0, 0], [1, 3, 1, 2, 1, 1]),
             .minor7: ([0, 2, 0, 0, 0, 0], [1, 3, 1, 1, 1, 1]),
         ]
+        // The major's ring finger lies across three strings and mutes the
+        // top one, as most hands do; few can let it ring under the bar.
         let aShape: [ChordQuality: Shape] = [
-            .major: ([-1, 0, 2, 2, 2, 0], [0, 1, 3, 3, 3, 1]),
+            .major: ([-1, 0, 2, 2, 2, -1], [0, 1, 3, 3, 3, 0]),
             .minor: ([-1, 0, 2, 2, 1, 0], [0, 1, 3, 4, 2, 1]),
             .dominant7: ([-1, 0, 2, 0, 2, 0], [0, 1, 3, 1, 4, 1]),
             .minor7: ([-1, 0, 2, 0, 1, 0], [0, 1, 3, 1, 2, 1]),
@@ -294,10 +296,13 @@ public enum ChordShapes {
         }
         if let shape = aShape[chord.quality] {
             let root = fret(of: chord.root, onStringTuned: 45)
+            let quiet = "touch the low E with your first finger's tip to keep it quiet."
             let way = voicing(
                 .barre, (offsets(shape.frets, at: root), shape.fingers),
                 id: "barre-A", title: "\(openShapeName("A", chord.quality))-shape barre",
-                note: "Barre at fret \(root), root on the A string.")
+                note: chord.quality == .major
+                    ? "Root on the A string at fret \(root). The ring finger lies across the next three strings and mutes the top one; \(quiet)"
+                    : "Barre at fret \(root), root on the A string; \(quiet)")
             result.append(way)
         }
         return result

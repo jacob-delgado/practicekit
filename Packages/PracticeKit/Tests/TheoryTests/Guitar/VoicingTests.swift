@@ -9,13 +9,7 @@ struct VoicingTests {
 
     @Test(arguments: [
         ("F", "barre-E", [Voicing.Barre(finger: 1, fret: 1, strings: 0...5)]),
-        (
-            "C", "barre-A",
-            [
-                Voicing.Barre(finger: 1, fret: 3, strings: 1...5),
-                Voicing.Barre(finger: 3, fret: 5, strings: 2...4),
-            ]
-        ),
+        ("C", "barre-A", [Voicing.Barre(finger: 3, fret: 5, strings: 2...4)]),
         ("F", "small", [Voicing.Barre(finger: 1, fret: 1, strings: 4...5)]),
         ("C", "open", []),
     ])
@@ -68,6 +62,10 @@ struct VoicingTests {
         (
             "Bm", "small",
             "The open Am shape moved up 2 frets, with no barre to press. Start your strum on the D string."
+        ),
+        (
+            "C", "barre-A",
+            "Root on the A string at fret 3. The ring finger lies across the next three strings and mutes the top one; touch the low E with your first finger's tip to keep it quiet."
         ),
         (
             "B♭m", "small",
@@ -224,7 +222,7 @@ struct VoicingOnTheNeckTests {
     /// A barre is drawn as one bar, as a chord box draws it, so the
     /// strings under it get no dots of their own.
     @Test(arguments: [
-        ("F", "barre-E", ["5-3", "4-3", "3-2"]), ("D", "barre-A", []),
+        ("F", "barre-E", ["5-3", "4-3", "3-2"]), ("D", "barre-A", ["5-5"]),
         ("C", "open", ["5-3", "4-2", "3-0", "2-1", "1-0"]),
     ])
     func theDotsBesideTheBarresLeaveOutTheStringsUnderThem(
