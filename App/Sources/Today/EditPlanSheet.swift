@@ -17,13 +17,19 @@ struct EditPlanSheet: View {
     let done: (PlanDraft?) -> Void
     @State private var draft: PlanDraft
     @State private var selection: PlannedStep.ID?
+    /// The most steps the list has held since the sheet opened, which it
+    /// keeps room for: a step removed leaves its row, so what's under the
+    /// list stays under the pointer.
+    @State private var roomForRows: Int
     /// A step's row: its name over what it works on, beside − and +.
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
 
-    /// The rows the list shows before it scrolls: a full plan's eight
-    /// steps, which still fit the smallest screen with the rest of the
-    /// sheet. A longer plan, with breaks, scrolls.
-    private static let rowsInSight = 8
+    /// The rows the list shows before it scrolls: eight and half of the
+    /// next, so a longer plan shows there is more. A full plan's eight
+    /// steps fit whole, with the rest of the sheet, on the smallest screen.
+    private static let rowsInSight = 8.5
+    /// The list's margin above its first row and below its last.
+    private static let listMargins: CGFloat = 12
 
     /// `draft` to edit, headed by `title`; `selected` the step selected to
     /// start with.
@@ -34,6 +40,7 @@ struct EditPlanSheet: View {
     ) {
         _draft = State(initialValue: draft)
         _selection = State(initialValue: selected)
+        _roomForRows = State(initialValue: draft.steps.count)
         self.offered = offered
         self.detail = detail
         self.title = title
@@ -58,13 +65,16 @@ struct EditPlanSheet: View {
                 }
                 .onMove(perform: move)
             }
+            // Every row as tall, so the list's height shows whole rows.
+            .environment(\.defaultMinListRowHeight, rowHeight)
             .accessibilityLabel("Steps")
-            .frame(minHeight: listHeight)
+            .frame(height: listHeight)
             adding
             controls
         }
         .padding(20)
         .frame(width: 540)
+        .onChange(of: draft.steps.count) { _, count in roomForRows = max(roomForRows, count) }
     }
 
     private func row(_ step: PlannedStep) -> some View {
@@ -143,12 +153,10 @@ struct EditPlanSheet: View {
 
     private var isTooShort: Bool { draft.totalMinutes < SessionPlan.shortest }
 
-    /// Tall enough for the steps suggested, and those since added, up to
-    /// ``rowsInSight``; a suggested step removed leaves its room, so the
-    /// sheet doesn't jump under the pointer.
+    /// Tall enough for ``roomForRows``, up to ``rowsInSight``: no space
+    /// under a short plan, and half a row showing under a long one.
     private var listHeight: CGFloat {
-        let rows = min(max(draft.steps.count, draft.suggested.count), Self.rowsInSight)
-        return max(240, CGFloat(rows) * rowHeight + 12)
+        CGFloat(min(Double(roomForRows), Self.rowsInSight)) * rowHeight + Self.listMargins
     }
 
     private func title(of step: PracticeStep) -> String {
@@ -220,6 +228,12 @@ struct EditPlanSheet: View {
         PreviewLibrary.practiced(), length: .preset(30),
         song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes])
     return editPlanPreview(model, selecting: .chordChanges)
+}
+
+#Preview("Five minutes of drills") {
+    editPlanPreview(
+        TodayModel.preview(
+            PreviewLibrary.practiced(), length: .preset(5), drills: [.warmUp, .scale]))
 }
 
 #Preview("Two hours, the first sitting") {
