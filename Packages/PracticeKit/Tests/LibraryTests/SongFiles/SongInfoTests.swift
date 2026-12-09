@@ -44,6 +44,42 @@ struct SongInfoTests {
         #expect(info == SongInfo())
     }
 
+    @Test func readingTheInfoOfASongWhoseFolderIsGoneThrows() throws {
+        // Arrange: its drive was disconnected, say
+        let folder = try TemporaryFolder()
+        let song = folder.url.appending(path: "Gone")
+
+        // Act & Assert: an error, never the empty info a save would write
+        // over the real file once the drive is back
+        #expect(throws: SongFile.Failure.unreadable) { try SongInfo.read(inSongFolder: song) }
+        folder.remove()
+    }
+
+    @Test func readingTheInfoOfASongWithoutOneIsNothingKnownYet() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+
+        // Act
+        let info = try SongInfo.read(inSongFolder: folder.url)
+
+        // Assert
+        #expect(info == SongInfo())
+    }
+
+    @Test func readingTheInfoReadsItsTempo() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.write(#"{"bpm": 92.4, "bpm_confirmed": true}"#, at: "info.json")
+
+        // Act
+        let info = try SongInfo.read(inSongFolder: folder.url)
+
+        // Assert
+        #expect(info == SongInfo(tempoBPM: 92.4, isTempoConfirmed: true))
+    }
+
     @Test func savingWritesWhatTheScriptReadsAndKeepsItsOtherKeys() throws {
         // Arrange
         let folder = try TemporaryFolder()

@@ -40,8 +40,23 @@ public struct SongInfo: Equatable, Sendable {
     /// analyzed again rather than failing to load, and the file is left as
     /// it is.
     public static func load(from url: URL) -> SongInfo {
-        guard let stored = SongFile.peek(Stored.self, from: url) else { return SongInfo() }
-        return SongInfo(
+        SongFile.peek(Stored.self, from: url).map(SongInfo.init) ?? SongInfo()
+    }
+
+    /// Reads the info in `songFolder` to change it: nothing known when
+    /// there is none, but an error when the folder or its file can't be
+    /// read, so a save never writes empty info over what's there.
+    public static func read(inSongFolder songFolder: URL) throws(SongFile.Failure) -> SongInfo {
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: songFolder.path, isDirectory: &isFolder),
+            isFolder.boolValue
+        else { throw .unreadable }
+        return try SongFile.read(Stored.self, from: url(in: songFolder)).map(SongInfo.init)
+            ?? SongInfo()
+    }
+
+    private init(_ stored: Stored) {
+        self.init(
             tempoBPM: stored.bpm, isTempoConfirmed: stored.bpmConfirmed,
             tuningOffset: stored.tuning.map(Semitones.init), title: stored.title,
             artist: stored.artist, album: stored.album)

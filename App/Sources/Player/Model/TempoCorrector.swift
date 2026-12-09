@@ -49,6 +49,8 @@ final class TempoCorrector {
     enum Failure: Error {
         /// The journal isn't open, so the runs at the old tempo can't move.
         case journalNotOpened
+        /// The correction needs a tempo the song, as saved, hasn't got.
+        case noTempoToCorrect
     }
 
     @ObservationIgnored private let journal: Journal?
@@ -66,20 +68,22 @@ final class TempoCorrector {
 
     /// `song`'s tempo corrected by `correction`, or confirmed as it is when
     /// nil, from its info and sections as saved now: another window may
-    /// have changed them since `song` was read. Nil for a correction that
-    /// needs a tempo the song hasn't got.
-    func saving(_ correction: TempoCorrection?, for song: Song) throws -> Saving? {
-        let previous = SongInfo.load(from: SongInfo.url(in: song.folder))
+    /// have changed them since `song` was read. Info that can't be read
+    /// throws, so a save never writes over what's there with nothing.
+    func saving(_ correction: TempoCorrection?, for song: Song) throws -> Saving {
+        let saved = try SongInfo.read(inSongFolder: song.folder)
         let info: SongInfo
         if let correction {
-            guard let corrected = previous.correctingTempo(correction) else { return nil }
+            guard let corrected = saved.correctingTempo(correction) else {
+                throw Failure.noTempoToCorrect
+            }
             info = corrected
         } else {
-            info = previous.confirmingTempo()
+            info = saved.confirmingTempo()
         }
         let sections = try SongSections.load(from: song.folder)
         return Saving(
-            song: song, previous: previous, info: info,
+            song: song, previous: saved, info: info,
             items: Set(
                 [PracticeItem.song(path: song.relativePath).key]
                     + sections.all.map { PracticeItem.section(id: $0.id.uuidString).key }))
