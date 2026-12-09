@@ -61,7 +61,7 @@ final class TempoChoiceUITests: XCTestCase {
             .firstMatch
         XCTAssertTrue(yours.waitForExistence(timeout: 5))
         XCTAssertEqual(yours.value as? Int, 0)
-        XCTAssertTrue(sheet.buttons["Sounds Right"].exists)
+        XCTAssertTrue(sheet.buttons["Keep 120 BPM"].exists)
         let tappedLine = String(yours.label.dropFirst("Tempo, ".count).dropLast(", your own".count))
         let tappedBPM = try XCTUnwrap(Double(tappedLine.dropLast(" BPM".count)), tappedLine)
         XCTAssertEqual(tappedBPM, 50, accuracy: 4, "a key's delivery jitters a little")
@@ -300,8 +300,8 @@ final class TempoChoiceUITests: XCTestCase {
         // Act: back a BPM
         sheet.buttons["Lower Tempo"].click()
 
-        // Assert: the tempo found, chosen again
-        XCTAssertTrue(sheet.buttons["Sounds Right"].waitForExistence(timeout: 5))
+        // Assert: the tempo found, chosen again, kept by Return
+        XCTAssertTrue(sheet.buttons["Keep 120 BPM"].waitForExistence(timeout: 5))
         XCTAssertEqual(sheet.radioButtons["Tempo, \(Song120Tempo.found)"].value as? Int, 1)
     }
 

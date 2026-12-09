@@ -118,12 +118,12 @@ struct TempoSheet: View {
                 if !listed.isEmpty { picker }
                 typeRow
             } header: {
-                Text("Choose the beat")
+                Text(listed.isEmpty ? "Type or tap the tempo" : "Choose the beat")
             } footer: {
-                // Three lines kept, so the buttons stay put when a tab's
+                // Four lines kept, so the buttons stay put when a tab's
                 // tempo typed brings its note.
                 ZStack(alignment: .topLeading) {
-                    Text("\n\n").hidden().accessibilityHidden(true)
+                    Text("\n\n\n").hidden().accessibilityHidden(true)
                     Text(words.footer).foregroundStyle(.primary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -233,7 +233,7 @@ struct TempoSheet: View {
                 Spacer()
                 Toggle("Click", isOn: clickIsOn)
                     .toggleStyle(.checkbox)
-                    .help("Hear the tempo chosen as a click on the song's beats")
+                    .help("Hear the tempo chosen as a click on the beats found")
             }
         }
         .onChange(of: model.speed) {
@@ -484,7 +484,10 @@ extension TempoSheet {
         if let bpm = choice.flatMap(songTempo.tempo(of:)) {
             return "Use \(TempoWords.shown(bpm))"
         }
-        guard hasTempo else { return "Use Tempo" }
+        guard let fullSpeed = songTempo.fullSpeed else { return "Use Tempo" }
+        // A tempo of the person's own beside it, not chosen: Return keeps
+        // the one there is, so the button says so.
+        if own != nil { return "Keep \(TempoWords.shown(fullSpeed))" }
         return model.isTempoEstimated ? "Sounds Right" : "Done"
     }
 
