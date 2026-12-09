@@ -9,9 +9,19 @@ extension XCUIApplication {
     @MainActor
     @discardableResult
     func openSong120(in window: XCUIElement? = nil) -> XCUIElement {
+        openSong(estimatedAt: 120, in: window)
+    }
+
+    /// Opens the song named for the tempo estimated on its import ("Song
+    /// 116"), whose drums all pulse at 120, so its beats are found at 120
+    /// whatever was estimated; gives the button that checks its tempo.
+    @MainActor
+    @discardableResult
+    func openSong(estimatedAt bpm: Int, in window: XCUIElement? = nil) -> XCUIElement {
         let window = window ?? windows.firstMatch
-        window.outlines["Songs"].staticTexts["Song 120"].click()
-        XCTAssertTrue(window.songTempo(reading: "120 BPM, estimated").waitForExistence(timeout: 10))
+        window.outlines["Songs"].staticTexts["Song \(bpm)"].click()
+        XCTAssertTrue(
+            window.songTempo(reading: "\(bpm) BPM, estimated").waitForExistence(timeout: 10))
         return window.buttons["Check Tempo…"]
     }
 

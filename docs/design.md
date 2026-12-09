@@ -636,9 +636,10 @@ Every suggestion the user takes is recorded.
   twice or three times them), what it plays instead and what to make of
   it: "The click plays the beats found, 92 BPM: it can't play 104.
   Clicking once each time your foot lands? Choose 92. If not, keep
-  104.", or, far from any of them, "Choose the tempo listed that clicks
-  once each time your foot lands." The sheet calls them "the beats
-  found" throughout, as the bar does.
+  104." ("Type 89" for a tempo no row lists, as when the beats found
+  aren't the estimate), or, far from any of them, "Choose the tempo
+  listed that clicks once each time your foot lands." The sheet calls
+  them "the beats found" throughout, as the bar does.
   *Tap along*: *Play* on Space, *Tap Tempo* on T; a tempo once three
   gaps between taps agree, a stray or missed tap left out, steadier
   with each tap up to sixteen (the line that best fits them all; the
