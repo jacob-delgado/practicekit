@@ -142,7 +142,7 @@ struct MinuteDrillTests {
         #expect(drill == .chosen(Self.change, .counting))
     }
 
-    @Test func pausingDuringTheCountInStartsOverWhenResumed() throws {
+    @Test func pausingDuringTheCountInWaitsToBeStartedAgain() throws {
         // Arrange
         var drill = MinuteDrill.chosen(Self.change, .ready)
         try drill.start(at: Self.noon, seconds: 60, countIn: 2)
