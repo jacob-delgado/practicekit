@@ -204,8 +204,8 @@ practice*, with *Count this as practice* and *Start today's session*.
 **Metronome** (also used in sessions and the song player):
 
 - Start/Stop, beat lights told apart by shape as well as color: an accent
-  a larger amber light, a normal beat blue, a silent beat an empty dashed
-  ring.
+  a larger amber light, a strong accent the same inside a ring, a normal
+  beat blue, a silent beat an empty dashed ring.
 - BPM 30–240 with −/+, slider and *Tap tempo*.
 - Time signature: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 12/8 (a slow blues or
   ballad).
@@ -216,17 +216,22 @@ practice*, with *Count this as practice* and *Start today's session*.
 - Clicks: 1 to 4 per beat, whatever note gets the beat (subdivisions
   softer). Choosing 6/8 or 12/8 sets 3 per beat, its eighths; leaving
   them, 1.
-- Per-beat emphasis (accent, normal, silent), set by clicking a beat's
-  light, with presets in a segmented control: *Accent on 1*, *All Even*,
-  and the backbeat alone in the meters that have one (*2 Only* in 2/4,
-  *2 and 4 Only* in 4/4), and the groupings musicians count an odd meter
-  in, each group's first beat accented: 7/8 as *2+2+3*, *3+2+2* or
-  *2+3+2*, 5/4 as *3+2* or *2+3*. It shows the preset the beats match, or
-  *Custom* when they were set by hand.
+- Per-beat emphasis (strong accent, accent, normal, silent), set by
+  clicking a beat's light, each click a level quieter and silent back to
+  the strong accent, with presets in a segmented control: *Accent on 1*,
+  *All Even*, and the backbeat alone in the meters that have one (*2 Only*
+  in 2/4, *2 and 4 Only* in 4/4), and the groupings musicians count an odd
+  meter in, each group's first beat accented: 7/8 as *2+2+3*, *3+2+2* or
+  *2+3+2*, 5/4 as *3+2* or *2+3*. With every group's start accented a
+  player can lose where the bar begins, so a grouping makes beat 1 a
+  strong accent: as loud as an accent and higher still (the hi-hat
+  brighter; the spoken count says "one" as loud as an accent). It shows
+  the preset the beats match, or *Custom* when they were set by hand.
 - Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1 (the
   default, a bar to come in on) or 2 bars. It plays every click the
   rhythm plays and the beats it leaves silent, the first accented and any
-  the bar accents, so a grouping is counted in as it is played; it adds
+  the bar accents, each as strongly as the bar, so a grouping is counted
+  in as it is played; it adds
   clicks, never holds one back, so a click a step starts, or one given
   back, sounds from its first beat. The song's own click, on its found
   beats, never counts in.

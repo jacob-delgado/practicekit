@@ -117,22 +117,48 @@ struct MetronomeSettingsTests {
                 + meter.groupings.map(EmphasisPreset.grouped))
     }
 
-    @Test(arguments: [("2+2+3", [0, 2, 4]), ("3+2+2", [0, 3, 5]), ("2+3+2", [0, 2, 5])])
-    func aGroupingAccentsTheFirstBeatOfEachGroup(name: String, accented: [Int]) throws {
+    @Test(arguments: [
+        (Meter(beats: 7, noteValue: 8), "2+2+3", [2, 4]),
+        (Meter(beats: 7, noteValue: 8), "3+2+2", [3, 5]),
+        (Meter(beats: 7, noteValue: 8), "2+3+2", [2, 5]),
+        (Meter(beats: 5, noteValue: 4), "3+2", [3]),
+        (Meter(beats: 5, noteValue: 4), "2+3", [2]),
+    ])
+    func aGroupingAccentsEachGroupAndTheBarsFirstBeatMost(
+        meter: Meter, name: String, accented: [Int]
+    ) throws {
         // Arrange
         var settings = MetronomeSettings()
-        let meter = Meter(beats: 7, noteValue: 8)
         settings.setMeter(meter)
         let grouping = try #require(meter.groupings.first { $0.name == name })
 
         // Act
         settings.apply(.grouped(grouping))
 
-        // Assert: the rest are normal beats, none silent
-        let emphases = (0..<7).map(settings.emphasis(ofBeat:))
+        // Assert: beat 1 above the other groups' first beats, the rest
+        // normal beats, none silent
+        let emphases = (0..<meter.beats).map(settings.emphasis(ofBeat:))
+        #expect(emphases.first == .strongAccent)
         #expect(emphases.indices.filter { emphases[$0] == .accent } == accented)
         #expect(!emphases.contains(.silent))
         #expect(settings.preset == .grouped(grouping))
+    }
+
+    @Test func clickingALightStepsItQuieterThenBackToTheStrongAccent() {
+        // Arrange: beat 2 a strong accent
+        var settings = MetronomeSettings()
+        settings.setEmphasis(.strongAccent, ofBeat: 1)
+
+        // Act: four clicks
+        let levels = (0..<4).map { _ in
+            settings.cycleEmphasis(ofBeat: 1)
+            return settings.emphasis(ofBeat: 1)
+        }
+
+        // Assert: every level once, the other beats as they were
+        #expect(levels == [.accent, .normal, .silent, .strongAccent])
+        #expect(settings.emphasis(ofBeat: 0) == .accent)
+        #expect(settings.emphasis(ofBeat: 2) == .normal)
     }
 
     @Test(arguments: [EmphasisPreset.accentOnOne, .allEven, .backbeat])

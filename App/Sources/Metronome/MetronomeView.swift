@@ -190,9 +190,12 @@ struct MetronomeView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Beat \(beat + 1): \(Self.word(emphasis))")
-                .help("Click to change: accent, normal or silent")
+                .help("Click to change: strong accent, accent, normal or silent")
             }
         }
+        // As tall as a strong accent's light, so the form keeps still
+        // whichever the bar has.
+        .frame(minHeight: BeatLight.largest)
     }
 
     private var emphasis: Binding<EmphasisPreset?> {
@@ -254,6 +257,7 @@ struct MetronomeView: View {
 
     private static func word(_ emphasis: BeatEmphasis) -> String {
         switch emphasis {
+        case .strongAccent: "strong accent"
         case .accent: "accent"
         case .normal: "normal"
         case .silent: "silent"
@@ -262,28 +266,47 @@ struct MetronomeView: View {
 }
 
 /// A beat's light, told apart by shape as well as color: an accent is a
-/// larger amber light, a normal beat a blue one, and a silent beat an
-/// empty dashed ring. Lit, it is brighter and ringed.
+/// larger amber light, a strong accent the same ringed, a normal beat a
+/// blue one, and a silent beat an empty dashed ring. Lit, it is brighter
+/// and ringed.
 private struct BeatLight: View {
     let emphasis: BeatEmphasis
     let isLit: Bool
 
+    /// The widest light, a strong accent's with its ring.
+    static let largest: CGFloat = 48
+
     var body: some View {
-        Group {
-            switch emphasis {
-            case .accent: Circle().fill(.orange.opacity(isLit ? 1 : 0.35))
-            case .normal: Circle().fill(.blue.opacity(isLit ? 1 : 0.35))
-            case .silent:
-                Circle().strokeBorder(
-                    .secondary, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
+        ZStack {
+            if emphasis == .strongAccent {
+                Circle().strokeBorder(isLit ? .primary : .secondary, lineWidth: 2)
             }
+            light
+                .overlay(Circle().stroke(.primary.opacity(isLit ? 0.8 : 0), lineWidth: 2))
+                .frame(width: lightSize, height: lightSize)
         }
-        .overlay(Circle().stroke(.primary.opacity(isLit ? 0.8 : 0), lineWidth: 2))
         .frame(width: size, height: size)
         .contentShape(.circle)
     }
 
-    private var size: CGFloat { emphasis == .accent ? 38 : 28 }
+    @ViewBuilder private var light: some View {
+        switch emphasis {
+        case .strongAccent, .accent: Circle().fill(.orange.opacity(isLit ? 1 : 0.35))
+        case .normal: Circle().fill(.blue.opacity(isLit ? 1 : 0.35))
+        case .silent:
+            Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
+        }
+    }
+
+    /// The light itself, inside a strong accent's ring.
+    private var lightSize: CGFloat {
+        switch emphasis {
+        case .strongAccent, .accent: 38
+        case .normal, .silent: 28
+        }
+    }
+
+    private var size: CGFloat { emphasis == .strongAccent ? Self.largest : lightSize }
 }
 
 #Preview("Stopped, 4/4") {

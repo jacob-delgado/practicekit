@@ -90,6 +90,9 @@ public struct ClickTrack: Sendable {
             play(words?.word(forBeat: nil) ?? voices.subdivision, gain: words == nil ? 1 : 0.5)
         } else {
             switch emphasis {
+            // A word has no pitch to raise: the strong accent's is said as
+            // loud as an accent's, and it is "one".
+            case .strongAccent: play(words?.word(forBeat: beat) ?? voices.strongAccent, gain: 1)
             case .accent: play(words?.word(forBeat: beat) ?? voices.accent, gain: 1)
             case .normal:
                 play(words?.word(forBeat: beat) ?? voices.normal, gain: words == nil ? 1 : 0.8)
@@ -99,12 +102,16 @@ public struct ClickTrack: Sendable {
     }
 
     /// How a beat of the count-in is played: it sounds, silent in the
-    /// rhythm or not, accented on 1 and wherever the bar accents, so a
-    /// grouping is counted in as it is played. With every click of the
-    /// rhythm too, the count-in only adds clicks to come in on, never holds
-    /// one back.
+    /// rhythm or not, accented on 1 and wherever the bar accents, each
+    /// accent as strong as the bar's, so a grouping is counted in as it is
+    /// played. With every click of the rhythm too, the count-in only adds
+    /// clicks to come in on, never holds one back.
     private func countInEmphasis(ofBeat beat: Int) -> BeatEmphasis {
-        beat == 0 || settings.emphasis(ofBeat: beat) == .accent ? .accent : .normal
+        switch settings.emphasis(ofBeat: beat) {
+        case .strongAccent: .strongAccent
+        case .accent: .accent
+        case .normal, .silent: beat == 0 ? .accent : .normal
+        }
     }
 
     /// Starts `samples` at this frame; a click's level is in its samples, a

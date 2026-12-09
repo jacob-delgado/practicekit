@@ -9,11 +9,19 @@ struct ClickTrackTests {
         try #require(Meter(beats: 7, noteValue: 8).groupings.first { $0.name == "2+2+3" })
     }
 
-    /// Renders `seconds` and returns the frame each click starts on and its
-    /// peak level.
-    private static func clicks(
-        _ settings: MetronomeSettings, seconds: Double
-    ) -> [(frame: Int, peak: Float)] {
+    /// One click as rendered.
+    private struct Click {
+        /// The frame it starts on.
+        let frame: Int
+        /// Its peak level.
+        let peak: Float
+        /// How often its first thousand samples change sign: the higher its
+        /// pitch, the more.
+        let crossings: Int
+    }
+
+    /// Renders `seconds` and returns the clicks heard.
+    private static func clicks(_ settings: MetronomeSettings, seconds: Double) -> [Click] {
         var track = ClickTrack(
             settings: settings, sounds: ClickSounds(sampleRate: rate), sampleRate: rate)
         var samples = [Float](repeating: 0, count: Int(seconds * rate))
@@ -29,12 +37,16 @@ struct ClickTrackTests {
                 size = size == 300 ? 512 : 300
             }
         }
-        var found: [(Int, Float)] = []
+        var found: [Click] = []
         var index = 0
         while index < samples.count {
             if samples[index] != 0, index == 0 || samples[index - 1] == 0 || found.isEmpty {
                 let window = samples[index..<min(samples.count, index + 1_000)]
-                found.append((index, window.map(abs).max() ?? 0))
+                let crossings = zip(window, window.dropFirst()).filter { ($0 < 0) != ($1 < 0) }
+                found.append(
+                    Click(
+                        frame: index, peak: window.map(abs).max() ?? 0,
+                        crossings: crossings.count))
                 index += 2_000
             } else {
                 index += 1
@@ -189,6 +201,42 @@ struct ClickTrackTests {
         let louder = clicks.indices.filter { clicks[$0].peak > clicks[1].peak * 1.2 }
         #expect(clicks.count == 7)
         #expect(louder == [0, 2, 4])
+    }
+
+    @Test(arguments: [ClickSound.click, .woodblock, .hiHat])
+    func aGroupingsFirstBeatIsHigherThanItsOtherAccentsAndAsLoud(sound: ClickSound) throws {
+        // Arrange: 7/8 at 240 eighths a minute, as 2+2+3, no count-in
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(Meter(beats: 7, noteValue: 8))
+        settings.apply(.grouped(try Self.twoTwoThree()))
+        settings.countInBars = 0
+        settings.sound = sound
+
+        // Act: beats 1 to 3
+        let clicks = Self.clicks(settings, seconds: 0.6)
+
+        // Assert: beat 1 higher than beat 3, the next group's first
+        #expect(clicks.count == 3)
+        #expect(clicks[0].crossings > clicks[2].crossings)
+        #expect(clicks[0].peak >= clicks[2].peak * 0.95)
+    }
+
+    @Test func aGroupingsCountInPlaysItsFirstBeatAsTheBarDoes() throws {
+        // Arrange: 7/8 at 240 eighths a minute, as 2+2+3, one bar counted in
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(Meter(beats: 7, noteValue: 8))
+        settings.apply(.grouped(try Self.twoTwoThree()))
+        settings.countInBars = 1
+
+        // Act: the count-in and the first bar
+        let clicks = Self.clicks(settings, seconds: 3.4)
+
+        // Assert: the count-in's 1 as high as the bar's, above its 3
+        #expect(clicks.count == 14)
+        #expect(clicks[0].crossings == clicks[7].crossings)
+        #expect(clicks[0].crossings > clicks[2].crossings)
     }
 
     @Test func aLeadInAloneCountsAGroupingInAsItIsPlayed() throws {
@@ -442,6 +490,30 @@ struct SpokenCountTests {
         #expect(abs(samples[24_000] - 0.3 * 0.8) < 1e-6)
         #expect(abs(samples[36_000] - 0.4 * 0.8) < 1e-6)
         #expect(samples[200] == 0)
+    }
+
+    @Test func theBarsFirstBeatInAGroupingIsSaidAsLoudAsAnAccent() throws {
+        // Arrange: 7/8 at 240 eighths a minute, as 2+2+3, no count-in, full
+        // volume
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(Meter(beats: 7, noteValue: 8))
+        settings.apply(
+            .grouped(try #require(Meter(beats: 7, noteValue: 8).groupings.first)))
+        settings.countInBars = 0
+        settings.sound = .spoken
+        settings.volume = 1
+        var track = ClickTrack(
+            settings: settings, sounds: ClickSounds(sampleRate: Self.rate), sampleRate: Self.rate,
+            spoken: try Self.words())
+
+        // Act
+        let samples = Self.render(&track, seconds: 0.6)
+
+        // Assert: "one" and "three" at full, "two" at 0.8
+        #expect(abs(samples[0] - 0.1) < 1e-6)
+        #expect(abs(samples[12_000] - 0.2 * 0.8) < 1e-6)
+        #expect(abs(samples[24_000] - 0.3) < 1e-6)
     }
 
     @Test func subdivisionsSayAnd() throws {
