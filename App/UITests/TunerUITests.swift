@@ -51,6 +51,7 @@ final class TunerUITests: XCTestCase {
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: eFlat)
         waitForExpectations(timeout: 5)
         XCTAssertTrue(tuner.buttons["Play the B♭ string"].exists)
+        XCTAssertTrue(tuner.buttons["Play the high E♭ string"].exists)
     }
 
     @MainActor
