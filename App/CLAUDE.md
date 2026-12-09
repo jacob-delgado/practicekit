@@ -114,8 +114,11 @@ The root's binding references apply; these are the decisions already made:
   text uses the primary color; secondary is for titles and larger, for
   decorative symbols hidden from accessibility, and for a drawn chart's axis
   labels (bar and fret numbers, string names), as Swift Charts draws its
-  own. Red or green text is fainter still: a problem or a success is
-  `TintedIconLabel`, primary words behind a red or green symbol.
+  own. The system draws some body text gray on its own: a switch's
+  description (the second `Text` of its label) and a grouped form's
+  footer; give each `.foregroundStyle(.primary)`. Red or green text is
+  fainter still: a problem or a success is `TintedIconLabel`, primary
+  words behind a red or green symbol.
 - **A number stepped up and down is `PlusMinus`**: − and + buttons either
   side of the value, named for what they do ("Lower Key", "More Minutes").
   Never a `Stepper`: its small gray arrows fail the contrast audit, and one

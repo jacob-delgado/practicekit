@@ -103,9 +103,12 @@ struct GeneralSettingsView: View {
                 Text("Plan a break in long sessions")
                 // As SessionPlan.suggest places breaks, by the person's rules.
                 let rules = AppSettings.rules
+                // Primary, not the gray a switch gives its description,
+                // which fails the contrast audit at body size.
                 Text(
                     "Sessions over \(rules.longSessionMinutes) minutes are split into even stretches of up to \(rules.longestStretchMinutes) minutes, with \(rules.breakMinutes) minutes off the guitar between them."
                 )
+                .foregroundStyle(.primary)
             }
             // A grouped form's switch shows its name beside it, not on it:
             // name each one, so VoiceOver and tests find it by name.

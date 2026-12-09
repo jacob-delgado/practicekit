@@ -44,6 +44,7 @@ struct PedalAssignments: View {
                 Text(
                     "Press Assign…, then the pedal. A page turner's key works too; Escape cancels."
                 )
+                .foregroundStyle(.primary)
             }
         }
         Section("MIDI devices") {
