@@ -22,10 +22,14 @@ struct NotesPanel: View {
                 .labelsHidden()
                 .fixedSize()
                 Spacer()
-                Text(now)
-                    .monospacedDigit()
-                    .accessibilityLabel("Notes now")
-                    .accessibilityValue(now)
+                if let names = namesNow {
+                    let now = names.isEmpty ? "No notes now" : names.joined(separator: " ")
+                    // "Now: G2 B2", as the chord lane says its chord.
+                    Text(names.isEmpty ? now : "Now: \(now)")
+                        .monospacedDigit()
+                        .accessibilityLabel("Notes now")
+                        .accessibilityValue(now)
+                }
             }
             if let roll = model.noteRoll {
                 NoteRollCanvas(model: model, roll: roll)
@@ -49,11 +53,13 @@ struct NotesPanel: View {
     }
 
     /// The notes sounding at the play position, lowest first.
-    private var now: String {
-        guard let roll = model.noteRoll else { return "" }
-        let names = roll.notes(at: model.positionSeconds).map(\.midi).sorted()
-            .map(model.heardKey.name(ofNote:))
-        return names.isEmpty ? "No notes now" : names.joined(separator: " ")
+    /// The notes sounding at the play position, low to high; nil until
+    /// the part's notes are found.
+    private var namesNow: [String]? {
+        model.noteRoll.map { roll in
+            roll.notes(at: model.positionSeconds).map(\.midi).sorted()
+                .map(model.heardKey.name(ofNote:))
+        }
     }
 }
 
