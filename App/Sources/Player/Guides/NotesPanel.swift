@@ -64,7 +64,8 @@ struct NotesPanel: View {
 }
 
 /// The roll itself: a row per semitone, each note a bar, the play position
-/// a line. Behind the notes, a faint line on each beat the click plays and
+/// a line. The sharp and flat rows faintly banded, as a keyboard's black
+/// keys, so a note's row can be counted between names. Behind the notes, a faint line on each beat the click plays and
 /// a stronger one where it accents a bar, so a riff's rhythm reads against
 /// the song's pulse; every row is named where its name fits, else each C,
 /// the range's ends and the natural notes that fit between.
@@ -82,6 +83,7 @@ private struct NoteRollCanvas: View {
             .filter { window.contains($0.seconds) }
         Canvas { context, size in
             let layout = RollLayout(size: size, window: window, rows: rows, gutter: Self.gutter)
+            drawBlackKeys(in: &context, layout: layout)
             drawPulse(clicks, in: &context, layout: layout)
             drawNames(in: &context, layout: layout)
             drawNotes(in: &context, layout: layout)
@@ -122,6 +124,16 @@ private struct NoteRollCanvas: View {
         let missing = max(0, 12 - (range.upperBound - range.lowerBound))
         let low = range.lowerBound - missing / 2
         return low...(low + max(range.upperBound - range.lowerBound, 12))
+    }
+
+    /// A faint band on each sharp or flat row, as heard after the key shift.
+    private func drawBlackKeys(in context: inout GraphicsContext, layout: RollLayout) {
+        let shift = model.keyShift.semitones
+        for midi in layout.rows where !Self.naturals.contains(Self.pitchClass(midi, shift: shift)) {
+            let band = CGRect(
+                x: Self.gutter, y: layout.y(midi), width: layout.width, height: layout.rowHeight)
+            context.fill(Path(band), with: .color(.primary.opacity(0.05)))
+        }
     }
 
     /// A line on each beat the click plays, stronger where a bar starts.
@@ -169,7 +181,6 @@ private struct NoteRollCanvas: View {
                 layout.size.height - nameHeight / 2)
         }
         guard layout.rowHeight < nameHeight else { return layout.rows.map { ($0, center($0)) } }
-        let naturals: Set = [0, 2, 4, 5, 7, 9, 11]
         let isNatural = { naturals.contains(pitchClass($0, shift: shift)) }
         var placed: [Int: CGFloat] = [:]
         let clears = { (y: CGFloat) in placed.values.allSatisfy { abs($0 - y) >= nameHeight } }
@@ -182,6 +193,9 @@ private struct NoteRollCanvas: View {
         }
         return placed.sorted { $0.key > $1.key }.map { ($0.key, $0.value) }
     }
+
+    /// The natural notes' places in the octave: a keyboard's white keys.
+    private static let naturals: Set = [0, 2, 4, 5, 7, 9, 11]
 
     /// The note's place in the octave, as heard after the key shift: 0 is C.
     private static func pitchClass(_ midi: Int, shift: Int) -> Int {
