@@ -161,6 +161,17 @@ struct MetronomeSettingsTests {
         #expect(settings.emphasis(ofBeat: 2) == .normal)
     }
 
+    @Test func onlyAGroupingsPresetHasAGrouping() throws {
+        // Arrange
+        let grouping = try #require(Meter(beats: 5, noteValue: 4).groupings.first)
+
+        // Act
+        let presets: [EmphasisPreset] = [.accentOnOne, .allEven, .backbeat, .grouped(grouping)]
+
+        // Assert
+        #expect(presets.map(\.grouping) == [nil, nil, nil, grouping])
+    }
+
     @Test(arguments: [EmphasisPreset.accentOnOne, .allEven, .backbeat])
     func theBeatsSayWhichPresetSetThem(preset: EmphasisPreset) {
         // Arrange: a beat set by hand, so no preset matches yet

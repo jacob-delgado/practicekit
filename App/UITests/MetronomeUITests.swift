@@ -101,6 +101,30 @@ final class MetronomeUITests: XCTestCase {
         XCTAssertTrue(window.buttons["Beat 4: normal"].exists)
         XCTAssertTrue(window.buttons["Beat 7: normal"].exists)
         XCTAssertEqual(window.radioButtons["2+2+3"].value as? Int, 1)
+        XCTAssertEqual(window.radioButtons["Accent on 1"].value as? Int, 0)
+    }
+
+    @MainActor
+    func testGroupingsHaveARowOfTheirOwnOnlyInTheMetersThatHaveThem() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+
+        // Act: 7/8
+        window.radioButtons["7/8"].click()
+
+        // Assert: its groupings in a row apart from the emphasis presets
+        let grouping = window.radioButtons["3+2+2"]
+        XCTAssertTrue(grouping.waitForExistence(timeout: 5))
+        let preset = window.radioButtons["Accent on 1"]
+        XCTAssertGreaterThan(abs(grouping.frame.midY - preset.frame.midY), preset.frame.height)
+
+        // Act: 4/4
+        window.radioButtons["4/4"].click()
+
+        // Assert: no groupings
+        XCTAssertTrue(window.radioButtons["2 and 4 Only"].waitForExistence(timeout: 5))
+        XCTAssertFalse(window.radioButtons["3+2+2"].exists)
     }
 
     @MainActor
