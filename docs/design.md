@@ -1288,8 +1288,11 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
 A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 
 - **Share:** days (this week, since the last lesson, 30 days, custom); include
-  journal and metrics, notes (any day can be left out), recordings of the
-  person playing. Songs go by name and section only, never audio.
+  journal and metrics, notes (any day can be left out, each listed with
+  the start of what it says, not by date alone), recordings of the
+  person playing. Songs go by name and section only, never their audio;
+  the sheet says so as "the songs' own audio is never sent", beside the
+  person's recordings, which go along when they choose.
 - **Review** (a teacher or friend opens it): the person's week, comments on a
   day or a moment, suggested goals, progress marks (for example
   *Able to play → Mastered*), *Send reply…*. Nothing they open changes their

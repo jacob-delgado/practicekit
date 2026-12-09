@@ -62,7 +62,7 @@ struct ShareReportSheet: View {
             Text("Share Practice Report")
                 .font(.system(.title2, design: .serif, weight: .bold))
             Text(
-                "Your sessions, steps and song statuses for these days. Songs go by name; their audio is never sent."
+                "Your sessions, steps and song statuses for these days. Songs go by name: the songs' own audio is never sent, only your recordings if you include them."
             )
             .fixedSize(horizontal: false, vertical: true)
             Picker("Days", selection: $range) {
