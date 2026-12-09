@@ -1,3 +1,4 @@
+import Journal
 import Library
 import SwiftUI
 
@@ -11,13 +12,23 @@ struct SongToWorkOn: View {
     let importSongs: () -> Void
 
     var body: some View {
-        HStack(alignment: .center) {
-            if songs.contains(where: \.isPlayable) { chooser } else { importer }
-            if model.songPath != nil {
-                Button("Remove Song", systemImage: "xmark.circle") { model.clearSong() }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .help("Work on drills only")
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center) {
+                if songs.contains(where: \.isPlayable) { chooser } else { importer }
+                if model.songPath != nil {
+                    Button("Remove Song", systemImage: "xmark.circle") { model.clearSong() }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Work on drills only")
+                }
+            }
+            // A section's rise is progress the song's flat line hides,
+            // and the next step is the whole song a little faster.
+            if let ahead = model.sectionAhead(songs: songs) {
+                Text(
+                    "\(ahead.name) is up to \(ahead.bpm) BPM; try the whole song at \(ahead.tryWholeSongAt)."
+                )
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

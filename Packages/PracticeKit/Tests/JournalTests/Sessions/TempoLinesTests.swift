@@ -37,6 +37,60 @@ struct TempoLinesTests {
             ])
     }
 
+    @Test(arguments: [
+        (chorus: 72, song: 63, ahead: SectionAhead(name: "Chorus", bpm: 72, tryWholeSongAt: 68)),
+        (chorus: 68, song: 63, ahead: SectionAhead(name: "Chorus", bpm: 68, tryWholeSongAt: 68)),
+        (chorus: 67, song: 63, ahead: nil),
+    ])
+    func aSectionWellAheadOfItsSongSuggestsTheWholeSong(
+        chorus: Int, song: Int, ahead: SectionAhead?
+    ) {
+        // Arrange: the chorus held on its latest day against the song's,
+        // after an earlier day further ahead
+        let held = HeldTempoLines(
+            songs: [
+                "A": [DayTempo(day: Self.day(0), bpm: 60), DayTempo(day: Self.day(4), bpm: song)]
+            ],
+            sections: [
+                "A": [
+                    SectionTempos(
+                        id: "a-chorus", name: "Chorus",
+                        days: [
+                            DayTempo(day: Self.day(1), bpm: 90),
+                            DayTempo(day: Self.day(5), bpm: chorus),
+                        ])
+                ]
+            ])
+
+        // Act
+        let found = held.sectionAhead(ofSong: "A", by: 5)
+
+        // Assert: 5 BPM up from the song, once the chorus is that far
+        #expect(found == ahead)
+    }
+
+    @Test(arguments: [
+        (song: 63, ahead: SectionAhead(name: "Chorus", bpm: 72, tryWholeSongAt: 66)),
+        (song: 66, ahead: nil),
+    ])
+    func aSectionAheadNeverSuggestsTheSongPastFullSpeed(song: Int, ahead: SectionAhead?) {
+        // Arrange: the chorus at 72, past the song's full speed of 66
+        let held = HeldTempoLines(
+            songs: ["A": [DayTempo(day: Self.day(0), bpm: song)]],
+            sections: [
+                "A": [
+                    SectionTempos(
+                        id: "a-chorus", name: "Chorus", days: [DayTempo(day: Self.day(1), bpm: 72)])
+                ]
+            ])
+
+        // Act
+        let found = held.sectionAhead(ofSong: "A", by: 5, fullSpeedBPM: 66)
+
+        // Assert: up to full speed, and nothing once the song is there
+        #expect(found == ahead)
+    }
+
     @Test func aLineWithNoDayFromTheFirstIsLeftOut() {
         // Act
         let lines = Self.held.lines(from: Self.day(2))

@@ -88,6 +88,9 @@ final class TodayModel {
     /// The songs practiced, by path, most recent first: what the review
     /// can be of.
     private(set) var recentSongPaths: [String] = []
+    /// Each song's tempo held, whole and section by section, for a
+    /// section that has risen while the song's line stays flat.
+    private var heldLines: HeldTempoLines?
     /// The scale passed most recently: the review with no other song.
     private(set) var lastPassedScale: ScaleStep?
     /// The song to work on, by its folder relative to the library.
@@ -325,6 +328,21 @@ final class TodayModel {
         recentSongPaths = sessions.reversed().compactMap(\.songPath).filter {
             seen.insert($0).inserted
         }
+        // Read by person, not over every rep of `sessions`: Today loads
+        // often, and a person's marks are one fetch each.
+        heldLines = try journal.heldTempoLines(
+            for: person, in: DateInterval(start: .distantPast, end: now),
+            inARow: rules.cleanToPass, calendar: calendar)
+    }
+
+    /// The chosen song's section held a tempo step or more ahead of the
+    /// whole song, with the tempo to try the song at, never past the full
+    /// speed it has in `songs`: section work the song's flat line would
+    /// hide.
+    func sectionAhead(songs: [Song]) -> SectionAhead? {
+        guard let songPath else { return nil }
+        let fullSpeed = songs.first { $0.relativePath == songPath }?.info.fullSpeedBPM
+        return heldLines?.sectionAhead(ofSong: songPath, by: rules.tempoUp, fullSpeedBPM: fullSpeed)
     }
 
     /// What the plan's open steps stand for: the path's scale, and the

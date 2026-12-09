@@ -42,6 +42,26 @@ public struct HeldTempoLines: Equatable, Sendable {
         return sections[line.songPath]?.first { $0.id == section }?.days ?? []
     }
 
+    /// The section of `song` furthest ahead of the whole song, when one
+    /// is at least `step` BPM ahead on their latest days, with the tempo
+    /// to try the whole song at: `step` up from its own, never past
+    /// `fullSpeedBPM`, the song's own tempo, when known. Section work
+    /// lifts a section while the song's line stays flat, which reads as
+    /// no progress unless it's said; nil with no whole-song line yet, or
+    /// with the whole song held at full speed already.
+    public func sectionAhead(
+        ofSong song: String, by step: Int, fullSpeedBPM: Int? = nil
+    ) -> SectionAhead? {
+        guard let songBPM = songs[song]?.last?.bpm else { return nil }
+        let furthest = (sections[song] ?? []).compactMap { section in
+            section.days.last.map { (name: section.name, bpm: $0.bpm) }
+        }
+        .max { $0.bpm < $1.bpm }
+        let tryAt = min(songBPM + step, fullSpeedBPM ?? .max)
+        guard let furthest, furthest.bpm >= songBPM + step, tryAt > songBPM else { return nil }
+        return SectionAhead(name: furthest.name, bpm: furthest.bpm, tryWholeSongAt: tryAt)
+    }
+
     /// The name of `line`'s section, as it was when last held; nil for a
     /// song's whole line, or a section without a line.
     public func name(of line: TempoLine) -> String? {
@@ -185,6 +205,24 @@ public struct TempoLineChoice: Equatable, Sendable {
             matched.contains($0.line)
                 || ($0.line.sectionID == nil && songs.contains($0.line.songPath))
         }
+    }
+}
+
+/// A section held well ahead of its song: "Chorus is up to 72; try the
+/// whole song at 68."
+public struct SectionAhead: Equatable, Sendable {
+    /// The section's name, as last held.
+    public let name: String
+    /// Its tempo held on its latest day.
+    public let bpm: Int
+    /// The tempo to try the whole song at.
+    public let tryWholeSongAt: Int
+
+    /// `name` held at `bpm`, the whole song to try at `tryWholeSongAt`.
+    public init(name: String, bpm: Int, tryWholeSongAt: Int) {
+        self.name = name
+        self.bpm = bpm
+        self.tryWholeSongAt = tryWholeSongAt
     }
 }
 

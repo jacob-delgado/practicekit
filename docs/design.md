@@ -288,6 +288,11 @@ by the input and output latency; tempo and length lock once a loop exists.
     chooser. With none that can play, the widget
     says why and offers *Import Songs…*, and that drills need no song. Time
     counts toward that song only. *Remove Song* goes back to drills only.
+    When one of the song's sections has held a tempo step or more above
+    the whole song on their latest days, a line under it says so and what
+    to try: "Chorus is up to 72 BPM; try the whole song at 68." Section
+    work lifts a section while the song's line stays flat, and the next
+    step is the whole song a step faster.
   - Drills: *Warm-up* (today's exercise); *Scale*, the next on the path or
     one chosen (*Choose Scale…* opens a sheet with both). The sheet fits the
     smallest window without scrolling: the home note in two rows of six,
