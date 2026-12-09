@@ -543,13 +543,17 @@ suggestion the user takes is recorded.
   never in tune for Drop D or E♭ standard. *Auto* and the six strings are
   one row to choose from, the chosen one filled and underlined. Auto, the
   default, measures from the nearest string within two and a half half
-  steps, so strings plucked in turn need no clicks. Clicking a string (each
-  shows a speaker) plays its note and measures from it alone, however far
-  off the sound is, until Auto or another tuning: a guitar in standard tuned
-  down to C♯ standard sounds nearer the next string's notes. Past the
-  needle's ends the advice names the note heard ("This is E: loosen it down
-  to E♭"); a sound near no string (a fretted note) shows its note and octave
-  and is never in tune. A needle from flat to sharp, a line in the primary
+  steps, so strings plucked in turn need no clicks, and shades the string
+  it found. Clicking a string (each shows a speaker) plays its note and
+  measures from it alone, however far off the sound is, until Auto or
+  another tuning: a guitar in standard tuned down to C♯ standard sounds
+  nearer the next string's notes. Past the needle's ends the advice names
+  the note heard ("This is E: loosen it down to E♭"), and the chosen
+  string's own note an octave away is another string played ("This is a
+  higher E: play the 6th string"); a sound near no string (a fretted note)
+  shows its note and octave and is never in tune. VoiceOver names each
+  string by its number and note ("6th string, D"), so Drop D's two D
+  strings differ. A needle from flat to sharp, a line in the primary
   color under a cap, green in tune and orange off it, ♭ and ♯ at its ends,
   with an in-tune band (within 3 cents: past that, a fretted chord audibly
   beats) that shows, with the middle mark, only once a note is heard, so the
