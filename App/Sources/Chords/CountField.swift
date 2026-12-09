@@ -20,13 +20,18 @@ struct CountField: View {
     /// Whether the field opened on digits pressed, so the next one types
     /// after them rather than over them.
     @State private var typesAfterDigits = false
+    /// Whether the field takes the keys itself: once it has the keyboard
+    /// and its cursor is placed. Until then the keys behind it take the
+    /// digits and Return, so none goes to the page or types over the
+    /// digits that opened it.
+    @State private var takesKeys = false
     @FocusState private var isFocused: Bool
 
     var body: some View {
         Group {
             if isEditing { field } else { button }
         }
-        .background { digitKeys }
+        .background { keysUntilFieldTypes }
     }
 
     private var field: some View {
@@ -39,10 +44,7 @@ struct CountField: View {
             .onSubmit(commit)
             .onExitCommand { isEditing = false }
             .onChange(of: isFocused) {
-                guard isFocused else { return commit() }
-                // Focus selects all; digits pressed to open the field are
-                // kept, and the next types after them.
-                if typesAfterDigits { selection = TextSelection(insertionPoint: typed.endIndex) }
+                if !isFocused { commit() }
             }
             // Focus once the field is on screen: AppKit won't make a
             // field first responder while it is still being added.
@@ -50,6 +52,7 @@ struct CountField: View {
                 try? await Task.sleep(for: .milliseconds(50))
                 isFocused = true
             }
+            .task(id: isFocused) { await takeKeysOnceFocused() }
             .accessibilityLabel(title)
             // Stepped with − or + while typing: the typing gives way to
             // it, so a Return after can't set what was typed over it.
@@ -62,6 +65,7 @@ struct CountField: View {
         Button {
             typed = "\(count)"
             typesAfterDigits = false
+            takesKeys = false
             selection = nil
             isEditing = true
         } label: {
@@ -74,16 +78,22 @@ struct CountField: View {
         .accessibilityHint("Type a number")
     }
 
-    /// The digits, until the field has the keyboard: the first opens the
-    /// field with it typed, and each after it types on, so none is lost
-    /// before the field shows.
-    private var digitKeys: some View {
-        ForEach(0..<10, id: \.self) { digit in
-            Button("Type \(digit)") { press(digit) }
+    /// The keys the field takes, until it types them itself: the first
+    /// digit opens the field with it typed, each after it types on, and
+    /// Return sets what was typed, so none goes to the page (where Return
+    /// is a session's Clean) before the field shows.
+    private var keysUntilFieldTypes: some View {
+        Group {
+            ForEach(0..<10, id: \.self) { digit in
+                Button("Type \(digit)") { press(digit) }
+                    .keyboardShortcut(
+                        isEditing && takesKeys
+                            ? nil
+                            : KeyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: []))
+            }
+            Button("Set the Count", action: commit)
                 .keyboardShortcut(
-                    isFocused
-                        ? nil
-                        : KeyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: []))
+                    isEditing && !takesKeys ? KeyboardShortcut(.return, modifiers: []) : nil)
         }
         .hidden()
         .accessibilityHidden(true)
@@ -92,12 +102,28 @@ struct CountField: View {
     private func press(_ digit: Int) {
         if isEditing, typesAfterDigits {
             typed += "\(digit)"
-        } else {
-            typed = "\(digit)"
-            typesAfterDigits = true
-            selection = nil
-            isEditing = true
+            return
         }
+        if !isEditing { takesKeys = false }
+        typed = "\(digit)"
+        typesAfterDigits = true
+        selection = nil
+        isEditing = true
+    }
+
+    /// Hands the keys to the field a moment after it has the keyboard,
+    /// once focus has selected all: digits pressed to open it keep the
+    /// cursor after them, and from then on the field types.
+    private func takeKeysOnceFocused() async {
+        guard isFocused else { return }
+        do {
+            try await Task.sleep(for: .milliseconds(50))
+        } catch {
+            // Cancelled: the field closed or lost the keyboard first.
+            return
+        }
+        if typesAfterDigits { selection = TextSelection(insertionPoint: typed.endIndex) }
+        takesKeys = true
     }
 
     /// Sets the typed count, if it is a whole number, within the range.

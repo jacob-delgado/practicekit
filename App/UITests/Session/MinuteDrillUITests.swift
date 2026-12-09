@@ -148,6 +148,52 @@ final class MinuteDrillUITests: XCTestCase {
     }
 
     @MainActor
+    func testADigitTypedOverTheOneThatOpenedTheCountReplacesIt() throws {
+        // Arrange: 3 opened the count's field, which now has the keyboard
+        let app = drillAToD()
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
+        app.typeKey("3", modifierFlags: [])
+        let field = app.textFields["Clean changes"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let focused = expectation(
+            for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        wait(for: [focused], timeout: 5)
+
+        // Act: the 3 selected and typed over with 4, then Return
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey("4", modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: 4 replaced the 3 rather than typing after it
+        let count = app.buttons["Clean changes"]
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertEqual(count.value as? String, "4")
+    }
+
+    @MainActor
+    func testAReturnTypedWithTheDigitsSetsTheCount() throws {
+        // Arrange: a minute over, nothing clicked
+        let app = drillAToD()
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
+
+        // Act: 2, 3 and Return at once, before the field they open has the
+        // keyboard
+        app.typeText("23\r")
+
+        // Assert: the count is set, and the Return wasn't the session's Clean
+        let count = app.buttons["Clean changes"]
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertEqual(count.value as? String, "23")
+        let noneClean = "0 of 5 clean in a row"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", noneClean, noneClean)
+            ).firstMatch.exists)
+    }
+
+    @MainActor
     func testSteppingTheCountWhileItIsTypedLeavesTheTyping() throws {
         // Arrange: a minute over, 23 typed in the count's field
         let app = drillAToD()
