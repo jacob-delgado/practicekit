@@ -60,6 +60,17 @@ struct TempoLadderTests {
         #expect(ladder.next == .up(toBPM: 205))
     }
 
+    @Test func aStepUpIsAShareOfTheSongsFullSpeed() {
+        // Arrange: 5 BPM a step at 100 BPM is 10 on a song of 200
+        let fullSpeed = 200
+
+        // Act
+        let ladder = Ladder(passedBPM: 140, earlierDays: [140], fullSpeedBPM: fullSpeed)
+
+        // Assert
+        #expect(ladder.next == .up(toBPM: 150))
+    }
+
     @Test func theDaysAndTheStepAreTheRules() {
         // Arrange: 3 days to step up, 10 BPM a step
         var rules = PracticeRules()
@@ -67,9 +78,9 @@ struct TempoLadderTests {
         rules.tempoUp = 10
 
         // Act
-        let twoDays = Ladder(passedBPM: 80, earlierDays: [80], fullSpeedBPM: 120, rules: rules)
+        let twoDays = Ladder(passedBPM: 80, earlierDays: [80], fullSpeedBPM: 100, rules: rules)
         let threeDays = Ladder(
-            passedBPM: 80, earlierDays: [80, 82], fullSpeedBPM: 120, rules: rules)
+            passedBPM: 80, earlierDays: [80, 82], fullSpeedBPM: 100, rules: rules)
 
         // Assert
         #expect(twoDays.next == .again)
