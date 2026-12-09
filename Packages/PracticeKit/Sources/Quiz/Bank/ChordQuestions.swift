@@ -173,13 +173,13 @@ extension QuizBank {
     /// How a quality is built, in half steps above the root.
     static func qualityRecipe(_ quality: ChordQuality) -> String {
         let recipes: [ChordQuality: String] = [
-            .major: "a major third (4 half steps) and a perfect fifth (7)",
-            .minor: "a minor third (3 half steps) and a perfect fifth (7)",
+            .major: "a major third (4 half steps) and a perfect fifth (7 half steps)",
+            .minor: "a minor third (3 half steps) and a perfect fifth (7 half steps)",
             .dominant7: "a major triad with a minor seventh (10 half steps)",
             .minor7: "a minor triad with a minor seventh (10 half steps)",
             .major7: "a major triad with a major seventh (11 half steps)",
             .minor7Flat5: "a minor third, a flat fifth (6 half steps) and a minor seventh",
-            .diminished: "a minor third (3 half steps) and a flat fifth (6)",
+            .diminished: "a minor third (3 half steps) and a flat fifth (6 half steps)",
             .sus2: "a major second (2 half steps) in place of the third, and a fifth",
             .sus4: "a perfect fourth (5 half steps) in place of the third, and a fifth",
             .power: "the root and fifth only",
