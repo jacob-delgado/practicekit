@@ -13,10 +13,37 @@ struct HowToPlay: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("How to play it").font(.headline)
-            ForEach(lines, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
+            HowToPlayLines(step: step, part: part)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("How to play it")
+    }
+}
+
+/// How to play it, folded away under its title: in a review, where the
+/// scale is passed already and the minute is the work, so the first time's
+/// instructions don't read as the review's.
+struct FoldedHowToPlay: View {
+    let step: ScaleStep
+
+    var body: some View {
+        DisclosureGroup {
+            HowToPlayLines(step: step).padding(.top, 6)
+        } label: {
+            Text("How to play it").font(.headline)
+        }
+    }
+}
+
+/// The how-to's lines, under its title.
+private struct HowToPlayLines: View {
+    let step: ScaleStep
+    var part: GatePart?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(lines, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
+        }
     }
 
     private var lines: [String] {
@@ -140,4 +167,10 @@ private func howToPlayPreview(
 
 #Preview("E♭ Lydian, position 1, chosen in Theory and Cards") {
     howToPlayPreview(Scale(key: PitchClass(3), type: .lydian), .number(1))
+}
+
+#Preview("Folded away, in a review") {
+    FoldedHowToPlay(step: ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1)))
+        .frame(width: 600, alignment: .leading)
+        .padding()
 }

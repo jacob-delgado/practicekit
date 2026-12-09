@@ -629,16 +629,36 @@ suggestion the user takes is recorded.
   part starts from nothing. Each part shows its count ("3 of 5 clean").
   The click moves to the part's tempo. *I Know This One* marks the whole
   scale passed for a player who can play it already, and *Undo* (or
-  Edit › Undo) puts it back as it was. Once a week, on the warm-up's
-  loosening day (the same day of the week every week, which the step
-  names: "Each Wednesday"), the step is instead a minute's review of the
-  passed scale played longest ago, so passed scales come back one at a
-  time; passing a scale says so, with the next on the path. With every
-  scale on the path passed, the step says so and offers *Review Now* on
-  the one played longest ago, or any scale through Choose Scale on Today.
-  A teacher can send a different order. The scale is not tied to the
-  song's key. A scale chosen on Today runs through the same gate, and once
-  passed is a minute's review.
+  Edit › Undo) puts it back as it was. **From memory:** a passed scale
+  comes back on the 1st, 3rd and 7th day after it passes (*The method*):
+  the scale step opens with it, *From memory: A minor pentatonic,
+  position 1*, with no neck, sound or how-to to lean on, played once up
+  and down at one note a click with the click at 80 BPM and judged with
+  Clean or Miss (Return or Delete), which count no rep of the step's own
+  scale (the coach says so, in place of its count). Then the step's own work shows, under how it went: "Clean from
+  memory: … stays passed"; a miss, the day it is played from memory
+  again; a second miss in a row, that it goes back on the path to pass
+  its first part again at 80 BPM, which the path brings before any new
+  scale. After its check days a scale joins the weekly turn: once a week,
+  on the warm-up's loosening day (the same day of the week every week,
+  which the step names: "Each Wednesday"), the step is instead a minute's
+  review of the passed scale played longest ago, on the path or chosen
+  off it, so passed scales come back one at a time. The review is a
+  minute counted in by the click at 80 BPM (*Start the Minute*, the
+  metronome's count-in), held while the session is paused; its first run
+  is from memory, judged Clean or Miss before the neck shows, and the
+  rest of the minute is played relaxed, with nothing to count at its
+  end. *How to play it* is folded away in a review, so the first time's
+  instructions don't read as the review's. Passing a scale says when it
+  comes back, in plain words ("You'll play it from memory in 1, 3 and 7
+  days, then on review Wednesdays, in turn with your other passed
+  scales."), with the path's next ("Next time: …", or for the path's
+  last, that it was); a scale chosen off the path names the path's next
+  instead. With every scale on the path passed, the step says so and
+  offers *Review Now* on the one played longest ago, or any scale through
+  Choose Scale on Today. A teacher can send a different order. The scale
+  is not tied to the song's key. A scale chosen on Today runs through the
+  same gate, and once passed is a minute's review.
 - **Chord changes,** in two tabs. *1. Choose shapes:* the song's key first,
   "Key: G Mixolydian (probably)", with *Confirm Key* and *Change Key…* (home
   note; major, minor, Mixolydian or Dorian). The guess weighs the song's

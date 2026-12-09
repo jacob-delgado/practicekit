@@ -148,6 +148,11 @@ final class SessionModel {
     /// Whether a rep can be counted now: running, on a step that counts
     /// them, whose song can play.
     var canRecordRep: Bool { run.canRecordRep && !stepSongCantPlay }
+    /// Whether the scale step waits for a passed scale's run from memory,
+    /// which Clean or Miss judges on its own, apart from the step's count.
+    var awaitsScaleFromMemory: Bool {
+        run.step.kind == .scale && scales?.awaitsColdRun == true
+    }
     /// The library's songs that can play, by path: those at the start, kept
     /// current by the session's view, so a song whose files go mid-session
     /// stops taking runs.
@@ -197,12 +202,13 @@ final class SessionModel {
         return model
     }
 
-    /// Holds each chord minute while the session isn't running, and runs it
-    /// on once it is again.
+    /// Holds each chord minute, and the scale review's, while the session
+    /// isn't running, and runs it on once it is again.
     private func holdMinutes(at date: Date) {
         for chords in chordSteps.values {
             if run.isRunning { chords.resume(at: date) } else { chords.hold(at: date) }
         }
+        if run.isRunning { scales?.resume(at: date) } else { scales?.hold(at: date) }
     }
 
     /// Seconds in a planned minute: 60, or fewer under UI test
@@ -231,6 +237,7 @@ final class SessionModel {
     func tick(_ date: Date = .now) {
         now = date
         for chords in chordSteps.values { chords.tick(date) }
+        scales?.tick(date)
         // The run changes only when the chime is due, so the session's
         // views (and the song's player) aren't redrawn every second.
         guard run.isChimeDue(at: date) else { return }
@@ -285,6 +292,12 @@ final class SessionModel {
     /// it was asked for (a button, a key or a pedal).
     func record(_ rep: Rep) {
         guard !stepSongCantPlay else { return }
+        // A passed scale's run from memory is the scale step's to judge,
+        // kept apart from the reps of the scale it works on.
+        if awaitsScaleFromMemory {
+            if run.canRecordRep { scales?.recordColdRun(rep) }
+            return
+        }
         let step = record.orderedSteps[run.index]
         let played = run.step.kind.playsSong ? songPlaying : HowPlayed()
         let recorded: RepCoach.Recorded

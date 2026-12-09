@@ -41,7 +41,7 @@ final class OpenLibrary {
         #if DEBUG
             if let journal {
                 problems.attempt(.notSaved("the test's passed scales")) {
-                    try UITestScales.passEveryOneIfAsked(in: journal, on: .now)
+                    try UITestScales.passIfAsked(in: journal, on: .now)
                 }
             }
         #endif

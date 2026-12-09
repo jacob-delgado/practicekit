@@ -35,9 +35,18 @@ struct FixtureLibrary {
     /// Whether every quiz question shows a chord's shape on the neck with a
     /// string left unplayed, which a day's quiz shows only now and then.
     var quizShowsMutedChordsOnTheNeck = false
-    /// Whether the person has passed every scale on the path, the day
-    /// before, which takes weeks of practice to reach.
-    var everyScalePassed = false
+    /// The scales the person has passed already, if any.
+    var scalesPassed: ScalesPassed?
+
+    /// Scales passed before the test, as the app's UI-test hook passes them.
+    enum ScalesPassed: String {
+        /// Every scale on the path, weeks ago, which takes weeks of
+        /// practice to reach.
+        case everyOne = "every-one-passed"
+        /// The path's first, the day before, so it is played from memory
+        /// first.
+        case firstYesterday = "first-passed-yesterday"
+    }
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -72,8 +81,8 @@ struct FixtureLibrary {
         if quizShowsMutedChordsOnTheNeck {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_QUIZ"] = "muted-chords-on-the-neck"
         }
-        if everyScalePassed {
-            app.launchEnvironment["PRACTICEKIT_UI_TEST_SCALES"] = "every-one-passed"
+        if let scalesPassed {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_SCALES"] = scalesPassed.rawValue
         }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")
