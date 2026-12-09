@@ -99,11 +99,11 @@ struct ClickControls: View {
         return "Click off: this step plays at \(stepTempo) BPM"
     }
 
-    /// "Click: 92 BPM, on the song's beats", or "Click off (…)" while
-    /// the song's click is off.
+    /// "Click: 92 BPM, on the song's beats", the tempo the click plays
+    /// at, or "Click off (…)" while the song's click is off.
     private func songTempo(_ song: PlayerModel) -> some View {
         let beats =
-            song.playingTempoBPM.map { "\($0) BPM, on the song's beats" } ?? "on the song's beats"
+            song.clickTempoBPM.map { "\($0) BPM, on the song's beats" } ?? "on the song's beats"
         return Text(song.clickVolume > 0 ? "Click: \(beats)" : "Click off (\(beats))")
             .monospacedDigit()
     }
@@ -168,6 +168,7 @@ private func clickingMetronome() -> MetronomeModel {
 private func songWithBeats(clicking on: Bool) -> PlayerModel {
     let player = PlayerModel.preview(withFilesIn: "Click Controls")
     player.hasBeats = true
+    player.foundBeatsBPM = player.song.info.tempoBPM
     if on { player.clickVolume = Click.songLevel }
     return player
 }

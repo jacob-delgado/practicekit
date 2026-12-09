@@ -18,8 +18,9 @@ final class PlayerModel {
 
     /// The song, with its info as last saved: correcting its tempo here
     /// replaces it (PlayerModel+Tempo.swift), and the library read again
-    /// after a correction in any window does too (PlayerView).
-    var song: Song
+    /// after a correction in any window does too (PlayerView). The click
+    /// follows its tempo straight away.
+    var song: Song { didSet { player?.clickGrid = clickGrid } }
     /// The song's separated tracks: a song without them has no player.
     let stems: StemFiles
     /// Where a save beside the song that fails is said, with Try Again.
@@ -106,6 +107,9 @@ final class PlayerModel {
     var isShowingTempo = false
     /// Whether the song's beats were found, so it can have a click.
     var hasBeats = false
+    /// The tempo of the beats found in the drums, which the click plays
+    /// at, or a share of (``clickGrid``); nil until they are found.
+    var foundBeatsBPM: Double? { didSet { player?.clickGrid = clickGrid } }
     /// The takes recorded along with this song, oldest first.
     var takes: [TakeFiles.Kept] = []
     /// The takes whose sound couldn't be read, to delete.
