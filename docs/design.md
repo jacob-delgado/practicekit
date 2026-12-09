@@ -454,7 +454,15 @@ by the input and output latency; tempo and length lock once a loop exists.
   neither that nor Mastered; then
   one question, how hard it felt: "How did Harbor Road feel at 80
   BPM?", at the tempo the song was last played at, or "How did the
-  session feel?" without a song, saved for the session and its song
+  session feel?" without a song. Once answered, it says what that means
+  for next time, from that tempo: a step down when too hard, as the
+  method takes off when it falls apart ("Next time, start at 71 BPM.":
+  80 less a tenth of Harbor Road's 92), and the same otherwise, as the method moves it
+  up for passes on 2 days, not for how it felt ("Next time, stay at 80
+  BPM until 5 clean in a row.", "Next time, stay at 80 BPM: 5 clean in
+  a row there, on 2 days, moves it up."); not after a pass, whose next
+  tempo the coach said. It's saved for
+  the session and its song
   alike (three questions in a row, the session's, the song's and the
   lesson's, read as a form at the end of practice, when the song is
   what was worked on). Too Hard, About Right or Too Easy, as the

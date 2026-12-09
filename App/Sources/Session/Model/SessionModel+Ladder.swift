@@ -20,6 +20,27 @@ extension SessionModel {
         return coach.heldPassageLine(atBPM: slowest)
     }
 
+    /// The tempo the rating suggests for next time, from the one the song
+    /// was last played at, which the question names: a step down when it
+    /// felt too hard, as the method takes off when it falls apart; the
+    /// same otherwise, as the method moves it up for passes on separate
+    /// days, not for how it felt. Nil without a song tempo, and once a
+    /// step passed, as its ladder says the next tempo.
+    func nextTempo(after feeling: PracticeSession.Feeling) -> String? {
+        guard ladders.isEmpty, let bpm = record.songTempoBPM else { return nil }
+        let (inARow, days) = (rules.cleanToPass, rules.daysToTempoUp)
+        switch feeling {
+        case .tooHard:
+            let down = max(bpm - rules.tempoDown(forFullSpeed: sessionSongFullSpeedBPM), 1)
+            return "Next time, start at \(down) BPM."
+        case .aboutRight:
+            return "Next time, stay at \(bpm) BPM until \(inARow) clean in a row."
+        case .tooEasy:
+            return "Next time, stay at \(bpm) BPM: \(inARow) clean in a row there, "
+                + "on \(days) days, moves it up."
+        }
+    }
+
     /// "5 whole runs at 72 BPM take about 22 minutes, more than this
     /// step's 4.", and what to do instead, while the song plays too long
     /// at its speed for the runs that pass the step to fit its minutes.
