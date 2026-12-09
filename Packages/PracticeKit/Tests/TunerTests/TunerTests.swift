@@ -56,6 +56,11 @@ struct PitchDetectorTests {
 }
 
 struct TunerReadingTests {
+    /// `hertz` moved by `cents`; positive is sharp.
+    private static func detuned(_ hertz: Double, cents: Double) -> Double {
+        hertz * pow(2, cents / 1_200)
+    }
+
     @Test func aDropDLowStringIsReadAsD() {
         // Act: the low D, 73.42 Hz
         let reading = TunerReading(hertz: 73.42, tuning: .dropD)
@@ -66,42 +71,67 @@ struct TunerReadingTests {
         #expect(abs((reading.string?.hertz(pitchOfA: 440) ?? 0) - 73.42) < 0.01)
     }
 
-    @Test func aIsA4AndInTune() {
-        // Act
-        let reading = TunerReading(hertz: 440)
-
-        // Assert
-        #expect(reading.note == "A" && reading.octave == 4)
-        #expect(reading.isInTune && reading.advice == "In tune")
-    }
-
     @Test(arguments: [(2.5, true), (-2.5, true), (4.0, false), (-4.0, false)])
-    func inTuneIsWithinThreeCents(cents: Double, isInTune: Bool) {
-        // Act
-        let reading = TunerReading(hertz: 440 * pow(2, cents / 1_200))
+    func inTuneIsWithinThreeCentsOfTheString(cents: Double, isInTune: Bool) {
+        // Act: the A string, 110 Hz
+        let reading = TunerReading(hertz: Self.detuned(110, cents: cents))
 
         // Assert
         #expect(reading.isInTune == isInTune)
+        #expect(reading.advice == "In tune" || !isInTune)
     }
 
     @Test func aSharpLowEReadsSharpOnTheLowEString() {
         // Act: 12 cents above E2
-        let reading = TunerReading(hertz: 82.41 * pow(2, 12.0 / 1_200))
+        let reading = TunerReading(hertz: Self.detuned(82.41, cents: 12))
 
         // Assert
         #expect(reading.note == "E" && reading.octave == 2)
-        #expect(abs(reading.cents - 12) < 0.2)
+        #expect(abs((reading.cents ?? 0) - 12) < 0.2)
         #expect(reading.string?.name == "E")
         #expect(reading.advice == "Sharp: loosen below the note, then tune up to it")
     }
 
     @Test func aFlatBReadsFlatOnTheBString() {
         // Act: 30 cents below B3
-        let reading = TunerReading(hertz: 246.94 * pow(2, -30.0 / 1_200))
+        let reading = TunerReading(hertz: Self.detuned(246.94, cents: -30))
 
         // Assert
         #expect(reading.string?.name == "B")
         #expect(reading.advice == "Flat: tune up to the note")
+    }
+
+    @Test func aLowEFarFlatIsMeasuredFromETheStringItIsTuning() {
+        // Act: 54 cents below E2, nearer D♯ than E
+        let reading = TunerReading(hertz: Self.detuned(82.41, cents: -54))
+
+        // Assert: still the E string, flat, and the note heard named
+        #expect(reading.string?.note == "E")
+        #expect(abs((reading.cents ?? 0) + 54) < 0.2)
+        #expect(reading.advice == "This is D♯: tighten it up to E")
+    }
+
+    @Test func aStringStillInStandardIsNotInTuneForDropD() {
+        // Act: the low string at E2 with Drop D chosen
+        let reading = TunerReading(hertz: 82.41, tuning: .dropD)
+
+        // Assert
+        #expect(reading.string?.note == "D")
+        #expect(abs((reading.cents ?? 0) - 200) < 0.2)
+        #expect(!reading.isInTune)
+        #expect(reading.advice == "This is E: loosen it down to D")
+    }
+
+    @Test(arguments: GuitarTuning.standard.strings)
+    func aGuitarInStandardIsNotInTuneForEFlatStandard(string: GuitarString) {
+        // Act: each string at its standard pitch, E♭ standard chosen
+        let reading = TunerReading(
+            hertz: string.hertz(pitchOfA: 440), tuning: .halfStepDown)
+
+        // Assert: a half step sharp of the same string, in flats
+        #expect(reading.string?.number == string.number)
+        #expect(!reading.isInTune)
+        #expect(reading.advice.hasSuffix("loosen it down to \(reading.string?.note ?? "")"))
     }
 
     @Test func aFlatTuningReadsItsNotesInFlats() {
@@ -110,6 +140,7 @@ struct TunerReadingTests {
 
         // Assert
         #expect(reading.note == "E♭" && reading.octave == 2)
+        #expect(reading.string?.note == "E♭")
     }
 
     @Test func standardTuningReadsInSharps() {
@@ -120,11 +151,24 @@ struct TunerReadingTests {
         #expect(reading.note == "D♯")
     }
 
-    @Test func anotherReferencePitchMovesEveryNote() {
-        // Act: 442 Hz is in tune when A is 442
-        let reading = TunerReading(hertz: 442, pitchOfA: 442)
+    @Test func aNoteNearNoStringIsReadWithItsOctaveAndNeverInTune() {
+        // Act: A4, a fretted note five frets above the top string
+        let reading = TunerReading(hertz: 440)
 
         // Assert
-        #expect(reading.isInTune)
+        #expect(reading.note == "A" && reading.octave == 4)
+        #expect(reading.string == nil && reading.cents == nil)
+        #expect(!reading.isInTune)
+        #expect(reading.advice == "Not close to any string: play one open string")
+    }
+
+    @Test func aStringsPitchMovesWithThePitchOfA() {
+        // Act: the A string with A4 at 442 Hz
+        let atFourFortyTwo = TunerReading(hertz: 110 * 442 / 440, pitchOfA: 442)
+        let atFourForty = TunerReading(hertz: 110 * 442 / 440)
+
+        // Assert
+        #expect(atFourFortyTwo.isInTune)
+        #expect(!atFourForty.isInTune)
     }
 }

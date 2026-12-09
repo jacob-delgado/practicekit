@@ -536,8 +536,13 @@ suggestion the user takes is recorded.
 ### Guided step views
 
 - **Tuner:** detected note, spelled as the tuning spells its strings (E♭,
-  not D♯, in E♭ standard), a needle from flat to sharp, ♭ and ♯ at its
-  ends, with an in-tune band
+  not D♯, in E♭ standard), measured from the string being tuned, the
+  nearest of the tuning's strings within two and a half half steps, never
+  from the nearest note: a string still in standard is never in tune for
+  Drop D or E♭ standard. Past the needle's ends the advice names the note
+  heard ("This is E: loosen it down to E♭"); a sound near no string (a
+  fretted note) shows its note and octave and is never in tune. A needle
+  from flat to sharp, ♭ and ♯ at its ends, with an in-tune band
   (within 3 cents: past that, a fretted chord audibly beats) that shows,
   with the middle mark, only once a note is heard, so the idle tuner never
   looks in tune; *Tuning: Standard*, which lists the ten tunings to
