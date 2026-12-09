@@ -61,6 +61,22 @@ public enum ClickGrid: Equatable, Sendable {
         return abs(plays - Double(bpm)) <= 1
     }
 
+    /// The tempo the beats found settle `typed` on, a tempo typed near the
+    /// one `estimated` (a tab's, often rounded or another recording's):
+    /// what the click plays for both, when it plays them alike and that is
+    /// within `leeway` of the estimate, as a share of it. Nil when the
+    /// click tells them apart, or plays something far from the estimate,
+    /// as where the drums found lock to a share the click has no grid for.
+    public static func tempoSettling(
+        _ typed: Int, near estimated: Int, onBeatsAt foundBPM: Double, within leeway: Double
+    ) -> Int? {
+        let grid = ClickGrid(fullSpeedBPM: typed, foundBPM: foundBPM)
+        guard grid == ClickGrid(fullSpeedBPM: estimated, foundBPM: foundBPM) else { return nil }
+        let plays = grid.tempoBPM(ofFound: foundBPM)
+        guard abs(plays / Double(estimated) - 1) <= leeway else { return nil }
+        return Int(plays.rounded())
+    }
+
     /// The beats in a bar for this grid, keeping `chosen` where it fits: a
     /// beat found split in three is a waltz's bar heard once, so 3 or 6
     /// clicks to the bar, never 2 or 4.

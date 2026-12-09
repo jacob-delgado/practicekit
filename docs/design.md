@@ -673,9 +673,11 @@ Every suggestion the user takes is recorded.
   Space, T and Escape are the field's; Escape puts back the tempo chosen
   before. A tempo typed within 8% of one estimated replaces what's
   under the tempos: with the beats found and the click the same for
-  both, "The beats found come at 92 BPM. A tab's tempo is often
-  rounded, a guess, or from another recording: choose 92 to match this
-  recording."; otherwise "Estimated at 92 BPM by listening. A tab's tempo is
+  both, the tempo the click plays for them, "The beats found come at 92
+  BPM. A tab's tempo is often rounded, a guess, or from another
+  recording: choose 92 to match this recording." ("type 89" where the
+  beats found aren't the estimate, though within 8% of it; nothing once
+  the click plays the tempo typed); otherwise "Estimated at 92 BPM by listening. A tab's tempo is
   often rounded, a guess, or from another recording: keep 92 unless
   you're sure of 88." With no tempo, the field is an empty box with BPM
   after it, and − and + wait for one.
