@@ -565,7 +565,8 @@ Every suggestion the user takes is recorded.
   and offered only when that is 30–300 BPM, or tapped along with the
   song (*Play* on Space, *Tap* on T; a tempo once three gaps between
   taps agree, so a stray or missed tap is left out rather than taken
-  for the beat). A tap is taken back to full speed when the song is
+  for the beat, and steadier with each tap after, up to sixteen: the
+  line that best fits them all). A tap is taken back to full speed when the song is
   slowed, so a novice taps what they hear, and only then rounded to a
   whole BPM, once (94 tapped at 75% is 70.5, never 71 taken back to
   95); a held key's repeats don't count, and a tempo past 300 or under
