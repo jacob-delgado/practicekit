@@ -29,11 +29,17 @@ public struct ChordVoicing: Hashable, Sendable, Identifiable {
 
     /// "D/F♯", "Bm7♭5", "B♭maj7".
     public var name: String {
-        guard let bass else { return chord.symbol }
-        let root = chord.rootName
+        guard let bassName else { return chord.symbol }
+        return chord.symbol + "/" + bassName
+    }
+
+    /// A slash chord's bass note as its name spells it: "F♯" in D/F♯, not
+    /// G♭; nil when the root is lowest.
+    public var bassName: String? {
+        guard let bass else { return nil }
         let interval = PitchClass(bass.value - chord.root.value).value
         let steps = [0: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 9: 5, 10: 6, 11: 6][interval] ?? 0
-        return chord.symbol + "/" + Spelling.name(bass, stepsAbove: root, steps: steps)
+        return Spelling.name(bass, stepsAbove: chord.rootName, steps: steps)
     }
 
     /// The name and the frets: unique in the library.
