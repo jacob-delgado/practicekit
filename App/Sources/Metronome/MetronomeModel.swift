@@ -111,15 +111,10 @@ final class MetronomeModel {
         settings.tempoBPM = (settings.tempoBPM + bpm).rounded()
     }
 
-    /// Cycles beat `beat` through accent, normal and silent.
+    /// Steps beat `beat` on through strong accent, accent, normal and
+    /// silent.
     func cycle(beat: Int) {
-        let next: BeatEmphasis =
-            switch settings.emphasis(ofBeat: beat) {
-            case .accent: .normal
-            case .normal: .silent
-            case .silent: .accent
-            }
-        settings.setEmphasis(next, ofBeat: beat)
+        settings.cycleEmphasis(ofBeat: beat)
     }
 
     /// Renders the spoken count's words once, the first time it is chosen;

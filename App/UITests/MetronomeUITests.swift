@@ -85,7 +85,7 @@ final class MetronomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testSevenEightAsTwoTwoThreeAccentsTheStartOfEachGroup() throws {
+    func testSevenEightAsTwoTwoThreeAccentsEachGroupAndBeatOneMost() throws {
         // Arrange
         let app = openMetronome()
         let window = app.windows["Metronome"]
@@ -94,8 +94,9 @@ final class MetronomeUITests: XCTestCase {
         // Act
         window.radioButtons["2+2+3"].click()
 
-        // Assert: beats 1, 3 and 5 accented, the rest normal
-        XCTAssertTrue(window.buttons["Beat 3: accent"].waitForExistence(timeout: 5))
+        // Assert: beats 3 and 5 accented, 1 above them, the rest normal
+        XCTAssertTrue(window.buttons["Beat 1: strong accent"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 3: accent"].exists)
         XCTAssertTrue(window.buttons["Beat 5: accent"].exists)
         XCTAssertTrue(window.buttons["Beat 4: normal"].exists)
         XCTAssertTrue(window.buttons["Beat 7: normal"].exists)
@@ -126,6 +127,54 @@ final class MetronomeUITests: XCTestCase {
         let accent = window.buttons["Beat 1: accent"]
         XCTAssertTrue(accent.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(accent.frame.width, window.buttons["Beat 2: normal"].frame.width)
+    }
+
+    @MainActor
+    func testAStrongAccentsLightIsRingedLargerThanAnAccents() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+        window.radioButtons["7/8"].click()
+
+        // Act
+        window.radioButtons["2+2+3"].click()
+
+        // Assert
+        let strong = window.buttons["Beat 1: strong accent"]
+        XCTAssertTrue(strong.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(strong.frame.width, window.buttons["Beat 3: accent"].frame.width)
+    }
+
+    @MainActor
+    func testClickingALightGoesThroughEveryLevel() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+        XCTAssertTrue(window.buttons["Beat 2: normal"].waitForExistence(timeout: 5))
+
+        // Act: click a normal beat
+        window.buttons["Beat 2: normal"].click()
+
+        // Assert: silent
+        XCTAssertTrue(window.buttons["Beat 2: silent"].waitForExistence(timeout: 5))
+
+        // Act: click it again
+        window.buttons["Beat 2: silent"].click()
+
+        // Assert: back to the loudest
+        XCTAssertTrue(window.buttons["Beat 2: strong accent"].waitForExistence(timeout: 5))
+
+        // Act: a third time
+        window.buttons["Beat 2: strong accent"].click()
+
+        // Assert: an accent
+        XCTAssertTrue(window.buttons["Beat 2: accent"].waitForExistence(timeout: 5))
+
+        // Act: a fourth time
+        window.buttons["Beat 2: accent"].click()
+
+        // Assert: round to where it began
+        XCTAssertTrue(window.buttons["Beat 2: normal"].waitForExistence(timeout: 5))
     }
 
     @MainActor

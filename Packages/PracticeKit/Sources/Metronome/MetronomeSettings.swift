@@ -1,5 +1,9 @@
-/// How a beat is played.
+/// How a beat is played, the strongest first.
 public enum BeatEmphasis: UInt16, CaseIterable, Sendable {
+    /// Higher still than an accent, as loud: the bar's first beat where
+    /// each group's first is accented, so a player keeps where the bar
+    /// begins.
+    case strongAccent
     /// Louder and higher: the start of a group.
     case accent
     /// An ordinary beat.
@@ -16,8 +20,8 @@ public enum EmphasisPreset: Hashable, Sendable {
     case allEven
     /// Only the backbeat (2, and 4 in 4/4), the rest silent.
     case backbeat
-    /// The first beat of each group accented, the rest normal: 7/8 as
-    /// 2+2+3 accents 1, 3 and 5.
+    /// The first beat of each group accented and the bar's first most,
+    /// the rest normal: 7/8 as 2+2+3 accents 3 and 5, and 1 above them.
     case grouped(BeatGrouping)
 }
 
@@ -124,6 +128,20 @@ public struct MetronomeSettings: Equatable, Sendable {
         emphasisBits = (emphasisBits & ~(0b11 << shift)) | (emphasis.rawValue << shift)
     }
 
+    /// Steps beat `beat` (from 0) on to the next level, as clicking its
+    /// light does: each quieter than the last, and silent back to the
+    /// strong accent.
+    public mutating func cycleEmphasis(ofBeat beat: Int) {
+        let next: BeatEmphasis =
+            switch emphasis(ofBeat: beat) {
+            case .strongAccent: .accent
+            case .accent: .normal
+            case .normal: .silent
+            case .silent: .strongAccent
+            }
+        setEmphasis(next, ofBeat: beat)
+    }
+
     /// The presets this meter has: the backbeat only where there is one,
     /// and an odd meter's groupings.
     public var presets: [EmphasisPreset] {
@@ -139,6 +157,7 @@ public struct MetronomeSettings: Equatable, Sendable {
                 case .accentOnOne: beat == 0 ? .accent : .normal
                 case .allEven: .normal
                 case .backbeat: beat % 2 == 1 ? .normal : .silent
+                case .grouped where beat == 0: .strongAccent
                 case .grouped(let grouping): grouping.startsGroup(beat) ? .accent : .normal
                 }
             setEmphasis(emphasis, ofBeat: beat)
