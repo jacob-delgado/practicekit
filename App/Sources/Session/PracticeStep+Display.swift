@@ -4,15 +4,16 @@ import Practice
 
 extension PracticeStep {
     /// What the step works on, in words, beside its kind: "Song A, Chorus",
-    /// "Spider", "A minor pentatonic, position 1", "G to D", and what the
-    /// review is of. Nil when the kind says it all. `targets` say what the
+    /// "Spider", "A minor pentatonic, position 1", "G to D", what the
+    /// review is of, and "Without looking: Song A" for eyes closed. Nil when the kind says it all. `targets` say what the
     /// path's scale and the review stand for, `on` the day (for the
     /// warm-up), `songs` the library.
     func detail(targets: PlanTargets, on day: Date, songs: [Song]) -> String? {
         switch self {
-        case .hearIt(let song), .coldRun(let song), .song(let song), .eyesClosed(let song):
-            let name = Self.name(ofSong: song.path, in: songs)
-            return song.part.map { "\(name), \($0.name)" } ?? name
+        case .hearIt(let song), .coldRun(let song), .song(let song):
+            return Self.name(of: song, in: songs)
+        case .eyesClosed(let song):
+            return "Without looking: \(Self.name(of: song, in: songs))"
         case .drill(.warmUp):
             return WarmUp.exercise(on: day).title
         case .drill(.scale(.chosen(let step))):
@@ -43,6 +44,13 @@ extension PracticeStep {
     /// The name of the song at `path` in `songs`, or its folder's.
     fileprivate static func name(ofSong path: String, in songs: [Song]) -> String {
         songs.first { $0.relativePath == path }?.name ?? URL(filePath: path).lastPathComponent
+    }
+
+    /// The song in `songs` and the part `focus` works on: "Song A,
+    /// Chorus", or the song's name for the whole song.
+    private static func name(of focus: SongFocus, in songs: [Song]) -> String {
+        let name = name(ofSong: focus.path, in: songs)
+        return focus.part.map { "\(name), \($0.name)" } ?? name
     }
 }
 
