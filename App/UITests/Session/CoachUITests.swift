@@ -18,7 +18,7 @@ final class CoachUITests: XCTestCase {
         app.buttons["It Was Clean"].click()
         XCTAssertTrue(
             app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
-        app.buttons["I'm stuck"].click()
+        app.buttons["I'm Stuck"].click()
         return app
     }
 
@@ -52,6 +52,22 @@ final class CoachUITests: XCTestCase {
     }
 
     @MainActor
+    func testFeelingTenseOffersItsHelp() throws {
+        // Arrange: a session on Song A's step, its cold run played
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: "Song A")
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        app.buttons["It Was Clean"].click()
+
+        // Act
+        app.buttons["Feeling Tense"].click()
+
+        // Assert: the help, headed as it was asked for
+        XCTAssertTrue(app.staticTexts["Feeling tense"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Got It"].exists)
+    }
+
+    @MainActor
     func testASongThatCanNoLongerPlayTakesNoRunsAndOffersItsImport() throws {
         // Arrange: a session on Song A's step
         let app = FixtureLibrary(songs: ["Song A"]).launch()
@@ -68,7 +84,7 @@ final class CoachUITests: XCTestCase {
         // Assert: a way forward, and no run of a song that can't play
         XCTAssertTrue(app.buttons["Import Again…"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["It Was Clean"].isEnabled)
-        XCTAssertFalse(app.buttons["I'm stuck"].isEnabled)
+        XCTAssertFalse(app.buttons["I'm Stuck"].isEnabled)
     }
 
     @MainActor
