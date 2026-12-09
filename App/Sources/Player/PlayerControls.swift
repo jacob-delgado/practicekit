@@ -67,6 +67,7 @@ struct PlayerControls: View {
                             .labelsHidden()
                             .fixedSize()
                             Button("Move Accent") { model.moveAccent() }
+                                .fixedSize()
                                 .help(
                                     "Move the accent to the next click, so it falls on each "
                                         + "bar's first beat")
