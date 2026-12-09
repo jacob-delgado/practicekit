@@ -81,6 +81,7 @@ struct TempoSheet: View {
         .frame(width: 520)
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
+        .onChange(of: model.hasBeats) { clickOn() }
         .onChange(of: chosenTempo, initial: true) { model.tempoTried = chosenTempo }
     }
 
@@ -358,7 +359,13 @@ extension TempoSheet {
     /// reads what a correction would move.
     private func appear() {
         readMoves()
-        guard model.hasBeats else { return }
+        clickOn()
+    }
+
+    /// The click on, to hear the tempo chosen, once the song's beats are
+    /// found: as the sheet opens, or as they're found after.
+    private func clickOn() {
+        guard model.hasBeats, clickBefore == nil else { return }
         clickBefore = model.clickVolume
         if model.clickVolume == 0 { model.clickVolume = Click.songLevel }
     }
