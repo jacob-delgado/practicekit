@@ -30,6 +30,7 @@ struct PlayerView: View {
             recordsPlaying: recordsPlaying,
             guitarOff: guitarOff, loop: loop, importAgain: importAgain, loaded: loaded,
             learn: learn, practice: practice)
+        librarySong = song
     }
 
     /// The player for `model`'s song, as above. A model already loaded (a
@@ -63,6 +64,9 @@ struct PlayerView: View {
     private let guitarOff: Bool
     /// A section to loop once the song loads: today's chosen part.
     private let startLoop: ClosedRange<Double>?
+    /// The song as the library last read it, which the player takes when it
+    /// changes: its tempo corrected in another window, say.
+    private var librarySong: Song?
 
     var body: some View {
         content
@@ -87,6 +91,9 @@ struct PlayerView: View {
                 if ready, let startLoop { model.setLoop(startLoop) }
             }
             .onChange(of: model.phase, initial: true) { loaded?(model.phase) }
+            .onChange(of: librarySong) { _, song in
+                if let song { model.song = song }
+            }
             .sheet(item: $renaming) { section in
                 SectionNameSheet(title: "Rename Section", initial: section.name) {
                     model.rename(section, to: $0)
