@@ -40,14 +40,26 @@ extension PlayerModel {
     }
 
     /// Saves `saving` with `corrector`, then plays the song with its new
-    /// info. One that can't be saved is said, and the song stays as it was.
+    /// info. One that can't be saved is said, and the song stays as it was,
+    /// unless its new tempo was saved without its runs: then it shows the
+    /// tempo saved, which the next change starts from.
     private func save(_ saving: TempoCorrector.Saving, with corrector: TempoCorrector) {
         let song = saving.song
         problems.attempt(.notSaved("\(song.name)'s tempo", of: song.folder)) { [weak self] in
-            try corrector.save(saving)
-            self?.song = Song(
-                name: song.name, relativePath: song.relativePath, folder: song.folder,
-                stems: song.stems, info: saving.info, coverArt: song.coverArt)
+            do {
+                try corrector.save(saving)
+            } catch let partly as LibraryProblems.PartlySaved {
+                self?.show(saving)
+                throw partly
+            }
+            self?.show(saving)
         }
+    }
+
+    private func show(_ saving: TempoCorrector.Saving) {
+        let song = saving.song
+        self.song = Song(
+            name: song.name, relativePath: song.relativePath, folder: song.folder,
+            stems: song.stems, info: saving.info, coverArt: song.coverArt)
     }
 }
