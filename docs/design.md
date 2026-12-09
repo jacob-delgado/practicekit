@@ -575,8 +575,8 @@ suggestion the user takes is recorded.
   order (one permutation per day, named by its frets, "frets 5, 7, 6, 8
   (fingers 1-3-2-4)", two notes per click, checked off when even at 60
   BPM), finger independence (one finger lifts on a click and goes back on
-  the next while the others stay down), and on day 7 loosening and a
-  tension check, with no click. The fretboard shows finger numbers. It says
+  the next while the others stay down), and on day 7, a Wednesday in
+  every time zone, loosening and a tension check, with no click. The fretboard shows finger numbers. It says
   plainly that it is not a speed test, with each exercise's own pace, and
   ends with a minimum-pressure check.
 - **Scale** (one scale at a time until it passes): key, type (major, natural

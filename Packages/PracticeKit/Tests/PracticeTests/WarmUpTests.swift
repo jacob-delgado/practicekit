@@ -30,6 +30,44 @@ struct WarmUpTests {
         #expect(week.filter { if case .independence = $0 { true } else { false } }.count == 2)
     }
 
+    /// The loosening day is a Wednesday wherever the guitarist lives, as
+    /// the scale review on it is named: counted from the first day of
+    /// 1970 on their calendar, not from the instant 1970 began in UTC,
+    /// which in the Americas falls on the last day of 1969.
+    @Test(arguments: ["America/Phoenix", "UTC", "Asia/Tokyo"])
+    func looseningFallsOnWednesdayInEveryTimeZone(zone: String) throws {
+        // Arrange
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zone))
+        let wednesdayNoon = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 12)))
+
+        // Act
+        let exercise = WarmUp.exercise(on: wednesdayNoon, calendar: calendar)
+
+        // Assert
+        #expect(exercise == .loosening)
+    }
+
+    /// The same on any calendar a Mac can use: in the Buddhist, Japanese or
+    /// Hebrew calendar, year 1970 is another time.
+    @Test(arguments: [Calendar.Identifier.buddhist, .japanese, .hebrew])
+    func looseningFallsOnWednesdayOnEveryCalendar(identifier: Calendar.Identifier) throws {
+        // Arrange
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let wednesdayNoon = try #require(
+            gregorian.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 12)))
+        var calendar = Calendar(identifier: identifier)
+        calendar.timeZone = gregorian.timeZone
+
+        // Act
+        let exercise = WarmUp.exercise(on: wednesdayNoon, calendar: calendar)
+
+        // Assert
+        #expect(exercise == .loosening)
+    }
+
     @Test func fingerOrdersAndLiftedFingersMoveOnEachTime() {
         // Arrange
         let days = (0..<28).map { Date(timeIntervalSince1970: Double($0) * 86_400) }

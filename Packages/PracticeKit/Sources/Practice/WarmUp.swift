@@ -22,10 +22,19 @@ public enum WarmUp: Equatable, Sendable {
     public static let fingerOrders: [[Int]] = permutations([1, 2, 3, 4])
 
     /// The exercise for `date`: a seven-day cycle of spider, finger order,
-    /// independence, spider, finger order, independence, loosening. Finger
-    /// orders and lifted fingers move on each time they come round.
+    /// independence, spider, finger order, independence, loosening, the
+    /// loosening on Wednesdays in every time zone. Finger orders and lifted
+    /// fingers move on each time they come round.
     public static func exercise(on date: Date, calendar: Calendar = .current) -> WarmUp {
-        let start = calendar.startOfDay(for: Date(timeIntervalSince1970: 0))
+        // The first day of 1970 in `calendar`'s time zone: the instant 1970
+        // began in UTC falls on the last day of 1969 west of Greenwich. A
+        // Gregorian 1970, as the Buddhist, Japanese or Hebrew year 1970 is
+        // another time.
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let start =
+            gregorian.date(from: DateComponents(year: 1970, month: 1, day: 1))
+            ?? Date(timeIntervalSince1970: 0)
         let days =
             calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day
             ?? 0
