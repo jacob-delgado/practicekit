@@ -188,11 +188,13 @@ final class TempoUITests: XCTestCase {
 
     @MainActor
     func testDeleteInSongTempoCountsNoMiss() throws {
-        // Arrange: two misses in a row, one short of the coach's help
+        // Arrange: after the cold run, two misses in a row, one short of
+        // the coach's help
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.buttons["It Wasn't"].waitForExistence(timeout: 10))
         app.buttons["It Wasn't"].click()
+        app.typeKey(.delete, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
