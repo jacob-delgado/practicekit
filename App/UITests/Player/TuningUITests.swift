@@ -42,6 +42,27 @@ final class TuningUITests: XCTestCase {
     }
 
     @MainActor
+    func testACapoOfYourOwnLeavesTheSongInItsKey() throws {
+        // Arrange
+        let app = openTuning()
+        XCTAssertTrue(app.sheets.buttons["Play As Recorded"].exists)
+
+        // Act
+        app.sheets.buttons["Raise Your capo"].click()
+        app.sheets.buttons["Raise Your capo"].click()
+
+        // Assert: what to play, and no shift on offer
+        let staysInKey = NSPredicate(
+            format: "label CONTAINS 'the song stays in' OR value CONTAINS 'the song stays in'")
+        let advice = app.sheets.staticTexts.matching(staysInKey).firstMatch
+        XCTAssertTrue(advice.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.sheets.buttons["Play As Recorded"].exists)
+        let shift = app.sheets.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Shift the Song'"))
+        XCTAssertFalse(shift.firstMatch.exists)
+    }
+
+    @MainActor
     func testRetuningOpensTheTunerOnTheSongsTuning() throws {
         // Arrange
         let app = openTuning()

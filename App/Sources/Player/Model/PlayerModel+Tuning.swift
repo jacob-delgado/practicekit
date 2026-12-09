@@ -20,8 +20,18 @@ extension PlayerModel {
     }
 
     /// The key shift that lets a standard-tuned guitar with the person's
-    /// capo play the song's own shapes; nil for drop and open tunings.
+    /// capo play the band's shapes; nil for drop and open tunings, and
+    /// with a capo of the person's own.
     var standardShift: KeyShift? { songTuning.standardShift(capo: yourCapo) }
+
+    /// What to play behind a capo of the person's own, the song left in
+    /// its key: "Play G shapes with capo 2; the song stays in A." Nil with
+    /// no capo or the band's.
+    var ownShapesAdvice: String? {
+        guard songTuning.playsOwnShapes(capo: yourCapo) else { return nil }
+        return heardKey.shapesAdvice(capo: yourCapo)
+            ?? "The chords are named by the shapes to play behind capo \(yourCapo); the song stays in its key."
+    }
 
     /// Shifts the song so the person's standard-tuned guitar matches it.
     func playInStandardTuning() {
@@ -30,11 +40,11 @@ extension PlayerModel {
         keyShift = min(max(shift, KeyShift.playable.lowerBound), KeyShift.playable.upperBound)
     }
 
-    /// After retuning to the song's tuning: only a difference between the
-    /// band's capo and the person's needs shifting.
+    /// After retuning to the song's tuning: only the band's capo, on a
+    /// guitar without it, needs shifting.
     func playRetuned() {
         yourTuning = songTuning.tuning
-        keyShift = KeyShift(semitones: yourCapo - songTuning.recordedCapo)
+        keyShift = songTuning.retunedShift(capo: yourCapo)
     }
 
     /// The capo fret and open shapes that make the song as heard now

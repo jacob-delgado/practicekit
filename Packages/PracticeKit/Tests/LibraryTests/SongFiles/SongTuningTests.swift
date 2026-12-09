@@ -18,26 +18,46 @@ struct SongTuningTests {
     }
 
     @Test(arguments: [
-        (GuitarTuning.halfStepDown, 0, 0, 1), (.halfStepDown, 0, 2, 3), (.standard, 2, 0, -2),
-        (.wholeStepDown, 0, 0, 2),
+        (GuitarTuning.halfStepDown, 0, 0, 1), (.halfStepDown, 2, 2, 1), (.standard, 2, 0, -2),
+        (.standard, 2, 2, 0), (.wholeStepDown, 0, 0, 2),
     ])
     func standardTuningMatchesTheSongsShapesAfterAShift(
         tuning: GuitarTuning, recordedCapo: Int, capo: Int, shift: Int
     ) {
-        // Act & Assert: a capo on your guitar raises it, so the song goes up too
+        // Act & Assert: a capo at the band's fret plays the band's shapes
         #expect(
             SongTuning(tuning: tuning, recordedCapo: recordedCapo).standardShift(capo: capo)
                 == KeyShift(semitones: shift)
         )
     }
 
+    /// A capo the band didn't use is for shapes of the person's own: the
+    /// song stays in its key, whatever its tuning.
+    @Test(arguments: [
+        (GuitarTuning.standard, 0, 2), (.halfStepDown, 0, 2), (.standard, 2, 3),
+    ])
+    func aCapoOfYourOwnLeavesTheSongInItsKey(tuning: GuitarTuning, recordedCapo: Int, capo: Int) {
+        // Arrange
+        let song = SongTuning(tuning: tuning, recordedCapo: recordedCapo)
+
+        // Act & Assert
+        #expect(song.playsOwnShapes(capo: capo))
+        #expect(song.standardShift(capo: capo) == nil)
+        #expect(song.retunedShift(capo: capo) == .none)
+    }
+
+    @Test(arguments: [(2, 0, -2), (2, 2, 0), (0, 0, 0)])
+    func aRetunedGuitarShiftsOnlyForTheBandsCapo(recordedCapo: Int, capo: Int, shift: Int) {
+        // Arrange
+        let song = SongTuning(tuning: .dropD, recordedCapo: recordedCapo)
+
+        // Act & Assert
+        #expect(song.retunedShift(capo: capo) == KeyShift(semitones: shift))
+    }
+
     @Test(arguments: [
         (
-            tuning: GuitarTuning.standard, recordedCapo: 0, capo: 2,
-            reason: "Your capo is at fret 2."
-        ),
-        (
-            tuning: .halfStepDown, recordedCapo: 0, capo: 0,
+            tuning: GuitarTuning.halfStepDown, recordedCapo: 0, capo: 0,
             reason: "The song is in E♭ standard (half step down)."
         ),
         (tuning: .standard, recordedCapo: 3, capo: 0, reason: "The band's capo is at fret 3."),
@@ -46,8 +66,8 @@ struct SongTuningTests {
             reason: "The song is in E♭ standard (half step down)."
         ),
         (
-            tuning: .wholeStepDown, recordedCapo: 0, capo: 1,
-            reason: "The song is in D standard (whole step down) and your capo is at fret 1."
+            tuning: .wholeStepDown, recordedCapo: 3, capo: 0,
+            reason: "The song is in D standard (whole step down) and the band's capo is at fret 3."
         ),
     ])
     func aShiftSaysWhatItMatches(
@@ -67,6 +87,7 @@ struct SongTuningTests {
         (tuning: GuitarTuning.standard, recordedCapo: 0, capo: 0),
         (tuning: .standard, recordedCapo: 2, capo: 2),
         (tuning: .dropD, recordedCapo: 0, capo: 0),
+        (tuning: .standard, recordedCapo: 0, capo: 2),
     ])
     func noShiftSaysNothing(tuning: GuitarTuning, recordedCapo: Int, capo: Int) {
         // Act

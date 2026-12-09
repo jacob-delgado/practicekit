@@ -28,26 +28,40 @@ public struct SongTuning: Equatable, Sendable, Codable {
         }
     }
 
-    /// The shift that lets a standard-tuned guitar with a capo at `capo`
-    /// play the song's own shapes: up a half step for a song a half step
-    /// down, down two for one played with capo 2. Nil for drop and open
-    /// tunings, which only retuning matches.
+    /// Whether a guitar with a capo at `capo` plays shapes of its own: the
+    /// capo is on, and not at the band's fret, so the song stays in its key
+    /// and its chords are named by the shapes behind the capo. A capo at
+    /// the band's fret plays the band's shapes.
+    public func playsOwnShapes(capo: Int) -> Bool { capo > 0 && capo != recordedCapo }
+
+    /// The shift that lets a standard-tuned guitar, with no capo or the
+    /// band's, play the band's shapes: up a half step for a song a half
+    /// step down, down two for one played with capo 2 on a guitar without
+    /// one. Nil for drop and open tunings, which only retuning matches,
+    /// and with a capo of the person's own (``playsOwnShapes(capo:)``).
     public func standardShift(capo: Int = 0) -> KeyShift? {
-        tuning.offsetFromStandard.map { KeyShift(semitones: -$0 - recordedCapo + capo) }
+        guard !playsOwnShapes(capo: capo), let offset = tuning.offsetFromStandard else {
+            return nil
+        }
+        return KeyShift(semitones: -offset - recordedCapo + capo)
+    }
+
+    /// The shift that lets a guitar retuned to the song play the band's
+    /// shapes: down by the band's capo on a guitar without one; none with
+    /// the band's capo, or with one of the person's own.
+    public func retunedShift(capo: Int = 0) -> KeyShift {
+        playsOwnShapes(capo: capo) ? .none : KeyShift(semitones: capo - recordedCapo)
     }
 
     /// What ``standardShift(capo:)`` makes up for, as a sentence: "The song
-    /// is in E♭ standard (half step down) and your capo is at fret 2." Two
-    /// capos at the same fret cancel and go unsaid. Nil when the song needs
-    /// no shift, or only retuning matches it.
+    /// is in E♭ standard (half step down) and the band's capo is at fret
+    /// 2." A capo at the band's fret cancels it and goes unsaid. Nil when
+    /// the song needs no shift, or a shift can't match it.
     public func standardShiftReason(capo: Int = 0) -> String? {
         guard let shift = standardShift(capo: capo), shift != .none else { return nil }
         var reasons: [String] = []
         if tuning != .standard { reasons.append("the song is in \(tuning.name)") }
-        if recordedCapo != capo {
-            if recordedCapo != 0 { reasons.append("the band's capo is at fret \(recordedCapo)") }
-            if capo != 0 { reasons.append("your capo is at fret \(capo)") }
-        }
+        if recordedCapo != capo { reasons.append("the band's capo is at fret \(recordedCapo)") }
         let sentence = reasons.formatted(.list(type: .and))
         return sentence.prefix(1).uppercased() + sentence.dropFirst() + "."
     }

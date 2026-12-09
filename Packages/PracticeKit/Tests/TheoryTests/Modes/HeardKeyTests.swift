@@ -180,4 +180,32 @@ struct HeardKeyTests {
         // Assert: with the capo on 2, the C shape the recording has
         #expect(name == shape)
     }
+
+    @Test(arguments: [
+        ("A", Mode.ionian, 2, "Play G shapes with capo 2; the song stays in A."),
+        ("F♯", .aeolian, 2, "Play Em shapes with capo 2; the song stays in F♯ minor."),
+    ])
+    func behindACapoOfYourOwnTheSongStaysInItsKey(
+        home: String, mode: Mode, capo: Int, advice: String
+    ) throws {
+        // Arrange
+        let key = HeardKey(recorded: try Self.key(home, mode), shift: .none)
+
+        // Act
+        let said = key.shapesAdvice(capo: capo)
+
+        // Assert
+        #expect(said == advice)
+    }
+
+    @Test func withTheKeyUnknownACapoGivesNoShapes() {
+        // Arrange
+        let key = HeardKey(recorded: nil, shift: .none)
+
+        // Act
+        let said = key.shapesAdvice(capo: 2)
+
+        // Assert
+        #expect(said == nil)
+    }
 }
