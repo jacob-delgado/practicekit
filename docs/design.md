@@ -1059,7 +1059,9 @@ suggestion the user takes is recorded.
   change's fastest clean run each day, cold runs aside, against that
   item's own earlier average, so a scale at 60 BPM and a song at 120 count
   alike; only items played in both spans count. A looped section's runs
-  are that section's, and a plain loop's are left out, as for goals. Cards right first time is
+  are that section's, and a plain loop's are left out, as for goals.
+  Chord changes per minute is read the same way, each pair against its
+  own earlier drills, so a hard new pair isn't the old one slipping. Cards right first time is
   each day's share of cards answered right the first time they came up
   that day. Each says *Clearly better*, *Better* or *About the same*
   (within the person's normal ups and downs) and what it is built from.

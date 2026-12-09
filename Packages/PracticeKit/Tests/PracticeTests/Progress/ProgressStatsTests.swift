@@ -50,7 +50,7 @@ struct GettingBetterTests {
         let recent = [Self.verse: [110], Self.scale: [66]]
 
         // Act
-        let shares = GettingBetter.bestCleanTempos(recent: recent, before: before)
+        let shares = GettingBetter.sharesOfOwnAverage(recent: recent, before: before)
 
         // Assert: both 10% faster, so alike, whatever their tempo
         #expect(shares.recent.map { ($0 * 100).rounded() } == [110, 110])
@@ -63,10 +63,25 @@ struct GettingBetterTests {
         let recent = [Self.verse: [100], Self.scale: [200]]
 
         // Act
-        let shares = GettingBetter.bestCleanTempos(recent: recent, before: before)
+        let shares = GettingBetter.sharesOfOwnAverage(recent: recent, before: before)
 
         // Assert
         #expect(shares.recent == [1])
+        #expect(shares.before == [1, 1])
+    }
+
+    /// A hard new change drilled only this week, slower than the pair
+    /// drilled all month, isn't read as the old pair getting worse.
+    @Test func chordChangesCompareEachPairWithItsOwnEarlierDrills() {
+        // Arrange: G to C at 20 then 24 a minute; Bm to F♯m new, at 8
+        let before = ["G→C": [20, 20]]
+        let recent = ["G→C": [24], "Bm→F♯m": [8]]
+
+        // Act
+        let shares = GettingBetter.sharesOfOwnAverage(recent: recent, before: before)
+
+        // Assert: G to C alone, 20% up
+        #expect(shares.recent.map { ($0 * 100).rounded() } == [120])
         #expect(shares.before == [1, 1])
     }
 

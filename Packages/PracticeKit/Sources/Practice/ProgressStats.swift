@@ -60,12 +60,13 @@ public enum GettingBetter {
         }
     }
 
-    /// Each item's best clean tempo on each day it was played (`recent`
-    /// and `before`, each day's best), as a share of that item's average
-    /// before, so a scale at 60 BPM and a song at 120 count alike. Only
-    /// items played in both spans count.
-    public static func bestCleanTempos(
-        recent: [PracticeItem: [Int]], before: [PracticeItem: [Int]]
+    /// Each item's numbers in `recent` and `before` as a share of that
+    /// item's average before, so items of different sizes count alike: a
+    /// scale's best clean tempo at 60 BPM and a song's at 120, or a hard
+    /// chord change's 8 a minute and an easy one's 20. Only items in both
+    /// spans count, so a new one can't read as an old one getting worse.
+    public static func sharesOfOwnAverage<Item: Hashable>(
+        recent: [Item: [Int]], before: [Item: [Int]]
     ) -> (recent: [Double], before: [Double]) {
         var shares = (recent: [Double](), before: [Double]())
         for (item, earlier) in before where !earlier.isEmpty {
