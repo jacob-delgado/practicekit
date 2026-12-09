@@ -146,9 +146,28 @@ final class TodayModel {
     /// What Edit Plan can add: the method's steps and what's chosen.
     var offeredSteps: [PracticeStep] { SessionPlan.steps(for: focus) }
 
-    /// Opens Edit Plan, once there's a plan to edit.
+    /// Opens Edit Plan, once there's a plan to edit: the plan as it
+    /// stands now, opening by tuning if the hour after tuning has passed.
     func editPlan() {
+        replan()
         isEditingPlan = draft != nil
+    }
+
+    /// Waits for the hour after tuning to pass, then suggests a plan the
+    /// person hasn't edited again, so the plan showing opens by tuning.
+    func replanWhenTuningIsDue() async {
+        guard let launchTunedAt else { return }
+        let lapses = SessionPlan.Tuning.lapses(afterTuningAt: launchTunedAt)
+        do {
+            // A second past it, when the rule has it due; at once if it
+            // passed while Today was closed.
+            try await Task.sleep(for: .seconds(max(0, lapses.timeIntervalSinceNow + 1)))
+        } catch {
+            // Cancelled: Today closed, or the guitar tuned again, which
+            // starts a wait of its own.
+            return
+        }
+        replan()
     }
 
     /// Keeps the person's edits to the plan still showing; edits to one a

@@ -1301,8 +1301,10 @@ earlier sitting today is in the ear already, so a later sitting's plan
 doesn't hear it first. A guitar tuned with the tuner the app opens on
 (finished with *I'm in tune*, not skipped) is in tune already, so a plan
 made within the hour after, in any window, doesn't tune it again; strings
-drift as they warm and are played, so a plan made later does. That holds
-for the app's run and isn't saved.
+drift as they warm and are played, so a plan made later does. A plan left
+showing as the hour passes is suggested again, opening by tuning, unless
+the person edited it: their edits stay, and *Tune* is theirs to add. That
+holds for the app's run and isn't saved.
 The chord changes come before the song, so the song plays changes the hands
 have just drilled. Drilling the song's own changes would warm up its cold
 run, though, inflating the measure of what stuck (and *Ready to play*), so

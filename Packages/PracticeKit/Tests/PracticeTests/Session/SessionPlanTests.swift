@@ -177,6 +177,18 @@ struct SessionPlanTests {
         #expect(never == .due)
     }
 
+    @Test func tuningIsDueAgainOnceItsHourIsUp() {
+        // Arrange: tuned at launch
+        let tunedAt = Date(timeIntervalSinceReferenceDate: 0)
+
+        // Act
+        let lapses = SessionPlan.Tuning.lapses(afterTuningAt: tunedAt)
+
+        // Assert: tuned up to that moment, due a moment after it
+        #expect(SessionPlan.Tuning(launchTunedAt: tunedAt, now: lapses) == .tunedWithinTheHour)
+        #expect(SessionPlan.Tuning(launchTunedAt: tunedAt, now: lapses + 1) == .due)
+    }
+
     // MARK: Focus
 
     @Test func choosingAnotherSongDropsTheOldPart() {
