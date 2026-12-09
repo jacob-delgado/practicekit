@@ -536,32 +536,31 @@ suggestion the user takes is recorded.
 ### Guided step views
 
 - **Tuner:** the note of the string being tuned, spelled as the tuning
-  spells its strings (E♭, not D♯, in E♭ standard), its octave going
-  without saying, with the string named under it ("5th string, A"),
-  measured from that string, never
-  from the nearest note: a string still in standard is never in tune for
-  Drop D or E♭ standard. *Auto* and the six strings are one row to choose
-  from, the chosen one filled and underlined. Auto, the default, measures
-  from the nearest string within two and a half half steps, so strings
-  plucked in turn need no clicks. Clicking a string (each shows a speaker)
-  plays its note and measures from it alone, however far off the sound
-  is, until Auto or another tuning: a guitar in standard tuned down to C♯
-  standard sounds nearer the next string's notes. Past the needle's ends the advice names the note
-  heard ("This is E: loosen it down to E♭"); a sound near no string (a
-  fretted note) shows its note and octave and is never in tune. A needle
-  from flat to sharp, a line in the primary color under a cap, green in
-  tune and orange off it, ♭ and ♯ at its ends, with an in-tune band
-  (within 3 cents: past that, a fretted chord audibly beats) that shows,
-  with the middle mark, only once a note is heard, so the idle tuner never
-  looks in tune. In tune shows in the band, the cap and a green check
-  beside the advice; the note stays in the primary color, as green words
-  are too faint to read; *Tuning: Standard*, which lists the ten tunings to
-  choose one from; tuning advice in plain words,
-  never cents, naming the string's note ("Sharp: loosen it a little below
-  E, then tighten up to it", as a string tightened up to pitch holds it;
-  "Flat: tighten up to E"), *I'll
-  use my own tuner*. Reference A = 440 Hz, set in Settings › Advanced; the
-  tuner says when it isn't 440.
+  spells its strings (E♭, not D♯, in E♭ standard), its octave going without
+  saying, with the string named under it ("5th string, A"), measured from
+  that string, never from the nearest note: a string still in standard is
+  never in tune for Drop D or E♭ standard. *Auto* and the six strings are
+  one row to choose from, the chosen one filled and underlined. Auto, the
+  default, measures from the nearest string within two and a half half
+  steps, so strings plucked in turn need no clicks. Clicking a string (each
+  shows a speaker) plays its note and measures from it alone, however far
+  off the sound is, until Auto or another tuning: a guitar in standard tuned
+  down to C♯ standard sounds nearer the next string's notes. Past the
+  needle's ends the advice names the note heard ("This is E: loosen it down
+  to E♭"); a sound near no string (a fretted note) shows its note and octave
+  and is never in tune. A needle from flat to sharp, a line in the primary
+  color under a cap, green in tune and orange off it, ♭ and ♯ at its ends,
+  with an in-tune band (within 3 cents: past that, a fretted chord audibly
+  beats) that shows, with the middle mark, only once a note is heard, so the
+  idle tuner never looks in tune. In tune shows in the band, the cap and a
+  green check beside the advice; the note stays in the primary color, as
+  green words are too faint to read. Top to bottom: the note, the needle,
+  tuning advice in plain words, never cents, naming the string's note
+  ("Sharp: loosen it a little below E, then tighten up to it", as a string
+  tightened up to pitch holds it; "Flat: tighten up to E"), Auto and the
+  strings, then *Tuning: Standard*, which lists the ten tunings to choose
+  one from, beside the pitch of A when it isn't 440 Hz (set in Settings ›
+  Advanced), and *I'll use my own tuner*.
 - **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
   weekly rotation: spider (frets 5–8, 60 BPM, two notes per click), finger
   order (one permutation per day, named by its frets, "frets 5, 7, 6, 8
