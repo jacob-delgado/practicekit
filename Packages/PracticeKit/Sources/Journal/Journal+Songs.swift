@@ -82,19 +82,26 @@ extension Journal {
     }
 
     /// Moves what is kept at the tempo of the song at `songPath` by
-    /// `factor`, its corrected tempo over the old one, for everyone, in
-    /// one save: the tempo of every run that played it, and the tempo
-    /// goals on it or its parts, so a run at half the old tempo is still
-    /// half speed. `items` are the keys goals and reviews name the song and
-    /// its parts by. A run to the click (a scale, a warm-up) is left as it
-    /// was played.
+    /// `change`, its corrected full speed, for everyone, in one save: the
+    /// tempo of every run that played it, and the tempo goals on it or its
+    /// parts, so a run at half the old tempo is still half speed and one
+    /// below full speed stays below it. `items` are the keys goals and
+    /// reviews name the song and its parts by. A run to the click (a
+    /// scale, a warm-up) is left as it was played. Everything is read
+    /// before anything changes, so a read that fails changes nothing.
     public func rescaleTempos(
-        ofSong songPath: String, items: Set<String>, by factor: Double
+        ofSong songPath: String, items: Set<String>, by change: FullSpeedChange
     ) throws {
-        for rep in try steps(playing: songPath, items: items).flatMap({ $0.reps ?? [] }) {
-            rep.tempoBPM = rep.tempoBPM.map { Self.rescaled($0, by: factor) }
+        let reps = try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
+        let goals = try tempoGoals(on: items)
+        for rep in reps {
+            rep.tempoBPM = rep.tempoBPM.map(change.moved)
         }
-        try rescaleTempoGoals(on: items, by: factor)
+        for (goal, target) in goals {
+            let tempo = change.moved(target.value)
+            goal.text = goal.text.replacing("at \(target.value) BPM", with: "at \(tempo) BPM")
+            target.value = tempo
+        }
         try commit()
     }
 
@@ -121,9 +128,9 @@ extension Journal {
         return Array(steps.values)
     }
 
-    /// Moves the tempo goals on `items` by `factor`: their number, and the
-    /// tempo their words name ("at 92 BPM").
-    private func rescaleTempoGoals(on items: Set<String>, by factor: Double) throws {
+    /// The tempo goals on `items`, each with its target: the number, and
+    /// the tempo its words name ("at 92 BPM").
+    private func tempoGoals(on items: Set<String>) throws -> [(Goal, GoalTarget)] {
         let goalIDs = Set(
             try context.fetch(FetchDescriptor<GoalItem>()).filter { items.contains($0.key) }
                 .map(\.goalID))
@@ -132,17 +139,9 @@ extension Journal {
         }
         let byID = Dictionary(
             tempoGoals.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        for target in try context.fetch(FetchDescriptor<GoalTarget>()) {
-            guard let goal = byID[target.goalID] else { continue }
-            let tempo = Self.rescaled(target.value, by: factor)
-            goal.text = goal.text.replacing("at \(target.value) BPM", with: "at \(tempo) BPM")
-            target.value = tempo
+        return try context.fetch(FetchDescriptor<GoalTarget>()).compactMap { target in
+            byID[target.goalID].map { ($0, target) }
         }
-    }
-
-    /// `bpm` moved by `factor`, to the nearest whole beat a minute.
-    private static func rescaled(_ bpm: Int, by factor: Double) -> Int {
-        Int((Double(bpm) * factor).rounded())
     }
 
     /// The time `person` has spent on `songPath`, and how often they came
