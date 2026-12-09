@@ -181,8 +181,7 @@ extension TodayModel {
     /// `fullSpeed` BPM: slowing down by a share of it.
     func rebuildGoal(fullSpeed: Int?) -> SuggestedGoal {
         let down = rules.tempoDown(forFullSpeed: fullSpeed)
-        return SuggestedGoal(
-            text: "Rebuild: slow down \(down) BPM and loop a smaller part", drill: nil)
+        return SuggestedGoal(text: "Slow down \(down) BPM and loop a smaller part", drill: nil)
     }
 
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying

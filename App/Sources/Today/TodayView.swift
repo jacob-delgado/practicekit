@@ -206,19 +206,19 @@ struct TodayView: View {
     private var rebuildGoal: SuggestedGoal { model.rebuildGoal(fullSpeed: fullSpeed) }
 
     /// Five practice days without a pass: the method says drop back and
-    /// rebuild (docs/design.md, *Struggling help*).
+    /// rebuild (docs/design.md, *Struggling help*), and the plateau is
+    /// expected.
     private var notMoving: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Not moving yet", systemImage: "tortoise").font(.headline)
-            Text(
-                (model.isStuckByTempo
-                    ? "\(model.rules.stuckDays) practice days on this song without a faster clean tempo."
-                    : "\(model.rules.stuckDays) practice days on this song without \(model.rules.cleanToPass) clean in a row.")
-                    + " Drop back and rebuild: slow down \(model.rules.tempoDown(forFullSpeed: fullSpeed)) BPM, loop a smaller part, and hear it first."
-            )
-            .fixedSize(horizontal: false, vertical: true)
+            Text(stuckSentence + " Plateaus are normal." + rebuildSentence)
+                .fixedSize(horizontal: false, vertical: true)
             if !model.goals.contains(where: { $0.text == rebuildGoal.text }) {
-                Button("Add as Today's Goal") { model.addSuggested(rebuildGoal, for: person) }
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Goal: \(rebuildGoal.text).")
+                    Button("Add as Today's Goal") { model.addSuggested(rebuildGoal, for: person) }
+                        .accessibilityLabel("Add as today's goal: \(rebuildGoal.text)")
+                }
             }
         }
         .padding(12)
@@ -226,6 +226,22 @@ struct TodayView: View {
         .background(.yellow.opacity(0.15), in: .rect(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Not moving yet")
+    }
+
+    /// "5 practice days on this song without a clean tempo faster than 84
+    /// BPM."
+    private var stuckSentence: String {
+        let days = "\(model.rules.stuckDays) practice days on this song without"
+        guard let bpm = model.stuckAtBPM else {
+            return "\(days) \(model.rules.cleanToPass) clean in a row."
+        }
+        return "\(days) a clean tempo faster than \(bpm) BPM."
+    }
+
+    private var rebuildSentence: String {
+        let down = model.rules.tempoDown(forFullSpeed: fullSpeed)
+        return " Drop back and rebuild: slow down \(down) BPM, loop a smaller part,"
+            + " and hear it first."
     }
 
     private func addGoal() {
