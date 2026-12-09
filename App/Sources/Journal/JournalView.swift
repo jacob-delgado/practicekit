@@ -342,16 +342,16 @@ private struct DayRow: View {
         return "\(time) · \(day.cleanReps) clean, \(StepTally.misses(day.missedReps))"
     }
 
-    /// "Song A, Song B · felt about right": the day's songs, and how its
-    /// last rated session felt.
+    /// "Song A, Song B · felt about right at 80 BPM": the day's songs,
+    /// and how its last rated session felt, at what its rating was of.
     private var details: String? {
-        let feeling = day.sessions.compactMap(\.feeling).last
+        let rated = day.sessions.last { $0.feeling != nil }
         let names = Array(Set(day.sessions.compactMap { songName($0.songPath) })).sorted()
         let songs = names.isEmpty ? nil : names.joined(separator: ", ")
-        return switch (songs, feeling) {
-        case (let songs?, let feeling?): "\(songs) · felt \(feeling.wordInSentence)"
+        return switch (songs, rated.flatMap(SessionSummary.felt)) {
+        case (let songs?, let felt?): "\(songs) · felt \(felt)"
         case (let songs?, nil): songs
-        case (nil, let feeling?): "Felt \(feeling.wordInSentence)."
+        case (nil, let felt?): "Felt \(felt)."
         case (nil, nil): nil
         }
     }
@@ -378,9 +378,9 @@ private struct SessionSummary: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Text(heading)
-                if let feeling = session.feeling {
+                if let feeling = session.feeling, let felt = Self.felt(session) {
                     FeelingSymbol(feeling: feeling)
-                    Text("Felt \(feeling.wordInSentence).")
+                    Text("Felt \(felt).")
                 }
             }
             ForEach(session.orderedSteps) { step in
@@ -391,6 +391,14 @@ private struct SessionSummary: View {
             if !session.note.isEmpty {
                 Text("“\(session.note)”").italic()
             }
+        }
+    }
+
+    /// "too hard at 80 BPM": how `session` felt, at the tempo its song
+    /// was last played at, which its rating asked about; nil unrated.
+    static func felt(_ session: PracticeSession) -> String? {
+        session.feeling.map { feeling in
+            feeling.wordInSentence + (session.songTempoBPM.map { " at \($0) BPM" } ?? "")
         }
     }
 
