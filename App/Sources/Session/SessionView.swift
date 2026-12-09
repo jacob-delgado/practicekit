@@ -52,7 +52,7 @@ struct SessionView: View {
             } else {
                 unavailable("The tuner isn't available right now.")
             }
-        case .hearIt(let focus), .song(let focus), .eyesClosed(let focus):
+        case .hearIt(let focus), .coldRun(let focus), .song(let focus), .eyesClosed(let focus):
             songStep(focus)
         case .drill(.warmUp):
             WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
@@ -112,21 +112,21 @@ struct SessionView: View {
     /// The step's title and what to do, where its screen is the person's.
     private func instructions(_ sentence: String) -> some View {
         VStack(spacing: 12) {
-            Text(model.step.title).font(.pageTitle)
+            Text(model.practiceStep.title).font(.pageTitle)
             Text(sentence)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
         }
         .padding()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(model.step.title)
+        .accessibilityLabel(model.practiceStep.title)
     }
 
     /// Why the step can't show what it needs, and the ways on: importing
     /// the song again when `importing`, else skipping or finishing.
     private func unavailable(_ sentence: String, importing: Bool = false) -> some View {
         VStack(spacing: 12) {
-            Text(model.step.title).font(.pageTitle)
+            Text(model.practiceStep.title).font(.pageTitle)
             Image(systemName: "exclamationmark.triangle")
                 .font(.title)
                 .accessibilityHidden(true)
@@ -146,7 +146,7 @@ struct SessionView: View {
         }
         .padding()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(model.step.title)
+        .accessibilityLabel(model.practiceStep.title)
     }
 
     /// The playable song `focus` works on, if it's still in the library.
@@ -207,7 +207,7 @@ struct StepsPanel: View {
     /// Each step, the current one open.
     private var steps: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(model.kinds.enumerated()), id: \.offset) { index, kind in
+            ForEach(Array(model.steps.enumerated()), id: \.offset) { index, step in
                 if index == model.index {
                     CurrentStep(model: model)
                 } else {
@@ -220,7 +220,7 @@ struct StepsPanel: View {
                                     ? "checkmark.circle" : "circle"
                             )
                             .accessibilityHidden(true)
-                            Text(kind.title)
+                            Text(step.title)
                             Spacer()
                             Text("\(model.record.orderedSteps[index].plannedMinutes) min")
                                 .monospacedDigit()
@@ -270,7 +270,7 @@ private struct CurrentStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(model.step.title).font(.title3.bold())
+                Text(model.practiceStep.title).font(.title3.bold())
                 Spacer()
                 StepCountdown(remaining: model.stepRemaining)
             }
@@ -297,12 +297,12 @@ private struct StepList: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(StepsPanel.clock(model.elapsed)).font(.title2.monospacedDigit())
                 .accessibilityLabel("Session time \(StepsPanel.spoken(model.elapsed))")
-            ForEach(Array(model.kinds.enumerated()), id: \.offset) { index, kind in
+            ForEach(Array(model.steps.enumerated()), id: \.offset) { index, step in
                 Button {
                     model.go(to: index)
                 } label: {
                     Label(
-                        kind.title,
+                        step.title,
                         systemImage: index == model.index
                             ? "arrowtriangle.right.fill"
                             : index < model.index ? "checkmark.circle" : "circle"
@@ -325,7 +325,7 @@ private struct FocusedStep: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text(model.step.title).font(.pageTitle)
+            Text(model.practiceStep.title).font(.pageTitle)
             StepCountdown(remaining: model.stepRemaining)
                 .font(.system(size: 64, weight: .light))
             PausedBanner(model: model)

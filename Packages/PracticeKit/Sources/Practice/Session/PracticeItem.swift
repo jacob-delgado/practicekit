@@ -62,7 +62,7 @@ extension PracticeStep {
     /// a scale step that follows the path and the review stand for.
     public func item(targets: PlanTargets) -> String? {
         switch self {
-        case .hearIt(.part(_, let part)), .song(.part(_, let part)),
+        case .hearIt(.part(_, let part)), .coldRun(.part(_, let part)), .song(.part(_, let part)),
             .eyesClosed(.part(_, let part)):
             part.id
         case .drill(.scale(.chosen(let step))): step.id

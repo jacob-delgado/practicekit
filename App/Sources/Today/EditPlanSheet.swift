@@ -62,7 +62,7 @@ struct EditPlanSheet: View {
     }
 
     private func row(_ step: PlannedStep) -> some View {
-        let title = step.kind.title
+        let title = step.step.title
         return HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -124,7 +124,7 @@ struct EditPlanSheet: View {
                     Button {
                         add(step)
                     } label: {
-                        Label(step.kind.title, systemImage: "plus")
+                        Label(step.title, systemImage: "plus")
                     }
                     .help(title(of: step))
                     .accessibilityLabel("Add \(title(of: step))")
@@ -146,7 +146,7 @@ struct EditPlanSheet: View {
     }
 
     private func title(of step: PracticeStep) -> String {
-        let kind = step.kind.title
+        let kind = step.title
         return detail(step).map { "\(kind): \($0)" } ?? kind
     }
 

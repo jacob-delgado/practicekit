@@ -29,7 +29,7 @@ struct RepCoachTests {
 
         // Assert: no cold run of its own; the first is one of five clean
         #expect(asksForItsFirstRun)
-        #expect(!first.wasColdRun)
+        #expect(first?.wasColdRun == false)
         #expect(coach.coldRun == nil)
         #expect(coach.hasPassed)
     }
@@ -264,7 +264,51 @@ struct RepCoachTests {
         let rep = later.record(.clean)
 
         // Assert
-        #expect([coldRun.run, firstRun.run, rep.run] == [.coldRun, .firstRun, .rep])
+        #expect([coldRun?.run, firstRun?.run, rep?.run] == [.coldRun, .firstRun, .rep])
+    }
+
+    @Test func aColdRunAloneTakesTheColdRunAndNoRunAfter() {
+        // Arrange: a step for the song's cold run alone
+        var coach = RepCoach(for: .coldRun(.whole(path: "Song A")))
+        let awaitsIt = coach.awaitsColdRun
+
+        // Act
+        let coldRun = coach.record(.clean)
+        let after = coach.record(.clean)
+
+        // Assert: the cold run kept, and nothing counted after it
+        #expect(awaitsIt)
+        #expect(coldRun?.wasColdRun == true)
+        #expect(after == nil)
+        #expect(coach.isDone)
+        #expect(coach.coldRun == .clean && coach.reps.isEmpty)
+    }
+
+    @Test func aColdRunAloneAfterTheDaysColdRunTakesNothing() {
+        // Arrange
+        var coach = RepCoach(for: .coldRun(.whole(path: "Song A")))
+
+        // Act: the day's cold run came earlier
+        coach.coldRunPlayedEarlier()
+        let run = coach.record(.clean)
+
+        // Assert: no warm first run asked for in its place
+        #expect(coach.isDone && !coach.awaitsFirstRun)
+        #expect(run == nil)
+        #expect(coach.coldRun == nil && coach.firstRun == nil)
+    }
+
+    @Test func aSongStepsCoachIsNeverDone() {
+        // Arrange
+        var coach = RepCoach(for: .song(.whole(path: "Song A")))
+
+        // Act
+        coach.record(.clean)
+        for _ in 1...5 { coach.record(.clean) }
+
+        // Assert: it counts on past its cold run and its pass
+        #expect(!coach.isDone)
+        #expect(coach.reps.count == 5)
     }
 }
 

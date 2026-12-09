@@ -10,7 +10,7 @@ extension PracticeStep {
     /// warm-up), `songs` the library.
     func detail(targets: PlanTargets, on day: Date, songs: [Song]) -> String? {
         switch self {
-        case .hearIt(let song), .song(let song), .eyesClosed(let song):
+        case .hearIt(let song), .coldRun(let song), .song(let song), .eyesClosed(let song):
             let name = Self.name(ofSong: song.path, in: songs)
             return song.part.map { "\(name), \($0.name)" } ?? name
         case .drill(.warmUp):
@@ -27,6 +27,16 @@ extension PracticeStep {
             return targets.review?.name(in: songs)
         case .tune, .rest:
             return nil
+        }
+    }
+
+    /// The step's name in the plan and the session's steps: its kind's,
+    /// but "Cold run" for a song's cold run alone, which the journal keeps
+    /// as a song step.
+    var title: String {
+        switch self {
+        case .coldRun: "Cold run"
+        default: kind.title
         }
     }
 

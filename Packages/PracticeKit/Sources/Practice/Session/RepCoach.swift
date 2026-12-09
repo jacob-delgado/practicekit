@@ -28,7 +28,8 @@ public enum Rep: Equatable, Sendable {
 /// stretch of the song than the last; misses in a row bring help.
 /// The cold run is the day's first play of the song; once it is played, a
 /// later step on the song asks for its first run alone the same way, and
-/// counts it as a rep.
+/// counts it as a rep. A step for the cold run alone takes that, and no run
+/// after it.
 public struct RepCoach: Equatable, Sendable {
     /// Where the coach is with the item.
     public enum Phase: Equatable, Sendable {
@@ -39,6 +40,19 @@ public struct RepCoach: Equatable, Sendable {
         case awaitingFirstRun
         /// Counting tries: clean in a row, and misses in a row.
         case counting(streak: Int, missesInARow: Int)
+        /// Taking no more: a coach for the cold run alone, once the day's
+        /// cold run is played, in its step or earlier.
+        case done
+    }
+
+    /// What the coach takes.
+    private enum Runs: Equatable, Sendable {
+        /// Clean reps in a row until it passes: a warm-up, a scale.
+        case reps
+        /// The day's cold run first, then reps: a song.
+        case coldRunThenReps
+        /// The day's cold run, and no run after it.
+        case coldRunAlone
     }
 
     /// What one recorded try was.
@@ -86,6 +100,7 @@ public struct RepCoach: Equatable, Sendable {
     /// The help offered, if any.
     public private(set) var help = CoachHelp.hidden
     private let rules: PracticeRules
+    private let runs: Runs
     private let playsSong: Bool
     /// The full speed of the song the step plays, in BPM, when known: the
     /// help's slow down is a share of it.
@@ -96,15 +111,31 @@ public struct RepCoach: Equatable, Sendable {
     public init(
         rules: PracticeRules = PracticeRules(), startsWithColdRun: Bool, playsSong: Bool = false
     ) {
+        self.init(
+            rules: rules, runs: startsWithColdRun ? .coldRunThenReps : .reps, playsSong: playsSong)
+    }
+
+    private init(rules: PracticeRules, runs: Runs, playsSong: Bool) {
         self.rules = rules
+        self.runs = runs
         self.playsSong = playsSong
-        phase = startsWithColdRun ? .awaitingColdRun : .counting(streak: 0, missesInARow: 0)
+        phase = runs == .reps ? .counting(streak: 0, missesInARow: 0) : .awaitingColdRun
     }
 
     /// A coach for a step of `kind`.
     public init(for kind: StepKind, rules: PracticeRules = PracticeRules()) {
         self.init(
             rules: rules, startsWithColdRun: kind.startsWithColdRun, playsSong: kind.playsSong)
+    }
+
+    /// A coach for `step`: one for a song's cold run alone takes that, and
+    /// no run after it.
+    public init(for step: PracticeStep, rules: PracticeRules = PracticeRules()) {
+        if step.isColdRun {
+            self.init(rules: rules, runs: .coldRunAlone, playsSong: true)
+        } else {
+            self.init(for: step.kind, rules: rules)
+        }
     }
 
     /// Whether the next rep is the cold run.
@@ -114,14 +145,19 @@ public struct RepCoach: Equatable, Sendable {
     public var awaitsFirstRun: Bool {
         switch phase {
         case .awaitingColdRun, .awaitingFirstRun: true
-        case .counting: false
+        case .counting, .done: false
         }
     }
+    /// Whether it takes no more runs: one for the cold run alone, once the
+    /// day's cold run is played.
+    public var isDone: Bool { phase == .done }
 
     /// The day's cold run of the song came earlier: a coach still waiting
-    /// for one waits for an ordinary first run instead.
+    /// for one waits for an ordinary first run instead, or, for the cold
+    /// run alone, is done.
     public mutating func coldRunPlayedEarlier() {
-        if phase == .awaitingColdRun { phase = .awaitingFirstRun }
+        guard phase == .awaitingColdRun else { return }
+        phase = runs == .coldRunAlone ? .done : .awaitingFirstRun
     }
     /// Clean reps in a row now.
     public var streak: Int {
@@ -146,15 +182,17 @@ public struct RepCoach: Equatable, Sendable {
     public var target: Int { rules.cleanToPass }
 
     /// Records one try, played over `played` of the song when it says;
-    /// misses in a row reaching the method's number offer help.
+    /// misses in a row reaching the method's number offer help. Nil, and
+    /// nothing kept, once the coach is done.
     @discardableResult
-    public mutating func record(_ rep: Rep, over played: PlayedStretch? = nil) -> Recorded {
+    public mutating func record(_ rep: Rep, over played: PlayedStretch? = nil) -> Recorded? {
+        guard !isDone else { return nil }
         if let played { follow(played) }
         switch phase {
         case .awaitingColdRun:
             coldRun = rep
             firstRun = rep
-            phase = .counting(streak: 0, missesInARow: 0)
+            phase = runs == .coldRunAlone ? .done : .counting(streak: 0, missesInARow: 0)
             return Recorded(run: .coldRun, broughtHelp: false)
         case .awaitingFirstRun:
             firstRun = rep
@@ -162,6 +200,8 @@ public struct RepCoach: Equatable, Sendable {
             return Recorded(run: .firstRun, broughtHelp: counted.broughtHelp)
         case .counting(let streak, let misses):
             return count(rep, afterStreak: streak, misses: misses)
+        case .done:
+            return nil
         }
     }
 

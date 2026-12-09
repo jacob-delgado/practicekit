@@ -17,6 +17,8 @@ struct PracticeItemTests {
             (.song(.whole(path: "Song A")), .song(path: "Song A")),
             (.song(.part(path: "Song A", verse)), .section(id: "verse-id")),
             (.eyesClosed(.part(path: "Song A", verse)), .section(id: "verse-id")),
+            (.coldRun(.whole(path: "Song A")), .song(path: "Song A")),
+            (.coldRun(.part(path: "Song A", verse)), .section(id: "verse-id")),
             (.drill(.scale(.chosen(fMajor))), .scale(id: fMajor.id)),
             (.drill(.scale(.nextOnPath)), .scale(id: aMinor.id)),
             (.drill(.changes(.pair(change))), .change(id: change.id)),
@@ -37,6 +39,19 @@ struct PracticeItemTests {
 
         // Assert
         #expect(read == expected)
+    }
+
+    @Test func aColdRunAloneIsKeptAsASongStep() {
+        // Arrange
+        let step = PracticeStep.coldRun(.whole(path: "Song A"))
+
+        // Act
+        let kind = step.kind
+
+        // Assert: the journal charts and counts its run as a song step's
+        #expect(kind == .song)
+        #expect(kind.chartsRuns && kind.startsWithColdRun)
+        #expect(step.song == .whole(path: "Song A"))
     }
 
     @Test func aReviewOfAScaleReadsBackAsTheScale() {

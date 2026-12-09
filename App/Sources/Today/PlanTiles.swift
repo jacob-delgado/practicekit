@@ -25,7 +25,7 @@ struct PlanTiles: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(step.minutes) min").font(.caption)
                 .monospacedDigit()
-            Text(step.kind.title).font(.callout.weight(.semibold))
+            Text(step.step.title).font(.callout.weight(.semibold))
             if let detail {
                 Text(detail).font(.caption)
             }
@@ -46,7 +46,7 @@ struct PlanTiles: View {
         // which the accessibility audit refuses.
         .accessibilityRepresentation {
             Text(
-                [step.kind.title, Self.minutes(step.minutes), detail].compactMap { $0 }
+                [step.step.title, Self.minutes(step.minutes), detail].compactMap { $0 }
                     .joined(separator: ", "))
         }
     }
@@ -59,7 +59,7 @@ struct PlanTiles: View {
     private func background(_ step: PracticeStep) -> AnyShapeStyle {
         switch step {
         case .rest: AnyShapeStyle(.clear)
-        case .song, .hearIt, .eyesClosed: AnyShapeStyle(Color.accentColor.opacity(0.15))
+        case .song, .coldRun, .hearIt, .eyesClosed: AnyShapeStyle(Color.accentColor.opacity(0.15))
         default: AnyShapeStyle(.quaternary.opacity(0.6))
         }
     }

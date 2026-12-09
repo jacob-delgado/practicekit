@@ -380,7 +380,7 @@ struct SessionRunTests {
         let results = (0..<3).map { _ in coach.record(.miss) }
 
         // Assert
-        #expect(results.last?.broughtHelp == true)
+        #expect(results.last??.broughtHelp == true)
         #expect(coach.help.reason == .missesInARow)
     }
 
@@ -396,7 +396,7 @@ struct SessionRunTests {
 
         // Assert: one more miss brings the misses help
         #expect(coach.missesInARow == 2)
-        #expect(coach.record(.miss).broughtHelp)
+        #expect(coach.record(.miss)?.broughtHelp == true)
     }
 
     @Test func cleanInARowCantSpanSteps() throws {
