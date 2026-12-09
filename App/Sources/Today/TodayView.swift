@@ -307,8 +307,8 @@ private struct SongToWorkOn: View {
 }
 
 /// Every playable song and its sections, to choose what to work on today:
-/// a whole song, or one part of it (docs/design.md, *Today*: "a picker of
-/// songs and parts").
+/// a whole song, or one section of it, a verse or a chorus (docs/design.md,
+/// *Today*: "a picker of every playable song and its sections").
 struct SongPickerSheet: View {
     let songs: [Song]
     let choose: (String, SongSection?) -> Void
@@ -329,7 +329,7 @@ struct SongPickerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose a Song or a Part").font(.title2.bold())
+            Text("Choose a Song or a Section").font(.title2.bold())
             if songs.isEmpty {
                 Text(
                     "No song can play yet: import one, or import a song again whose stems are gone. Drills don't need a song."
@@ -424,7 +424,7 @@ struct SongPickerSheet: View {
         TodayModel.preview(library), library, songs: [PreviewLibrary.stemsDeletedSong])
 }
 
-#Preview("Songs and their parts") {
+#Preview("Songs and their sections") {
     SongPickerSheet(
         songs: PreviewLibrary.playableSongs, choose: { _, _ in },
         parts: { song in
