@@ -357,7 +357,8 @@ public enum ChordShapes {
                 chord.quality == .power
                 ? what : "\(what) For rock rhythm when the full chord is too much."
             // Two power chords share a name, so each says where its root is.
-            let name = Chord(root: chord.root, quality: .power).symbol
+            // Spelled as the chord it stands in for: C♯m's is C♯5, not D♭5.
+            let name = chord.rootName + ChordQuality.power.rawValue
             var power = voicing(
                 .power, shape, id: string.id, title: "\(name), from the \(string.shortName)",
                 note: note)
