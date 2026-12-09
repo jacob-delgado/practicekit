@@ -105,8 +105,9 @@ struct PracticeProgressView: View {
                         Text(measure.evidence).font(.caption)
                     }
                     Spacer()
+                    // Its words and symbol say "not enough yet"; secondary
+                    // gray at body size fails contrast.
                     Label(Self.verdict(measure.trend), systemImage: Self.symbol(measure.trend))
-                        .foregroundStyle(measure.trend == .notEnoughYet ? .secondary : .primary)
                 }
                 .accessibilityElement(children: .combine)
             }

@@ -49,9 +49,9 @@ struct CircleOfFifths: View {
                 Text(label)
                     .font(minor ? .caption.weight(.medium) : .callout.weight(.semibold))
                 if let also {
+                    // The button's own color: secondary gray fails
+                    // contrast this small.
                     Text(also).font(.system(size: minor ? 8 : 9, weight: .medium))
-                        .foregroundStyle(
-                            isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
                 }
             }
             .frame(

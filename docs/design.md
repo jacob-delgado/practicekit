@@ -797,7 +797,8 @@ suggestion the user takes is recorded.
   named for the song's key. Found from the stem by harmonic summation (D1 to
   E6), a guide to check by ear rather than a transcription.
 - **Lyrics** (#10): *Show Lyrics* (⌥⌘L) puts them under the waveform, the
-  line being sung bold and kept in view; untimed lyrics read as plain text.
+  line being sung bold on a tinted band and kept in view, the rest in
+  the primary color; untimed lyrics read as plain text.
   They come from an imported `.lrc` (or text) file, or from LRCLIB when the
   person allows it, and are kept beside the song as `lyrics.lrc`.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in

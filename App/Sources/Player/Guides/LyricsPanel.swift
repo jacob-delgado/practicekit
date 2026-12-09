@@ -76,8 +76,15 @@ private struct LyricsLines: View {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(lyrics.lines.enumerated()), id: \.offset) { index, line in
                         Text(line.text.isEmpty ? " " : line.text)
+                            // Weight and a tinted band mark the line sung:
+                            // secondary gray for the rest fails contrast
+                            // at body size.
                             .fontWeight(index == current ? .semibold : .regular)
-                            .foregroundStyle(index == current ? .primary : .secondary)
+                            .padding(.horizontal, 4)
+                            .background(
+                                index == current ? Color.accentColor.opacity(0.18) : .clear,
+                                in: .rect(cornerRadius: 4)
+                            )
                             .accessibilityAddTraits(index == current ? .isSelected : [])
                             .id(index)
                     }
