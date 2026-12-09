@@ -549,10 +549,13 @@ suggestion the user takes is recorded.
   standard sounds nearer the next string's notes. Past the needle's ends the advice names the note
   heard ("This is E: loosen it down to E♭"); a sound near no string (a
   fretted note) shows its note and octave and is never in tune. A needle
-  from flat to sharp, ♭ and ♯ at its ends, with an in-tune band
+  from flat to sharp, a line in the primary color under a cap, green in
+  tune and orange off it, ♭ and ♯ at its ends, with an in-tune band
   (within 3 cents: past that, a fretted chord audibly beats) that shows,
   with the middle mark, only once a note is heard, so the idle tuner never
-  looks in tune; *Tuning: Standard*, which lists the ten tunings to
+  looks in tune. In tune shows in the band, the cap and a green check
+  beside the advice; the note stays in the primary color, as green words
+  are too faint to read; *Tuning: Standard*, which lists the ten tunings to
   choose one from; tuning advice in plain words,
   never cents, naming the string's note ("Sharp: loosen it a little below
   E, then tighten up to it", as a string tightened up to pitch holds it;
