@@ -197,7 +197,7 @@ final class MinuteDrillUITests: XCTestCase {
         let count = app.buttons["Clean changes"]
         XCTAssertTrue(count.waitForExistence(timeout: 5))
         XCTAssertEqual(count.value as? String, "23")
-        let noneClean = "0 of 5 clean in a row"
+        let noneClean = "5 clean in a row to go"
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", noneClean, noneClean)

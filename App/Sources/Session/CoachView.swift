@@ -67,7 +67,7 @@ struct CoachView: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(model.streak) of \(model.coach.target) clean in a row")
+                .accessibilityLabel(GateCoach.count(clean: model.streak, of: model.coach.target))
                 .accessibilityAddTraits(.isStaticText)
                 if model.playsAPlainLoop {
                     Button("Save Loop as Section…") { player?.isNamingLoop = true }

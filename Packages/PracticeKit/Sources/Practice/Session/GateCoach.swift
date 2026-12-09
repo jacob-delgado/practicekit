@@ -64,11 +64,13 @@ public struct GateCoach: Equatable, Sendable {
 }
 
 extension GateCoach {
-    /// How far a part has counted, by what is left: "3 clean in a row, 2
-    /// to go", or "5 clean in a row to go" at none yet, since "3 of 5
-    /// clean" reads as three good runs out of five.
+    /// How far a part, or a step, has counted, by what is left: "3 clean
+    /// in a row, 2 to go", or "5 clean in a row to go" at none yet, since
+    /// "3 of 5 clean" reads as three good runs out of five; at the target
+    /// or past it, "5 clean in a row".
     public static func count(clean: Int, of target: Int) -> String {
         guard clean > 0 else { return "\(target) clean in a row to go" }
+        guard clean < target else { return "\(clean) clean in a row" }
         return "\(clean) clean in a row, \(target - clean) to go"
     }
 

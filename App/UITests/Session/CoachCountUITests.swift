@@ -42,10 +42,17 @@ final class CoachCountUITests: XCTestCase {
         app.sheets.buttons["Save"].click()
     }
 
-    /// The coach's dots, read as `count` of 5 clean in a row.
+    /// The coach's dots, read as `count` clean in a row and what is left
+    /// of 5.
     @MainActor
     private func dots(_ count: Int, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)["\(count) of 5 clean in a row"]
+        let read =
+            switch count {
+            case 0: "5 clean in a row to go"
+            case 5...: "\(count) clean in a row"
+            default: "\(count) clean in a row, \(5 - count) to go"
+            }
+        return app.descendants(matching: .any)[read]
     }
 
     @MainActor

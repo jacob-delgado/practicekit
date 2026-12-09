@@ -97,7 +97,7 @@ struct GateCoachTests {
 
     @Test(arguments: [
         (0, "5 clean in a row to go"), (3, "3 clean in a row, 2 to go"),
-        (4, "4 clean in a row, 1 to go"),
+        (4, "4 clean in a row, 1 to go"), (5, "5 clean in a row"), (7, "7 clean in a row"),
     ])
     func aPartsCountSaysWhatIsLeft(clean: Int, said: String) {
         // Arrange
