@@ -228,9 +228,9 @@ public enum SessionPlan {
     }
 
     /// One stretch's steps, in the method's order. Tuning and hearing the
-    /// song open only the first stretch, tuning only when the guitar wasn't
-    /// tuned at launch today, hearing it only when it wasn't played
-    /// earlier today; eyes closed closes only the last. The chosen items
+    /// song open only the first stretch, tuning only when it is due (the
+    /// guitar not tuned within the hour), hearing it only when it wasn't
+    /// played earlier today; eyes closed closes only the last. The chosen items
     /// come in each (the warm-up only first, unless it is all that was
     /// chosen), except that with a song a middle stretch gives the scale
     /// and chord changes' time to the song and a review, so the drills
