@@ -20,7 +20,9 @@ public final class ScaleProgress {
     public var partsPassed: [String] = []
     /// When every part was passed, if it has been.
     public var passedAt: Date?
-    /// When it was last reviewed after passing.
+    /// When it was last reviewed after passing: played from memory
+    /// (``Journal/recordColdRun(of:clean:for:at:)``), or before that was
+    /// kept, marked reviewed.
     public var reviewedAt: Date?
 
     /// `person`'s progress on `scaleID`, with nothing passed yet.
@@ -155,13 +157,6 @@ extension Journal {
         return (dated + undated).sorted {
             ($0.at, $0.scaleID, $0.part) < ($1.at, $1.scaleID, $1.part)
         }
-    }
-
-    /// Records that `person` reviewed the passed scale `scaleID` at `date`.
-    public func review(_ scaleID: String, for person: Person, at date: Date) throws {
-        guard let progress = try scaleProgress(for: person)[scaleID] else { return }
-        progress.reviewedAt = date
-        try commit()
     }
 
     /// Removes `person`'s scale progress, with the person.
