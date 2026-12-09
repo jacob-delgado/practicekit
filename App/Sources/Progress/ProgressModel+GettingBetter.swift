@@ -72,7 +72,7 @@ extension ProgressModel {
             name: "Cold runs clean",
             trend: .compare(recent: coldRuns(recent), before: coldRuns(before)),
             evidence:
-                "Each session's first play of the song, before practicing it: what stuck from last time. From \(coldRuns(recent).count) recent and \(coldRuns(before).count) earlier sessions."
+                "Each day's first play of a song, before practicing it: what stuck from last time. From \(coldRuns(recent).count) recent cold runs and \(coldRuns(before).count) earlier ones."
         )
     }
 
