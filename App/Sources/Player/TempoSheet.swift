@@ -1,4 +1,5 @@
 import AppKit
+import Journal
 import Library
 import Metronome
 import SwiftUI
@@ -15,7 +16,9 @@ struct TempoSheet: View {
     /// The correction chosen; nil keeps the tempo there is.
     @State private var choice: TempoCorrection?
     /// What the taps so far came to; nil before there were enough.
-    @State private var heard: TapMatch?
+    @State private var heard: TapReading?
+    /// What a correction moves, once read; nil while it can't be.
+    @State private var moves: TempoCorrector.Moves?
     @State private var tapper = TapTempo(minimumTaps: TempoSheet.tapsNeeded)
 
     /// The taps a tempo is taken from: a few steady beats.
@@ -54,6 +57,7 @@ struct TempoSheet: View {
         }
         .padding(20)
         .frame(width: 520)
+        .onAppear(perform: readMoves)
     }
 
     /// How far a grouped form sets its boxes in: the title and buttons
@@ -185,11 +189,33 @@ extension TempoSheet {
             + "to. Not sure? Play the song and press T each time your foot lands."
     }
 
-    /// What a correction does to the runs, in the slider's terms.
+    /// What the correction chosen does to the runs: the best clean run's
+    /// tempo before and after, in the slider's terms, once it is read.
     private var moveNote: String? {
-        guard choice != nil, canCorrect else { return nil }
-        return "All runs and tempo goals on this song change to match: a run at 75% of full "
-            + "speed stays at 75%."
+        guard let choice, canCorrect else { return nil }
+        let everything = "runs and tempo goals on this song change to match"
+        guard let moves else {
+            return "All \(everything): a run at 75% of full speed stays at 75%."
+        }
+        guard moves.moved > 0 else { return nil }
+        let all = "All \(moves.moved) \(everything)."
+        guard let best = moves.bestClean, let old = model.song.info.fullSpeedBPM,
+            let new = choice.corrected(old), let change = FullSpeedChange(from: old, to: new)
+        else { return all }
+        let share = Int((Double(best) / Double(old) * 100).rounded())
+        return "Your best clean run, \(best) BPM, becomes \(change.moved(best)) BPM: still "
+            + "\(share)% of full speed. " + all
+    }
+
+    /// Reads what a correction moves. One that can't be read leaves the
+    /// note saying it without numbers: the correction still works, and
+    /// saying why would only get in the way.
+    private func readMoves() {
+        do {
+            moves = try corrector?.moves(ofSong: model.song)
+        } catch {
+            moves = nil
+        }
     }
 
     /// What the speed does to a tempo tapped, when the song isn't playing
@@ -209,13 +235,13 @@ extension TempoSheet {
             // Taps that don't agree yet give no tempo, however many.
             guard left > 0 else { return "Tap steadily, each time your foot lands." }
             return left == 1 ? "1 more tap" : "\(left) more taps"
-        case .outOfRange(let bpm):
-            let fast = bpm > TempoCorrection.songTempos.upperBound
-            return "\(fast ? "Too fast" : "Too slow") for a song's beat: tap once a beat, "
-                + "as your foot would."
-        case .matches(.none):
+        case .tooFast:
+            return "Too fast for a song's beat: tap once a beat, as your foot would."
+        case .tooSlow:
+            return "Too slow for a song's beat: tap once a beat, as your foot would."
+        case .matchesTempo:
             return "Your taps match \(label(nil))."
-        case .matches(.some(let correction)):
+        case .matches(let correction):
             let faster = [.double, .triple].contains(correction)
             return "Your taps match \(label(correction))."
                 + (faster ? " Sure that's your foot, not the strums?" : "")
@@ -232,11 +258,13 @@ extension TempoSheet {
         if let event, event.type == .keyDown, event.isARepeat { return }
         defer { announce() }
         guard let bpm = tapper.tap(at: Self.time(of: event)) else { return }
-        heard = TapMatch(heard: bpm, atSpeed: model.speed, tempo: model.song.info.fullSpeedBPM)
+        heard = TempoCorrection.reading(
+            tapped: bpm, atSpeed: model.speed, fullSpeed: model.song.info.fullSpeedBPM)
         switch heard {
+        case .matchesTempo: choice = nil
         case .matches(let correction): choice = correction
         case .differs(let bpm): choice = .tapped(bpm: bpm)
-        case .outOfRange, nil: break
+        case .tooFast, .tooSlow, nil: break
         }
     }
 
@@ -283,37 +311,17 @@ extension TempoSheet {
     private static func shown(_ bpm: Int) -> String { "\(bpm) BPM" }
 }
 
-/// What a tempo tapped came to against the song's: the tempo there is or
-/// one of its corrections, when it's close to one, so a rough tap doesn't
-/// replace a good tempo; another tempo; or no song's beat at all.
-private enum TapMatch: Equatable {
-    case matches(TempoCorrection?)
-    case differs(bpm: Int)
-    case outOfRange(bpm: Double)
-
-    /// How far apart a tap and a tempo can be and still match.
-    static let closeEnough = 0.08
-
-    init(heard: Double, atSpeed speed: Double, tempo: Int?) {
-        guard case .tapped(let bpm) = TempoCorrection.tapped(heard, atSpeed: speed) else {
-            self = .outOfRange(bpm: heard / speed)
-            return
-        }
-        let listed: [TempoCorrection?] = [nil] + TempoCorrection.offered(for: tempo)
-        let match = listed.first { candidate in
-            guard let target = candidate?.corrected(tempo) ?? tempo else { return false }
-            return abs(Double(bpm - target)) / Double(target) <= Self.closeEnough
-        }
-        self = match.map { .matches($0) } ?? .differs(bpm: bpm)
-    }
-}
-
 #Preview("A tempo found on import") {
     TempoSheet(model: .preview()).environment(TempoCorrector.preview)
 }
 
 #Preview("Half chosen") {
     TempoSheet(model: .preview(), choice: .halve).environment(TempoCorrector.preview)
+}
+
+#Preview("Half chosen, with runs to move") {
+    TempoSheet(model: .preview(), choice: .halve)
+        .environment(TempoCorrector(journal: PreviewLibrary.practiced().journal))
 }
 
 #Preview("Tapped along, matching nothing listed") {
