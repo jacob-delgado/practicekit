@@ -60,7 +60,7 @@ struct ChordDiagramView: View {
         } else {
             context.draw(
                 Text("\(box.firstFret)fr").font(.caption2),
-                at: CGPoint(x: box.x(0) - box.radius - 3, y: box.top + box.row / 2),
+                at: CGPoint(x: box.x(0) - box.radius - 6, y: box.top + box.row / 2),
                 anchor: .trailing)
         }
     }
@@ -127,9 +127,9 @@ struct ChordDiagramView: View {
     private struct Box {
         let size: CGSize
         let firstFret: Int
-        /// Room on the left for "10fr", above for a capo and the o and x,
-        /// and below for the strings' names.
-        private let left: CGFloat = 36
+        /// Room on the left for "10fr" clear of a dot on the low E, above
+        /// for a capo and the o and x, and below for the strings' names.
+        private let left: CGFloat = 40
         let top: CGFloat = 26
         private let below: CGFloat = 20
 
