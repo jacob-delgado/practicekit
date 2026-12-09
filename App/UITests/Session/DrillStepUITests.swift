@@ -53,7 +53,7 @@ final class DrillStepUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheKeyOfAClosedBoxLeavesOutTheFadedOpenStrings() throws {
+    func testTheKeyOfAClosedBoxSaysItsFadedOpenStringsArentPlayed() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
 
@@ -61,14 +61,16 @@ final class DrillStepUITests: XCTestCase {
         // strings faded at the nut
         app.startSession(song: nil, drills: ["Scale"])
 
-        // Assert: open strings aren't played here, so the key doesn't list
-        // them
+        // Assert: their faded rings are in the key, as not played here,
+        // and no open string is listed as played
         let key = app.staticTexts
             .matching(NSPredicate(format: "value BEGINSWITH 'Marks:'")).firstMatch
         XCTAssertTrue(key.waitForExistence(timeout: 5))
         let marks = key.value as? String ?? ""
-        XCTAssertTrue(marks.contains("Faded"), marks)
-        XCTAssertFalse(marks.contains("Open string"), marks)
+        XCTAssertTrue(
+            marks.contains("Faded ring: an open string in another position, not played here"),
+            marks)
+        XCTAssertFalse(marks.contains("Open string, played without fretting"), marks)
     }
 
     @MainActor

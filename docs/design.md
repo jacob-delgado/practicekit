@@ -578,7 +578,8 @@ suggestion the user takes is recorded.
 - **Scale** (one scale at a time until it passes): key, type (major, natural
   minor, major/minor pentatonic, blues, and the modes Lydian, Mixolydian,
   Dorian and Phrygian), positions (open, frets 0–4, then numbered) on a
-  15-fret neck with notes outside the position faded. Every neck the app
+  15-fret neck with notes outside the position faded, an open string among
+  them a faded ring, which the key names as not played here. Every neck the app
   draws names its strings at the left, E A D G B e from the low one, the
   high string lowercase as tab writes it; draws home as an orange dot in
   a ring, its shape saying it as well as its color, the key under the
