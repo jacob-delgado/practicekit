@@ -43,10 +43,8 @@ struct BlockView: View {
             }
             .font(.caption)
             .fixedSize(horizontal: false, vertical: true)
-            DisclosureGroup("What the Weeks Show", isExpanded: $showsKey) {
-                // Each cell reads its figures out in full to VoiceOver.
+            DisclosureGroup("What the bars and numbers mean", isExpanded: $showsKey) {
                 BlockLegend(weeks: weeks.count, goalDays: goalDays, inARow: inARow)
-                    .accessibilityHidden(true)
                     .padding(.top, 4)
                     // A disclosure group centers content narrower than itself.
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -164,20 +162,28 @@ private struct BlockLegend: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("A block is \(weeks) weeks of practice. Under each week:")
+            // Each mark said as VoiceOver hears it in the weeks, where
+            // every cell reads its figures out in words.
             HStack(spacing: 16) {
                 HStack(spacing: 4) {
                     DaysBar(full: 1, short: 0, days: 1)
                     Text("A full day")
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("A tall bar: a full day")
                 HStack(spacing: 4) {
                     DaysBar(full: 0, short: 1, days: 1)
                     Text("A short day")
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("A short bar: a short day")
                 HStack(spacing: 4) {
                     Circle().strokeBorder(Color.accentColor, lineWidth: 2).frame(
                         width: 16, height: 16)
                     Text("\(goalDays) or more practice days")
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("A ringed week number: \(goalDays) or more practice days")
             }
             Text(
                 "A full day is 10 minutes or more, or a lesson. Any practice counts, even 5 minutes."
@@ -308,7 +314,7 @@ private struct FigureKey: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: kind.symbol)
+            Image(systemName: kind.symbol).accessibilityHidden(true)
             Text(meaning)
         }
     }
@@ -353,7 +359,7 @@ private struct DaysBar: View {
     .padding()
 }
 
-#Preview("What the weeks show, opened") {
+#Preview("What the bars and numbers mean, opened") {
     BlockLegend(weeks: 12, goalDays: previewGoalDays, inARow: 5)
         .frame(width: 632)
         .padding()
