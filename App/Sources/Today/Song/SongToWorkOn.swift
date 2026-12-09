@@ -1,0 +1,101 @@
+import Library
+import SwiftUI
+
+/// Today's song to work on: the one chosen, or a way to choose one; with
+/// none that can play, Import Songs… instead of a row that can't be chosen.
+struct SongToWorkOn: View {
+    let model: TodayModel
+    let songs: [Song]
+    /// Opens the song picker.
+    let choose: () -> Void
+    let importSongs: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center) {
+            if songs.contains(where: \.isPlayable) { chooser } else { importer }
+            if model.songPath != nil {
+                Button("Remove Song", systemImage: "xmark.circle") { model.clearSong() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Work on drills only")
+            }
+        }
+    }
+
+    private var chooser: some View {
+        Button(action: choose) {
+            HStack(spacing: 16) {
+                CoverArtView(url: chosenSong?.coverArt, fallbackSymbol: "music.note", size: 64)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Song to work on today").font(.headline)
+                    Text(chosenName ?? "Choose a song (optional)")
+                }
+                Spacer()
+                Image(systemName: "chevron.right").accessibilityHidden(true)
+            }
+            .padding(12)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .accessibilityLabel("Song to work on today: \(chosenName ?? "none chosen")")
+    }
+
+    private var importer: some View {
+        HStack(spacing: 16) {
+            CoverArtView(url: nil, fallbackSymbol: "music.note", size: 64)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Song to work on today").font(.headline)
+                Text(
+                    songs.isEmpty
+                        ? "Import a song to practice with it. The drills below don't need one."
+                        : "No song can play yet: import one, or open a song in the sidebar and import it again."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button("Import Songs…", action: importSongs)
+        }
+        .padding(12)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Song to work on today")
+    }
+
+    private var chosenSong: Song? { songs.first { $0.relativePath == model.songPath } }
+
+    /// "Song A" or "Song A, Chorus".
+    private var chosenName: String? {
+        guard let name = chosenSong?.name else { return nil }
+        return model.focus.song?.part.map { "\(name), \($0.name)" } ?? name
+    }
+}
+
+#Preview("None chosen") {
+    songToWorkOnPreview(TodayModel.preview(PreviewLibrary.empty()), songs: PreviewLibrary.songs)
+}
+
+#Preview("A section chosen") {
+    let model = TodayModel.preview(PreviewLibrary.empty())
+    model.chooseSong(
+        PreviewLibrary.longTitleSong.relativePath,
+        part: SongSection(name: "Chorus", start: 41, end: 63))
+    return songToWorkOnPreview(model, songs: PreviewLibrary.songs)
+}
+
+#Preview("No songs yet") {
+    songToWorkOnPreview(TodayModel.preview(PreviewLibrary.empty()), songs: [])
+}
+
+#Preview("Songs, but none can play") {
+    songToWorkOnPreview(
+        TodayModel.preview(PreviewLibrary.empty()), songs: [PreviewLibrary.stemsDeletedSong])
+}
+
+/// The song row on `model`, as wide as Today's column.
+@MainActor
+private func songToWorkOnPreview(_ model: TodayModel, songs: [Song]) -> some View {
+    SongToWorkOn(model: model, songs: songs, choose: {}, importSongs: {})
+        .frame(width: 592)
+        .padding()
+}
