@@ -8,6 +8,8 @@ import SwiftUI
 struct FeelingChoice: View {
     let question: String
     @Binding var choice: PracticeSession.Feeling?
+    /// What the choice means for next time, once one is picked.
+    var next: String?
 
     /// The question close above its choices, apart from what is around
     /// it, and under them that picking one is optional.
@@ -23,6 +25,10 @@ struct FeelingChoice: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
+            if let next {
+                Text(next).fontWeight(.semibold)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(PracticeSession.Feeling.aboutRightMeans + " Skip it if you like.")
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -71,6 +77,17 @@ struct FeelingSymbol: View {
     @Previewable @State var choice: PracticeSession.Feeling? = .aboutRight
     VStack(alignment: .leading, spacing: 8) {
         FeelingChoice(question: "How did Harbor Road feel at 80 BPM?", choice: $choice)
+    }
+    .padding()
+    .frame(width: 420, alignment: .leading)
+}
+
+#Preview("Too Hard chosen, with the tempo for next time") {
+    @Previewable @State var choice: PracticeSession.Feeling? = .tooHard
+    VStack(alignment: .leading, spacing: 8) {
+        FeelingChoice(
+            question: "How did Harbor Road feel at 80 BPM?", choice: $choice,
+            next: "Next time, start at 72 BPM.")
     }
     .padding()
     .frame(width: 420, alignment: .leading)

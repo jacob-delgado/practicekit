@@ -120,7 +120,9 @@ struct SessionSavedSheet: View {
             }
             // One question: the song's when there is one, saved for the
             // session too; a lesson is rated on its day in the Journal.
-            FeelingChoice(question: question, choice: $feeling)
+            FeelingChoice(
+                question: question, choice: $feeling,
+                next: feeling.flatMap { model.nextTempo(after: $0) })
             // A button that opens the field, not a field on the sheet: a
             // field there takes the focus (most of all as the stop question
             // closes), and with it Return (Done).
