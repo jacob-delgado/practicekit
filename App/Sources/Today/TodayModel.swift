@@ -107,7 +107,7 @@ final class TodayModel {
     private(set) var isSongStuck = false
     /// The clean tempo it is stuck at, when it was by its tempo (not
     /// faster in its last practice days) rather than by passes.
-    private(set) var stuckAtBPM: Int?
+    private(set) var stuckTempo: StuckTempo?
     private(set) var lessonDays: Set<Date> = []
     /// A reviewer's suggestions waiting for the person's answer.
     private(set) var suggestions: [ReportSuggestion] = []
@@ -431,10 +431,10 @@ extension TodayModel {
                     .compactMap(\.tempoBPM).max()
             }
         }
-        let sections = Set(
-            covered.joined().compactMap { group in
-                if case .section = group.coverage { group.coverage } else { nil }
-            })
+        var sections: [String: String] = [:]
+        for group in covered.joined() {
+            if case .section(let id, let name) = group.coverage { sections[id] = name }
+        }
         let passedByDay = order.map { day in
             (days[day] ?? []).contains { session in
                 session.orderedSteps.contains { step in
@@ -444,11 +444,17 @@ extension TodayModel {
             }
         }
         let verdict = PracticeProgress.tempo(
-            wholeSongByDay: best(.wholeSong), sectionsByDay: sections.map(best), rules: rules)
-        stuckAtBPM = nil
+            wholeSongByDay: best(.wholeSong),
+            sectionsByDay: sections.reduce(into: [:]) { byID, section in
+                byID[section.key] = best(.section(id: section.key, name: section.value))
+            },
+            rules: rules)
+        stuckTempo = nil
         switch verdict {
-        case .notMoving(let bpm):
-            stuckAtBPM = bpm
+        case .notMoving(let bpm, let section):
+            stuckTempo = StuckTempo(
+                bpm: bpm,
+                section: section.map { StuckTempo.Section(id: $0, name: sections[$0] ?? "") })
             isSongStuck = true
         case .moving: isSongStuck = false
         case .unknown:
@@ -610,4 +616,18 @@ extension TodayModel {
         let song = songPath.flatMap { path in songs.first { $0.relativePath == path } }
         songScale = song.flatMap(SongScale.init(of:))
     }
+}
+
+/// The clean tempo a stuck song hasn't got past: the whole song's, or a
+/// section's played on its own.
+struct StuckTempo: Equatable {
+    /// A section of the song, by its id and its name.
+    struct Section: Equatable {
+        let id: String
+        let name: String
+    }
+
+    let bpm: Int
+    /// The section stuck, nil for the whole song.
+    let section: Section?
 }

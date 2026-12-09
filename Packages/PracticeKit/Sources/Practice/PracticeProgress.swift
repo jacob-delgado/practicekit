@@ -26,8 +26,9 @@ public enum PracticeProgress {
         /// Its best clean tempo went up within `rules.stuckDays` days.
         case moving
         /// It hasn't for `rules.stuckDays` practice days or more: its best
-        /// clean tempo is still `atBPM`.
-        case notMoving(atBPM: Int)
+        /// clean tempo is still `atBPM`, the whole song's or, by its id,
+        /// a `section`'s.
+        case notMoving(atBPM: Int, section: String? = nil)
         /// No day has a tempo, so the pass rule decides instead.
         case unknown
     }
@@ -57,13 +58,23 @@ public enum PracticeProgress {
     /// each section's, played on its own, day for day. Either getting
     /// faster is the song moving, as working a section alone is how the
     /// method climbs back to the whole. Not moving, it is stuck at the
-    /// whole song's best tempo, or with none, a section's.
+    /// whole song's best tempo, or with none, the slowest section's, by
+    /// its id: the hardest part, and the same one every time.
     public static func tempo(
-        wholeSongByDay: [Int?], sectionsByDay: [[Int?]], rules: PracticeRules = PracticeRules()
+        wholeSongByDay: [Int?], sectionsByDay: [String: [Int?]],
+        rules: PracticeRules = PracticeRules()
     ) -> TempoVerdict {
-        let verdicts = ([wholeSongByDay] + sectionsByDay).map { tempo(bestByDay: $0, rules: rules) }
-        if verdicts.contains(.moving) { return .moving }
-        return verdicts.first { $0 != .unknown } ?? .unknown
+        let song = tempo(bestByDay: wholeSongByDay, rules: rules)
+        let sections = sectionsByDay.mapValues { tempo(bestByDay: $0, rules: rules) }
+        if song == .moving || sections.values.contains(.moving) { return .moving }
+        if song != .unknown { return song }
+        let stuck = sections.compactMap { id, verdict -> (id: String, bpm: Int)? in
+            if case .notMoving(let bpm, _) = verdict { (id, bpm) } else { nil }
+        }
+        guard let hardest = stuck.min(by: { ($0.bpm, $0.id) < ($1.bpm, $1.id) }) else {
+            return .unknown
+        }
+        return .notMoving(atBPM: hardest.bpm, section: hardest.id)
     }
 
     /// One rep, as goals measure it.

@@ -163,9 +163,14 @@ struct TodayView: View {
     private var goals: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Today's goals").font(.headline)
-            if model.goals.isEmpty, let suggested = model.suggestedGoal(songs: songs) {
+            // Not while the song is stuck: "Not moving yet" suggests the
+            // day's goal then, and one suggestion is clearer than two.
+            if model.goals.isEmpty, !model.isSongStuck,
+                let suggested = model.suggestedGoal(songs: songs)
+            {
                 HStack {
                     Text("Suggested by PracticeKit: \(suggested.text).")
+                        .fixedSize(horizontal: false, vertical: true)
                     Button("Add It") { model.addSuggested(suggested, for: person) }
                         .accessibilityLabel("Add the suggested goal: \(suggested.text)")
                 }
@@ -198,12 +203,15 @@ struct TodayView: View {
         }
     }
 
-    /// The chosen song's full speed, which the method's steps are a share of.
-    private var fullSpeed: Int? {
-        songs.first { $0.relativePath == model.songPath }?.info.fullSpeedBPM
-    }
+    /// The chosen song.
+    private var song: Song? { songs.first { $0.relativePath == model.songPath } }
 
-    private var rebuildGoal: SuggestedGoal { model.rebuildGoal(fullSpeed: fullSpeed) }
+    /// The chosen song's full speed, which the method's steps are a share of.
+    private var fullSpeed: Int? { song?.info.fullSpeedBPM }
+
+    private var rebuildGoal: SuggestedGoal {
+        model.rebuildGoal(song: song?.name ?? "This song", fullSpeed: fullSpeed)
+    }
 
     /// Five practice days without a pass: the method says drop back and
     /// rebuild (docs/design.md, *Struggling help*), and the plateau is
@@ -216,6 +224,7 @@ struct TodayView: View {
             if !model.goals.contains(where: { $0.text == rebuildGoal.text }) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Goal: \(rebuildGoal.text).")
+                        .fixedSize(horizontal: false, vertical: true)
                     Button("Add as Today's Goal") { model.addSuggested(rebuildGoal, for: person) }
                         .accessibilityLabel("Add as today's goal: \(rebuildGoal.text)")
                 }
@@ -228,20 +237,27 @@ struct TodayView: View {
         .accessibilityLabel("Not moving yet")
     }
 
-    /// "5 practice days on this song without a clean tempo faster than 84
-    /// BPM."
+    /// "5 practice days on this song without a clean run faster than 84
+    /// BPM", or of a section, "without a clean run of the Chorus faster
+    /// than 60 BPM".
     private var stuckSentence: String {
         let days = "\(model.rules.stuckDays) practice days on this song without"
-        guard let bpm = model.stuckAtBPM else {
-            return "\(days) \(model.rules.cleanToPass) clean in a row."
+        guard let stuck = model.stuckTempo else {
+            return "\(days) \(model.rules.cleanToPass) clean runs in a row."
         }
-        return "\(days) a clean tempo faster than \(bpm) BPM."
+        let part = stuck.section.map { " of the \($0.name)" } ?? ""
+        return "\(days) a clean run\(part) faster than \(stuck.bpm) BPM."
     }
 
+    /// The way back up: the hardest bars at a tempo they can be played
+    /// clean at, heard first.
     private var rebuildSentence: String {
-        let down = model.rules.tempoDown(forFullSpeed: fullSpeed)
-        return " Drop back and rebuild: slow down \(down) BPM, loop a smaller part,"
-            + " and hear it first."
+        guard let bpm = model.rebuildBPM(fullSpeed: fullSpeed) else {
+            let down = model.rules.tempoDown(forFullSpeed: fullSpeed)
+            return " Drop back and rebuild: slow down \(down) BPM, loop the hardest bars,"
+                + " and hear them first."
+        }
+        return " Drop back and rebuild: loop the hardest bars at \(bpm) BPM, and hear them first."
     }
 
     private func addGoal() {

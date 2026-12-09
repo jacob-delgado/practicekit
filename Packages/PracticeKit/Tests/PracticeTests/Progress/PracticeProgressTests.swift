@@ -38,19 +38,28 @@ struct PracticeProgressTests {
     @Test(arguments: [
         // the song flat, its chorus faster two days ago: moving
         (
-            [80, 80, 80, nil, 80, 80], [[nil, nil, 60, 64, 68, nil]],
+            [80, 80, 80, nil, 80, 80], ["chorus": [nil, nil, 60, 64, 68, nil]],
             PracticeProgress.TempoVerdict.moving
         ),
         // the song and its chorus both flat: not moving, at the song's
         // tempo
-        ([80, 80, 80, 80, 80, 80], [[60, 60, 60, 60, 60, 60]], .notMoving(atBPM: 80)),
+        ([80, 80, 80, 80, 80, 80], ["chorus": [60, 60, 60, 60, 60, 60]], .notMoving(atBPM: 80)),
         // only the chorus played, flat: not moving, at the chorus's
-        ([nil, nil, nil, nil, nil, nil], [[60, 60, 60, 60, 60, 60]], .notMoving(atBPM: 60)),
+        (
+            [nil, nil, nil, nil, nil, nil], ["chorus": [60, 60, 60, 60, 60, 60]],
+            .notMoving(atBPM: 60, section: "chorus")
+        ),
+        // the chorus and the verse flat: at the slower, the hardest part
+        (
+            [nil, nil, nil, nil, nil, nil],
+            ["verse": [70, 70, 70, 70, 70, 70], "chorus": [60, 60, 60, 60, 60, 60]],
+            .notMoving(atBPM: 60, section: "chorus")
+        ),
         // no tempo at all: the pass rule decides
-        ([nil, nil, nil, nil, nil, nil], [], .unknown),
+        ([nil, nil, nil, nil, nil, nil], [:], .unknown),
     ])
     func aSectionGettingFasterIsTheSongMoving(
-        song: [Int?], sections: [[Int?]], verdict: PracticeProgress.TempoVerdict
+        song: [Int?], sections: [String: [Int?]], verdict: PracticeProgress.TempoVerdict
     ) {
         // Act & Assert: working a section on its own is the way back up
         #expect(PracticeProgress.tempo(wholeSongByDay: song, sectionsByDay: sections) == verdict)
