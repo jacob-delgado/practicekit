@@ -515,8 +515,8 @@ extension TodayModel {
     }
 
     /// The plan's heading for `total` minutes: a sitting of two says which,
-    /// and of how many, since "Your 60-minute plan" after choosing two
-    /// hours reads as the choice lost.
+    /// and of how many, since "Your 1-hour plan" after choosing two hours
+    /// reads as the choice lost.
     func planTitle(minutes total: Int) -> String {
         switch sitting {
         case .first where daySittings == .two:
