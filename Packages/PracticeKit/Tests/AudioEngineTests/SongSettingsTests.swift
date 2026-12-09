@@ -60,13 +60,14 @@ struct SongSettingsTests {
         #expect(loaded.speed == 1 && loaded.keyShift == .none && loaded.correctsTuning)
     }
 
-    @Test func theClickKeepsItsVolumeAndTimeSignature() throws {
-        // Arrange: a song in 3/4 with the click at half volume
+    @Test func theClickKeepsItsVolumeTimeSignatureAndAccent() throws {
+        // Arrange: a song in 3/4 with the click at half volume, its accent
+        // moved on two clicks
         let song = try Self.folder()
         defer { try? FileManager.default.removeItem(at: song) }
         let saved = SongSettings(
             mix: MixSettings(), speed: 1, keyShift: .none, correctsTuning: true, clickVolume: 0.5,
-            beatsPerBar: 3)
+            beatsPerBar: 3, accentOffset: 2)
 
         // Act
         try saved.save(to: song)
@@ -75,6 +76,23 @@ struct SongSettingsTests {
         // Assert
         #expect(loaded.clickVolume == 0.5)
         #expect(loaded.beatsPerBar == 3)
+        #expect(loaded.accentOffset == 2)
+    }
+
+    @Test func aFileFromBeforeMoveAccentAccentsTheFirstClick() throws {
+        // Arrange: practice.json with the click set, but no accent moved
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let older = #"{"beatsPerBar":3,"clickVolume":0.5,"speed":0.75,"strips":{}}"#
+        try Data(older.utf8).write(to: SongSettings.url(in: song))
+
+        // Act
+        let loaded = try SongSettings.load(from: song)
+
+        // Assert: the click as it was, its accent on the first click
+        #expect(loaded.beatsPerBar == 3)
+        #expect(loaded.clickVolume == 0.5)
+        #expect(loaded.accentOffset == 0)
     }
 
     @Test func aFileFromBeforeTheClickKeepsEverythingElse() throws {

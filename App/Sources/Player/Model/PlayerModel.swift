@@ -154,6 +154,21 @@ final class PlayerModel {
         }
     }
 
+    /// How many clicks after the first played the accent falls, so it
+    /// lands on each bar's first beat (``moveAccent()``).
+    var accentOffset = 0 {
+        didSet {
+            player?.accentOffset = accentOffset
+            saveSettings()
+        }
+    }
+
+    /// Moves the click's accent to the next click, around the bar: the
+    /// first click played is often not a bar's first beat.
+    func moveAccent() {
+        accentOffset = (accentOffset + 1) % max(beatsPerBar, 1)
+    }
+
     /// 1 is as recorded.
     var speed = 1.0 {
         didSet {
@@ -286,6 +301,7 @@ final class PlayerModel {
             player.clickVolume = clickVolume
             player.volume = songVolume
             player.beatsPerBar = beatsPerBar
+            player.accentOffset = accentOffset
             player.focus = focus
             self.player = player
             peaks = decoded.peaks

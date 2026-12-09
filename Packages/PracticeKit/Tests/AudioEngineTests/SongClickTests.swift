@@ -166,10 +166,33 @@ struct SongClickTests {
         // Act
         let heard = Self.accents(renderer, control, blocks: 300)
 
-        // Assert: a bar's first click accented, from the first beat found
+        // Assert: a bar's first click accented, from the first played
         let bars = (heard.count + beatsPerBar - 1) / beatsPerBar
         #expect(heard == Array(Array(repeating: accents, count: bars).joined().prefix(heard.count)))
         #expect(heard.count == (grid == .thinned(every: 2) ? 3 : 9))
+    }
+
+    @Test(arguments: [
+        (beatsPerBar: 4, offset: 1, accents: [false, true, false, false, false]),
+        (beatsPerBar: 4, offset: 5, accents: [false, true, false, false, false]),
+        (beatsPerBar: 3, offset: 2, accents: [false, false, true, false, false]),
+        (beatsPerBar: 2, offset: 1, accents: [false, true, false, true, false]),
+    ])
+    func aMovedAccentFallsThatManyClicksLater(
+        beatsPerBar: Int, offset: Int, accents: [Bool]
+    ) throws {
+        // Arrange: five beats found, half a second apart, each clicked
+        let renderer = try Self.renderer(
+            seconds: 4, beats: [22_050, 44_100, 66_150, 88_200, 110_250])
+        var control = Self.control(speed: 1)
+        control.beatsPerBar = beatsPerBar
+        control.accentOffset = offset
+
+        // Act
+        let heard = Self.accents(renderer, control, blocks: 300)
+
+        // Assert: counted around the bar, an offset past it wrapping
+        #expect(heard == accents)
     }
 
     @Test func aClickAtNoVolumeIsSilent() throws {
