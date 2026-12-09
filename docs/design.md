@@ -1389,8 +1389,9 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
 - **Results:** score out of 10, or for a quiz left early how far it got
   ("Stopped after 1 question: 1 right"), then points, time, streak (days
   in a row taken, longest, perfect 10s), each topic's rating chart with
-  its rank and today's change under its title ("Intermediate ↑ 2
-  today"), the last 30 days' score (a day left early marked *Stopped*,
+  its rank and today's change under its title ("Intermediate ↑ Up 2
+  today", the arrow green up and gray down, "Up" saying what it means),
+  the last 30 days' score (a day left early marked *Stopped*,
   not drawn as a low score), points and time,
   and every question with its answer and why. Progress shows the rating charts too; the Journal shows each
   day's quiz. A chart needs two days to draw a line. With fewer, a
