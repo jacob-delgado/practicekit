@@ -7,6 +7,7 @@ struct TempoCorrectionTests {
         (heard: 120, speed: 1, tempo: 120),
         (heard: 61, speed: 0.5, tempo: 122),
         (heard: 100, speed: 0.7, tempo: 143),
+        (heard: 70.5, speed: 0.75, tempo: 94),
     ])
     func aTempoTappedAlongASlowedSongIsItsTempoAtFullSpeed(
         heard: Double, speed: Double, tempo: Double

@@ -202,6 +202,20 @@ struct TapTempoTests {
         #expect(tempos == [nil, 120, 120, 120])
     }
 
+    @Test func theTempoIsLeftUnroundedForItsUserToRound() throws {
+        // Arrange: a song at 94 BPM tapped along at 75%, so 70.5 BPM
+        var tapper = TapTempo()
+        let beat = 60 / 70.5
+
+        // Act
+        let tempos = (0..<4).map { tapper.tap(at: Double($0) * beat) }
+
+        // Assert
+        let last = try #require(tempos.last)
+        let tempo = try #require(last)
+        #expect(abs(tempo - 70.5) < 0.01)
+    }
+
     @Test func aStrayTapBetweenBeatsIsIgnored() {
         // Arrange: taps half a second apart, one early tap among them
         var tapper = TapTempo()
