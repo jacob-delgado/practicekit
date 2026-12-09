@@ -324,7 +324,7 @@ public enum PlayedStretch: Equatable, Sendable {
 
     /// Whether this is `earlier`, a plain loop, saved as a section: a
     /// section looped over the very same seconds.
-    func isSaved(from earlier: PlayedStretch) -> Bool {
+    public func isSaved(from earlier: PlayedStretch) -> Bool {
         guard case .section(_, _, let loop) = self, case .loop(let passage) = earlier else {
             return false
         }

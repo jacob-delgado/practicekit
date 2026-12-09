@@ -483,10 +483,11 @@ a section looped, charted on its own line; "Clean in a row: the whole
 song" for the loop cleared in a step on one part, charted on the song's;
 or "Clean in a row: a loop, which isn't charted" for a loop that isn't a
 section, with *Save Loop as Section…* under the dots, so its runs are
-charted. Saving takes the runs played over the loop along: they count on
-as the new section's, and the journal marks them as its, back to the
-last run over another stretch (an earlier loop in the step may have been
-another passage). A review's runs are never charted, so there a loop's
+charted. Saving takes the runs played over the loop along: the step's
+last runs over it count on as the new section's, and the journal marks
+every run over that loop of the song as its, earlier days' too, by the
+loop each run kept (an edge moved less than a bar is the same loop;
+runs from before loops were kept stay as they were). A review's runs are never charted, so there a loop's
 count says only "Clean in a row: a loop", without the button (the
 Playback menu's *Save Loop as Section…*, ⌥⌘S, still works). Once the
 step has passed, "Passed: 5 clean in a row." heads the dots, with the
@@ -1459,6 +1460,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Rep` | clean or miss, cold run flag, tempo, timestamp | `Step` or `PlayTime` |
 | `GuitarOffRep` | the rep was played with the guitar part silent (off for playing along, muted, its fader all the way down, or other parts soloed); none means it was heard | `Rep` |
 | `CoveredRep` | what a rep of a step on the session's song covered: the whole song, a section (its identity, and its name then) or a plain loop; a rep from before version 19 has none, and covered the whole song, or in a step on one part, that part | `Rep` |
+| `LoopedRep` | the loop a rep over a section or a plain loop was played over: its start and end in seconds of the song, and how far an edge can move and still be that loop (a bar); a section's edges can move later, and a plain loop has no other record of where it was. A rep from before version 21 has none | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
 | `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
 | `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |

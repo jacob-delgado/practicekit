@@ -2,26 +2,40 @@ import Foundation
 import SwiftData
 
 extension Journal {
-    /// Marks the last `count` runs of `step` as covering the section with
-    /// identity `id`, called `name`: runs over a plain loop since saved as
-    /// that section, so they're charted as its. Only runs over a plain
-    /// loop are marked, back from the last: a run that covered anything
-    /// else stops it, and the runs before that stay as they were.
+    /// Marks every run of `person`'s over a plain loop of the song at
+    /// `songPath` over the same passage as `seconds`, each by its own
+    /// leeway, as covering the section with identity `id`, called `name`:
+    /// a loop since saved as that section, so its runs are charted as the
+    /// section's, earlier days' too. A run from before loops were kept
+    /// stays as it was.
     public func markLoopRuns(
-        last count: Int, of step: SessionStep, asSection id: String, named name: String
+        over seconds: ClosedRange<Double>, ofSong songPath: String, for person: Person,
+        asSection id: String, named name: String
     ) throws {
-        let reps = step.orderedReps.suffix(max(count, 0)).map(\.id)
+        let personID = person.id
+        let looped = try context.fetch(
+            FetchDescriptor<LoopedRep>(predicate: #Predicate { $0.personID == personID })
+        )
+        .filter { $0.loop.isSame(as: seconds) }
+        let reps = try songReps(of: Set(looped.map(\.repID)), ofSong: songPath)
         let marks = try context.fetch(
             FetchDescriptor<CoveredRep>(predicate: #Predicate { reps.contains($0.repID) }))
-        let byRep = Dictionary(
-            marks.map { ($0.repID, $0) }, uniquingKeysWith: { first, _ in first })
         let section = RepCoverage.section(id: id, name: name)
-        for rep in reps.reversed() {
-            guard let mark = byRep[rep], mark.coverage == .loop else { break }
+        for mark in marks where mark.coverage == .loop {
             mark.kind = section.kind
             mark.sectionID = id
             mark.sectionName = name
         }
         try commit()
+    }
+
+    /// Those of `reps` played in a session on the song at `songPath`.
+    private func songReps(of reps: Set<UUID>, ofSong songPath: String) throws -> [UUID] {
+        let ids = Array(reps)
+        return try context.fetch(
+            FetchDescriptor<RepRecord>(predicate: #Predicate { ids.contains($0.id) })
+        )
+        .filter { $0.step?.session?.songPath == songPath }
+        .map(\.id)
     }
 }

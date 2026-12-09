@@ -149,6 +149,12 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let sectionID: String?, sectionName: String?
     }
 
+    /// The loop a rep was played over.
+    public struct LoopedRepRecord: Codable, Equatable, Sendable {
+        let id: UUID, repID: UUID, personID: UUID
+        let startSeconds: Double, endSeconds: Double, leewaySeconds: Double
+    }
+
     /// A run of a passed scale from memory.
     public struct ScaleColdRunRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, scaleID: String, playedAt: Date, isClean: Bool
@@ -179,6 +185,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedGuitarOffReps = "guitarOffReps"
         case savedCoveredReps = "coveredReps"
         case savedScaleColdRuns = "scaleColdRuns"
+        case savedLoopedReps = "loopedReps"
     }
 
     /// The format's version.
@@ -284,6 +291,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedCoveredReps = newValue }
     }
     private var savedCoveredReps: [CoveredRepRecord]?
+    /// The loops reps were played over. Empty in a backup made before
+    /// they were kept.
+    public var loopedReps: [LoopedRepRecord] {
+        get { savedLoopedReps ?? [] }
+        set { savedLoopedReps = newValue }
+    }
+    private var savedLoopedReps: [LoopedRepRecord]?
     /// The runs of passed scales from memory. Empty in a backup made
     /// before they were kept.
     public var scaleColdRuns: [ScaleColdRunRecord] {
@@ -300,7 +314,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
             + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
-            + guitarOffReps.count + coveredReps.count + scaleColdRuns.count
+            + guitarOffReps.count + coveredReps.count + loopedReps.count + scaleColdRuns.count
     }
 }
 
@@ -492,6 +506,11 @@ extension Journal {
             .init(
                 id: $0.id, repID: $0.repID, personID: $0.personID, kind: $0.kind,
                 sectionID: $0.sectionID, sectionName: $0.sectionName)
+        }
+        archive.loopedReps = try context.fetch(FetchDescriptor<LoopedRep>()).map {
+            .init(
+                id: $0.id, repID: $0.repID, personID: $0.personID, startSeconds: $0.startSeconds,
+                endSeconds: $0.endSeconds, leewaySeconds: $0.leewaySeconds)
         }
     }
 }

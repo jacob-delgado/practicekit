@@ -104,6 +104,8 @@ public enum JournalSchemaV19: VersionedSchema {
 struct Coverages {
     let looped: [UUID: RepCoverage]
     let parts: [PartStep: RepCoverage]
+    /// The loop each rep over one was played over, when kept.
+    var loops: [UUID: RepLoop] = [:]
 
     /// What `rep` covered, played in `step`, which plays the session's
     /// song: as recorded with it, even in a step on one part, where a loop
@@ -115,20 +117,38 @@ struct Coverages {
 
     /// `step`'s reps in stretches played back to back over the same of the
     /// song, in order: a run in a row is one stretch's, so a run over
-    /// something else ends it.
-    func stretches(of step: SessionStep) -> [(coverage: RepCoverage, reps: [RepRecord])] {
-        var stretches: [(coverage: RepCoverage, reps: [RepRecord])] = []
+    /// something else ends it, a plain loop over another passage too.
+    func stretches(of step: SessionStep) -> [Stretch] {
+        var stretches: [Stretch] = []
         for rep in step.orderedReps {
             let coverage = of(rep, in: step)
-            if stretches.last?.coverage == coverage {
+            let loop = loops[rep.id]
+            if let last = stretches.last, last.coverage == coverage,
+                coverage != .loop || Self.isSame(last.loop, loop)
+            {
                 // A section by its name when last played.
                 stretches[stretches.count - 1].coverage = coverage
                 stretches[stretches.count - 1].reps.append(rep)
             } else {
-                stretches.append((coverage, [rep]))
+                stretches.append(Stretch(coverage: coverage, loop: loop, reps: [rep]))
             }
         }
         return stretches
+    }
+
+    /// Whether a run over `later` goes on from one over `earlier`: the
+    /// same passage, or either from before loops were kept.
+    private static func isSame(_ earlier: RepLoop?, _ later: RepLoop?) -> Bool {
+        guard let earlier, let later else { return true }
+        return earlier.isSame(as: later.seconds)
+    }
+
+    /// Reps played back to back over the same, and the loop the first was
+    /// played over.
+    struct Stretch {
+        var coverage: RepCoverage
+        let loop: RepLoop?
+        var reps: [RepRecord]
     }
 }
 
@@ -153,7 +173,9 @@ extension Journal {
         let details = try context.fetch(
             FetchDescriptor<StepDetail>(
                 predicate: #Predicate { ids.contains($0.sessionID) && $0.item != nil }))
-        return Coverages(looped: Self.byRep(looped), parts: Self.partSteps(of: details))
+        return Coverages(
+            looped: Self.byRep(looped), parts: Self.partSteps(of: details),
+            loops: try loops(of: reps))
     }
 
     /// `sessions`' reps session by session and step by step, in stretches
@@ -164,10 +186,10 @@ extension Journal {
         let coverages = try coverages(in: sessions)
         return sessions.flatMap(\.orderedSteps).flatMap { step in
             guard step.playsTheSessionsSong else {
-                return [CoveredReps(step: step, coverage: nil, reps: step.orderedReps)]
+                return [CoveredReps(step: step, coverage: nil, loop: nil, reps: step.orderedReps)]
             }
             return coverages.stretches(of: step).map {
-                CoveredReps(step: step, coverage: $0.coverage, reps: $0.reps)
+                CoveredReps(step: step, coverage: $0.coverage, loop: $0.loop, reps: $0.reps)
             }
         }
     }
@@ -211,6 +233,9 @@ public struct CoveredReps {
     /// What they covered; nil in a step that doesn't play the session's
     /// song.
     public let coverage: RepCoverage?
+    /// The loop the first was played over, over a section or a plain loop;
+    /// nil for a rep from before loops were kept.
+    public let loop: RepLoop?
     /// The reps, in the order played.
     public let reps: [RepRecord]
 }

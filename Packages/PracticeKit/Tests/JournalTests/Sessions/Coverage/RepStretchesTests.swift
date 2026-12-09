@@ -8,6 +8,8 @@ import Testing
 struct RepStretchesTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
     private static let chorus = RepCoverage.section(id: "chorus-id", name: "Chorus")
+    private static let riff = RepLoop(seconds: 62...68, leeway: 2)
+    private static let solo = RepLoop(seconds: 120...130, leeway: 2)
 
     /// A session on Song A with `steps`, each with a clean warm rep at
     /// each of its tempos, covering what it says.
@@ -60,6 +62,31 @@ struct RepStretchesTests {
         #expect(
             stretches.map { $0.reps.compactMap(\.tempoBPM) } == [[90], [80], [70], [92, 94], [60]])
         #expect(stretches.map(\.step.order) == [0, 0, 0, 0, 1])
+    }
+
+    @Test func runsOverTwoLoopsBackToBackAreTwoStretchesEachWithItsSeconds() throws {
+        // Arrange: three over one loop, the last nudged by a beat, then two
+        // over another
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A",
+            steps: [.init(kind: "song", minutes: 10)], at: Self.noon)
+        let step = try #require(session.orderedSteps.first)
+        let nudged = RepLoop(seconds: 62.5...68.5, leeway: 2)
+        for (offset, loop) in [Self.riff, Self.riff, nudged, Self.solo, Self.solo].enumerated() {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 80, covering: .loop, over: loop, in: step,
+                at: Self.noon + Double(offset + 1))
+        }
+        try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
+
+        // Act
+        let stretches = try journal.stretches(in: [session])
+
+        // Assert
+        #expect(stretches.map(\.reps.count) == [3, 2])
+        #expect(stretches.map(\.loop) == [Self.riff, Self.solo])
     }
 
     @Test func aRepOverASectionInAStepOnAnotherPartIsThatSections() throws {

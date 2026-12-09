@@ -219,6 +219,7 @@ public struct SessionRun: Equatable, Sendable {
     /// The song plays over `now`, where it played over `earlier`: runs of
     /// the step on now over a plain loop saved as a section carry over to
     /// it (``RepCoach/carryRuns(from:to:)``). Returns how many.
+    @discardableResult
     public mutating func carryRuns(from earlier: PlayedStretch, to now: PlayedStretch) -> Int {
         coaches[index].carryRuns(from: earlier, to: now)
     }
