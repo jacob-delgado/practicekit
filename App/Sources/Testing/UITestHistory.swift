@@ -9,8 +9,9 @@
     enum UITestHistory {
         static let variable = "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED"
 
-        /// A song held at its full speed, `bpm`, 5 clean in a row, on an
-        /// earlier day, and whether it was played alone since.
+        /// A song held at `bpm`, 5 clean in a row, on an earlier day (its
+        /// full speed, as a test asks for it), and whether it was played
+        /// alone since.
         struct Held {
             /// The song's folder in the library.
             let path: String

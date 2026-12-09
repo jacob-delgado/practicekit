@@ -286,6 +286,41 @@ private struct HelpCard: View {
     }
 }
 
+// The earlier day is recorded as UI tests record it, which only a debug
+// build has.
+#if DEBUG
+    #Preview("Cold run first, the song held at full speed") {
+        coachPreview(on: .song) { session in
+            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+        } prepared: { library in
+            held(at: 92, in: library)
+        }
+        // A player with the song's guitar heard, which the button sets.
+        .focusedSceneValue(\.player, PlayerModel.preview())
+    }
+
+    #Preview("After a cold run slower than where the song was left off") {
+        coachPreview(on: .song) { session in
+            session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92)
+            session.record(.clean)
+        } prepared: { library in
+            held(at: 80, in: library)
+        }
+    }
+
+    /// `library`'s person holding its typical song at `bpm` yesterday.
+    @MainActor
+    private func held(at bpm: Int, in library: PreviewLibrary) {
+        guard let journal = library.journal, let person = library.person else { return }
+        let song = PreviewLibrary.typicalSong.relativePath
+        library.problems.attempt(.notSaved("the song's earlier day")) {
+            try UITestHistory.practice(
+                UITestHistory.Held(path: song, bpm: bpm, playedAlone: false),
+                by: person, in: journal, before: .now)
+        }
+    }
+#endif
+
 #Preview("First run, the day's cold run played") {
     // An hour plays the song in each of its two stretches.
     coachPreview(on: .song, minutes: 60) { session in
