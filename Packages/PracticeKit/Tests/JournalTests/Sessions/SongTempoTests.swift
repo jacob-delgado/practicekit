@@ -10,6 +10,14 @@ struct SongTempoTests {
     /// Harbor Road and its verse, as goals and reviews name them.
     private static let harborRoad: Set<String> = ["song:Harbor Road", "section:verse"]
 
+    /// Harbor Road found at 184 and halved, or at 92 and doubled.
+    private static var halving: FullSpeedChange {
+        get throws { try #require(FullSpeedChange(from: 184, to: 92)) }
+    }
+    private static var doubling: FullSpeedChange {
+        get throws { try #require(FullSpeedChange(from: 92, to: 184)) }
+    }
+
     private struct DiskFull: Error {}
 
     /// A disk that can fill up: saves fail while it is full.
@@ -41,6 +49,34 @@ struct SongTempoTests {
         session.orderedSteps.map { $0.orderedReps.map(\.tempoBPM) }
     }
 
+    @Test(arguments: [
+        (old: 92, new: 46, tempos: [92, 91, 46, 100], moved: [46, 45, 23, 50]),
+        (old: 92, new: 185, tempos: [92, 91, 46], moved: [185, 183, 93]),
+        (old: 120, new: 40, tempos: [120, 119, 60], moved: [40, 39, 20]),
+    ])
+    func aTempoMovesInProportionButNeverAcrossFullSpeed(
+        old: Int, new: Int, tempos: [Int], moved: [Int]
+    ) throws {
+        // Arrange: a song found at 92.4 (full speed 92) halved or doubled
+        // (184.8, full speed 185), or at 120 taken for a third of it
+        let change = try #require(FullSpeedChange(from: old, to: new))
+
+        // Act
+        let movedTempos = tempos.map(change.moved)
+
+        // Assert: below full speed stays below it; at or past it, at or past
+        #expect(movedTempos == moved)
+    }
+
+    @Test(arguments: [(old: 92, new: 92), (old: 0, new: 92), (old: 92, new: 0)])
+    func aFullSpeedThatDoesntChangeMovesNothing(old: Int, new: Int) {
+        // Act
+        let change = FullSpeedChange(from: old, to: new)
+
+        // Assert
+        #expect(change == nil)
+    }
+
     @Test func halvingASongsTempoHalvesItsRunsSoHalfSpeedStaysHalfSpeed() throws {
         // Arrange: the whole song and its verse, each at 184, the tempo
         // found, and at 92, half speed
@@ -55,7 +91,7 @@ struct SongTempoTests {
             tempos: [184, 92])
 
         // Act
-        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 0.5)
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving)
 
         // Assert
         #expect(Self.tempos(session) == [[92, 46], [92, 46]])
@@ -72,7 +108,7 @@ struct SongTempoTests {
         }
 
         // Act
-        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 2)
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: Self.doubling)
 
         // Assert
         #expect(sessions.map(Self.tempos) == [[[180]], [[180]]])
@@ -92,7 +128,7 @@ struct SongTempoTests {
             tempos: [76])
 
         // Act
-        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 0.5)
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving)
 
         // Assert
         #expect(Self.tempos(clicks) == [[60, 80], [60, 80]])
@@ -114,7 +150,7 @@ struct SongTempoTests {
             tempos: [120])
 
         // Act
-        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 0.5)
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving)
 
         // Assert
         #expect(Self.tempos(session) == [[60], [120], [120]])
@@ -136,7 +172,7 @@ struct SongTempoTests {
         }
 
         // Act
-        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 2)
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: Self.doubling)
 
         // Assert: the streak's count and the other song's goal stay
         let targets = try journal.targets(of: goals)
@@ -148,6 +184,22 @@ struct SongTempoTests {
                 "Harbor Road: 8 clean in a row",
                 "Morning Light: 5 clean in a row at 76 BPM",
             ])
+    }
+
+    @Test func aTempoGoalJustUnderFullSpeedStaysUnderIt() throws {
+        // Arrange: a goal one BPM under the 184 found
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let goal = try journal.addGoal(
+            "Harbor Road: 5 clean in a row at 183 BPM", kind: .tempo, target: 183,
+            item: "song:Harbor Road", source: .person, for: sam, on: Self.day)
+
+        // Act
+        try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving)
+
+        // Assert: 91.5 would round up to full speed, 92
+        #expect(try journal.targets(of: [goal])[goal.id] == 91)
+        #expect(goal.text == "Harbor Road: 5 clean in a row at 91 BPM")
     }
 
     @Test func aRescaleThatCantBeSavedLeavesEverythingAsItWas() throws {
@@ -168,7 +220,8 @@ struct SongTempoTests {
 
         // Act
         #expect(throws: DiskFull.self) {
-            try journal.rescaleTempos(ofSong: "Harbor Road", items: Self.harborRoad, by: 0.5)
+            try journal.rescaleTempos(
+                ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving)
         }
 
         // Assert

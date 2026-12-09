@@ -25,12 +25,12 @@ final class TempoCorrector {
     /// tempo on the song and its `sections`. Both are saved or neither.
     func save(_ info: SongInfo, for song: Song, sections: SongSections) throws {
         try info.save(to: SongInfo.url(in: song.folder), over: song.info) {
-            guard let journal, let old = song.info.tempoBPM, let new = info.tempoBPM, old > 0,
-                new != old
+            guard let journal, let old = song.info.fullSpeedBPM, let new = info.fullSpeedBPM,
+                let change = FullSpeedChange(from: old, to: new)
             else { return }
             try journal.rescaleTempos(
                 ofSong: song.relativePath, items: Self.items(of: song, sections: sections),
-                by: new / old)
+                by: change)
         }
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
