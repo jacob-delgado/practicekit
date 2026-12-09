@@ -21,7 +21,7 @@ struct CoachView: View {
                 Text(
                     model.coach.awaitsColdRun
                         ? "Cold run first: play it once before warming up on it."
-                        : "First run: play it once, straight through. Today's cold run came earlier; this one counts toward \(model.coach.target) clean in a row."
+                        : "First run: play it once, straight through. It counts toward \(model.coach.target) clean in a row."
                 )
                 // Above the buttons it decides.
                 Text(Rep.cleanMeans)

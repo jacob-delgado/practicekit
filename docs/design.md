@@ -457,9 +457,10 @@ of it, or earlier today) it says so: "Today's cold run came earlier. Go on
 with Next Step (⌘→)." The journal keeps it as a step on the song, so its
 run is charted and counted as any cold run is. A second sitting the same day,
 or the song's step in a later stretch, plays it warm, so it asks for its
-**First run** instead ("Today's cold run came earlier; this one counts
-toward 5 clean in a row"), with the same two buttons, and saves it as an
-ordinary rep. Once it's played, the coach says how it went above the dots,
+**First run** instead ("First run: play it once, straight through. It
+counts toward 5 clean in a row.", without the bookkeeping of which run
+came earlier), with the same two buttons, and saves it as an ordinary
+rep. Once it's played, the coach says how it went above the dots,
 a success line behind a green check when clean, and a cold run's set
 apart from the count, which it isn't one of ("Cold run: clean at 72 of 92 BPM", "at full speed (92
 BPM)", or "at 96 BPM, past full speed (92)", adding ", with the guitar off" when the
