@@ -99,6 +99,28 @@ final class CoachCountUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Passed: 5 clean in a row."].exists)
     }
 
+    /// Beside the Steps column the player is narrow; its loop row once
+    /// squeezed Clear Loop to a sliver a click missed.
+    @MainActor
+    func testThePlayersClearLoopKeepsItsWidthInASession() throws {
+        // Arrange: Song Parts 120's cold run played, its chorus looped
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession(song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
+        app.loopSection("Chorus")
+        let clear = app.buttons["Clear Loop"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 5))
+
+        // Act
+        let width = clear.frame.width
+        clear.click()
+
+        // Assert: a button's width, and the click lands on it
+        XCTAssertGreaterThanOrEqual(width, 60)
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     func testAColdRunDueWithALoopOnSaysToClearIt() throws {
         // Arrange: Song Parts 120's cold run due
