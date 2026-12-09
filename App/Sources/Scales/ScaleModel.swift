@@ -48,13 +48,6 @@ final class ScaleModel {
         self.person = person
         self.rules = rules
         reviewDay = ScalePath.nextReviewDay(from: date)
-        #if DEBUG
-            do {
-                try UITestScales.passEveryOneIfAsked(in: journal, for: person, on: date)
-            } catch {
-                problem = "The test's passed scales couldn't be saved."
-            }
-        #endif
         load(choice, on: date)
     }
 

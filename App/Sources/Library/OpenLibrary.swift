@@ -38,6 +38,13 @@ final class OpenLibrary {
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }
         if let journal { tidy(journal) }
+        #if DEBUG
+            if let journal {
+                problems.attempt(.notSaved("the test's passed scales")) {
+                    try UITestScales.passEveryOneIfAsked(in: journal, on: .now)
+                }
+            }
+        #endif
     }
 
     /// The people who practice here.
