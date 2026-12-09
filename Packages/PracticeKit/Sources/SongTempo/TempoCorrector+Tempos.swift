@@ -15,9 +15,6 @@ extension TempoCorrector {
                 bpm = was
                 continue
             }
-            if let finishing = correction.finishing, date < finishing.playedBefore {
-                bpm = bpm.map(finishing.change.moved)
-            }
             if let move = correction.move, date < move.playedBefore {
                 beforeChange[correction.id] = bpm
                 bpm = bpm.map(move.change.moved)
