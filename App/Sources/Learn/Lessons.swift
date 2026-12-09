@@ -2,9 +2,9 @@ import AudioEngine
 import SwiftUI
 import Theory
 
-/// The lessons of what the page shows, Keys or Modes, each marked done,
-/// next or neither, and the chosen lesson's text, with a sound to hear for
-/// some of the modes' and a box to mark it done.
+/// The lessons, one path of Keys then Modes, each marked done, next or
+/// neither, and the chosen lesson's text, with a sound to hear for some
+/// of the modes' and a box to mark it done.
 struct Lessons: View {
     @Bindable var model: LearnModel
     @Environment(ScaleListener.self) private var listener
@@ -12,36 +12,46 @@ struct Lessons: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(model.showing.rawValue) Lessons").font(.headline)
-            if model.showing == .modes, let advice = model.modesAdvice {
+            Text("Lessons").font(.headline)
+            ForEach(TheoryLesson.Chapter.allCases) { chapter($0) }
+            chosen
+        }
+    }
+
+    /// The chapter's lessons, numbered within it.
+    private func chapter(_ chapter: TheoryLesson.Chapter) -> some View {
+        let lessons = model.lessons.enumerated().filter { $0.element.chapter == chapter }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(chapter.title).fontWeight(.semibold)
+            if chapter == .modes, let advice = model.modesAdvice {
                 Text(advice).fixedSize(horizontal: false, vertical: true)
             }
             // Rows that wrap to the window's width, not a sideways scroller:
             // its scroll bar is hidden on a trackpad, so later lessons would
             // sit unseen past a small window's edge.
             ColumnsLayout(minimumWidth: 220) {
-                ForEach(Array(model.lessons.enumerated()), id: \.element.id) { index, lesson in
-                    row(index: index, lesson: lesson)
+                ForEach(Array(lessons.enumerated()), id: \.element.element.id) { number, item in
+                    row(index: item.offset, number: number + 1, lesson: item.element)
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("\(model.showing.rawValue) lessons")
-            chosen
+            .accessibilityLabel("\(chapter.title) lessons")
         }
     }
 
-    private func row(index: Int, lesson: TheoryLesson) -> some View {
+    /// The lesson at `index` on the path, the `number`th of its chapter.
+    private func row(index: Int, number: Int, lesson: TheoryLesson) -> some View {
         let isChosen = index == model.lessonIndex
         let status = model.status(of: lesson)
         return Button {
-            model.lessonIndex = index
+            model.chooseLesson(index)
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: Self.symbol(for: status))
                     .foregroundStyle(.tint)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(index + 1). \(lesson.title)")
+                    Text("\(number). \(lesson.title)")
                         .fixedSize(horizontal: false, vertical: true)
                     if let words = Self.words(for: status) { Text(words).font(.caption) }
                 }
@@ -61,7 +71,7 @@ struct Lessons: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(index + 1). \(lesson.title)")
+        .accessibilityLabel("\(number). \(lesson.title)")
         .accessibilityValue(Self.words(for: status) ?? "Not started")
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
@@ -124,17 +134,13 @@ struct Lessons: View {
     }
 }
 
-/// The lessons of `showing` across the page, `width` wide, as the page
-/// opens after the sample student marked the chapter's first `done`
-/// lessons done.
+/// The lessons across the page, `width` wide, as the page opens after the
+/// sample student marked the path's first `done` lessons done.
 @MainActor
-private func lessonsPreview(
-    _ showing: LearnModel.Showing, done: Int = 0, width: CGFloat = 712
-) -> some View {
+private func lessonsPreview(done: Int = 0, width: CGFloat = 712) -> some View {
     let library = PreviewLibrary.empty()
     let model = LearnModel(journal: library.journal, problems: library.problems, silent: true)
     model.refresh(for: library.person)
-    model.show(showing)
     for lesson in model.lessons.prefix(done) { model.markDone(lesson) }
     model.refresh(for: library.person)
     return Lessons(model: model)
@@ -144,24 +150,20 @@ private func lessonsPreview(
         .padding()
 }
 
-#Preview("Keys lessons, none done") {
-    lessonsPreview(.keys)
+#Preview("None done") {
+    lessonsPreview()
 }
 
-#Preview("Keys lessons, two done") {
-    lessonsPreview(.keys, done: 2)
+#Preview("Two done") {
+    lessonsPreview(done: 2)
 }
 
-#Preview("Modes lessons") {
-    lessonsPreview(.modes)
-}
-
-#Preview("Modes lessons, three done") {
-    lessonsPreview(.modes, done: 3)
+#Preview("The Keys done, the Modes next") {
+    lessonsPreview(done: TheoryLesson.keys.count + 1)
 }
 
 // The smallest window's page: 760 less the sidebar as it opens (240) and
 // the page's margins (48).
-#Preview("Modes lessons, the smallest window") {
-    lessonsPreview(.modes, width: 472)
+#Preview("The smallest window") {
+    lessonsPreview(width: 472)
 }

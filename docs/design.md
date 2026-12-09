@@ -1301,16 +1301,18 @@ One page with no scrolling:
   box 3 weekly; right moves up, wrong goes back to box 1. Return shows
   the answer and then means *I Knew It*, Delete *Not Yet*, except while
   a session counts runs, when they stay Clean and Miss.
-- **Lessons** of what the page shows, Keys or Modes (the page's switch
-  picks the chapter; a second switch would only repeat it), in columns
-  that wrap to the window, and the chosen lesson's text; lessons point at
+- **Lessons**, one list, the Keys chapter then the Modes chapter, each
+  numbered within its chapter, in columns that wrap to the window, and
+  the chosen lesson's text; choosing a lesson shows its chapter's view,
+  and the toolbar's switch changes only the view, never the lesson
+  chosen. Lessons point at
   the circle, the fretboard or the songs. The seven Modes lessons run from
   one note changed on the same home to the family on the circle, told on
   the home shown; three have a button that shows the mode and plays it
   after major or minor, or over its chords. Keys then Modes is one path:
   a lesson is done when the person ticks *Done* under its text (nothing
-  is inferred), the first lesson not done is *Next*, and each chapter
-  opens on its own first lesson not done. The modes never lock; advice
+  is inferred), the first lesson not done is *Next*, one across both
+  chapters, and the page opens on it. The modes never lock; advice
   names what they are built from, where a mode is chosen: "Best after the
   Keys lessons, A minor pentatonic (position 1), G major pentatonic
   (position 1), G major (open position), A natural minor (position 1)

@@ -12,12 +12,9 @@ import Theory
 @MainActor
 @Observable
 final class LearnModel {
-    /// The page shows keys, or the modes each key holds.
-    enum Showing: String, CaseIterable, Identifiable {
-        case keys = "Keys"
-        case modes = "Modes"
-        var id: Self { self }
-    }
+    /// The page shows keys, or the modes each key holds: the lessons'
+    /// chapters, so a lesson shows its own.
+    typealias Showing = TheoryLesson.Chapter
 
     /// The flash card decks: what is due, the key or mode shown, telling
     /// the modes apart, and the fretboard.
@@ -47,8 +44,8 @@ final class LearnModel {
     private(set) var position = 0
     private(set) var isShowingAnswer = false
     private(set) var reviews: [String: CardReview] = [:]
-    /// The lesson chosen in each chapter: Keys, then Modes.
-    private var chosenLessons: [Showing: Int] = [.keys: 0, .modes: 0]
+    /// The lesson chosen, on the one path of Keys then Modes.
+    private(set) var lessonIndex = 0
     /// The lessons the person marked done, by ID.
     private(set) var lessonsDone: Set<String> = []
     /// The scale path's steps the person passed, by ID.
@@ -56,6 +53,8 @@ final class LearnModel {
     private let journal: Journal?
     private let problems: LibraryProblems
     private var person: Person?
+    /// Whether the page has opened yet, for the person it shows.
+    @ObservationIgnored private var hasOpened = false
     @ObservationIgnored private let tone: ReferenceTone
 
     init(journal: Journal?, problems: LibraryProblems, silent: Bool) {
@@ -72,19 +71,26 @@ final class LearnModel {
         hearing = ModeHearing.draw(after: hearing.home, using: &generator)
     }
 
+    /// Reads `person`'s practice again, as the page appears. The page opens
+    /// on the path's chapter for a person it hasn't shown yet; coming back
+    /// to it keeps Keys or Modes as the person left it.
     func refresh(for person: Person?) {
+        let opensAnew = !hasOpened || person?.id != self.person?.id
+        hasOpened = true
         self.person = person
         position = 0
         isShowingAnswer = false
         reviews = [:]
         lessonsDone = []
         scalesPassed = []
-        openChapters()
-        guard let journal, let person else { return }
-        problems.attempt(.notRead("your flash cards and lessons")) { [self] in
-            try load(for: person, from: journal)
-            openChapters()
+        openPath()
+        if let journal, let person {
+            problems.attempt(.notRead("your flash cards and lessons")) { [self] in
+                try load(for: person, from: journal)
+                openPath()
+            }
         }
+        if opensAnew { show(lessons[lessonIndex].chapter) }
     }
 
     /// Reads `person`'s card reviews, the lessons done and the scales passed.
@@ -95,14 +101,10 @@ final class LearnModel {
             try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
     }
 
-    /// Opens each chapter on its first lesson not done.
-    private func openChapters() {
-        let chapters: [Showing: [TheoryLesson]] = [
-            .keys: TheoryLesson.keys, .modes: TheoryLesson.modes(home: modal.home),
-        ]
-        for (chapter, lessons) in chapters {
-            chosenLessons[chapter] = lessons.firstIndex { !lessonsDone.contains($0.id) } ?? 0
-        }
+    /// Opens the path on its first lesson not done. The page opens on that
+    /// lesson's chapter, so the lesson's words and the page agree.
+    private func openPath() {
+        lessonIndex = lessons.firstIndex { !lessonsDone.contains($0.id) } ?? 0
     }
 
     // MARK: Key and fretboard
@@ -160,19 +162,16 @@ final class LearnModel {
 
     // MARK: Lessons
 
-    /// The lessons of what the page shows; the modes' told on the home
-    /// shown.
-    var lessons: [TheoryLesson] {
-        switch showing {
-        case .keys: TheoryLesson.keys
-        case .modes: TheoryLesson.modes(home: modal.home)
-        }
-    }
+    /// The lessons, one path: the Keys chapter, then the Modes chapter's,
+    /// told on the home shown.
+    var lessons: [TheoryLesson] { TheoryLesson.keys + TheoryLesson.modes(home: modal.home) }
 
-    /// Which of the lessons is chosen.
-    var lessonIndex: Int {
-        get { chosenLessons[showing] ?? 0 }
-        set { chosenLessons[showing] = newValue }
+    /// Chooses the lesson at `index` on the path, and shows its chapter:
+    /// the page's switch changes only the view, never the lesson.
+    func chooseLesson(_ index: Int) {
+        guard lessons.indices.contains(index) else { return }
+        lessonIndex = index
+        show(lessons[index].chapter)
     }
 
     /// Whether `lesson` is done, next, or neither.
@@ -206,9 +205,10 @@ final class LearnModel {
         }
     }
 
-    /// Shows the mode a lesson's button plays, without its chord: the
-    /// button's own sound starts.
+    /// Shows the mode a lesson's button plays, on the Modes page, without
+    /// its chord: the button's own sound starts.
     func showMode(for hear: TheoryLesson.Hear) {
+        show(.modes)
         modal = hear.scale
         if deck == .shown { position = 0; isShowingAnswer = false }
     }
