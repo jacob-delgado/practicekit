@@ -130,7 +130,8 @@ struct ReviewView: View {
                 Text("No sessions in these days.")
             }
             ForEach(Self.days(of: report), id: \.self) { day in
-                ForEach(sessions(of: report, on: day)) { session in
+                let sessions = sessions(of: report, on: day)
+                ForEach(sessions) { session in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(heading(session)).fontWeight(.medium)
                         ForEach(Array(session.namedSteps.enumerated()), id: \.offset) { _, step in
@@ -148,14 +149,18 @@ struct ReviewView: View {
                         if !session.note.isEmpty {
                             Text("“\(session.note)”")
                         }
-                        TextField(
-                            "Comment", text: binding(session.id),
-                            prompt: Text("A comment on this session"),
-                            axis: .vertical
-                        )
-                        // A grouped form shows no title for these, so name
-                        // them for VoiceOver
-                        .accessibilityLabel("Comment on \(heading(session))")
+                        // A day of one session has the day's field alone,
+                        // where two asked the same thing twice.
+                        if sessions.count > 1 {
+                            TextField(
+                                "Comment", text: binding(session.id),
+                                prompt: Text("A comment on this session"),
+                                axis: .vertical
+                            )
+                            // A grouped form shows no title for these, so
+                            // name them for VoiceOver
+                            .accessibilityLabel("Comment on \(heading(session))")
+                        }
                     }
                 }
                 TextField(
