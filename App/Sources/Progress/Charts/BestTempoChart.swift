@@ -197,11 +197,12 @@ struct BestTempoChart: View {
         .font(.callout)
     }
 
-    /// Every day with a point, any series', oldest first.
+    /// Every day with a point, any series', or a cold run over a loop,
+    /// oldest first.
     private var days: [Date] {
         Set(
             model.bestTempos.map(\.day) + model.coldRuns.map(\.day)
-                + model.wholeSongTempos.map(\.day)
+                + model.wholeSongTempos.map(\.day) + model.coldRunsOverALoop
         )
         .sorted()
     }
@@ -218,7 +219,10 @@ struct BestTempoChart: View {
         let whole = model.wholeSongTempos.first { $0.day == day }.map {
             "the whole song at \($0.bpm) BPM"
         }
-        let said = [held, cold, whole].compactMap(\.self).joined(separator: "; ")
+        // Not charted, as a loop isn't the song, but not left unsaid.
+        let looped =
+            model.coldRunsOverALoop.contains(day) ? "cold run played over part of the song" : nil
+        let said = [held, cold, whole, looped].compactMap(\.self).joined(separator: "; ")
         return said.prefix(1).uppercased() + said.dropFirst()
     }
 

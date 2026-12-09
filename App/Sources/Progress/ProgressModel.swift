@@ -101,6 +101,10 @@ final class ProgressModel {
     /// guitar, when the line is the whole song's: charted apart from the
     /// line, which is warm reps only.
     private(set) var coldRuns: [ColdRunPoint] = []
+    /// The days the song's cold run was played over a section or a loop,
+    /// when the line is the whole song's: no point, but a day the chart
+    /// says so for on hover, rather than nothing.
+    private(set) var coldRunsOverALoop: [Date] = []
     /// The whole song's tempo held each day, and its cold runs, ever,
     /// whatever the range: how far past full speed it is, whether or not
     /// the range shows the days.
@@ -275,6 +279,12 @@ final class ProgressModel {
                 try journal.coldRuns(for: person, in: ever, calendar: calendar)[$0]
             } ?? []
         coldRuns = coldRunsEver.filter { $0.day >= firstDay }
+        coldRunsOverALoop =
+            try wholeSong.flatMap {
+                try journal.coldRunsOverALoop(
+                    for: person, in: DateInterval(start: firstDay, end: interval.end),
+                    calendar: calendar)[$0]
+            } ?? []
     }
 
 }
