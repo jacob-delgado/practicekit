@@ -81,21 +81,28 @@ struct GeneralSettingsView: View {
                 Toggle("Check for updates automatically", isOn: $updates.automaticChecks)
                     .accessibilityLabel("Check for updates automatically")
             }
-            Picker("Record from", selection: $recordingInput) {
-                Text("Input 1").tag(0)
-                Text("Input 2").tag(1)
+            // One row, as a switch with its description: the input on the
+            // right edge with the other controls, and on the left what it's
+            // an input of, where "Input 1" alone didn't say.
+            LabeledContent {
+                Picker("Record from", selection: $recordingInput) {
+                    Text("Input 1").tag(0)
+                    Text("Input 2").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help(
+                    "The input your guitar is plugged into, on the sound input chosen in System Settings"
+                )
+            } label: {
+                Text("Record from")
+                Text(
+                    inputName.map { "On \($0), the sound input chosen in System Settings." }
+                        ?? "No sound input is chosen in System Settings › Sound."
+                )
+                .foregroundStyle(.primary)
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .help(
-                "The input your guitar is plugged into, on the sound input chosen in System Settings"
-            )
-            // Named, where "Input 1" alone didn't say of what.
-            Text(
-                inputName.map { "On \($0), the sound input chosen in System Settings." }
-                    ?? "No sound input is chosen in System Settings › Sound."
-            )
-            .font(.callout)
             .task { inputName = LiveInput.chosenName }
             Toggle("Chime when a step's time is up", isOn: $playsStepChime)
                 .accessibilityLabel("Chime when a step's time is up")
