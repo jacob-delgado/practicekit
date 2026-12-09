@@ -104,6 +104,12 @@
             if song.hasSuffix("Chorded") {
                 Self.writeFoundChords(in: folder.appending(path: song))
             }
+            // A name with "Keyed" in it has its key confirmed as G
+            // Mixolydian.
+            if song.contains("Keyed") {
+                try? SongKey(heard: nil, chosen: ModalScale(home: PitchClass(7), mode: .mixolydian))
+                    .save(to: folder.appending(path: song))
+            }
             // A name with "Shifted" in it has its Key saved up 2 frets.
             if song.contains("Shifted") {
                 var settings = SongSettings()

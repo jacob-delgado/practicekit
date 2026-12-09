@@ -51,17 +51,28 @@ struct ScaleView: View {
 
     private func header(_ step: ScaleStep) -> some View {
         let mode = step.scale.type.mode.map { ModalScale(home: step.scale.key, mode: $0) }
-        let notesThatMakeTheMode = mode?.changes.map(\.note).joined(separator: " and ")
+        let line = [
+            "\(step.position.name.capitalizedFirst).",
+            model.songScale?.line(practicing: step),
+            mode.flatMap(Self.diamonds),
+        ]
         return VStack(alignment: .leading, spacing: 4) {
             Text(step.scale.name.capitalizedFirst).font(.pageTitle)
-            Text(
-                "\(step.position.name.capitalizedFirst). Not tied to the song's key."
-                    + (notesThatMakeTheMode.map {
-                        " The \($0) that makes it \(mode?.mode.name ?? ""), a diamond."
-                    } ?? "")
-            )
+            Text(line.compactMap(\.self).joined(separator: " "))
             if let bridge = mode.flatMap(ModeGuide.bridge) { Text(bridge) }
         }
+    }
+
+    /// What the neck's diamonds mark: "The diamond marks F, the note that
+    /// makes it Mixolydian."; nil for a mode with no note changed.
+    private static func diamonds(of modal: ModalScale) -> String? {
+        let notes = modal.changes.map(\.note)
+        guard let last = notes.last else { return nil }
+        let marked =
+            notes.count > 1 ? notes.dropLast().joined(separator: ", ") + " and \(last)" : last
+        return notes.count > 1
+            ? "The diamonds mark \(marked), the notes that make it \(modal.mode.name)."
+            : "The diamond marks \(marked), the note that makes it \(modal.mode.name)."
     }
 
     /// The scale on the neck, how to play it (folded away in a review,
@@ -326,6 +337,22 @@ extension ScaleStep {
 
 #Preview("The first scale on the path") {
     scaleStepPreview(.nextOnPath)
+}
+
+#Preview("The song's own scale") {
+    scaleStepPreview(.chosen(.gMixolydian)) {
+        $0.songScale = SongScale(
+            songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
+            shift: .none)
+    }
+}
+
+#Preview("Another scale, the song's named") {
+    scaleStepPreview(.chosen(.dMajor)) {
+        $0.songScale = SongScale(
+            songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
+            shift: .none)
+    }
 }
 
 #Preview("Three clean runs of five") {

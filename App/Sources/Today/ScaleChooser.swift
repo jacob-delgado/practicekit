@@ -8,14 +8,20 @@ import Theory
 struct ScaleChooser: View {
     /// The path's next scale, as its button says it.
     let pathTitle: String
+    /// The scale of today's song's confirmed key, offered beside the path.
+    let songScale: SongScale?
     /// The scale drill chosen, or nil when cancelled.
     let done: (Drill?) -> Void
     @State private var key: PitchClass
     @State private var type: ScaleType
     @State private var position: ScalePosition
 
-    init(initial: ScaleStep?, pathTitle: String, done: @escaping (Drill?) -> Void) {
+    init(
+        initial: ScaleStep?, pathTitle: String, songScale: SongScale? = nil,
+        done: @escaping (Drill?) -> Void
+    ) {
         self.pathTitle = pathTitle
+        self.songScale = songScale
         self.done = done
         _key = State(initialValue: initial?.scale.key ?? PitchClass(9))
         _type = State(initialValue: initial?.scale.type ?? .minorPentatonic)
@@ -62,6 +68,12 @@ struct ScaleChooser: View {
             .accessibilityIdentifier("Position")
             preview
             Spacer(minLength: 0)
+            // Beside the path, on a row of its own: the two in one row cut
+            // both names short.
+            if let songScale {
+                Button(songScale.offer) { done(.scale(.chosen(songScale.step))) }
+                    .help("Practice the scale of \(songScale.songName)'s key")
+            }
             HStack {
                 Button(pathTitle) { done(.scale(.nextOnPath)) }
                     .help(
@@ -163,6 +175,15 @@ struct ScaleChooser: View {
 extension String {
     /// "f major" → "F major".
     fileprivate var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+}
+
+#Preview("The song's scale offered") {
+    ScaleChooser(
+        initial: nil, pathTitle: "Next on My Path (A minor pentatonic, position 1)",
+        songScale: SongScale(
+            songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
+            shift: .none)
+    ) { _ in }
 }
 
 #Preview("A mode chosen") {

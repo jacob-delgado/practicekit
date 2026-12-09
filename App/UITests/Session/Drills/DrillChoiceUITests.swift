@@ -163,8 +163,8 @@ final class DrillChoiceUITests: XCTestCase {
         let marked = app.staticTexts.matching(
             NSPredicate(
                 format: "value ENDSWITH %@ OR label ENDSWITH %@",
-                "The F that makes it Mixolydian, a diamond.",
-                "The F that makes it Mixolydian, a diamond."))
+                "The diamond marks F, the note that makes it Mixolydian.",
+                "The diamond marks F, the note that makes it Mixolydian."))
         XCTAssertTrue(marked.firstMatch.exists)
         // How to play it, and how to practice it
         assertHowToPlaysGMixolydian(app.groups["How to play it"])

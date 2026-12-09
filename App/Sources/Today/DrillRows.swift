@@ -17,11 +17,26 @@ struct DrillRows: View {
                 Button("Choose Scale…") { isChoosingScale = true }
                     .fixedSize()
                     .sheet(isPresented: $isChoosingScale) {
-                        ScaleChooser(initial: chosenScale, pathTitle: pathTitle) { drill in
+                        ScaleChooser(
+                            initial: chosenScale, pathTitle: pathTitle, songScale: model.songScale
+                        ) { drill in
                             if let drill { model.choose(drill) }
                             isChoosingScale = false
                         }
                     }
+            }
+            // Offered beside the path, never in its place.
+            if let songScale = model.songScale, chosenScale?.scale != songScale.step.scale {
+                VStack(alignment: .leading, spacing: 4) {
+                    Button(songScale.offer) { model.choose(.scale(.chosen(songScale.step))) }
+                        .help("Practice the scale of \(songScale.songName)'s key")
+                    // A mode is one click away here, so the advice is too.
+                    if let advice = songScale.beforeModes(stillToDo: model.modesStillToDo) {
+                        Text(advice).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                // Under the scale's name, as part of its row.
+                .padding(.leading, 22)
             }
             HStack {
                 toggle(.changes, "Chord changes", detail: changesDetail)
@@ -176,6 +191,18 @@ struct TwoChordsChooser: View {
     )
     .frame(width: 592)
     .padding()
+}
+
+#Preview("All three, the song's scale offered") {
+    let model = TodayModel.preview(
+        PreviewLibrary.practiced(), song: PreviewLibrary.longTitleSong,
+        drills: [.warmUp, .scale, .changes])
+    model.songScale = SongScale(
+        songName: PreviewLibrary.longTitleSong.name,
+        confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian), shift: .none)
+    return DrillRows(model: model)
+        .frame(width: 592)
+        .padding()
 }
 
 #Preview("Drills only, two chords chosen") {
