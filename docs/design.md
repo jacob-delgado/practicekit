@@ -156,7 +156,7 @@ Two strips stay visible on every screen, and the bar holds the click:
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may
   look up missing cover art (Apple's iTunes Search, itunes.apple.com) and
   lyrics (LRCLIB, lrclib.net). They're asked the first time they're chosen,
-  with both off until they say yes (*Not Now*, or *Turn On Both*, which
+  with both off until they say yes (*Leave Both Off*, or *Turn On Both*, which
   once a switch is changed keeps what is set: *Turn On*, or *Done* with
   both turned off again; so Return always answers, and never turns on what
   was turned off. "No name or account is sent"), and can change it in
