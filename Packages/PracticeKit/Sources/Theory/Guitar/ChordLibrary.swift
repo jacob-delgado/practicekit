@@ -38,7 +38,11 @@ public struct ChordVoicing: Hashable, Sendable, Identifiable {
     public var bassName: String? {
         guard let bass else { return nil }
         let interval = PitchClass(bass.value - chord.root.value).value
-        let steps = [0: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 9: 5, 10: 6, 11: 6][interval] ?? 0
+        // Letter steps above the root for each interval: a minor second
+        // is a second (C/D♭), a minor sixth a sixth (C/A♭).
+        let steps =
+            [0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 5, 9: 5, 10: 6, 11: 6][interval]
+            ?? 0
         return Spelling.name(bass, stepsAbove: chord.rootName, steps: steps)
     }
 
