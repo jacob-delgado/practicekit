@@ -691,7 +691,11 @@ suggestion the user takes is recorded.
   last and best; *Hear the change*). Until the minute is up it says what a
   change is and its pace, which the click doesn't set: "Strum once on
   each chord: G to C is one, back to G is two. Not in time: as fast as it
-  stays clean. The click only counts you in.", and what makes one clean:
+  stays clean. The click only counts you in.", how to move: "Lift and
+  land your fingers together, as one shape, and look where they go
+  before you move.", any finger the two shapes press alike ("Keep your
+  first and middle fingers down: C and Am both press them where they
+  are."), and what makes one clean:
   "Clean: every string of the new chord rings (those marked × stay
   silent)." The minute is counted in with the click's
   own count-in (its bars, at least one, at its tempo, beats shown as
