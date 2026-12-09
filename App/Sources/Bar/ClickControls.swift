@@ -17,9 +17,10 @@ struct ClickControls: View {
 
     var body: some View {
         // As much as fits: everything, with a step's "Click off" said in
-        // words; everything; the button and the tempo; the button alone. ⌘K
-        // starts and stops it in any of them, and the button always carries
-        // "Click off".
+        // words; everything; the button, Slower, the tempo and Faster,
+        // without Tap and the lights; the button and the tempo; the button
+        // alone. ⌘K starts and stops it in any of them, and the button
+        // always carries "Click off".
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 full
@@ -29,6 +30,11 @@ struct ClickControls: View {
             }
             .fixedSize()
             full
+            HStack(spacing: 6) {
+                toggle
+                if case .metronome = click { nudgedTempo }
+            }
+            .fixedSize()
             HStack(spacing: 6) {
                 toggle
                 if case .metronome = click { tempoButton }
@@ -123,13 +129,20 @@ struct ClickControls: View {
 
     @ViewBuilder
     private var metronomeTempo: some View {
+        nudgedTempo
+        Button("Tap") { metronome.tap() }
+        BeatLights(settings: metronome.settings, beat: metronome.isRunning ? metronome.beat : nil)
+    }
+
+    /// Slower, the tempo and Faster: kept when Tap and the lights don't
+    /// fit, as a step whose click is too fast is slowed here.
+    @ViewBuilder
+    private var nudgedTempo: some View {
         Button("Slower", systemImage: "minus") { metronome.nudge(-5) }
             .labelStyle(.evenIcon)
         tempoButton
         Button("Faster", systemImage: "plus") { metronome.nudge(5) }
             .labelStyle(.evenIcon)
-        Button("Tap") { metronome.tap() }
-        BeatLights(settings: metronome.settings, beat: metronome.isRunning ? metronome.beat : nil)
     }
 }
 
