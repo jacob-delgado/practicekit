@@ -427,7 +427,8 @@ by the input and output latency; tempo and length lock once a loop exists.
   far. On the last step Next becomes **Finish and Save**.
 - Either opens **Session saved**: whether it stopped early ("Stopped after 7
   of 15 minutes", or "after under a minute, of 15 planned"), total time
-  ("Under a minute", not "0 sec"), cold run (or a later sitting's first
+  ("Under a minute", not "0 sec"; "12 min, 30 sec, loops included", as
+  a student who spent the time on one lick doubts it counted), cold run (or a later sitting's first
   run) with its tempo against the song's full speed, and the guitar if
   it was off ("Clean at 72 of 92 BPM", "Not clean, at full speed (92
   BPM), with the guitar off": a clean cold run at 72 is not the same day
