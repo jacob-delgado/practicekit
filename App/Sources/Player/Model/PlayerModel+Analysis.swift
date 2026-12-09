@@ -39,12 +39,16 @@ extension PlayerModel {
         tabLane.beats = grid.beats
     }
 
-    /// Which of the beats found the click plays: those at the song's full
-    /// speed when that is a third, half, twice or three times their tempo,
-    /// a thinned click from the beats struck hardest, or else the beats as
-    /// found. The chord lane and tab keep to the beats found.
+    /// Which of the beats found the click plays: those at the tempo tried
+    /// in Song Tempo, or the song's confirmed full speed, when that is a
+    /// third, half, twice or three times their tempo, a thinned click from
+    /// the beats struck hardest; or else the beats as found. An estimated
+    /// tempo is a second guess at the same beats, so until it's confirmed
+    /// the click keeps to the beats found. The chord lane and tab keep to
+    /// the beats found.
     var clickGrid: ClickGrid {
-        ClickGrid(fullSpeedBPM: song.info.fullSpeedBPM, foundBPM: foundBeatsBPM)
+        let fullSpeed = tempoTried ?? (song.info.isTempoConfirmed ? song.info.fullSpeedBPM : nil)
+        return ClickGrid(fullSpeedBPM: fullSpeed, foundBPM: foundBeatsBPM)
             .startingOnStrongest(of: beatStrengths)
     }
 

@@ -6,8 +6,9 @@ import SwiftUI
 
 /// Song Tempo: the song's full speed, kept as it is, corrected to the
 /// tempo found or a share of it, tapped along as the song plays, or typed
-/// as a tab prints it (docs/design.md, *Songs*). Return uses what is
-/// chosen.
+/// as a tab prints it (docs/design.md, *Songs*). While it is open the
+/// click plays the tempo chosen, so it can be heard against the song.
+/// Return uses what is chosen.
 struct TempoSheet: View {
     @Bindable var model: PlayerModel
     @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
@@ -28,6 +29,8 @@ struct TempoSheet: View {
     @State private var typing: Typing?
     /// A tempo typed that no song has, said until another is chosen.
     @State private var refused: Refused?
+    /// The click's volume before the sheet opened, to put back.
+    @State private var clickBefore: Float?
 
     /// The taps a tempo is taken from: a few steady beats.
     static let tapsNeeded = 4
@@ -67,7 +70,9 @@ struct TempoSheet: View {
         }
         .padding(20)
         .frame(width: 520)
-        .onAppear(perform: readMoves)
+        .onAppear(perform: appear)
+        .onDisappear(perform: disappear)
+        .onChange(of: chosenTempo, initial: true) { model.tempoTried = chosenTempo }
     }
 
     /// How far a grouped form sets its boxes in: the title and buttons
@@ -175,7 +180,7 @@ struct TempoSheet: View {
     }
 
     /// Play and Tap Tempo, by Space and T, so the hands stay on the
-    /// guitar.
+    /// guitar, and the click playing the tempo chosen.
     private var tapRow: some View {
         HStack(spacing: 12) {
             Button(
@@ -185,6 +190,12 @@ struct TempoSheet: View {
             .keyboardShortcut(typing == nil ? KeyboardShortcut(.space, modifiers: []) : nil)
             Button("Tap Tempo", systemImage: "hand.tap", action: tap)
                 .keyboardShortcut(typing == nil ? KeyboardShortcut("t", modifiers: []) : nil)
+            if model.hasBeats {
+                Spacer()
+                Toggle("Click", isOn: clickIsOn)
+                    .toggleStyle(.checkbox)
+                    .help("Hear the tempo chosen as a click on the song's beats")
+            }
         }
         .onChange(of: model.speed) {
             tapper = TapTempo(minimumTaps: Self.tapsNeeded)
@@ -319,6 +330,31 @@ extension TempoSheet {
         }
     }
 
+    /// The click on or off; on while the sheet is open, so the tempo
+    /// chosen is heard.
+    private var clickIsOn: Binding<Bool> {
+        Binding {
+            model.clickVolume > 0
+        } set: {
+            model.clickVolume = $0 ? Click.songLevel : 0
+        }
+    }
+
+    /// Turns the click on, to hear the tempo chosen against the song, and
+    /// reads what a correction would move.
+    private func appear() {
+        readMoves()
+        guard model.hasBeats else { return }
+        clickBefore = model.clickVolume
+        if model.clickVolume == 0 { model.clickVolume = Click.songLevel }
+    }
+
+    /// The click goes back to the song's tempo, and to how it was before.
+    private func disappear() {
+        model.tempoTried = nil
+        if let clickBefore, model.clickVolume != clickBefore { model.clickVolume = clickBefore }
+    }
+
     /// Reads what a correction moves. One that can't be read leaves the
     /// note saying it without numbers: the correction still works, and
     /// saying why would only get in the way.
@@ -400,6 +436,10 @@ extension TempoSheet {
     TempoSheet(model: .preview()).environment(TempoCorrector.preview)
 }
 
+#Preview("Beats found: the click plays the tempo chosen") {
+    TempoSheet(model: .withBeats()).environment(TempoCorrector.preview)
+}
+
 #Preview("Half chosen, with runs to move") {
     TempoSheet(model: .preview(), choice: .halve, moves: .init(bestClean: 90, moved: 38))
         .environment(TempoCorrector.preview)
@@ -440,6 +480,13 @@ extension PlayerModel {
     fileprivate static func slowed() -> PlayerModel {
         let model = PlayerModel.preview()
         model.speed = 0.75
+        return model
+    }
+
+    /// A preview's song whose beats were found, so it has a click.
+    fileprivate static func withBeats() -> PlayerModel {
+        let model = PlayerModel.preview()
+        model.hasBeats = true
         return model
     }
 }
