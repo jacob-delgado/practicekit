@@ -52,15 +52,17 @@ extension PlayerModel {
             .startingOnStrongest(of: beatStrengths)
     }
 
-    /// The confirmed tempo at the current speed, when the click can't play
-    /// it: no third, half, twice or three times the beats found comes
-    /// within 8% of it. Nil when it can, or the tempo isn't confirmed. Of
-    /// the tempo saved, not one tried in Song Tempo.
+    /// The confirmed tempo at the current speed, when the click doesn't play
+    /// it: it plays the beats found, or a share of them, more than a BPM
+    /// off. Nil when it plays it, or the tempo isn't confirmed. Of the
+    /// tempo saved, not one tried in Song Tempo.
     var tempoTheClickMisses: Int? {
         guard song.info.isTempoConfirmed, let fullSpeed = song.info.fullSpeedBPM,
             let foundBeatsBPM
         else { return nil }
-        guard !ClickGrid.canPlay(fullSpeed, onBeatsAt: foundBeatsBPM) else { return nil }
+        guard !ClickGrid.canPlay(fullSpeed, onBeatsAt: foundBeatsBPM, atSpeed: speed) else {
+            return nil
+        }
         return Int((Double(fullSpeed) * speed).rounded())
     }
 
