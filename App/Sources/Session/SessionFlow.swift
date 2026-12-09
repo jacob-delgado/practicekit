@@ -34,11 +34,13 @@ final class SessionFlow {
     }
 
     /// Starts a session for `person` with the plan Today shows: starting is
-    /// approving it.
+    /// approving it. A plan left showing past the hour after tuning, as
+    /// suggested, is suggested again first, so it opens by tuning.
     func start(
         journal: Journal?, corrector: TempoCorrector, person: Person?, today: TodayModel,
         songs: [Song]
     ) {
+        today.replan()
         guard let journal, let person, let draft = today.draft else {
             problem = "Choose who's practicing, what to work on and how long, then start."
             return
