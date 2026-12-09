@@ -26,7 +26,7 @@ struct TempoSheet: View {
     @State private var heard: TapReading?
     /// What a correction moves, once read; nil while it can't be.
     @State private var moves: TempoCorrector.Moves?
-    @State private var tapper = TapTempo(minimumTaps: TempoSheet.tapsNeeded)
+    @State private var tapper = TapTempo(minimumTaps: TempoSheet.tapsNeeded, window: .steadying)
     /// The tempo being typed; nil while it isn't.
     @State private var typing: Typing?
     /// A tempo typed that no song has, said until another is chosen.
@@ -204,7 +204,7 @@ struct TempoSheet: View {
             }
         }
         .onChange(of: model.speed) {
-            tapper = TapTempo(minimumTaps: Self.tapsNeeded)
+            tapper = TapTempo(minimumTaps: Self.tapsNeeded, window: .steadying)
             heard = nil
         }
     }
