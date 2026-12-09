@@ -263,28 +263,36 @@ public enum ChordShapes {
         var result: [Voicing] = []
         if let shape = eShape[chord.quality] {
             let root = fret(of: chord.root, onStringTuned: 40)
-            result.append(
-                voicing(
-                    .barre, (offsets(shape.frets, at: root), shape.fingers), id: "barre-E",
-                    title: "E-shape barre",
-                    note:
-                        "Full barre at fret \(root), root on the low E string. The hardest; it builds strength."
-                ))
+            let way = voicing(
+                .barre, (offsets(shape.frets, at: root), shape.fingers), id: "barre-E",
+                title: "\(openShapeName("E", chord.quality))-shape barre",
+                note:
+                    "Full barre at fret \(root), root on the low E string. The hardest; it builds strength."
+            )
+            result.append(way)
         }
         if let shape = aShape[chord.quality] {
             let root = fret(of: chord.root, onStringTuned: 45)
-            result.append(
-                voicing(
-                    .barre, (offsets(shape.frets, at: root), shape.fingers),
-                    id: "barre-A", title: "A-shape barre",
-                    note: "Barre at fret \(root), root on the A string."))
+            let way = voicing(
+                .barre, (offsets(shape.frets, at: root), shape.fingers),
+                id: "barre-A", title: "\(openShapeName("A", chord.quality))-shape barre",
+                note: "Barre at fret \(root), root on the A string.")
+            result.append(way)
         }
         return result
     }
 
+    /// The open chord a moved shape comes from, as teachers name it: "Em"
+    /// for a minor barre with its root on the low E.
+    private static func openShapeName(_ root: String, _ quality: ChordQuality) -> String {
+        chord(root).rootName + quality.rawValue
+    }
+
     /// The top four strings of the E-shape barre: no full barre to press.
-    /// A minor chord rooted lower on the A string takes the A-shape's
-    /// instead, as Bm's xx4432 is taught rather than xx9777.
+    /// A minor chord rooted lower on the A string takes the open Am's
+    /// instead, moved up, as Bm's xx4432 is taught rather than xx9777.
+    /// Each leaves the low E and A strings out, so the strum starts on
+    /// the D string.
     private static func small(_ chord: Chord) -> [Voicing] {
         let shapes: [ChordQuality: Shape] = [
             .major: ([-1, -1, 2, 1, 0, 0], [0, 0, 3, 2, 1, 1]),
@@ -292,23 +300,23 @@ public enum ChordShapes {
             .dominant7: ([-1, -1, 0, 1, 0, 0], [0, 0, 1, 2, 1, 1]),
         ]
         guard let shape = shapes[chord.quality] else { return [] }
+        let strum = " Start your strum on the D string."
         let root = fret(of: chord.root, onStringTuned: 40)
         let rootOnA = fret(of: chord.root, onStringTuned: 45)
         if chord.quality == .minor, rootOnA < root {
+            let frets = rootOnA == 1 ? "1 fret" : "\(rootOnA) frets"
             return [
                 voicing(
                     .small, (offsets([-1, -1, 2, 2, 1, 0], at: rootOnA), [0, 0, 3, 4, 2, 1]),
                     id: "small", title: "Four-string shape",
-                    note:
-                        "The A-shape barre's top four strings at fret \(rootOnA), with no barre to press."
-                )
+                    note: "The open Am shape moved up \(frets), with no barre to press." + strum)
             ]
         }
         return [
             voicing(
                 .small, (offsets(shape.frets, at: root), shape.fingers),
                 id: "small", title: "Four-string shape",
-                note: "First finger across fret \(root), no full barre.")
+                note: "First finger across fret \(root), no full barre." + strum)
         ]
     }
 
