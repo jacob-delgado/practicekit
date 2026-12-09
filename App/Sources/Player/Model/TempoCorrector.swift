@@ -53,6 +53,12 @@ final class TempoCorrector {
         case noTempoToCorrect
     }
 
+    /// The info each song's runs are still at, by the song's path, while
+    /// its new tempo is saved but its runs couldn't be moved nor its old
+    /// info put back: the next change to its tempo starts from it, so the
+    /// runs end up agreeing with whatever is saved next.
+    @ObservationIgnored private var disagreeing: [String: SongInfo] = [:]
+
     @ObservationIgnored private let journal: Journal?
 
     /// Corrects tempos in `journal`'s runs and goals; with none (it didn't
@@ -83,7 +89,7 @@ final class TempoCorrector {
         }
         let sections = try SongSections.load(from: song.folder)
         return Saving(
-            song: song, previous: saved, info: info,
+            song: song, previous: disagreeing[song.relativePath] ?? saved, info: info,
             items: Set(
                 [PracticeItem.song(path: song.relativePath).key]
                     + sections.all.map { PracticeItem.section(id: $0.id.uuidString).key }))
@@ -94,6 +100,7 @@ final class TempoCorrector {
     /// info can't be put back either, the failure says the song has its new
     /// tempo and its runs the old, for Try Again to make them agree.
     func save(_ saving: Saving) throws {
+        let path = saving.song.relativePath
         do {
             try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
                 guard let change = saving.change else { return }
@@ -102,10 +109,12 @@ final class TempoCorrector {
                     ofSong: saving.song.relativePath, items: saving.items, by: change)
             }
         } catch is SongInfo.Disagreement {
+            disagreeing[path] = saving.previous
             throw LibraryProblems.PartlySaved(
                 saved: "\(saving.song.name)'s new tempo",
                 notDone: "move the runs played at its old tempo to match")
         }
+        disagreeing[path] = nil
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
         if let change = saving.change {
             lastCorrection = Correction(songPath: saving.song.relativePath, change: change)
