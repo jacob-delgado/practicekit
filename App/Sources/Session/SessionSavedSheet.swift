@@ -47,9 +47,7 @@ struct SessionSavedSheet: View {
         return "How did \(name) feel\(tempo)?"
     }
 
-    private var songName: String? {
-        model.record.songPath.map { URL(filePath: $0).lastPathComponent }
-    }
+    private var songName: String? { model.songName }
 
     /// "3 at 80 BPM; 5 in a row passes": a count alone doesn't say at what
     /// tempo, nor what passes, and "3 of 5" reads as a failing grade; not
