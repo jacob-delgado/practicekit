@@ -49,16 +49,18 @@ private struct TopicRatingChart: View {
                 Spacer()
                 Text(standing.rank.title)
                 // Words in the text color, which green and gray at this
-                // size fall short of; the arrow carries the color.
+                // size fall short of; the arrow carries the color. A bare
+                // number left "2 what?", so it says it is the rating.
                 if let change, change != 0 {
                     Label {
-                        Text("\(abs(change))").monospacedDigit()
+                        Text("\(change > 0 ? "+" : "−")\(abs(change)) rating").monospacedDigit()
                     } icon: {
                         Image(systemName: change > 0 ? "arrow.up" : "arrow.down")
                             .foregroundStyle(change > 0 ? Color.green : Color.secondary)
                     }
                     .labelStyle(.titleAndIcon)
-                    .accessibilityLabel(change > 0 ? "up \(change) today" : "down \(-change) today")
+                    .accessibilityLabel(
+                        change > 0 ? "rating up \(change) today" : "rating down \(-change) today")
                 }
             }
             if points.count < 2 {

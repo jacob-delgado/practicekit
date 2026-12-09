@@ -1182,7 +1182,8 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   10 × rank (Beginner 10 to Expert 50), and 50% more within 10 seconds
   or 25% more within 20, as the results say it.
 - **Results:** score out of 10, points, time, streak (days in a row taken,
-  longest, perfect 10s), each topic's rating chart with today's change, the
+  longest, perfect 10s), each topic's rating chart with today's change
+  ("+2 rating"), the
   last 30 days' score, points and time, and every question with its answer
   and why. Progress shows the rating charts too; the Journal shows each
   day's quiz. A chart needs two days to draw a line: with one day or none
