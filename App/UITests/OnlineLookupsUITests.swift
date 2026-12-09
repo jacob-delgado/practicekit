@@ -53,6 +53,22 @@ final class OnlineLookupsUITests: XCTestCase {
         try app.auditAccessibility()
     }
 
+    /// The way out says what it keeps: "Not Now" read as asking again
+    /// later, which it never does.
+    @MainActor
+    func testLeaveBothOffKeepsBothOffInSettings() throws {
+        // Arrange
+        let app = launchAsked()
+
+        // Act
+        app.buttons["Leave Both Off"].click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
+        XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 0)
+    }
+
     @MainActor
     func testWithBothOffReturnTurnsBothOn() throws {
         // Arrange

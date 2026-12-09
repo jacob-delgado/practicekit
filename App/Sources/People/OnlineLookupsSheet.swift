@@ -91,7 +91,9 @@ struct OnlineLookupsSheet: View {
                 .font(.callout)
             HStack {
                 Spacer()
-                Button("Not Now", role: .cancel) { finish(OnlineChoice()) }
+                // Named for what it keeps: "Not Now" promised asking
+                // again, which it never does; Settings changes it.
+                Button("Leave Both Off", role: .cancel) { finish(OnlineChoice()) }
                     .keyboardShortcut(.cancelAction)
                 // Untouched, it turns both on, so Return answers yes, as the
                 // keyboard-first rule asks; once a switch was changed, it
