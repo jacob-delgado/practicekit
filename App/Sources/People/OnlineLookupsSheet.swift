@@ -44,23 +44,30 @@ struct OnlineLookupsSection: View {
     @AppStorage(PeopleModel.currentKey) private var currentPersonID = ""
 
     var body: some View {
-        if people.current != nil {
+        if let current = people.current {
             Section {
                 OnlineLookupToggles(
                     choice: Binding(
                         get: { people.currentLookups }, set: { people.setCurrentLookups($0) }))
             } header: {
-                Text("Online")
+                // Named when there is someone else, whose choice this isn't.
+                Text(people.people.count > 1 ? "Online, for \(current.name)" : "Online")
             } footer: {
-                Text(
-                    "For the person practicing now; each person chooses their own. No name or account is sent, only the song's details."
-                )
+                Text(footer)
             }
             .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
                 if (note.object as? PeopleModel) !== people { people.reload() }
             }
             .onChange(of: currentPersonID) { people.reload() }
         }
+    }
+
+    /// What is sent, and with more than one person, how to change another's.
+    private var footer: String {
+        let sent = "No name or account is sent, only the song's details."
+        guard people.people.count > 1 else { return sent }
+        return
+            "Each person chooses their own: choose someone else in Who's Practicing to change theirs. \(sent)"
     }
 }
 
