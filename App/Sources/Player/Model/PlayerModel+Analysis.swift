@@ -5,7 +5,8 @@ import Library
 import Theory
 
 /// What the player works out from a song's sound once its stems load: where
-/// the beats fall (for a click locked to them) and a guess at the key.
+/// the beats fall (for a click locked to them, at the song's tempo) and a
+/// guess at the key.
 extension PlayerModel {
     /// Finds the beats in the drums and the key in the bass and guitar, off
     /// the main actor, and hands the beats to the engine once.
@@ -32,8 +33,23 @@ extension PlayerModel {
         else { return }
         player.use(BeatList(frames: grid.beats.map { Int(($0 * rate).rounded()) }))
         hasBeats = true
+        foundBeatsBPM = grid.tempoBPM
         chordLane.beats = grid.beats
         tabLane.beats = grid.beats
+    }
+
+    /// Which of the beats found the click plays: those at the song's full
+    /// speed when that is a third, half, twice or three times their tempo,
+    /// or else the beats as found. The chord lane and tab keep to the
+    /// beats found.
+    var clickGrid: ClickGrid {
+        ClickGrid(fullSpeedBPM: song.info.fullSpeedBPM, foundBPM: foundBeatsBPM)
+    }
+
+    /// The click's tempo as it plays: the beats it plays at the current
+    /// speed, so what the bar says is what is heard.
+    var clickTempoBPM: Int? {
+        foundBeatsBPM.map { Int((clickGrid.tempoBPM(ofFound: $0) * speed).rounded()) }
     }
 
     /// Keeps the key heard in the song beside it, with any the person

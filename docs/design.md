@@ -589,8 +589,14 @@ Every suggestion the user takes is recorded.
   journal isn't open, the tempo can be confirmed but not corrected.
   Importing the song again never replaces a confirmed tempo with one
   found afresh. Runs to the click keep theirs. The click on the song's
-  beats, the chord lane and the tab follow the beats found in the
-  drums, not this tempo.
+  beats follows the tempo, straight after a correction: when the full
+  speed is about a third, half, twice or three times the tempo of the
+  beats found in the drums (within about 8%), it plays every third or
+  second beat found, or splits each gap between them in two or three,
+  the first beat found still a bar's first and the accent counting
+  clicks; otherwise it plays the beats as found. The bar's "Click: 92
+  BPM, on the song's beats" is the tempo it plays at, at the song's
+  speed. The chord lane and the tab follow the beats found.
 - **Groups:** *Working on*, *Can play*, *Want to learn*. **Status** per person
   and song: Want to learn → Working on → Able to play → Mastered. *Can play*
   holds Able to play and Mastered. Any play after reaching Can play is a
