@@ -102,7 +102,7 @@ struct ClickControls: View {
     /// "Click: 92 BPM, on the song's beats", the tempo the click plays
     /// at, or "Click off (…)" while the song's click is off. Until the
     /// song's tempo is confirmed, or when the click can't play it, it plays
-    /// the beats found, and says so: "on the beats found (your tempo:
+    /// the beats found, and says so: "on the beats found (song's tempo:
     /// 104)".
     private func songTempo(_ song: PlayerModel) -> some View {
         let tempo = song.clickTempoBPM.map { "\($0) BPM, " } ?? ""
@@ -110,7 +110,7 @@ struct ClickControls: View {
         let whose =
             song.song.info.isTempoConfirmed && missed == nil
             ? "on the song's beats" : "on the beats found"
-        let beats = tempo + whose + (missed.map { " (your tempo: \($0))" } ?? "")
+        let beats = tempo + whose + (missed.map { " (song's tempo: \($0))" } ?? "")
         return Text(song.clickVolume > 0 ? "Click: \(beats)" : "Click off (\(beats))")
             .monospacedDigit()
             .help(
