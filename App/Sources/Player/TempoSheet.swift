@@ -1,3 +1,4 @@
+import AppKit
 import Library
 import Metronome
 import SwiftUI
@@ -11,8 +12,10 @@ struct TempoSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// The correction chosen; nil keeps the tempo there is.
     @State private var choice: TempoCorrection?
-    /// The tempo tapped, once there were enough taps.
+    /// The tempo tapped, at full speed, once there were enough taps.
     @State private var tapped: Double?
+    /// A tempo tapped that no song's beat has: eighth notes, say.
+    @State private var refused: Double?
     @State private var tapper = TapTempo(minimumTaps: TempoSheet.tapsNeeded)
 
     /// The taps a tempo is taken from: a few steady beats.
@@ -49,6 +52,7 @@ struct TempoSheet: View {
                 }
                 Section("Tap along") {
                     tapRow
+                    if let speedNote { Text(speedNote).font(.callout) }
                 }
             }
             .formStyle(.grouped)
@@ -78,14 +82,22 @@ struct TempoSheet: View {
                 .keyboardShortcut("t", modifiers: [])
             Text(tapHint).font(.callout)
         }
+        .onChange(of: model.speed) { tapper = TapTempo(minimumTaps: Self.tapsNeeded) }
+    }
+
+    /// What the speed does to a tempo tapped, when the song isn't playing
+    /// at full speed.
+    private var speedNote: String? {
+        guard model.speed != 1 else { return nil }
+        return "The song plays at \(Int((model.speed * 100).rounded()))%, so what you tap is "
+            + "worked out at full speed."
     }
 
     /// Keeping the tempo there is, then each correction it can take, then
     /// the tempo tapped once there is one.
     private var choices: [TempoCorrection?] {
-        let found: [TempoCorrection?] =
-            model.song.info.tempoBPM == nil ? [] : [.halve, .double, .third, .triple]
-        return [nil] + found + (tapped.map { [.tapped(bpm: $0)] } ?? [])
+        [nil] + TempoCorrection.offered(for: model.song.info.tempoBPM)
+            + (tapped.map { [.tapped(bpm: $0)] } ?? [])
     }
 
     /// "Half: 46 BPM", "As found: 92 BPM".
@@ -121,6 +133,11 @@ struct TempoSheet: View {
     }
 
     private var tapHint: String {
+        if let refused {
+            return refused > TempoCorrection.songTempos.upperBound
+                ? "Too fast for a song's beat: tap once a beat, as you'd tap your foot."
+                : "Too slow for a song's beat: tap once a beat, as you'd tap your foot."
+        }
         if tapped != nil { return "Keep tapping to steady it." }
         let left = Self.tapsNeeded - tapper.tapCount
         guard left < Self.tapsNeeded else { return "Press T with each beat as the song plays." }
@@ -128,9 +145,27 @@ struct TempoSheet: View {
     }
 
     private func tap() {
-        guard let bpm = tapper.tap(at: ProcessInfo.processInfo.systemUptime) else { return }
+        let event = NSApp.currentEvent
+        // A held key repeats far faster than anyone taps: only a press counts.
+        if let event, event.type == .keyDown, event.isARepeat { return }
+        guard let heard = tapper.tap(at: Self.time(of: event)) else { return }
+        guard case .tapped(let bpm) = TempoCorrection.tapped(heard, atSpeed: model.speed) else {
+            refused = heard / model.speed
+            return
+        }
+        refused = nil
         tapped = bpm
         choice = .tapped(bpm: bpm)
+    }
+
+    /// When a tap was made: the press or click's own time, so a busy moment
+    /// before the tap is handled doesn't move the beat; now, for any other
+    /// way of pressing Tap.
+    private static func time(of event: NSEvent?) -> TimeInterval {
+        guard let event, [.keyDown, .leftMouseDown, .leftMouseUp].contains(event.type) else {
+            return ProcessInfo.processInfo.systemUptime
+        }
+        return event.timestamp
     }
 
     /// Whether a tempo can be chosen: the journal is open to move the runs.
@@ -178,6 +213,19 @@ struct TempoSheet: View {
 
 #Preview("The journal not open") {
     TempoSheet(model: .preview(), choice: .halve).environment(TempoCorrector(journal: nil))
+}
+
+#Preview("Tapping along a slowed song") {
+    TempoSheet(model: .slowed()).environment(TempoCorrector.preview)
+}
+
+extension PlayerModel {
+    /// A preview's song, playing at 75%.
+    fileprivate static func slowed() -> PlayerModel {
+        let model = PlayerModel.preview()
+        model.speed = 0.75
+        return model
+    }
 }
 
 extension TempoCorrector {
