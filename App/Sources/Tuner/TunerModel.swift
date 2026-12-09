@@ -46,6 +46,11 @@ final class TunerModel {
         get { target.tuning }
         set { target.choose(newValue) }
     }
+    /// When the guitar was last said to be in tune at the tuner the app
+    /// opens on, in this run of the app: every window's plan made within
+    /// the hour after leaves Tune out. Never saved: the next launch opens
+    /// on the tuner again.
+    private(set) var launchTunedAt: Date?
     private let source: any SampleSource
     /// Whether `source` may be heard: by default, whether the person allows
     /// the microphone, asked the first time.
@@ -98,6 +103,11 @@ final class TunerModel {
     /// Finds the string played again.
     func chooseAuto() {
         target.choose(.auto)
+    }
+
+    /// The person pressed "I'm in Tune" at the tuner the app opened on.
+    func tunedAtLaunch() {
+        launchTunedAt = .now
     }
 
     private func show(_ hertz: Double?) {

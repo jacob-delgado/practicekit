@@ -160,25 +160,20 @@ struct SessionPlanTests {
         #expect(plan.map(\.minutes).reduce(0, +) == minutes)
     }
 
-    @Test func tuningAtLaunchCountsOnlyThatDay() throws {
-        // Arrange: tuned at 9 one morning
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-        let tunedAt = try #require(
-            calendar.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 9)))
-        let evening = tunedAt.addingTimeInterval(12 * 3600)
-        let nextMorning = tunedAt.addingTimeInterval(24 * 3600)
+    @Test func tuningAtLaunchCountsForAnHour() {
+        // Arrange: tuned at launch
+        let tunedAt = Date(timeIntervalSinceReferenceDate: 0)
+        let withinTheHour = tunedAt.addingTimeInterval(59 * 60)
+        let pastTheHour = tunedAt.addingTimeInterval(61 * 60)
 
         // Act
-        let thatEvening = SessionPlan.TuningToday(
-            launchTunedAt: tunedAt, now: evening, calendar: calendar)
-        let theNextDay = SessionPlan.TuningToday(
-            launchTunedAt: tunedAt, now: nextMorning, calendar: calendar)
-        let never = SessionPlan.TuningToday(launchTunedAt: nil, now: evening, calendar: calendar)
+        let soon = SessionPlan.TuningToday(launchTunedAt: tunedAt, now: withinTheHour)
+        let later = SessionPlan.TuningToday(launchTunedAt: tunedAt, now: pastTheHour)
+        let never = SessionPlan.TuningToday(launchTunedAt: nil, now: withinTheHour)
 
-        // Assert
-        #expect(thatEvening == .tunedAtLaunch)
-        #expect(theNextDay == .notYetTuned)
+        // Assert: strings drift, so a plan made over an hour later tunes
+        #expect(soon == .tunedAtLaunch)
+        #expect(later == .notYetTuned)
         #expect(never == .notYetTuned)
     }
 
