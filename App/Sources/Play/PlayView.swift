@@ -52,24 +52,13 @@ struct PlayView: View {
                     .fixedSize()
                 }
                 controls
+                // The rig first, the sound itself; what to play along
+                // with after it, where it had pushed the rig to the end.
+                rig
                 PlayAlongView(
                     model: along, songs: songs, playSong: playSong, importSongs: importSongs)
                 LooperView(model: looper, starting: { along.choice = .nothing })
                     .onChange(of: along.choice) { if along.choice != .nothing { looper.stop() } }
-                board.disabled(model.passesThrough).opacity(model.passesThrough ? 0.45 : 1)
-                AmpView(rig: $model.rig)
-                    .frame(maxWidth: 480)
-                    .disabled(model.passesThrough)
-                    .opacity(model.passesThrough ? 0.45 : 1)
-                HStack(spacing: 18) {
-                    Picker("Cabinet", selection: $model.rig.cabinet) {
-                        Text("Open 1×12").tag(Rig.Cabinet.open1x12)
-                        Text("Closed 4×12").tag(Rig.Cabinet.closed4x12)
-                        Text("No Cabinet").tag(Rig.Cabinet.direct)
-                    }
-                    .pickerStyle(.radioGroup)
-                    Knob(label: "Guitar Volume", value: $model.rig.guitarVolume)
-                }
             }
             .padding(24)
         }
@@ -79,16 +68,55 @@ struct PlayView: View {
 
     }
 
+    /// The pedals, what each does, the amp and its cabinet, with the
+    /// switch that draws their knobs as sliders above them.
+    private var rig: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Rig").font(.headline)
+                Spacer()
+                Toggle("Show knobs as sliders", isOn: $asSlider)
+            }
+            .frame(maxWidth: 640)
+            board.disabled(model.passesThrough).opacity(model.passesThrough ? 0.45 : 1)
+            // In words a beginner knows, where the pedals' names alone
+            // said nothing to one.
+            Text(
+                "Gate quiets hum between notes. Drive adds grit, like an amp turned up loud. Echo repeats each note, fading. Room adds the sound of a room around you."
+            )
+            .font(.callout)
+            .frame(maxWidth: 640, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            AmpView(rig: $model.rig)
+                .frame(maxWidth: 480)
+                .disabled(model.passesThrough)
+                .opacity(model.passesThrough ? 0.45 : 1)
+            HStack(spacing: 18) {
+                Picker("Cabinet", selection: $model.rig.cabinet) {
+                    Text("Open 1×12").tag(Rig.Cabinet.open1x12)
+                    Text("Closed 4×12").tag(Rig.Cabinet.closed4x12)
+                    Text("No Cabinet").tag(Rig.Cabinet.direct)
+                }
+                .pickerStyle(.radioGroup)
+                Knob(label: "Guitar Volume", value: $model.rig.guitarVolume)
+            }
+        }
+    }
+
     /// Two rows, so they fit a 13-inch laptop's window: playing and the
     /// level, then where the sound comes from.
     private var controls: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 16) {
                 playButton
-                ProgressView(value: Double(model.level))
-                    .frame(width: 120)
-                    .tint(model.level > 0.9 ? .yellow : .green)
-                    .accessibilityLabel("Guitar input level")
+                // Named on screen, where a bare bar said nothing.
+                HStack(spacing: 6) {
+                    Text("Guitar in").accessibilityHidden(true)
+                    ProgressView(value: Double(model.level))
+                        .frame(width: 120)
+                        .tint(model.level > 0.9 ? .yellow : .green)
+                        .accessibilityLabel("Guitar input level")
+                }
                 // The same assignments as Settings › Pedals, here where the
                 // pedals are played. In this row, not the next: beside
                 // "Sound comes from" and Sliders it made Play wider than the
@@ -116,16 +144,13 @@ struct PlayView: View {
             // Under the button that stopped the playing, where the eye is,
             // not at the foot of the page past the amp.
             played
-            HStack(spacing: 24) {
-                Picker("Sound comes from", selection: $model.passesThrough) {
-                    Text("PracticeKit's Rig").tag(false)
-                    Text("My Pedal's Sound").tag(true)
-                }
-                .pickerStyle(.radioGroup)
-                .horizontalRadioGroupLayout()
-                .fixedSize()
-                Toggle("Sliders", isOn: $asSlider)
+            Picker("Sound comes from", selection: $model.passesThrough) {
+                Text("PracticeKit's Rig").tag(false)
+                Text("My Pedal's Sound").tag(true)
             }
+            .pickerStyle(.radioGroup)
+            .horizontalRadioGroupLayout()
+            .fixedSize()
         }
     }
 

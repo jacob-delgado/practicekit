@@ -23,6 +23,29 @@ final class PlayUITests: XCTestCase {
         try app.auditAccessibility()
     }
 
+    /// The rig comes before what to play along with, says what each pedal
+    /// does, and its Sliders switch says what it changes.
+    @MainActor
+    func testTheRigComesFirstAndSaysWhatEachPedalDoes() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+
+        // Act
+        app.outlines["Songs"].staticTexts["Play"].click()
+
+        // Assert
+        let drive = app.buttons["Drive pedal"]
+        XCTAssertTrue(drive.waitForExistence(timeout: 5))
+        XCTAssertLessThan(drive.frame.minY, app.radioButtons["Groove"].frame.minY)
+        let pedals = "Drive adds grit, like an amp turned up loud."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", pedals, pedals)
+            ).firstMatch.exists)
+        XCTAssertTrue(app.checkBoxes["Show knobs as sliders"].exists)
+    }
+
     @MainActor
     func testADrumGroovePlaysAlongAndStopsWhenTheChoiceChanges() throws {
         // Arrange: the smallest window, where the controls must still fit
@@ -31,6 +54,7 @@ final class PlayUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Play"].click()
         let groove = app.radioButtons["Groove"]
         XCTAssertTrue(groove.waitForExistence(timeout: 5))
+        app.scrollPlayToItsEnd()
         groove.click()
 
         // Act
@@ -205,6 +229,8 @@ final class PlayUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.radioButtons["Song"].waitForExistence(timeout: 5))
+        app.scrollPlayToItsEnd()
         app.radioButtons["Song"].click()
         let songs = app.descendants(matching: .any)["Songs to play along with"]
         XCTAssertTrue(songs.waitForExistence(timeout: 5))
@@ -268,5 +294,15 @@ final class PlayUITests: XCTestCase {
         XCTAssertTrue(problem.firstMatch.waitForExistence(timeout: 15))
         XCTAssertTrue(assign.exists)
         app.sheets.buttons["Done"].click()
+    }
+}
+
+extension XCUIApplication {
+    /// Scrolls Play to its end, where Play Along and the looper sit under
+    /// the rig.
+    @MainActor
+    func scrollPlayToItsEnd() {
+        scrollViews.containing(.button, identifier: "Start Playing").firstMatch
+            .scroll(byDeltaX: 0, deltaY: -3_000)
     }
 }
