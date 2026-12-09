@@ -104,10 +104,13 @@ final class ScaleStepUITests: XCTestCase {
         // Act
         app.startSession(song: nil, drills: ["Scale"])
 
-        // Assert: named, with no neck to read it from
+        // Assert: named, with no neck to read it from, and Clean as a run
+        // from memory means it, not as a song's run does
         let check = app.staticTexts["From memory: A minor pentatonic, position 1"]
         XCTAssertTrue(check.waitForExistence(timeout: 5))
         XCTAssertFalse(Self.fretboard(in: app).exists)
+        XCTAssertTrue(Self.text(containing: "one slipped note still counts", in: app).exists)
+        XCTAssertFalse(Self.text(containing: "no stray strings", in: app).exists)
         try app.auditAccessibility()
 
         // Act: played clean
@@ -124,6 +127,15 @@ final class ScaleStepUITests: XCTestCase {
             app.descendants(matching: .any)[
                 "Now: Up and down, one note per click at 80 BPM. 0 of 5 clean."
             ].exists)
+    }
+
+    /// Text that says `words`, whether macOS reads it as a label or a
+    /// value.
+    @MainActor
+    private static func text(containing words: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+        ).firstMatch
     }
 
     /// The scale step's neck, wherever it shows.
