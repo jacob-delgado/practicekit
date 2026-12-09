@@ -94,11 +94,17 @@ struct ScaleView: View {
         let frets = notes.inPosition.map(\.fret)
         let marked = Self.notesThatMakeTheMode(of: step.scale)
         return VStack(alignment: .leading, spacing: 8) {
-            Picker("Show", selection: $show) {
-                ForEach(DotLabel.allCases) { Text($0.rawValue).tag($0) }
+            // "Show:", as a label before a control reads on a Mac and on
+            // the player; VoiceOver hears the picker's own name once.
+            HStack(alignment: .firstTextBaseline) {
+                Text("Show:").accessibilityHidden(true)
+                Picker("Show", selection: $show) {
+                    ForEach(DotLabel.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
             FretboardView(
                 notes: notes.inPosition, faded: notes.outside, fadedAre: .otherPositions,
                 frets: 0...highest,
