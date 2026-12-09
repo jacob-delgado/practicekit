@@ -92,4 +92,33 @@ extension Journal {
         }
         return cold.mapValues { days in days.values.sorted { $0.day < $1.day } }
     }
+
+    /// Each song's days in `interval` whose cold run was played over a
+    /// section or a loop and none over the whole song, by song path, in
+    /// order: no point on the song's line, but a day to say so for,
+    /// rather than say nothing.
+    public func coldRunsOverALoop(
+        for person: Person, in interval: DateInterval, calendar: Calendar = .current
+    ) throws -> [String: [Date]] {
+        let coverages = try coverages(of: person)
+        var looped: [String: Set<Date>] = [:]
+        var whole: [String: Set<Date>] = [:]
+        for session in try sessions(for: person, in: interval) {
+            guard let song = session.songPath else { continue }
+            for step in session.orderedSteps where step.playsTheSessionsSong {
+                for rep in step.orderedReps where rep.isColdRun {
+                    let day = calendar.startOfDay(for: rep.playedAt)
+                    if coverages.of(rep, in: step) == .wholeSong {
+                        whole[song, default: []].insert(day)
+                    } else {
+                        looped[song, default: []].insert(day)
+                    }
+                }
+            }
+        }
+        return looped.reduce(into: [:]) { days, entry in
+            let apart = entry.value.subtracting(whole[entry.key] ?? []).sorted()
+            if !apart.isEmpty { days[entry.key] = apart }
+        }
+    }
 }
