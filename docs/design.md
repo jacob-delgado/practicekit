@@ -1238,7 +1238,8 @@ suggestion the user takes is recorded.
 
 One page with no scrolling:
 
-- **Keys or Modes**, a switch in the title row; Keys comes first.
+- **Keys or Modes**, a segmented switch in the toolbar, Keys first, as
+  a Mac app switches views, with *Keys* and *Modes* in the View menu.
 - **Keys: circle of fifths** (major outer, relative minor inner); choosing
   a key plays its chord. Beside it: the key, its sharps or flats, relative
   minor, neighbors, the seven chords (each plays), the person's songs in

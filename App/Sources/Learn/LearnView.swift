@@ -40,19 +40,7 @@ struct LearnView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack {
-                    Text("Theory and Cards").font(.pageTitle)
-                    Spacer()
-                    Picker(
-                        "Show", selection: Binding(get: { model.showing }, set: { model.show($0) })
-                    ) {
-                        ForEach(LearnModel.Showing.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .help("Keys, or the modes each key holds")
-                }
+                Text("Theory and Cards").font(.pageTitle)
                 // Side by side on a wide window; the card under the circle
                 // and the key on a medium one; all three stacked on a 13-inch
                 // laptop's smallest window, so nothing is squeezed or cut off.
@@ -97,6 +85,20 @@ struct LearnView: View {
         } action: {
             width = $0
         }
+        // The page's two views, switched where a Mac app switches views:
+        // the toolbar, and the View menu.
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Picker(
+                    "Show", selection: Binding(get: { model.showing }, set: { model.show($0) })
+                ) {
+                    ForEach(LearnModel.Showing.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .help("Keys, or the modes each key holds")
+            }
+        }
+        .focusedSceneValue(\.theory, model)
         .task(id: person?.id) { model.refresh(for: person) }
         .task(id: songs.map(\.id)) {
             songKeys = songs.reduce(into: [:]) { keys, song in
