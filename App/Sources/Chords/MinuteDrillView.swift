@@ -34,9 +34,7 @@ struct MinuteDrillView: View {
                 underWay
             case .chosen(_, .running), .chosen(_, .held):
                 TimelineView(.periodic(from: .now, by: 0.2)) { context in
-                    let left = model.drill.remaining(at: context.date) ?? 0
-                    Text("\(max(0, Int(left.rounded(.up)))) s")
-                        .font(Self.clockFont)
+                    clock(at: context.date)
                         .onChange(of: context.date) { _, date in model.tick(date) }
                 }
                 if case .chosen(_, .held) = model.drill {
@@ -88,6 +86,15 @@ struct MinuteDrillView: View {
     /// strings it marks × are the only ones left silent.
     static let cleanMeans =
         "Clean: every string of the new chord rings (those marked × stay silent)."
+
+    /// The seconds left by `date`, as a clock reads them: "1:00", which
+    /// VoiceOver says as "60 seconds left".
+    private func clock(at date: Date) -> some View {
+        let left = max(0, Int((model.drill.remaining(at: date) ?? 0).rounded(.up)))
+        return Text(Duration.seconds(left).formatted(.time(pattern: .minuteSecond)))
+            .font(Self.clockFont)
+            .accessibilityLabel(left == 1 ? "1 second left" : "\(left) seconds left")
+    }
 
     /// Stop and Restart, while a minute is under way; Restart once it is
     /// past its count-in.
