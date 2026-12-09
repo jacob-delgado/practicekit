@@ -124,7 +124,9 @@ public final class TempoEditor {
                 endUndo(on: undoManager)
                 throw error
             }
-            guard let undone else { return }
+            // Finished by Try Again rather than by Edit › Undo, Redo would
+            // be registered as an undo.
+            guard let undone, undoManager?.isUndoing == true else { return }
             undoManager?.registerUndo(withTarget: self) { editor in
                 editor.redo(undone, on: undoManager)
             }

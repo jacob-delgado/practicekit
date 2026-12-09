@@ -74,6 +74,29 @@ struct TempoEditorFailureTests {
         #expect(!menu.undoManager.canUndo)
     }
 
+    @Test func tryingAFailedUndoAgainOffersNoRedoAsAnUndo() async throws {
+        // Arrange: halved, and its undo partly done
+        let song = try PlayedSong()
+        defer { song.remove() }
+        let menu = EditMenu()
+        let player = Player(of: song)
+        menu.event { player.editor.change(.halve, of: song.song, undoingWith: menu.undoManager) }
+        song.fillDisk(lockingTheSong: true)
+        menu.undo()
+        await menu.settle()
+        try song.disk.free()
+
+        // Act
+        menu.event { player.problems.tryAgain() }
+
+        // Assert: put back, and no Undo Change Song Tempo, which would be
+        // Redo of the halving, doing nothing
+        #expect(song.savedTempo == 184)
+        #expect(song.tempos == [70, 84])
+        #expect(player.shownTempo == 184)
+        #expect(menu.undoName.isEmpty)
+    }
+
     @Test func tryingAFailedChangeAgainOffersItsUndo() throws {
         // Arrange: halving, which can't be saved
         let song = try PlayedSong()

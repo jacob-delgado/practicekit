@@ -703,7 +703,7 @@ Every suggestion the user takes is recorded.
   in this window one at a time, and Redo forward again. Both go when the
   song closes, when its tempo changes in another window or a session,
   and when an undo or redo can't be saved, since they couldn't step past
-  it; Try Again then finishes it. A session's first
+  it; Try Again then finishes it, and offers no Redo. A session's first
   runs come back exactly too.
   If the journal can't be saved, the song's tempo is put back; if that
   fails as well, the person reads that the new tempo was saved but its
