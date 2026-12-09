@@ -10,6 +10,9 @@ struct ScaleChooser: View {
     let pathTitle: String
     /// The scale of today's song's confirmed key, offered beside the path.
     let songScale: SongScale?
+    /// What the modes build on that is still to do, said when a mode is
+    /// chosen; nil once all are done.
+    let modesStillToDo: String?
     /// The scale drill chosen, or nil when cancelled.
     let done: (Drill?) -> Void
     @State private var key: PitchClass
@@ -18,10 +21,11 @@ struct ScaleChooser: View {
 
     init(
         initial: ScaleStep?, pathTitle: String, songScale: SongScale? = nil,
-        done: @escaping (Drill?) -> Void
+        modesStillToDo: String? = nil, done: @escaping (Drill?) -> Void
     ) {
         self.pathTitle = pathTitle
         self.songScale = songScale
+        self.modesStillToDo = modesStillToDo
         self.done = done
         _key = State(initialValue: initial?.scale.key ?? PitchClass(9))
         _type = State(initialValue: initial?.scale.type ?? .minorPentatonic)
@@ -44,7 +48,7 @@ struct ScaleChooser: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Choose Scale").font(.headline)
             // Every choice in sight, with no scrolling in the smallest window:
             // segments and radio buttons, not pop-up menus, whose missing
@@ -87,7 +91,11 @@ struct ScaleChooser: View {
             }
         }
         .padding(20)
-        .frame(width: 600, height: 560)
+        // As tall as the smallest window, and taller only when a mode's
+        // advice and the song's scale both show: squeezed, the scales'
+        // descriptions would drop.
+        .frame(width: 600)
+        .frame(minHeight: 560)
         // A five-note scale has five shapes: one chosen past them goes back
         // to the first.
         .onChange(of: type) {
@@ -123,8 +131,13 @@ struct ScaleChooser: View {
         let frets = Self.frets(scale, step.position)
         let mode = scale.type.mode.map { ModalScale(home: scale.key, mode: $0) }
         let heard = mode.flatMap { ModeGuide.heardIn($0.mode) }.map { "Heard in \($0)." }
-        let about = [mode.flatMap(ModeGuide.bridge), mode.flatMap(ModeGuide.respelling), heard]
-            .compactMap(\.self).joined(separator: " ")
+        // The advice runs on from the rest, a line shorter than its own
+        // paragraph: the sheet has no room to spare in the smallest window.
+        let advice = Self.modes.contains(type) ? modesStillToDo : nil
+        let about = [
+            mode.flatMap(ModeGuide.bridge), mode.flatMap(ModeGuide.respelling), heard, advice,
+        ]
+        .compactMap(\.self).joined(separator: " ")
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(step.title.capitalizedFirst): frets \(frets.lowerBound) to \(frets.upperBound)")
                 .fontWeight(.semibold)
@@ -184,6 +197,19 @@ extension String {
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
             shift: .none)
     ) { _ in }
+}
+
+#Preview("A mode chosen, with all still to do first") {
+    ScaleChooser(
+        initial: ScaleStep(Scale(key: PitchClass(1), type: .phrygian), .number(1)),
+        pathTitle: "Next on My Path (A minor pentatonic, position 1)",
+        songScale: SongScale(
+            songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
+            shift: .none),
+        modesStillToDo: TheoryLesson.modesStillToDo(done: [], passedScales: [])
+    ) { _ in }
+    // As a sheet takes it: its ideal height.
+    .fixedSize()
 }
 
 #Preview("A mode chosen") {

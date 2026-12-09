@@ -156,6 +156,9 @@ struct ModePanel: View {
         if let type = modal.mode.scaleType {
             let scale = Scale(key: modal.home, type: type)
             VStack(alignment: .leading, spacing: 4) {
+                if !modal.mode.isYardstick, let advice = model.modesAdvice {
+                    Text(advice).fixedSize(horizontal: false, vertical: true)
+                }
                 Button("Practice \(scale.name.titleCased) in Today") {
                     practice(.scale(.chosen(ScalePath.step(practicing: scale))))
                 }
