@@ -48,6 +48,35 @@ final class ReportsUITests: XCTestCase {
         app.sheets.buttons["Cancel"].click()
     }
 
+    /// A day's notes show what they say, so the person knows which to keep
+    /// private without remembering each by date.
+    @MainActor
+    func testANoteToShareShowsWhatItSays() throws {
+        // Arrange: a session today with a note
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        app.finishSession()
+        app.sheets.buttons["Add a Note…"].click()
+        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+        app.typeText("Chorus change still slow")
+        app.sheets.buttons["Done"].click()
+
+        // Act
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+
+        // Assert
+        XCTAssertTrue(
+            app.sheets.checkBoxes.matching(
+                NSPredicate(format: "label CONTAINS 'Chorus change still slow'")
+            ).firstMatch.waitForExistence(timeout: 5))
+        app.sheets.buttons["Cancel"].click()
+    }
+
     @MainActor
     func testAReportCanCoverDaysThePersonChooses() throws {
         // Arrange
