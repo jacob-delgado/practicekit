@@ -322,9 +322,10 @@ by the input and output latency; tempo and length lock once a loop exists.
   10) are ordinary: after each, Today asks for a length again and plans
   the next from it, and the day's goals and minutes add them up.
 - **Edit Plan…** (also in the Session menu) opens a sheet to change the
-  plan before approving it: each step's minutes (1 to 60), its place
-  (select it, then Move Up or Move Down under the list, ⌥⌘↑ or ⌥⌘↓, or
-  drag it: one way to move, as a Mac list has), removing a step, and
+  plan before approving it, headed as Today heads it ("First sitting: 60
+  of your 120 minutes" on a long day): each step's minutes (1 to 60), its
+  place (select it, then Move Up or Move Down under the list, ⌥⌘↑ or ⌥⌘↓,
+  or drag it: one way to move, as a Mac list has), removing a step, and
   adding one of the method's steps or what's chosen. The list shows all
   eight steps of a full plan without scrolling, on the smallest screen
   too. The total

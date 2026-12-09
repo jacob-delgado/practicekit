@@ -10,6 +10,9 @@ struct EditPlanSheet: View {
     let offered: [PracticeStep]
     /// What a step works on, in words.
     let detail: (PracticeStep) -> String?
+    /// The heading for a plan of so many minutes, as Today heads it: a long
+    /// day's sitting says which, and of how many minutes.
+    let title: (Int) -> String
     /// The plan as edited, or nil when cancelled.
     let done: (PlanDraft?) -> Void
     @State private var draft: PlanDraft
@@ -22,22 +25,25 @@ struct EditPlanSheet: View {
     /// sheet. A longer plan, with breaks, scrolls.
     private static let rowsInSight = 8
 
-    /// `draft` to edit, `selected` the step selected to start with.
+    /// `draft` to edit, headed by `title`; `selected` the step selected to
+    /// start with.
     init(
         draft: PlanDraft, offered: [PracticeStep], detail: @escaping (PracticeStep) -> String?,
-        selected: PlannedStep.ID? = nil, done: @escaping (PlanDraft?) -> Void
+        title: @escaping (Int) -> String, selected: PlannedStep.ID? = nil,
+        done: @escaping (PlanDraft?) -> Void
     ) {
         _draft = State(initialValue: draft)
         _selection = State(initialValue: selected)
         self.offered = offered
         self.detail = detail
+        self.title = title
         self.done = done
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Edit Plan").font(.title2.weight(.semibold))
-            Text("Your \(draft.totalMinutes)-minute plan")
+            Text(title(draft.totalMinutes))
                 .font(.headline).monospacedDigit()
                 .accessibilityAddTraits(.updatesFrequently)
             if isTooShort {
@@ -216,7 +222,7 @@ struct EditPlanSheet: View {
     return editPlanPreview(model, selecting: .chordChanges)
 }
 
-#Preview("Two hours, with breaks") {
+#Preview("Two hours, the first sitting") {
     editPlanPreview(
         TodayModel.preview(
             PreviewLibrary.practiced(), length: .other(120),
@@ -236,7 +242,7 @@ private func editPlanPreview(_ model: TodayModel, selecting kind: StepKind? = ni
                         targets: model.targets(songs: PreviewLibrary.songs), on: .now,
                         songs: PreviewLibrary.songs)
                 },
-                selected: draft.steps.first { $0.kind == kind }?.id,
+                title: model.planTitle, selected: draft.steps.first { $0.kind == kind }?.id,
                 done: { _ in })
         } else if case .waiting(let sentence) = model.planState {
             Text(sentence).padding()

@@ -62,7 +62,8 @@ struct TodayView: View {
         .sheet(isPresented: $model.isEditingPlan) {
             if let draft = model.draft {
                 EditPlanSheet(
-                    draft: draft, offered: model.offeredSteps, detail: detail, done: edited)
+                    draft: draft, offered: model.offeredSteps, detail: detail,
+                    title: model.planTitle, done: edited)
             }
         }
         .sheet(isPresented: $isPickingSong) {
