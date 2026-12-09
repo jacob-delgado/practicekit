@@ -75,6 +75,14 @@ struct PlayerControls: View {
                                 .accessibilityLabel("Click volume")
                         }
                     }
+                    if clicksDottedBeats {
+                        GridRow {
+                            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                            // Primary: the secondary gray fails the contrast
+                            // audit at body size.
+                            Text("Count the clicks: 6/8 is 2, 12/8 is 4.")
+                        }
+                    }
                 }
             }
             if !model.sections.all.isEmpty {
@@ -117,6 +125,14 @@ extension PlayerControls {
                         + "to tap along.")
             }
         }
+    }
+
+    /// Whether the click plays every third beat found, dotted beats: a
+    /// player who reads 6/8 on a tab and picks 6 would hear an accent
+    /// every third bar, so the row says how to count them.
+    fileprivate var clicksDottedBeats: Bool {
+        if case .thinned(every: 3, from: _) = model.clickGrid { return true }
+        return false
     }
 
     /// "Standard", or the recording's tuning and capo: "E♭ standard (half
@@ -180,6 +196,12 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
     let model = clicking(foundBPM: 92, savingIn: "Player Controls Accent")
     model.moveAccent()
     return PlayerControls(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("The click on every third beat found") {
+    PlayerControls(model: clicking(foundBPM: 276, savingIn: "Player Controls Thirds"))
         .frame(width: 720)
         .padding()
 }
