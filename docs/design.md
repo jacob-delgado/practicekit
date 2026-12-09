@@ -450,8 +450,10 @@ Every suggestion the user takes is recorded.
 
 - **Tuner:** detected note, spelled as the tuning spells its strings (E♭,
   not D♯, in E♭ standard), a needle from flat to sharp with an in-tune band
-  (within 3 cents: past that, a fretted chord audibly beats), the six strings (tap to hear a reference), tuning advice, *I'll use my own
-  tuner*. Reference A = 440 Hz.
+  (within 3 cents: past that, a fretted chord audibly beats), the six strings (tap to hear a reference), tuning advice in plain words,
+  never cents ("Sharp: loosen below the note, then tune up to it", as a
+  string tuned up to pitch holds it; "Flat: tune up to the note"), *I'll
+  use my own tuner*. Reference A = 440 Hz.
 - **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
   weekly rotation: spider (frets 5–8, 60 BPM, two notes per click), finger
   order (one permutation per day, named by its frets, "frets 5, 7, 6, 8

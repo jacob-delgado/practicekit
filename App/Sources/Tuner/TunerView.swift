@@ -136,11 +136,16 @@ private struct Needle: View {
             ProgressView(value: (max(-50, min(50, cents ?? 0)) + 50) / 100) {
                 Text("Tuning needle")
             }
-            .accessibilityValue(
-                cents.map {
-                    abs($0) < TunerReading.inTuneCents ? "in tune" : "\(Int($0.rounded())) cents"
-                } ?? "no note")
+            .accessibilityValue(Self.words(for: cents))
         }
+    }
+
+    /// The needle as VoiceOver reads it, in the advice's words: how far
+    /// shows in the drawing, never as cents.
+    private static func words(for cents: Double?) -> String {
+        guard let cents else { return "no note" }
+        if abs(cents) < TunerReading.inTuneCents { return "in tune" }
+        return cents > 0 ? "sharp" : "flat"
     }
 }
 

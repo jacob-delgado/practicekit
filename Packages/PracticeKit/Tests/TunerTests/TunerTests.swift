@@ -95,7 +95,7 @@ struct TunerReadingTests {
         #expect(reading.note == "E" && reading.octave == 2)
         #expect(abs(reading.cents - 12) < 0.2)
         #expect(reading.string.name == "E")
-        #expect(reading.advice == "12 cents sharp: tune down")
+        #expect(reading.advice == "Sharp: loosen below the note, then tune up to it")
     }
 
     @Test func aFlatBReadsFlatOnTheBString() {
@@ -104,7 +104,7 @@ struct TunerReadingTests {
 
         // Assert
         #expect(reading.string.name == "B")
-        #expect(reading.advice == "30 cents flat: tune up")
+        #expect(reading.advice == "Flat: tune up to the note")
     }
 
     @Test func aFlatTuningReadsItsNotesInFlats() {
