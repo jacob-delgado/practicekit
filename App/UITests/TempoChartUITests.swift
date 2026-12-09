@@ -26,7 +26,7 @@ final class TempoChartUITests: XCTestCase {
         app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
-        app.sheets.buttons["Good: the session"].click()
+        app.sheets.buttons["About Right: the session"].click()
         app.sheets.buttons["Done"].click()
 
         // Act

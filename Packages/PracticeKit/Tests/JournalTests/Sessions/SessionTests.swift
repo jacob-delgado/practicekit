@@ -194,10 +194,10 @@ struct SessionTests {
         let session = try Self.start(journal, sam, at: Self.monday)
 
         // Act
-        try journal.rate(session, feeling: .happy, note: "Chorus change is clean now")
+        try journal.rate(session, feeling: .tooEasy, note: "Chorus change is clean now")
 
         // Assert
-        #expect(session.feeling == .happy)
+        #expect(session.feeling == .tooEasy)
         #expect(session.note == "Chorus change is clean now")
     }
 

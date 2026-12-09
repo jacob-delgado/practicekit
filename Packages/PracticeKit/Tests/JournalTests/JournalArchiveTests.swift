@@ -18,7 +18,7 @@ struct JournalArchiveTests {
             covering: .section(id: "chorus-id", name: "Chorus"),
             over: RepLoop(seconds: 30...45, leeway: 2), in: step, at: noon + 30)
         try journal.finish(session, at: noon + 600, pausedSeconds: 0)
-        try journal.rate(session, feeling: .happy, note: "Chorus is clean")
+        try journal.rate(session, feeling: .tooEasy, note: "Chorus is clean")
         try journal.addGoal("Verse", kind: .text, source: .person, for: sam, on: noon)
         try journal.setStatus(.workingOn, of: "Song", for: sam, at: noon)
         try journal.recordPlay(of: "Song", for: sam, from: noon, seconds: 120)
@@ -29,7 +29,7 @@ struct JournalArchiveTests {
         try journal.setLessonDay(true, on: noon, for: sam)
         try journal.recordHelpShown("Stuck", in: session, for: sam, at: noon)
         try journal.recordHelpTaken("Slow down.", in: session, for: sam, at: noon)
-        try journal.rate(song: "Song", in: session, for: sam, feeling: .okay)
+        try journal.rate(song: "Song", in: session, for: sam, feeling: .aboutRight)
         try journal.recordStepTimes([610], of: session, for: sam)
         try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: noon)
         if let quiz = try journal.startQuiz(for: sam, at: noon) {

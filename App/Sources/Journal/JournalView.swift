@@ -324,7 +324,7 @@ private struct DayRow: View {
         return "\(time), \(day.cleanReps) clean, \(day.missedReps) missed"
     }
 
-    /// "Felt good. Song A, Song B": the day's last rating and its songs.
+    /// "Felt about right. Song A, Song B": the day's last rating and its songs.
     private var details: String? {
         let feeling = day.sessions.compactMap(\.feeling).last.map {
             "Felt \($0.wordInSentence)."
@@ -356,7 +356,7 @@ private struct SessionSummary: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 if let feeling = session.feeling {
-                    Face(feeling: feeling).frame(width: 18, height: 18)
+                    FeelingSymbol(feeling: feeling)
                     Text(feeling.word)
                 }
                 Text(heading)

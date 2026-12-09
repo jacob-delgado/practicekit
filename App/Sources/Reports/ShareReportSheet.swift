@@ -349,7 +349,7 @@ private func previewWithNote() -> PreviewLibrary {
     let library = PreviewLibrary.practiced()
     library.practice(
         .song, minutes: 15, on: PreviewLibrary.typicalSong, at: .now.addingTimeInterval(-3_600),
-        feeling: .happy, note: "The chorus finally stopped rushing.")
+        feeling: .tooEasy, note: "The chorus finally stopped rushing.")
     return library
 }
 

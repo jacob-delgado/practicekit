@@ -194,7 +194,9 @@ extension Journal {
         try insert(archive.songRatings, SongRating.self, id: \.id, existing: \.id) { record in
             let rating = SongRating(
                 personID: record.personID, sessionID: record.sessionID, songPath: record.songPath,
-                feeling: PracticeSession.Feeling(rawValue: record.feeling) ?? .okay)
+                feeling: .aboutRight)
+            // As saved, even a word this version doesn't read.
+            rating.feelingValue = record.feeling
             rating.id = record.id
             return rating
         }

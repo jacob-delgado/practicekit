@@ -34,10 +34,10 @@ final class LessonDayUITests: XCTestCase {
         // Assert: the session, the song and the lesson are each rated
         XCTAssertTrue(marked, "the day is marked a lesson day")
         XCTAssertTrue(app.sheets.staticTexts["How was the lesson?"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.sheets.staticTexts["How did Song A go?"].exists)
+        XCTAssertTrue(app.sheets.staticTexts["How did Song A feel?"].exists)
         try app.auditAccessibility()
-        app.sheets.buttons["Good: the lesson"].click()
-        app.sheets.buttons["OK: Song A"].click()
+        app.sheets.buttons["Too Easy: the lesson"].click()
+        app.sheets.buttons["About Right: Song A"].click()
         app.sheets.buttons["Done"].click()
     }
 

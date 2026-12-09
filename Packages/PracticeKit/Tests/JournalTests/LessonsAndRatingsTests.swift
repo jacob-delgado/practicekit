@@ -44,12 +44,12 @@ struct LessonsAndRatingsTests {
 
         // Act
         try journal.rateLesson(
-            on: Self.tuesdayNoon, for: sam, feeling: .happy, note: "Barre chords clicked",
+            on: Self.tuesdayNoon, for: sam, feeling: .tooEasy, note: "Barre chords clicked",
             calendar: Self.calendar)
 
         // Assert
         let lesson = try journal.lesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
-        #expect(lesson?.feeling == .happy)
+        #expect(lesson?.feeling == .tooEasy)
         #expect(lesson?.note == "Barre chords clicked")
     }
 
@@ -101,11 +101,11 @@ struct LessonsAndRatingsTests {
         let session = try Self.session(journal, sam)
 
         // Act
-        try journal.rate(song: "Song", in: session, for: sam, feeling: .sad)
-        try journal.rate(song: "Song", in: session, for: sam, feeling: .happy)
+        try journal.rate(song: "Song", in: session, for: sam, feeling: .tooHard)
+        try journal.rate(song: "Song", in: session, for: sam, feeling: .tooEasy)
 
         // Assert
-        #expect(try journal.songRatings(in: session) == ["Song": .happy])
+        #expect(try journal.songRatings(in: session) == ["Song": .tooEasy])
     }
 
     @Test func everythingGoesWithThePerson() throws {
@@ -117,7 +117,7 @@ struct LessonsAndRatingsTests {
         try journal.setLessonDay(true, on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
         try journal.recordHelpTaken("Slow down.", in: session, for: sam, at: Self.tuesdayNoon)
         try journal.recordHelpShown("Stuck", in: session, for: sam, at: Self.tuesdayNoon)
-        try journal.rate(song: "Song", in: session, for: sam, feeling: .okay)
+        try journal.rate(song: "Song", in: session, for: sam, feeling: .aboutRight)
 
         // Act
         try journal.remove(sam)

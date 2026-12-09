@@ -259,14 +259,14 @@ final class ReportsUITests: XCTestCase {
     @MainActor
     func testAReviewerSeesEachRepsTempoAndTheSongsFullSpeed() throws {
         // Arrange: a session on Song 120 at full speed, the cold run and two
-        // clean, which felt good
+        // clean, which felt about right
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
         app.buttons["Clean"].click()
         for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
-        app.sheets.buttons["Good: the session"].click()
+        app.sheets.buttons["About Right: the session"].click()
         app.sheets.buttons["Done"].click()
 
         // Act: this week's report, opened for review
@@ -278,7 +278,7 @@ final class ReportsUITests: XCTestCase {
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
             .firstMatch
         XCTAssertTrue(review.waitForExistence(timeout: 10))
-        let heading = "Song 120 (full speed 120 BPM), felt good"
+        let heading = "Song 120 (full speed 120 BPM), felt about right"
         XCTAssertTrue(
             review.staticTexts.matching(
                 NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", heading, heading)
