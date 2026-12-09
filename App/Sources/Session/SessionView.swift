@@ -58,7 +58,9 @@ struct SessionView: View {
             WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
         case .drill(.scale):
             if let scales = model.scales {
-                ScaleView(model: scales)
+                // Paused, the step holds: its review's minute can't start,
+                // nor a scale be marked known.
+                ScaleView(model: scales).disabled(model.isPaused)
             } else {
                 unavailable("Your scale progress couldn't be read.")
             }

@@ -133,6 +133,26 @@ final class ScaleStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testAPausedSessionHoldsTheScaleReviewsMinute() throws {
+        // Arrange: a passed scale's review ready to start
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.scalesPassed = .everyOne
+        let app = library.launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        let start = app.buttons["Start the Minute"]
+        if app.buttons["Review Now"].waitForExistence(timeout: 5) {
+            app.buttons["Review Now"].click()
+        }
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+
+        // Act
+        app.groups["PlayerBar"].buttons["Pause Session"].click()
+
+        // Assert: its minute can't start until the session goes on
+        XCTAssertFalse(start.isEnabled)
+    }
+
+    @MainActor
     func testWithEveryScalePassedTheStepOffersOneToReview() throws {
         // Arrange: every scale on the path passed
         var library = FixtureLibrary(songs: ["Song A"])
