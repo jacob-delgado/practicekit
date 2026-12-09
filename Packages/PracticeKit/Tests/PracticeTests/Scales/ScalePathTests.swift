@@ -91,15 +91,28 @@ struct ScalePathTests {
         #expect(Set(ScalePath.beginner.map(\.id)).count == ScalePath.beginner.count)
     }
 
+    /// `step` passed long before `date`, past its checks, and last
+    /// reviewed `seenDaysAgo` days before it, if it has been.
+    private static func passed(
+        _ step: ScaleStep, daysBefore date: Date, seen seenDaysAgo: Int? = nil
+    ) -> ScaleHistory {
+        ScaleHistory(
+            scaleID: step.id, passedAt: date - 60 * 86_400,
+            reviewedAt: seenDaysAgo.map { date - Double($0) * 86_400 }, coldRuns: [])
+    }
+
     @Test func reviewComesOnDaySevenWithTheScaleSeenLongestAgo() throws {
         // Arrange
         let (reviewDay, otherDay) = try Self.days()
         let path = ScalePath.beginner
-        let lastSeen = [path[0].id: reviewDay - 3 * 86_400, path[1].id: reviewDay - 20 * 86_400]
+        let histories = [
+            Self.passed(path[0], daysBefore: reviewDay, seen: 3),
+            Self.passed(path[1], daysBefore: reviewDay, seen: 20),
+        ]
 
         // Act
-        let review = ScalePath.review(lastSeen: lastSeen, on: reviewDay, calendar: Self.calendar)
-        let notToday = ScalePath.review(lastSeen: lastSeen, on: otherDay, calendar: Self.calendar)
+        let review = ScalePath.review(histories, on: reviewDay, calendar: Self.calendar)
+        let notToday = ScalePath.review(histories, on: otherDay, calendar: Self.calendar)
 
         // Assert
         #expect(review == path[1])
@@ -110,15 +123,54 @@ struct ScalePathTests {
         // Arrange: the first scale passed
         let (reviewDay, otherDay) = try Self.days()
         let path = ScalePath.beginner
-        let lastSeen = [path[0].id: reviewDay - 3 * 86_400]
+        let histories = [Self.passed(path[0], daysBefore: reviewDay)]
 
         // Act
-        let review = ScalePath.forDay(lastSeen: lastSeen, on: reviewDay, calendar: Self.calendar)
-        let learn = ScalePath.forDay(lastSeen: lastSeen, on: otherDay, calendar: Self.calendar)
+        let review = ScalePath.forDay(histories, on: reviewDay, calendar: Self.calendar)
+        let learn = ScalePath.forDay(histories, on: otherDay, calendar: Self.calendar)
 
         // Assert
         #expect(review == .review(path[0]))
         #expect(learn == .learn(path[1]))
+    }
+
+    @Test func aScaleStillInItsChecksWaitsForTheWeeklyTurn() throws {
+        // Arrange: the first scale passed two days before the review day
+        let (reviewDay, _) = try Self.days()
+        let path = ScalePath.beginner
+        let histories = [
+            ScaleHistory(
+                scaleID: path[0].id, passedAt: reviewDay - 2 * 86_400, reviewedAt: nil,
+                coldRuns: [])
+        ]
+
+        // Act
+        let day = ScalePath.forDay(histories, on: reviewDay, calendar: Self.calendar)
+
+        // Assert
+        #expect(day == .learn(path[1]))
+    }
+
+    @Test func aScaleThatSlippedIsLearnedAgainBeforeTheNextOnThePath() throws {
+        // Arrange: the path's first two passed, and a scale off the path
+        // missed twice in a row, so it is passed no longer
+        let (_, otherDay) = try Self.days()
+        let path = ScalePath.beginner
+        let dMajor = ScaleStep(Scale(key: PitchClass(2), type: .major), .number(1))
+        let missed = [
+            ScaleHistory.ColdRun(at: otherDay - 3 * 86_400, isClean: false),
+            ScaleHistory.ColdRun(at: otherDay - 86_400, isClean: false),
+        ]
+        let histories = [
+            Self.passed(path[0], daysBefore: otherDay), Self.passed(path[1], daysBefore: otherDay),
+            ScaleHistory(scaleID: dMajor.id, passedAt: nil, reviewedAt: nil, coldRuns: missed),
+        ]
+
+        // Act
+        let day = ScalePath.forDay(histories, on: otherDay, calendar: Self.calendar)
+
+        // Assert
+        #expect(day == .learn(dMajor))
     }
 
     @Test(arguments: 0..<7)
@@ -150,21 +202,22 @@ struct ScalePathTests {
         #expect(WarmUp.exercise(on: later, calendar: Self.calendar) == .loosening)
     }
 
-    @Test func theScaleSeenLongestAgoIsThePathsOwnWhateverTheDay() throws {
-        // Arrange: every scale passed, the second seen longest ago, and a
-        // scale off the path older still
+    @Test func theScaleSeenLongestAgoMayBeOneOffThePath() throws {
+        // Arrange: every scale passed, the second seen longest ago of the
+        // path's, and a scale off the path, chosen on Today, older still
         let (_, otherDay) = try Self.days()
         let path = ScalePath.beginner
-        var lastSeen = Dictionary(uniqueKeysWithValues: path.map { ($0.id, otherDay - 86_400) })
-        lastSeen[path[1].id] = otherDay - 9 * 86_400
-        lastSeen[ScaleStep(Scale(key: PitchClass(2), type: .major), .number(1)).id] =
-            otherDay - 40 * 86_400
+        let dMajor = ScaleStep(Scale(key: PitchClass(2), type: .major), .number(1))
+        let histories =
+            path.enumerated().map {
+                Self.passed($0.element, daysBefore: otherDay, seen: $0.offset == 1 ? 9 : 1)
+            } + [Self.passed(dMajor, daysBefore: otherDay, seen: 40)]
 
         // Act
-        let longestAgo = ScalePath.seenLongestAgo(lastSeen: lastSeen)
+        let longestAgo = ScalePath.seenLongestAgo(histories, on: otherDay, calendar: Self.calendar)
 
         // Assert
-        #expect(longestAgo == path[1])
+        #expect(longestAgo == dMajor)
     }
 
     @Test func nothingPassedMeansNothingToReview() throws {
@@ -172,7 +225,7 @@ struct ScalePathTests {
         let (reviewDay, _) = try Self.days()
 
         // Act & Assert
-        #expect(ScalePath.review(lastSeen: [:], on: reviewDay, calendar: Self.calendar) == nil)
+        #expect(ScalePath.review([], on: reviewDay, calendar: Self.calendar) == nil)
     }
 
     @Test func aScalesGateHasThreePartsAtItsTempos() {

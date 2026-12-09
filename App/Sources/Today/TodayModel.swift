@@ -290,8 +290,7 @@ final class TodayModel {
             today: today)
         lessonDays = try journal.lessonDays(for: person, in: interval)
         let passed = try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }
-        let lastSeen = passed.compactMapValues { $0.reviewedAt ?? $0.passedAt }
-        let day = ScalePath.forDay(lastSeen: lastSeen, on: now)
+        let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
         lastPassedScale = passed.max {

@@ -1260,6 +1260,7 @@ setting can change them. None are hard-coded in views.
 | Weekly target | 5 practice days |
 | Block | 12 weeks |
 | Scale gate | 80 BPM one per click; 60 BPM two per click; eyes-closed run |
+| Scale from memory | once on the 1st, 3rd and 7th day after a scale passes, each due until the next one's day (the last for its day), then in the weekly review; a miss, again 2 days later; 2 misses in a row put it back on the path, its first part (one note a click at 80 BPM) to pass again |
 | Struggling: misses | 3 in a row |
 | Struggling: no progress | 5 practice days |
 | Flash cards | 3 Leitner boxes: 1, 3, 7 days |
