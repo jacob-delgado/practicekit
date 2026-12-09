@@ -51,50 +51,65 @@ struct BeatLightRow: View {
     }
 }
 
-/// A beat's light, told apart by shape as well as color: an accent is a
-/// larger amber light, a strong accent the same ringed, a normal beat a
-/// blue one, and a silent beat an empty dashed ring. Each is outlined, so
-/// it stands out from the card at 3:1 whatever its color. Lit, it is
-/// brighter and ringed.
-private struct BeatLight: View {
+/// A beat's light, drawn alike in the Metronome window and the bar, at
+/// `normal`, a plain beat's width: told apart by shape as well as color.
+/// A plain beat is a blue light; an accent a larger amber one; a strong
+/// accent larger still, marked ^ as a score marks one; a silent beat an
+/// empty dashed ring. Unlit, a light is dimmed but keeps its color, so
+/// the accents show while the click is stopped, and is outlined in gray,
+/// so it stands out at 3:1 whatever its color; lit, it is full and
+/// ringed, the only ring a light ever has.
+struct BeatLight: View {
     let emphasis: BeatEmphasis
     let isLit: Bool
+    var normal: CGFloat = 28
 
-    /// The widest light, a strong accent's with its ring.
-    static let largest: CGFloat = 48
+    /// The widest light in the window, a strong accent's.
+    static let largest: CGFloat = 46
 
     var body: some View {
-        ZStack {
-            if emphasis == .strongAccent {
-                Circle().strokeBorder(isLit ? .primary : .secondary, lineWidth: 2)
-            }
-            light
-                .overlay(Circle().stroke(.primary.opacity(isLit ? 0.8 : 0), lineWidth: 2))
-                .frame(width: lightSize, height: lightSize)
-        }
-        .frame(width: size, height: size)
-        .contentShape(.circle)
+        light.frame(width: size, height: size).contentShape(.circle)
     }
 
     @ViewBuilder private var light: some View {
         if let color = emphasis.lightColor {
-            disc(color)
+            Circle()
+                .fill(color.opacity(isLit ? 1 : 0.6))
+                .overlay(outline)
+                .overlay { if emphasis == .strongAccent { marcato } }
         } else {
-            Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
+            // Its turn rings it solid, though it doesn't click.
+            Circle().strokeBorder(
+                isLit ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary),
+                style: StrokeStyle(
+                    lineWidth: outlineWidth,
+                    dash: isLit ? [] : [outlineWidth * 2, outlineWidth * 2]))
         }
     }
 
-    /// A filled light: unlit, dimmer but still its color.
-    private func disc(_ color: Color) -> some View {
-        Circle()
-            .fill(color.opacity(isLit ? 1 : 0.6))
-            .overlay(Circle().strokeBorder(.secondary, lineWidth: 1.5))
+    private var outline: some View {
+        Circle().strokeBorder(
+            isLit ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary),
+            lineWidth: isLit ? max(1.5, outlineWidth * 1.6) : outlineWidth)
     }
 
-    /// The light itself, inside a strong accent's ring.
-    private var lightSize: CGFloat { emphasis.isAccented ? 38 : 28 }
+    /// The strong accent's ^, dark on the amber in either appearance.
+    private var marcato: some View {
+        Image(systemName: "chevron.up")
+            .font(.system(size: size * 0.42, weight: .heavy))
+            .foregroundStyle(.black.opacity(isLit ? 0.85 : 0.6))
+            .accessibilityHidden(true)
+    }
 
-    private var size: CGFloat { emphasis == .strongAccent ? Self.largest : lightSize }
+    private var outlineWidth: CGFloat { max(1, normal * 1.5 / 28) }
+
+    private var size: CGFloat {
+        switch emphasis {
+        case .strongAccent: normal * Self.largest / 28
+        case .accent: normal * 38 / 28
+        case .normal, .silent: normal
+        }
+    }
 }
 
 extension BeatEmphasis {
