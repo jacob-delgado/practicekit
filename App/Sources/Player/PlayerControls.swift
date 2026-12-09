@@ -97,18 +97,20 @@ extension PlayerControls {
     fileprivate var tempo: some View {
         let line = model.tempoLine ?? "Not found"
         return HStack {
-            Button(line) { model.isShowingTempo = true }
+            Button(model.tempoLine ?? "Tap Along…") { model.isShowingTempo = true }
                 .accessibilityLabel("Song Tempo")
                 .accessibilityValue(line)
-                .accessibilityInputLabels(["Song Tempo", line])
+                .accessibilityInputLabels(["Song Tempo", model.tempoLine ?? "Tap Along"])
                 .help("Correct the song's tempo, its full speed (⌥⌘B)")
             if model.isTempoEstimated {
-                Button("Looks Right") {
+                Button("Sounds Right") {
                     if let corrector { model.confirmTempo(savingWith: corrector) }
                 }
-                .accessibilityLabel("Tempo Looks Right")
-                .accessibilityInputLabels(["Looks Right", "Tempo Looks Right"])
-                .help("Keep the tempo found as the song's full speed")
+                .accessibilityLabel("Tempo Sounds Right")
+                .accessibilityInputLabels(["Sounds Right", "Tempo Sounds Right"])
+                .help(
+                    "Keep the tempo found as the song's full speed. Not sure? Click the tempo "
+                        + "to tap along.")
             }
         }
     }
