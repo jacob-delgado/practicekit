@@ -36,6 +36,7 @@ struct VoicingTests {
         ("C", "open", "Open chord"), ("G", "capo-3-E", "E shape, capo 3"),
         ("C", "power-A", "C5 power chord"), ("F", "small", "Four-string shape"),
         ("F", "barre-E", "E-shape barre"), ("C", "barre-A", "A-shape barre"),
+        ("G", "open-324", "Open chord, fingers 3-2-4"),
     ])
     func eachWayIsNamedForHowItIsPlayed(symbol: String, id: String, title: String) throws {
         // Act
@@ -53,6 +54,10 @@ struct VoicingTests {
         ),
         ("A5", "power-A", "Root, fifth and octave, from the open A string."),
         ("G5", "power", "Root, fifth and octave, from the low E string."),
+        (
+            "G", "open-324",
+            "For changing to C: the ring and middle fingers keep their shape and move over one string."
+        ),
     ])
     func aShapesNoteSaysWhatTheHandDoes(symbol: String, id: String, note: String) throws {
         // Act
@@ -60,6 +65,18 @@ struct VoicingTests {
 
         // Assert
         #expect(way.note == note)
+    }
+
+    @Test func gOffersTheThreeTwoFourFingeringBesideTheTwoOneThree() throws {
+        // Arrange
+        let chord = try #require(Chord(symbol: "G"))
+
+        // Act
+        let opens = ChordShapes.ways(toPlay: chord).filter { $0.kind == .open }
+
+        // Assert: the 2-1-3 first, as before, and the 3-2-4 beside it
+        #expect(opens.map(\.chart) == ["320003", "320003"])
+        #expect(opens.map(\.fingers) == [[2, 1, nil, nil, nil, 3], [3, 2, nil, nil, nil, 4]])
     }
 }
 

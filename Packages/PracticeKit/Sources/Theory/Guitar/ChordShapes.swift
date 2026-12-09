@@ -141,8 +141,26 @@ public enum ChordShapes {
                         note: "Near the nut, with open strings.")
                 ]
             } ?? []
-        return (open + power(chord) + capos(chord) + small(chord) + barres(chord))
-            .sorted { ($0.difficulty, $0.order) < ($1.difficulty, $1.order) }
+        let ways =
+            open + otherFingerings(chord) + power(chord) + capos(chord) + small(chord)
+            + barres(chord)
+        // Sorting is stable: ways alike keep the order they are made in.
+        return ways.sorted { ($0.difficulty, $0.order) < ($1.difficulty, $1.order) }
+    }
+
+    /// The open G fingered 3-2-4, which teachers give for changing to C:
+    /// the ring and middle fingers move over one string to C's x32010 as
+    /// they are, where from the 2-1-3 every finger moves.
+    private static func otherFingerings(_ chord: Chord) -> [Voicing] {
+        guard chord == Self.chord("G") else { return [] }
+        return [
+            voicing(
+                .open, ([3, 2, 0, 0, 0, 3], [3, 2, 0, 0, 0, 4]), id: "open-324",
+                title: "Open chord, fingers 3-2-4",
+                note:
+                    "For changing to C: the ring and middle fingers keep their shape and move over one string."
+            )
+        ]
     }
 
     /// Frets and fingers, low E first; -1 is a string not played.
