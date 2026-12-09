@@ -337,7 +337,10 @@ final class SessionModel {
                 over: loop, ofSong: song, for: person, asSection: id, named: name)
         }
     }
+}
 
+/// Moving through the steps, and pausing.
+extension SessionModel {
     /// Goes to step `step` now; nothing once the session has ended.
     func go(to step: Int) {
         let date = Date.now
