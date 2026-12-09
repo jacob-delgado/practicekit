@@ -637,8 +637,10 @@ suggestion the user takes is recorded.
   it, and the next after it), as the tempo does, and takes the keyboard
   only then, so Space and Return keep working until then; − or + while
   it is open closes it on the count they set. The minute
-  holds while the session is paused; a pause during the count-in starts
-  it over. Two chords chosen on Today are drilled the same way, kept
+  holds while the session is paused. A pause during the count-in ends
+  it, back to *Start the Minute*: nothing has been played yet, and after
+  the pause the person starts the minute once their hands are back on
+  the guitar. Two chords chosen on Today are drilled the same way, kept
   under no song, and chart with every other change in Progress. A song saved with
   its Key moved is drilled as it is heard: its chords, its key and the
   chords found are moved with it ("Key: A major (probably), with the song
