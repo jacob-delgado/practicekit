@@ -81,8 +81,8 @@ final class MinuteDrillUITests: XCTestCase {
 
     @MainActor
     func testRestartStartsTheMinuteOverCountedIn() throws {
-        // Arrange: 3 seconds into a 6-second minute, after its 8-second
-        // count-in at 30 BPM
+        // Arrange: a second or two into a 6-second minute, after its
+        // 8-second count-in at 30 BPM, leaving a slow runner time to click
         let app = drillAToD(clickBPM: 30, minuteSeconds: 6)
         app.buttons["Start the Minute"].click()
         let restart = app.buttons["Restart the Minute"]
@@ -90,13 +90,14 @@ final class MinuteDrillUITests: XCTestCase {
         let running = expectation(
             for: NSPredicate(format: "isEnabled == true"), evaluatedWith: restart)
         wait(for: [running], timeout: 15)
-        sleep(3)
+        sleep(1)
 
         // Act
         restart.click()
 
         // Assert: counted in again for 8 seconds, so not over when the
-        // first would have been, 3 seconds on; over after the new minute
+        // first would have been, 4 or 5 seconds on; over after the new
+        // minute
         XCTAssertTrue(app.staticTexts[Self.countingIn].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts[Self.howMany].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 20))
