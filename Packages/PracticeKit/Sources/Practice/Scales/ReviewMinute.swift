@@ -63,6 +63,15 @@ public enum ReviewMinute: Equatable, Sendable {
         }
     }
 
+    /// Ends a minute under way with nothing counted, so it can start
+    /// again.
+    public mutating func stop() throws(Failure) {
+        switch self {
+        case .countingIn, .running, .held: self = .ready
+        case .ready, .over: throw .notRunning
+        }
+    }
+
     /// Runs a held minute on from `date`.
     public mutating func resume(at date: Date) throws(Failure) {
         guard case .held(let remaining) = self else { throw .notHeld }

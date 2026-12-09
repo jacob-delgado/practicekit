@@ -222,7 +222,16 @@ final class ScaleStepUITests: XCTestCase {
         XCTAssertTrue(clean.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(Self.fretboard(in: app).exists)
 
-        // Act: the minute, counted in
+        // Act: the minute, counted in, then stopped
+        app.buttons["Start the Minute"].click()
+        let stop = app.buttons["Stop the Minute"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.click()
+
+        // Assert: stopped with nothing counted, to start again
+        XCTAssertTrue(app.buttons["Start the Minute"].waitForExistence(timeout: 5))
+
+        // Act: the minute again
         app.buttons["Start the Minute"].click()
 
         // Assert: reviewed once it is up, with nothing to count

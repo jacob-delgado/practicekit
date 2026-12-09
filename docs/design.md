@@ -646,7 +646,9 @@ suggestion the user takes is recorded.
   review of the passed scale played longest ago, on the path or chosen
   off it, so passed scales come back one at a time. The review is a
   minute counted in by the click at 80 BPM (*Start the Minute*, the
-  metronome's count-in), held while the session is paused; its first run
+  metronome's count-in), read as a clock from "1:00" like the chord
+  drill's, with its *Stop the Minute* and *Restart the Minute*, and held
+  while the session is paused; its first run
   is from memory, judged Clean or Miss before the neck shows (until then
   the step is headed *From memory: …*, without the lines about the
   scale's notes, which would give the run away), and the

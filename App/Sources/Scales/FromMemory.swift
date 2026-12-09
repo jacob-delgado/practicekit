@@ -66,32 +66,56 @@ struct ReviewMinuteView: View {
     private var clock: some View {
         switch minute {
         case .ready:
-            Button("Start the Minute") {
-                let countIn = metronome.leadIn()
-                countInSettings = metronome.leadInSettings
-                model.startReview(countIn: countIn)
-            }
-            .help("The click counts you in, then a minute runs")
+            Button("Start the Minute") { countedIn { model.startReview(countIn: $0) } }
+                .help("The click counts you in, then a minute runs")
         case .countingIn:
             TimelineView(.periodic(from: .now, by: 0.05)) { context in
                 countIn(at: context.date)
                     .onChange(of: context.date) { _, date in model.tick(date) }
             }
             Text("Counting in: start on the beat after the count.")
+            underWay
         case .running, .held:
             TimelineView(.periodic(from: .now, by: 0.2)) { context in
-                let left = minute.remaining(at: context.date) ?? 0
-                Text("\(max(0, Int(left.rounded(.up)))) s")
-                    .font(Self.clockFont)
+                clock(at: context.date)
                     .onChange(of: context.date) { _, date in model.tick(date) }
             }
             if case .held = minute { Text("Held while the session is paused.") }
+            underWay
         case .over:
             if coldRun == nil {
                 Text("Time. Was your run from memory clean? Press Clean or Miss.")
             } else {
                 TintedIconLabel.success("Reviewed.")
             }
+        }
+    }
+
+    /// Starts the click's count-in, and `start` the minute after it.
+    private func countedIn(_ start: (_ countIn: TimeInterval) -> Void) {
+        let countIn = metronome.leadIn()
+        countInSettings = metronome.leadInSettings
+        start(countIn)
+    }
+
+    /// The seconds left by `date`, read as the chord drill's clock reads
+    /// them: "1:00", which VoiceOver says as "60 seconds left".
+    private func clock(at date: Date) -> some View {
+        let left = max(0, Int((minute.remaining(at: date) ?? 0).rounded(.up)))
+        return Text(Duration.seconds(left).formatted(.time(pattern: .minuteSecond)))
+            .font(Self.clockFont)
+            .accessibilityLabel(left == 1 ? "1 second left" : "\(left) seconds left")
+    }
+
+    /// Stop and Restart, as the chord drill's minute has them; Restart
+    /// once it is past its count-in, as nothing has been played before.
+    private var underWay: some View {
+        HStack {
+            Button("Stop the Minute") { model.stopReview() }
+                .help("End the minute without counting it")
+            Button("Restart the Minute") { countedIn { model.restartReview(countIn: $0) } }
+                .help("Start the minute over, counted in")
+                .disabled(model.isCountingIn)
         }
     }
 
