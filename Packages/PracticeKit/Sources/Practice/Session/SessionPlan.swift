@@ -255,29 +255,32 @@ public enum SessionPlan {
         if let warmUp = focus.drill(.warmUp), place.isFirst || onlyWarmUp {
             steps.append(.drill(warmUp))
         }
-        // The song's cold run is due in the first stretch, unless it was
-        // played earlier today.
-        let coldRunDue = place.isFirst && songToday == .notYetPlayed
-        steps += drillsAndSong(
-            of: focus, drilled: song == nil || !place.isMiddle, coldRunDue: coldRunDue)
+        steps += drillsAndSong(of: focus, in: place, songToday)
         if reviews { steps.append(.review) }
         if let song, length != .short, place.isLast { steps.append(.eyesClosed(song)) }
         return steps
     }
 
-    /// The scale, the chord changes and the song, those `drilled` or the
-    /// song alone. The chord changes come before the song, so it plays
-    /// changes already drilled. But drilling the song's own changes would
-    /// warm up its cold run, so with that `coldRunDue` the song's step is
-    /// split around them: its cold run alone, the changes, then its reps.
-    /// Two chords chosen aren't the song's material, and come before it.
+    /// The scale, the chord changes and the song in `place`: a middle
+    /// stretch of a song's day leaves the drills out. The chord changes
+    /// come before the song, so it plays changes already drilled. But
+    /// drilling the song's own changes would warm up its cold run, due in
+    /// the first stretch unless the song was played earlier today, so then
+    /// the song's step is split around them: its cold run alone, the
+    /// changes, then its reps. Two chords chosen aren't the song's
+    /// material, and come before it.
     private static func drillsAndSong(
-        of focus: PracticeFocus, drilled: Bool, coldRunDue: Bool
+        of focus: PracticeFocus, in place: Stretch, _ songToday: SongToday
     ) -> [PracticeStep] {
-        let drills = drilled ? [focus.drill(.scale), focus.drill(.changes)].compactMap { $0 } : []
+        let song = focus.song
+        let drills =
+            song == nil || !place.isMiddle
+            ? [focus.drill(.scale), focus.drill(.changes)].compactMap { $0 } : []
         var steps = drills.map(PracticeStep.drill)
-        guard let song = focus.song else { return steps }
-        if coldRunDue, let changes = drills.firstIndex(of: .changes(.fromSong)) {
+        guard let song else { return steps }
+        if place.isFirst, songToday == .notYetPlayed,
+            let changes = drills.firstIndex(of: .changes(.fromSong))
+        {
             steps.insert(.coldRun(song), at: changes)
         }
         return steps + [.song(song)]
