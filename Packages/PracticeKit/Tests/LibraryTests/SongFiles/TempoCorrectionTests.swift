@@ -45,10 +45,38 @@ struct TempoCorrectionTests {
         found: Int, offered: [TempoCorrection]
     ) {
         // Act
-        let corrections = TempoCorrection.offered(for: found)
+        let corrections = CorrectableTempo(fullSpeed: found).offered
 
         // Assert
         #expect(corrections == offered)
+    }
+
+    @Test(arguments: [
+        (fullSpeed: 47, found: 93, offered: [TempoCorrection.asFound, .double]),
+        (fullSpeed: 120, found: 92, offered: [.asFound, .halve, .double]),
+    ])
+    func aCorrectedTempoOffersTheFoundOneAndItsShares(
+        fullSpeed: Int, found: Int, offered: [TempoCorrection]
+    ) {
+        // Act
+        let corrections = CorrectableTempo(fullSpeed: fullSpeed, found: found).offered
+
+        // Assert: never the tempo there is again (93's half is 47)
+        #expect(corrections == offered)
+    }
+
+    @Test(arguments: [
+        (correction: TempoCorrection.double, tempo: 186), (.asFound, 93), (.third, 31),
+    ])
+    func aCorrectionIsOfTheTempoFoundRoundedOnce(correction: TempoCorrection, tempo: Int) {
+        // Arrange: found at 93, halved to 47
+        let song = CorrectableTempo(fullSpeed: 47, found: 93)
+
+        // Act
+        let corrected = song.tempo(of: correction)
+
+        // Assert: of 93, never 47's 94
+        #expect(corrected == tempo)
     }
 
     @Test(arguments: [
@@ -57,6 +85,7 @@ struct TempoCorrectionTests {
         (correction: .double, fullSpeed: 92, tempo: 184),
         (correction: .tapped(bpm: 96), fullSpeed: 92, tempo: 96),
         (correction: .typed(bpm: 88), fullSpeed: 92, tempo: 88),
+        (correction: .asFound, fullSpeed: 92, tempo: 92),
     ])
     func aCorrectionGivesAWholeTempo(correction: TempoCorrection, fullSpeed: Int, tempo: Int) {
         // Act
@@ -79,7 +108,22 @@ struct TempoCorrectionTests {
         typed: Int, fullSpeed: Int, correction: TempoCorrection
     ) {
         // Act
-        let chosen = TempoCorrection.typed(typed, fullSpeed: fullSpeed)
+        let chosen = CorrectableTempo(fullSpeed: fullSpeed).choice(typing: typed)
+
+        // Assert
+        #expect(chosen == correction)
+    }
+
+    @Test(arguments: [
+        (typed: 93, correction: TempoCorrection.asFound), (typed: 186, correction: .double),
+        (typed: 94, correction: .typed(bpm: 94)),
+    ])
+    func typingWhatTheFoundTempoGivesChoosesIt(typed: Int, correction: TempoCorrection) {
+        // Arrange: found at 93, halved to 47
+        let song = CorrectableTempo(fullSpeed: 47, found: 93)
+
+        // Act
+        let chosen = song.choice(typing: typed)
 
         // Assert
         #expect(chosen == correction)
@@ -87,7 +131,7 @@ struct TempoCorrectionTests {
 
     @Test func withNoTempoFoundATypedTempoIsATempoOfItsOwn() {
         // Act
-        let chosen = TempoCorrection.typed(100, fullSpeed: nil)
+        let chosen = CorrectableTempo(fullSpeed: nil).choice(typing: 100)
 
         // Assert
         #expect(chosen == .typed(bpm: 100))
@@ -95,7 +139,7 @@ struct TempoCorrectionTests {
 
     @Test func typingTheTempoThereIsKeepsIt() {
         // Act
-        let chosen = TempoCorrection.typed(92, fullSpeed: 92)
+        let chosen = CorrectableTempo(fullSpeed: 47, found: 93).choice(typing: 47)
 
         // Assert
         #expect(chosen == nil)
@@ -103,7 +147,7 @@ struct TempoCorrectionTests {
 
     @Test func withNoTempoFoundOnlyTappingIsOffered() {
         // Act
-        let corrections = TempoCorrection.offered(for: nil)
+        let corrections = CorrectableTempo(fullSpeed: nil).offered
 
         // Assert
         #expect(corrections.isEmpty)
@@ -113,21 +157,23 @@ struct TempoCorrectionTests {
 struct TapReadingTests {
     @Test(arguments: [
         (heard: 90.0, speed: 1.0, fullSpeed: 92, reading: TapReading.matchesTempo),
-        (heard: 74, speed: 0.75, fullSpeed: 92, reading: .matchesTempo),
-        (heard: 99, speed: 1, fullSpeed: 92, reading: .matchesTempo),
+        (heard: 70, speed: 0.75, fullSpeed: 92, reading: .matchesTempo),
         (heard: 47, speed: 1, fullSpeed: 92, reading: .matches(.halve)),
         (heard: 135, speed: 0.75, fullSpeed: 92, reading: .matches(.double)),
         (heard: 175, speed: 1, fullSpeed: 60, reading: .matches(.triple)),
         (heard: 52, speed: 1, fullSpeed: 160, reading: .matches(.third)),
-        (heard: 100, speed: 1, fullSpeed: 92, reading: .differs(bpm: 100)),
+        (heard: 99, speed: 1, fullSpeed: 92, reading: .near(nil, bpm: 99)),
+        (heard: 74, speed: 0.75, fullSpeed: 92, reading: .near(nil, bpm: 99)),
+        (heard: 104, speed: 1, fullSpeed: 92, reading: .near(nil, bpm: 104)),
+        (heard: 52, speed: 1, fullSpeed: 92, reading: .near(.halve, bpm: 52)),
         (heard: 120, speed: 1, fullSpeed: 92, reading: .differs(bpm: 120)),
         (heard: 72, speed: 0.75, fullSpeed: 120, reading: .differs(bpm: 96)),
     ])
     func aTapIsReadAgainstTheTempoAndTheCorrectionsListed(
         heard: Double, speed: Double, fullSpeed: Int, reading: TapReading
     ) {
-        // Act
-        let read = TempoCorrection.reading(tapped: heard, atSpeed: speed, fullSpeed: fullSpeed)
+        // Act: matching within 4%, near within 15%
+        let read = CorrectableTempo(fullSpeed: fullSpeed).reading(tapped: heard, atSpeed: speed)
 
         // Assert
         #expect(read == reading)
@@ -141,7 +187,7 @@ struct TapReadingTests {
     ])
     func aTapNoSongsBeatHasIsTooFastOrTooSlow(heard: Double, speed: Double, reading: TapReading) {
         // Act: 92's third, 31, isn't offered: it is too slow for a beat
-        let read = TempoCorrection.reading(tapped: heard, atSpeed: speed, fullSpeed: 92)
+        let read = CorrectableTempo(fullSpeed: 92).reading(tapped: heard, atSpeed: speed)
 
         // Assert
         #expect(read == reading)
@@ -149,9 +195,20 @@ struct TapReadingTests {
 
     @Test func withNoTempoFoundATapIsATempoOfItsOwn() {
         // Act
-        let read = TempoCorrection.reading(tapped: 96, atSpeed: 1, fullSpeed: nil)
+        let read = CorrectableTempo(fullSpeed: nil).reading(tapped: 96, atSpeed: 1)
 
         // Assert
         #expect(read == .differs(bpm: 96))
+    }
+
+    @Test func aTapMatchingTheFoundTempoOfACorrectedSongMatchesIt() {
+        // Arrange: found at 93, halved to 47
+        let song = CorrectableTempo(fullSpeed: 47, found: 93)
+
+        // Act
+        let read = song.reading(tapped: 92, atSpeed: 1)
+
+        // Assert
+        #expect(read == .matches(.asFound))
     }
 }

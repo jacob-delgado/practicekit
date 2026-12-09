@@ -179,13 +179,56 @@ struct SongInfoTests {
         // Act
         let fixed = info.correctingTempo(correction)
 
-        // Assert: the tempo moves and is confirmed; nothing else changes
+        // Assert: the tempo moves and is confirmed, the one found kept
         #expect(
-            fixed == SongInfo(tempoBPM: corrected, isTempoConfirmed: true, title: "Harbor Road"))
+            fixed
+                == SongInfo(
+                    tempoBPM: corrected, isTempoConfirmed: true, foundTempoBPM: found,
+                    title: "Harbor Road"))
+    }
+
+    @Test func goingBackToTheFoundTempoGivesItExactly() throws {
+        // Arrange: found at 93, halved to 47 (46.5 rounded)
+        let halved = try #require(SongInfo(tempoBPM: 93).correctingTempo(.halve))
+
+        // Act
+        let back = halved.correctingTempo(.asFound)
+
+        // Assert: 93, not 47 doubled to 94
+        #expect(halved.tempoBPM == 47)
+        #expect(back?.tempoBPM == 93)
+    }
+
+    @Test func theTempoFoundIsSavedWithACorrectionAndReadBack() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = folder.url.appending(path: "info.json")
+        let halved = try #require(SongInfo(tempoBPM: 93.2).correctingTempo(.halve))
+
+        // Act
+        try halved.save(to: file)
+
+        // Assert
+        #expect(SongInfo.load(from: file).foundTempoBPM == 93.2)
+        #expect(SongInfo.load(from: file).tempo == CorrectableTempo(fullSpeed: 47, found: 93))
+    }
+
+    @Test func aTempoConfirmedBeforeTheFoundOneWasKeptIsCorrectedFromItself() throws {
+        // Arrange: confirmed by an earlier version, which kept no found tempo
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = try folder.write(#"{"bpm": 46.0, "bpm_confirmed": true}"#, at: "info.json")
+
+        // Act
+        let tempo = SongInfo.load(from: file).tempo
+
+        // Assert
+        #expect(tempo == CorrectableTempo(fullSpeed: 46, found: 46))
     }
 
     @Test(arguments: [(TempoCorrection.halve, 46.0), (.double, 184)])
-    func aCorrectionIsOfTheTempoShownAndSavesAWholeTempo(
+    func aCorrectionIsOfTheWholeTempoFoundAndSavesAWholeTempo(
         correction: TempoCorrection, corrected: Double
     ) {
         // Arrange: found at 91.6, shown as 92
@@ -219,7 +262,7 @@ struct SongInfoTests {
         let confirmed = info.confirmingTempo()
 
         // Assert
-        #expect(confirmed == SongInfo(tempoBPM: 92, isTempoConfirmed: true))
+        #expect(confirmed == SongInfo(tempoBPM: 92, isTempoConfirmed: true, foundTempoBPM: 92))
     }
 
     @Test(arguments: [(tempo: 92.4, fullSpeed: 92), (tempo: 184.8, fullSpeed: 185)])
@@ -258,10 +301,12 @@ struct SongInfoTests {
         // Act
         try SongInfo(tempoBPM: 184, title: "Harbor Road (Live)").save(to: file)
 
-        // Assert: the rest of what was found is saved
+        // Assert: the rest of what was found is saved, the tempo as found
         #expect(
             SongInfo.load(from: file)
-                == SongInfo(tempoBPM: 92, isTempoConfirmed: true, title: "Harbor Road (Live)"))
+                == SongInfo(
+                    tempoBPM: 92, isTempoConfirmed: true, foundTempoBPM: 184,
+                    title: "Harbor Road (Live)"))
     }
 
     @Test func whatChangesWithATempoIsDoneOnceTheTempoIsSaved() throws {

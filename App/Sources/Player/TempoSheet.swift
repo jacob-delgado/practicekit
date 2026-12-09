@@ -127,10 +127,9 @@ struct TempoSheet: View {
     private var chosenBPM: Binding<Double> {
         Binding {
             let tempo = model.song.info.fullSpeedBPM
-            return Double(choice?.corrected(tempo) ?? tempo ?? Self.unknownTempo)
+            return Double(choice.flatMap(songTempo.tempo(of:)) ?? tempo ?? Self.unknownTempo)
         } set: { bpm in
-            let typed = TempoCorrection.typed(
-                Int(bpm.rounded()), fullSpeed: model.song.info.fullSpeedBPM)
+            let typed = songTempo.choice(typing: Int(bpm.rounded()))
             if case .typed(let bpm) = typed { typedBPM = bpm }
             choice = typed
         }
@@ -189,6 +188,9 @@ struct TempoSheet: View {
 extension TempoSheet {
     private var hasTempo: Bool { model.song.info.tempoBPM != nil }
 
+    /// The song's tempo and the one found, which corrections are of.
+    private var songTempo: CorrectableTempo { model.song.info.tempo }
+
     /// Whether a tempo can be chosen: the journal is open to move the runs.
     private var canCorrect: Bool { corrector?.canCorrect == true }
 
@@ -197,11 +199,15 @@ extension TempoSheet {
     private var choices: [TempoCorrection?] {
         let tempo = model.song.info.fullSpeedBPM
         var listed: [TempoCorrection?] = hasTempo ? [nil] : []
-        listed += TempoCorrection.offered(for: tempo)
-        if case .differs(let bpm) = heard { listed.append(.tapped(bpm: bpm)) }
+        listed += songTempo.offered
+        switch heard {
+        case .differs(let bpm), .near(_, let bpm): listed.append(.tapped(bpm: bpm))
+        default: break
+        }
         if let typedBPM { listed.append(.typed(bpm: typedBPM)) }
         return listed.sorted {
-            ($0?.corrected(tempo) ?? tempo ?? 0) < ($1?.corrected(tempo) ?? tempo ?? 0)
+            ($0.flatMap(songTempo.tempo(of:)) ?? tempo ?? 0)
+                < ($1.flatMap(songTempo.tempo(of:)) ?? tempo ?? 0)
         }
     }
 
@@ -212,8 +218,9 @@ extension TempoSheet {
             return "\(tempo.map(Self.shown) ?? "No tempo"), "
                 + (model.isTempoEstimated ? "as found" : "as it is")
         }
-        let bpm = choice.corrected(tempo).map(Self.shown) ?? ""
+        let bpm = songTempo.tempo(of: choice).map(Self.shown) ?? ""
         return switch choice {
+        case .asFound: "\(bpm), as found"
         case .halve: "\(bpm), half: a slower count"
         case .double: "\(bpm), double: a faster count"
         case .third: "\(bpm), a third: for a slow blues or 6/8 found in eighths"
@@ -246,7 +253,7 @@ extension TempoSheet {
         guard moves.moved > 0 else { return nil }
         let all = "All \(moves.moved) \(everything)."
         guard let best = moves.bestClean, let old = model.song.info.fullSpeedBPM,
-            let new = choice.corrected(old), let change = FullSpeedChange(from: old, to: new)
+            let new = songTempo.tempo(of: choice), let change = FullSpeedChange(from: old, to: new)
         else { return all }
         let share = Int((Double(best) / Double(old) * 100).rounded())
         return "Your best clean run, \(best) BPM, becomes \(change.moved(best)) BPM: still "
@@ -291,7 +298,7 @@ extension TempoSheet {
             let faster = [.double, .triple].contains(correction)
             return "Your taps match \(label(correction))."
                 + (faster ? " Sure that's your foot, not the strums?" : "")
-        case .differs(let bpm):
+        case .differs(let bpm), .near(_, let bpm):
             return taps >= Self.tapsSteady
                 ? "\(Self.shown(bpm)) from \(taps) taps: steady, you can stop."
                 : "\(Self.shown(bpm)) so far: keep tapping to steady it."
@@ -304,12 +311,11 @@ extension TempoSheet {
         if let event, event.type == .keyDown, event.isARepeat { return }
         defer { announce() }
         guard let bpm = tapper.tap(at: Self.time(of: event)) else { return }
-        heard = TempoCorrection.reading(
-            tapped: bpm, atSpeed: model.speed, fullSpeed: model.song.info.fullSpeedBPM)
+        heard = songTempo.reading(tapped: bpm, atSpeed: model.speed)
         switch heard {
         case .matchesTempo: choice = nil
         case .matches(let correction): choice = correction
-        case .differs(let bpm): choice = .tapped(bpm: bpm)
+        case .differs(let bpm), .near(_, let bpm): choice = .tapped(bpm: bpm)
         case .tooFast, .tooSlow, nil: break
         }
     }
@@ -332,7 +338,7 @@ extension TempoSheet {
 
     /// What Return does: use the tempo chosen, or confirm the one found.
     private var useTitle: String {
-        if let bpm = choice?.corrected(model.song.info.fullSpeedBPM) {
+        if let bpm = choice.flatMap(songTempo.tempo(of:)) {
             return "Use \(Self.shown(bpm))"
         }
         guard hasTempo else { return "Use Tempo" }
