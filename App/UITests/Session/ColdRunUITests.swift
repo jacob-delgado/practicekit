@@ -72,4 +72,22 @@ final class ColdRunUITests: XCTestCase {
             ]
             .waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testAColdRunNotCleanIsSaidToBeNormal() throws {
+        // Arrange: a session on Song A, its cold run asked for
+        let app = launchToday()
+        app.startSession()
+        XCTAssertTrue(app.buttons["Miss"].waitForExistence(timeout: 10))
+
+        // Act
+        app.buttons["Miss"].click()
+
+        // Assert: what a missed cold run is for, under how it went
+        let normal = "That's normal for a cold run: it shows what to work on today."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", normal, normal)
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
 }
