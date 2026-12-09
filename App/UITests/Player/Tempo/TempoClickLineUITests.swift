@@ -26,6 +26,29 @@ final class TempoClickLineUITests: XCTestCase {
         XCTAssertTrue(text(sheet, line).waitForExistence(timeout: 30), line)
     }
 
+    @MainActor
+    func testANoteToKeepTheEstimateGoesWhenTheClickPlaysTheTempoTyped() throws {
+        // Arrange: estimated at 111, its beats found at 120, the click on
+        let app = FixtureLibrary(songs: ["Song 111"]).launch()
+        app.openSong(estimatedAt: 111).click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        let clickOn = expectation(
+            for: NSPredicate(format: "value == 1"), evaluatedWith: sheet.checkBoxes["Click"])
+        wait(for: [clickOn], timeout: 30)
+
+        // Act: 119 typed, as a tab prints it
+        app.typeText("119")
+
+        // Assert: the click plays 119, and no note says to keep 111
+        XCTAssertTrue(
+            sheet.staticTexts["The click plays 119 BPM."].waitForExistence(timeout: 15))
+        let keep =
+            "Estimated at 111 BPM by listening. A tab's tempo is often rounded, a guess, or "
+            + "from another recording: keep 111 unless you're sure of 119."
+        XCTAssertFalse(text(sheet, keep).exists)
+    }
+
     /// The text reading `words`, found by predicate: a query by
     /// identifier refuses more than 128 characters.
     @MainActor
