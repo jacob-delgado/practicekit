@@ -37,7 +37,7 @@ struct CoachView: View {
                 ColdRunDone(model: model)
             } else {
                 if let firstRun = model.stepFirstRunLine {
-                    FirstRunLine(line: firstRun, isClean: model.coach.firstRun == .clean)
+                    FirstRunLine(line: firstRun, coldRun: model.coach.coldRun)
                         // The cold run, apart from the count that starts
                         // after it, which it isn't one of; a later sitting's
                         // first run is the count's first.
@@ -116,7 +116,7 @@ private struct ColdRunDone: View {
 
     var body: some View {
         if let coldRun = model.stepFirstRunLine {
-            FirstRunLine(line: coldRun, isClean: model.coach.firstRun == .clean)
+            FirstRunLine(line: coldRun, coldRun: model.coach.coldRun)
             Text("That's today's cold run. Go on with Next Step (⌘→).")
         } else {
             Text("Today's cold run came earlier. Go on with Next Step (⌘→).")
@@ -127,13 +127,25 @@ private struct ColdRunDone: View {
 /// How the step's first run went: behind a green check when clean.
 private struct FirstRunLine: View {
     let line: String
-    let isClean: Bool
+    /// The day's cold run, when this was it; nil for a later sitting's
+    /// first run.
+    let coldRun: Rep?
 
     var body: some View {
-        if isClean {
+        if coldRun == .clean {
             TintedIconLabel.success(line)
         } else {
-            Text(line)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(line)
+                // A novice rarely plays the cold run clean, and the bar
+                // stays where it is; what the miss is for keeps it from
+                // reading as a failure.
+                if coldRun == .miss {
+                    Text("That's normal for a cold run: it shows what to work on today.")
+                }
+            }
+            // Wrapped in the narrow panel beside the steps, never cut short.
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

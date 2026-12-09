@@ -461,7 +461,9 @@ or the song's step in a later stretch, plays it warm, so it asks for its
 counts toward 5 clean in a row.", without the bookkeeping of which run
 came earlier), with the same two buttons, and saves it as an ordinary
 rep. Once it's played, the coach says how it went above the dots,
-a success line behind a green check when clean, and a cold run's set
+a success line behind a green check when clean, and under a cold run that
+wasn't, "That's normal for a cold run: it shows what to work on today.",
+since a novice rarely plays it clean and Clean's bar stays where it is; a cold run's set
 apart from the count, which it isn't one of ("Cold run: clean at 72 of 92 BPM", "at full speed (92
 BPM)", or "at 96 BPM, past full speed (92)", adding ", with the guitar off" when the
 guitar part was silent: off for playing along, muted or turned all the way
