@@ -26,12 +26,14 @@ extension PlayerModel {
     /// Shifts the song so the person's standard-tuned guitar matches it.
     func playInStandardTuning() {
         guard let shift = standardShift else { return }
+        yourTuning = .standard
         keyShift = min(max(shift, KeyShift.playable.lowerBound), KeyShift.playable.upperBound)
     }
 
     /// After retuning to the song's tuning: only a difference between the
     /// band's capo and the person's needs shifting.
     func playRetuned() {
+        yourTuning = songTuning.tuning
         keyShift = KeyShift(semitones: yourCapo - songTuning.recordedCapo)
     }
 

@@ -902,7 +902,11 @@ suggestion the user takes is recorded.
   shapes fit the person's guitar and capo (by −offset − band's capo +
   your capo), and says what it makes up for (the song's tuning, the
   band's capo, the person's); *Retune* opens the tuner on the song's tuning. Drop
-  and open tunings can only be retuned to. The easiest capo for the
+  and open tunings can only be retuned to. Once the person retunes, the
+  chord lane names each chord by the shape they finger, E and not E♭ on a
+  guitar tuned down for an E♭-standard song, and says so ("Shapes for E♭
+  standard (half step down)"); a tab names its chords by the shapes its
+  own tuning fingers. The easiest capo for the
   song's key is suggested with its shapes. Export shifts by the tuning.
 - **Tempo** (#254): the song's tempo is its full speed (to the nearest
   BPM), which Progress, the Journal's block, reports and the coach

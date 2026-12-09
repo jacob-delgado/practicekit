@@ -17,6 +17,22 @@ extension PlayerModel {
     var heardKey: HeardKey { HeardKey(recorded: likelyKey, shift: keyShift) }
 
     /// The song's chords as the person's hands play them: as heard, less
-    /// the capo on their guitar, so a chord reads as the shape to play.
-    var shapesKey: HeardKey { heardKey.behind(capo: yourCapo) }
+    /// the capo on their guitar and how far its tuning sits from standard,
+    /// so a chord reads as the shape to play: E, not E♭, on a guitar tuned
+    /// down to an E♭-standard song.
+    var shapesKey: HeardKey {
+        heardKey.behind(capo: yourCapo + (yourTuning.shapesOffset ?? 0))
+    }
+
+    /// "Shapes for capo 2", "Shapes for E♭ standard (half step down)", or
+    /// nil when the shapes are named as heard.
+    var shapesCaption: String? {
+        let tuned = (yourTuning.shapesOffset ?? 0) != 0
+        switch (yourCapo > 0, tuned) {
+        case (false, false): return nil
+        case (true, false): return "Shapes for capo \(yourCapo)"
+        case (false, true): return "Shapes for \(yourTuning.name)"
+        case (true, true): return "Shapes for capo \(yourCapo) in \(yourTuning.name)"
+        }
+    }
 }

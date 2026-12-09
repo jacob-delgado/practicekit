@@ -103,6 +103,9 @@ final class PlayerModel {
     }
     /// The capo on the person's guitar; for this visit.
     var yourCapo = 0
+    /// The tuning of the person's guitar: the song's once they retune to
+    /// it, standard again once they shift the song instead; for this visit.
+    var yourTuning = GuitarTuning.standard
     /// Whether the Tuning and Capo sheet is open.
     var isShowingTuning = false
     /// Whether the Song Tempo sheet is open.

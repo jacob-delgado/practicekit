@@ -86,6 +86,21 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
         default: nil
         }
     }
+
+    /// How far a chord shape sounds from its name, in semitones: as far as
+    /// the strings above the lowest sit from standard, the same on each
+    /// (E♭ standard and Drop C♯ -1, Drop D 0). Nil for an open tuning,
+    /// whose shapes are its own.
+    public var shapesOffset: Int? { Self.shapesOffset(ofStrings: midi) }
+
+    /// ``shapesOffset`` for six strings tuned to `midi`, low first, as a
+    /// tab gives them; nil for another count of strings.
+    public static func shapesOffset(ofStrings midi: [Int]) -> Int? {
+        let standard = GuitarTuning.standard.midi
+        guard midi.count == standard.count else { return nil }
+        let offsets = Set(zip(midi.dropFirst(), standard.dropFirst()).map { $0 - $1 })
+        return offsets.count == 1 ? offsets.first : nil
+    }
 }
 
 /// Which capo fret makes a key easiest to play in open shapes.

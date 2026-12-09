@@ -32,6 +32,31 @@ struct GuitarTuningTests {
         #expect(tuning.tabNames.joined(separator: " ") == names)
     }
 
+    /// A chord shape on the strings above the lowest sounds that far from
+    /// its name; an open tuning's shapes are its own.
+    @Test(arguments: [
+        (GuitarTuning.standard, 0), (.halfStepDown, -1), (.wholeStepDown, -2),
+        (.cSharpStandard, -3), (.dropD, 0), (.dropCSharp, -1), (.dropC, -2),
+    ])
+    func chordShapesSoundAsFarAsTheUpperStringsAreTuned(tuning: GuitarTuning, offset: Int) {
+        // Act & Assert
+        #expect(tuning.shapesOffset == offset)
+    }
+
+    @Test func anOpenTuningsShapesAreItsOwn() {
+        // Act
+        let own = GuitarTuning.allCases.filter { $0.shapesOffset == nil }
+
+        // Assert
+        #expect(own == [.openG, .openD, .dadgad])
+    }
+
+    @Test func aTabsStringsGiveItsShapesOffset() {
+        // Act & Assert: E♭ standard's strings, and a four-string bass's
+        #expect(GuitarTuning.shapesOffset(ofStrings: [39, 44, 49, 54, 58, 63]) == -1)
+        #expect(GuitarTuning.shapesOffset(ofStrings: [28, 33, 38, 43]) == nil)
+    }
+
     @Test func onlyTuningsThatMoveEveryStringTogetherCanBeMatchedByShifting() {
         // Act
         let shiftable = GuitarTuning.allCases.filter { $0.offsetFromStandard != nil }
