@@ -238,10 +238,14 @@ final class SessionModel {
     /// and the guitar heard, when it isn't the song showing. Its tempo and
     /// guitar are kept with each rep of a step that plays the song, for
     /// best clean tempo and the cold run with the guitar off; its full
-    /// speed is what the coach says a run's tempo against. A plain loop
+    /// speed is what the coach says a run's tempo against, and sizes its
+    /// help's slowing down by. A plain loop
     /// saved as a section takes the step's runs over it along.
     var songPlaying = HowPlayed() {
-        didSet { carryRuns(from: oldValue.covering) }
+        didSet {
+            run.songPlays(atFullSpeed: songPlaying.fullSpeedBPM)
+            carryRuns(from: oldValue.covering)
+        }
     }
     /// How each step's first run was played, by step, once played; moved
     /// when its song's tempo is corrected (SessionModel+FirstRun.swift).

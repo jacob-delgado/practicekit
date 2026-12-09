@@ -267,6 +267,23 @@ struct SessionRunTests {
         #expect(suggestions.contains { $0.action == .slowDown(bpm: 10) })
     }
 
+    @Test func helpSlowsASongDownByAShareOfItsFullSpeed() throws {
+        // Arrange: on the song step of a song whose full speed is 184
+        var run = try Self.run()
+        try run.go(to: 1, at: Self.start + 60)
+        run.songPlays(atFullSpeed: 184)
+
+        // Act
+        try run.askForHelp(.stuck)
+
+        // Assert: 10 BPM at 100 is 18 at 184
+        guard case .offered(_, let suggestions, _) = run.coach.help else {
+            Issue.record("no help offered")
+            return
+        }
+        #expect(suggestions.contains(Suggestion("Slow down 18 BPM.", action: .slowDown(bpm: 18))))
+    }
+
     @Test func aSuggestionIsTakenOnceAndOnlyWhenOffered() throws {
         // Arrange
         var coach = RepCoach(for: .song)

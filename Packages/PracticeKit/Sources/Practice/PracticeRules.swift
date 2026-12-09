@@ -12,9 +12,10 @@ public struct PracticeRules: Equatable, Sendable, Codable {
     public var missesBeforeHelp = 3
     /// Practice days without a faster tempo before the coach says so.
     public var stuckDays = 5
-    /// BPM added when an item passes on two separate days.
+    /// BPM added when an item passes on two separate days: to the click,
+    /// and on a song at ``typicalSongBPM`` (``tempoUp(forFullSpeed:)``).
     public var tempoUp = 5
-    /// BPM taken off when it falls apart.
+    /// BPM taken off when it falls apart, as ``tempoUp`` is added.
     public var tempoDown = 10
     /// Practice days a week to aim for.
     public var weeklyDays = 5
@@ -37,4 +38,31 @@ public struct PracticeRules: Equatable, Sendable, Codable {
 
     /// The method's defaults.
     public init() {}
+
+    /// The song tempo the steps' BPM are sized for: on a song, a step is
+    /// the same share of its full speed, so 5 up is a small step on a
+    /// ballad and on a punk song alike.
+    public static let typicalSongBPM = 100
+
+    /// BPM to add after a pass on a song of `fullSpeed` BPM: ``tempoUp``
+    /// as a share of it (5% by default); ``tempoUp`` itself to the click,
+    /// with no song.
+    public func tempoUp(forFullSpeed fullSpeed: Int?) -> Int {
+        Self.step(tempoUp, forFullSpeed: fullSpeed)
+    }
+
+    /// BPM to take off on a song of `fullSpeed` BPM: ``tempoDown`` as a
+    /// share of it (10% by default); ``tempoDown`` itself to the click,
+    /// with no song.
+    public func tempoDown(forFullSpeed fullSpeed: Int?) -> Int {
+        Self.step(tempoDown, forFullSpeed: fullSpeed)
+    }
+
+    /// `bpm` at ``typicalSongBPM`` as the same share of `fullSpeed`,
+    /// rounded and at least 1.
+    private static func step(_ bpm: Int, forFullSpeed fullSpeed: Int?) -> Int {
+        guard let fullSpeed else { return bpm }
+        let share = Double(bpm * fullSpeed) / Double(typicalSongBPM)
+        return max(Int(share.rounded()), 1)
+    }
 }

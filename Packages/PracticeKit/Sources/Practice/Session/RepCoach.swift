@@ -87,6 +87,9 @@ public struct RepCoach: Equatable, Sendable {
     public private(set) var help = CoachHelp.hidden
     private let rules: PracticeRules
     private let playsSong: Bool
+    /// The full speed of the song the step plays, in BPM, when known: the
+    /// help's slow down is a share of it.
+    public var songFullSpeedBPM: Int?
 
     /// A coach following `rules`; an item that starts cold waits for its
     /// cold run. `playsSong` lets its help act on the song's player.
@@ -213,7 +216,9 @@ public struct RepCoach: Equatable, Sendable {
     /// Offers help for `reason`.
     public mutating func ask(_ reason: HelpReason) {
         help = .offered(
-            reason, CoachHelp.suggestions(for: reason, playsSong: playsSong, rules: rules),
+            reason,
+            CoachHelp.suggestions(
+                for: reason, playsSong: playsSong, fullSpeedBPM: songFullSpeedBPM, rules: rules),
             taken: [])
     }
 
