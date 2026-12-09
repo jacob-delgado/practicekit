@@ -1249,8 +1249,9 @@ One page with no scrolling:
   mode's name and feel, what it is, and a ladder of the seven modes on the
   same home, brighter to darker, each one note lower than the last (*One
   step darker than G Ionian: F♯ becomes F.*), each rung labeled with the
-  note its step lowers ("♭7"; major and minor named too: "minor, ♭6"),
-  under "Brighter to darker; the note each step lowers:", since Dorian's
+  mode, its feel ("bluesy major") and the note its step lowers ("♭7"),
+  VoiceOver reading all three as a sentence, under "Brighter to darker;
+  the note each step lowers:", since Dorian's
   step lowers the 3 while its ♮6 is what makes it; choosing a rung keeps
   home and moves a note. Its chords, as triads or sevenths, with a diamond
   on the chord the backing plays against home to bring out the mode, and
