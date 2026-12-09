@@ -165,11 +165,13 @@ struct SessionView: View {
     @ToolbarContentBuilder
     private var controls: some ToolbarContent {
         // Previous, Pause, Next and Finish are in the bar along the bottom
-        // of the window; Focus changes this view, so it stays here.
+        // of the window; Focus changes this view, so it stays here. A
+        // toggle, so it looks on while on, and VoiceOver says which.
         ToolbarItem {
-            Button(model.isFocused ? "Leave Focus" : "Focus", systemImage: "scope") {
-                model.isFocused.toggle()
-            }
+            @Bindable var model = model
+            Toggle("Focus", systemImage: "scope", isOn: $model.isFocused)
+                .toggleStyle(.button)
+                .help(model.isFocused ? "Leave Focus (⌘⇧F)" : "Focus (⌘⇧F)")
         }
     }
 }

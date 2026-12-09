@@ -75,4 +75,26 @@ extension XCUIApplication {
         windows.firstMatch.menus.firstMatch.menuItems["Loop \(name)"].click()
         XCTAssertTrue(buttons["Clear Loop"].waitForExistence(timeout: 5))
     }
+
+    /// The session's Focus toggle in the toolbar, whichever kind of element
+    /// the system makes a toggle there.
+    @MainActor
+    var focusToggle: XCUIElement {
+        let kinds: [XCUIElement.ElementType] = [.checkBox, .toggle, .button]
+        return toolbars.descendants(matching: .any)
+            .matching(
+                NSPredicate(
+                    format: "label == 'Focus' AND elementType IN %@", kinds.map(\.rawValue))
+            )
+            .firstMatch
+    }
+
+    /// Whether the toolbar's Focus toggle comes to read `isOn`, as VoiceOver
+    /// says it, within five seconds.
+    @MainActor
+    func focusReads(on isOn: Bool) -> Bool {
+        let reads = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %d", isOn ? 1 : 0), object: focusToggle)
+        return XCTWaiter.wait(for: [reads], timeout: 5) == .completed
+    }
 }
