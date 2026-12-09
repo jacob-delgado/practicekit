@@ -201,6 +201,7 @@ struct PlayerView: View {
             }
             if !model.sections.all.isEmpty {
                 SectionStrip(model: model, renaming: $renaming)
+                SectionActions(model: model, section: model.currentSection, renaming: $renaming)
             }
             if model.chordLane.isShown {
                 ChordLaneView(model: model)

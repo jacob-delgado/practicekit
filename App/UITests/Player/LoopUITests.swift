@@ -36,6 +36,29 @@ final class LoopUITests: XCTestCase {
         XCTAssertTrue(hint.waitForNonExistence(timeout: 5))
     }
 
+    /// A section's actions are on the player for the section playing, not
+    /// only in its Control-click menu.
+    @MainActor
+    func testClickingASectionShowsItsActionsAndLoopsIt() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.outlines["Songs"].staticTexts["Song Parts 120"].click()
+        let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
+            .firstMatch
+        XCTAssertTrue(chorus.waitForExistence(timeout: 10))
+
+        // Act: to the chorus, then its own Loop
+        chorus.click()
+        let loop = app.buttons["Loop"]
+        XCTAssertTrue(loop.waitForExistence(timeout: 5))
+        loop.click()
+
+        // Assert
+        XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Rename…"].exists)
+        try app.auditAccessibility()
+    }
+
     @MainActor
     func testALoopShowsItsPassAndCanStopAfterSome() throws {
         // Arrange
