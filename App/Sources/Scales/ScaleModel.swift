@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Library
 import Observation
 import Practice
 import Theory
@@ -97,6 +98,15 @@ final class ScaleModel {
     /// The scale the step works on, if any; while a check comes first,
     /// the one after it.
     var step: ScaleStep? { Self.step(of: mode) }
+    /// The scale of the session's song's confirmed key, for the step to
+    /// say whether it is that; nil without a song or a confirmed key. Read
+    /// with ``readSongScale(of:)``, or set by a preview.
+    var songScale: SongScale?
+
+    /// Reads the scale of `song`'s confirmed key again.
+    func readSongScale(of song: Song?) {
+        songScale = song.flatMap(SongScale.init(of:))
+    }
 
     private static func step(of mode: Mode) -> ScaleStep? {
         switch mode {

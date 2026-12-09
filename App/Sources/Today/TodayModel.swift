@@ -95,6 +95,9 @@ final class TodayModel {
     private(set) var lastPassedScale: ScaleStep?
     /// The song to work on, by its folder relative to the library.
     var songPath: String? { focus.song?.path }
+    /// The song's own scale, offered beside the path when its key is
+    /// confirmed: read with ``readSongScale(in:)``, or set by a preview.
+    var songScale: SongScale?
     /// Whether the chosen song has gone its last practice days without a
     /// pass, so Today suggests dropping back and rebuilding.
     private(set) var isSongStuck = false
@@ -269,6 +272,12 @@ final class TodayModel {
             case .needsSong: isChoosingChords = true
             }
         }
+    }
+
+    /// Reads the scale of the song to work on, among `songs`, again.
+    func readSongScale(in songs: [Song]) {
+        let song = songPath.flatMap { path in songs.first { $0.relativePath == path } }
+        songScale = song.flatMap(SongScale.init(of:))
     }
 
     /// Drops a song that can no longer play (deleted, or its stems gone).

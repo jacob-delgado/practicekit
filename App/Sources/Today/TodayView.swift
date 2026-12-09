@@ -55,6 +55,8 @@ struct TodayView: View {
         .task(id: model.launchTunedAt) { await model.replanWhenTuningIsDue() }
         .onChange(of: plansBreaks) { model.replan() }
         .onChange(of: songs.map(\.id), initial: true) { model.check(songs) }
+        // On appearing too, as the key may have been confirmed elsewhere.
+        .task(id: model.songPath) { model.readSongScale(in: songs) }
         .focusedSceneValue(\.today, model)
         .focusedSceneValue(
             \.lessonToday,

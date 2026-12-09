@@ -262,8 +262,7 @@ final class ScaleStepUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Start the Minute"].exists)
         XCTAssertFalse(Self.fretboard(in: app).exists)
         let aboutIt = NSPredicate(
-            format: "label CONTAINS %@ OR value CONTAINS %@", "Not tied to the song's key",
-            "Not tied to the song's key")
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Position 1.", "Position 1.")
         XCTAssertFalse(app.staticTexts.matching(aboutIt).firstMatch.exists)
 
         // Act: its first run clean

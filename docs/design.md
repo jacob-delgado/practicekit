@@ -743,8 +743,17 @@ suggestion the user takes is recorded.
   last, that it was); a scale chosen off the path names the path's next
   instead. With every scale on the path passed, the step says so and
   offers *Review Now* on the one played longest ago, or any scale through
-  Choose Scale on Today. A teacher can send a different order. The scale
-  is not tied to the song's key. A scale chosen on Today runs through the
+  Choose Scale on Today. A teacher can send a different order. The path
+  is not tied to the song's key; beside it, once the song's key is
+  confirmed, Today and Choose Scale offer the song's own scale as the
+  song's Key plays it ("The Song's Scale (G Mixolydian)", in the path's
+  shape when the path has that scale, else position 1), and its step says
+  "The scale of Harbor Road's key." A scale step of another scale names
+  the song's and where to find it; with no song or no confirmed key, it
+  says nothing of one. Where the song's scale is a mode with the modes
+  advice still open, Today's offer carries the advice and what fits
+  meanwhile, every note of it in the mode: "Modes are best after: … Until
+  then, G major pentatonic fits Harbor Road." A scale chosen on Today runs through the
   same gate, and once passed is a minute's review, counted in as the
   chord changes' minute is ("1 of 4").
 - **Chord changes,** in two tabs. *1. Choose shapes:* the song's key first,

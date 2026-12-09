@@ -61,6 +61,9 @@ struct SessionView: View {
                 // Paused, the step holds: its review's minute can't start,
                 // nor a scale be marked known.
                 ScaleView(model: scales).disabled(model.isPaused)
+                    .task(id: model.songPath) {
+                        scales.readSongScale(of: model.songPath.flatMap { song(.whole(path: $0)) })
+                    }
             } else {
                 unavailable("Your scale progress couldn't be read.")
             }
