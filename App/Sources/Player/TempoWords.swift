@@ -289,6 +289,8 @@ struct TempoWords {
             typed != estimated, abs(Double(typed) / Double(estimated) - 1) <= Self.roundingLeeway
         else { return nil }
         let tabs = "A tab's tempo is often rounded, a guess, or from another recording"
+        // The click plays the tempo typed, as its line says: the beats agree.
+        if let foundBeatsBPM, ClickGrid.canPlay(typed, onBeatsAt: foundBeatsBPM) { return nil }
         guard let foundBeatsBPM,
             let settled = ClickGrid.tempoSettling(
                 typed, near: estimated, onBeatsAt: foundBeatsBPM, within: Self.roundingLeeway),
@@ -297,7 +299,6 @@ struct TempoWords {
             return "Estimated at \(estimated) BPM by listening. \(tabs): keep \(estimated) "
                 + "unless you're sure of \(typed)."
         }
-        guard !ClickGrid.canPlay(typed, onBeatsAt: foundBeatsBPM) else { return nil }
         let beats =
             settled == Int(foundBeatsBPM.rounded())
             ? "The beats found come at \(settled) BPM."

@@ -677,11 +677,12 @@ Every suggestion the user takes is recorded.
   both, the tempo the click plays for them, "The beats found come at 92
   BPM. A tab's tempo is often rounded, a guess, or from another
   recording: choose 92 to match this recording." ("type 89" where the
-  beats found aren't the estimate, though within 8% of it; nothing once
-  the click plays the tempo typed); otherwise "Estimated at 92 BPM by listening. A tab's tempo is
-  often rounded, a guess, or from another recording: keep 92 unless
-  you're sure of 88." With no tempo, the field is an empty box with BPM
-  after it, and − and + wait for one.
+  beats found aren't the estimate, though within 8% of it); otherwise
+  "Estimated at 92 BPM by listening. A tab's tempo is often rounded, a
+  guess, or from another recording: keep 92 unless you're sure of 88."
+  Nothing once the click plays the tempo typed: the beats found agree
+  with it, as the click's line says. With no tempo, the field is an
+  empty box with BPM after it, and − and + wait for one.
   Return uses the tempo chosen (*Use 46 BPM*), or confirms the one
   found (*Sounds Right*; *Keep 92 BPM* while a tempo of the person's
   own is listed but not chosen, so Return plainly isn't using it); a
