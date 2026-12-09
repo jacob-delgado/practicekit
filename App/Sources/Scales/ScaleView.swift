@@ -195,7 +195,7 @@ extension ScaleView {
         return "\(comesBack) Next time: \(next.title)."
     }
 
-    /// "1, 3 and 7".
+    /// "1, 3, 7 and 21".
     private static func list(_ numbers: [Int]) -> String {
         let words = numbers.map(String.init)
         guard let last = words.last, words.count > 1 else { return words.first ?? "" }
