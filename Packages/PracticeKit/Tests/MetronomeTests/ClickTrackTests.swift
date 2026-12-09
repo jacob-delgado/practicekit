@@ -216,6 +216,20 @@ struct TapTempoTests {
         #expect(abs(tempo - 70.5) < 0.01)
     }
 
+    @Test func moreTapsSteadyTheTempo() throws {
+        // Arrange: sixteen taps on 120 BPM, each 20 ms early or late in turn
+        var tapper = TapTempo()
+        let taps = (0..<16).map { Double($0) * 0.5 + ($0.isMultiple(of: 2) ? 0.02 : -0.02) }
+
+        // Act
+        let tempos = taps.map { tapper.tap(at: $0) }
+
+        // Assert: the last few taps alone would say about 122
+        let last = try #require(tempos.last)
+        let tempo = try #require(last)
+        #expect(abs(tempo - 120) < 0.25)
+    }
+
     @Test func aStrayTapBetweenBeatsIsIgnored() {
         // Arrange: taps half a second apart, one early tap among them
         var tapper = TapTempo()
