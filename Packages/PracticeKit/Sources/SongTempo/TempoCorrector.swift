@@ -65,12 +65,12 @@ public final class TempoCorrector {
     /// tempo outside the journal reads every change, never only the last.
     public private(set) var corrections: [Correction] = []
 
-    /// The last change published, saved, partly saved or undone; nil
-    /// before any.
-    public var lastCorrection: Correction? { corrections.last }
-    /// The last change of each song, by its path: only that one can be
-    /// undone, or redone once undone.
-    @ObservationIgnored private var latest: [String: UUID] = [:]
+    /// Each song's changes that Undo can put back, by its path, oldest
+    /// first: the last one, and once it is undone the one before it.
+    @ObservationIgnored private var undoable: [String: [UUID]] = [:]
+    /// Each song's undos that Redo can save again, by its path, the last
+    /// undone last. Any other change of the song ends them.
+    @ObservationIgnored private var redoable: [String: [UUID]] = [:]
 
     /// Why a tempo couldn't be saved.
     public enum Failure: Error {
@@ -79,7 +79,8 @@ public final class TempoCorrector {
         /// The correction needs a tempo the song, as saved, hasn't got.
         case noTempoToCorrect
         /// The song's tempo changed since, so an undo or redo of an older
-        /// change has nothing left to put back.
+        /// change has nothing left to put back; or a change partly saved
+        /// waits to be finished.
         case changedSince
     }
 
@@ -219,9 +220,18 @@ public final class TempoCorrector {
     /// info can't be put back either, the failure says the song has its new
     /// tempo and its runs the old, for Try Again to make them agree. A
     /// change partly saved before is finished first, as a step of its own:
-    /// when it can't be, nothing of this one is saved.
+    /// when it can't be, nothing of this one is saved. Undo can put the
+    /// change back (``undo(_:)``), and Redo of the song's changes undone
+    /// before ends.
     @discardableResult
     public func save(_ saving: Saving) throws -> Saved {
+        let saved = try saveChange(saving)
+        noteSaved(saved, redoing: nil)
+        return saved
+    }
+
+    /// Saves `saving` as ``save(_:)`` says, but for Undo and Redo.
+    private func saveChange(_ saving: Saving) throws -> Saved {
         let path = saving.song.relativePath
         if let pending = disagreeing[path] {
             guard !pending.isSaving(saving) else { return try saveAgain(pending, saving) }
@@ -235,6 +245,7 @@ public final class TempoCorrector {
             }
         } catch is SongInfo.Disagreement {
             disagreeing[path] = Disagreeing(following: .moving(saving), since: movesBefore)
+            forgetUndo(ofSongAt: path)
             publish(Correction(songPath: path, move: nil, undoing: nil))
             throw Self.partlySaved(saving)
         }
@@ -293,21 +304,26 @@ public final class TempoCorrector {
             recordedBefore: date)
     }
 
+}
+
+/// Undo and Redo: each song's changes put back one at a time, and saved
+/// again.
+extension TempoCorrector {
     /// Puts `saved`'s song back at the tempo it had, estimated again if it
     /// was, and its runs and goals as they were. Both are put back or
     /// neither; when the info can't be put back as it was either, the
     /// failure says the song has its old tempo and its runs the new, for
-    /// Try Again to make them agree. Only the song's last change can be
-    /// undone: once it changed again, in any window,
-    /// ``Failure/changedSince``; Redo saves the change again
-    /// (``save(_:)``).
+    /// Try Again to make them agree. The song's last change standing can
+    /// be undone, and then the one before it: once the song changed
+    /// otherwise since, ``Failure/changedSince``. Redo saves the change
+    /// again (``redo(_:)``).
     public func undo(_ saved: Saved) throws -> Undone {
         let saving = saved.saving
         let path = saving.song.relativePath
         if let pending = disagreeing[path], pending.isUndoing(saved) {
             return try undoAgain(pending, saved)
         }
-        guard isLatest(saved.correction) else { throw Failure.changedSince }
+        guard canUndo(saved) else { throw Failure.changedSince }
         let putBackAt = Date.now
         do {
             try saving.previous.putBack(
@@ -317,10 +333,14 @@ public final class TempoCorrector {
             }
         } catch is SongInfo.Disagreement {
             disagreeing[path] = Disagreeing(following: .puttingBack(saved), since: putBackAt)
+            forgetUndo(ofSongAt: path)
             publish(Correction(songPath: path, move: nil, undoing: nil))
             throw Self.partlyUndone(saving)
         }
-        return Undone(saved: saved, correction: publishUndo(of: saved, at: putBackAt))
+        let correction = publishUndo(of: saved, at: putBackAt)
+        undoable[path]?.removeLast()
+        redoable[path, default: []].append(correction.id)
+        return Undone(saved: saved, correction: correction)
     }
 
     /// Try Again of undoing `saved`, partly done (`pending`): its tempo is
@@ -361,19 +381,59 @@ public final class TempoCorrector {
             saved: "\(saving.song.name)'s tempo as it was", notDone: "move its runs back to match")
     }
 
-    /// Whether `correction` is its song's last change, so Undo or Redo
-    /// can act on it.
-    public func isLatest(_ correction: Correction) -> Bool {
-        latest[correction.songPath] == correction.id && disagreeing[correction.songPath] == nil
+    /// Saves the change `undone` put back again, as ``save(_:)`` does.
+    /// The song's last undo can be redone, and then the one before it:
+    /// once the song changed otherwise since, ``Failure/changedSince``. A
+    /// redo partly saved is tried again here too.
+    @discardableResult
+    public func redo(_ undone: Undone) throws -> Saved {
+        let saving = undone.saved.saving
+        let isTryAgain = disagreeing[saving.song.relativePath]?.isSaving(saving) == true
+        guard isTryAgain || canRedo(undone) else { throw Failure.changedSince }
+        let saved = try saveChange(saving)
+        noteSaved(saved, redoing: isTryAgain ? nil : undone)
+        return saved
+    }
+
+    /// Whether Undo can put `saved` back: it is the last of its song's
+    /// changes still standing, and none waits to be finished.
+    private func canUndo(_ saved: Saved) -> Bool {
+        let path = saved.saving.song.relativePath
+        return disagreeing[path] == nil && undoable[path]?.last == saved.correction.id
+    }
+
+    /// Whether Redo can save again what `undone` put back: it is its
+    /// song's last undo, nothing changed it since, and no change waits to
+    /// be finished.
+    private func canRedo(_ undone: Undone) -> Bool {
+        let path = undone.saved.saving.song.relativePath
+        return disagreeing[path] == nil && redoable[path]?.last == undone.correction.id
+    }
+
+    /// Offers `saved` to Undo. Redoing `undone` takes it off Redo; any
+    /// other change of the song ends Redo.
+    private func noteSaved(_ saved: Saved, redoing undone: Undone?) {
+        let path = saved.saving.song.relativePath
+        if let undone, redoable[path]?.last == undone.correction.id {
+            redoable[path]?.removeLast()
+        } else {
+            redoable[path] = nil
+        }
+        undoable[path, default: []].append(saved.correction.id)
+    }
+
+    /// Ends Undo and Redo of the song at `path`: what they would put back
+    /// is gone.
+    private func forgetUndo(ofSongAt path: String) {
+        undoable[path] = nil
+        redoable[path] = nil
     }
 
     /// Says a song's tempo changed: every window reads the library again,
-    /// what keeps runs in memory moves them, and an undo of an older change
-    /// of the song goes.
+    /// and what keeps runs outside the journal moves them.
     @discardableResult
     private func publish(_ correction: Correction) -> Correction {
         announce()
-        latest[correction.songPath] = correction.id
         corrections.append(correction)
         return correction
     }

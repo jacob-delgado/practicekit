@@ -98,11 +98,12 @@ struct PlayerView: View {
                 if ready, let startLoop { model.setLoop(startLoop) }
             }
             .onChange(of: model.phase, initial: true) { loaded?(model.phase) }
-            // Undo of an older change to the song's tempo, made here or in
-            // another window, has nothing left to put back.
-            .onChange(of: corrector?.lastCorrection) { _, correction in
+            // Undo of the song's tempo changes made here can't step back
+            // past one made in another window.
+            .onChange(of: corrector?.corrections.count) { heard, _ in
                 model.tempoEditor?.endUndo(
-                    after: correction, ofSong: model.song.relativePath, on: undoManager)
+                    ifChangedElsewhereAfter: heard ?? 0, ofSong: model.song.relativePath,
+                    on: undoManager)
             }
             .onChange(of: librarySong) { _, song in
                 if let song { model.song = song }

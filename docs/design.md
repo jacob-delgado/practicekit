@@ -699,15 +699,19 @@ Every suggestion the user takes is recorded.
   *Edit › Undo Change Song Tempo* puts the tempo back, estimated again
   if it was, and the runs and goals exactly as they were (91 halved to
   46 comes back as 91, not 92), moving any played since back too;
-  *Redo* saves it again. Undo goes when the song closes, and when its
-  tempo changes again, in this window or another: only the song's last
-  change can be undone. A session's first runs come back exactly too.
+  *Redo* saves it again. Undo steps back through the song's changes made
+  in this window one at a time, and Redo forward again. Both go when the
+  song closes, when its tempo changes in another window or a session,
+  and when an undo or redo can't be saved, since they couldn't step past
+  it; Try Again then finishes it. A session's first
+  runs come back exactly too.
   If the journal can't be saved, the song's tempo is put back; if that
   fails as well, the person reads that the new tempo was saved but its
   runs couldn't be moved to match, with Try Again, which moves only the
   runs from before the new tempo was saved; the next change to that
-  song's tempo first moves those runs to it, then moves them all (until
-  the app quits).
+  song's tempo first moves those runs to it, as a step of its own, then
+  moves them all (until the app quits). An undo that puts the tempo back
+  but not the runs is said and finished the same way.
   While the journal isn't open, the warning comes first ("Your practice
   journal couldn't open, so you can confirm this tempo but not change
   it. Choosing your library folder again usually fixes it.") with
