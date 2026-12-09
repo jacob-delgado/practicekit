@@ -226,7 +226,9 @@ practice*, with *Count this as practice* and *Start today's session*.
   player can lose where the bar begins, so a grouping makes beat 1 a
   strong accent: as loud as an accent and higher still (the hi-hat
   brighter; the spoken count says "one" as loud as an accent). It shows
-  the preset the beats match, or *Custom* when they were set by hand.
+  the preset the beats match, and none when they were set by hand. Under
+  the lights a line says what clicking one does: "Click a light to change
+  its beat: strong accent, accent, normal or silent."
 - Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1 (the
   default, a bar to come in on) or 2 bars. It plays every click the
   rhythm plays and the beats it leaves silent, the first accented and any
