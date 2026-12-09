@@ -124,7 +124,14 @@ struct QuizBankTests {
     }
 
     @Test(arguments: [
-        ("ear.direction.up.4", "The second note went up 4 half steps (4 frets)."),
+        (
+            "ear.direction.up.4",
+            "The second note went up 4 half steps (4 frets). Hum both notes: your voice goes up with them."
+        ),
+        (
+            "ear.direction.down.2",
+            "The second note went down 2 half steps (2 frets). Hum both notes: your voice goes down with them."
+        ),
         ("ear.same.1", "The second note was 1 half step (1 fret) higher."),
         (
             "ear.majorMinor.minor",
@@ -300,6 +307,15 @@ struct QuizBankTests {
 
         // Assert
         #expect(question.explanation == explanation)
+    }
+
+    /// A fourth is heard on every guitar's two lowest open strings.
+    @Test func aFourthGoingUpIsTheOpenLowEToTheOpenA() throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == "ear.up.5" })
+
+        // Assert
+        #expect(question.explanation.contains("the open low E to the open A"))
     }
 
     /// A missed major-or-minor chord is played both ways on its root, the

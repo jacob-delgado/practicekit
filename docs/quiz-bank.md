@@ -1459,14 +1459,14 @@ Ear-training questions start on a different root each time they play.
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
-| Is the second note higher or lower? | Plays notes 0, 2 in turn | Higher | Lower | The second note went up 2 half steps (2 frets). |
-| Is the second note higher or lower? | Plays notes 0, -2 in turn | Lower | Higher | The second note went down 2 half steps (2 frets). |
-| Is the second note higher or lower? | Plays notes 0, 4 in turn | Higher | Lower | The second note went up 4 half steps (4 frets). |
-| Is the second note higher or lower? | Plays notes 0, -4 in turn | Lower | Higher | The second note went down 4 half steps (4 frets). |
-| Is the second note higher or lower? | Plays notes 0, 5 in turn | Higher | Lower | The second note went up 5 half steps (5 frets). |
-| Is the second note higher or lower? | Plays notes 0, -5 in turn | Lower | Higher | The second note went down 5 half steps (5 frets). |
-| Is the second note higher or lower? | Plays notes 0, 7 in turn | Higher | Lower | The second note went up 7 half steps (7 frets). |
-| Is the second note higher or lower? | Plays notes 0, -7 in turn | Lower | Higher | The second note went down 7 half steps (7 frets). |
+| Is the second note higher or lower? | Plays notes 0, 2 in turn | Higher | Lower | The second note went up 2 half steps (2 frets). Hum both notes: your voice goes up with them. |
+| Is the second note higher or lower? | Plays notes 0, -2 in turn | Lower | Higher | The second note went down 2 half steps (2 frets). Hum both notes: your voice goes down with them. |
+| Is the second note higher or lower? | Plays notes 0, 4 in turn | Higher | Lower | The second note went up 4 half steps (4 frets). Hum both notes: your voice goes up with them. |
+| Is the second note higher or lower? | Plays notes 0, -4 in turn | Lower | Higher | The second note went down 4 half steps (4 frets). Hum both notes: your voice goes down with them. |
+| Is the second note higher or lower? | Plays notes 0, 5 in turn | Higher | Lower | The second note went up 5 half steps (5 frets). Hum both notes: your voice goes up with them. |
+| Is the second note higher or lower? | Plays notes 0, -5 in turn | Lower | Higher | The second note went down 5 half steps (5 frets). Hum both notes: your voice goes down with them. |
+| Is the second note higher or lower? | Plays notes 0, 7 in turn | Higher | Lower | The second note went up 7 half steps (7 frets). Hum both notes: your voice goes up with them. |
+| Is the second note higher or lower? | Plays notes 0, -7 in turn | Lower | Higher | The second note went down 7 half steps (7 frets). Hum both notes: your voice goes down with them. |
 | Are the two notes the same or different? | Plays notes 0, 0 in turn | Same | Different | Both notes were the same pitch. |
 | Are the two notes the same or different? | Plays notes 0, 1 in turn | Different | Same | The second note was 1 half step (1 fret) higher. |
 | Are the two notes the same or different? | Plays notes 0, 2 in turn | Different | Same | The second note was 2 half steps (2 frets) higher. |
@@ -1481,7 +1481,7 @@ Ear-training questions start on a different root each time they play.
 |---|---|---|---|---|
 | Which interval do you hear? | Plays notes 0, 2 in turn | Major second | Major third; Perfect fourth; Perfect fifth; Octave | Major second going up: 2 half steps (2 frets), a whole step, like the first two notes of a major scale. |
 | Which interval do you hear? | Plays notes 0, 4 in turn | Major third | Perfect fourth; Major second; Perfect fifth; Octave | Major third going up: 4 half steps (4 frets), the bright third of a major chord. |
-| Which interval do you hear? | Plays notes 0, 5 in turn | Perfect fourth | Major third; Perfect fifth; Major second; Octave | Perfect fourth going up: 5 half steps (5 frets), open and settled. |
+| Which interval do you hear? | Plays notes 0, 5 in turn | Perfect fourth | Major third; Perfect fifth; Major second; Octave | Perfect fourth going up: 5 half steps (5 frets), open and settled, like the open low E to the open A. |
 | Which interval do you hear? | Plays notes 0, 7 in turn | Perfect fifth | Perfect fourth; Major third; Major second; Octave | Perfect fifth going up: 7 half steps (7 frets), the root and fifth of a power chord. |
 | Which interval do you hear? | Plays notes 0, 12 in turn | Octave | Perfect fifth; Perfect fourth; Major third; Major second | Octave going up: 12 half steps (12 frets), the same note, higher. |
 | Is this scale major or minor? | Plays notes 0, 2, 4, 5, 7, 9, 11, 12 in turn | Major | Minor | It was the major scale: the third note up from home is 4 half steps (4 frets) above it, bright like a major chord. |

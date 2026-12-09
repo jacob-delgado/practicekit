@@ -23,7 +23,7 @@ extension QuizBank {
         "the same note", "the smallest step, tense",
         "a whole step, like the first two notes of a major scale",
         "the darker third of a minor chord", "the bright third of a major chord",
-        "open and settled",
+        "open and settled, like the open low E to the open A",
         "half an octave: restless, it wants to move", "the root and fifth of a power chord",
         "bittersweet, wide", "warm and wide", "the 7 in a dominant 7 chord, bluesy",
         "one fret short of the octave: it leans up", "the same note, higher",
@@ -65,7 +65,8 @@ extension QuizBank {
                     presentation: .sound(.melody([0, up ? size : -size])),
                     answer: up ? "Higher" : "Lower", either: "Higher", or: "Lower",
                     explanation:
-                        "The second note went \(up ? "up" : "down") \(halfStepsAndFrets(size)).")
+                        "The second note went \(up ? "up" : "down") \(halfStepsAndFrets(size)). Hum both notes: your voice goes \(up ? "up" : "down") with them."
+                )
             }
         }
     }
