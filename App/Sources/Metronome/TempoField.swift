@@ -3,11 +3,14 @@ import SwiftUI
 /// A tempo that reads as text and becomes a field when clicked, to type a
 /// number of beats a minute. Return or clicking away sets it (kept within
 /// `range`); Escape leaves it as it was. Never a field until clicked, so
-/// Space and Return keep working on the page.
+/// Space and Return keep working on the page; a page whose keys would
+/// take the field's (a sheet's Return and Escape) hears when it is one
+/// through `onEditingChanged`, to set them aside.
 struct TempoField: View {
     @Binding var bpm: Double
     let range: ClosedRange<Double>
     var font: Font = .body
+    var onEditingChanged: (Bool) -> Void = { _ in }
     @State private var isEditing = false
     @State private var text = ""
     @FocusState private var isFocused: Bool
@@ -22,7 +25,7 @@ struct TempoField: View {
                     .multilineTextAlignment(.trailing)
                     .focused($isFocused)
                     .onSubmit(commit)
-                    .onExitCommand { isEditing = false }
+                    .onExitCommand { setEditing(false) }
                     .onChange(of: isFocused) { if !isFocused { commit() } }
                     // Focus once the field is on screen: AppKit won't make a
                     // field first responder while it is still being added.
@@ -36,7 +39,7 @@ struct TempoField: View {
         } else {
             Button {
                 text = "\(Int(bpm.rounded()))"
-                isEditing = true
+                setEditing(true)
             } label: {
                 Text("\(Int(bpm.rounded())) BPM").font(font.monospacedDigit())
             }
@@ -56,7 +59,12 @@ struct TempoField: View {
         if let typed = Double(digits.trimmingCharacters(in: .whitespaces)) {
             bpm = min(max(typed.rounded(), range.lowerBound), range.upperBound)
         }
-        isEditing = false
+        setEditing(false)
+    }
+
+    private func setEditing(_ editing: Bool) {
+        isEditing = editing
+        onEditingChanged(editing)
     }
 }
 

@@ -28,7 +28,7 @@ extension XCUIApplication {
     }
 }
 
-/// Reading a song's tempo, and choosing one in Song Tempo.
+/// Reading a song's tempo, and choosing and typing one in Song Tempo.
 extension XCUIElement {
     /// The song's tempo in this element, once it reads `line`: "120 BPM".
     @MainActor
@@ -47,5 +47,17 @@ extension XCUIElement {
         let row = radioButtons["Tempo, \(line)"]
         row.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
             .withOffset(CGVector(dx: -8, dy: 0)).click()
+    }
+
+    /// Types `bpm` as this sheet's tempo, as a tab prints it, and sets it
+    /// with Return.
+    @MainActor
+    func typeTempo(_ bpm: String) {
+        buttons["Tempo"].click()
+        let field = textFields["Tempo in beats a minute"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText(bpm + "\r")
     }
 }
