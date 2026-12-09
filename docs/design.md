@@ -324,17 +324,22 @@ by the input and output latency; tempo and length lock once a loop exists.
 - **Edit Plan…** (also in the Session menu) opens a sheet to change the
   plan before approving it, headed as Today heads it ("First sitting: 60
   of your 120 minutes" on a long day): each step's minutes (1 to 60), its
-  place (select it, then Move Up or Move Down under the list, ⌥⌘↑ or ⌥⌘↓,
-  or drag it: one way to move, as a Mac list has), removing a step, and
-  adding one of the method's steps or what's chosen. The list is as tall
-  as its steps, up to eight and a half rows: a full plan's eight fit
-  whole, on the smallest screen too, with no space under a shorter one,
-  and a longer plan shows half a row to say the list scrolls. A step
-  removed leaves its room, so what's under the list stays under the
-  pointer. The total follows the edits, and Done waits for at least 5 minutes. *Reset to
-  Suggested* goes back, in the sheet and on Today. Changing what to work on
-  or the length suggests a new plan. *Start Session* approves the plan; a
-  plan never starts on its own.
+  place and whether it stays, and adding one of the method's steps or
+  what's chosen. A step is moved or removed as a Mac list's row is:
+  select it, then *Move Up*, *Move Down* or *Remove Step* in the row of
+  buttons right under the list (⌥⌘↑, ⌥⌘↓, Delete; *Remove Step* is in its
+  context menu too), or drag it to move it. That is one way to move, and
+  no row has a remove button of its own, where one slip beside its −
+  would take the step out. Until a step is selected, a line beside the
+  buttons says to select one. The list is as tall as its steps, up to
+  eight and a half rows: a full plan's eight fit whole, on the smallest
+  screen too, with no space under a shorter one, and a longer plan shows
+  half a row to say the list scrolls. A step removed leaves its room, so
+  what's under the list stays under the pointer. The total follows the
+  edits, and Done waits for at least 5 minutes. *Reset to Suggested* goes
+  back, in the sheet (at its bottom left, apart from Cancel and Done) and
+  on Today. Changing what to work on or the length suggests a new plan.
+  *Start Session* approves the plan; a plan never starts on its own.
 - **Today's goals:** tempo, clean streak, time or items, free text; each
   marked *from your teacher*, *added by you* or *suggested by PracticeKit*
   (shown only when none are set). Check off, add, remove. A tempo or a

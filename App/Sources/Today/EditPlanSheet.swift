@@ -3,8 +3,10 @@ import SwiftUI
 
 /// Changing the plan before it starts (docs/design.md, *Today*): each
 /// step's minutes, its place, and which steps there are; the total follows.
-/// Done keeps the changes, Cancel drops them, and Reset to Suggested goes
-/// back to the plan as suggested.
+/// A step is moved or removed as a Mac list's row is: selected, then the
+/// buttons under the list, their keys or its context menu. Done keeps the
+/// changes, Cancel drops them, and Reset to Suggested goes back to the plan
+/// as suggested.
 struct EditPlanSheet: View {
     /// What can be added: the chosen items and the method's steps.
     let offered: [PracticeStep]
@@ -18,8 +20,8 @@ struct EditPlanSheet: View {
     @State private var draft: PlanDraft
     @State private var selection: PlannedStep.ID?
     /// The most steps the list has held since the sheet opened, which it
-    /// keeps room for: a step removed leaves its row, so what's under the
-    /// list stays under the pointer.
+    /// keeps room for: a step removed leaves its row, so the buttons under
+    /// the list stay under the pointer.
     @State private var roomForRows: Int
     /// A step's row: its name over what it works on, beside − and +.
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
@@ -56,25 +58,39 @@ struct EditPlanSheet: View {
             if isTooShort {
                 Text("A session is at least \(SessionPlan.shortest) minutes.")
             }
-            List(selection: $selection) {
-                ForEach(draft.steps) { step in
-                    // In a stack of its own: a preview crashes in SwiftUI's
-                    // list when a row's type is an opaque view declared in
-                    // the file it previews (App/CLAUDE.md, Previews).
-                    HStack { row(step) }.tag(step.id)
-                }
-                .onMove(perform: move)
+            VStack(alignment: .leading, spacing: 8) {
+                steps
+                arranging
             }
-            // Every row as tall, so the list's height shows whole rows.
-            .environment(\.defaultMinListRowHeight, rowHeight)
-            .accessibilityLabel("Steps")
-            .frame(height: listHeight)
             adding
             controls
         }
         .padding(20)
         .frame(width: 540)
         .onChange(of: draft.steps.count) { _, count in roomForRows = max(roomForRows, count) }
+    }
+
+    private var steps: some View {
+        List(selection: $selection) {
+            ForEach(draft.steps) { step in
+                // In a stack of its own: a preview crashes in SwiftUI's
+                // list when a row's type is an opaque view declared in
+                // the file it previews (App/CLAUDE.md, Previews).
+                HStack { row(step) }.tag(step.id)
+            }
+            .onMove(perform: move)
+        }
+        // Every row as tall, so the list's height shows whole rows.
+        .environment(\.defaultMinListRowHeight, rowHeight)
+        .onDeleteCommand(perform: removeSelection)
+        .contextMenu(forSelectionType: PlannedStep.ID.self) { ids in
+            if let id = ids.first {
+                Button("Remove Step") { remove(id) }
+                    .disabled(!canRemove)
+            }
+        }
+        .accessibilityLabel("Steps")
+        .frame(height: listHeight)
     }
 
     private func row(_ step: PlannedStep) -> some View {
@@ -95,29 +111,47 @@ struct EditPlanSheet: View {
                 text: "\(step.minutes) min", spoken: "\(step.minutes) minutes", minWidth: 48
             )
             .fixedSize()
-            Button("Remove \(title)", systemImage: "minus.circle") {
-                remove(step.id)
-            }
-            .disabled(draft.steps.count == 1)
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
     }
 
-    private var controls: some View {
+    /// Moving and removing the selected step, under the list's leading
+    /// edge as a Mac list's buttons are; until a step is selected, a line
+    /// says why they are off.
+    private var arranging: some View {
         HStack {
-            Button("Reset to Suggested") { draft.reset() }
-                .disabled(!draft.isEdited)
             // As a Mac list moves a row: select it, then Move Up or Down
             // (⌥⌘↑, ⌥⌘↓), or drag it.
             Button("Move Up") { moveSelection(by: -1) }
                 .keyboardShortcut(.upArrow, modifiers: [.option, .command])
                 .disabled(!canMoveSelection(by: -1))
-                .help("Move the selected step up (⌥⌘↑)")
+                .help(hasSelection ? "Move the selected step up (⌥⌘↑)" : Self.selectFirst)
             Button("Move Down") { moveSelection(by: 1) }
                 .keyboardShortcut(.downArrow, modifiers: [.option, .command])
                 .disabled(!canMoveSelection(by: 1))
-                .help("Move the selected step down (⌥⌘↓)")
+                .help(hasSelection ? "Move the selected step down (⌥⌘↓)" : Self.selectFirst)
+            Button("Remove Step", action: removeSelection)
+                .disabled(!hasSelection || !canRemove)
+                .help(
+                    canRemove
+                        ? "Remove the selected step (Delete)" : "A plan keeps at least one step")
+            if !hasSelection {
+                Text("Select a step to move or remove it.")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Why Move Up and Move Down are off with nothing selected, and the
+    /// other way to move a step.
+    private static let selectFirst = "Select a step to move it, or drag it."
+
+    private var controls: some View {
+        HStack {
+            Button("Reset to Suggested") { draft.reset() }
+                .disabled(!draft.isEdited)
             Spacer()
             Button("Cancel", role: .cancel) { done(nil) }
                 .keyboardShortcut(.cancelAction)
@@ -158,6 +192,12 @@ struct EditPlanSheet: View {
     private var listHeight: CGFloat {
         CGFloat(min(Double(roomForRows), Self.rowsInSight)) * rowHeight + Self.listMargins
     }
+
+    /// Whether a step in the list is selected.
+    private var hasSelection: Bool { draft.steps.contains { $0.id == selection } }
+
+    /// Whether a step can be removed: a plan keeps at least one.
+    private var canRemove: Bool { draft.steps.count > 1 }
 
     private func title(of step: PracticeStep) -> String {
         let kind = step.title
@@ -200,15 +240,25 @@ struct EditPlanSheet: View {
         do { try draft.move(id, by: offset) } catch { Self.nothingToDo(error) }
     }
 
+    private func removeSelection() {
+        if let selection { remove(selection) }
+    }
+
+    /// Removes the step `id`. When it was selected, the step that took its
+    /// place is, as in a Mac list, so Delete again removes the next.
     private func remove(_ id: PlannedStep.ID) {
-        do { try draft.remove(id) } catch { Self.nothingToDo(error) }
+        guard let index = draft.steps.firstIndex(where: { $0.id == id }) else { return }
+        do {
+            try draft.remove(id)
+            if selection == id { selection = draft.steps[min(index, draft.steps.count - 1)].id }
+        } catch { Self.nothingToDo(error) }
     }
 
     /// What an edit that failed needs: nothing. The sheet offers only edits
-    /// that can be made: minutes within the stepper's range, Remove off for
-    /// the last step, moves within the list. What can still fail is moving
-    /// a selected step that has since been removed, and there is nothing to
-    /// move.
+    /// that can be made: minutes within the stepper's range, Remove Step
+    /// off for the last step, moves within the list. What can still fail is
+    /// moving a selected step that has since been removed, and there is
+    /// nothing to move.
     private static func nothingToDo(_ error: PlanDraft.EditError) {
         switch error {
         case .noSuchStep, .minutesOutOfRange, .lastStep: break
