@@ -27,6 +27,10 @@ public struct ScaleStep: Hashable, Sendable {
     /// "A minor pentatonic, position 1".
     public var title: String { "\(scale.name), \(position.name)" }
 
+    /// "A minor pentatonic (position 1)": the title within a sentence,
+    /// where its comma would run into the words after it.
+    public var titleInASentence: String { "\(scale.name) (\(position.name))" }
+
     /// The step `id` names, as ``id`` writes it; nil for an id that names
     /// none.
     public init?(id: String) {

@@ -49,6 +49,19 @@ struct ScalePathTests {
         #expect(first.id == "9-minorPentatonic-1")
     }
 
+    /// In a sentence the position is set apart without a comma, which
+    /// would run into the words after it.
+    @Test func aStepsTitleInASentenceSetsThePositionApart() throws {
+        // Arrange
+        let first = try #require(ScalePath.current(passed: []))
+
+        // Act
+        let title = first.titleInASentence
+
+        // Assert
+        #expect(title == "A minor pentatonic (position 1)")
+    }
+
     @Test func aPassedScaleMovesThePathOn() throws {
         // Arrange
         let first = try #require(ScalePath.beginner.first)

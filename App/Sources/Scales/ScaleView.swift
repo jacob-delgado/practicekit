@@ -25,7 +25,9 @@ struct ScaleView: View {
                 if let check = model.check {
                     ScaleCheckView(step: check)
                 } else {
-                    if let result = model.coldRunResult { ColdRunResultLine(result: result) }
+                    if let result = model.coldRunResult {
+                        ColdRunResultLine(result: result, cleanToPass: model.rules.cleanToPass)
+                    }
                     if let step = model.step {
                         header(step)
                         if model.showsTheScale { scale(step) }
@@ -176,13 +178,14 @@ extension ScaleView {
     static func afterPassing(
         _ step: ScaleStep, next: ScaleStep?, reviewDay: Date, checkDays: [Int]
     ) -> String {
+        // Named, since the next scale is named beside it.
         let comesBack =
-            "You'll play it from memory in \(list(checkDays)) days, then on review \(weekday(reviewDay))s, in turn with your other passed scales."
+            "You'll play \(step.titleInASentence) from memory in \(list(checkDays)) days, then in the \(weekday(reviewDay)) review, in turn with your other passed scales."
         guard ScalePath.beginner.contains(step) else {
             return next.map { "\(comesBack) Next on your path: \($0.title)." } ?? comesBack
         }
         guard let next else { return "That was the last scale on the path. \(comesBack)" }
-        return "Next time: \(next.title). \(comesBack)"
+        return "\(comesBack) Next time: \(next.title)."
     }
 
     /// "1, 3 and 7".

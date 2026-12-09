@@ -636,10 +636,11 @@ suggestion the user takes is recorded.
   and down at one note a click with the click at 80 BPM and judged with
   Clean or Miss (Return or Delete), which count no rep of the step's own
   scale (the coach says so, in place of its count). Then the step's own work shows, under how it went: "Clean from
-  memory: … stays passed"; a miss, the day it is played from memory
-  again; a second miss in a row, that it goes back on the path to pass
-  its first part again at 80 BPM, which the path brings before any new
-  scale. After its check days a scale joins the weekly turn: once a week,
+  memory: A minor pentatonic (position 1) stays passed"; a miss, the day
+  it is played from memory again; a second miss in a row, that it comes
+  back for a refresher, the part below to pass 5 clean in a row again,
+  and the step goes to that part, as the path brings a slipped scale
+  before any new one. After its check days a scale joins the weekly turn: once a week,
   on the warm-up's loosening day (the same day of the week every week,
   which the step names: "Each Wednesday"), the step is instead a minute's
   review of the passed scale played longest ago, on the path or chosen
@@ -650,9 +651,10 @@ suggestion the user takes is recorded.
   rest of the minute is played relaxed, with nothing to count at its
   end. *How to play it* is folded away in a review, so the first time's
   instructions don't read as the review's. Passing a scale says when it
-  comes back, in plain words ("You'll play it from memory in 1, 3 and 7
-  days, then on review Wednesdays, in turn with your other passed
-  scales."), with the path's next ("Next time: …", or for the path's
+  comes back, in plain words, naming it ("You'll play A minor
+  pentatonic (position 1) from memory in 1, 3 and 7 days, then in the
+  Wednesday review, in turn with your other passed scales."), then the
+  path's next ("Next time: …", or for the path's
   last, that it was); a scale chosen off the path names the path's next
   instead. With every scale on the path passed, the step says so and
   offers *Review Now* on the one played longest ago, or any scale through
