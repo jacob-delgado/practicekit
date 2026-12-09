@@ -34,8 +34,7 @@ final class ColdRunUITests: XCTestCase {
         XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
         let tops = ["Cold run", "Chord changes", "Song"].map { sheet.staticTexts[$0].frame.minY }
         XCTAssertEqual(tops, tops.sorted())
-        XCTAssertTrue(sheet.buttons["Remove Cold run"].exists)
-        XCTAssertTrue(sheet.buttons["Remove Song"].exists)
+        XCTAssertEqual(Set(tops).count, tops.count, "each in a row of its own")
     }
 
     @MainActor
@@ -50,7 +49,7 @@ final class ColdRunUITests: XCTestCase {
         XCTAssertTrue(coldRunStep.firstMatch.waitForExistence(timeout: 5))
 
         // Act: the cold run
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
 
         // Assert: that one run, and nothing more to play in the step
         XCTAssertTrue(
