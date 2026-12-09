@@ -43,6 +43,9 @@ final class OpenLibrary {
                 problems.attempt(.notSaved("the test's passed scales")) {
                     try UITestScales.passIfAsked(in: journal, on: .now)
                 }
+                problems.attempt(.notSaved("the test's practice yesterday")) {
+                    try UITestHistory.practiceIfAsked(in: journal, on: .now)
+                }
             }
         #endif
     }

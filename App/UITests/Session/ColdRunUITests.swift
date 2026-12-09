@@ -90,4 +90,36 @@ final class ColdRunUITests: XCTestCase {
                 NSPredicate(format: "label == %@ OR value == %@", normal, normal)
             ).firstMatch.waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testAColdRunThatCanCountSaysSoAndSetsTheSongUp() throws {
+        // Arrange: Song 120 held at full speed yesterday, its cold run asked
+        // for
+        let app = FixtureLibrary(songs: ["Song 120"], heldYesterday: ("Song 120", 120)).launch()
+        app.startSession(song: "Song 120")
+        let canCount =
+            "You hold Song 120 at full speed, so this cold run can count: clean at full speed "
+            + "with the song's guitar off, it's day 1 of 2. A missed one starts the count again."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", canCount, canCount)
+            ).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+
+        // Act: set up as it says
+        app.buttons["Full Speed, No Guitar"].click()
+
+        // Assert: set up, so the button goes
+        XCTAssertTrue(app.buttons["Full Speed, No Guitar"].waitForNonExistence(timeout: 5))
+
+        // Act: the cold run
+        app.buttons["Clean"].click()
+
+        // Assert: played as one that counts
+        let said = "Cold run: clean at full speed (120 BPM), with the song's guitar off"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", said, said)
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
 }

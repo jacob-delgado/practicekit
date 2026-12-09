@@ -146,6 +146,55 @@ protocol RunsPlayed: AnyObject {
     func forgetPlayed()
 }
 
+/// Whether the day's cold run can count toward playing the song alone.
+extension SessionModel {
+    /// How far the song was past full speed as the session started, by
+    /// its full speed as last shown; nil until it shows one.
+    var fullSpeedStage: FullSpeedStage? {
+        guard let fullSpeed = sessionSongFullSpeedBPM else { return nil }
+        return FullSpeedStage(
+            held: songBefore.held, coldRuns: songBefore.coldRuns, fullSpeedBPM: fullSpeed,
+            coldRunDaysNeeded: rules.coldRunDaysToPass)
+    }
+
+    /// Before the day's cold run of the whole song, once the song holds
+    /// full speed, that this run can count toward playing it alone: "You
+    /// hold Harbor Road at full speed, so this cold run can count: clean
+    /// at full speed with the song's guitar off, it's day 1 of 2. A missed
+    /// one starts the count again.", as Progress says it. Nothing else
+    /// says to set that up before the first note, and a cold run can't be
+    /// taken again. Nil otherwise.
+    var coldRunCanCount: String? {
+        guard coach.awaitsColdRun, case .whole = stepSong,
+            case .atFullSpeed(_, let days) = fullSpeedStage
+        else { return nil }
+        return "You hold \(songName ?? "the song") at full speed, so this cold run can count: "
+            + "clean at full speed with the song's guitar off, "
+            + "it's day \(days + 1) of \(rules.coldRunDaysToPass). "
+            + "A missed one starts the count again."
+    }
+}
+
+/// A song's practice before a session: each day's tempo held for clean
+/// runs in a row, and each day's cold run.
+struct SongPracticed {
+    var held: [DayTempo] = []
+    var coldRuns: [ColdRunPoint] = []
+}
+
+extension SongPracticed {
+    /// What `person` practiced of the song at `path` before `date`, held
+    /// for `inARow` clean runs.
+    @MainActor
+    init(
+        of path: String, for person: Person, in journal: Journal, before date: Date, inARow: Int
+    ) throws {
+        let ever = DateInterval(start: .distantPast, end: date)
+        held = try journal.heldTempoLines(for: person, in: ever, inARow: inARow).songs[path] ?? []
+        coldRuns = try journal.coldRuns(for: person, in: ever)[path] ?? []
+    }
+}
+
 /// A step's first run as it was played, and when.
 struct FirstRun {
     let played: HowPlayed
