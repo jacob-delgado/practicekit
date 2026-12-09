@@ -129,7 +129,8 @@ final class TempoCorrector {
                 guard let change = saving.change else { return }
                 guard let journal else { throw Failure.journalNotOpened }
                 try journal.rescaleTempos(
-                    ofSong: saving.song.relativePath, items: saving.items, by: change)
+                    ofSong: saving.song.relativePath, items: saving.items, by: change,
+                    recordedBefore: .now)
             }
         } catch is SongInfo.Disagreement {
             disagreeing[path] = saving.previous
