@@ -23,6 +23,9 @@ struct TempoCorrectionTests {
         (heard: 1_714.0, speed: 1.0),
         (heard: 25, speed: 1),
         (heard: 200, speed: 0.5),
+        (heard: 250, speed: 1),
+        (heard: 36, speed: 1),
+        (heard: 30, speed: 0.8),
     ])
     func aTappedTempoNoSongHasIsRefused(heard: Double, speed: Double) {
         // Act
@@ -33,9 +36,10 @@ struct TempoCorrectionTests {
     }
 
     @Test(arguments: [
-        (found: 92.0, offered: [TempoCorrection.halve, .double, .third, .triple]),
+        (found: 92.0, offered: [TempoCorrection.halve, .double]),
         (found: 160, offered: [.halve, .third]),
-        (found: 60, offered: [.halve, .double, .triple]),
+        (found: 60, offered: [.double, .triple]),
+        (found: 240, offered: [.halve, .third]),
     ])
     func onlyCorrectionsToATempoASongCanHaveAreOffered(
         found: Double, offered: [TempoCorrection]

@@ -562,15 +562,16 @@ Every suggestion the user takes is recorded.
   corrects it: *Half*, *Double*, *A third* or *Three times* (a song
   whose beats each split in three, like a slow blues, where a tempo
   finder counts the eighth notes), each shown with the tempo it gives
-  and offered only when that is 30–300 BPM, or tapped along with the
+  and offered only when that is 40–240 BPM (a song's beat, from a slow
+  ballad's to the metronome's fastest), or tapped along with the
   song (*Play* on Space, *Tap* on T; a tempo once three gaps between
   taps agree, so a stray or missed tap is left out rather than taken
   for the beat, and steadier with each tap after, up to sixteen: the
   line that best fits them all). A tap is taken back to full speed when the song is
   slowed, so a novice taps what they hear, and only then rounded to a
   whole BPM, once (94 tapped at 75% is 70.5, never 71 taken back to
-  95); a held key's repeats don't count, and a tempo past 300 or under
-  30 is refused with a hint to tap once a beat. Return uses the tempo chosen, or confirms the one found.
+  95); a held key's repeats don't count, and a tempo past 240 or under
+  40 is refused with a hint to tap once a beat. Return uses the tempo chosen, or confirms the one found.
   A correction moves, for everyone, the tempo of every run of the song
   (the steps that played it, and reviews of it) and the tempo goals on
   it or its parts, with the song's `info.json` (`bpm`,
