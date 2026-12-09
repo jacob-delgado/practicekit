@@ -73,3 +73,49 @@ struct TempoCorrectionTests {
         #expect(corrections.isEmpty)
     }
 }
+
+struct TapReadingTests {
+    @Test(arguments: [
+        (heard: 90.0, speed: 1.0, fullSpeed: 92, reading: TapReading.matchesTempo),
+        (heard: 74, speed: 0.75, fullSpeed: 92, reading: .matchesTempo),
+        (heard: 99, speed: 1, fullSpeed: 92, reading: .matchesTempo),
+        (heard: 47, speed: 1, fullSpeed: 92, reading: .matches(.halve)),
+        (heard: 135, speed: 0.75, fullSpeed: 92, reading: .matches(.double)),
+        (heard: 175, speed: 1, fullSpeed: 60, reading: .matches(.triple)),
+        (heard: 52, speed: 1, fullSpeed: 160, reading: .matches(.third)),
+        (heard: 100, speed: 1, fullSpeed: 92, reading: .differs(bpm: 100)),
+        (heard: 120, speed: 1, fullSpeed: 92, reading: .differs(bpm: 120)),
+        (heard: 72, speed: 0.75, fullSpeed: 120, reading: .differs(bpm: 96)),
+    ])
+    func aTapIsReadAgainstTheTempoAndTheCorrectionsListed(
+        heard: Double, speed: Double, fullSpeed: Int, reading: TapReading
+    ) {
+        // Act
+        let read = TempoCorrection.reading(tapped: heard, atSpeed: speed, fullSpeed: fullSpeed)
+
+        // Assert
+        #expect(read == reading)
+    }
+
+    @Test(arguments: [
+        (heard: 250.0, speed: 1.0, reading: TapReading.tooFast),
+        (heard: 200, speed: 0.75, reading: .tooFast),
+        (heard: 36, speed: 1, reading: .tooSlow),
+        (heard: 31, speed: 1, reading: .tooSlow),
+    ])
+    func aTapNoSongsBeatHasIsTooFastOrTooSlow(heard: Double, speed: Double, reading: TapReading) {
+        // Act: 92's third, 31, isn't offered: it is too slow for a beat
+        let read = TempoCorrection.reading(tapped: heard, atSpeed: speed, fullSpeed: 92)
+
+        // Assert
+        #expect(read == reading)
+    }
+
+    @Test func withNoTempoFoundATapIsATempoOfItsOwn() {
+        // Act
+        let read = TempoCorrection.reading(tapped: 96, atSpeed: 1, fullSpeed: nil)
+
+        // Assert
+        #expect(read == .differs(bpm: 96))
+    }
+}
