@@ -187,9 +187,14 @@ final class DrillChoiceUITests: XCTestCase {
                 "Move your hand up 1 fret for the G string, then up 1 fret for the B string."
             ]
             .exists)
-        let technique =
-            "Pick down-up, alternating, starting down. One finger per fret, fingertips just behind the fret, fingers hovering close."
-        XCTAssertTrue(howTo.staticTexts[technique].exists)
+        XCTAssertTrue(howTo.staticTexts["Alternate your pick: down, up, down, up."].exists)
+        // Longer than a query's 128-character identifier: matched by value.
+        let fretting =
+            "Thumb behind the neck. One finger per fret where the shape allows, fingertips just behind the fret, pressing only hard enough to ring, fingers hovering close."
+        XCTAssertTrue(
+            howTo.staticTexts.matching(
+                NSPredicate(format: "value == %@ OR label == %@", fretting, fretting)
+            ).firstMatch.exists)
         // Longer than a query's 128-character identifier: matched by value.
         let pace =
             "One note a click at 80 BPM, then two a click at 60. Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."

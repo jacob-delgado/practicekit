@@ -47,8 +47,9 @@ private struct HowToPlayLines: View {
     }
 
     private var lines: [String] {
-        [shapeLine, handLine, movesLine, stretchLine].compactMap(\.self)
-            + [Self.techniqueLine, step.clickAdvice(during: part), Self.evennessLine]
+        [shapeLine].compactMap(\.self) + [Self.frettingLine, handLine]
+            + [movesLine, stretchLine].compactMap(\.self)
+            + [Self.pickingLine, step.clickAdvice(during: part), Self.evennessLine]
             + [colorLine].compactMap(\.self)
             + [
                 Self.routine
@@ -71,8 +72,11 @@ private struct HowToPlayLines: View {
 
     private var handLine: String {
         if step.position == .open {
+            let boxOne =
+                Fretboard.isPositionOneAtTheNut(step.scale)
+                ? " It is the position 1 shape, with the nut doing your first finger's job." : ""
             return "\(Self.fretsLine(hand.fingers)). Play the open strings too (the circles at "
-                + "the left), stopping each note as the next begins."
+                + "the left), stopping each note as the next begins.\(boxOne)"
         }
         return
             "Start with your first finger at fret \(hand.start) on the \(Self.name(hand.startString)) string."
@@ -98,22 +102,27 @@ private struct HowToPlayLines: View {
         return "Stretch two whole steps on the \(list) \(strings): fingers 1, 2 and 4."
     }
 
-    /// "Your first finger plays fret 1, the second fret 2 and the third
-    /// fret 3": one finger a fret, only those the position uses.
+    /// "Your second finger plays fret 2 and your third finger plays fret
+    /// 3": one finger a fret, only those the position uses, each named in
+    /// full so "third" can't be read as a fret.
     private static func fretsLine(_ fingers: [Int]) -> String {
         let names = ["first", "second", "third", "pinky"]
         let clauses = fingers.map { finger in
-            let name = names[min(max(finger, 1), 4) - 1]
-            return finger == fingers.first
-                ? "Your \(name) finger plays fret \(finger)" : "the \(name) fret \(finger)"
+            let your = finger == fingers.first ? "Your" : "your"
+            return "\(your) \(names[min(max(finger, 1), 4) - 1]) finger plays fret \(finger)"
         }
         guard let last = clauses.last, clauses.count > 1 else { return clauses.first ?? "" }
         return clauses.dropLast().joined(separator: ", ") + " and " + last
     }
 
-    /// How each hand plays a note: the picking hand, then the fretting.
-    private static let techniqueLine =
-        "Pick down-up, alternating, starting down. One finger per fret, fingertips just behind the fret, fingers hovering close."
+    /// How the fretting hand sits and presses, first, as a tight grip is
+    /// the habit to head off; one finger a fret only where no stretch
+    /// needs a finger to skip one.
+    private static let frettingLine =
+        "Thumb behind the neck. One finger per fret where the shape allows, fingertips just behind the fret, pressing only hard enough to ring, fingers hovering close."
+
+    /// How the picking hand plays each note.
+    private static let pickingLine = "Alternate your pick: down, up, down, up."
 
     private static let evennessLine =
         "Keep every note even: the same length and loudness, in time with the click."
