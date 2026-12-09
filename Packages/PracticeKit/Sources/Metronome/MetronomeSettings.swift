@@ -210,6 +210,16 @@ extension MetronomeSettings {
     /// the tempo.
     public var leadInSeconds: Double { Double(leadInBars * beatsPerBar) * 60 / tempoBPM }
 
+    /// The lead-in's beat in its bar, from 1, with `secondsLeft` of it
+    /// still to play: counted up as the click counts it, never past its
+    /// last beat.
+    public func leadInBeat(secondsLeft: Double) -> Int {
+        let beats = leadInBars * beatsPerBar
+        let beatsLeft = Int((secondsLeft * tempoBPM / 60).rounded(.up))
+        let played = min(max(beats - beatsLeft, 0), beats - 1)
+        return played % beatsPerBar + 1
+    }
+
     /// These settings with the lead-in as their count-in, the rhythm
     /// clicking on after it as set.
     public var leadingIn: MetronomeSettings {

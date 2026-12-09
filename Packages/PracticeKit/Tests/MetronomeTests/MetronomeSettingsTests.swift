@@ -274,4 +274,22 @@ struct MetronomeSettingsTests {
         // Assert
         #expect(settings.leadInSeconds == seconds)
     }
+
+    /// 4/4 at 120 BPM, a half second a beat, with two bars of count-in:
+    /// four seconds counted up 1 2 3 4 1 2 3 4, as the click counts.
+    @Test(arguments: [
+        (5.0, 1), (4.0, 1), (3.6, 1), (3.5, 2), (2.1, 4), (2.0, 1), (1.5, 2), (0.2, 4), (0.0, 4),
+    ])
+    func aLeadInsBeatCountsUpInItsBar(secondsLeft: Double, beat: Int) {
+        // Arrange
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 120
+        settings.countInBars = 2
+
+        // Act
+        let counted = settings.leadInBeat(secondsLeft: secondsLeft)
+
+        // Assert
+        #expect(counted == beat)
+    }
 }
