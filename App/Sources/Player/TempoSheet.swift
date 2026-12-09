@@ -2,6 +2,7 @@ import AppKit
 import Journal
 import Library
 import Metronome
+import SongTempo
 import SwiftUI
 
 /// Song Tempo: the song's full speed, kept as it is, corrected to the

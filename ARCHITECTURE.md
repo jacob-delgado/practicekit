@@ -31,6 +31,7 @@ are added as features land:
 | `Backup` | one versioned file with each song's small files and the whole journal, and restoring it | started |
 | `Controllers` | MIDI pedals and controllers: presses, the actions they trigger, listening with CoreMIDI | started |
 | `Reports` | practice reports and replies as `.practicekit` packages, and taking a reply in | started |
+| `SongTempo` | a song's tempo confirmed or corrected, with the runs and goals at the old tempo moved, and undone | started |
 | `Updates` | in-app updates with Sparkle, off in any build without the maintainer's EdDSA public key | started |
 
 ## The library on disk

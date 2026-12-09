@@ -1,6 +1,7 @@
 import AudioEngine
 import Journal
 import Library
+import SongTempo
 import SwiftUI
 import Theory
 

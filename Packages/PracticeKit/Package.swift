@@ -24,6 +24,7 @@ let package = Package(
         .library(name: "Backup", targets: ["Backup"]),
         .library(name: "Controllers", targets: ["Controllers"]),
         .library(name: "Reports", targets: ["Reports"]),
+        .library(name: "SongTempo", targets: ["SongTempo"]),
         .library(name: "Updates", targets: ["Updates"]),
         // LAME (LGPL) as its own dynamic library, embedded in the app and
         // loaded at run time, so it stays a separate, replaceable library.
@@ -100,6 +101,7 @@ let package = Package(
         .testTarget(name: "ControllersTests", dependencies: ["Controllers"]),
         .target(name: "Reports", dependencies: ["Journal", "Practice"]),
         .testTarget(name: "ReportsTests", dependencies: ["Reports", "Journal"]),
+        .target(name: "SongTempo", dependencies: ["Library", "Journal", "Practice"]),
         .target(name: "Updates", dependencies: [.product(name: "Sparkle", package: "Sparkle")]),
         // LAME 3.100's encoder, verbatim (ThirdParty/README.md); its
         // configuration is Config/lame/config.h. Nothing links it: the

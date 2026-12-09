@@ -2,6 +2,7 @@ import AudioEngine
 import Foundation
 import Journal
 import Library
+import SongTempo
 
 /// What Song Tempo says, worked out from what the sheet holds: each tempo
 /// listed, what the tempo found may be off by, how the tapping goes, and

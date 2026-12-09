@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import SongTempo
 
 /// The song's tempo, its full speed: found on import, an estimate until
 /// the person says it looks right or corrects it (docs/design.md, *Songs*).

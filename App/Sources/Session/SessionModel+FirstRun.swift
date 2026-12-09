@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Practice
+import SongTempo
 
 /// How the first run went: the day's cold run, or a later sitting's, at
 /// the tempo kept, and the song each step plays.
