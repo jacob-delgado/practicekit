@@ -25,7 +25,8 @@ final class TunerUITests: XCTestCase {
         XCTAssertTrue(
             tuner.staticTexts["Sharp: loosen it a little below A, then tighten up to it"]
                 .waitForExistence(timeout: 5))
-        let cents = tuner.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'cents'"))
+        let cents = tuner.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS[c] 'cents' OR value CONTAINS[c] 'cents'"))
         XCTAssertEqual(cents.count, 0)
     }
 
