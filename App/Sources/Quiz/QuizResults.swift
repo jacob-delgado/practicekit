@@ -14,13 +14,20 @@ struct QuizResults: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Your rating in each topic").font(.title3.weight(.semibold))
                 Text("It rises with right answers, more for hard ones, and falls with misses.")
+                if let shortfall = QuizScoring.shortfall(
+                    daysShown: Set(model.summary.ratingPoints.map(\.day)).count,
+                    daysEver: model.summary.quizDays)
+                {
+                    Text(shortfall.sentence("in the last 30 days"))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 QuizRatingCharts(
                     points: model.summary.ratingPoints, standings: model.standings,
                     changes: Dictionary(
                         uniqueKeysWithValues: QuizTopic.allCases.map { ($0, model.change(in: $0)) })
                 )
             }
-            LastThirtyDays(days: model.summary.recentDays)
+            LastThirtyDays(days: model.summary.recentDays, daysEver: model.summary.quizDays)
             QuestionList(asked: model.asked)
         }
     }
@@ -86,12 +93,15 @@ private struct Summary: View {
 /// two days to set side by side.
 private struct LastThirtyDays: View {
     let days: [QuizScoring.Day]
+    /// Days with a quiz ever, to tell a first quiz from a quiet month.
+    let daysEver: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Last 30 days").font(.title3.weight(.semibold))
-            if days.count < 2 {
-                Text("Not enough yet: these charts start with your second day of quizzes.")
+            if let shortfall = QuizScoring.shortfall(daysShown: days.count, daysEver: daysEver) {
+                Text(shortfall.sentence("in the last 30 days"))
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 bars("Score", value: \.score, unit: "right", domain: 0...10)
                 bars("Points", value: \.points, unit: "points", domain: nil)

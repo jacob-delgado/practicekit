@@ -1186,8 +1186,11 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   in a row taken, longest, perfect 10s), each topic's rating chart with
   today's change ("+2 rating"), the last 30 days' score, points and time,
   and every question with its answer and why. Progress shows the rating charts too; the Journal shows each
-  day's quiz. A chart needs two days to draw a line: with one day or none
-  it says "Not enough yet" and when it will start.
+  day's quiz. A chart needs two days to draw a line. With fewer, a
+  section draws no empty charts and says why once, under its heading:
+  "Not enough yet" and when they start, for someone with fewer than two
+  days of quizzes ever; or, for someone with more, that the range shown
+  holds too few ("Only one day of quizzes in this range").
 
 ### Reports
 

@@ -115,6 +115,8 @@ final class ProgressModel {
     private(set) var quizRatings: [RatingPoint] = []
     /// Each topic's Daily Quiz rating now.
     private(set) var quizStandings: [QuizTopic: QuizStanding] = [:]
+    /// Days with a Daily Quiz ever, in the range or not.
+    private(set) var quizDays = 0
     /// How many scales of the scale path are at each stage.
     private(set) var scaleStages: [Stage] = []
     let journal: Journal?
@@ -158,6 +160,7 @@ final class ProgressModel {
         let quiz = try QuizRecords.all(in: journal, for: person)
         quizRatings = QuizRecords.ratingPoints(quiz, from: start)
         quizStandings = QuizRating.standings(from: quiz)
+        quizDays = Set(quiz.map(\.day)).count
         changeDays = Self.changeDays(
             try journal.changeHistory(for: person, in: span), calendar: calendar)
         minutesByDay = days.map { day in

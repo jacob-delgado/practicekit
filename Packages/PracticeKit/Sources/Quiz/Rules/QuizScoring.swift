@@ -45,6 +45,22 @@ public enum QuizScoring {
         .sorted { $0.day < $1.day }
     }
 
+    /// Why a chart of quiz days draws no line: a line needs two days.
+    public enum Shortfall: Hashable, Sendable {
+        /// Fewer than two days of quizzes ever.
+        case notEnoughYet
+        /// Two or more days of quizzes, but only `days` (0 or 1) in the
+        /// range shown.
+        case fewInRange(days: Int)
+    }
+
+    /// Why `daysShown` of `daysEver` quiz days draw no line; nil when they
+    /// do.
+    public static func shortfall(daysShown: Int, daysEver: Int) -> Shortfall? {
+        guard daysShown < 2 else { return nil }
+        return daysEver < 2 ? .notEnoughYet : .fewInRange(days: daysShown)
+    }
+
     /// Days in a row the quiz was taken, at any score.
     public struct Streak: Hashable, Sendable {
         /// The run up to today, alive until a whole day is missed: not

@@ -3,8 +3,10 @@ import Quiz
 import SwiftUI
 
 /// Each topic's rating over time, one small line chart a topic, with faint
-/// lines where the ranks begin; a topic with a day's rating or none says
-/// there is not enough yet. Shown after each quiz and in Progress.
+/// lines where the ranks begin; a topic with a day's rating or none shows
+/// its rank alone, and the view around it says why once
+/// (`QuizScoring.Shortfall.sentence`). Shown after each quiz and in
+/// Progress.
 struct QuizRatingCharts: View {
     let points: [RatingPoint]
     let standings: [QuizTopic: QuizStanding]
@@ -63,10 +65,7 @@ private struct TopicRatingChart: View {
                         change > 0 ? "rating up \(change) today" : "rating down \(-change) today")
                 }
             }
-            if points.count < 2 {
-                Text("Not enough yet: a line needs two days of quizzes.")
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
+            if points.count >= 2 {
                 chart
             }
         }
@@ -123,6 +122,18 @@ private struct TopicRatingChart: View {
             text += change > 0 ? ", up \(change) today" : ", down \(-change) today"
         }
         return text
+    }
+}
+
+extension QuizScoring.Shortfall {
+    /// Said once under a heading in place of its charts' lines, of the
+    /// days `range` shows ("in the last 30 days").
+    func sentence(_ range: String) -> String {
+        switch self {
+        case .notEnoughYet: "Not enough yet: the charts start with your second day of quizzes."
+        case .fewInRange(days: 0): "No quizzes \(range) to chart."
+        case .fewInRange: "Only one day of quizzes \(range): a chart needs two."
+        }
     }
 }
 

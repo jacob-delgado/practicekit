@@ -80,7 +80,9 @@ struct PracticeProgressView: View {
                 FeelingsChart(weeks: model.feelingsByWeek)
                 ChangesChart(days: model.changeDays)
                 CardsChart(tally: model.cards)
-                QuizProgress(ratings: model.quizRatings, standings: model.quizStandings)
+                QuizProgress(
+                    ratings: model.quizRatings, standings: model.quizStandings,
+                    quizDays: model.quizDays)
                 StagesChart(songs: model.songsByStatus, scales: model.scaleStages)
                 BestTimesChart(slots: model.bestTimes)
                 noticed
