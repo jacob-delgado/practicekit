@@ -12,7 +12,7 @@ struct PlanSummary: View {
     let targets: PlanTargets
     /// The heading for a plan of so many minutes.
     var title: (Int) -> String = { "Your \(SessionPlan.lengthName(minutes: $0)) plan" }
-    /// What the plan says about a long day's two sittings, if it is one.
+    /// What the plan says about a long day's sittings, if it is one.
     var sittingNote: String?
     /// How a long day is planned, as two sittings or one, if it is one,
     /// and planning it the other way.
@@ -39,8 +39,8 @@ struct PlanSummary: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    if let note = note(draft) {
-                        Label(note, systemImage: "clock")
+                    if let sittingNote {
+                        Label(sittingNote, systemImage: "clock")
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("Go over or under; the journal records what happened.")
@@ -68,16 +68,6 @@ struct PlanSummary: View {
             beforeEdit()
             Button("Edit Plan…", action: edit).fixedSize()
         }
-    }
-
-    /// The heading's subtitle: what the plan says of a long day's two
-    /// sittings, or, edited past an hour and a half, the break the method
-    /// advises.
-    private func note(_ draft: PlanDraft) -> String? {
-        if let sittingNote { return sittingNote }
-        guard draft.totalMinutes > SessionPlan.longest else { return nil }
-        return
-            "Over \(SessionPlan.longest) minutes is better as two sittings, with at least 90 minutes off the guitar between them."
     }
 
     // Segments, not a button whose title flips: the chosen way shows.
