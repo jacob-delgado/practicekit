@@ -32,7 +32,7 @@ final class MinuteDrillUITests: XCTestCase {
     }
 
     private static let countingIn = "Counting in: start changing on the beat after the count."
-    private static let howMany = "Time. How many clean changes?"
+    private static let howMany = "Time's up. How many clean changes?"
 
     @MainActor
     func testTheMinuteIsCountedInAndStopsWithoutACount() throws {
@@ -149,5 +149,26 @@ final class MinuteDrillUITests: XCTestCase {
         XCTAssertTrue(closed)
         let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 1.'"))
         XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTimesUpSaysTheLastAndBestBesideTheCount() throws {
+        // Arrange: a minute of 23 saved
+        let app = drillAToD()
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
+        app.buttons["Clean changes"].click()
+        XCTAssertTrue(app.textFields["Clean changes"].waitForExistence(timeout: 5))
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("23\r")
+        app.buttons["Save"].click()
+        XCTAssertTrue(app.buttons["Another Minute"].waitForExistence(timeout: 5))
+
+        // Act: another minute, over
+        app.buttons["Another Minute"].click()
+
+        // Assert: the count asked for beside the minute to beat
+        XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Last 23, best 23."].exists)
     }
 }

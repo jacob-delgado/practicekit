@@ -621,8 +621,10 @@ suggestion the user takes is recorded.
   starts its bar over to count it in, and plays on after it. Start or
   stop the click during the count-in, or change its tempo, and the
   count-in plays on as it began: the change follows it. While it runs, *Stop the Minute* ends it without a
-  count and *Restart the Minute* starts it over, counted in. The count
-  of clean changes is stepped with − and +, or typed: it is drawn as a
+  count and *Restart the Minute* starts it over, counted in. When it is
+  up, "Time's up. How many clean changes?" asks for the count, with the
+  change's last and best beside it to measure it against ("Last 18, best
+  21."). The count is stepped with − and +, or typed: it is drawn as a
   field, which opens when clicked or when a digit is pressed (typed in
   it, and the next after it), as the tempo does, and takes the keyboard
   only then, so Space and Return keep working until then; − or + while

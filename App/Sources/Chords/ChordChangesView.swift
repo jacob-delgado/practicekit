@@ -236,8 +236,12 @@ private struct ChangesTab: View {
     }
 
     private func scoreText(_ change: ChordChange) -> String {
-        guard let score = model.scores[change.id] else { return "Not drilled yet" }
-        return "Last \(score.last), best \(score.best)"
+        lastAndBest(change) ?? "Not drilled yet"
+    }
+
+    /// "Last 18, best 21"; nil before the change's first minute.
+    private func lastAndBest(_ change: ChordChange) -> String? {
+        model.scores[change.id].map { "Last \($0.last), best \($0.best)" }
     }
 
     /// A chord's box with its name under it: "G", or for a capo shape
@@ -266,7 +270,7 @@ private struct ChangesTab: View {
             }
             Button("Hear the Change") { model.hear(change) }
         }
-        MinuteDrillView(model: model, score: scoreText(change))
+        MinuteDrillView(model: model, score: lastAndBest(change))
     }
 }
 

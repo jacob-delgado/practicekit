@@ -233,7 +233,7 @@ final class DrillChoiceUITests: XCTestCase {
         app.typeKey("p", modifierFlags: [.command, .option])
         app.buttons["Start the Minute"].click()
         XCTAssertTrue(
-            app.staticTexts["Time. How many clean changes?"].waitForExistence(timeout: 10))
+            app.staticTexts["Time's up. How many clean changes?"].waitForExistence(timeout: 10))
         app.buttons["More Clean Changes"].click()
         app.buttons["Save"].click()
 
