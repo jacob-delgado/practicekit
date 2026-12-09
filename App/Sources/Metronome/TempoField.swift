@@ -24,10 +24,14 @@ struct TempoField: View {
     @State private var isEditing = false
     @State private var text = ""
     @State private var selection: TextSelection?
-    /// The digits pressed to open the field, until the next is typed
-    /// after them: focus selects all, and on a slow Mac a digit pressed
-    /// at once can reach the field before its cursor moves past them.
-    @State private var typedToOpen: String?
+    /// Whether the field opened on digits pressed, so the next one types
+    /// after them rather than over them.
+    @State private var typesAfterDigits = false
+    /// Whether the field takes the keys itself: once it has the keyboard
+    /// and its cursor is placed. Until then the page's keys type the
+    /// digits, through `opening`, so none types over the digits that
+    /// opened it.
+    @State private var takesKeys = false
     @FocusState private var isFocused: Bool
 
     /// A request to open the field, with what was typed to open it.
@@ -96,11 +100,10 @@ struct TempoField: View {
         }
         .onChange(of: opening) {
             guard let opening else { return }
-            if isEditing, !isFocused, let typed = opening.typed {
-                // Digits pressed before the field has the keyboard: the
-                // next types after them, not over them.
+            if isEditing, !takesKeys, let typed = opening.typed {
+                // Digits pressed before the field takes the keys: the next
+                // types after them, not over them.
                 text = typed
-                typedToOpen = typed
             } else {
                 open(typing: opening.typed)
             }
@@ -118,21 +121,16 @@ struct TempoField: View {
                 .onSubmit(commit)
                 .onExitCommand { close(.cancelled) }
                 .onChange(of: isFocused) {
-                    guard isFocused else { return finish() }
-                    onEdit(.focused)
-                    // Focus selects all; a digit typed to open the field
-                    // is kept, and the next types after it.
-                    if typedToOpen != nil {
-                        selection = TextSelection(insertionPoint: text.endIndex)
-                    }
+                    if !isFocused { finish() }
                 }
-                .onChange(of: text) { before, now in keepTypedToOpen(before, now) }
+                .onChange(of: text) { onEdit(.typed(Self.number(in: text))) }
                 // Focus once the field is on screen: AppKit won't make a
                 // field first responder while it is still being added.
                 .task {
                     try? await Task.sleep(for: .milliseconds(50))
                     isFocused = true
                 }
+                .task(id: isFocused) { await takeKeysOnceFocused() }
                 .accessibilityLabel("\(name) in beats a minute")
             Text("BPM").font(font)
         }
@@ -174,23 +172,28 @@ struct TempoField: View {
         text = typed ?? bpm.map { "\(Int($0.rounded()))" } ?? ""
         // A cursor left from the last time would stop focus selecting all.
         selection = nil
-        typedToOpen = typed
+        typesAfterDigits = typed != nil
+        takesKeys = false
         isEditing = true
         onEdit(.began)
         // The field isn't there yet to see its first text change.
         if typed != nil { onEdit(.typed(Self.number(in: text))) }
     }
 
-    /// Reports the tempo as typed, first putting back the digits that
-    /// opened the field if the next one replaced them.
-    private func keepTypedToOpen(_ before: String, _ now: String) {
-        if let kept = typedToOpen, before == kept, now.count == 1, now != kept {
-            text = kept + now
-            selection = TextSelection(insertionPoint: text.endIndex)
+    /// Hands the keys to the field a moment after it has the keyboard,
+    /// once focus has selected all: digits pressed to open it keep the
+    /// cursor after them, and from then on the field types.
+    private func takeKeysOnceFocused() async {
+        guard isFocused else { return }
+        do {
+            try await Task.sleep(for: .milliseconds(50))
+        } catch {
+            // Cancelled: the field closed or lost the keyboard first.
             return
         }
-        if now != typedToOpen { typedToOpen = nil }
-        onEdit(.typed(Self.number(in: now)))
+        if typesAfterDigits { selection = TextSelection(insertionPoint: text.endIndex) }
+        takesKeys = true
+        onEdit(.focused)
     }
 
     /// Return: sets the tempo typed, or refuses one outside the range.
