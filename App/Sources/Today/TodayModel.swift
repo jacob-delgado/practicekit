@@ -520,7 +520,7 @@ extension TodayModel {
         case .second(let day):
             "Second sitting: \(total) of your \(day) minutes"
         case .first, .whole:
-            "Your \(total)-minute plan"
+            "Your \(SessionPlan.lengthName(minutes: total)) plan"
         }
     }
 
