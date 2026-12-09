@@ -276,6 +276,8 @@ public enum ChordShapes {
     }
 
     /// The top four strings of the E-shape barre: no full barre to press.
+    /// A minor chord rooted lower on the A string takes the A-shape's
+    /// instead, as Bm's xx4432 is taught rather than xx9777.
     private static func small(_ chord: Chord) -> [Voicing] {
         let shapes: [ChordQuality: Shape] = [
             .major: ([-1, -1, 2, 1, 0, 0], [0, 0, 3, 2, 1, 1]),
@@ -284,6 +286,17 @@ public enum ChordShapes {
         ]
         guard let shape = shapes[chord.quality] else { return [] }
         let root = fret(of: chord.root, onStringTuned: 40)
+        let rootOnA = fret(of: chord.root, onStringTuned: 45)
+        if chord.quality == .minor, rootOnA < root {
+            return [
+                voicing(
+                    .small, (offsets([-1, -1, 2, 2, 1, 0], at: rootOnA), [0, 0, 3, 4, 2, 1]),
+                    id: "small", title: "Four-string shape",
+                    note:
+                        "The A-shape barre's top four strings at fret \(rootOnA), with no barre to press."
+                )
+            ]
+        }
         return [
             voicing(
                 .small, (offsets(shape.frets, at: root), shape.fingers),

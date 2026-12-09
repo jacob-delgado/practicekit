@@ -97,9 +97,10 @@ struct TwoChordsChooser: View {
     }
 
     /// The chords a beginner changes between: the open majors and minors,
-    /// their sevenths, and F. A song's other chords come with its changes.
+    /// their sevenths, and the first barre chords, F, Bm and F♯m. A song's
+    /// other chords come with its changes.
     static let chords = [
-        "C", "A", "G", "E", "D", "Am", "Em", "Dm", "E7", "A7", "D7", "G7", "F",
+        "C", "A", "G", "E", "D", "Am", "Em", "Dm", "E7", "A7", "D7", "G7", "B7", "F", "Bm", "F♯m",
     ]
 
     /// The chords that make a change worth practicing with the From chord.
@@ -179,7 +180,7 @@ struct TwoChordsChooser: View {
 
 #Preview("Drills only, two chords chosen") {
     let model = TodayModel.preview(PreviewLibrary.practiced(), drills: [.warmUp, .scale])
-    if let change = previewChange { model.choose(.changes(.pair(change))) }
+    if let change = previewChange("Am", "E") { model.choose(.changes(.pair(change))) }
     return DrillRows(model: model)
         .frame(width: 592)
         .padding()
@@ -190,10 +191,16 @@ struct TwoChordsChooser: View {
 }
 
 #Preview("Choosing changes, no song") {
-    TwoChordsChooser(initial: previewChange, hasSong: false) { _ in }
+    TwoChordsChooser(initial: previewChange("Am", "E"), hasSong: false) { _ in }
 }
 
-/// Am to E, a change the chooser offers.
-private let previewChange = Chord(symbol: "Am").flatMap { from in
-    Chord(symbol: "E").map { ChordChange(from: from, to: $0) }
+#Preview("Choosing changes, Bm to F♯m") {
+    TwoChordsChooser(initial: previewChange("Bm", "F♯m"), hasSong: false) { _ in }
+}
+
+/// The change from `from` to `to`, for a preview.
+private func previewChange(_ from: String, _ to: String) -> ChordChange? {
+    Chord(symbol: from).flatMap { first in
+        Chord(symbol: to).map { ChordChange(from: first, to: $0) }
+    }
 }

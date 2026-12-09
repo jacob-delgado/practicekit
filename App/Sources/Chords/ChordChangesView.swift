@@ -304,6 +304,11 @@ extension ChordChange {
     fileprivate static let gToC = ChordChange(
         from: Chord(root: PitchClass(7), quality: .major),
         to: Chord(root: PitchClass(0), quality: .major))
+
+    /// Bm to F♯m, two of the first minor barre chords: for previews.
+    fileprivate static let bmToFSharpM = ChordChange(
+        from: Chord(root: PitchClass(11), quality: .minor),
+        to: Chord(root: PitchClass(6), quality: .minor))
 }
 
 /// The chord step for a preview on an in-memory journal, made ready by
@@ -330,6 +335,10 @@ private func chordStepPreview(
 
 #Preview("Two chords, choosing shapes") {
     chordStepPreview(.pair(.gToC))
+}
+
+#Preview("Bm and F♯m, choosing shapes") {
+    chordStepPreview(.pair(.bmToFSharpM))
 }
 
 #Preview("Two chords behind a capo, choosing shapes") {
