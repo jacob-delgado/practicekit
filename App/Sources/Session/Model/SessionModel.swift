@@ -130,29 +130,6 @@ final class SessionModel {
         }
     }
 
-    var index: Int { run.index }
-    /// The tempo this step is played to the click at, if any, while the
-    /// session is underway.
-    var clickTempo: Int? {
-        guard !isEnded else { return nil }
-        // The scale step clicks at the tempo of the gate part being played.
-        if run.step.kind == .scale, let tempo = scales?.clickTempo { return tempo }
-        return run.step.step.clickTempo(on: record.startedAt)
-    }
-    var step: StepKind { run.step.kind }
-    /// The step on now, with what it works on.
-    var practiceStep: PracticeStep { run.step.step }
-    var coach: RepCoach { run.coach }
-    var canGoBack: Bool { run.canGoBack }
-    var canGoForward: Bool { run.canGoForward }
-    /// Whether a rep can be counted now: running, on a step that counts
-    /// them, whose song can play.
-    var canRecordRep: Bool { run.canRecordRep && !stepSongCantPlay }
-    /// Whether the scale step waits for a passed scale's run from memory,
-    /// which Clean or Miss judges on its own, apart from the step's count.
-    var awaitsScaleFromMemory: Bool {
-        run.step.kind == .scale && scales?.awaitsColdRun == true
-    }
     /// The library's songs that can play, by path: those at the start, kept
     /// current by the session's view, so a song whose files go mid-session
     /// stops taking runs.
@@ -389,6 +366,33 @@ final class SessionModel {
             }
         }
         now = date
+    }
+}
+
+/// The step on now, as the session's views read it.
+extension SessionModel {
+    var index: Int { run.index }
+    /// The tempo this step is played to the click at, if any, while the
+    /// session is underway.
+    var clickTempo: Int? {
+        guard !isEnded else { return nil }
+        // The scale step clicks at the tempo of the gate part being played.
+        if run.step.kind == .scale, let tempo = scales?.clickTempo { return tempo }
+        return run.step.step.clickTempo(on: record.startedAt)
+    }
+    var step: StepKind { run.step.kind }
+    /// The step on now, with what it works on.
+    var practiceStep: PracticeStep { run.step.step }
+    var coach: RepCoach { run.coach }
+    var canGoBack: Bool { run.canGoBack }
+    var canGoForward: Bool { run.canGoForward }
+    /// Whether a rep can be counted now: running, on a step that counts
+    /// them, whose song can play.
+    var canRecordRep: Bool { run.canRecordRep && !stepSongCantPlay }
+    /// Whether the scale step waits for a passed scale's run from memory,
+    /// which Clean or Miss judges on its own, apart from the step's count.
+    var awaitsScaleFromMemory: Bool {
+        run.step.kind == .scale && scales?.awaitsColdRun == true
     }
 }
 
