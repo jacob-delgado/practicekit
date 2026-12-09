@@ -259,7 +259,7 @@ public final class PracticeRenderer {
             if control.clickVolume > 0 {
                 click.schedule(
                     source: read.range, inputOffset: read.offset, block: shape, delay: late,
-                    beatsPerBar: control.beatsPerBar)
+                    control: control)
             }
             if voice.takes != nil {
                 voice.schedule(

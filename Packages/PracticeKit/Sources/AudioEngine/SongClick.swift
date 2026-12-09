@@ -24,6 +24,59 @@ public final class BeatList: Sendable {
     }
 }
 
+/// Which of a song's found beats its click plays, so the click keeps the
+/// song's full speed when the beats found in its drums come at a third,
+/// half, twice or three times it: every third or second beat found, or
+/// each gap between two split in two or three. The first beat found, taken
+/// as a bar's first, is always a click, and the bar's accent counts clicks.
+public enum ClickGrid: Equatable, Sendable {
+    /// Every beat found.
+    case asFound
+    /// Every `every`th beat found, from the first.
+    case thinned(every: Int)
+    /// Each beat found and `into` − 1 more evenly between it and the next.
+    case split(into: Int)
+
+    /// The grid that clicks at `fullSpeedBPM`, the song's tempo, on beats
+    /// found at `foundBPM`: one a whole share of the other, within about
+    /// 8%, or else the beats as found.
+    public init(fullSpeedBPM: Int?, foundBPM: Double?) {
+        guard let fullSpeedBPM, let foundBPM, foundBPM > 0 else {
+            self = .asFound
+            return
+        }
+        let ratio = Double(fullSpeedBPM) / foundBPM
+        self = Self.shares.first { abs(ratio / $0.multiple - 1) <= Self.leeway } ?? .asFound
+    }
+
+    /// The grids that click at a whole share of the beats found.
+    private static let shares: [ClickGrid] = [
+        .thinned(every: 3), .thinned(every: 2), .split(into: 2), .split(into: 3),
+    ]
+
+    /// How near the song's tempo must be to a share of the beats found, as
+    /// a share of it: a tempo finder's rounding, far from the next share.
+    private static let leeway = 0.08
+
+    /// The tempo the click plays at, for beats found at `foundBPM`.
+    public func tempoBPM(ofFound foundBPM: Double) -> Double {
+        foundBPM * multiple
+    }
+
+    /// How many times the tempo of the beats found the click's is.
+    private var multiple: Double { Double(clicksPerBeat) / Double(beatsPerClick) }
+
+    /// Clicks for each beat found that is clicked.
+    var clicksPerBeat: Int {
+        if case .split(let parts) = self { max(parts, 1) } else { 1 }
+    }
+
+    /// Beats found to each one clicked.
+    var beatsPerClick: Int {
+        if case .thinned(let every) = self { max(every, 1) } else { 1 }
+    }
+}
+
 /// The click that follows a song's own beats, rendered in the song's
 /// callback so it stays locked to the music at any speed. Beats are found in
 /// the source frames each block reads and placed at the output frame they
@@ -67,25 +120,59 @@ struct SongClick {
         let outputFrames: Int
     }
 
-    /// Schedules the beats in `source`, which the block read starting
+    /// Schedules the clicks in `source`, which the block read starting
     /// `inputOffset` frames into its input, at the output frames they become,
-    /// `delay` frames later.
+    /// `delay` frames later: the beats `control`'s click grid plays, its
+    /// bar's first accented.
     mutating func schedule(
-        source: Range<Int>, inputOffset: Int, block: Block, delay: Int, beatsPerBar: Int
+        source: Range<Int>, inputOffset: Int, block: Block, delay: Int, control: PlaybackControl
     ) {
-        let inputFrames = block.inputFrames
-        let outputFrames = block.outputFrames
-        guard let beats, inputFrames > 0 else { return }
-        var index = beats.firstIndex(atOrAfter: source.lowerBound)
-        while index < beats.frames.count, beats.frames[index] < source.upperBound,
-            pendingCount < pending.count
-        {
-            let input = inputOffset + beats.frames[index] - source.lowerBound
-            let output = Int(Double(input) * Double(outputFrames) / Double(inputFrames))
-            pending[pendingCount] = Pending(
-                framesFromNow: output + delay, accented: index % max(beatsPerBar, 1) == 0)
-            pendingCount += 1
+        guard let beats, block.inputFrames > 0 else { return }
+        let grid = control.clickGrid
+        // A beat before the block may have clicks between it and the next
+        // that fall within it.
+        var index = max(beats.firstIndex(atOrAfter: source.lowerBound) - 1, 0)
+        while index < beats.frames.count, beats.frames[index] < source.upperBound {
+            if index.isMultiple(of: grid.beatsPerClick) {
+                scheduleClicks(
+                    ofBeat: index, in: source,
+                    at: Placing(offset: inputOffset, block: block, delay: delay),
+                    grid: grid, beatsPerBar: control.beatsPerBar)
+            }
             index += 1
+        }
+    }
+
+    /// Where a block's source frames are heard: `offset` into its input,
+    /// shaped as `block`, `delay` frames late.
+    private struct Placing {
+        let offset: Int
+        let block: Block
+        let delay: Int
+    }
+
+    /// Schedules the clicks `grid` plays from beat `index` found up to the
+    /// next, those within `source`.
+    private mutating func scheduleClicks(
+        ofBeat index: Int, in source: Range<Int>, at placing: Placing, grid: ClickGrid,
+        beatsPerBar: Int
+    ) {
+        guard let beats else { return }
+        let frame = beats.frames[index]
+        let gap = index + 1 < beats.frames.count ? beats.frames[index + 1] - frame : 0
+        let parts = gap > 0 ? grid.clicksPerBeat : 1
+        for part in 0..<parts where pendingCount < pending.count {
+            let click = frame + gap * part / parts
+            guard source.contains(click) else { continue }
+            let input = placing.offset + click - source.lowerBound
+            let output = Int(
+                Double(input) * Double(placing.block.outputFrames)
+                    / Double(placing.block.inputFrames))
+            let number = index / grid.beatsPerClick * grid.clicksPerBeat + part
+            pending[pendingCount] = Pending(
+                framesFromNow: output + placing.delay,
+                accented: number % max(beatsPerBar, 1) == 0)
+            pendingCount += 1
         }
     }
 
