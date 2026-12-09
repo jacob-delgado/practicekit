@@ -245,7 +245,7 @@ final class PlayUITests: XCTestCase {
         XCTAssertTrue(off.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Pause"].exists, "it is playing")
         app.buttons["Bring the Guitar Back"].click()
-        XCTAssertFalse(off.waitForExistence(timeout: 2))
+        XCTAssertTrue(off.waitForNonExistence(timeout: 5))
     }
 
     @MainActor
