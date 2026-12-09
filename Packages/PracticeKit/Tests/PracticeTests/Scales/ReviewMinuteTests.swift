@@ -93,4 +93,30 @@ struct ReviewMinuteTests {
         #expect(ReviewMinute.over.remaining(at: Self.noon) == nil)
         #expect(ReviewMinute.ready.countInRemaining(at: Self.noon) == nil)
     }
+
+    /// Stop ends a minute under way, counting in, running or held, with
+    /// nothing counted, so Start begins it again.
+    @Test(arguments: [
+        ReviewMinute.countingIn(until: noon + 3, minute: 60), .running(until: noon + 40),
+        .held(remaining: 20),
+    ])
+    func aMinuteUnderWayStopsBackToReady(minute underWay: ReviewMinute) throws {
+        // Arrange
+        var minute = underWay
+
+        // Act
+        try minute.stop()
+
+        // Assert
+        #expect(minute == .ready)
+    }
+
+    @Test(arguments: [ReviewMinute.ready, .over])
+    func aMinuteNotUnderWayHasNothingToStop(minute notUnderWay: ReviewMinute) {
+        // Arrange
+        var minute = notUnderWay
+
+        // Act & Assert
+        #expect(throws: ReviewMinute.Failure.notRunning) { try minute.stop() }
+    }
 }

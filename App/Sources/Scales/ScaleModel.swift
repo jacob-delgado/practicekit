@@ -307,6 +307,22 @@ extension ScaleModel {
         }
     }
 
+    /// Ends the review's minute under way with nothing counted, so Start
+    /// begins it again.
+    func stopReview() {
+        changeMinute { (minute: inout ReviewMinute) throws(ReviewMinute.Failure) in
+            try minute.stop()
+        }
+    }
+
+    /// Starts the review's minute over at `date`, counted in again.
+    func restartReview(at date: Date = .now, countIn: TimeInterval = 0) {
+        changeMinute { (minute: inout ReviewMinute) throws(ReviewMinute.Failure) in
+            try minute.stop()
+            try minute.start(at: date, seconds: Self.reviewSeconds, countIn: countIn)
+        }
+    }
+
     /// Whether the review's minute is counting in.
     var isCountingIn: Bool {
         if case .review(_, .countingIn, _) = mode { true } else { false }
