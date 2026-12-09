@@ -14,12 +14,21 @@ struct EditPlanSheet: View {
     let done: (PlanDraft?) -> Void
     @State private var draft: PlanDraft
     @State private var selection: PlannedStep.ID?
+    /// A step's row: its name over what it works on, beside − and +.
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
 
+    /// The rows the list shows before it scrolls: a full plan's eight
+    /// steps, which still fit the smallest screen with the rest of the
+    /// sheet. A longer plan, with breaks, scrolls.
+    private static let rowsInSight = 8
+
+    /// `draft` to edit, `selected` the step selected to start with.
     init(
         draft: PlanDraft, offered: [PracticeStep], detail: @escaping (PracticeStep) -> String?,
-        done: @escaping (PlanDraft?) -> Void
+        selected: PlannedStep.ID? = nil, done: @escaping (PlanDraft?) -> Void
     ) {
         _draft = State(initialValue: draft)
+        _selection = State(initialValue: selected)
         self.offered = offered
         self.detail = detail
         self.done = done
@@ -44,7 +53,7 @@ struct EditPlanSheet: View {
                 .onMove(perform: move)
             }
             .accessibilityLabel("Steps")
-            .frame(minHeight: 240)
+            .frame(minHeight: listHeight)
             adding
             controls
         }
@@ -54,8 +63,6 @@ struct EditPlanSheet: View {
 
     private func row(_ step: PlannedStep) -> some View {
         let title = step.kind.title
-        let isFirst = draft.steps.first?.id == step.id
-        let isLast = draft.steps.last?.id == step.id
         return HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -72,14 +79,6 @@ struct EditPlanSheet: View {
                 text: "\(step.minutes) min", spoken: "\(step.minutes) minutes", minWidth: 48
             )
             .fixedSize()
-            Button("Move \(title) Up", systemImage: "chevron.up") {
-                move(step.id, by: -1)
-            }
-            .disabled(isFirst)
-            Button("Move \(title) Down", systemImage: "chevron.down") {
-                move(step.id, by: 1)
-            }
-            .disabled(isLast)
             Button("Remove \(title)", systemImage: "minus.circle") {
                 remove(step.id)
             }
@@ -93,13 +92,16 @@ struct EditPlanSheet: View {
         HStack {
             Button("Reset to Suggested") { draft.reset() }
                 .disabled(!draft.isEdited)
-            // The selected step moves with ⌥⌘↑ and ⌥⌘↓.
+            // As a Mac list moves a row: select it, then Move Up or Down
+            // (⌥⌘↑, ⌥⌘↓), or drag it.
             Button("Move Up") { moveSelection(by: -1) }
                 .keyboardShortcut(.upArrow, modifiers: [.option, .command])
-                .disabled(selection == nil)
+                .disabled(!canMoveSelection(by: -1))
+                .help("Move the selected step up (⌥⌘↑)")
             Button("Move Down") { moveSelection(by: 1) }
                 .keyboardShortcut(.downArrow, modifiers: [.option, .command])
-                .disabled(selection == nil)
+                .disabled(!canMoveSelection(by: 1))
+                .help("Move the selected step down (⌥⌘↓)")
             Spacer()
             Button("Cancel", role: .cancel) { done(nil) }
                 .keyboardShortcut(.cancelAction)
@@ -135,9 +137,25 @@ struct EditPlanSheet: View {
 
     private var isTooShort: Bool { draft.totalMinutes < SessionPlan.shortest }
 
+    /// Tall enough for the steps suggested, and those since added, up to
+    /// ``rowsInSight``; a suggested step removed leaves its room, so the
+    /// sheet doesn't jump under the pointer.
+    private var listHeight: CGFloat {
+        let rows = min(max(draft.steps.count, draft.suggested.count), Self.rowsInSight)
+        return max(240, CGFloat(rows) * rowHeight + 12)
+    }
+
     private func title(of step: PracticeStep) -> String {
         let kind = step.kind.title
         return detail(step).map { "\(kind): \($0)" } ?? kind
+    }
+
+    /// Whether a step is selected that has room to move by `offset`.
+    private func canMoveSelection(by offset: Int) -> Bool {
+        guard let index = draft.steps.firstIndex(where: { $0.id == selection }) else {
+            return false
+        }
+        return draft.steps.indices.contains(index + offset)
     }
 
     private func moveSelection(by offset: Int) {
@@ -191,6 +209,13 @@ struct EditPlanSheet: View {
             song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes]))
 }
 
+#Preview("A step selected, to move") {
+    let model = TodayModel.preview(
+        PreviewLibrary.practiced(), length: .preset(30),
+        song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes])
+    return editPlanPreview(model, selecting: .chordChanges)
+}
+
 #Preview("Two hours, with breaks") {
     editPlanPreview(
         TodayModel.preview(
@@ -198,9 +223,10 @@ struct EditPlanSheet: View {
             song: PreviewLibrary.longTitleSong, drills: [.warmUp, .scale, .changes]))
 }
 
-/// Edit Plan on `model`'s plan, or Today's sentence when there is none.
+/// Edit Plan on `model`'s plan, its first step of `kind` selected, or
+/// Today's sentence when there is none.
 @MainActor
-private func editPlanPreview(_ model: TodayModel) -> some View {
+private func editPlanPreview(_ model: TodayModel, selecting kind: StepKind? = nil) -> some View {
     Group {
         if let draft = model.draft {
             EditPlanSheet(
@@ -210,6 +236,7 @@ private func editPlanPreview(_ model: TodayModel) -> some View {
                         targets: model.targets(songs: PreviewLibrary.songs), on: .now,
                         songs: PreviewLibrary.songs)
                 },
+                selected: draft.steps.first { $0.kind == kind }?.id,
                 done: { _ in })
         } else if case .waiting(let sentence) = model.planState {
             Text(sentence).padding()

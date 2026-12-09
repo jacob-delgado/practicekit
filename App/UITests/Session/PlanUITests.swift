@@ -237,16 +237,43 @@ final class PlanUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         planDrills(app)
 
-        // Act: the scale first, then start
+        // Act: the scale selected and moved up by its keys, then start
         app.buttons["Edit Plan…"].click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.buttons["Move Scale Up"].waitForExistence(timeout: 5))
-        sheet.buttons["Move Scale Up"].click()
+        XCTAssertTrue(sheet.staticTexts["Scale"].waitForExistence(timeout: 5))
+        XCTAssertFalse(sheet.buttons["Move Up"].isEnabled)
+        sheet.staticTexts["Scale"].click()
+        app.typeKey(.upArrow, modifierFlags: [.option, .command])
         sheet.buttons["Done"].click()
         app.toolbars.buttons["Start Session"].click()
 
         // Assert: the session opens on the scale
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testEditPlanShowsEveryStepOfAFullPlan() throws {
+        // Arrange: Song A, every drill, half an hour: eight steps
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.chooseSong("Song A")
+        for drill in ["Warm-up", "Scale", "Chord changes"] { app.chooseDrill(drill) }
+        app.descendants(matching: .any)["30 min"].firstMatch.click()
+        XCTAssertTrue(app.staticTexts["Your 30-minute plan"].waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Edit Plan…"].click()
+
+        // Assert: on the smallest screen, all eight in sight, none scrolled
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
+        let steps = [
+            "Tune", "Hear it first", "Warm-up", "Scale", "Chord changes", "Song", "Review",
+            "Eyes closed",
+        ]
+        for step in steps {
+            XCTAssertTrue(sheet.staticTexts[step].isHittable, "\(step) is in sight")
+        }
+        XCTAssertTrue(sheet.buttons["Done"].isHittable)
     }
 
     @MainActor
