@@ -326,12 +326,13 @@ private struct DayRow: View {
         }
     }
 
-    /// "22 of 30 min, 14 clean, 3 missed": practiced against planned.
+    /// "22 of 30 min · 14 clean, 3 misses": practiced against planned,
+    /// first, as the habit a novice controls is showing up.
     private var summary: String {
         let minutes = Int((day.practicedSeconds / 60).rounded())
         let planned = day.sessions.map(\.plannedMinutes).reduce(0, +)
         let time = planned > 0 ? "\(minutes) of \(planned) min" : "\(minutes) min"
-        return "\(time), \(day.cleanReps) clean, \(day.missedReps) missed"
+        return "\(time) · \(day.cleanReps) clean, \(StepTally.misses(day.missedReps))"
     }
 
     /// "Felt about right. Song A, Song B": the day's last rating and its songs.

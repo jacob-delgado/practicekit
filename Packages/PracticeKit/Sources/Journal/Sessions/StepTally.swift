@@ -91,11 +91,11 @@ public struct StepTally: Codable, Equatable, Sendable {
             self.minutes = minutes
         }
 
-        /// "Chorus: 5 clean at 70 BPM, 0 missed, 8 min".
+        /// "Chorus: 5 clean at 70 BPM, 0 misses, 8 min".
         public var line: String {
             let time = minutes > 0 ? ", \(minutes) min" : ""
             return
-                "\(over.said): \(clean) clean\(StepTally.tempoText(cleanTempos)), \(missed) missed\(time)"
+                "\(over.said): \(clean) clean\(StepTally.tempoText(cleanTempos)), \(StepTally.misses(missed))\(time)"
         }
     }
 
@@ -129,20 +129,26 @@ public struct StepTally: Codable, Equatable, Sendable {
         self.passages = passages
     }
 
-    /// "cold run clean; 4 clean at 80–88 BPM, 1 missed; G→C: 18 then 21 in
-    /// a minute"; nil when nothing was played or timed.
+    /// "cold run not clean; 4 clean at 80–88 BPM, 1 miss; G→C: 18 then 21
+    /// in a minute"; nil when nothing was played or timed. A run not clean
+    /// is a miss, the button's word, never "missed", which reads as skipped.
     public var line: String? {
         var parts: [String] = []
         if let firstRun {
             let run = firstRun.isDaysColdRun ? "cold run" : "first run"
-            parts.append("\(run) \(firstRun.isClean ? "clean" : "missed")")
+            parts.append("\(run) \(firstRun.isClean ? "clean" : "not clean")")
         }
         if clean + missed > 0 {
-            parts.append("\(clean) clean\(Self.tempoText(cleanTempos)), \(missed) missed")
+            parts.append("\(clean) clean\(Self.tempoText(cleanTempos)), \(Self.misses(missed))")
         }
         parts += passages.map(\.line)
         parts += changeLines
         return parts.isEmpty ? nil : parts.joined(separator: "; ")
+    }
+
+    /// "1 miss", "3 misses", "0 misses".
+    public static func misses(_ count: Int) -> String {
+        count == 1 ? "1 miss" : "\(count) misses"
     }
 
     /// " at 80–88 BPM", " at 88 BPM", or nothing without a tempo.

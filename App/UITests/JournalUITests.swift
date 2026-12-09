@@ -44,8 +44,8 @@ final class JournalUITests: XCTestCase {
             NSPredicate(
                 format:
                     "(label BEGINSWITH %@ AND label ENDSWITH %@) OR (value BEGINSWITH %@ AND value ENDSWITH %@)",
-                "Song, Song A: cold run clean; 1 clean", ", 1 missed",
-                "Song, Song A: cold run clean; 1 clean", ", 1 missed"))
+                "Song, Song A: cold run clean; 1 clean", ", 1 miss",
+                "Song, Song A: cold run clean; 1 clean", ", 1 miss"))
         XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["“Chorus change still slow”"].exists)
         XCTAssertTrue(app.staticTexts["Week 1 of 12, block 1"].exists)
@@ -53,7 +53,7 @@ final class JournalUITests: XCTestCase {
         let row = app.staticTexts.matching(
             NSPredicate(
                 format:
-                    "label ENDSWITH 'of 5 min, 1 clean, 1 missed' OR value ENDSWITH 'of 5 min, 1 clean, 1 missed'"
+                    "label ENDSWITH 'of 5 min · 1 clean, 1 miss' OR value ENDSWITH 'of 5 min · 1 clean, 1 miss'"
             ))
         XCTAssertTrue(row.firstMatch.exists)
         let felt = app.staticTexts.matching(
