@@ -56,6 +56,7 @@ struct TempoCorrectionTests {
         (correction: .third, fullSpeed: 160, tempo: 53),
         (correction: .double, fullSpeed: 92, tempo: 184),
         (correction: .tapped(bpm: 96), fullSpeed: 92, tempo: 96),
+        (correction: .typed(bpm: 88), fullSpeed: 92, tempo: 88),
     ])
     func aCorrectionGivesAWholeTempo(correction: TempoCorrection, fullSpeed: Int, tempo: Int) {
         // Act
@@ -63,6 +64,41 @@ struct TempoCorrectionTests {
 
         // Assert
         #expect(corrected == tempo)
+    }
+
+    @Test(arguments: [
+        (typed: 46, fullSpeed: 92, correction: TempoCorrection.halve),
+        (typed: 184, fullSpeed: 92, correction: .double),
+        (typed: 40, fullSpeed: 120, correction: .third),
+        (typed: 180, fullSpeed: 60, correction: .triple),
+        (typed: 47, fullSpeed: 92, correction: .typed(bpm: 47)),
+        (typed: 30, fullSpeed: 92, correction: .typed(bpm: 40)),
+        (typed: 300, fullSpeed: 92, correction: .typed(bpm: 240)),
+    ])
+    func aTypedTempoIsTheCorrectionThatGivesItOrATempoOfItsOwn(
+        typed: Int, fullSpeed: Int, correction: TempoCorrection
+    ) {
+        // Act
+        let chosen = TempoCorrection.typed(typed, fullSpeed: fullSpeed)
+
+        // Assert
+        #expect(chosen == correction)
+    }
+
+    @Test func withNoTempoFoundATypedTempoIsATempoOfItsOwn() {
+        // Act
+        let chosen = TempoCorrection.typed(100, fullSpeed: nil)
+
+        // Assert
+        #expect(chosen == .typed(bpm: 100))
+    }
+
+    @Test func typingTheTempoThereIsKeepsIt() {
+        // Act
+        let chosen = TempoCorrection.typed(92, fullSpeed: 92)
+
+        // Assert
+        #expect(chosen == nil)
     }
 
     @Test func withNoTempoFoundOnlyTappingIsOffered() {
