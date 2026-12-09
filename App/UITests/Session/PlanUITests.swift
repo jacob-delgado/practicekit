@@ -253,17 +253,17 @@ final class PlanUITests: XCTestCase {
 
     @MainActor
     func testEditPlanShowsEveryStepOfAFullPlan() throws {
-        // Arrange: Song A, every drill, half an hour: nine steps
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.chooseSong("Song A")
-        for drill in ["Warm-up", "Scale", "Chord changes"] { app.chooseDrill(drill) }
-        app.descendants(matching: .any)["30 min"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["Your 30-minute plan"].waitForExistence(timeout: 5))
+        // Arrange: Song A, every drill, half an hour: nine steps, on a
+        // 13-inch laptop's screen
+        let app = fullPlan(on: "1470x924")
+        try XCTSkipIf(
+            app.windows.firstMatch.frame.height < 800,
+            "The display is too short for a 13-inch laptop's window, as CI's is")
 
         // Act
         app.buttons["Edit Plan…"].click()
 
-        // Assert: on the smallest screen, all nine in sight, none scrolled
+        // Assert: all nine in sight, none scrolled
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
         let steps = [
@@ -274,6 +274,36 @@ final class PlanUITests: XCTestCase {
             XCTAssertTrue(sheet.staticTexts[step].isHittable, "\(step) is in sight")
         }
         XCTAssertTrue(sheet.buttons["Done"].isHittable)
+    }
+
+    @MainActor
+    func testEditPlanFitsItsWindowOnTheSmallestScreen() throws {
+        // Arrange: a full plan, on CI's 1024 by 768 screen
+        let app = fullPlan()
+
+        // Act
+        app.buttons["Edit Plan…"].click()
+
+        // Assert: the sheet ends within the window, so Done is on screen
+        // however the window sits; the list scrolls instead
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(sheet.frame.maxY, app.windows.firstMatch.frame.maxY)
+        XCTAssertTrue(sheet.buttons["Done"].isHittable)
+    }
+
+    /// Today on Song A with every drill, half an hour: a plan of nine
+    /// steps, the most a plan suggests.
+    @MainActor
+    private func fullPlan(on screen: String? = nil) -> XCUIApplication {
+        var library = FixtureLibrary(songs: ["Song A"])
+        if let screen { library.screen = screen }
+        let app = library.launch()
+        app.chooseSong("Song A")
+        for drill in ["Warm-up", "Scale", "Chord changes"] { app.chooseDrill(drill) }
+        app.descendants(matching: .any)["30 min"].firstMatch.click()
+        XCTAssertTrue(app.staticTexts["Your 30-minute plan"].waitForExistence(timeout: 5))
+        return app
     }
 
     @MainActor

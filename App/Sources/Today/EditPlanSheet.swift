@@ -26,10 +26,13 @@ struct EditPlanSheet: View {
     /// A step's row: its name over what it works on, beside − and +.
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
 
-    /// The rows the list shows before it scrolls: eight and half of the
-    /// next, so a longer plan shows there is more. A full plan's eight
-    /// steps fit whole, with the rest of the sheet, on the smallest screen.
-    private static let rowsInSight = 8.5
+    /// The rows the list shows before it scrolls: nine and half of the
+    /// next, so a longer plan shows there is more. A full plan's nine
+    /// steps fit whole, with the rest of the sheet, on a 13-inch laptop.
+    private static let rowsInSight = 9.5
+    /// The rows a window too short for the sheet leaves the list, which
+    /// scrolls rather than push Done off the screen.
+    private static let fewestRowsInSight = 4.5
     /// The list's margin above its first row and below its last.
     private static let listMargins: CGFloat = 12
 
@@ -66,8 +69,11 @@ struct EditPlanSheet: View {
             controls
         }
         .padding(20)
-        .frame(width: 540)
+        // Wide enough for four of the steps to add in a row.
+        .frame(width: 620)
         .onChange(of: draft.steps.count) { _, count in roomForRows = max(roomForRows, count) }
+        // Its own width, and no taller than the window it hangs from.
+        .presentationSizing(.page.fitted(horizontal: true, vertical: false))
     }
 
     private var steps: some View {
@@ -90,7 +96,7 @@ struct EditPlanSheet: View {
             }
         }
         .accessibilityLabel("Steps")
-        .frame(height: listHeight)
+        .frame(minHeight: shortestListHeight, idealHeight: listHeight, maxHeight: listHeight)
     }
 
     private func row(_ step: PlannedStep) -> some View {
@@ -167,7 +173,7 @@ struct EditPlanSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Add a Step").font(.subheadline.weight(.semibold))
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)],
+                columns: [GridItem(.adaptive(minimum: 130), alignment: .leading)],
                 alignment: .leading, spacing: 6
             ) {
                 ForEach(Array(offered.enumerated()), id: \.offset) { _, step in
@@ -191,6 +197,11 @@ struct EditPlanSheet: View {
     /// under a short plan, and half a row showing under a long one.
     private var listHeight: CGFloat {
         CGFloat(min(Double(roomForRows), Self.rowsInSight)) * rowHeight + Self.listMargins
+    }
+
+    /// As tall as the list gets in a short window.
+    private var shortestListHeight: CGFloat {
+        min(listHeight, CGFloat(Self.fewestRowsInSight) * rowHeight + Self.listMargins)
     }
 
     /// Whether a step in the list is selected.
@@ -273,6 +284,14 @@ struct EditPlanSheet: View {
             song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes]))
 }
 
+#Preview("A 30-minute plan, in a short window") {
+    editPlanPreview(
+        TodayModel.preview(
+            PreviewLibrary.practiced(), length: .preset(30),
+            song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes]),
+        height: 577)
+}
+
 #Preview("A step selected, to move") {
     let model = TodayModel.preview(
         PreviewLibrary.practiced(), length: .preset(30),
@@ -294,9 +313,12 @@ struct EditPlanSheet: View {
 }
 
 /// Edit Plan on `model`'s plan, its first step of `kind` selected, or
-/// Today's sentence when there is none.
+/// Today's sentence when there is none: as tall as it would be, or
+/// `height` tall, as a short window leaves it.
 @MainActor
-private func editPlanPreview(_ model: TodayModel, selecting kind: StepKind? = nil) -> some View {
+private func editPlanPreview(
+    _ model: TodayModel, selecting kind: StepKind? = nil, height: CGFloat? = nil
+) -> some View {
     Group {
         if let draft = model.draft {
             EditPlanSheet(
@@ -312,4 +334,6 @@ private func editPlanPreview(_ model: TodayModel, selecting kind: StepKind? = ni
             Text(sentence).padding()
         }
     }
+    .frame(height: height)
+    .fixedSize(horizontal: false, vertical: height == nil)
 }

@@ -333,10 +333,12 @@ by the input and output latency; tempo and length lock once a loop exists.
   no row has a remove button of its own, where one slip beside its −
   would take the step out. Until a step is selected, a line beside the
   buttons says to select one. The list is as tall as its steps, up to
-  eight and a half rows: a full plan's eight fit whole, on the smallest
-  screen too, with no space under a shorter one, and a longer plan shows
-  half a row to say the list scrolls. A step removed leaves its room, so
-  what's under the list stays under the pointer. The total follows the
+  nine and a half rows: a full plan's nine fit whole on a 13-inch
+  laptop, with no space under a shorter one, and a longer plan shows
+  half a row to say the list scrolls. A window too short for the sheet
+  takes rows from the list, which scrolls, so Done stays on screen. A
+  step removed leaves its room, so what's under the list stays under the
+  pointer. The total follows the
   edits, and Done waits for at least 5 minutes. *Reset to Suggested* goes
   back, in the sheet (at its bottom left, apart from Cancel and Done) and
   on Today. Changing what to work on or the length suggests a new plan.
