@@ -310,6 +310,87 @@ struct RepCoachTests {
         #expect(!coach.isDone)
         #expect(coach.reps.count == 5)
     }
+
+    private static let harborRoad = SongFocus.whole(path: "Harbor Road")
+    private static let chorusPart = SongFocus.part(
+        path: "Harbor Road", .init(id: "chorus-id", name: "Chorus", seconds: 2...4))
+
+    @Test func fiveCleanOnALoopDontPassASongStepButSayWhatComesNext() {
+        // Arrange: a song step past its cold run
+        var coach = RepCoach(for: .song(Self.harborRoad))
+        coach.record(.miss)
+
+        // Act
+        for _ in 1...5 { coach.record(.clean, over: PlayedStretchTests.loop(10...14)) }
+
+        // Assert: the dots fill; the step passes only on the whole song
+        #expect(coach.streak == 5)
+        #expect(!coach.hasPassed)
+        #expect(
+            coach.heldPassageLine(atBPM: 72)
+                == "5 clean in a row on the loop at 72 BPM. Widen it a bar each side, then play the whole song at 72."
+        )
+    }
+
+    @Test func fiveCleanOnASectionDontPassASongStepButSayWhatComesNext() {
+        // Arrange
+        var coach = RepCoach(for: .song(Self.harborRoad))
+        coach.record(.miss)
+
+        // Act
+        for _ in 1...5 { coach.record(.clean, over: Self.chorus) }
+
+        // Assert
+        #expect(!coach.hasPassed)
+        #expect(
+            coach.heldPassageLine(atBPM: 72)
+                == "5 clean in a row on Chorus alone at 72 BPM. Now play it with the bar before it, then the whole song at 72."
+        )
+    }
+
+    @Test(arguments: [chorus, .wholeSong])
+    func aPartStepPassesOnItsPartOrTheWholeSong(_ played: PlayedStretch) {
+        // Arrange
+        var coach = RepCoach(for: .song(Self.chorusPart))
+        coach.record(.miss)
+
+        // Act
+        for _ in 1...5 { coach.record(.clean, over: played) }
+
+        // Assert
+        #expect(coach.hasPassed)
+        #expect(coach.heldPassageLine(atBPM: 72) == nil)
+    }
+
+    @Test func fiveCleanOnALoopInAPartStepSayToPlayThePart() {
+        // Arrange
+        var coach = RepCoach(for: .song(Self.chorusPart))
+        coach.record(.miss)
+
+        // Act
+        for _ in 1...5 { coach.record(.clean, over: PlayedStretchTests.loop(2...3)) }
+
+        // Assert
+        #expect(!coach.hasPassed)
+        #expect(
+            coach.heldPassageLine(atBPM: nil)
+                == "5 clean in a row on the loop. Widen it a bar each side, then play Chorus."
+        )
+    }
+
+    @Test func aStepPassesOnItsOwnStretchAfterFiveOnALoop() {
+        // Arrange: five clean on a loop, then the loop cleared
+        var coach = RepCoach(for: .song(Self.harborRoad))
+        coach.record(.miss)
+        for _ in 1...5 { coach.record(.clean, over: PlayedStretchTests.loop(10...14)) }
+
+        // Act
+        for _ in 1...5 { coach.record(.clean, over: .wholeSong) }
+
+        // Assert
+        #expect(coach.hasPassed)
+        #expect(coach.heldPassageLine(atBPM: 72) == nil)
+    }
 }
 
 struct PlayedStretchTests {

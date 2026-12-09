@@ -157,6 +157,29 @@ struct RepCoverageTests {
         #expect(lines.sections["Song A"] == nil)
     }
 
+    @Test func wholeRunsInAStepOnAPartAreTheStepsOwnRuns() throws {
+        // Arrange: a step on the chorus passed, as the coach passes it, on
+        // five clean runs of the whole song
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.play(
+            Array(repeating: 64, count: 5), covering: Array(repeating: .wholeSong, count: 5),
+            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
+            by: sam, in: journal)
+        let session = try #require(
+            try journal.sessions(
+                for: sam, in: DateInterval(start: Self.noon - Self.day, duration: 2 * Self.day)
+            ).first)
+        let step = try #require(session.orderedSteps.first)
+
+        // Act
+        let tally = try journal.tally(of: step)
+
+        // Assert: the step's own five, not a passage apart from it
+        #expect(tally.clean == 5)
+        #expect(tally.passages.isEmpty)
+    }
+
     @Test func aPlainLoopInAStepOnAPartMakesNoLine() throws {
         // Arrange: a step on the chorus, its loop made two bars smaller
         let journal = try Journal(url: nil)

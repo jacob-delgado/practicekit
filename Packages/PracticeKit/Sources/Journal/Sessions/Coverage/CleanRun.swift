@@ -25,7 +25,8 @@ public struct CleanRun: Equatable, Sendable {
 extension Journal {
     /// `session`'s longest run of clean warm reps in a row, the faster on
     /// a tie, as Progress charts runs: back to back in one step over the
-    /// same of the song, a plain loop's not one. A number of runs is only
+    /// same of the song, and over what passes the step, as the coach
+    /// counts them, so a loop's or another section's are none. A number of runs is only
     /// half the story without the tempo they held: a run of `toPass` or
     /// more is held at its fastest `toPass` in a row. Nil without a clean
     /// warm rep.
@@ -35,7 +36,7 @@ extension Journal {
         -> CleanRun?
     {
         var best: CleanRun?
-        for stretch in try stretches(in: [session]) where stretch.coverage != .loop {
+        for stretch in try stretches(in: [session]) where stretch.isStepsOwn {
             var run: [Int?] = []
             for rep in stretch.reps where !rep.isColdRun {
                 run = rep.isClean ? run + [rep.tempoBPM] : []

@@ -71,6 +71,30 @@ final class CoachCountUITests: XCTestCase {
     }
 
     @MainActor
+    func testFiveCleanOnALoopDontPassTheSongButSayWhatComesNext() throws {
+        // Arrange: the cold run, then a loop over the song's opening
+        let app = loopingTheOpening(of: "Song Long 120")
+
+        // Act
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+
+        // Assert: the dots fill, but only the whole song passes the step;
+        // the coach says what comes next
+        XCTAssertTrue(dots(5, in: app).waitForExistence(timeout: 10))
+        let next = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "(label BEGINSWITH %@ AND label CONTAINS %@) OR (value BEGINSWITH %@ AND value CONTAINS %@)",
+                "5 clean in a row on the loop",
+                "Widen it a bar each side, then play the whole song",
+                "5 clean in a row on the loop", "Widen it a bar each side, then play the whole song"
+            )
+        ).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Passed: 5 clean in a row."].exists)
+    }
+
+    @MainActor
     func testMovingALoopToAnotherPassageStartsTheCountAgain() throws {
         // Arrange: three clean looping the opening of a long song at 120
         // BPM, whose bar is two seconds
@@ -188,8 +212,9 @@ final class CoachCountUITests: XCTestCase {
         // Act: one more clean
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: five in a row
-        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
+        // Assert: five in a row, though Riff alone doesn't pass the song
+        XCTAssertTrue(dots(5, in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Passed: 5 clean in a row."].exists)
     }
 
     @MainActor
@@ -259,6 +284,32 @@ final class CoachCountUITests: XCTestCase {
         // Assert: the count is the whole song's, charted as the song's
         XCTAssertTrue(
             app.staticTexts["Clean in a row: the whole song"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAPartsStepPassedOnTheWholeSongSaysTheTempoForNextTime() throws {
+        // Arrange: a session on Song Parts 120's chorus, its cold run
+        // played, the loop cleared
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.chooseSong("Song Parts 120, Chorus")
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 15))
+        app.buttons["Clean"].click()
+        app.typeKey("\\", modifierFlags: [])
+        XCTAssertTrue(
+            app.staticTexts["Clean in a row: the whole song"].waitForExistence(timeout: 5))
+
+        // Act: five clean of the whole song
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+
+        // Assert: passed, with the tempo for next time
+        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
+        let next = "Next time:"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", next, next)
+            ).firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor

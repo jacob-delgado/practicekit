@@ -421,7 +421,8 @@ by the input and output latency; tempo and length lock once a loop exists.
   BPM; 5 in a row passes": a count alone says neither, "3 of 5" reads as
   a failing grade, and "2 to go" would be wrong, as the count starts
   again next session; past 5, the best 5's tempo, as Progress charts it:
-  "8; the best 5 in a row at 70 BPM"),
+  "8; the best 5 in a row at 70 BPM"; only runs that could pass the step
+  count, so a chorus looped in a whole-song step is none of them),
   goals met, then
   one question, how hard it felt: "How did Harbor Road feel at 80
   BPM?", at the tempo the song was last played at, or "How did the
@@ -487,9 +488,10 @@ so does the Journal: each song step's line starts with its cold run or
 first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed"). Those
 counts are of runs over the step's own stretch of the song; runs over
 anything else follow, each with its count, tempos and the minutes spent
-on it ("loop 1:02–1:08: 5 clean at 70 BPM, 1 missed, 8 min", a section
-by its name, or the whole song in a step on one part), and a shared
-report says the same.
+on it ("loop 1:02–1:08: 5 clean at 70 BPM, 1 missed, 8 min", or a
+section by its name), and a shared report says the same. In a step on
+one part, the whole song's runs are the step's own, as the coach passes
+it on them.
 
 Runs in a row are back to back over the same stretch: the song playing
 over another stretch than the step's last run starts the count again,
@@ -509,7 +511,16 @@ every run over that loop of the song as its, earlier days' too, by the
 loop each run kept (an edge moved less than a bar is the same loop;
 runs from before loops were kept stay as they were). A review's runs are never charted, so there a loop's
 count says only "Clean in a row: a loop", without the button (the
-Playback menu's *Save Loop as Section…*, ⌥⌘S, still works). Once the
+Playback menu's *Save Loop as Section…*, ⌥⌘S, still works). A step
+passes only on 5 clean in a row over its own stretch: the whole song
+for a song step; the part, or the whole song, for a step on one part. A
+loop or another section is how to get there, not the pass: its 5 clean
+in a row fill the dots, and the coach says what comes next at the
+slowest of the five, on a loop "5 clean in a row on the loop at 72
+BPM. Widen it a bar each side, then play the whole song at 72.", on a
+section "5 clean in a row on Chorus alone at 72 BPM. Now play it with
+the bar before it, then the whole song at 72." (the part's name for a
+step on one part). Once the
 step has passed, "Passed: 5 clean in a row." heads the dots, with the
 count's own heading under it while it isn't the step's. Under it the
 coach says what passing means and where it leaves the tempo (*The

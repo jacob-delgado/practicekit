@@ -52,6 +52,10 @@ struct CoachView: View {
                     } else {
                         Text(Rep.passedMeans)
                     }
+                } else if let held = model.heldPassageLine {
+                    // A loop or another section doesn't pass a song step:
+                    // its runs are worth saying, with what comes next.
+                    Text(held).fontWeight(.semibold)
                 }
                 if let countHeading {
                     Text(countHeading)

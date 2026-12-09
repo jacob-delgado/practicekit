@@ -25,7 +25,10 @@ public enum Rep: Equatable, Sendable {
 
 /// The coach for an item: a cold run first, then clean reps in a row until
 /// it passes. A miss starts the count again, and so does a run over another
-/// stretch of the song than the last; misses in a row bring help.
+/// stretch of the song than the last; misses in a row bring help. A song
+/// step passes only on runs over its own stretch: the whole song, or its
+/// part or the whole song for a step on one part; clean runs in a row over
+/// a loop or another section fill the dots, and say what comes next.
 /// The cold run is the day's first play of the song; once it is played, a
 /// later step on the song asks for its first run alone the same way, and
 /// counts it as a rep. A step for the cold run alone takes that, and no run
@@ -95,6 +98,10 @@ public struct RepCoach: Equatable, Sendable {
     private var runsOverStretch = 0
     /// The longest clean streak so far.
     public private(set) var bestStreak = 0
+    /// The longest clean streak over the item's own stretch of its song.
+    private var bestOwnStreak = 0
+    /// What of its song a run is over for the item to pass on it.
+    let own: OwnStretch
     /// Every rep after the cold run, in order.
     public private(set) var reps: [Rep] = []
     /// The help offered, if any.
@@ -112,13 +119,15 @@ public struct RepCoach: Equatable, Sendable {
         rules: PracticeRules = PracticeRules(), startsWithColdRun: Bool, playsSong: Bool = false
     ) {
         self.init(
-            rules: rules, runs: startsWithColdRun ? .coldRunThenReps : .reps, playsSong: playsSong)
+            rules: rules, runs: startsWithColdRun ? .coldRunThenReps : .reps, playsSong: playsSong,
+            own: .anything)
     }
 
-    private init(rules: PracticeRules, runs: Runs, playsSong: Bool) {
+    private init(rules: PracticeRules, runs: Runs, playsSong: Bool, own: OwnStretch) {
         self.rules = rules
         self.runs = runs
         self.playsSong = playsSong
+        self.own = own
         phase = runs == .reps ? .counting(streak: 0, missesInARow: 0) : .awaitingColdRun
     }
 
@@ -129,12 +138,14 @@ public struct RepCoach: Equatable, Sendable {
     }
 
     /// A coach for `step`: one for a song's cold run alone takes that, and
-    /// no run after it.
+    /// no run after it; one on a song passes on its own stretch of it.
     public init(for step: PracticeStep, rules: PracticeRules = PracticeRules()) {
         if step.isColdRun {
-            self.init(rules: rules, runs: .coldRunAlone, playsSong: true)
+            self.init(rules: rules, runs: .coldRunAlone, playsSong: true, own: .anything)
         } else {
-            self.init(for: step.kind, rules: rules)
+            self.init(
+                rules: rules, runs: step.kind.startsWithColdRun ? .coldRunThenReps : .reps,
+                playsSong: step.kind.playsSong, own: OwnStretch(of: step))
         }
     }
 
@@ -174,8 +185,16 @@ public struct RepCoach: Equatable, Sendable {
     public var missesInARow: Int {
         if case .counting(_, let misses) = phase { misses } else { 0 }
     }
-    /// Whether the item has passed: enough clean reps in a row.
-    public var hasPassed: Bool { bestStreak >= rules.cleanToPass }
+    /// Whether the item has passed: enough clean reps in a row over its
+    /// own stretch of its song.
+    public var hasPassed: Bool { bestOwnStreak >= rules.cleanToPass }
+    /// The stretch of the song, not the item's own, that the clean runs in
+    /// a row now have reached the number to pass over: they don't pass
+    /// it. Nil otherwise.
+    var heldPassage: PlayedStretch? {
+        guard streak >= rules.cleanToPass, let stretch, !own.includes(stretch) else { return nil }
+        return stretch
+    }
     /// Whether the coach should offer help.
     public var needsHelp: Bool { missesInARow >= rules.missesBeforeHelp }
     /// Clean reps needed in a row, for the dots.
@@ -240,6 +259,9 @@ public struct RepCoach: Equatable, Sendable {
         case .clean:
             phase = .counting(streak: streak + 1, missesInARow: 0)
             bestStreak = max(bestStreak, streak + 1)
+            if stretch.map(own.includes) ?? true {
+                bestOwnStreak = max(bestOwnStreak, streak + 1)
+            }
             return Recorded(run: .rep, broughtHelp: false)
         case .miss:
             phase = .counting(streak: 0, missesInARow: misses + 1)
