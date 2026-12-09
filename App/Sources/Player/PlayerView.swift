@@ -13,6 +13,7 @@ struct PlayerView: View {
 
     @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
     @Environment(\.undoManager) private var undoManager
+    @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
 
@@ -96,6 +97,14 @@ struct PlayerView: View {
                 if ready, let startLoop { model.setLoop(startLoop) }
             }
             .onChange(of: model.phase, initial: true) { loaded?(model.phase) }
+            // Undo of an older change to the song's tempo, made here or in
+            // another window, has nothing left to put back.
+            .onChange(of: corrector?.lastCorrection) { _, correction in
+                guard let correction, correction.songPath == model.song.relativePath,
+                    correction.id != model.tempoUndoable
+                else { return }
+                undoManager?.removeAllActions(withTarget: model)
+            }
             .onChange(of: librarySong) { _, song in
                 if let song { model.song = song }
             }
