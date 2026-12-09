@@ -23,6 +23,10 @@ struct CoachView: View {
                         ? model.coldRunPrompt
                         : "First run: play it once, straight through. It counts toward \(model.coach.target) clean in a row."
                 )
+                if let canCount = model.coldRunCanCount {
+                    Text(canCount)
+                    fullSpeedNoGuitar
+                }
                 // Above the buttons it decides.
                 Text(Rep.cleanMeans)
                 if model.coldRunIsOverALoop {
@@ -103,6 +107,22 @@ struct CoachView: View {
             }
             // Help with a song that can't play would be help with nothing.
             .disabled(model.stepSongCantPlay)
+        }
+    }
+
+    /// Sets the song up for a cold run that can count: full speed, and the
+    /// song's guitar off for the person to play; gone once it is, however
+    /// it was set. What was played before it is forgotten: a few bars
+    /// heard slower, with the guitar, are none of the cold run.
+    @ViewBuilder
+    private var fullSpeedNoGuitar: some View {
+        if let player, player.speed != 1 || !player.guitarIsSilent {
+            Button("Full Speed, No Guitar") {
+                player.speed = 1
+                player.turnGuitarOff()
+                player.forgetPlayed()
+            }
+            .help("Play at full speed with the song's guitar off (No guitar, in the mixer)")
         }
     }
 

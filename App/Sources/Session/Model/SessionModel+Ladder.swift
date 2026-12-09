@@ -34,6 +34,7 @@ extension SessionModel {
     /// earlier days and full speed alike. Another passed step's is worked
     /// out again on going back to it.
     func tempoMoved() {
+        readSongBefore()
         earlierBestDays = [:]
         ladders = [:]
         if run.coach.hasPassed { noteLadder() }

@@ -37,6 +37,9 @@ struct FixtureLibrary {
     var quizShowsMutedChordsOnTheNeck = false
     /// The scales the person has passed already, if any.
     var scalesPassed: ScalesPassed?
+    /// A song held at a tempo yesterday, 5 clean in a row, if any: a
+    /// day's practice before the test's.
+    var heldYesterday: (song: String, bpm: Int)?
 
     /// Scales passed before the test, as the app's UI-test hook passes them.
     enum ScalesPassed: String {
@@ -86,6 +89,10 @@ struct FixtureLibrary {
         }
         if let scalesPassed {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_SCALES"] = scalesPassed.rawValue
+        }
+        if let heldYesterday {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_HELD_YESTERDAY"] =
+                "\(heldYesterday.song)@\(heldYesterday.bpm)"
         }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")

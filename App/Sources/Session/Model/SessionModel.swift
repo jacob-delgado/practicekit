@@ -69,6 +69,9 @@ final class SessionModel {
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Practicing a guided session")
     /// What the review step plays.
     let review: ReviewTarget?
+    /// The song's practice before this session, read as it starts: how
+    /// far it is past full speed.
+    private(set) var songBefore = SongPracticed()
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
 
@@ -115,7 +118,19 @@ final class SessionModel {
                 startsWithDaysColdRun = !played
             }
         }
+        readSongBefore()
         wakeLock.hold(true)
+    }
+
+    /// Reads the song's practice before this session: as it starts, and
+    /// again once a correction of its tempo moves the tempos it was held at.
+    func readSongBefore() {
+        guard let songPath, let person = record.person else { return }
+        problems.attempt(.notRead("how far this song is past full speed")) { [self] in
+            songBefore = try SongPracticed(
+                of: songPath, for: person, in: journal, before: record.startedAt,
+                inARow: rules.cleanToPass)
+        }
     }
 
     /// What a move the run refused needs: nothing. The run refuses one it
@@ -233,11 +248,19 @@ final class SessionModel {
     /// saved as a section takes the step's runs over it along.
     var songPlaying = HowPlayed() {
         didSet {
+            if stepSong?.path == songPath, let fullSpeed = songPlaying.fullSpeedBPM {
+                sessionSongFullSpeedBPM = fullSpeed
+            }
             run.songPlays(atFullSpeed: songPlaying.fullSpeedBPM)
             carryRuns(from: oldValue.covering)
             if songPlaying.fullSpeedBPM != oldValue.fullSpeedBPM { fullSpeedShowingChanged() }
         }
     }
+    /// The session's song's full speed, as last shown while a step played
+    /// it: the cold run and Session Saved say tempos against it on any
+    /// step, where ``songPlaying`` has the song showing now, another's in
+    /// a review and none in a drill.
+    private(set) var sessionSongFullSpeedBPM: Int?
     /// How each step's first run was played, by step, once played; said
     /// at the tempo kept now (SessionModel+FirstRun.swift).
     var firstRuns: [Int: FirstRun] = [:]
