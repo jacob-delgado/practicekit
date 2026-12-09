@@ -24,7 +24,7 @@ struct FlashCard: View {
                 deckPicker.pickerStyle(.radioGroup)
             }
             if let card = model.currentCard {
-                Text("\(card.deck.rawValue): \(howOften(card))")
+                Text("\(howOften(card)) · \(card.deck.rawValue)")
                     .font(.caption)
                 Text(card.prompt).font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
@@ -57,10 +57,11 @@ struct FlashCard: View {
         .accessibilityLabel("Flash card")
     }
 
-    /// "new" for a card not yet answered, else how often it comes back:
-    /// "every 3 days", not a box number.
+    /// "New card" for a card not yet answered, else how often it comes
+    /// back: "Every 3 days", not a box number. First, over the card's
+    /// deck, as "What makes each mode: new" read as the deck being new.
     private func howOften(_ card: Card) -> String {
-        model.isNew(card) ? "new" : Leitner.howOften(box: model.box(of: card)).lowercased()
+        model.isNew(card) ? "New card" : Leitner.howOften(box: model.box(of: card))
     }
 
     /// The decks that hold new cards: "A Fifth Up, Which Mode, Fretboard
