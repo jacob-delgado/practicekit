@@ -13,6 +13,8 @@ struct TuningSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Tuning and Capo").font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, TempoSheet.formInset)
             Form {
                 Section("How the song was recorded") {
                     Picker("Tuning", selection: $model.songTuning.tuning) {
@@ -54,6 +56,7 @@ struct TuningSheet: View {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
+            .padding(.horizontal, TempoSheet.formInset)
         }
         .padding(20)
         .frame(width: 480)
