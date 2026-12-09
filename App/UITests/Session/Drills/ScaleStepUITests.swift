@@ -200,11 +200,16 @@ final class ScaleStepUITests: XCTestCase {
         // Act: review it now
         app.buttons["Review Now"].click()
 
-        // Assert: the scale played longest ago, from memory: no neck yet
+        // Assert: the scale played longest ago, from memory: no neck, or
+        // the lines about it that would give it away, yet
         XCTAssertTrue(review.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["A minor pentatonic"].exists)
+        XCTAssertTrue(app.staticTexts["From memory: A minor pentatonic, position 1"].exists)
         XCTAssertTrue(app.buttons["Start the Minute"].exists)
         XCTAssertFalse(Self.fretboard(in: app).exists)
+        let aboutIt = NSPredicate(
+            format: "label CONTAINS %@ OR value CONTAINS %@", "Not tied to the song's key",
+            "Not tied to the song's key")
+        XCTAssertFalse(app.staticTexts.matching(aboutIt).firstMatch.exists)
 
         // Act: its first run clean
         app.typeKey(.return, modifierFlags: [])
