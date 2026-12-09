@@ -108,10 +108,13 @@ extension ScaleStep {
     public func clickAdvice(during part: GatePart?) -> String {
         let one = GatePart.oneNotePerClick.tempoBPM ?? 80
         let two = GatePart.twoNotesPerClick.tempoBPM ?? 60
+        // Two a click at a lower tempo is more notes a minute, which reads
+        // as slower unless it is said.
+        let faster = "\(two * 2) notes a minute"
         if scale.type.mode != nil {
             let counted = GatePart.shape.passTempoBPM ?? two
             return
-                "One note a click at \(one) BPM, then two a click at \(two). Runs at \(counted) BPM or faster count toward the shape, so start there if you need to: right comes before fast."
+                "One note a click at \(one) BPM, then two a click at \(two) (\(faster), so faster). Runs at \(counted) BPM or faster count toward the shape, so start there if you need to: right comes before fast."
         }
         switch part {
         case .oneNotePerClick:
@@ -119,12 +122,12 @@ extension ScaleStep {
                 "Now one note a click at \(one) BPM: only runs at \(one) BPM or faster count. Start slower if you need to, and after 5 clean in a row go 5 BPM faster: right comes before fast."
         case .twoNotesPerClick:
             return
-                "Now two notes a click at \(two) BPM, each pair even: only runs at \(two) BPM or faster count."
+                "Now two notes a click at \(two) BPM, each pair even: \(faster), faster than the \(one) before. Only runs at \(two) BPM or faster count."
         case .eyesClosed:
             return "Now with your eyes closed, relaxed and even: a run at any tempo counts."
         case .shape, .sound, .ear, nil:
             return
-                "One note a click at \(one) BPM, then two a click at \(two), then a run with your eyes closed."
+                "One note a click at \(one) BPM, then two a click at \(two) (\(faster), so faster), then a run with your eyes closed."
         }
     }
 

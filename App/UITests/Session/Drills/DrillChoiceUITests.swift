@@ -197,7 +197,7 @@ final class DrillChoiceUITests: XCTestCase {
             ).firstMatch.exists)
         // Longer than a query's 128-character identifier: matched by value.
         let pace =
-            "One note a click at 80 BPM, then two a click at 60. Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
+            "One note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster). Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
         XCTAssertTrue(
             howTo.staticTexts.matching(
                 NSPredicate(format: "value == %@ OR label == %@", pace, pace)

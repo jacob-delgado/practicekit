@@ -258,7 +258,7 @@ struct ScaleGateTests {
         ),
         (
             ScaleType.minorPentatonic, GatePart?.some(.twoNotesPerClick),
-            "Now two notes a click at 60 BPM, each pair even: only runs at 60 BPM or faster count."
+            "Now two notes a click at 60 BPM, each pair even: 120 notes a minute, faster than the 80 before. Only runs at 60 BPM or faster count."
         ),
         (
             ScaleType.minorPentatonic, GatePart?.some(.eyesClosed),
@@ -266,15 +266,15 @@ struct ScaleGateTests {
         ),
         (
             ScaleType.minorPentatonic, GatePart?.none,
-            "One note a click at 80 BPM, then two a click at 60, then a run with your eyes closed."
+            "One note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster), then a run with your eyes closed."
         ),
         (
             ScaleType.mixolydian, GatePart?.some(.shape),
-            "One note a click at 80 BPM, then two a click at 60. Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
+            "One note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster). Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
         ),
         (
             ScaleType.mixolydian, GatePart?.some(.ear),
-            "One note a click at 80 BPM, then two a click at 60. Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
+            "One note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster). Runs at 60 BPM or faster count toward the shape, so start there if you need to: right comes before fast."
         ),
     ])
     func theClickAdviceFollowsThePartBeingPlayed(type: ScaleType, part: GatePart?, advice: String) {
