@@ -12,6 +12,15 @@ public enum QuizScoring {
         return Int((base * (1 + bonus)).rounded())
     }
 
+    /// The seconds a question took to answer: from when it was shown, or
+    /// for one heard, from its last playing, so listening again, the habit
+    /// an ear question wants, never costs its bonus.
+    public static func secondsToAnswer(
+        shownAt: Date, lastPlayedAt: Date?, answeredAt: Date
+    ) -> Double {
+        answeredAt.timeIntervalSince(max(shownAt, lastPlayedAt ?? shownAt))
+    }
+
     /// One day's quiz in sum.
     public struct Day: Hashable, Sendable {
         /// The day.

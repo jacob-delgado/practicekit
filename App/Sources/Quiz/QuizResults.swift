@@ -50,7 +50,7 @@ private struct Summary: View {
             Text("\(model.points) points in \(Self.duration(model.seconds))")
                 .font(.title3)
             Text(
-                "A right answer earns 10 points at Beginner up to 50 at Expert, and 50% more within 10 seconds, 25% more within 20. Taking your time never costs anything."
+                "A right answer earns 10 points at Beginner up to 50 at Expert, and 50% more within 10 seconds, 25% more within 20, timed for a sound from the last time you play it. Taking your time never costs anything."
             )
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
