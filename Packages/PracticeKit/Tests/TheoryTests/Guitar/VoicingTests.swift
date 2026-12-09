@@ -38,7 +38,8 @@ struct VoicingTests {
         ("F", "small", "Four-string shape"),
         ("F", "barre-E", "E-shape barre"), ("C", "barre-A", "A-shape barre"),
         ("G", "open-324", "Open chord, fingers 3-2-4"), ("G", "open", "Open chord, fingers 2-1-3"),
-        ("Bm", "small", "Four-string shape"),
+        ("Bm", "small", "Four-string shape"), ("Bm", "barre-E", "Em-shape barre"),
+        ("Bm", "barre-A", "Am-shape barre"), ("C7", "barre-E", "E7-shape barre"),
     ])
     func eachWayIsNamedForHowItIsPlayed(symbol: String, id: String, title: String) throws {
         // Act
@@ -49,7 +50,10 @@ struct VoicingTests {
     }
 
     @Test(arguments: [
-        ("F", "small", "First finger across fret 1, no full barre."),
+        (
+            "F", "small",
+            "First finger across fret 1, no full barre. Start your strum on the D string."
+        ),
         (
             "C", "power-A",
             "A power chord: root, fifth and octave. For rock rhythm when the full chord is too much."
@@ -62,7 +66,11 @@ struct VoicingTests {
         ),
         (
             "Bm", "small",
-            "The A-shape barre's top four strings at fret 2, with no barre to press."
+            "The open Am shape moved up 2 frets, with no barre to press. Start your strum on the D string."
+        ),
+        (
+            "B♭m", "small",
+            "The open Am shape moved up 1 fret, with no barre to press. Start your strum on the D string."
         ),
     ])
     func aShapesNoteSaysWhatTheHandDoes(symbol: String, id: String, note: String) throws {
@@ -71,6 +79,18 @@ struct VoicingTests {
 
         // Assert
         #expect(way.note == note)
+    }
+
+    /// The low E and A strings are left out, so the strum starts below
+    /// them, as the note says.
+    @Test(arguments: ["F", "Fm", "F7", "Bm", "Cm", "B♭m"])
+    func aFourStringShapesStrumStartsOnTheDString(symbol: String) throws {
+        // Act
+        let way = try Self.way(symbol, "small")
+
+        // Assert
+        #expect(way.frets.firstIndex { $0 != nil } == 2, "\(way.chart)")
+        #expect(way.note.hasSuffix("Start your strum on the D string."), "\(way.note)")
     }
 
     @Test func gOffersTheThreeTwoFourFingeringBesideTheTwoOneThree() throws {
