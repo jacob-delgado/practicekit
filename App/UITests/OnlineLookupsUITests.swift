@@ -169,13 +169,28 @@ final class OnlineLookupsUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
         let lyrics = openGeneralSettings(in: app)
         XCTAssertEqual(lyrics.value as? Int, 0)
+        let forAlex = shows(header: "Online, for Alex", in: app)
 
         // Act: the first person chosen again in the main window
         menu.click()
         app.popovers.buttons[first].click()
 
-        // Assert: Settings shows theirs
+        // Assert: Settings shows theirs, and names whose it is
+        XCTAssertTrue(forAlex)
         expectation(for: NSPredicate(format: "value == 1"), evaluatedWith: lyrics)
         waitForExpectations(timeout: 10)
+        XCTAssertTrue(shows(header: "Online, for \(first)", in: app))
+    }
+
+    /// Whether Settings › General shows the header `text` within five
+    /// seconds, read as its label or its value. Counted afresh each time:
+    /// `waitForExistence` kept reading a section header's old words.
+    @MainActor
+    private func shows(header text: String, in app: XCUIApplication) -> Bool {
+        let headers = app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", text, text))
+        let shown = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "count > 0"), object: headers)
+        return XCTWaiter.wait(for: [shown], timeout: 5) == .completed
     }
 }

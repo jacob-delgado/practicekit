@@ -161,7 +161,10 @@ Two strips stay visible on every screen, and the bar holds the click:
   both turned off again; so Return always answers, and never turns on what
   was turned off. "No name or account is sent"), and can change it in
   Settings ›
-  General, which shows the choice of whoever is practicing. A song with no
+  General, which shows the choice of whoever is practicing: with more
+  than one person, named in its header ("Online, for Sam") and footer
+  ("Each person chooses their own: choose someone else in Who's
+  Practicing to change theirs."). A song with no
   lyrics offers *Look Up Lyrics*, which looks up that song only, once,
   and leaves the setting as it was, saying so when lyrics are off ("Look
   Up Lyrics asks lrclib.net, a free lyrics site, for this song only…":
