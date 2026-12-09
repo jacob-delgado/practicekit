@@ -777,7 +777,7 @@ suggestion the user takes is recorded.
   sounds, one at a time: the scale up and down over a drone at the
   click's tempo, a mode after its home's major or minor (*Hear G Major,
   Then G Mixolydian*) so the changed note stands out; a mode's backing
-  chords (*Backing Chords: G – F/G*), strummed over a bass on home, the
+  chords (*Backing chords: G – F/G*), strummed over a bass on home, the
   advice explaining a slash chord ("F/G, an F chord over G in the
   bass") and saying *Play*, as a *loop* is the player's; and
   *Drone on G*, alone or under the chords. A sound with its own click

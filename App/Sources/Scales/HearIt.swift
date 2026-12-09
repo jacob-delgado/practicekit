@@ -42,7 +42,7 @@ struct HearIt: View {
         }
         .help(comparisonHelp)
         if let chords {
-            Toggle("Backing Chords: \(chords)", isOn: toggle(\.hasChords) { $0.togglingChords() })
+            Toggle("Backing chords: \(chords)", isOn: toggle(\.hasChords) { $0.togglingChords() })
                 .help("Loops until you stop it, with its own click")
         }
         Toggle("Drone on \(home)", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
