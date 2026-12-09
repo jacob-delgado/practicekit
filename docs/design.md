@@ -646,8 +646,9 @@ suggestion the user takes is recorded.
   ear, as songs borrow chords and finding them can be wrong. Then each chord
   of the song with its ways to play it (full barre, smaller shape, easier
   voicing, capo with open shapes; for G, its 3-2-4 fingering beside the
-  2-1-3, as the ring and middle fingers keep their shape into C), a
-  diagram, frets, a note and a
+  2-1-3, as the ring and middle fingers keep their shape into C, each
+  titled by its fingers, "Open chord, fingers 2-1-3"), a diagram, frets,
+  a note and a
   difficulty; the choice is saved per song and plays when picked. *2. Practice changes:* the song's
   changes ranked by need (frequency and the person's slowest), each showing
   the chosen shapes, and a **one-minute changes** drill (timer, read as
