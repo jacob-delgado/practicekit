@@ -329,7 +329,7 @@ final class LearnUITests: XCTestCase {
         first.click()
 
         // Act
-        app.checkBoxes["Done"].click()
+        app.checkBoxes["Lesson done"].click()
 
         // Assert
         XCTAssertEqual(first.value as? String, "Done")

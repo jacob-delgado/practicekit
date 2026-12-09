@@ -106,7 +106,7 @@ struct Lessons: View {
                         Button(hear.label, systemImage: "play.fill") { listen(to: hear) }
                             .buttonStyle(.borderedProminent)
                     }
-                    Toggle("Done", isOn: done(lesson)).toggleStyle(.checkbox)
+                    Toggle("Lesson done", isOn: done(lesson)).toggleStyle(.checkbox)
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 10)

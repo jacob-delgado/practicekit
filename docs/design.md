@@ -1331,7 +1331,7 @@ One page with no scrolling:
   ("major's leading tone, F♯, a half step under G and pulling up to
   it"); three have a button that shows the mode and plays it
   after major or minor, or over its chords. Keys then Modes is one path:
-  a lesson is done when the person ticks *Done* under its text (nothing
+  a lesson is done when the person ticks *Lesson done* under its text (nothing
   is inferred), the first lesson not done is *Next*, one across both
   chapters, and the page opens on it. The modes never lock; advice
   names what they are built from, where a mode is chosen: "Best after the
