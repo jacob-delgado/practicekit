@@ -196,14 +196,14 @@ public struct QuizPlanner: Sendable {
         return items[items.count - 1]
     }
 
-    /// The question with three of its wrong choices, shuffled; True and
-    /// False always in that order.
+    /// The question with three of its wrong choices, shuffled; two
+    /// answers, True and False or the two a prompt names, always in their
+    /// order.
     private mutating func item(_ question: QuizQuestion, isReview: Bool) -> QuizItem {
         let choices: [String]
-        switch question.format {
-        case .trueFalse:
-            choices = ["True", "False"]
-        case .choice:
+        if let fixed = question.fixedChoices {
+            choices = fixed
+        } else {
             let wrong = Array(question.choices.dropFirst()).shuffled(using: &random).prefix(3)
             choices = ([question.answer] + wrong).shuffled(using: &random)
         }

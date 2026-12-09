@@ -70,6 +70,9 @@ public struct QuizQuestion: Hashable, Sendable, Identifiable {
     public enum Format: Hashable, Sendable {
         /// True or False.
         case trueFalse
+        /// One of two answers the prompt names, always in this order:
+        /// "Higher" or "Lower".
+        case either(String, String)
         /// One of several choices.
         case choice
     }
@@ -95,7 +98,7 @@ public struct QuizQuestion: Hashable, Sendable, Identifiable {
     public let topic: QuizTopic
     /// How hard it is.
     public let rank: QuizRank
-    /// True/False or multiple choice.
+    /// True/False, one of two, or multiple choice.
     public let format: Format
     /// The question.
     public let prompt: String
@@ -111,6 +114,16 @@ public struct QuizQuestion: Hashable, Sendable, Identifiable {
 
     /// The right answer.
     public var answer: String { choices[0] }
+
+    /// The choices in the order they always show, for a question with two
+    /// answers; nil for multiple choice, which draws and shuffles them.
+    public var fixedChoices: [String]? {
+        switch format {
+        case .trueFalse: ["True", "False"]
+        case .either(let first, let second): [first, second]
+        case .choice: nil
+        }
+    }
 
     /// A multiple-choice question: `answer` and at least three wrong
     /// `others`.
@@ -143,6 +156,25 @@ public struct QuizQuestion: Hashable, Sendable, Identifiable {
         prompt = statement
         self.presentation = presentation
         choices = isTrue ? ["True", "False"] : ["False", "True"]
+        self.explanation = explanation
+        self.cardID = cardID
+    }
+
+    /// A question answered with one of two words the prompt names, shown
+    /// in the order it names them ("Is it higher or lower?"): `answer` is
+    /// `first` or `second`.
+    public init(
+        id: String, topic: QuizTopic, rank: QuizRank, prompt: String,
+        presentation: Presentation = .text, answer: String, either first: String,
+        or second: String, explanation: String, cardID: String? = nil
+    ) {
+        self.id = id
+        self.topic = topic
+        self.rank = rank
+        format = .either(first, second)
+        self.prompt = prompt
+        self.presentation = presentation
+        choices = [answer, answer == first ? second : first]
         self.explanation = explanation
         self.cardID = cardID
     }

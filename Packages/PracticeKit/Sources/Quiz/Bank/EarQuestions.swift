@@ -61,9 +61,9 @@ extension QuizBank {
             [true, false].map { up in
                 QuizQuestion(
                     id: "ear.direction.\(up ? "up" : "down").\(size)", topic: .earTraining,
-                    rank: .beginner,
-                    statement: "The second note is higher than the first.",
-                    presentation: .sound(.melody([0, up ? size : -size])), isTrue: up,
+                    rank: .beginner, prompt: "Is the second note higher or lower?",
+                    presentation: .sound(.melody([0, up ? size : -size])),
+                    answer: up ? "Higher" : "Lower", either: "Higher", or: "Lower",
                     explanation:
                         "The second note went \(up ? "up" : "down") \(halfStepsAndFrets(size)).")
             }
@@ -74,26 +74,35 @@ extension QuizBank {
         [0, 1, 2].map { size in
             QuizQuestion(
                 id: "ear.same.\(size)", topic: .earTraining, rank: .beginner,
-                statement: "The two notes are the same.", presentation: .sound(.melody([0, size])),
-                isTrue: size == 0,
+                prompt: "Are the two notes the same or different?",
+                presentation: .sound(.melody([0, size])),
+                answer: size == 0 ? "Same" : "Different", either: "Same", or: "Different",
                 explanation: size == 0
                     ? "Both notes were the same pitch."
                     : "The second note was \(halfStepsAndFrets(size)) higher.")
         }
     }
 
+    /// Each chord strummed, and broken: its notes one after another.
     private static var majorOrMinor: [QuizQuestion] {
-        [("major", true), ("major", false), ("minor", true), ("minor", false)].map { word, isTrue in
-            let major = (word == "major") == isTrue
-            return QuizQuestion(
-                id: "ear.majorMinor.\(word).\(isTrue)", topic: .earTraining, rank: .beginner,
-                statement: "This chord is \(word).",
-                presentation: .sound(.strum(major ? [0, 4, 7] : [0, 3, 7])), isTrue: isTrue,
-                explanation: major
-                    ? "It was major: its third is \(halfStepsAndFrets(4)) above the root, which sounds bright."
-                    : "It was minor: its third is \(halfStepsAndFrets(3)) above the root, which sounds darker."
-            )
+        [false, true].flatMap { broken in
+            [true, false].map { major in
+                majorOrMinorChord(major: major, broken: broken)
+            }
         }
+    }
+
+    private static func majorOrMinorChord(major: Bool, broken: Bool) -> QuizQuestion {
+        let notes = major ? [0, 4, 7] : [0, 3, 7]
+        return QuizQuestion(
+            id: "ear.majorMinor.\(major ? "major" : "minor")\(broken ? ".broken" : "")",
+            topic: .earTraining, rank: .beginner, prompt: "Is this chord major or minor?",
+            presentation: .sound(broken ? .melody(notes) : .strum(notes)),
+            answer: major ? "Major" : "Minor", either: "Major", or: "Minor",
+            explanation: major
+                ? "It was major: its third is \(halfStepsAndFrets(4)) above the root, which sounds bright."
+                : "It was minor: its third is \(halfStepsAndFrets(3)) above the root, which sounds darker."
+        )
     }
 
     /// How an interval question plays its two notes.
@@ -150,18 +159,26 @@ extension QuizBank {
     private static let majorScale = [0, 2, 4, 5, 7, 9, 11, 12]
     private static let minorScale = [0, 2, 3, 5, 7, 8, 10, 12]
 
+    /// Each scale going up, and coming down.
     private static var scaleMoods: [QuizQuestion] {
-        [("major", true), ("major", false), ("minor", true), ("minor", false)].map { word, isTrue in
-            let major = (word == "major") == isTrue
-            return QuizQuestion(
-                id: "ear.scaleMood.\(word).\(isTrue)", topic: .earTraining, rank: .developing,
-                statement: "This scale is \(word).",
-                presentation: .sound(.melody(major ? majorScale : minorScale)), isTrue: isTrue,
-                explanation: major
-                    ? "It was the major scale: its third note is \(halfStepsAndFrets(4)) up, bright like a major chord."
-                    : "It was the natural minor scale: its third note is only \(halfStepsAndFrets(3)) up, darker."
-            )
+        [false, true].flatMap { down in
+            [true, false].map { major in
+                majorOrMinorScale(major: major, down: down)
+            }
         }
+    }
+
+    private static func majorOrMinorScale(major: Bool, down: Bool) -> QuizQuestion {
+        let notes = major ? majorScale : minorScale
+        return QuizQuestion(
+            id: "ear.scaleMood.\(major ? "major" : "minor")\(down ? ".down" : "")",
+            topic: .earTraining, rank: .developing, prompt: "Is this scale major or minor?",
+            presentation: .sound(.melody(down ? notes.reversed() : notes)),
+            answer: major ? "Major" : "Minor", either: "Major", or: "Minor",
+            explanation: major
+                ? "It was the major scale: its third note is \(halfStepsAndFrets(4)) up, bright like a major chord."
+                : "It was the natural minor scale: its third note is only \(halfStepsAndFrets(3)) up, darker."
+        )
     }
 
     /// A scale to name by ear, and what gives it away.

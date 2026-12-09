@@ -1459,21 +1459,21 @@ Ear-training questions start on a different root each time they play.
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
-| The second note is higher than the first. | Plays notes 0, 2 in turn | True | False | The second note went up 2 half steps (2 frets). |
-| The second note is higher than the first. | Plays notes 0, -2 in turn | False | True | The second note went down 2 half steps (2 frets). |
-| The second note is higher than the first. | Plays notes 0, 4 in turn | True | False | The second note went up 4 half steps (4 frets). |
-| The second note is higher than the first. | Plays notes 0, -4 in turn | False | True | The second note went down 4 half steps (4 frets). |
-| The second note is higher than the first. | Plays notes 0, 5 in turn | True | False | The second note went up 5 half steps (5 frets). |
-| The second note is higher than the first. | Plays notes 0, -5 in turn | False | True | The second note went down 5 half steps (5 frets). |
-| The second note is higher than the first. | Plays notes 0, 7 in turn | True | False | The second note went up 7 half steps (7 frets). |
-| The second note is higher than the first. | Plays notes 0, -7 in turn | False | True | The second note went down 7 half steps (7 frets). |
-| The two notes are the same. | Plays notes 0, 0 in turn | True | False | Both notes were the same pitch. |
-| The two notes are the same. | Plays notes 0, 1 in turn | False | True | The second note was 1 half step (1 fret) higher. |
-| The two notes are the same. | Plays notes 0, 2 in turn | False | True | The second note was 2 half steps (2 frets) higher. |
-| This chord is major. | Plays a chord of 0, 4, 7 | True | False | It was major: its third is 4 half steps (4 frets) above the root, which sounds bright. |
-| This chord is major. | Plays a chord of 0, 3, 7 | False | True | It was minor: its third is 3 half steps (3 frets) above the root, which sounds darker. |
-| This chord is minor. | Plays a chord of 0, 3, 7 | True | False | It was minor: its third is 3 half steps (3 frets) above the root, which sounds darker. |
-| This chord is minor. | Plays a chord of 0, 4, 7 | False | True | It was major: its third is 4 half steps (4 frets) above the root, which sounds bright. |
+| Is the second note higher or lower? | Plays notes 0, 2 in turn | Higher | Lower | The second note went up 2 half steps (2 frets). |
+| Is the second note higher or lower? | Plays notes 0, -2 in turn | Lower | Higher | The second note went down 2 half steps (2 frets). |
+| Is the second note higher or lower? | Plays notes 0, 4 in turn | Higher | Lower | The second note went up 4 half steps (4 frets). |
+| Is the second note higher or lower? | Plays notes 0, -4 in turn | Lower | Higher | The second note went down 4 half steps (4 frets). |
+| Is the second note higher or lower? | Plays notes 0, 5 in turn | Higher | Lower | The second note went up 5 half steps (5 frets). |
+| Is the second note higher or lower? | Plays notes 0, -5 in turn | Lower | Higher | The second note went down 5 half steps (5 frets). |
+| Is the second note higher or lower? | Plays notes 0, 7 in turn | Higher | Lower | The second note went up 7 half steps (7 frets). |
+| Is the second note higher or lower? | Plays notes 0, -7 in turn | Lower | Higher | The second note went down 7 half steps (7 frets). |
+| Are the two notes the same or different? | Plays notes 0, 0 in turn | Same | Different | Both notes were the same pitch. |
+| Are the two notes the same or different? | Plays notes 0, 1 in turn | Different | Same | The second note was 1 half step (1 fret) higher. |
+| Are the two notes the same or different? | Plays notes 0, 2 in turn | Different | Same | The second note was 2 half steps (2 frets) higher. |
+| Is this chord major or minor? | Plays a chord of 0, 4, 7 | Major | Minor | It was major: its third is 4 half steps (4 frets) above the root, which sounds bright. |
+| Is this chord major or minor? | Plays a chord of 0, 3, 7 | Minor | Major | It was minor: its third is 3 half steps (3 frets) above the root, which sounds darker. |
+| Is this chord major or minor? | Plays notes 0, 4, 7 in turn | Major | Minor | It was major: its third is 4 half steps (4 frets) above the root, which sounds bright. |
+| Is this chord major or minor? | Plays notes 0, 3, 7 in turn | Minor | Major | It was minor: its third is 3 half steps (3 frets) above the root, which sounds darker. |
 
 ### Developing (9)
 
@@ -1484,10 +1484,10 @@ Ear-training questions start on a different root each time they play.
 | Which interval do you hear? | Plays notes 0, 5 in turn | Perfect fourth | Major third; Perfect fifth; Major second; Octave | Perfect fourth going up: 5 half steps (5 frets), open and settled. |
 | Which interval do you hear? | Plays notes 0, 7 in turn | Perfect fifth | Perfect fourth; Major third; Major second; Octave | Perfect fifth going up: 7 half steps (7 frets), the root and fifth of a power chord. |
 | Which interval do you hear? | Plays notes 0, 12 in turn | Octave | Perfect fifth; Perfect fourth; Major third; Major second | Octave going up: 12 half steps (12 frets), the same note, higher. |
-| This scale is major. | Plays notes 0, 2, 4, 5, 7, 9, 11, 12 in turn | True | False | It was the major scale: its third note is 4 half steps (4 frets) up, bright like a major chord. |
-| This scale is major. | Plays notes 0, 2, 3, 5, 7, 8, 10, 12 in turn | False | True | It was the natural minor scale: its third note is only 3 half steps (3 frets) up, darker. |
-| This scale is minor. | Plays notes 0, 2, 3, 5, 7, 8, 10, 12 in turn | True | False | It was the natural minor scale: its third note is only 3 half steps (3 frets) up, darker. |
-| This scale is minor. | Plays notes 0, 2, 4, 5, 7, 9, 11, 12 in turn | False | True | It was the major scale: its third note is 4 half steps (4 frets) up, bright like a major chord. |
+| Is this scale major or minor? | Plays notes 0, 2, 4, 5, 7, 9, 11, 12 in turn | Major | Minor | It was the major scale: its third note is 4 half steps (4 frets) up, bright like a major chord. |
+| Is this scale major or minor? | Plays notes 0, 2, 3, 5, 7, 8, 10, 12 in turn | Minor | Major | It was the natural minor scale: its third note is only 3 half steps (3 frets) up, darker. |
+| Is this scale major or minor? | Plays notes 12, 11, 9, 7, 5, 4, 2, 0 in turn | Major | Minor | It was the major scale: its third note is 4 half steps (4 frets) up, bright like a major chord. |
+| Is this scale major or minor? | Plays notes 12, 10, 8, 7, 5, 3, 2, 0 in turn | Minor | Major | It was the natural minor scale: its third note is only 3 half steps (3 frets) up, darker. |
 
 ### Intermediate (17)
 
