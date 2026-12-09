@@ -171,6 +171,31 @@ struct QuizBankTests {
         #expect(question.explanation == explanation)
     }
 
+    /// The other chord the same notes make is spelled with this chord's
+    /// own notes: D♭sus4's G♭, not F♯.
+    @Test(arguments: [
+        ("chords.notes.D♭sus4", " The same notes make G♭sus2 when G♭ is lowest."),
+        ("chords.notes.F♯sus2", " The same notes make C♯sus4 when C♯ is lowest."),
+        ("chords.notes.F♯6", " The same notes make D♯m7 when D♯ is lowest."),
+    ])
+    func theSameNotesNameTheOtherChordAsTheyAreSpelled(id: String, ending: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.explanation.hasSuffix(ending), "\(question.explanation)")
+    }
+
+    @Test func aSlashChordsBassIsSpelledAsItsNameSpellsIt() throws {
+        // Act
+        let question = try #require(
+            QuizBank.all.first { $0.prompt == "What chord is this?" && $0.answer == "D/F♯" })
+
+        // Assert
+        #expect(
+            question.explanation.hasSuffix("with F♯ in the bass: D/F♯."), "\(question.explanation)")
+    }
+
     @Test func aMajorThirdFallingSoundsLikeAMajorChordsThirdFallingToItsRoot() throws {
         // Act
         let question = try #require(QuizBank.all.first { $0.id == "ear.down.4" })

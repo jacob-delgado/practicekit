@@ -120,27 +120,33 @@ extension QuizBank {
         let dropped =
             entry.chord.intervalsFromRoot.contains(7) && !sounding.contains(fifth)
             ? " The 5th is left out, as guitarists usually do in this chord." : ""
-        guard let bass = entry.bass else {
+        guard let bass = entry.bassName else {
             return
                 "Those are the notes of \(spokenName(entry.chord)) (\(notes)), with \(entry.chord.rootName) lowest."
                 + dropped + otherName(entry.chord)
         }
         return
-            "Those are the notes of \(spokenName(entry.chord)) (\(notes)), with \(noteName(bass)) in the bass: \(entry.name)."
+            "Those are the notes of \(spokenName(entry.chord)) (\(notes)), with \(bass) in the bass: \(entry.name)."
     }
 
     /// Where the same notes make another chord with a different note
-    /// lowest: C6 and Am7, Fsus2 and Csus4.
+    /// lowest: C6 and Am7, Fsus2 and Csus4. Its root is spelled as this
+    /// chord spells it: D♭sus4 (D♭ G♭ A♭) makes G♭sus2, not F♯sus2.
     static func otherName(_ chord: Chord) -> String {
-        let other: Chord? =
+        let other: (above: Int, quality: ChordQuality)? =
             switch chord.quality {
-            case .sixth: Chord(root: PitchClass(chord.root.value + 9), quality: .minor7)
-            case .sus2: Chord(root: PitchClass(chord.root.value + 7), quality: .sus4)
-            case .sus4: Chord(root: PitchClass(chord.root.value + 5), quality: .sus2)
+            case .sixth: (9, .minor7)
+            case .sus2: (7, .sus4)
+            case .sus4: (5, .sus2)
             default: nil
             }
         guard let other else { return "" }
-        return " The same notes make \(other.symbol) when \(other.rootName) is lowest."
+        let root = PitchClass(chord.root.value + other.above)
+        let name =
+            Spelling.chord(root: chord.rootName, quality: chord.quality)
+            .first { PitchClass(name: $0) == root }
+            ?? Chord(root: root, quality: other.quality).rootName
+        return " The same notes make \(name)\(other.quality.rawValue) when \(name) is lowest."
     }
 
     private static func slashWrongNames(_ entry: ChordVoicing) -> [String] {
