@@ -10,20 +10,24 @@ public enum TempoCorrection: Hashable, Sendable {
     case third
     /// Three times the found tempo.
     case triple
-    /// The tempo tapped along with the song, in BPM.
-    case tapped(bpm: Double)
+    /// The tempo tapped along with the song, in whole BPM at full speed.
+    case tapped(bpm: Int)
 
-    /// The tempo the correction gives for `bpm`, the tempo found; nil when
-    /// there is none to correct and the correction needs one.
-    public func corrected(_ bpm: Double?) -> Double? {
+    /// The tempo the correction gives for `fullSpeed`, the song's tempo in
+    /// whole BPM as it is shown (``SongInfo/fullSpeedBPM``), rounded to a
+    /// whole BPM: 92 halves to 46 even when 91.6 was found. Nil when there
+    /// is none to correct and the correction needs one.
+    public func corrected(_ fullSpeed: Int?) -> Int? {
         switch self {
-        case .halve: bpm.map { $0 / 2 }
-        case .double: bpm.map { $0 * 2 }
-        case .third: bpm.map { $0 / 3 }
-        case .triple: bpm.map { $0 * 3 }
+        case .halve: fullSpeed.map { Self.whole(Double($0) / 2) }
+        case .double: fullSpeed.map { $0 * 2 }
+        case .third: fullSpeed.map { Self.whole(Double($0) / 3) }
+        case .triple: fullSpeed.map { $0 * 3 }
         case .tapped(let tapped): tapped
         }
     }
+
+    private static func whole(_ bpm: Double) -> Int { Int(bpm.rounded()) }
 }
 
 extension TempoCorrection {
@@ -34,19 +38,20 @@ extension TempoCorrection {
     public static let songTempos: ClosedRange<Double> = 40...240
 
     /// Halve, Double, A third and Three times: those that give a tempo in
-    /// ``songTempos`` for `bpm`, the tempo found; none without one.
-    public static func offered(for bpm: Double?) -> [TempoCorrection] {
+    /// ``songTempos`` for `fullSpeed`, the song's tempo in whole BPM; none
+    /// without one.
+    public static func offered(for fullSpeed: Int?) -> [TempoCorrection] {
         [.halve, .double, .third, .triple].filter {
-            $0.corrected(bpm).map(songTempos.contains) == true
+            $0.corrected(fullSpeed).map { songTempos.contains(Double($0)) } == true
         }
     }
 
     /// The tempo tapped along with the song while it plays at `speed` (1 is
     /// full speed): `heardBPM`, as tapped, taken back to full speed and
-    /// rounded to a whole BPM; nil outside ``songTempos``, as a held key's
-    /// taps are.
+    /// only then rounded to a whole BPM; nil outside ``songTempos``, as a
+    /// held key's taps are.
     public static func tapped(_ heardBPM: Double, atSpeed speed: Double) -> TempoCorrection? {
         let tempo = (heardBPM / speed).rounded()
-        return songTempos.contains(tempo) ? .tapped(bpm: tempo) : nil
+        return songTempos.contains(tempo) ? .tapped(bpm: Int(tempo)) : nil
     }
 }

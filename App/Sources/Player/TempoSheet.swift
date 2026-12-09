@@ -147,7 +147,7 @@ extension TempoSheet {
     /// The tempo there is, each correction it can take and a tempo tapped
     /// that matches none of them, slowest first.
     private var choices: [TempoCorrection?] {
-        let tempo = model.song.info.tempoBPM
+        let tempo = model.song.info.fullSpeedBPM
         var listed: [TempoCorrection?] = hasTempo ? [nil] : []
         listed += TempoCorrection.offered(for: tempo)
         if case .differs(let bpm) = heard { listed.append(.tapped(bpm: bpm)) }
@@ -158,7 +158,7 @@ extension TempoSheet {
 
     /// "46 BPM, half: a slower count", "92 BPM, as found".
     private func label(_ choice: TempoCorrection?) -> String {
-        let tempo = model.song.info.tempoBPM
+        let tempo = model.song.info.fullSpeedBPM
         guard let choice else {
             return "\(tempo.map(Self.shown) ?? "No tempo"), "
                 + (model.isTempoEstimated ? "as found" : "as it is")
@@ -232,7 +232,7 @@ extension TempoSheet {
         if let event, event.type == .keyDown, event.isARepeat { return }
         defer { announce() }
         guard let bpm = tapper.tap(at: Self.time(of: event)) else { return }
-        heard = TapMatch(heard: bpm, atSpeed: model.speed, tempo: model.song.info.tempoBPM)
+        heard = TapMatch(heard: bpm, atSpeed: model.speed, tempo: model.song.info.fullSpeedBPM)
         switch heard {
         case .matches(let correction): choice = correction
         case .differs(let bpm): choice = .tapped(bpm: bpm)
@@ -258,7 +258,9 @@ extension TempoSheet {
 
     /// What Return does: use the tempo chosen, or confirm the one found.
     private var useTitle: String {
-        if let bpm = choice?.corrected(model.song.info.tempoBPM) { return "Use \(Self.shown(bpm))" }
+        if let bpm = choice?.corrected(model.song.info.fullSpeedBPM) {
+            return "Use \(Self.shown(bpm))"
+        }
         guard hasTempo else { return "Use Tapped Tempo" }
         return model.isTempoEstimated ? "Sounds Right" : "Done"
     }
@@ -278,7 +280,7 @@ extension TempoSheet {
     }
 
     /// "92 BPM".
-    private static func shown(_ bpm: Double) -> String { "\(Int(bpm.rounded())) BPM" }
+    private static func shown(_ bpm: Int) -> String { "\(bpm) BPM" }
 }
 
 /// What a tempo tapped came to against the song's: the tempo there is or
@@ -286,13 +288,13 @@ extension TempoSheet {
 /// replace a good tempo; another tempo; or no song's beat at all.
 private enum TapMatch: Equatable {
     case matches(TempoCorrection?)
-    case differs(bpm: Double)
+    case differs(bpm: Int)
     case outOfRange(bpm: Double)
 
     /// How far apart a tap and a tempo can be and still match.
     static let closeEnough = 0.08
 
-    init(heard: Double, atSpeed speed: Double, tempo: Double?) {
+    init(heard: Double, atSpeed speed: Double, tempo: Int?) {
         guard case .tapped(let bpm) = TempoCorrection.tapped(heard, atSpeed: speed) else {
             self = .outOfRange(bpm: heard / speed)
             return
@@ -300,7 +302,7 @@ private enum TapMatch: Equatable {
         let listed: [TempoCorrection?] = [nil] + TempoCorrection.offered(for: tempo)
         let match = listed.first { candidate in
             guard let target = candidate?.corrected(tempo) ?? tempo else { return false }
-            return abs(bpm - target) / target <= Self.closeEnough
+            return abs(Double(bpm - target)) / Double(target) <= Self.closeEnough
         }
         self = match.map { .matches($0) } ?? .differs(bpm: bpm)
     }
