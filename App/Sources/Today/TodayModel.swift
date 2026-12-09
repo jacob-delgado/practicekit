@@ -116,7 +116,8 @@ final class TodayModel {
     /// The kind of goal being added, and its number for a tempo, streak or
     /// minutes goal.
     var newGoalKind = Goal.Kind.text
-    var newGoalTarget = 0
+    /// The number the goal being added aims for; empty, not 0, until typed.
+    var newGoalTarget: Int?
     /// What the tempo or streak goal being added is for.
     var newGoalFor: GoalChoice?
     /// The item each of today's goals is for, by goal identity.

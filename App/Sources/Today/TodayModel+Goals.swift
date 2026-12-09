@@ -127,12 +127,18 @@ extension TodayModel {
             let text = newGoal.trimmingCharacters(in: .whitespaces)
             return text.isEmpty ? nil : text
         case .tempo:
-            guard newGoalTarget > 0, let name = newGoalFor?.name else { return nil }
-            return "\(name): \(rules.cleanToPass) clean in a row at \(newGoalTarget) BPM"
+            guard let target = newGoalTarget, target > 0, let name = newGoalFor?.name else {
+                return nil
+            }
+            return "\(name): \(rules.cleanToPass) clean in a row at \(target) BPM"
         case .streak:
-            guard newGoalTarget > 0, let name = newGoalFor?.name else { return nil }
-            return "\(name): \(newGoalTarget) clean in a row"
-        case .time: return newGoalTarget > 0 ? "\(newGoalTarget) minutes of practice" : nil
+            guard let target = newGoalTarget, target > 0, let name = newGoalFor?.name else {
+                return nil
+            }
+            return "\(name): \(target) clean in a row"
+        case .time:
+            guard let target = newGoalTarget, target > 0 else { return nil }
+            return "\(target) minutes of practice"
         }
     }
 
@@ -199,7 +205,7 @@ extension TodayModel {
             refresh(for: person)
         }
         newGoal = ""
-        newGoalTarget = 0
+        newGoalTarget = nil
     }
 
     /// Adds a goal PracticeKit suggested, with one click: on an item, one
