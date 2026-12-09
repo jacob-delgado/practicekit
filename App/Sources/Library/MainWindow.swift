@@ -146,6 +146,8 @@ struct MainWindow: View {
         .onChange(of: player?.sectionRigSlot) { _, slot in
             if let slot, play.isPlaying { play.slot = slot }
         }
+        // Tuned at launch in any window, this window's plan replans.
+        .onChange(of: tuner?.launchTunedAt, initial: true) { today.launchTunedAt = $1 }
         .focusedSceneValue(\.library, library)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
@@ -458,7 +460,7 @@ extension MainWindow {
                 play.load(for: people.current)
                 if startPlaying {
                     play.startAfterTuning()
-                    today.guitarTunedAtLaunch()
+                    tuner.tunedAtLaunch()
                 }
             }
         } else {

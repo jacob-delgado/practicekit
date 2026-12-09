@@ -1251,9 +1251,11 @@ warm-up. With more steps than minutes, the method's steps go first (hear it,
 eyes closed, review, tune); a chosen item never does, nor a song's *Cold
 run*. A song played in an
 earlier sitting today is in the ear already, so a later sitting's plan
-doesn't hear it first. A guitar tuned today with the tuner the app opens on
-(finished with *I'm in tune*, not skipped) is in tune already, so the plan
-doesn't tune it again; that holds for the app's run that day and isn't saved.
+doesn't hear it first. A guitar tuned with the tuner the app opens on
+(finished with *I'm in tune*, not skipped) is in tune already, so a plan
+made within the hour after, in any window, doesn't tune it again; strings
+drift as they warm and are played, so a plan made later does. That holds
+for the app's run and isn't saved.
 The chord changes come before the song, so the song plays changes the hands
 have just drilled. Drilling the song's own changes would warm up its cold
 run, though, inflating the measure of what stuck (and *Ready to play*), so

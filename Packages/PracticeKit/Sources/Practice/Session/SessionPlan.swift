@@ -94,19 +94,26 @@ public enum SessionPlan {
         case playedEarlier
     }
 
-    /// Whether the guitar was tuned today with the tuner the app opens on:
-    /// then it's in tune already, and the plan doesn't open by tuning it.
+    /// Whether the guitar was tuned lately with the tuner the app opens
+    /// on: then it's in tune already, and the plan doesn't open by tuning
+    /// it.
     public enum TuningToday: Equatable, Sendable {
-        /// Not yet today: the plan opens by tuning.
+        /// Not within the hour: the plan opens by tuning.
         case notYetTuned
-        /// With the tuner the app opened on, today.
+        /// With the tuner the app opened on, within the hour.
         case tunedAtLaunch
 
+        /// How long a guitar tuned at launch counts as in tune: strings
+        /// drift as they warm and are played.
+        private static let lastsSeconds: TimeInterval = 60 * 60
+
         /// As of `now`: tuned when the launch tuner was last finished,
-        /// `launchTunedAt`, on the same day; not, on a later one, or never.
-        public init(launchTunedAt: Date?, now: Date, calendar: Calendar = .current) {
-            let sameDay = launchTunedAt.map { calendar.isDate($0, inSameDayAs: now) } ?? false
-            self = sameDay ? .tunedAtLaunch : .notYetTuned
+        /// `launchTunedAt`, within the hour; not, later, or never.
+        public init(launchTunedAt: Date?, now: Date) {
+            let since = launchTunedAt.map { now.timeIntervalSince($0) }
+            self =
+                since.map { (0...Self.lastsSeconds).contains($0) } == true
+                ? .tunedAtLaunch : .notYetTuned
         }
     }
 
