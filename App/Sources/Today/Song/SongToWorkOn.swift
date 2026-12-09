@@ -39,7 +39,12 @@ struct SongToWorkOn: View {
                 CoverArtView(url: chosenSong?.coverArt, fallbackSymbol: "music.note", size: 64)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Song to work on today").font(.headline)
-                    Text(chosenName ?? "Choose a song (optional)")
+                    Text(chosenSong?.name ?? "Choose a song (optional)")
+                    // On a line of its own: after a long title, ", Chorus"
+                    // was missed, and the plan read as the whole song's.
+                    if let part = model.focus.song?.part, chosenSong != nil {
+                        Text("Part: \(part.name)").fontWeight(.semibold)
+                    }
                 }
                 Spacer()
                 Image(systemName: "chevron.right").accessibilityHidden(true)
