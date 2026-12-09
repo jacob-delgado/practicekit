@@ -45,11 +45,12 @@ final class SessionSummaryUITests: XCTestCase {
         ).launch()
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        app.buttons["Full Speed, No Guitar"].click()
-        XCTAssertTrue(app.buttons["Full Speed, No Guitar"].waitForNonExistence(timeout: 5))
+        app.buttons["Set Full Speed, Guitar Off"].click()
+        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
         app.buttons["Clean"].click()
         app.finishSession()
-        let learned = "That was the last step: you can play Song 120."
+        let learned =
+            "That was the last cold run needed: you can play Song 120. Play it now and then so it stays."
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", learned, learned)

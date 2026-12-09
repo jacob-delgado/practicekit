@@ -1,3 +1,4 @@
+import AudioEngine
 import Foundation
 import Practice
 
@@ -12,6 +13,14 @@ extension PlayerModel {
     /// along, or left out in the mixer (muted, its fader down, or other
     /// parts soloed).
     var guitarIsSilent: Bool { guitarIsOff || mix.effectiveGain(of: .other) == 0 }
+
+    /// Plays the song at `bpm`, within the speeds the player offers;
+    /// nothing while its tempo isn't known.
+    func play(atBPM bpm: Int) {
+        guard let tempo = song.info.tempoBPM, tempo > 0 else { return }
+        let range = SongSettings.speedRange
+        speed = min(max(Double(bpm) / tempo, range.lowerBound), range.upperBound)
+    }
 
     func apply(_ action: Suggestion.Action) {
         let tempo = song.info.tempoBPM ?? 0

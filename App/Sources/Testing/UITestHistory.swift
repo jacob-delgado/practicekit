@@ -10,24 +10,34 @@
         static let variable = "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED"
 
         /// A song held at `bpm`, 5 clean in a row, on an earlier day (its
-        /// full speed, as a test asks for it), and whether it was played
-        /// alone since.
+        /// full speed, as a test asks for it), and what came the day after.
         struct Held {
+            /// What the day after holding it brought, the day before the
+            /// test's; with nothing, it was held that day.
+            enum After: String {
+                case nothing
+                /// A clean cold run at full speed with the guitar off.
+                case playedAlone = "alone"
+                /// Held again, 10 BPM slower.
+                case heldSlower = "slower"
+            }
+
             /// The song's folder in the library.
             let path: String
             let bpm: Int
-            let playedAlone: Bool
+            let after: After
         }
 
         /// What a test can ask for: "Song 120@120", held yesterday, or
         /// "Song 120@120@alone", held two days ago and played alone
+        /// yesterday, or "Song 120@120@slower", held 10 BPM slower
         /// yesterday.
         private static var asked: Held? {
             guard let spec = ProcessInfo.processInfo.environment[variable] else { return nil }
             let parts = spec.split(separator: "@")
             guard parts.count >= 2, let bpm = Int(parts[1]) else { return nil }
-            return Held(
-                path: String(parts[0]), bpm: bpm, playedAlone: parts.dropFirst(2).first == "alone")
+            let after = parts.dropFirst(2).first.flatMap { Held.After(rawValue: String($0)) }
+            return Held(path: String(parts[0]), bpm: bpm, after: after ?? .nothing)
         }
 
         /// Records what the test asks for, before `date`, for the person
@@ -43,27 +53,32 @@
         }
 
         /// Records `person` holding the song `held` at its full speed the
-        /// day before `date`; or, played alone, two days before and then a
-        /// clean cold run at full speed with the song's guitar off the day
-        /// before: one day of the two that make it learned.
+        /// day before `date`; or two days before, then the day before
+        /// either a clean cold run at full speed with the song's guitar
+        /// off, one day of the two that make it learned, or holding it 10
+        /// BPM slower.
         static func practice(
             _ held: Held, by person: Person, in journal: Journal, before date: Date
         ) throws {
             let day: TimeInterval = 86_400
+            let fiveClean = Array(repeating: (clean: true, coldRun: false), count: 5)
             let holding = try journal.startSession(
                 for: person, plannedMinutes: 15, songPath: held.path,
                 steps: [(kind: "song", minutes: 15)],
-                at: date.addingTimeInterval(-(held.playedAlone ? 2 : 1) * day))
-            try play(
-                holding, reps: Array(repeating: (clean: true, coldRun: false), count: 5),
-                at: held.bpm, in: journal)
-            guard held.playedAlone else { return }
-            let alone = try journal.startSession(
+                at: date.addingTimeInterval(-(held.after == .nothing ? 1 : 2) * day))
+            try play(holding, reps: fiveClean, at: held.bpm, in: journal)
+            guard held.after != .nothing else { return }
+            let next = try journal.startSession(
                 for: person, plannedMinutes: 15, songPath: held.path,
                 steps: [(kind: "song", minutes: 15)], at: date.addingTimeInterval(-day))
-            try play(
-                alone, reps: [(clean: true, coldRun: true)], at: held.bpm, guitar: .silent,
-                in: journal)
+            switch held.after {
+            case .nothing: return
+            case .playedAlone:
+                try play(
+                    next, reps: [(clean: true, coldRun: true)], at: held.bpm, guitar: .silent,
+                    in: journal)
+            case .heldSlower: try play(next, reps: fiveClean, at: held.bpm - 10, in: journal)
+            }
         }
 
         /// Plays `reps` in `session`'s step at `bpm`, a minute apart, and
