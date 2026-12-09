@@ -52,16 +52,38 @@ public struct SongChords: Equatable, Sendable, Codable {
     }
 
     /// The chords moved by `shift`, as a song with its Key shifted is
-    /// played: each chord's chosen shape goes with it.
+    /// played: each chord's chosen shape goes with it, and a capo moves
+    /// with them, or comes off while no fret has it.
     public func transposed(by shift: KeyShift) -> SongChords {
         var moved = SongChords()
         moved.progression = progression.map { $0.transposed(by: shift) }
         moved.chosen = Dictionary(
             chosen.compactMap { symbol, voicingID in
-                Chord(symbol: symbol).map { ($0.transposed(by: shift).symbol, voicingID) }
+                guard let chord = Chord(symbol: symbol) else { return nil }
+                let movedChord = chord.transposed(by: shift)
+                return (
+                    movedChord.symbol,
+                    Self.way(voicingID, of: chord, movedTo: movedChord, by: shift)
+                )
             },
             uniquingKeysWith: { first, _ in first })
         return moved
+    }
+
+    /// The way `voicingID` of `chord` is called on `moved`, `shift` away:
+    /// the same, but behind a capo `shift` frets along, round the octave.
+    /// Where no capo goes, the chosen way is kept as it was: it is none
+    /// of the moved chord's, so the chord shows its easiest way, and
+    /// moving back, as saving does, finds it again.
+    private static func way(
+        _ voicingID: String, of chord: Chord, movedTo moved: Chord, by shift: KeyShift
+    ) -> String {
+        guard
+            let way = ChordShapes.ways(toPlay: chord).first(where: { $0.id == voicingID }),
+            case .capo(let fret, let shape) = way.kind
+        else { return voicingID }
+        let kind = Voicing.Kind.capo(((fret + shift.semitones) % 12 + 12) % 12, shape: shape)
+        return ChordShapes.ways(toPlay: moved).first { $0.kind == kind }?.id ?? voicingID
     }
 
     /// The way chosen for `chord`, or its easiest way behind the capo if

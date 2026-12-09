@@ -214,6 +214,75 @@ struct SongChordsTests {
         #expect(moved.voicing(for: try Self.chord("G"))?.id == "barre-E")
     }
 
+    /// A capo moves with the Key: G and C behind a capo at fret 3, a half
+    /// step up, are A♭ and D♭ with the same shapes behind one at fret 4.
+    @Test func movingTheKeyMovesTheCapoWithIt() throws {
+        // Arrange
+        var chords = SongChords()
+        chords.setProgression([try Self.chord("G"), try Self.chord("C")])
+        chords.choose("capo-3-E", for: try Self.chord("G"))
+
+        // Act
+        let moved = chords.transposed(by: KeyShift(semitones: 1))
+
+        // Assert
+        #expect(moved.capo == 4)
+        #expect(moved.voicing(for: try Self.chord("A♭"))?.id == "capo-4-E")
+        #expect(moved.voicing(for: try Self.chord("D♭"))?.id == "capo-4-A")
+    }
+
+    /// A capo can't go past fret 7: moved that far, the chords go back
+    /// to their easiest ways.
+    @Test func aCapoMovedPastItsLastFretComesOff() throws {
+        // Arrange: G at capo 7, its C shape
+        var chords = SongChords()
+        chords.setProgression([try Self.chord("G")])
+        chords.choose("capo-7-C", for: try Self.chord("G"))
+
+        // Act
+        let moved = chords.transposed(by: KeyShift(semitones: 1))
+
+        // Assert
+        #expect(moved.capo == 0)
+    }
+
+    /// Saving writes the chords moved back by the Key shift, so a capo
+    /// that comes off moved must come back moved back.
+    @Test(arguments: [12, -12, -3, 5])
+    func movingTheKeyAndBackKeepsTheCapo(semitones: Int) throws {
+        // Arrange: G and C behind a capo on 3
+        var chords = try Self.gToC()
+        chords.useCapo(3)
+
+        // Act
+        let back = chords.transposed(by: KeyShift(semitones: semitones))
+            .transposed(by: KeyShift(semitones: -semitones))
+
+        // Assert
+        #expect(back == chords)
+    }
+
+    /// The capo goes round the octave: moved an octave it stays on its
+    /// fret, and moved down past fret 1 it comes back near the top.
+    @Test(arguments: [
+        (chord: "G", way: "capo-3-E", shift: 12, moved: "G", movedWay: "capo-3-E"),
+        (chord: "A♭", way: "capo-1-G", shift: -7, moved: "D♭", movedWay: "capo-6-G"),
+    ])
+    func aCapoMovedRoundTheOctaveStaysOnTheNeck(
+        chord: String, way: String, shift: Int, moved: String, movedWay: String
+    ) throws {
+        // Arrange
+        var chords = SongChords()
+        chords.setProgression([try Self.chord(chord)])
+        chords.choose(way, for: try Self.chord(chord))
+
+        // Act
+        let shifted = chords.transposed(by: KeyShift(semitones: shift))
+
+        // Assert
+        #expect(shifted.voicing(for: try Self.chord(moved))?.id == movedWay)
+    }
+
     @Test func movingTheKeyBackGivesTheChordsAsTheyWere() throws {
         // Arrange
         var chords = SongChords()
