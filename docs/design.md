@@ -581,13 +581,17 @@ Every suggestion the user takes is recorded.
   offered gives, choose that one rather than listing a near twin of
   it ("Your taps match 184 BPM, double…", asking whether that's the
   foot or the strums); any other is listed as *Tapped*. The hint says
-  when the taps have settled enough to stop. Return uses the tempo
+  when the taps have settled enough to stop. A tempo a tab or a chart
+  prints is typed: the tempo chosen sits between − and + (a BPM at a
+  time), and becomes a field when clicked; one a correction gives
+  chooses that correction, any other is listed as *Typed*. While it is
+  a field, Space, T, Return and Escape are the field's. Return uses the tempo
   chosen, or confirms the one found. With a correction chosen, the
   sheet says what it does: "Your best clean run, 90 BPM, becomes 45
   BPM: still 98% of full speed. All 45 runs and tempo goals on this
   song change to match." With no tempo found there is nothing to
-  choose: the sentence, *Not Now*, and *Use Tapped Tempo* once there
-  are taps.
+  choose: the sentence, *Not Now*, and *Use* once a tempo is tapped or
+  typed.
   A correction moves, for everyone, the tempo of every run of the song
   (the steps that played it, and reviews of it) and the tempo goals on
   it or its parts, with the song's `info.json` (`bpm`,
