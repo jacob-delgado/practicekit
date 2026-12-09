@@ -14,14 +14,15 @@
             ProcessInfo.processInfo.environment[variable] == "every-one-passed"
         }
 
-        /// Passes every scale on the path for `person` the day before
-        /// `date`, when the test asks for it and none is passed yet.
-        static func passEveryOneIfAsked(
-            in journal: Journal, for person: Person, on date: Date
-        )
-            throws
-        {
-            guard everyOnePassed, try journal.scaleProgress(for: person).isEmpty else { return }
+        /// Passes every scale on the path the day before `date`, for the
+        /// person who practices here, when the test asks for it and none
+        /// is passed yet: as the library opens, before any step reads the
+        /// path.
+        static func passEveryOneIfAsked(in journal: Journal, on date: Date) throws {
+            guard everyOnePassed,
+                let person = try journal.peopleAddingFirst(named: PeopleModel.firstName()).first,
+                try journal.scaleProgress(for: person).isEmpty
+            else { return }
             let dayBefore = date.addingTimeInterval(-86_400)
             for step in ScalePath.beginner {
                 let parts = Set(step.gate.map(\.rawValue))
