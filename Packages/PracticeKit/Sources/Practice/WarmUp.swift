@@ -88,7 +88,7 @@ public enum WarmUp: Equatable, Sendable {
         case .independence(let finger):
             [
                 "Put all four fingers down on the G string, frets 5 to 8.",
-                "Lift finger \(finger) on one click and put it back on the next, while the other three stay down.",
+                "Lift finger \(finger) on one click and put it back on the next, while the other three stay down. The ring finger is the hardest to lift; don't force it.",
             ]
         case .loosening:
             [
