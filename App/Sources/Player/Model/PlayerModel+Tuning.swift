@@ -24,13 +24,13 @@ extension PlayerModel {
     /// with a capo of the person's own.
     var standardShift: KeyShift? { songTuning.standardShift(capo: yourCapo) }
 
-    /// What to play behind a capo of the person's own, the song left in
-    /// its key: "Play G shapes with capo 2; the song stays in A." Nil with
-    /// no capo or the band's.
+    /// What to play behind a capo of the person's own, on their guitar as
+    /// tuned, the song left in its key: "Play G shapes with capo 2; the
+    /// song stays in A." Nil with no capo or the band's.
     var ownShapesAdvice: String? {
         guard songTuning.playsOwnShapes(capo: yourCapo) else { return nil }
-        return heardKey.shapesAdvice(capo: yourCapo)
-            ?? "The chords are named by the shapes to play behind capo \(yourCapo); the song stays in its key."
+        return heardKey.shapesAdvice(capo: yourCapo, tuning: yourTuning)
+            ?? "The chords are named as the shapes you play with capo \(yourCapo); the song stays in its key."
     }
 
     /// Shifts the song so the person's standard-tuned guitar matches it.
@@ -48,10 +48,11 @@ extension PlayerModel {
     }
 
     /// The capo fret and open shapes that make the song as heard now
-    /// easiest, if its key is known.
+    /// easiest on the person's guitar as tuned, if its key is known: a
+    /// guitar tuned down plays shapes that sound lower.
     var easiestCapo: (fret: Int, shapes: String)? {
         guard let key = keyGuess else { return nil }
-        let tonic = PitchClass(key.tonic + keyShift.semitones)
+        let tonic = PitchClass(key.tonic + keyShift.semitones - (yourTuning.shapesOffset ?? 0))
         guard let advice = Capo.easiest(tonic: tonic, isMinor: key.isMinor) else { return nil }
         let shapes = advice.shapes.name(flats: false) + (key.isMinor ? "m" : "")
         return (advice.fret, shapes)

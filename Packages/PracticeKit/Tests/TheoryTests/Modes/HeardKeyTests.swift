@@ -198,6 +198,20 @@ struct HeardKeyTests {
         #expect(said == advice)
     }
 
+    @Test func onAGuitarTunedDownTheShapesSoundAHalfStepHigher() throws {
+        // Arrange: a song in E♭, on a guitar tuned to E♭ standard
+        let key = HeardKey(recorded: try Self.key("E♭", .ionian), shift: .none)
+
+        // Act
+        let said = key.shapesAdvice(capo: 2, tuning: .halfStepDown)
+
+        // Assert: capo 2 less the half step down is D shapes
+        #expect(
+            said
+                == "Play D shapes with capo 2 in E♭ standard (half step down); the song stays in E♭."
+        )
+    }
+
     @Test func withTheKeyUnknownACapoGivesNoShapes() {
         // Arrange
         let key = HeardKey(recorded: nil, shift: .none)
