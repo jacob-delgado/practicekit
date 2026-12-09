@@ -7,3 +7,4 @@ now; this file says how it got there.
 | Date | Directory | Change | Why |
 | --- | --- | --- | --- |
 | 2026-12-03 | App/UITests | default 12 → 30 cohesive | The tuner made it 13: one UI test file per screen, as App/CLAUDE.md asks, plus the shared helpers. A cohesive ceiling, since every file has the same job. |
+| 2026-12-09 | Packages/PracticeKit/Tests/JournalTests | default 12 → 13 | The practice week's tests left the journal day's suite for one of their own, as the package keeps one suite per type. Every file tests one of the journal's types. |
