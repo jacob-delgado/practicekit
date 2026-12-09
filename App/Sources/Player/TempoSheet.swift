@@ -11,6 +11,8 @@ import SwiftUI
 /// Return uses what is chosen.
 struct TempoSheet: View {
     @Bindable var model: PlayerModel
+    /// Where Undo Change Song Tempo goes: the player's window's.
+    let undoManager: UndoManager?
     @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
@@ -37,11 +39,15 @@ struct TempoSheet: View {
     /// The taps after which a tempo has settled enough to stop.
     static let tapsSteady = 8
 
-    /// The sheet for `model`'s song, opening with `choice` chosen (a tapped
-    /// tempo as if just tapped) and `moves` read, which only a preview
-    /// asks for.
-    init(model: PlayerModel, choice: TempoCorrection? = nil, moves: TempoCorrector.Moves? = nil) {
+    /// The sheet for `model`'s song, its changes undone by `undoManager`,
+    /// opening with `choice` chosen (a tapped tempo as if just tapped) and
+    /// `moves` read, which only a preview asks for.
+    init(
+        model: PlayerModel, undoManager: UndoManager? = nil, choice: TempoCorrection? = nil,
+        moves: TempoCorrector.Moves? = nil
+    ) {
         self.model = model
+        self.undoManager = undoManager
         _choice = State(initialValue: choice)
         _moves = State(initialValue: moves)
         switch choice {
@@ -423,9 +429,9 @@ extension TempoSheet {
 
     private func use() {
         if let corrector, let choice {
-            model.correctTempo(choice, savingWith: corrector)
+            model.correctTempo(choice, savingWith: corrector, undoingWith: undoManager)
         } else if let corrector, model.isTempoEstimated {
-            model.confirmTempo(savingWith: corrector)
+            model.confirmTempo(savingWith: corrector, undoingWith: undoManager)
         }
         dismiss()
     }

@@ -12,6 +12,7 @@ struct PlayerView: View {
     @State private var renaming: SongSection?
 
     @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
+    @Environment(\.undoManager) private var undoManager
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
 
@@ -80,7 +81,11 @@ struct PlayerView: View {
             .toolbar { toolbar }
             .modifier(SetlistPlayback(model: model))
             .modifier(TuningSheetPresenter(model: model))
-            .sheet(isPresented: $model.isShowingTempo) { TempoSheet(model: model) }
+            // The window's undo manager, not the sheet's: Undo Change Song
+            // Tempo is in the Edit menu once the sheet has closed.
+            .sheet(isPresented: $model.isShowingTempo) {
+                TempoSheet(model: model, undoManager: undoManager)
+            }
             .inspector(isPresented: $showsMixer) {
                 MixerInspector(model: model)
                     .inspectorColumnWidth(min: 260, ideal: 300)
@@ -117,6 +122,8 @@ struct PlayerView: View {
                 model.finishRecordingOnLeaving()
                 model.reportPlaying()
                 model.saveNow()
+                // Undo can't show what it changed once the song is closed.
+                undoManager?.removeAllActions(withTarget: model)
             }
             .onReceive(
                 NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
