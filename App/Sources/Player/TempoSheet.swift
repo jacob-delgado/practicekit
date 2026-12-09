@@ -38,9 +38,9 @@ struct TempoSheet: View {
     @State private var clickBefore: Float?
 
     /// The taps a tempo is taken from: a few steady beats.
-    static let tapsNeeded = 4
+    nonisolated static let tapsNeeded = 4
     /// The taps after which a tempo has settled enough to stop.
-    static let tapsSteady = 8
+    nonisolated static let tapsSteady = 8
 
     /// The sheet for `model`'s song, its changes undone by `undoManager`,
     /// opening with `choice` chosen (a tapped tempo as if just tapped) and
@@ -247,6 +247,7 @@ extension TempoSheet {
     private var words: TempoWords {
         TempoWords(
             tempo: songTempo, isEstimated: model.isTempoEstimated, hasBeats: model.hasBeats,
+            foundBeatsBPM: model.foundBeatsBPM,
             canCorrect: canCorrect, choice: choice, own: own, speed: model.speed)
     }
 
@@ -455,6 +456,10 @@ extension TempoSheet {
     TempoSheet(model: .withBeats()).environment(TempoCorrector.preview)
 }
 
+#Preview("Beats found: a tempo of your own the click can't play") {
+    TempoSheet(model: .withBeats(), choice: .tapped(bpm: 104)).environment(TempoCorrector.preview)
+}
+
 #Preview("Half chosen, with runs to move") {
     TempoSheet(model: .preview(), choice: .halve, moves: .init(bestClean: 90, moved: 38))
         .environment(TempoCorrector.preview)
@@ -502,6 +507,7 @@ extension PlayerModel {
     fileprivate static func withBeats() -> PlayerModel {
         let model = PlayerModel.preview()
         model.hasBeats = true
+        model.foundBeatsBPM = 92
         return model
     }
 }

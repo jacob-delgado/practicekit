@@ -51,6 +51,13 @@ public enum ClickGrid: Equatable, Sendable {
         self = Self.shares.first { abs(ratio / $0.multiple - 1) <= Self.leeway } ?? .asFound
     }
 
+    /// Whether the click can play `bpm` on beats found at `foundBPM`: it is
+    /// near them, or near a third, half, twice or three times them.
+    public static func canPlay(_ bpm: Int, onBeatsAt foundBPM: Double) -> Bool {
+        let grid = ClickGrid(fullSpeedBPM: bpm, foundBPM: foundBPM)
+        return abs(Double(bpm) / grid.tempoBPM(ofFound: foundBPM) - 1) <= leeway
+    }
+
     /// The grids that click at a whole share of the beats found.
     private static let shares: [ClickGrid] = [
         .thinned(every: 3), .thinned(every: 2), .split(into: 2), .split(into: 3),
