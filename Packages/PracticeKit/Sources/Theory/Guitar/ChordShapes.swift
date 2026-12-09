@@ -34,13 +34,14 @@ public struct Voicing: Hashable, Sendable, Identifiable {
     /// for a major or minor chord).
     public var isSubstitute = false
 
-    /// 1 (easiest) to 3: open and power chords, then capo and small shapes,
-    /// then full barres.
+    /// 1 (easiest) to 3: open and power chords, and open shapes behind a
+    /// capo, then small shapes and power chords standing in, then full
+    /// barres.
     public var difficulty: Int {
         switch kind {
-        case .open: 1
+        case .open, .capo: 1
         case .power: isSubstitute ? 2 : 1
-        case .capo, .small: 2
+        case .small: 2
         case .barre: 3
         }
     }
