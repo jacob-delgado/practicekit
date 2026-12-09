@@ -229,4 +229,80 @@ struct SongTempoTests {
         #expect(try journal.targets(of: [goal])[goal.id] == 184)
         #expect(goal.text == "Harbor Road: 5 clean in a row at 184 BPM")
     }
+
+    // MARK: Before a correction
+
+    /// Sam's whole song clean at 70 and 84, Ana's eyes closed clean at 76
+    /// and missed at 90, a review of the song in another song's session
+    /// clean at 88, and a scale to the click at 120 in a session on it.
+    private static func harborRoadRuns(_ journal: Journal) throws {
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let ana = try journal.addPerson(named: "Ana", role: .student)
+        _ = try practice(
+            journal, sam, song: "Harbor Road", steps: [.init(kind: "song", minutes: 10)],
+            tempos: [70, 84])
+        let anas = try journal.startSession(
+            for: ana, plannedMinutes: 20, songPath: "Harbor Road",
+            steps: [.init(kind: "eyesClosed", minutes: 5), .init(kind: "scale", minutes: 5)],
+            at: day)
+        let (eyesClosed, scale) = (anas.orderedSteps[0], anas.orderedSteps[1])
+        try journal.recordRep(clean: true, coldRun: false, tempoBPM: 76, in: eyesClosed, at: day)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempoBPM: 90, in: eyesClosed, at: day + 1)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: nil, in: eyesClosed, at: day + 2)
+        try journal.recordRep(clean: true, coldRun: false, tempoBPM: 120, in: scale, at: day + 3)
+        _ = try practice(
+            journal, sam, song: "Morning Light",
+            steps: [
+                .init(kind: "review", minutes: 5, title: "Harbor Road", item: "song:Harbor Road")
+            ],
+            tempos: [88])
+    }
+
+    @Test func theBestCleanRunOnTheSongIsAnyonesFastestThatMoves() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        try Self.harborRoadRuns(journal)
+
+        // Act
+        let best = try journal.bestCleanTempo(ofSongAt: "Harbor Road", items: Self.harborRoad)
+
+        // Assert: the review's 88; not the miss at 90 or the scale's 120
+        #expect(best == 88)
+    }
+
+    @Test func aSongWithNoCleanRunsHasNoBestTempo() throws {
+        // Arrange: only runs on another song
+        let journal = try Journal(url: nil)
+        try Self.harborRoadRuns(journal)
+
+        // Act
+        let best = try journal.bestCleanTempo(
+            ofSongAt: "Paper Boats", items: ["song:Paper Boats"])
+
+        // Assert
+        #expect(best == nil)
+    }
+
+    @Test func aCorrectionMovesTheRunsWithATempoAndTheTempoGoals() throws {
+        // Arrange: five runs with a tempo, a tempo goal, and a streak goal
+        let journal = try Journal(url: nil)
+        try Self.harborRoadRuns(journal)
+        let lee = try journal.addPerson(named: "Lee", role: .student)
+        for (text, kind, target) in [
+            ("Harbor Road: 5 clean in a row at 92 BPM", Goal.Kind.tempo, 92),
+            ("Harbor Road: 8 clean in a row", .streak, 8),
+        ] {
+            try journal.addGoal(
+                text, kind: kind, target: target, item: "song:Harbor Road", source: .person,
+                for: lee, on: Self.day)
+        }
+
+        // Act
+        let moved = try journal.tempoValuesMoved(bySongAt: "Harbor Road", items: Self.harborRoad)
+
+        // Assert: 70, 84, 76, 90 and 88, and the goal at 92
+        #expect(moved == 6)
+    }
 }
