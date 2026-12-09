@@ -211,6 +211,25 @@ final class TempoUITests: XCTestCase {
     }
 
     @MainActor
+    func testPlaybackKeysDontActOnTheSongBehindSongTempo() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        openSong(app)
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act: Record, Slower and Set Loop Start's keys, then close it
+        for key in ["r", "-", "["] { app.typeKey(key, modifierFlags: []) }
+        sheet.buttons["Cancel"].click()
+
+        // Assert: not recording, at full speed, with no loop
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Stop Recording"].exists)
+        XCTAssertFalse(app.buttons["Clear Loop"].exists)
+    }
+
+    @MainActor
     func testHalvingASongsTempoMovesItsRunsAndTheChartsFullSpeed() throws {
         // Arrange: five clean in a row at 120, the tempo found, after a
         // clean cold run

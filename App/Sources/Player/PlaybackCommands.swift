@@ -1,3 +1,4 @@
+import AppKit
 import AudioEngine
 import SwiftUI
 
@@ -14,6 +15,14 @@ struct PlaybackCommands: Commands {
     @FocusedValue(\.player) private var player
     @AppStorage(PlayerModel.LoopSetting.leadIn) private var leadIn = false
     @AppStorage(PlayerModel.LoopSetting.rest) private var rest = 0.0
+
+    /// The player in front, for a key that changes what it plays: none
+    /// while a sheet (Song Tempo, Tuning…) is in front. A key the sheet
+    /// has no use for passes on to this menu, which mustn't act on the
+    /// song behind it: R beside Song Tempo's T mustn't start recording.
+    private var playerWithoutASheet: PlayerModel? {
+        NSApp.keyWindow?.sheetParent == nil ? player : nil
+    }
 
     /// The register heard on its own in the window in front.
     private var focus: Binding<FocusBand?> {
@@ -54,29 +63,29 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(player == nil)
             Button(player?.isRecording == true ? "Stop Recording" : "Record") {
-                player?.toggleRecording()
+                playerWithoutASheet?.toggleRecording()
             }
             .keyboardShortcut("r", modifiers: [])
             .disabled(player == nil)
             Divider()
-            Button("Set Loop Start") { player?.setLoopStart() }
+            Button("Set Loop Start") { playerWithoutASheet?.setLoopStart() }
                 .keyboardShortcut("[", modifiers: [])
-            Button("Set Loop End") { player?.setLoopEnd() }
+            Button("Set Loop End") { playerWithoutASheet?.setLoopEnd() }
                 .keyboardShortcut("]", modifiers: [])
-            Button("Clear Loop") { player?.setLoop(nil) }
+            Button("Clear Loop") { playerWithoutASheet?.setLoop(nil) }
                 .keyboardShortcut("\\", modifiers: [])
             // A beat (or a quarter second) at a time: setting an edge exactly
             // is easier by key than by dragging.
-            Button("Loop Start Earlier") { player?.nudgeLoop(.start, later: false) }
+            Button("Loop Start Earlier") { playerWithoutASheet?.nudgeLoop(.start, later: false) }
                 .keyboardShortcut(.leftArrow, modifiers: .option)
                 .disabled(player?.loop == nil)
-            Button("Loop Start Later") { player?.nudgeLoop(.start, later: true) }
+            Button("Loop Start Later") { playerWithoutASheet?.nudgeLoop(.start, later: true) }
                 .keyboardShortcut(.rightArrow, modifiers: .option)
                 .disabled(player?.loop == nil)
-            Button("Loop End Earlier") { player?.nudgeLoop(.end, later: false) }
+            Button("Loop End Earlier") { playerWithoutASheet?.nudgeLoop(.end, later: false) }
                 .keyboardShortcut(.leftArrow, modifiers: [.option, .shift])
                 .disabled(player?.loop == nil)
-            Button("Loop End Later") { player?.nudgeLoop(.end, later: true) }
+            Button("Loop End Later") { playerWithoutASheet?.nudgeLoop(.end, later: true) }
                 .keyboardShortcut(.rightArrow, modifiers: [.option, .shift])
                 .disabled(player?.loop == nil)
             Toggle("Start Loop a Bar Early", isOn: $leadIn)
@@ -110,13 +119,13 @@ struct PlaybackCommands: Commands {
             .keyboardShortcut("l", modifiers: .command)
             .disabled(player?.currentSection == nil)
             Divider()
-            Button("Slower") { player?.changeSpeed(by: -0.05) }
+            Button("Slower") { playerWithoutASheet?.changeSpeed(by: -0.05) }
                 .keyboardShortcut("-", modifiers: [])
-            Button("Faster") { player?.changeSpeed(by: 0.05) }
+            Button("Faster") { playerWithoutASheet?.changeSpeed(by: 0.05) }
                 .keyboardShortcut("=", modifiers: [])
-            Button("Key Down") { player.map { $0.keyShift = $0.keyShift.lowered } }
+            Button("Key Down") { playerWithoutASheet.map { $0.keyShift = $0.keyShift.lowered } }
                 .keyboardShortcut(.downArrow, modifiers: .option)
-            Button("Key Up") { player.map { $0.keyShift = $0.keyShift.raised } }
+            Button("Key Up") { playerWithoutASheet.map { $0.keyShift = $0.keyShift.raised } }
                 .keyboardShortcut(.upArrow, modifiers: .option)
             Button("Tuning and Capo…") { player?.isShowingTuning = true }
                 .keyboardShortcut("t", modifiers: [.command, .option])
