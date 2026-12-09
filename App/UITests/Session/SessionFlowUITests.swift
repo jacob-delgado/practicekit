@@ -127,7 +127,8 @@ final class SessionFlowUITests: XCTestCase {
         XCTAssertTrue(said)
         XCTAssertTrue(
             app.groups["PlayerBar"].buttons["Start a Session…"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["1 of 5 practice days"].waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts["1 of the 5 practice days to aim for"].waitForExistence(timeout: 10))
     }
 
     @MainActor
