@@ -354,8 +354,9 @@ extension Rep {
     static let cleanMeans = "\(cleanDefinition) Unsure? Call it a miss."
     /// The same beside the cold run's buttons, naming its miss.
     static let coldRunCleanMeans = "\(cleanDefinition) Unsure? Choose It Wasn't."
-    /// What a pass means, said under it where no tempo goes with it.
-    static let passedMeans = "That means it's reliable, not luck."
+    /// What a pass says, under it where no tempo goes with it: a day's
+    /// pass could be a good day, so it claims no more than today.
+    static let passedMeans = "Not luck today."
     /// Right notes, since a wrong chord played clearly isn't clean; muted
     /// ones muted, since a palm mute or a dead note is meant to stop.
     private static let cleanDefinition =

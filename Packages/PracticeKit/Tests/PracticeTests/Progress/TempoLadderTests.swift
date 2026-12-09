@@ -1,3 +1,4 @@
+import Foundation
 import Practice
 import Testing
 
@@ -6,28 +7,91 @@ import Testing
 struct TempoLadderTests {
     private typealias Ladder = PracticeProgress.TempoLadder
 
-    @Test func aFirstDaysPassIsPlayedAgainOnAnotherDay() {
+    /// Gregorian, in UTC and US English, so a day's name reads the same
+    /// wherever the tests run.
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        calendar.locale = Locale(identifier: "en_US")
+        return calendar
+    }()
+
+    /// Wednesday, December 9, 2026: the session's day.
+    private static let today = date(2026, 12, 9)
+
+    private static func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day)) ?? .distantPast
+    }
+
+    /// `bpm` held `daysAgo` days before today.
+    private static func held(_ bpm: Int, daysAgo: Int) -> Ladder.Day {
+        Ladder.Day(
+            day: calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today, bpm: bpm)
+    }
+
+    private static func ladder(
+        passed: Int, earlier: [Ladder.Day] = [], fullSpeed: Int?,
+        rules: PracticeRules = PracticeRules()
+    ) -> Ladder {
+        Ladder(
+            passedBPM: passed, earlierDays: earlier, fullSpeedBPM: fullSpeed, today: today,
+            calendar: calendar, rules: rules)
+    }
+
+    @Test func aFirstDaysPassIsNotLuckTodayAndIsPlayedAgainOnAnotherDay() {
         // Act
-        let ladder = Ladder(passedBPM: 80, earlierDays: [], fullSpeedBPM: 92)
+        let ladder = Self.ladder(passed: 80, fullSpeed: 92)
 
         // Assert
         #expect(ladder.next == .again)
-        #expect(ladder.nextTime == "Next time: 80 BPM again.")
+        #expect(
+            ladder.meaning
+                == "Not luck at 80\u{A0}BPM today. Pass 80 on another day and it goes up.")
+        #expect(ladder.nextTime == "Next time: 80\u{A0}BPM again.")
     }
 
-    @Test func aPassOnASecondDayStepsTheTempoUp() {
-        // Act
-        let ladder = Ladder(passedBPM: 80, earlierDays: [75, 80], fullSpeedBPM: 92)
+    @Test func aPassOnASecondDayNamesTheDayThatStepsTheTempoUp() {
+        // Act: also passed at 80 on Monday
+        let ladder = Self.ladder(
+            passed: 80, earlier: [Self.held(75, daysAgo: 4), Self.held(80, daysAgo: 2)],
+            fullSpeed: 92)
 
         // Assert
         #expect(ladder.next == .up(toBPM: 85))
-        #expect(ladder.nextTime == "Next time: 85 BPM.")
+        #expect(ladder.meaning == "Not luck at 80\u{A0}BPM today.")
+        #expect(ladder.nextTime == "You also passed 80 on Monday, so next time: 85\u{A0}BPM.")
+    }
+
+    @Test(arguments: [
+        (daysAgo: 1, said: "yesterday"),
+        (daysAgo: 6, said: "on Thursday"),
+        (daysAgo: 7, said: "on December 2"),
+        (daysAgo: 40, said: "on October 30"),
+    ])
+    func theEarlierDayIsNamedAsItIsSaid(daysAgo: Int, said: String) {
+        // Act
+        let ladder = Self.ladder(
+            passed: 80, earlier: [Self.held(80, daysAgo: daysAgo)], fullSpeed: 92)
+
+        // Assert
+        #expect(ladder.nextTime == "You also passed 80 \(said), so next time: 85\u{A0}BPM.")
+    }
+
+    @Test func theLatestEarlierPassIsTheOneNamed() {
+        // Act: passed at 80 or faster on Saturday and Monday
+        let ladder = Self.ladder(
+            passed: 80, earlier: [Self.held(82, daysAgo: 4), Self.held(80, daysAgo: 2)],
+            fullSpeed: 92)
+
+        // Assert
+        #expect(ladder.nextTime == "You also passed 80 on Monday, so next time: 85\u{A0}BPM.")
     }
 
     @Test(arguments: [(earlier: 85, steps: true), (earlier: 75, steps: false)])
     func anEarlierDayCountsWhenItPassedThisTempoOrFaster(earlier: Int, steps: Bool) {
         // Act
-        let ladder = Ladder(passedBPM: 80, earlierDays: [earlier], fullSpeedBPM: 92)
+        let ladder = Self.ladder(
+            passed: 80, earlier: [Self.held(earlier, daysAgo: 1)], fullSpeed: 92)
 
         // Assert
         #expect(ladder.next == (steps ? .up(toBPM: 85) : .again))
@@ -35,26 +99,30 @@ struct TempoLadderTests {
 
     @Test func theStepUpStopsAtFullSpeed() {
         // Act
-        let ladder = Ladder(passedBPM: 90, earlierDays: [90], fullSpeedBPM: 92)
+        let ladder = Self.ladder(passed: 90, earlier: [Self.held(90, daysAgo: 1)], fullSpeed: 92)
 
         // Assert
         #expect(ladder.next == .up(toBPM: 92))
-        #expect(ladder.nextTime == "Next time: full speed (92 BPM).")
+        #expect(
+            ladder.nextTime
+                == "You also passed 90 yesterday, so next time: full speed (92\u{A0}BPM).")
     }
 
     @Test(arguments: [92, 96])
     func atFullSpeedTheLadderIsClimbed(passed: Int) {
         // Act
-        let ladder = Ladder(passedBPM: passed, earlierDays: [], fullSpeedBPM: 92)
+        let ladder = Self.ladder(passed: passed, fullSpeed: 92)
 
         // Assert
         #expect(ladder.next == .fullSpeed)
-        #expect(ladder.nextTime == "Next time: full speed (92 BPM) again.")
+        #expect(ladder.meaning == "Not luck at full speed today.")
+        #expect(ladder.nextTime == "Next time: full speed (92\u{A0}BPM) again.")
     }
 
     @Test func withoutAFullSpeedTheTempoStepsUpWithoutEnd() {
         // Act
-        let ladder = Ladder(passedBPM: 200, earlierDays: [200], fullSpeedBPM: nil)
+        let ladder = Self.ladder(
+            passed: 200, earlier: [Self.held(200, daysAgo: 1)], fullSpeed: nil)
 
         // Assert
         #expect(ladder.next == .up(toBPM: 205))
@@ -65,7 +133,8 @@ struct TempoLadderTests {
         let fullSpeed = 200
 
         // Act
-        let ladder = Ladder(passedBPM: 140, earlierDays: [140], fullSpeedBPM: fullSpeed)
+        let ladder = Self.ladder(
+            passed: 140, earlier: [Self.held(140, daysAgo: 1)], fullSpeed: fullSpeed)
 
         // Assert
         #expect(ladder.next == .up(toBPM: 150))
@@ -78,42 +147,56 @@ struct TempoLadderTests {
         rules.tempoUp = 10
 
         // Act
-        let twoDays = Ladder(passedBPM: 80, earlierDays: [80], fullSpeedBPM: 100, rules: rules)
-        let threeDays = Ladder(
-            passedBPM: 80, earlierDays: [80, 82], fullSpeedBPM: 100, rules: rules)
+        let twoDays = Self.ladder(
+            passed: 80, earlier: [Self.held(80, daysAgo: 1)], fullSpeed: 100, rules: rules)
+        let threeDays = Self.ladder(
+            passed: 80, earlier: [Self.held(80, daysAgo: 3), Self.held(82, daysAgo: 1)],
+            fullSpeed: 100, rules: rules)
 
         // Assert
         #expect(twoDays.next == .again)
         #expect(threeDays.next == .up(toBPM: 90))
     }
 
-    @Test func itSaysWhatPassingMeansAndHowTheLadderClimbs() {
+    @Test func daysStillToPassAreCounted() {
+        // Arrange: 3 days to step up
+        var rules = PracticeRules()
+        rules.daysToTempoUp = 3
+
         // Act
-        let ladder = Ladder(passedBPM: 80, earlierDays: [], fullSpeedBPM: 92)
+        let ladder = Self.ladder(passed: 80, fullSpeed: 100, rules: rules)
 
         // Assert
         #expect(
             ladder.meaning
-                == "That means it's reliable at 80 BPM, not luck. A tempo passed on 2 separate days steps up, until full speed (92 BPM)."
-        )
+                == "Not luck at 80\u{A0}BPM today. Pass 80 on 2 more days and it goes up.")
     }
 
-    @Test func withoutAFullSpeedTheLadderHasNoTop() {
+    @Test func everyEarlierDayTheStepNeededIsNamed() {
+        // Arrange: 3 days to step up
+        var rules = PracticeRules()
+        rules.daysToTempoUp = 3
+
         // Act
-        let ladder = Ladder(passedBPM: 80, earlierDays: [], fullSpeedBPM: nil)
+        let ladder = Self.ladder(
+            passed: 80, earlier: [Self.held(80, daysAgo: 4), Self.held(80, daysAgo: 1)],
+            fullSpeed: 100, rules: rules)
 
         // Assert
         #expect(
-            ladder.meaning
-                == "That means it's reliable at 80 BPM, not luck. A tempo passed on 2 separate days steps up."
-        )
+            ladder.nextTime
+                == "You also passed 80 on Saturday and yesterday, so next time: 85\u{A0}BPM.")
     }
 
-    @Test func atFullSpeedItSaysSo() {
+    @Test func aStepUpEachDayNamesNoEarlierDay() {
+        // Arrange: a tempo up after a single day's pass
+        var rules = PracticeRules()
+        rules.daysToTempoUp = 1
+
         // Act
-        let ladder = Ladder(passedBPM: 92, earlierDays: [], fullSpeedBPM: 92)
+        let ladder = Self.ladder(passed: 80, fullSpeed: 100, rules: rules)
 
         // Assert
-        #expect(ladder.meaning == "That means it's reliable at full speed, not luck.")
+        #expect(ladder.nextTime == "Next time: 85\u{A0}BPM.")
     }
 }

@@ -1,3 +1,5 @@
+import Foundation
+
 /// Whether practice on an item is moving (docs/design.md, *Struggling
 /// help*: no progress for 5 practice days means drop back and rebuild).
 public enum PracticeProgress {
@@ -168,6 +170,20 @@ extension PracticeProgress {
             case fullSpeed
         }
 
+        /// The best tempo an item held on a day before today.
+        public struct Day: Equatable, Sendable {
+            /// The day, at any time in it.
+            public let day: Date
+            /// The tempo held, in BPM.
+            public let bpm: Int
+
+            /// `bpm` held on `day`.
+            public init(day: Date, bpm: Int) {
+                self.day = day
+                self.bpm = bpm
+            }
+        }
+
         /// The tempo passed at, in BPM: the slowest of the clean run that
         /// passed.
         public let passedBPM: Int
@@ -175,55 +191,96 @@ extension PracticeProgress {
         public let fullSpeedBPM: Int?
         /// What to play next time.
         public let next: Next
-        private let daysToTempoUp: Int
+        /// Days still to pass at this tempo before it steps up.
+        private let daysStillToPass: Int
+        /// The earlier days whose passes step the tempo up, as said after
+        /// the tempo: "on Monday", "yesterday and on Saturday"; nil when
+        /// none did.
+        private let earlierPasses: String?
 
-        /// Where a pass at `passedBPM` leaves an item that passed on
-        /// `earlierDays` before today, each day's best tempo, on a song of
+        /// Where a pass at `passedBPM` today leaves an item whose best tempo
+        /// on each earlier day is `earlierDays`, on a song of
         /// `fullSpeedBPM`: up a step once it has passed at that tempo or
         /// faster on the rules' days, never past full speed. The step is
         /// ``PracticeRules/tempoUp(forFullSpeed:)``, a share of the song's.
+        /// The earlier days are named as `calendar` (its time zone and
+        /// locale) reads them from `today`.
         public init(
-            passedBPM: Int, earlierDays: [Int], fullSpeedBPM: Int?,
-            rules: PracticeRules = PracticeRules()
+            passedBPM: Int, earlierDays: [Day], fullSpeedBPM: Int?, today: Date,
+            calendar: Calendar = .current, rules: PracticeRules = PracticeRules()
         ) {
             self.passedBPM = passedBPM
             self.fullSpeedBPM = fullSpeedBPM
-            daysToTempoUp = rules.daysToTempoUp
-            let days = earlierDays.count { $0 >= passedBPM } + 1
+            let passes = earlierDays.filter { $0.bpm >= passedBPM }.map(\.day).sorted()
+            let days = passes.count + 1
             let top = fullSpeedBPM ?? .max
+            let stepUpBPM = min(passedBPM + rules.tempoUp(forFullSpeed: fullSpeedBPM), top)
+            daysStillToPass = max(rules.daysToTempoUp - days, 0)
+            let stepsUp = passedBPM < top && daysStillToPass == 0
             next =
                 if passedBPM >= top {
                     .fullSpeed
-                } else if days >= rules.daysToTempoUp {
-                    .up(toBPM: min(passedBPM + rules.tempoUp(forFullSpeed: fullSpeedBPM), top))
+                } else if stepsUp {
+                    .up(toBPM: stepUpBPM)
                 } else {
                     .again
                 }
+            let named = stepsUp ? passes.suffix(rules.daysToTempoUp - 1) : []
+            let locale = calendar.locale ?? .current
+            earlierPasses =
+                named.isEmpty
+                ? nil
+                : named.map { Self.name(of: $0, from: today, calendar: calendar) }
+                    .formatted(.list(type: .and).locale(locale))
         }
 
-        /// What the pass means, and how the ladder climbs: "That means
-        /// it's reliable at 80 BPM, not luck. A tempo passed on 2 separate
-        /// days steps up, until full speed (92 BPM)." The step's size goes
-        /// unsaid, as the next time says where it leads.
+        /// What the pass says of today, and what passing again would do:
+        /// "Not luck at 80 BPM today. Pass 80 on another day and it goes
+        /// up." A day's pass could be a good day, so it claims no more.
         public var meaning: String {
-            guard next != .fullSpeed else {
-                return "That means it's reliable at full speed, not luck."
+            switch next {
+            case .fullSpeed: return "Not luck at full speed today."
+            case .up: return "Not luck at \(Self.bpm(passedBPM)) today."
+            case .again:
+                let when = daysStillToPass == 1 ? "another day" : "\(daysStillToPass) more days"
+                return
+                    "Not luck at \(Self.bpm(passedBPM)) today. Pass \(passedBPM) on \(when) and it goes up."
             }
-            let passed =
-                daysToTempoUp > 1
-                ? "A tempo passed on \(daysToTempoUp) separate days" : "A tempo passed"
-            let top = fullSpeedBPM.map { ", until full speed (\($0) BPM)" } ?? ""
-            return
-                "That means it's reliable at \(passedBPM) BPM, not luck. \(passed) steps up\(top)."
         }
 
-        /// The tempo to play next time: "Next time: 85 BPM."
+        /// The tempo to play next time, and why it steps up: "You also
+        /// passed 80 on Monday, so next time: 85 BPM."
         public var nextTime: String {
             switch next {
-            case .again: "Next time: \(passedBPM) BPM again."
-            case .up(let bpm) where bpm == fullSpeedBPM: "Next time: full speed (\(bpm) BPM)."
-            case .up(let bpm): "Next time: \(bpm) BPM."
-            case .fullSpeed: "Next time: full speed (\(fullSpeedBPM ?? passedBPM) BPM) again."
+            case .again: return "Next time: \(Self.bpm(passedBPM)) again."
+            case .fullSpeed: return "Next time: \(Self.fullSpeed(fullSpeedBPM ?? passedBPM)) again."
+            case .up(let bpm):
+                let tempo = bpm == fullSpeedBPM ? Self.fullSpeed(bpm) : Self.bpm(bpm)
+                guard let earlierPasses else { return "Next time: \(tempo)." }
+                return "You also passed \(passedBPM) \(earlierPasses), so next time: \(tempo)."
+            }
+        }
+
+        /// "80 BPM", never broken across lines.
+        private static func bpm(_ bpm: Int) -> String { "\(bpm)\u{A0}BPM" }
+
+        /// "full speed (92 BPM)".
+        private static func fullSpeed(_ bpm: Int) -> String { "full speed (\(Self.bpm(bpm)))" }
+
+        /// `day` as said after a tempo from `today`: "yesterday", "on
+        /// Monday" within the week, or "on December 2".
+        private static func name(of day: Date, from today: Date, calendar: Calendar) -> String {
+            let daysAgo =
+                calendar.dateComponents(
+                    [.day], from: calendar.startOfDay(for: day), to: calendar.startOfDay(for: today)
+                ).day ?? 0
+            let style = Date.FormatStyle(
+                locale: calendar.locale ?? .current, calendar: calendar, timeZone: calendar.timeZone
+            )
+            return switch daysAgo {
+            case 1: "yesterday"
+            case 2...6: "on \(day.formatted(style.weekday(.wide)))"
+            default: "on \(day.formatted(style.month(.wide).day()))"
             }
         }
     }
