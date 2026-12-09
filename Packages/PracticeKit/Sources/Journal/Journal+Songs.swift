@@ -105,6 +105,22 @@ extension Journal {
         try commit()
     }
 
+    /// The best clean run's tempo on the song at `songPath`, of anyone's
+    /// runs a correction of its tempo moves
+    /// (``rescaleTempos(ofSong:items:by:)``); nil with none. `items` are
+    /// the keys reviews name the song and its parts by.
+    public func bestCleanTempo(ofSongAt songPath: String, items: Set<String>) throws -> Int? {
+        try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
+            .filter(\.isClean).compactMap(\.tempoBPM).max()
+    }
+
+    /// How many tempos a correction of the song at `songPath` moves: its
+    /// runs with a tempo and the tempo goals on it or its parts (`items`).
+    public func tempoValuesMoved(bySongAt songPath: String, items: Set<String>) throws -> Int {
+        let runs = try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
+        return runs.count { $0.tempoBPM != nil } + (try tempoGoals(on: items).count)
+    }
+
     /// The steps of anyone's sessions that played the song at `songPath`:
     /// those on the song of a session on it, and reviews of it or its parts
     /// (`items`) in any session.
