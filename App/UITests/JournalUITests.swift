@@ -20,7 +20,7 @@ final class JournalUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
         app.finishSession()
-        app.sheets.buttons["About Right: Song A"].click()
+        app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Add a Note…"].click()
         XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
         app.typeText("Chorus change still slow")
@@ -300,7 +300,7 @@ final class JournalUITests: XCTestCase {
         tryThis.click()
         app.buttons["Got It"].click()
         app.finishSession()
-        app.sheets.buttons["About Right: Song A"].click()
+        app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Done"].click()
 
         // Act

@@ -296,7 +296,7 @@ private struct DayRow: View {
                     // Rated here, on its day, not after practice: a lesson
                     // isn't a session, and is often had away from the Mac.
                     FeelingChoice(
-                        question: "How was the lesson?", subject: "the lesson",
+                        question: "How was the lesson?",
                         choice: Binding(get: { feeling }, set: { $0.map(rateLesson) }))
                 }
                 Button(

@@ -81,7 +81,7 @@ final class ProgressUITests: XCTestCase {
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         app.finishSession()
-        app.sheets.buttons["About Right: Song A"].click()
+        app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Done"].click()
 
         // Act

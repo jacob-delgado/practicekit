@@ -266,7 +266,7 @@ final class ReportsUITests: XCTestCase {
         app.buttons["Clean"].click()
         for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
-        app.sheets.buttons["About Right: Song 120"].click()
+        app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Done"].click()
 
         // Act: this week's report, opened for review

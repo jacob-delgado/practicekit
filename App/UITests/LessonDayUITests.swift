@@ -32,12 +32,12 @@ final class LessonDayUITests: XCTestCase {
         app.finishSession()
         let asksOnce = app.sheets.staticTexts["How did Song A feel?"].exists
         let asksAboutTheLesson = app.sheets.staticTexts["How was the lesson?"].exists
-        app.sheets.buttons["About Right: Song A"].click()
+        app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Journal"].click()
         XCTAssertTrue(app.buttons["Expand All"].waitForExistence(timeout: 10))
         app.buttons["Expand All"].click()
-        let tooEasy = app.buttons["Too Easy: the lesson"]
+        let tooEasy = app.radioButtons["Too Easy"]
         XCTAssertTrue(tooEasy.waitForExistence(timeout: 5))
         tooEasy.click()
 
