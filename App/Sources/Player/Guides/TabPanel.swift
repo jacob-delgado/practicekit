@@ -129,7 +129,7 @@ private struct TabStaff: View {
         Canvas { context, size in
             draw(in: &context, size: size, window: window)
         }
-        .frame(height: CGFloat(tab.tuning.count + 1) * Self.spacing + 10 + chordRow)
+        .frame(height: CGFloat(tab.tuning.count) * Self.spacing + 18 + chordRow)
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 6))
         .contentShape(.rect)
         .onGeometryChange(for: CGFloat.self) {
@@ -180,9 +180,12 @@ private struct TabStaff: View {
             let line = CGRect(
                 x: barX(bar.start), y: y(strings - 1), width: 1, height: y(0) - y(strings - 1))
             context.fill(Path(line), with: .color(.secondary))
+            // Above the staff at the bar line, where printed music numbers
+            // a bar, clear of a note on the top string.
             context.draw(
                 Text("\(bar.number)").font(.caption2).foregroundStyle(.secondary),
-                at: CGPoint(x: barX(bar.start) + 3, y: size.height - 6), anchor: .leading)
+                at: CGPoint(x: barX(bar.start) + 2, y: y(strings - 1) - 7),
+                anchor: .bottomLeading)
         }
         for string in 0..<strings {
             let line = CGRect(
