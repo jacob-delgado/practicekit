@@ -101,41 +101,46 @@ extension Journal {
         let reps = try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
             .filter { $0.playedAt < date }
         let goals = try tempoGoals(on: items).filter { goal, _ in goal.createdAt < date }
-        let before = MovedTempos(runs: reps, goals: goals)
+        let before = MovedTempos(
+            songPath: songPath, items: items, change: change, runs: reps, goals: goals)
         for rep in reps {
             rep.tempoBPM = rep.tempoBPM.map(change.moved)
         }
         for (goal, target) in goals {
-            let tempo = change.moved(target.value)
-            goal.text = goal.text.replacing("at \(target.value) BPM", with: "at \(tempo) BPM")
-            target.value = tempo
+            Self.move(goal, target, by: change)
         }
         try commit()
         return before
     }
 
+    /// Moves a tempo goal's target, and the tempo its words name, by
+    /// `change`.
+    private static func move(_ goal: Goal, _ target: GoalTarget, by change: FullSpeedChange) {
+        let tempo = change.moved(target.value)
+        goal.text = goal.text.replacing("at \(target.value) BPM", with: "at \(tempo) BPM")
+        target.value = tempo
+    }
+
     /// Puts back exactly what a correction moved (`moved`, from
-    /// ``rescaleTempos(ofSong:items:by:recordedBefore:)``), in one save.
-    /// A run or goal deleted since is skipped, not an error, and one
-    /// recorded since is left as it is. Everything is read before anything
-    /// changes, so a read that fails changes nothing.
+    /// ``rescaleTempos(ofSong:items:by:recordedBefore:)``), and moves what
+    /// was kept at the new tempo since (a run played, a goal set) back by
+    /// the change undone, in one save. A run or goal deleted since is
+    /// skipped, not an error. Everything is read before anything changes,
+    /// so a read that fails changes nothing.
     public func restoreTempos(_ moved: MovedTempos) throws {
-        let runIDs = Array(moved.runTempos.keys)
-        let runs = try context.fetch(
-            FetchDescriptor<RepRecord>(predicate: #Predicate { runIDs.contains($0.id) }))
-        let goalIDs = Array(moved.goalTempos.keys)
-        let goals = try context.fetch(
-            FetchDescriptor<Goal>(predicate: #Predicate { goalIDs.contains($0.id) }))
-        let targets = try context.fetch(
-            FetchDescriptor<GoalTarget>(predicate: #Predicate { goalIDs.contains($0.goalID) }))
-        for run in runs {
-            run.tempoBPM = moved.runTempos[run.id] ?? run.tempoBPM
+        let reps = try steps(playing: moved.songPath, items: moved.items).flatMap { $0.reps ?? [] }
+        let goals = try tempoGoals(on: moved.items)
+        let undone = FullSpeedChange(from: moved.change.new, to: moved.change.old)
+        for rep in reps {
+            rep.tempoBPM = moved.runTempos[rep.id] ?? rep.tempoBPM.map { undone?.moved($0) ?? $0 }
         }
-        for goal in goals {
-            goal.text = moved.goalTempos[goal.id]?.text ?? goal.text
-        }
-        for target in targets {
-            target.value = moved.goalTempos[target.goalID]?.target ?? target.value
+        for (goal, target) in goals {
+            if let was = moved.goalTempos[goal.id] {
+                goal.text = was.text
+                target.value = was.target
+            } else if let undone {
+                Self.move(goal, target, by: undone)
+            }
         }
         try commit()
     }

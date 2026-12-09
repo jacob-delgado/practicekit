@@ -4,7 +4,7 @@ import Testing
 
 /// Undoing a correction of a song's tempo puts back exactly what it moved,
 /// which moving it back by the opposite change doesn't: 91 halves to 46,
-/// which doubles to 92.
+/// which doubles to 92. What was kept at the new tempo since moves back.
 @MainActor
 struct SongTempoUndoTests {
     private static let day = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
@@ -88,8 +88,9 @@ struct SongTempoUndoTests {
         #expect(goal.text == "Harbor Road: 5 clean in a row at 91 BPM")
     }
 
-    @Test func aRunPlayedAfterTheCorrectionKeepsItsTempoOnUndo() throws {
-        // Arrange: a run at 184 halved to 92, then one played at the new 92
+    @Test func aRunPlayedAfterTheCorrectionMovesBackWithTheSongOnUndo() throws {
+        // Arrange: a run at 184 halved to 92, then one played at the new
+        // full speed, 92
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let before = try Self.practice(journal, sam, tempos: [184])
@@ -101,9 +102,9 @@ struct SongTempoUndoTests {
         // Act
         try journal.restoreTempos(moved)
 
-        // Assert
+        // Assert: both at full speed again, as the song is back at 184
         #expect(Self.tempos(before) == [184])
-        #expect(Self.tempos(after) == [92])
+        #expect(Self.tempos(after) == [184])
     }
 
     @Test func undoingAfterARunAndGoalWereDeletedPutsBackTheRest() throws {
