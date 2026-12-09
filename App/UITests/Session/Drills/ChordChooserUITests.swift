@@ -25,7 +25,7 @@ final class ChordChooserUITests: XCTestCase {
         app.radioButtons["Fret 3"].click()
 
         // Assert: the shapes held, and the chords they sound as
-        let line = "With a capo at fret 3 you play E and A shapes; they sound as G and C."
+        let line = "With a capo at fret 3, you play E and A shapes; they sound as G and C."
         XCTAssertTrue(app.staticTexts[line].waitForExistence(timeout: 5))
     }
 }

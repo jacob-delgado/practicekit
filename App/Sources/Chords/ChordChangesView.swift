@@ -57,6 +57,12 @@ private struct ShapesTab: View {
         if model.chords.capos.count > 1 {
             capo
         }
+        if !model.chords.chords.isEmpty {
+            Text(
+                "On each box the numbers are fingers, 1 the first (index) to 4 the little finger; × means don't play that string, ○ play it open. Under it, each string's fret, from the low E."
+            )
+            .fixedSize(horizontal: false, vertical: true)
+        }
         ForEach(model.chords.chords, id: \.self) { chord in
             VStack(alignment: .leading, spacing: 8) {
                 Text(chord.symbol).font(.title2.bold())
@@ -102,10 +108,11 @@ private struct ShapesTab: View {
     private var capoLine: String {
         let shapes = model.chords.shapesBehindTheCapo
         guard model.chords.capo > 0, let first = shapes.first else {
-            return "A capo stays on for the whole song: pick a fret, and every chord is played "
-                + "as an open shape behind it."
+            return "A capo stays on for the whole song and becomes your nut: clip it just behind a "
+                + "fret, then check your tuning, and play open shapes above it, counting frets from "
+                + "the capo."
         }
-        let fret = "With a capo at fret \(model.chords.capo)"
+        let fret = "With a capo at fret \(model.chords.capo),"
         guard shapes.count > 1 else {
             return
                 "\(fret) you play the \(first.shape.symbol) shape; it sounds as \(first.sounds.symbol)."
@@ -181,14 +188,18 @@ private struct WayButton: View {
     var body: some View {
         Button(action: choose) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(way.title).font(.headline)
+                // Two lines kept for every title, so the boxes in a row
+                // line up whichever titles wrap.
+                Text(way.title).font(.headline).lineLimit(2, reservesSpace: true)
                 ChordDiagramView(voicing: way)
                 Text(way.fretMarks).font(.callout.monospaced())
                 Text(difficulty).font(.caption.bold())
                 Text(way.note).font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(width: 150, alignment: .leading)
+            // As tall as the row's tallest, so a row's cards end together.
+            .frame(width: 150, alignment: .topLeading)
+            .frame(maxHeight: .infinity, alignment: .top)
             .padding(10)
             .background(
                 RoundedRectangle(cornerRadius: 10)
