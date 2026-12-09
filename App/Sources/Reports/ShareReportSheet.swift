@@ -51,7 +51,7 @@ struct ShareReportSheet: View {
     /// The days in range with notes, read when the days chosen change; nil
     /// when they couldn't be read, so nothing is shared until the person
     /// can choose which notes to keep private.
-    @State private var daysWithNotes: [Date]? = []
+    @State private var daysWithNotes: [DayNotes]? = []
     /// The last lesson day, read with the days with notes.
     @State private var lastLesson: Date?
     /// The Share button's view, for the share picker to point at.
@@ -85,9 +85,11 @@ struct ShareReportSheet: View {
             }
             if let daysWithNotes, !daysWithNotes.isEmpty {
                 Text("Notes to share").font(.headline)
-                ForEach(daysWithNotes, id: \.self) { day in
+                ForEach(daysWithNotes, id: \.day) { notes in
+                    let day = notes.day
+                    // The note's start under its day: by date alone, which
+                    // note was which had to be remembered.
                     Toggle(
-                        day.formatted(.dateTime.weekday(.wide).month().day()),
                         isOn: Binding(
                             get: { !privateDays.contains(day) },
                             set: { share in
@@ -96,7 +98,13 @@ struct ShareReportSheet: View {
                                 } else {
                                     privateDays.insert(day)
                                 }
-                            }))
+                            })
+                    ) {
+                        Text(day.formatted(.dateTime.weekday(.wide).month().day()))
+                        Text(notes.text).lineLimit(2)
+                    }
+                    .accessibilityLabel(
+                        "\(day.formatted(.dateTime.weekday(.wide).month().day())): \(notes.text)")
                 }
             }
             let takes = takesInRange
@@ -134,6 +142,12 @@ struct ShareReportSheet: View {
         .task(id: DaysChosen(range: range, from: from, to: to)) { readDays() }
     }
 
+    /// A day's notes, every session's in turn, to choose whether to share.
+    private struct DayNotes {
+        let day: Date
+        let text: String
+    }
+
     /// What the days in the report depend on.
     private struct DaysChosen: Equatable {
         let range: Range
@@ -149,12 +163,15 @@ struct ShareReportSheet: View {
             ).max()
             lastLesson = lesson
             let sessions = try journal.sessions(for: person, in: interval(lastLesson: lesson))
-            daysWithNotes = Set(
-                sessions.filter { !$0.note.isEmpty }.map {
-                    Calendar.current.startOfDay(for: $0.startedAt)
-                }
-            )
-            .sorted()
+            let byDay = Dictionary(
+                grouping: sessions.filter { !$0.note.isEmpty },
+                by: { Calendar.current.startOfDay(for: $0.startedAt) })
+            daysWithNotes = byDay.keys.sorted().map { day in
+                DayNotes(
+                    day: day,
+                    text: (byDay[day] ?? []).sorted { $0.startedAt < $1.startedAt }.map(\.note)
+                        .joined(separator: " "))
+            }
         } catch {
             daysWithNotes = nil
         }
