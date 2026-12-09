@@ -80,10 +80,11 @@ struct ClickTrackTests {
     }
 
     @Test func twoAndFourOnlyLeavesOneAndThreeSilent() {
-        // Arrange
+        // Arrange: no count-in, which would click 1 and 3
         var settings = MetronomeSettings()
         settings.tempoBPM = 120
         settings.apply(.backbeat)
+        settings.countInBars = 0
 
         // Act
         let clicks = Self.clicks(settings, seconds: 2.1)
@@ -122,12 +123,13 @@ struct ClickTrackTests {
     }
 
     @Test func theGapClickLeavesBarsSilent() {
-        // Arrange: 2/4 at 240 BPM is a bar every half second
+        // Arrange: 2/4 at 240 BPM is a bar every half second; no count-in
         var settings = MetronomeSettings()
         settings.tempoBPM = 240
         settings.setMeter(Meter(beats: 2, noteValue: 4))
         settings.gapBarsOn = 1
         settings.gapBarsOff = 1
+        settings.countInBars = 0
 
         // Act
         let clicks = Self.clicks(settings, seconds: 1.9)
@@ -182,6 +184,29 @@ struct ClickTrackTests {
         let louder = clicks.indices.filter { clicks[$0].peak > clicks[1].peak * 1.2 }
         #expect(clicks.count == 7)
         #expect(louder == [0, 2, 4])
+    }
+
+    @Test func aNewMetronomeCountsInOneBar() {
+        // Act
+        let settings = MetronomeSettings()
+
+        // Assert
+        #expect(settings.countInBars == 1)
+    }
+
+    @Test func theCountInDelaysNoClickTheRhythmPlays() {
+        // Arrange: eighths at 120 BPM, a click every 12,000 frames, with
+        // the count-in a new metronome has
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 120
+        settings.clicksPerBeat = 2
+
+        // Act: the count-in bar and the start of the next
+        let clicks = Self.clicks(settings, seconds: 2.3)
+
+        // Assert: every eighth from the first frame, the beats louder
+        #expect(clicks.map(\.frame) == (0..<10).map { $0 * 12_000 })
+        #expect(clicks[1].peak < clicks[2].peak)
     }
 
     @Test func theCountInIsAtMostTwoBars() {

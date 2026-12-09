@@ -129,6 +129,17 @@ final class MetronomeUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheMetronomeCountsInOneBarUnlessChanged() throws {
+        // Act
+        let app = openMetronome()
+
+        // Assert
+        let oneBar = app.windows["Metronome"].radioButtons["1 bar"]
+        XCTAssertTrue(oneBar.waitForExistence(timeout: 5))
+        XCTAssertEqual(oneBar.value as? Int, 1)
+    }
+
+    @MainActor
     func testTheMetronomePassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openMetronome()
