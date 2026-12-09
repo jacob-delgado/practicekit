@@ -86,6 +86,27 @@ struct SongChordsTests {
         }
     }
 
+    @Test func behindACapoEachChordIsAnOpenShapeSoundingAsIt() throws {
+        // Arrange
+        var chords = try Self.gToC()
+
+        // Act
+        chords.useCapo(3)
+
+        // Assert: G is played as the E shape, C as the A shape
+        let shapes = chords.shapesBehindTheCapo
+        #expect(shapes.map(\.shape.symbol) == ["E", "A"])
+        #expect(shapes.map(\.sounds.symbol) == ["G", "C"])
+    }
+
+    @Test func withNoCapoNoChordIsPlayedAsAnotherShape() throws {
+        // Act
+        let chords = try Self.gToC()
+
+        // Assert
+        #expect(chords.shapesBehindTheCapo.isEmpty)
+    }
+
     @Test func aChordPutInFrontKeepsTheCapo() throws {
         // Arrange: G and C behind a capo on 3
         var chords = try Self.gToC()

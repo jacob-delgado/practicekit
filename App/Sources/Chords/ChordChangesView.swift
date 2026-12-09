@@ -93,9 +93,26 @@ private struct ShapesTab: View {
             }
             .pickerStyle(.segmented)
             .fixedSize()
-            Text(
-                "A capo stays on for the whole song, so every chord is played behind the same one.")
+            Text(capoLine).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// What the capo does to the chords shown: "With a capo at fret 3 you
+    /// play E and A shapes; they sound as G and C."
+    private var capoLine: String {
+        let shapes = model.chords.shapesBehindTheCapo
+        guard model.chords.capo > 0, let first = shapes.first else {
+            return "A capo stays on for the whole song: pick a fret, and every chord is played "
+                + "as an open shape behind it."
+        }
+        let fret = "With a capo at fret \(model.chords.capo)"
+        guard shapes.count > 1 else {
+            return
+                "\(fret) you play the \(first.shape.symbol) shape; it sounds as \(first.sounds.symbol)."
+        }
+        let played = shapes.map(\.shape.symbol).formatted(.list(type: .and))
+        let heard = shapes.map(\.sounds.symbol).formatted(.list(type: .and))
+        return "\(fret) you play \(played) shapes; they sound as \(heard)."
     }
 
     /// The song's progression, and editing it.
