@@ -56,11 +56,10 @@ struct FullSpeedLine: View {
     /// (``FullSpeedStage``).
     private func next(coldRunDays days: Int) -> String {
         let left = coldRunDaysNeeded - days
-        let step =
-            "the day's first play, the cold run, clean at full speed, with the song's guitar off so you play its part (No guitar, in the mixer). A missed one starts the count again."
-        return left == 1
-            ? "Last step, on another day: \(step)"
-            : "Last step, on \(left) days after that: \(step)"
+        let when = left == 1 ? "on another day" : "on \(left) later days"
+        return "Last step: \(when), make your cold run (the day's first play) clean at full "
+            + "speed with the song's guitar off (No guitar in the mixer). "
+            + "A miss starts the \(coldRunDaysNeeded) days over."
     }
 }
 
