@@ -186,13 +186,7 @@ struct MetronomeView: View {
                 Button {
                     model.cycle(beat: beat)
                 } label: {
-                    Circle()
-                        .fill(Self.color(emphasis).opacity(model.beat == beat ? 1 : 0.35))
-                        .overlay(
-                            Circle().stroke(
-                                .primary.opacity(model.beat == beat ? 0.8 : 0), lineWidth: 2)
-                        )
-                        .frame(width: 28, height: 28)
+                    BeatLight(emphasis: emphasis, isLit: model.beat == beat)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Beat \(beat + 1): \(Self.word(emphasis))")
@@ -257,14 +251,6 @@ struct MetronomeView: View {
             })
     }
 
-    private static func color(_ emphasis: BeatEmphasis) -> Color {
-        switch emphasis {
-        case .accent: .orange
-        case .normal: .blue
-        case .silent: .gray
-        }
-    }
-
     private static func word(_ emphasis: BeatEmphasis) -> String {
         switch emphasis {
         case .accent: "accent"
@@ -272,6 +258,31 @@ struct MetronomeView: View {
         case .silent: "silent"
         }
     }
+}
+
+/// A beat's light, told apart by shape as well as color: an accent is a
+/// larger amber light, a normal beat a blue one, and a silent beat an
+/// empty dashed ring. Lit, it is brighter and ringed.
+private struct BeatLight: View {
+    let emphasis: BeatEmphasis
+    let isLit: Bool
+
+    var body: some View {
+        Group {
+            switch emphasis {
+            case .accent: Circle().fill(.orange.opacity(isLit ? 1 : 0.35))
+            case .normal: Circle().fill(.blue.opacity(isLit ? 1 : 0.35))
+            case .silent:
+                Circle().strokeBorder(
+                    .secondary, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
+            }
+        }
+        .overlay(Circle().stroke(.primary.opacity(isLit ? 0.8 : 0), lineWidth: 2))
+        .frame(width: size, height: size)
+        .contentShape(.circle)
+    }
+
+    private var size: CGFloat { emphasis == .accent ? 38 : 28 }
 }
 
 #Preview("Stopped, 4/4") {
@@ -282,6 +293,13 @@ struct MetronomeView: View {
 #Preview("Clicking") {
     let model = MetronomeModel(offline: true)
     model.toggle()
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
+}
+
+#Preview("Beats set by hand: 1 accented, 3 silent") {
+    let model = MetronomeModel(offline: true)
+    model.settings.setEmphasis(.silent, ofBeat: 2)
     return MetronomeView(model: model)
         .frame(width: 560, height: 780)
 }
