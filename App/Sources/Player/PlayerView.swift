@@ -154,7 +154,11 @@ struct PlayerView: View {
                 title: "Can't Play This Song", symbol: "waveform.slash", message: failure.message,
                 actions: actions(for: failure))
         case .ready:
-            ready
+            // Scrolled when it doesn't fit: below a short window's bar,
+            // the controls would be out of reach.
+            ScrollView {
+                ready.frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 
