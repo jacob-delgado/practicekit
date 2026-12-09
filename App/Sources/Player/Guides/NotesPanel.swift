@@ -176,12 +176,17 @@ private struct NoteRollCanvas: View {
     /// The rows named and the middle of each name: every row where the
     /// names fit; else each C first, then the ends, then the natural notes
     /// between, each where it clears the names already placed. A name
-    /// beside its row, or moved in at the top and bottom rather than cut.
+    /// beside its row, or moved in at the top and bottom rather than cut,
+    /// but never by more than half a row, where it would sit beside the
+    /// next row and name that.
     private static func namedRows(_ layout: RollLayout, shift: Int) -> [(Int, CGFloat)] {
         func center(_ midi: Int) -> CGFloat {
             min(
                 max(layout.y(midi) + layout.rowHeight / 2, nameHeight / 2),
                 layout.size.height - nameHeight / 2)
+        }
+        let besideItsRow = { (midi: Int) in
+            abs(center(midi) - layout.y(midi) - layout.rowHeight / 2) <= layout.rowHeight / 2
         }
         guard layout.rowHeight < nameHeight else { return layout.rows.map { ($0, center($0)) } }
         let isNatural = { naturals.contains(pitchClass($0, shift: shift)) }
@@ -190,8 +195,9 @@ private struct NoteRollCanvas: View {
         let cs = layout.rows.filter { pitchClass($0, shift: shift) == 0 }
         let ends = [layout.rows.upperBound, layout.rows.lowerBound].filter(isNatural)
         let between = layout.rows.reversed().filter(isNatural)
-        for midi in cs { placed[midi] = center(midi) }
-        for midi in ends + between where placed[midi] == nil && clears(center(midi)) {
+        for midi in cs where besideItsRow(midi) { placed[midi] = center(midi) }
+        for midi in ends + between
+        where placed[midi] == nil && besideItsRow(midi) && clears(center(midi)) {
             placed[midi] = center(midi)
         }
         return placed.sorted { $0.key > $1.key }.map { ($0.key, $0.value) }
