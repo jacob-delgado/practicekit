@@ -56,7 +56,7 @@ struct CleanRunTests {
         let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: the cold run not one of them
-        #expect(run == CleanRun(count: 3, heldBPM: 86))
+        #expect(run == CleanRun(count: 3, heldBPM: 86, stepIndex: 0))
     }
 
     @Test func aRunDoesntCarryFromOneStepToTheNext() throws {
@@ -70,8 +70,8 @@ struct CleanRunTests {
         // Act
         let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
-        // Assert: two, the faster on a tie
-        #expect(run == CleanRun(count: 2, heldBPM: 90))
+        // Assert: two, the faster on a tie, the scale step's
+        #expect(run == CleanRun(count: 2, heldBPM: 90, stepIndex: 1))
     }
 
     @Test func aLoopBetweenWholeRunsEndsTheirRunAndIsNoneItself() throws {
@@ -89,7 +89,7 @@ struct CleanRunTests {
         let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: as Progress charts it, not five in a row, nor the loop's
-        #expect(run == CleanRun(count: 2, heldBPM: 84))
+        #expect(run == CleanRun(count: 2, heldBPM: 84, stepIndex: 0))
     }
 
     @Test func aSectionsRunInAWholeSongStepIsNoneOfItsRuns() throws {
@@ -108,7 +108,7 @@ struct CleanRunTests {
         let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: the step's own two, not the chorus's five
-        #expect(run == CleanRun(count: 2, heldBPM: 80))
+        #expect(run == CleanRun(count: 2, heldBPM: 80, stepIndex: 0))
     }
 
     @Test func aRunWithARepWithoutATempoHoldsNone() throws {
@@ -121,7 +121,7 @@ struct CleanRunTests {
         let run = try journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert
-        #expect(run == CleanRun(count: 2, heldBPM: nil))
+        #expect(run == CleanRun(count: 2, heldBPM: nil, stepIndex: 0))
     }
 
     @Test func aRunPastFiveHoldsItsFastestFiveInARowAsProgressDoes() throws {
@@ -139,7 +139,7 @@ struct CleanRunTests {
 
         // Assert: all ten, and the five at 70 Progress charts, not the 60
         // the first of them were played at
-        #expect(run == CleanRun(count: 10, heldBPM: 70))
+        #expect(run == CleanRun(count: 10, heldBPM: 70, stepIndex: 0))
     }
 
     @Test func fiveInARowAcrossARepWithoutATempoHoldNone() throws {
@@ -157,7 +157,7 @@ struct CleanRunTests {
 
         // Assert: six clean, but no five with a tempo each, as Progress
         // restarts its count there
-        #expect(run == CleanRun(count: 6, heldBPM: nil))
+        #expect(run == CleanRun(count: 6, heldBPM: nil, stepIndex: 0))
     }
 
     @Test func aSessionWithoutACleanWarmRepHasNoRun() throws {

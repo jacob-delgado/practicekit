@@ -8,11 +8,16 @@ public struct CleanRun: Equatable, Sendable {
     /// the fastest of those many in a row, as Progress charts it. Nil when
     /// a rep had none.
     public let heldBPM: Int?
+    /// The place among the session's steps of the step it was in, so a
+    /// summary can say what it was of.
+    public let stepIndex: Int
 
-    /// `count` clean reps in a row, held at `heldBPM`.
-    public init(count: Int, heldBPM: Int?) {
+    /// `count` clean reps in a row, held at `heldBPM`, in the step at
+    /// `stepIndex`.
+    public init(count: Int, heldBPM: Int?, stepIndex: Int) {
         self.count = count
         self.heldBPM = heldBPM
+        self.stepIndex = stepIndex
     }
 
     /// Whether it beats `other`: longer, or as long and held faster.
@@ -36,12 +41,15 @@ extension Journal {
         -> CleanRun?
     {
         var best: CleanRun?
+        let steps = session.orderedSteps
         for stretch in try stretches(in: [session]) where stretch.isStepsOwn {
+            guard let stepIndex = steps.firstIndex(where: { $0 === stretch.step }) else { continue }
             var run: [Int?] = []
             for rep in stretch.reps where !rep.isColdRun {
                 run = rep.isClean ? run + [rep.tempoBPM] : []
                 guard !run.isEmpty else { continue }
-                let current = CleanRun(count: run.count, heldBPM: Self.held(run, toPass: toPass))
+                let current = CleanRun(
+                    count: run.count, heldBPM: Self.held(run, toPass: toPass), stepIndex: stepIndex)
                 if current.beats(best) { best = current }
             }
         }
