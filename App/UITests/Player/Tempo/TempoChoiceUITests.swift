@@ -181,6 +181,28 @@ final class TempoChoiceUITests: XCTestCase {
     }
 
     @MainActor
+    func testATempoTypedOverTheDigitThatOpenedTheFieldReplacesIt() throws {
+        // Arrange: 3 opened the tempo field, which now has the keyboard
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.openSong120().click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        app.typeKey("3", modifierFlags: [])
+        let field = sheet.textFields["Tempo chosen in beats a minute"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let focused = expectation(
+            for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        wait(for: [focused], timeout: 5)
+
+        // Act: the 3 selected and typed over with 96
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("96")
+
+        // Assert: 96 replaced the 3 rather than typing after it
+        XCTAssertEqual(field.value as? String, "96")
+    }
+
+    @MainActor
     func testChoosingYourOwnTempoBeforeThereIsOneOpensTheField() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
