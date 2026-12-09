@@ -220,10 +220,13 @@ struct TimeRuler: View {
                 context.fill(
                     Path(CGRect(x: x - 0.5, y: size.height - 4, width: 1, height: 4)),
                     with: .color(.secondary))
-                context.draw(
+                let time = context.resolve(
                     Text(WaveformView.clock(tick)).font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary),
-                    at: CGPoint(x: x, y: 0), anchor: .top)
+                        .foregroundStyle(.secondary))
+                // Over its tick, or slid inside at either end rather than cut.
+                let half = time.measure(in: size).width / 2
+                let center = min(max(x, half), size.width - half)
+                context.draw(time, at: CGPoint(x: center, y: 0), anchor: .top)
                 tick += step
             }
         }
