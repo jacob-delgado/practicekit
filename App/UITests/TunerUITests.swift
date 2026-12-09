@@ -51,8 +51,29 @@ final class TunerUITests: XCTestCase {
             tuner.buttons["Tuning: E♭ standard (half step down)"].waitForExistence(timeout: 5))
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: eFlat)
         waitForExpectations(timeout: 5)
-        XCTAssertTrue(tuner.buttons["B♭ string"].exists)
-        XCTAssertTrue(tuner.buttons["high E♭ string"].exists)
+        XCTAssertTrue(tuner.buttons["2nd string, B♭"].exists)
+        XCTAssertTrue(tuner.buttons["1st string, high E♭"].exists)
+    }
+
+    @MainActor
+    func testEachStringHasANameOfItsOwnWhereTwoShareANote() throws {
+        // Arrange
+        let app = openTuner()
+        let tuner = app.windows["Tuner"]
+        let tuning = tuner.buttons["Tuning: Standard"]
+        XCTAssertTrue(tuning.waitForExistence(timeout: 5))
+
+        // Act: Drop D, whose 6th and 4th strings are both D
+        tuning.click()
+        let dropD = app.popovers.radioButtons["Drop D"]
+        XCTAssertTrue(dropD.waitForExistence(timeout: 5))
+        dropD.click()
+
+        // Assert: each D said apart by its string
+        XCTAssertTrue(tuner.buttons["Tuning: Drop D"].waitForExistence(timeout: 5))
+        XCTAssertTrue(tuner.buttons["6th string, D"].exists)
+        XCTAssertTrue(tuner.buttons["4th string, D"].exists)
+        XCTAssertTrue(tuner.buttons["1st string, high E"].exists)
     }
 
     @MainActor
@@ -65,10 +86,10 @@ final class TunerUITests: XCTestCase {
         XCTAssertTrue(auto.isSelected, "Auto is chosen at first")
 
         // Act: choose the low E string
-        tuner.buttons["E string"].click()
+        tuner.buttons["6th string, E"].click()
 
         // Assert: chosen, and the A heard is measured from E
-        XCTAssertTrue(tuner.buttons["E string"].isSelected)
+        XCTAssertTrue(tuner.buttons["6th string, E"].isSelected)
         XCTAssertFalse(auto.isSelected)
         XCTAssertTrue(
             tuner.staticTexts["This is A: loosen it down to E"].waitForExistence(timeout: 5))
@@ -78,7 +99,7 @@ final class TunerUITests: XCTestCase {
 
         // Assert: the A string found again
         XCTAssertTrue(auto.isSelected)
-        XCTAssertFalse(tuner.buttons["E string"].isSelected)
+        XCTAssertFalse(tuner.buttons["6th string, E"].isSelected)
         XCTAssertTrue(
             tuner.staticTexts["Sharp: loosen it a little below A, then tighten up to it"]
                 .waitForExistence(timeout: 5))
@@ -89,8 +110,8 @@ final class TunerUITests: XCTestCase {
         // Arrange: the low E string chosen
         let app = openTuner()
         let tuner = app.windows["Tuner"]
-        XCTAssertTrue(tuner.buttons["E string"].waitForExistence(timeout: 5))
-        tuner.buttons["E string"].click()
+        XCTAssertTrue(tuner.buttons["6th string, E"].waitForExistence(timeout: 5))
+        tuner.buttons["6th string, E"].click()
 
         // Act: choose Drop D
         tuner.buttons["Tuning: Standard"].click()
