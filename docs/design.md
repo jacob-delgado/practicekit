@@ -615,7 +615,12 @@ suggestion the user takes is recorded.
   difficulty; the choice is saved per song and plays when picked. *2. Practice changes:* the song's
   changes ranked by need (frequency and the person's slowest), each showing
   the chosen shapes, and a **one-minute changes** drill (timer, count, last
-  and best, *Hear the change*). The minute is counted in with the click's
+  and best, *Hear the change*). Until the minute is up it says what a
+  change is and its pace, which the click doesn't set: "Strum once on
+  each chord: G to C is one, back to G is two. Not in time: as fast as it
+  stays clean. The click only counts you in.", and what makes one clean:
+  "Clean: every string of the new chord rings (those marked × stay
+  silent)." The minute is counted in with the click's
   own count-in (its bars, at least one, at its tempo, beats shown as
   they click), so the first change isn't lost; a click already running
   starts its bar over to count it in, and plays on after it. Start or

@@ -31,7 +31,11 @@ final class MinuteDrillUITests: XCTestCase {
         return app
     }
 
-    private static let countingIn = "Counting in: start changing on the beat after the count."
+    private static let countingIn = "Counting in: start after the count."
+    private static let howTo =
+        "Strum once on each chord: A to D is one, back to A is two. Not in time: as fast as it stays clean. The click only counts you in."
+    private static let cleanMeans =
+        "Clean: every string of the new chord rings (those marked × stay silent)."
     private static let howMany = "Time's up. How many clean changes?"
 
     @MainActor
@@ -170,5 +174,20 @@ final class MinuteDrillUITests: XCTestCase {
         // Assert: the count asked for beside the minute to beat
         XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Last 23, best 23."].exists)
+    }
+
+    @MainActor
+    func testTheDrillSaysWhatAChangeIsAndHowFast() throws {
+        // Arrange: a count-in long enough to read
+        let app = drillAToD(clickBPM: 30)
+        XCTAssertTrue(app.staticTexts[Self.howTo].waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Start the Minute"].click()
+
+        // Assert: still said as the minute is counted in, with what clean is
+        XCTAssertTrue(app.staticTexts[Self.countingIn].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[Self.howTo].exists)
+        XCTAssertTrue(app.staticTexts[Self.cleanMeans].exists)
     }
 }
