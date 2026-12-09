@@ -169,8 +169,8 @@ extension PlayerControls {
     fileprivate var countingCaption: String? {
         switch model.clickGrid {
         case .thinned(every: 3, from: _):
-            "Count the clicks, not the quick notes between them: a song in 6/8 has 2 a bar, "
-                + "12/8 has 4."
+            "Count the clicks, not the quick notes between them: usually 4 a bar, or 2 in a "
+                + "song in 6/8."
         case .split(into: 3):
             [3, 6].contains(model.beatsPerBar)
                 ? "Count the clicks: a waltz has 3 a bar."
