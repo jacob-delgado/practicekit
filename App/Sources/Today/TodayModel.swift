@@ -65,12 +65,14 @@ final class TodayModel {
         didSet { replan() }
     }
     /// What a plan is suggested from; the same again keeps the plan as is.
+    /// It holds when the guitar was tuned, not whether that was within the
+    /// hour: the hour passing alone doesn't replace a plan and its edits.
     private struct PlanInputs: Equatable {
         let focus: PracticeFocus
         let minutes: Int
         let sitting: Sitting
         let songToday: SessionPlan.SongToday
-        let tuningToday: SessionPlan.TuningToday
+        let launchTunedAt: Date?
         let rules: PracticeRules
     }
     /// What the plan showing was suggested for.
@@ -174,13 +176,13 @@ final class TodayModel {
             show(.waiting(Self.choosePrompt), for: nil)
             return
         }
-        let tuningToday = SessionPlan.TuningToday(launchTunedAt: launchTunedAt, now: .now)
         // The same choices again (a refresh, a goal ticked, the same song
         // chosen) keep the plan and the person's edits to it.
         let inputs = PlanInputs(
             focus: focus, minutes: minutes, sitting: sitting, songToday: songToday,
-            tuningToday: tuningToday, rules: rules)
+            launchTunedAt: launchTunedAt, rules: rules)
         guard inputs != plannedFor || draft == nil else { return }
+        let tuningToday = SessionPlan.TuningToday(launchTunedAt: launchTunedAt, now: .now)
         do {
             let steps = try SessionPlan.suggest(
                 minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules,
