@@ -24,6 +24,8 @@ struct WarmUpView: View {
                         Text("\(index + 1).").monospacedDigit()
                         Text(step).fixedSize(horizontal: false, vertical: true)
                     }
+                    // Read as one: "1. Put all four fingers down…".
+                    .accessibilityElement(children: .combine)
                 }
                 GroupBox {
                     Label(WarmUp.pressureCheck, systemImage: "hand.raised")

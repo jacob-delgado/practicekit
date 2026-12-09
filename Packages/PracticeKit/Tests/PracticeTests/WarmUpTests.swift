@@ -153,15 +153,20 @@ struct WarmUpTests {
     }
 
     /// A ring finger that won't lift is the hand, not the student doing it
-    /// wrong.
-    @Test(arguments: [1, 2, 3, 4])
-    func liftingFingersSaysTheRingFingerIsTheHardest(finger: Int) {
+    /// wrong: said on its own day, where it is the one lifted.
+    @Test(arguments: [
+        (1, "A small lift is enough; don't force it."),
+        (
+            3,
+            "Finger 3, the ring finger, is the hardest to lift: a small lift is enough; don't force it."
+        ),
+    ])
+    func liftingFingersSaysASmallLiftIsEnough(finger: Int, ending: String) {
         // Act
         let instructions = WarmUp.independence(lifting: finger).instructions
 
         // Assert
-        #expect(
-            instructions.last?.hasSuffix("The ring finger is the hardest to lift; don't force it.")
-                == true)
+        #expect(instructions.last?.hasSuffix(ending) == true)
+        #expect(instructions.last?.contains("ring finger") == (finger == 3))
     }
 }
