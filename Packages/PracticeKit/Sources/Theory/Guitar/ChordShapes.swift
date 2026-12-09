@@ -116,6 +116,15 @@ public struct Voicing: Hashable, Sendable, Identifiable {
         }
     }
 
+    /// The fingers that press a string at the same fret in `other` too, so
+    /// they can stay down through the change: C to Am keeps the first and
+    /// middle. None behind another capo, where the frets aren't alike.
+    public func fingersKept(into other: Voicing) -> [Int] {
+        guard capo == other.capo else { return [] }
+        let shared = Set(dotsOnTheNeck).intersection(other.dotsOnTheNeck)
+        return Set(shared.compactMap(\.finger)).sorted()
+    }
+
     /// The dots on the neck a barre doesn't cover: drawn beside each
     /// barre's bar, as a chord box draws them.
     public var dotsBesideTheBarres: [FretNote] {

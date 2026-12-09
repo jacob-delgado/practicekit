@@ -254,4 +254,26 @@ struct VoicingOnTheNeckTests {
         // Assert
         #expect(beside.map { "\($0.string)-\($0.fret)" } == dots)
     }
+
+    /// A finger both chords press on the same string at the same fret
+    /// stays down through the change: C to Am keeps the first and middle.
+    @Test(arguments: [
+        ("C", "open", "Am", "open", [1, 2]), ("G", "open", "C", "open", []),
+        ("Am", "open", "E", "open", []), ("F", "barre-E", "Fm", "barre-E", [1, 3, 4]),
+    ])
+    func theFingersKeptDownAreThoseBothChordsPressAlike(
+        from: String, fromID: String, to: String, toID: String, kept: [Int]
+    ) throws {
+        // Arrange
+        let fromChord = try #require(Chord(symbol: from))
+        let toChord = try #require(Chord(symbol: to))
+        let first = try #require(ChordShapes.ways(toPlay: fromChord).first { $0.id == fromID })
+        let second = try #require(ChordShapes.ways(toPlay: toChord).first { $0.id == toID })
+
+        // Act
+        let fingers = first.fingersKept(into: second)
+
+        // Assert
+        #expect(fingers == kept)
+    }
 }

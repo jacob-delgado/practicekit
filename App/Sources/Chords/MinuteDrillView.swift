@@ -87,8 +87,29 @@ struct MinuteDrillView: View {
             Text(
                 "Strum once on each chord: \(from) to \(to) is one, back to \(from) is two. Not in time: as fast as it stays clean. The click only counts you in."
             )
+            Text(
+                "Lift and land your fingers together, as one shape, and look where they go before you move."
+            )
+            if let kept = keptDown(from: change.from, to: change.to) { Text(kept) }
             Text(Self.cleanMeans)
         }
+    }
+
+    /// The fingers both chosen shapes press alike, to keep down through
+    /// the change: "Keep your first and middle fingers down: C and Am both
+    /// press them where they are." Nil when there are none.
+    private func keptDown(from: Chord, to: Chord) -> String? {
+        guard let first = model.chords.voicing(for: from),
+            let second = model.chords.voicing(for: to)
+        else { return nil }
+        let kept = first.fingersKept(into: second)
+        guard !kept.isEmpty else { return nil }
+        let names = kept.compactMap { [1: "first", 2: "middle", 3: "ring", 4: "little"][$0] }
+            .formatted(.list(type: .and))
+        let both = "\(from.symbol) and \(to.symbol) both press"
+        return kept.count == 1
+            ? "Keep your \(names) finger down: \(both) it where it is."
+            : "Keep your \(names) fingers down: \(both) them where they are."
     }
 
     /// A change is clean when the chord changed to sounds whole: the
