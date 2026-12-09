@@ -5,9 +5,11 @@ import SwiftData
 /// felt. Totals (time, streaks) are computed from its steps and reps.
 @Model
 public final class PracticeSession {
-    /// How a session, a song or a lesson felt.
+    /// How hard a session, a song or a lesson felt: about right is hard
+    /// but doable, some runs clean and some not, which is where practice
+    /// works.
     public enum Feeling: String, CaseIterable, Sendable {
-        case sad, okay, happy
+        case tooHard, aboutRight, tooEasy
     }
 
     /// The identity, also sent in reports so a session imported twice is

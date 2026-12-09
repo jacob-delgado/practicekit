@@ -2,9 +2,9 @@ import Charts
 import Journal
 import SwiftUI
 
-/// How sessions felt, week by week: the bad, OK and good ones stacked, in
-/// the session faces' colors, with the counts listed for anyone who would
-/// rather read them.
+/// How hard sessions felt, week by week: too hard, about right and too
+/// easy stacked on one blue ramp, darker for harder, with the counts
+/// listed for anyone who would rather read them.
 struct FeelingsChart: View {
     let weeks: [ProgressModel.WeekFeeling]
 
@@ -20,9 +20,9 @@ struct FeelingsChart: View {
                 .foregroundStyle(by: .value("Feeling", week.feeling.word))
             }
             .chartForegroundStyleScale([
-                PracticeSession.Feeling.sad.word: Color("FeelingSad"),
-                PracticeSession.Feeling.okay.word: Color("FeelingOK"),
-                PracticeSession.Feeling.happy.word: Color("FeelingHappy"),
+                PracticeSession.Feeling.tooHard.word: Color("FeelingTooHard"),
+                PracticeSession.Feeling.aboutRight.word: Color("FeelingAboutRight"),
+                PracticeSession.Feeling.tooEasy.word: Color("FeelingTooEasy"),
             ])
             .chartLegend(position: .bottom, alignment: .leading)
             .frame(height: 160)
@@ -46,9 +46,9 @@ struct FeelingsChart: View {
         let week =
             Calendar.current.date(byAdding: .weekOfYear, value: index - 3, to: thisWeek) ?? thisWeek
         return [
-            ProgressModel.WeekFeeling(week: week, feeling: .sad, sessions: 3 - index % 3),
-            ProgressModel.WeekFeeling(week: week, feeling: .okay, sessions: 2),
-            ProgressModel.WeekFeeling(week: week, feeling: .happy, sessions: 1 + index),
+            ProgressModel.WeekFeeling(week: week, feeling: .tooHard, sessions: 3 - index % 3),
+            ProgressModel.WeekFeeling(week: week, feeling: .aboutRight, sessions: 2),
+            ProgressModel.WeekFeeling(week: week, feeling: .tooEasy, sessions: 1 + index),
         ]
     }
     return FeelingsChart(weeks: weeks)

@@ -207,7 +207,7 @@ struct ReviewView: View {
     }
 
     /// "Monday, December 7: 22 of 30 min, Basket Case (full speed 92
-    /// BPM), stopped early, felt OK".
+    /// BPM), stopped early, felt about right".
     private func heading(_ session: PracticeReport.Session) -> String {
         let ended =
             switch session.ending {

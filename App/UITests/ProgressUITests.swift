@@ -73,7 +73,7 @@ final class ProgressUITests: XCTestCase {
 
     @MainActor
     func testARatedSessionShowsInHowSessionsFelt() throws {
-        // Arrange: one short session, rated Good
+        // Arrange: one short session, rated About Right
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
@@ -81,17 +81,21 @@ final class ProgressUITests: XCTestCase {
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         app.finishSession()
-        app.sheets.buttons["Good: the session"].click()
+        app.sheets.buttons["About Right: the session"].click()
         app.sheets.buttons["Done"].click()
 
         // Act
         app.outlines["Songs"].staticTexts["Progress"].click()
 
-        // Assert: this week's bar, one good session, as VoiceOver reads it
+        // Assert: this week's bar, one session about right, as VoiceOver
+        // reads it
         XCTAssertTrue(app.staticTexts["How sessions felt"].waitForExistence(timeout: 5))
-        let good = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH 'Week of ' AND label ENDSWITH ' Good'"))
-        XCTAssertTrue(good.firstMatch.waitForExistence(timeout: 5))
+        let aboutRight = app.descendants(matching: .any).matching(
+            NSPredicate(
+                format:
+                    "(label BEGINSWITH 'Week of ' AND label ENDSWITH ' About Right') OR (value BEGINSWITH 'Week of ' AND value ENDSWITH ' About Right')"
+            ))
+        XCTAssertTrue(aboutRight.firstMatch.waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
 

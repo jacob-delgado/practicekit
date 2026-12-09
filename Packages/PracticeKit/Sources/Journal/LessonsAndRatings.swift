@@ -63,7 +63,7 @@ public final class SongRating {
     /// The song, by its folder relative to the library.
     public var songPath = ""
     /// How it felt, as a ``PracticeSession/Feeling`` raw value.
-    public var feelingValue = PracticeSession.Feeling.okay.rawValue
+    public var feelingValue = PracticeSession.Feeling.aboutRight.rawValue
 
     /// `songPath` felt `feeling` in `sessionID`.
     public init(personID: UUID, sessionID: UUID, songPath: String, feeling: PracticeSession.Feeling)

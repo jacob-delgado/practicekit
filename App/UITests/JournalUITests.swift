@@ -20,7 +20,7 @@ final class JournalUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
         app.finishSession()
-        app.sheets.buttons["Good: the session"].click()
+        app.sheets.buttons["About Right: the session"].click()
         app.sheets.buttons["Add a Note…"].click()
         XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
         app.typeText("Chorus change still slow")
@@ -57,7 +57,9 @@ final class JournalUITests: XCTestCase {
             ))
         XCTAssertTrue(row.firstMatch.exists)
         let felt = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'Felt good.' OR value BEGINSWITH 'Felt good.'"))
+            NSPredicate(
+                format:
+                    "label BEGINSWITH 'Felt about right.' OR value BEGINSWITH 'Felt about right.'"))
         XCTAssertTrue(felt.firstMatch.exists)
     }
 
@@ -297,7 +299,7 @@ final class JournalUITests: XCTestCase {
         tryThis.click()
         app.buttons["Got It"].click()
         app.finishSession()
-        app.sheets.buttons["OK: the session"].click()
+        app.sheets.buttons["About Right: the session"].click()
         app.sheets.buttons["Done"].click()
 
         // Act

@@ -30,7 +30,7 @@ struct PracticeReportTests {
                 clean: false, coldRun: false, tempoBPM: nil, in: step, at: start + 90)
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
             try journal.rate(
-                session, feeling: .happy, note: day == 0 ? "Chorus is clean" : "Rough day")
+                session, feeling: .tooEasy, note: day == 0 ? "Chorus is clean" : "Rough day")
         }
         try journal.setStatus(.workingOn, of: "Green Day/Basket Case", for: sam, at: monday)
         return (journal, sam)

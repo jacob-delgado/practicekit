@@ -423,10 +423,15 @@ by the input and output latency; tempo and length lock once a loop exists.
   again next session; past 5, the best 5's tempo, as Progress charts it:
   "8; the best 5 in a row at 70 BPM"),
   goals met, then
-  Rough/OK/Good faces (how it went, not how hard the song is) for the
-  session, each song practiced, and the lesson on a lesson day, plus Add a
+  how hard it felt, Too Hard, About Right or Too Easy, for the
+  session, each song practiced, and the lesson on a lesson day: each a
+  word with a gauge of its own, its needle low for too easy and high for
+  too hard, in one neutral color, since hard isn't bad (deliberate
+  practice should feel hard), and under them "About right is hard but
+  doable: some runs clean, some not." The journal reads "Felt about
+  right." Then Add a
   Note…. Done (Return) closes it, keeping what was
-  picked; a face left unpicked is a rating skipped. Then the person goes
+  picked; a rating left unpicked is skipped. Then the person goes
   back to where they planned it from: Today, or
   Play or the song when they came from there.
 - **Interruptions never lose practice:** quitting, closing the window,
@@ -1529,10 +1534,12 @@ Each item below is planned work. None of it exists yet.
 ## Colors
 
 - Accent: light `#2B66A8`, dark `#7AAEEB`.
-- How it felt (faces): red, yellow, green, always with the face shape and a
-  word. In charts (checked with the color-blind validator): light
-  `#9E2A2B`, `#D4A72C`, `#3E8E5A`; dark `#D0544B`, `#B08E2A`, `#2E8C66`.
-  The rating dialog uses the same values.
+- How hard it felt: never red or green, as hard isn't bad. The rating
+  draws each choice in the text's color with a gauge of its own and its
+  word. Charted on the blue ramp, darker for harder (too hard, about
+  right, too easy): light `#1D4677`, `#4A7FBF`, `#86AFDD`; dark
+  `#3B70B3`, `#6A9FD9`, `#A9CBEF`, each step at least 15 apart in OKLab
+  (×100) from the next.
 - Sequential (heatmap, boxes): one blue ramp, light to dark.
 - Single-series charts use the accent; text never takes a series color.
 
