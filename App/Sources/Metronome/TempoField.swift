@@ -49,6 +49,8 @@ struct TempoField: View {
     enum Edit: Equatable {
         /// The field opened.
         case began
+        /// The field took the keyboard: keys typed from now go into it.
+        case focused
         /// The text now reads as this number; nil when it is none.
         case typed(Double?)
         /// Return was pressed on this number, outside the range, or on
@@ -92,7 +94,13 @@ struct TempoField: View {
             if isEditing { field } else { button }
         }
         .onChange(of: opening) {
-            if let opening { open(typing: opening.typed) }
+            guard let opening else { return }
+            if isEditing, !isFocused, let typed = opening.typed {
+                // A digit pressed before the field has the keyboard.
+                text += typed
+            } else {
+                open(typing: opening.typed)
+            }
         }
     }
 
@@ -108,6 +116,7 @@ struct TempoField: View {
                 .onExitCommand { close(.cancelled) }
                 .onChange(of: isFocused) {
                     guard isFocused else { return finish() }
+                    onEdit(.focused)
                     // Focus selects all; a digit typed to open the field
                     // is kept, and the next types after it.
                     if opensAfterTyped { selection = TextSelection(insertionPoint: text.endIndex) }
