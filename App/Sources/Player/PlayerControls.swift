@@ -215,7 +215,13 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
 }
 
 #Preview("The click on every third beat found") {
-    PlayerControls(model: clicking(foundBPM: 276, savingIn: "Player Controls Thirds"))
+    let model = clicking(foundBPM: 276, savingIn: "Player Controls Thirds")
+    // Confirmed at 92, a third of the beats found, so the click thins them.
+    let song = model.song
+    model.song = Song(
+        name: song.name, relativePath: song.relativePath, folder: song.folder, stems: song.stems,
+        info: song.info.confirmingTempo(), coverArt: nil)
+    return PlayerControls(model: model)
         .frame(width: 720)
         .padding()
 }
