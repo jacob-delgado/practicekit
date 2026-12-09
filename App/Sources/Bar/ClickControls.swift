@@ -142,11 +142,10 @@ private struct BeatLights: View {
     let beat: Int?
 
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach(settings.beatGroups, id: \.lowerBound) { group in
-                HStack(spacing: 4) {
-                    ForEach(group, id: \.self) { index in light(index) }
-                }
+        let groupStarts = Set(settings.beatGroups.dropFirst().map(\.lowerBound))
+        HStack(spacing: 4) {
+            ForEach(0..<settings.beatsPerBar, id: \.self) { index in
+                light(index).padding(.leading, groupStarts.contains(index) ? 4 : 0)
             }
         }
         .accessibilityHidden(true)
