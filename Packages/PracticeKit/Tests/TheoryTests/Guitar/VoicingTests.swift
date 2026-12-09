@@ -51,17 +51,24 @@ struct VoicingTests {
         ),
         (
             "C", "power-A",
-            "A power chord: root, fifth and octave. For rock rhythm when the full chord is too much."
+            "Root (the note it's named for), fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them. For rock rhythm when the full chord is too much."
         ),
-        ("A5", "power-A", "A power chord: root, fifth and octave, with the A string open."),
-        ("G5", "power", "A power chord: root, fifth and octave."),
+        (
+            "A5", "power-A",
+            "Root (the note it's named for), the A string open, fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them."
+        ),
+        (
+            "G5", "power",
+            "Root (the note it's named for), fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them."
+        ),
+        ("G", "capo-3-E", "Sounds as G."),
         (
             "G", "open-324",
             "For changing to C: the ring and middle fingers keep their shape and move over one string."
         ),
         (
             "Bm", "small",
-            "The open Am shape moved up 2 frets, with no barre to press. Start your strum on the D string."
+            "The open Am shape moved up 2 frets: your first finger takes the top string the nut played, and the other three make the Am shape. No barre to press. Start your strum on the D string."
         ),
         (
             "C", "barre-A",
@@ -69,7 +76,7 @@ struct VoicingTests {
         ),
         (
             "B♭m", "small",
-            "The open Am shape moved up 1 fret, with no barre to press. Start your strum on the D string."
+            "The open Am shape moved up 1 fret: your first finger takes the top string the nut played, and the other three make the Am shape. No barre to press. Start your strum on the D string."
         ),
     ])
     func aShapesNoteSaysWhatTheHandDoes(symbol: String, id: String, note: String) throws {

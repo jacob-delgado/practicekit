@@ -248,7 +248,7 @@ public enum ChordShapes {
             return voicing(
                 .capo(fret, shape: open), shape, id: "capo-\(fret)-\(open.symbol)",
                 title: "\(open.symbol) shape, capo \(fret)",
-                note: "Capo at fret \(fret), then the open \(open.symbol) shape.")
+                note: "Sounds as \(chord.symbol).")
         }
         .sorted { $0.capo < $1.capo }
     }
@@ -349,7 +349,9 @@ public enum ChordShapes {
                 voicing(
                     .small, (offsets([-1, -1, 2, 2, 1, 0], at: rootOnA), [0, 0, 3, 4, 2, 1]),
                     id: "small", title: "Four-string shape",
-                    note: "The open Am shape moved up \(frets), with no barre to press." + strum)
+                    note:
+                        "The open Am shape moved up \(frets): your first finger takes the top string the nut played, and the other three make the Am shape. No barre to press."
+                        + strum)
             ]
         }
         return [
@@ -371,7 +373,7 @@ public enum ChordShapes {
             let root = isOpen ? 0 : fret(of: chord.root, onStringTuned: string.open)
             let shape = (offsets(string.frets, at: root), isOpen ? string.atNut : string.moved)
             let what =
-                "A power chord: root, fifth and octave\(isOpen ? ", with the \(string.name) open" : "")."
+                "Root (the note it's named for),\(isOpen ? " the \(string.name) open," : "") fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them."
             let note =
                 chord.quality == .power
                 ? what : "\(what) For rock rhythm when the full chord is too much."

@@ -174,7 +174,7 @@ struct ChordShapesTests {
         #expect(
             ways.contains {
                 $0.kind == .capo(1, shape: Chord(root: PitchClass(4), quality: .major))
-                    && $0.note.contains("open E")
+                    && $0.title == "E shape, capo 1"
             })
         #expect(ways.last?.kind == .barre)
         #expect(ways.first?.chart == "xx3211", "the small F comes first")
