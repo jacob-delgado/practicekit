@@ -608,7 +608,8 @@ suggestion the user takes is recorded.
   ("Alternate your pick: down, up, down, up."); then how to practice it: to the
   click, as the part being played asks (one note a click at 80 BPM, slower
   at first and 5 BPM faster after 5 clean in a row, "right comes before
-  fast"; then two a click at 60; then eyes closed), with which runs count;
+  fast"; then two a click at 60, which it says is faster, 120 notes a
+  minute; then eyes closed), with which runs count;
   for a mode the shape's whole line (one a click at 80, then two at 60,
   counted from 60); every note even, the same length and loudness, in
   time with the click; for a
