@@ -184,13 +184,17 @@ extension QuizBank {
             .dominant7: "a major triad with a minor seventh (10 half steps)",
             .minor7: "a minor triad with a minor seventh (10 half steps)",
             .major7: "a major triad with a major seventh (11 half steps)",
-            .minor7Flat5: "a minor third, a flat fifth (6 half steps) and a minor seventh",
+            .minor7Flat5:
+                "a minor third (3 half steps), a flat fifth (6 half steps) and a minor seventh (10 half steps)",
             .diminished: "a minor third (3 half steps) and a flat fifth (6 half steps)",
-            .sus2: "a major second (2 half steps) in place of the third, and a fifth",
-            .sus4: "a perfect fourth (5 half steps) in place of the third, and a fifth",
-            .power: "the root and fifth only",
+            .sus2:
+                "a major second (2 half steps) in place of the third, and a perfect fifth (7 half steps)",
+            .sus4:
+                "a perfect fourth (5 half steps) in place of the third, and a perfect fifth (7 half steps)",
+            .power: "the root and a perfect fifth (7 half steps) only",
             .sixth: "a major triad with a major sixth (9 half steps)",
-            .add9: "a major triad with the ninth (the second, an octave up) added",
+            .add9:
+                "a major triad with a major ninth (14 half steps, an octave and a whole step) added",
         ]
         return recipes[quality] ?? ""
     }

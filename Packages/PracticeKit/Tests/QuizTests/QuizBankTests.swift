@@ -171,6 +171,23 @@ struct QuizBankTests {
         #expect(question.explanation == explanation)
     }
 
+    /// No recipe names an interval without its count: m7♭5's third and
+    /// seventh, a sus chord's fifth and add9's ninth were left out.
+    @Test func everyRecipeCountsEachIntervalItNames() throws {
+        // Arrange: an interval named, not followed by its count
+        let uncountedInterval =
+            /\b(a|the|major|minor|perfect|flat) (second|third|fourth|fifth|sixth|seventh|ninth)\b(?! \(\d+ half steps)/
+        let recipes = QuizBank.all.filter { $0.id.hasPrefix("chords.notes.") }.map(\.explanation)
+
+        // Act: what takes the third's place isn't an interval of its own
+        let uncounted = recipes.filter {
+            $0.replacing("in place of the third", with: "").contains(uncountedInterval)
+        }
+
+        // Assert
+        #expect(uncounted.isEmpty, "\(uncounted.prefix(4))")
+    }
+
     /// The other chord the same notes make is spelled with this chord's
     /// own notes: D♭sus4's G♭, not F♯.
     @Test(arguments: [
