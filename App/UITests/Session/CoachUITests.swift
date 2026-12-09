@@ -104,13 +104,18 @@ final class CoachUITests: XCTestCase {
         // Act: five clean in a row, on the first day it's played
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
 
-        // Assert: what passing means, the ladder, and the tempo to play next
+        // Assert: what passing means, the ladder, the tempo to play next, and
+        // what to do with the rest of the step
         XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
         XCTAssertTrue(
             app.staticTexts[
                 "Not luck at 114\u{A0}BPM today. Pass 114 on another day and it goes up."
             ].exists)
         XCTAssertTrue(app.staticTexts["Next time: 114\u{A0}BPM again."].exists)
+        XCTAssertTrue(
+            app.staticTexts[
+                "Try a few at 120 (misses are fine), loop the hardest bars, then end with one clean at 114."
+            ].exists)
     }
 
     @MainActor
@@ -134,12 +139,17 @@ final class CoachUITests: XCTestCase {
         sheet.chooseTempo(Song120Tempo.half)
         sheet.buttons["Use 60 BPM"].click()
 
-        // Assert: the pass and next time at the tempo kept
+        // Assert: the pass and next time at the tempo kept, stepping up to
+        // the song's new full speed
         XCTAssertTrue(
             app.staticTexts["Next time: 57\u{A0}BPM again."].waitForExistence(timeout: 5))
         XCTAssertTrue(
             app.staticTexts["Not luck at 57\u{A0}BPM today. Pass 57 on another day and it goes up."]
                 .exists)
+        XCTAssertTrue(
+            app.staticTexts[
+                "Try a few at 60 (misses are fine), loop the hardest bars, then end with one clean at 57."
+            ].exists)
     }
 
     @MainActor

@@ -191,6 +191,8 @@ extension PracticeProgress {
         public let fullSpeedBPM: Int?
         /// What to play next time.
         public let next: Next
+        /// The tempo a step up from the pass, never past full speed.
+        private let stepUpBPM: Int
         /// Days still to pass at this tempo before it steps up.
         private let daysStillToPass: Int
         /// The earlier days whose passes step the tempo up, as said after
@@ -214,7 +216,7 @@ extension PracticeProgress {
             let passes = earlierDays.filter { $0.bpm >= passedBPM }.map(\.day).sorted()
             let days = passes.count + 1
             let top = fullSpeedBPM ?? .max
-            let stepUpBPM = min(passedBPM + rules.tempoUp(forFullSpeed: fullSpeedBPM), top)
+            stepUpBPM = min(passedBPM + rules.tempoUp(forFullSpeed: fullSpeedBPM), top)
             daysStillToPass = max(rules.daysToTempoUp - days, 0)
             let stepsUp = passedBPM < top && daysStillToPass == 0
             next =
@@ -259,6 +261,17 @@ extension PracticeProgress {
                 guard let earlierPasses else { return "Next time: \(tempo)." }
                 return "You also passed \(passedBPM) \(earlierPasses), so next time: \(tempo)."
             }
+        }
+
+        /// What to do with the rest of the step once it has passed: reach
+        /// a step past it, then leave the hands with a clean run at the
+        /// tempo passed.
+        public var restOfStep: String {
+            guard next != .fullSpeed else {
+                return "Loop the hardest bars, then end with one clean at full speed."
+            }
+            return
+                "Try a few at \(stepUpBPM) (misses are fine), loop the hardest bars, then end with one clean at \(passedBPM)."
         }
 
         /// "80 BPM", never broken across lines.
