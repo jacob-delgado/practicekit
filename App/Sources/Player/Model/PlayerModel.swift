@@ -340,7 +340,11 @@ final class PlayerModel {
         let correction = correctsTuning ? -(song.info.tuningOffset?.value ?? 0) : 0
         player?.transpose = Semitones(Double(keyShift.semitones) + correction)
     }
+}
 
+/// Reading the stems: their sound for the player, and the shapes the
+/// waveform draws.
+extension PlayerModel {
     private struct Decoded: Sendable {
         let stems: [Stem: AudioSamples]
         let peaks: [Float]
