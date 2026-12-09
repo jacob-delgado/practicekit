@@ -132,21 +132,24 @@ struct SongTempoUndoTests {
         #expect(Self.tempos(after) == [184])
     }
 
-    @Test func aTempoGoalSetAfterTheTempoWasPutBackStaysAsItWas() throws {
-        // Arrange: the song halved, its tempo put back at 184 an hour
-        // later, its runs not yet; then a goal at 184 set
+    @Test func aTempoGoalSetAfterTheTempoWasPutBackStaysWhileOneSetBeforeMovesBack() throws {
+        // Arrange: the song halved, a goal at 92 set; then its tempo put
+        // back at 184, its runs not yet, and a goal at 184 set
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let moved = try journal.rescaleTempos(
             ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
             recordedBefore: .now)
-        let goal = try Self.tempoGoal(journal, sam, at: 184)
+        let before = try Self.tempoGoal(journal, sam, at: 92)
+        let after = try Self.tempoGoal(journal, sam, at: 184)
 
-        // Act
-        try journal.restoreTempos(moved, recordedBefore: goal.createdAt)
+        // Act: the runs follow the tempo put back as the second goal was set
+        try journal.restoreTempos(moved, recordedBefore: after.createdAt)
 
         // Assert
-        #expect(try journal.targets(of: [goal])[goal.id] == 184)
+        let targets = try journal.targets(of: [before, after])
+        #expect(targets[before.id] == 184)
+        #expect(targets[after.id] == 184)
     }
 
     @Test func undoingAfterARunAndGoalWereDeletedPutsBackTheRest() throws {
