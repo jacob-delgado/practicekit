@@ -156,6 +156,10 @@ private func minutePreview(setUp: (ChordStepModel) -> Void) -> some View {
     .padding(24)
 }
 
+#Preview("Ready, saying what a change is and its pace") {
+    minutePreview { _ in }
+}
+
 #Preview("Counting in") {
     // A long count-in, so the preview holds it.
     minutePreview { $0.startDrill(countIn: 600) }
@@ -169,5 +173,20 @@ private func minutePreview(setUp: (ChordStepModel) -> Void) -> some View {
     minutePreview { model in
         model.startDrill(at: .now.addingTimeInterval(-61))
         model.tick()
+    }
+}
+
+#Preview("Held while the session is paused") {
+    minutePreview { model in
+        model.startDrill(at: .now.addingTimeInterval(-18))
+        model.hold()
+    }
+}
+
+#Preview("Saved") {
+    minutePreview { model in
+        model.startDrill(at: .now.addingTimeInterval(-61))
+        model.tick()
+        model.saveDrill(23)
     }
 }
