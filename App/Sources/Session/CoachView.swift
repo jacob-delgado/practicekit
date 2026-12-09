@@ -12,8 +12,9 @@ struct CoachView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if model.awaitsScaleFromMemory {
+                // The step above says what Clean is from memory: the
+                // shape kept, not a song's every note.
                 Text("From memory: one run, judged on its own. It isn't one of the clean in a row.")
-                Text(Rep.cleanMeans)
                 RunButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             } else if model.coach.awaitsFirstRun {
