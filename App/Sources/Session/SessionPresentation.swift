@@ -55,7 +55,12 @@ struct SessionPresentation: ViewModifier {
                     get: { flow.session?.isEnded == true }, set: { _ in })
             ) {
                 if let session = flow.session {
-                    SessionSavedSheet(model: session) { close() }
+                    // The player shows the session's song as it ends.
+                    let song = player?.song
+                    SessionSavedSheet(
+                        model: session,
+                        song: song?.relativePath == session.record.songPath ? song : nil
+                    ) { close() }
                 }
             }
             .modifier(SessionQuestions(flow: flow))

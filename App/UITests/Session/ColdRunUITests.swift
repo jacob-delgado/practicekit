@@ -95,7 +95,7 @@ final class ColdRunUITests: XCTestCase {
     func testAColdRunThatCanCountSaysSoAndSetsTheSongUp() throws {
         // Arrange: Song 120 held at full speed yesterday, its cold run asked
         // for
-        let app = FixtureLibrary(songs: ["Song 120"], heldYesterday: ("Song 120", 120)).launch()
+        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
         let canCount =
             "You hold Song 120 at full speed, so this cold run can count: clean at full speed "
@@ -126,7 +126,7 @@ final class ColdRunUITests: XCTestCase {
     @MainActor
     func testAColdRunSlowerThanWhereTheSongWasLeftOffSaysWhere() throws {
         // Arrange: Song 120 held at full speed yesterday, slowed today
-        let app = FixtureLibrary(songs: ["Song 120"], heldYesterday: ("Song 120", 120)).launch()
+        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
         app.typeKey("-", modifierFlags: [])
