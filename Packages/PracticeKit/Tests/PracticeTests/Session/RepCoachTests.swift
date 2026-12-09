@@ -453,4 +453,13 @@ struct RepTempoTests {
         // Act & Assert
         #expect(rep.said(atBPM: bpm, fullSpeedBPM: full) == said)
     }
+
+    @Test(arguments: [
+        (72, Optional(92), "72 of 92 BPM"), (92, 92, "full speed (92 BPM)"),
+        (96, 92, "96 BPM, past full speed (92)"), (72, nil, "72 BPM"),
+    ])
+    func aTempoIsSaidAgainstFullSpeed(bpm: Int, full: Int?, said: String) {
+        // Act & Assert
+        #expect(Rep.tempo(bpm, fullSpeedBPM: full) == said)
+    }
 }

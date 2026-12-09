@@ -437,11 +437,14 @@ by the input and output latency; tempo and length lock once a loop exists.
   ("Clean at 64 of 92 BPM; you left off at 70", as the coach says it
   too: a clean cold run well under the last day's isn't a success),
   most clean in a row (not "streak",
-  which is the days') with the tempo it held and what passes ("3 at 80
-  BPM; 5 in a row passes": a count alone says neither, "3 of 5" reads as
-  a failing grade, and "2 to go" would be wrong, as the count starts
-  again next session; past 5, the best 5's tempo, as Progress charts it:
-  "8; the best 5 in a row at 70 BPM"; only runs that could pass the step
+  which is the days') with what it was of, the tempo it held against
+  the song's full speed, and what passes ("Harbor Road: 3 at 80 of 92
+  BPM; 5 in a row passes": it takes the longest across every step, so
+  the song or drill is named, and a count alone says neither tempo nor
+  pass, "3 of 5" reads as a failing grade, and "2 to go" would be wrong,
+  as the count starts again next session; past 5, the best 5's tempo,
+  as Progress charts it: "Harbor Road: 8; the best 5 in a row at 70 of
+  92 BPM"; only runs that could pass the step
   count, so a chorus looped in a whole-song step is none of them),
   goals met, then
   one question, how hard it felt: "How did Harbor Road feel at 80

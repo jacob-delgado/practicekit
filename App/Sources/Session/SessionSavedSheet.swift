@@ -51,22 +51,30 @@ struct SessionSavedSheet: View {
 
     private var songName: String? { model.songName }
 
-    /// "3 at 80 BPM; 5 in a row passes": a count alone doesn't say at what
+    /// "Harbor Road: 3 at 80 of 92 BPM; 5 in a row passes": what it was
+    /// of, as it takes the longest across every step, and its tempo
+    /// against the song's full speed. A count alone doesn't say at what
     /// tempo, nor what passes, and "3 of 5" reads as a failing grade; not
     /// "2 to go", since the count starts again next session. Past 5, the
     /// tempo is the best 5's, as Progress charts it: "8; the best 5 in a
-    /// row at 70 BPM".
+    /// row at 70 of 92 BPM".
     private var cleanRun: String {
         let target = model.rules.cleanToPass
         guard let run = model.longestCleanRun else { return "None" }
+        let item = model.itemName(ofStep: run.stepIndex).map { "\($0): " } ?? ""
         guard let bpm = run.heldBPM else {
-            return run.count < target ? "\(run.count); \(target) in a row passes" : "\(run.count)"
+            return item
+                + (run.count < target
+                    ? "\(run.count); \(target) in a row passes" : "\(run.count)")
         }
-        return switch run.count {
-        case ..<target: "\(run.count) at \(bpm) BPM; \(target) in a row passes"
-        case target: "\(run.count), at \(bpm) BPM"
-        default: "\(run.count); the best \(target) in a row at \(bpm) BPM"
-        }
+        let tempo = model.tempo(bpm, ofStep: run.stepIndex)
+        let held =
+            switch run.count {
+            case ..<target: "\(run.count) at \(tempo); \(target) in a row passes"
+            case target: "\(run.count), at \(tempo)"
+            default: "\(run.count); the best \(target) in a row at \(tempo)"
+            }
+        return item + held
     }
 
     var body: some View {
@@ -90,9 +98,10 @@ struct SessionSavedSheet: View {
                     }
                 }
                 // Not "streak": the app's streak is of practice days.
-                GridRow {
+                GridRow(alignment: .firstTextBaseline) {
                     Text("Most clean in a row")
-                    Text(cleanRun)
+                    // Wrapped, not cut short: what passes comes last.
+                    Text(cleanRun).fixedSize(horizontal: false, vertical: true)
                 }
                 if let goals = model.goalsToday {
                     GridRow {

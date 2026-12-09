@@ -12,14 +12,19 @@ public enum Rep: Equatable, Sendable {
     public func said(atBPM bpm: Int?, fullSpeedBPM fullSpeed: Int?) -> String {
         let word = self == .clean ? "clean" : "not clean"
         guard let bpm else { return word }
-        let tempo =
-            switch fullSpeed {
-            case nil: "\(bpm) BPM"
-            case let full? where bpm < full: "\(bpm) of \(full) BPM"
-            case let full? where bpm == full: "full speed (\(full) BPM)"
-            case let full?: "\(bpm) BPM, past full speed (\(full))"
-            }
+        let tempo = Self.tempo(bpm, fullSpeedBPM: fullSpeed)
         return self == .clean ? "\(word) at \(tempo)" : "\(word), at \(tempo)"
+    }
+
+    /// `bpm` against the song's full speed: "72 of 92 BPM", "full speed
+    /// (92 BPM)", "96 BPM, past full speed (92)", or "72 BPM" without one.
+    public static func tempo(_ bpm: Int, fullSpeedBPM fullSpeed: Int?) -> String {
+        switch fullSpeed {
+        case nil: "\(bpm) BPM"
+        case let full? where bpm < full: "\(bpm) of \(full) BPM"
+        case let full? where bpm == full: "full speed (\(full) BPM)"
+        case let full?: "\(bpm) BPM, past full speed (\(full))"
+        }
     }
 }
 

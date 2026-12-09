@@ -191,6 +191,28 @@ extension SessionModel {
     }
 }
 
+/// What a run in a step was of, for the summary.
+extension SessionModel {
+    /// What step `index` works on: its song, or the part of it, for a step
+    /// that plays it ("Harbor Road", "Harbor Road, Chorus"), else its item
+    /// ("C to G"); nil for a step on nothing in particular.
+    func itemName(ofStep index: Int) -> String? {
+        guard case .eyesClosed(let focus) = steps[index], let songName else {
+            return details[index]
+        }
+        // Not "Without looking: Harbor Road", its detail, before a colon.
+        return focus.part.map { "\(songName), \($0.name)" } ?? songName
+    }
+
+    /// `bpm` in step `index`, against the full speed of the session's
+    /// song in a step on it: "80 of 92 BPM"; "80 BPM" in a step on
+    /// something else, another song's review among them.
+    func tempo(_ bpm: Int, ofStep index: Int) -> String {
+        let onTheSong = kinds[index].chartsRuns && song(ofStep: index)?.path == songPath
+        return Rep.tempo(bpm, fullSpeedBPM: onTheSong ? sessionSongFullSpeedBPM : nil)
+    }
+}
+
 /// A song's practice before a session: each day's tempo held for clean
 /// runs in a row, and each day's cold run.
 struct SongPracticed {
