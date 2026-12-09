@@ -34,7 +34,7 @@ extension PlayerModel {
     private func changeTempo(_ correction: TempoCorrection?, savingWith corrector: TempoCorrector) {
         let song = song
         problems.attempt(.notSaved("\(song.name)'s tempo", of: song.folder)) { [weak self] in
-            guard let saving = try corrector.saving(correction, for: song) else { return }
+            let saving = try corrector.saving(correction, for: song)
             self?.save(saving, with: corrector)
         }
     }
