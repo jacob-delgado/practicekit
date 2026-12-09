@@ -14,9 +14,9 @@ struct FretboardKey: View {
         /// A square: a note a mode adds to `pentatonic`, when it is named.
         case added(to: String?)
         case openString
-        case faded(Faded)
-        /// A faded ring: one of the faded notes on an open string.
-        case fadedOpenString(Faded)
+        /// Faded dots, and faded rings when `withOpenStrings`: one row,
+        /// as a ring means an open string whether faded or not.
+        case faded(Faded, withOpenStrings: Bool)
 
         var words: String {
             switch self {
@@ -26,11 +26,8 @@ struct FretboardKey: View {
                 notes == 1 ? "The note that makes the mode" : "The notes that make the mode"
             case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
             case .openString: "Open string, played without fretting"
-            case .faded(.otherPositions): "Faded: the scale in other positions, not played here"
-            case .faded(.restOfTheScale): "Faded: more of the scale"
-            case .fadedOpenString(.otherPositions):
-                "Faded ring: an open string in another position, not played here"
-            case .fadedOpenString(.restOfTheScale): "Faded ring: more of the scale, an open string"
+            case .faded(let faded, let withOpenStrings):
+                faded.words + (withOpenStrings ? "; a ring is an open string" : "")
             }
         }
     }
@@ -41,6 +38,13 @@ struct FretboardKey: View {
         case otherPositions
         /// The scale's notes this view doesn't pick out.
         case restOfTheScale
+
+        var words: String {
+            switch self {
+            case .otherPositions: "Faded: the scale in other positions, not played here"
+            case .restOfTheScale: "Faded: more of the scale"
+            }
+        }
     }
 
     let marks: [Mark]
@@ -59,21 +63,34 @@ struct FretboardKey: View {
         ForEach(marks, id: \.self) { mark in
             HStack(spacing: 6) {
                 // One width for every swatch, so the words line up.
-                symbol(of: mark).frame(width: 30, alignment: .leading)
+                symbol(of: mark).frame(width: swatchesWidth, alignment: .leading)
                     .accessibilityHidden(true)
-                Text(mark.words).fixedSize()
+                // Wraps when stacked: the longest row must not set how
+                // narrow the screen can be.
+                Text(mark.words).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// Room for the widest symbol: three swatches when faded rings are
+    /// shown, two otherwise.
+    private var swatchesWidth: CGFloat {
+        marks.contains(.faded(.otherPositions, withOpenStrings: true))
+            || marks.contains(.faded(.restOfTheScale, withOpenStrings: true)) ? 46 : 30
     }
 
     @ViewBuilder
     private func symbol(of mark: Mark) -> some View {
         switch mark {
-        // Both faded colors, since the board fades its home notes too.
-        case .faded:
+        // Both faded colors, since the board fades its home notes too,
+        // and a faded open string's ring as the board draws it.
+        case .faded(_, let withOpenStrings):
             HStack(spacing: 2) {
                 swatch(HomeMark(fill: 0.25, ring: 0.35))
                 swatch(Circle().fill(Color.accentColor.opacity(0.25)))
+                if withOpenStrings {
+                    swatch(Circle().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 2))
+                }
             }
         default: swatch(shape(of: mark))
         }
@@ -91,8 +108,6 @@ struct FretboardKey: View {
         case .makesTheMode: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
         case .openString: Circle().strokeBorder(Color.accentColor, lineWidth: 2)
-        // As faded as the board draws a faded open string's ring.
-        case .fadedOpenString: Circle().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 2)
         case .faded: Circle().fill(Color.accentColor.opacity(0.25))
         }
     }
@@ -137,8 +152,8 @@ extension FretboardKey.Mark {
     /// Every mark, for the previews.
     fileprivate static let all: [Self] = [
         .home, .finger, .makesTheMode(notes: 1), .added(to: "G major pentatonic"), .openString,
-        .faded(.otherPositions), .fadedOpenString(.otherPositions), .faded(.restOfTheScale),
-        .fadedOpenString(.restOfTheScale),
+        .faded(.otherPositions, withOpenStrings: true),
+        .faded(.restOfTheScale, withOpenStrings: false),
     ]
 }
 

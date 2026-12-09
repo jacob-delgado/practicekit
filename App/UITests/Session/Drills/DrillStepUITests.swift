@@ -68,7 +68,8 @@ final class DrillStepUITests: XCTestCase {
         XCTAssertTrue(key.waitForExistence(timeout: 5))
         let marks = key.value as? String ?? ""
         XCTAssertTrue(
-            marks.contains("Faded ring: an open string in another position, not played here"),
+            marks.contains(
+                "Faded: the scale in other positions, not played here; a ring is an open string"),
             marks)
         XCTAssertFalse(marks.contains("Open string, played without fretting"), marks)
     }
