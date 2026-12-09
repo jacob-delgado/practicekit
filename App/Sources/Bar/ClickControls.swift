@@ -1,3 +1,4 @@
+import Metronome
 import SwiftUI
 
 /// The click in the bar on every screen: start and stop (⌘K), slower and
@@ -128,29 +129,38 @@ struct ClickControls: View {
         Button("Faster", systemImage: "plus") { metronome.nudge(5) }
             .labelStyle(.evenIcon)
         Button("Tap") { metronome.tap() }
-        BeatLights(
-            beats: metronome.settings.beatsPerBar, beat: metronome.isRunning ? metronome.beat : nil)
+        BeatLights(settings: metronome.settings, beat: metronome.isRunning ? metronome.beat : nil)
     }
 }
 
-/// A light a beat, the first larger: which beat of the bar just clicked.
+/// A light a beat, which beat of the bar just clicked: the first and any
+/// accent larger, a strong accent largest, and a gap between the bar's
+/// groups, as the Metronome window draws them.
 private struct BeatLights: View {
-    let beats: Int
+    let settings: MetronomeSettings
     let beat: Int?
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<beats, id: \.self) { index in
-                Circle()
-                    .strokeBorder(.secondary, lineWidth: beat == index ? 0 : 1.5)
-                    .background(
-                        Circle().fill(
-                            beat == index ? (index == 0 ? Color.orange : .accentColor) : .clear)
-                    )
-                    .frame(width: index == 0 ? 11 : 8, height: index == 0 ? 11 : 8)
+        HStack(spacing: 8) {
+            ForEach(settings.beatGroups, id: \.lowerBound) { group in
+                HStack(spacing: 4) {
+                    ForEach(group, id: \.self) { index in light(index) }
+                }
             }
         }
         .accessibilityHidden(true)
+    }
+
+    private func light(_ index: Int) -> some View {
+        let emphasis = settings.emphasis(ofBeat: index)
+        let isStressed = index == 0 || emphasis.isAccented
+        let size: CGFloat = emphasis == .strongAccent ? 13 : isStressed ? 11 : 8
+        return Circle()
+            .strokeBorder(.secondary, lineWidth: beat == index ? 0 : 1.5)
+            .background(
+                Circle().fill(beat == index ? (isStressed ? Color.orange : .accentColor) : .clear)
+            )
+            .frame(width: size, height: size)
     }
 }
 
@@ -195,6 +205,15 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
 
 #Preview("Clicking") {
     clickPreview(metronome: clickingMetronome())
+}
+
+#Preview("Clicking 7/8 grouped 2+2+3") {
+    let metronome = MetronomeModel(offline: true)
+    let meter = Meter(beats: 7, noteValue: 8)
+    metronome.settings.setMeter(meter)
+    if let grouping = meter.groupings.first { metronome.settings.apply(.grouped(grouping)) }
+    metronome.toggle()
+    return clickPreview(metronome: metronome)
 }
 
 #Preview("Clicking, dark") {
