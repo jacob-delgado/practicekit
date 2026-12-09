@@ -981,8 +981,12 @@ suggestion the user takes is recorded.
   and just playing kept apart); *Learn with this song* (its key on the
   circle, on the fretboard, its cards).
 - **Player:** sections **suggested** from repeated parts of the audio and
-  marked unconfirmed ("Chorus?", dashed) until *Looks right* or edited; hover
-  shows the time; drag across the waveform to select a passage, then *Play
+  marked unconfirmed ("Chorus?", dashed) until *Looks right* or edited;
+  under the sections, the one playing with its actions on the player, not
+  only in its Control-click menu: *Loop*, *Looks Right*, *Rename…* and its
+  rig (*Any*, A to D), or with none playing, how to choose one; a
+  section's help gives its whole name, its times and that a click plays
+  from it; hover shows the time; drag across the waveform to select a passage, then *Play
   selection*, *Loop*, *Save as section…*; with no loop, the line under the
   waveform says so ("To loop a part, drag across it, or press [ and ] as
   it plays."); instruments on/off ("Off: you play

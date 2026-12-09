@@ -46,7 +46,11 @@ struct SectionStrip: View {
         }
         .buttonStyle(.plain)
         .offset(x: x)
-        .help("\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))")
+        // Its whole name, which a narrow band cuts off, and what a click
+        // does; the times alone said neither.
+        .help(
+            "\(Self.title(of: section)), \(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end)): click to play from here"
+        )
         .accessibilityLabel(
             "\(section.name)\(section.isConfirmed ? "" : ", suggested"), "
                 + "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
@@ -80,6 +84,54 @@ extension SectionStrip {
 
     private func rigBinding(_ section: SongSection) -> Binding<Int?> {
         Binding(get: { section.rigSlot }, set: { model.setRig($0, for: section) })
+    }
+}
+
+/// The section playing now and what can be done with it, on the player:
+/// its Control-click menu's actions, which a beginner never found there.
+/// With none playing, how to choose one.
+struct SectionActions: View {
+    let model: PlayerModel
+    let section: SongSection?
+    @Binding var renaming: SongSection?
+
+    var body: some View {
+        Group {
+            if let section {
+                FlowLayout(spacing: 10) {
+                    Text(SectionStrip.title(of: section)).fontWeight(.semibold)
+                    Button("Loop") { model.loop(section) }
+                    if !section.isConfirmed {
+                        Button("Looks Right") { model.confirm(section) }
+                    }
+                    Button("Rename…") { renaming = section }
+                    rig(section)
+                }
+            } else {
+                Text("Click a section above to play from it; what you can do with it shows here.")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Section")
+    }
+
+    /// Segments, not a pop-up, which fails the accessibility audit.
+    private func rig(_ section: SongSection) -> some View {
+        Picker(
+            "Rig",
+            selection: Binding(
+                get: { section.rigSlot }, set: { model.setRig($0, for: section) })
+        ) {
+            Text("Any").tag(Int?.none)
+            ForEach(0..<4, id: \.self) { slot in
+                Text(PlayModel.slotNames[slot]).tag(Int?.some(slot))
+            }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .help("The rig the Play window switches to for this section; Any leaves it as it is")
     }
 }
 
@@ -132,6 +184,22 @@ struct SectionNameSheet: View {
     }
     return SectionStrip(model: .preview(sections: sections), renaming: .constant(nil))
         .frame(width: 720)
+        .padding()
+}
+
+#Preview("A suggested section's actions") {
+    let model = PlayerModel.preview()
+    return SectionActions(
+        model: model, section: model.sections.all.first { !$0.isConfirmed },
+        renaming: .constant(nil)
+    )
+    .frame(width: 720)
+    .padding()
+}
+
+#Preview("No section playing, narrow") {
+    SectionActions(model: .preview(), section: nil, renaming: .constant(nil))
+        .frame(width: 333)
         .padding()
 }
 
