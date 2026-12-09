@@ -101,9 +101,11 @@ struct TempoField: View {
         .onChange(of: opening) {
             guard let opening else { return }
             if isEditing, !takesKeys, let typed = opening.typed {
-                // Digits pressed before the field takes the keys: the next
-                // types after them, not over them.
+                // Digits pressed before the field takes the keys, in a field
+                // opened by a click too: the next types after them, not over
+                // them.
                 text = typed
+                typesAfterDigits = true
             } else {
                 open(typing: opening.typed)
             }
