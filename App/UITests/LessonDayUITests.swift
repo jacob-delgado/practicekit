@@ -48,7 +48,8 @@ final class LessonDayUITests: XCTestCase {
         XCTAssertFalse(asksAboutTheLesson)
         let rated = app.descendants(matching: .any).matching(
             NSPredicate(
-                format: "label == %@ OR value == %@", "Lesson: Too Easy", "Lesson: Too Easy")
+                format: "label == %@ OR value == %@", "Lesson felt too easy.",
+                "Lesson felt too easy.")
         ).firstMatch
         XCTAssertTrue(rated.waitForExistence(timeout: 5))
         try app.auditAccessibility()

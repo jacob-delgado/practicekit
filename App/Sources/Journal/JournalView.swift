@@ -307,7 +307,7 @@ private struct DayRow: View {
                         .fontWeight(.medium)
                     if let lesson {
                         Label(
-                            lesson.map { "Lesson: \($0.word)" } ?? "Lesson",
+                            lesson.map { "Lesson felt \($0.wordInSentence)." } ?? "Lesson",
                             systemImage: "graduationcap.fill")
                     }
                     Spacer()
@@ -335,14 +335,18 @@ private struct DayRow: View {
         return "\(time) · \(day.cleanReps) clean, \(StepTally.misses(day.missedReps))"
     }
 
-    /// "Felt about right. Song A, Song B": the day's last rating and its songs.
+    /// "Song A, Song B · felt about right": the day's songs, and how its
+    /// last rated session felt.
     private var details: String? {
-        let feeling = day.sessions.compactMap(\.feeling).last.map {
-            "Felt \($0.wordInSentence)."
-        }
+        let feeling = day.sessions.compactMap(\.feeling).last
         let names = Array(Set(day.sessions.compactMap { songName($0.songPath) })).sorted()
-        let parts = [feeling, names.isEmpty ? nil : names.joined(separator: ", ")].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " ")
+        let songs = names.isEmpty ? nil : names.joined(separator: ", ")
+        return switch (songs, feeling) {
+        case (let songs?, let feeling?): "\(songs) · felt \(feeling.wordInSentence)"
+        case (let songs?, nil): songs
+        case (nil, let feeling?): "Felt \(feeling.wordInSentence)."
+        case (nil, nil): nil
+        }
     }
 
     /// "Help: Three misses in a row. Tried: Slow down 10 BPM."
@@ -366,11 +370,11 @@ private struct SessionSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
+                Text(heading)
                 if let feeling = session.feeling {
                     FeelingSymbol(feeling: feeling)
-                    Text(feeling.word)
+                    Text("Felt \(feeling.wordInSentence).")
                 }
-                Text(heading)
             }
             ForEach(session.orderedSteps) { step in
                 if step.startedAt != nil {
@@ -393,7 +397,7 @@ private struct SessionSummary: View {
             case .interrupted: ", cut short"
             case .finished, nil: ""
             }
-        return "\(time): \(minutes) of \(session.plannedMinutes) min planned\(song)\(ended)"
+        return "\(time): \(minutes) of \(session.plannedMinutes) min planned\(song)\(ended)."
     }
 
     /// "Scale, F major, position 3": the kind, and what it was when known.
