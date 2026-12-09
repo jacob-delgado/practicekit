@@ -185,19 +185,23 @@ Three tabs.
   and meter), then stompboxes in their own finishes: Gate, Drive, Echo
   (delay), Room (reverb). Each pedal has an LED, a single row of knobs at the
   same height on every pedal, a name plate, and a footswitch labeled ON/OFF.
+  Under the board, what each does in a beginner's words ("Drive adds grit,
+  like an amp turned up loud."). The meter is labeled *Guitar in*.
 - **Amp stack:** a tolex head with handle, a gold control panel (Gain, Bass,
   Middle, Treble chicken-head knobs, input jacks, jewel light, power rocker)
   over a cabinet with grille cloth and corners. Below it: *Cabinet*,
   *Microphone* and *Guitar volume*.
 - **Knobs** turn by clicking or dragging around them (absolute angle; fully
   left is 0, off), scrolling, or the keyboard (arrows ±0.5, Page Up/Down ±2,
-  Home/End). Each knob is an accessible slider. A *Knobs/Sliders* switch
-  changes every control.
+  Home/End). Each knob is an accessible slider. *Show knobs as sliders*,
+  beside the rig's heading, changes every control.
 - **Rigs A–D** and *Save as new rig…*. **Sound comes from:** *PracticeKit's
   rig* or *My pedal's sound* (pass-through for a hardware modeler such as the
   Dual Stomp Lite; the board dims).
 - Delay and reverb run after the amp in the engine, whatever their position
   on the board.
+- The rig comes first on the page, under playing and the sound's source;
+  *Play along with* and the looper follow it.
 
 **Play along with:** nothing, metronome, drone in a key, drum groove, a song
 with the guitar part off, looper. Free play is logged as *playing, not

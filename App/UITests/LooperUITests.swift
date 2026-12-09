@@ -13,6 +13,7 @@ final class LooperUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Play"].click()
         let start = app.buttons["Start Looper"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
+        app.scrollPlayToItsEnd()
         app.radioButtons["1 bar"].click()
         start.click()
         return app
