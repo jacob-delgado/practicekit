@@ -206,7 +206,9 @@ practice*, with *Count this as practice* and *Start today's session*.
 - Start/Stop, beat lights told apart by shape as well as color: an accent
   a larger amber light, a strong accent the same inside a ring, a normal
   beat blue, a silent beat an empty dashed ring. Each is outlined in gray,
-  so it stands out from the window at 3:1 whatever its color.
+  so it stands out from the window at 3:1 whatever its color. A gap
+  parts the bar's groups, a new one starting on each accent after beat 1,
+  so 7/8 as 2+2+3 shows as two, two and three lights.
 - BPM 30–240 with −/+, slider and *Tap tempo*.
 - Time signature: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 12/8 (a slow blues or
   ballad).

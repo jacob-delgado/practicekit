@@ -172,6 +172,46 @@ struct MetronomeSettingsTests {
         #expect(presets.map(\.grouping) == [nil, nil, nil, grouping])
     }
 
+    @Test(arguments: [
+        ("2+2+3", [0..<2, 2..<4, 4..<7]), ("3+2+2", [0..<3, 3..<5, 5..<7]),
+        ("2+3+2", [0..<2, 2..<5, 5..<7]),
+    ])
+    func aGroupingsBeatsAreGroupedAsItIsWritten(name: String, groups: [Range<Int>]) throws {
+        // Arrange
+        var settings = MetronomeSettings()
+        let meter = Meter(beats: 7, noteValue: 8)
+        settings.setMeter(meter)
+
+        // Act
+        settings.apply(.grouped(try #require(meter.groupings.first { $0.name == name })))
+
+        // Assert
+        #expect(settings.beatGroups == groups)
+    }
+
+    @Test(arguments: [EmphasisPreset.accentOnOne, .allEven, .backbeat])
+    func aBarWithNoAccentAfterOneIsOneGroup(preset: EmphasisPreset) {
+        // Arrange
+        var settings = MetronomeSettings()
+
+        // Act
+        settings.apply(preset)
+
+        // Assert
+        #expect(settings.beatGroups == [0..<4])
+    }
+
+    @Test func aBeatAccentedByHandStartsAGroup() {
+        // Arrange
+        var settings = MetronomeSettings()
+
+        // Act
+        settings.setEmphasis(.accent, ofBeat: 2)
+
+        // Assert
+        #expect(settings.beatGroups == [0..<2, 2..<4])
+    }
+
     @Test(arguments: [EmphasisPreset.accentOnOne, .allEven, .backbeat])
     func theBeatsSayWhichPresetSetThem(preset: EmphasisPreset) {
         // Arrange: a beat set by hand, so no preset matches yet

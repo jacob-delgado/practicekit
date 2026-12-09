@@ -183,6 +183,24 @@ final class MetronomeUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheLightsOfAGroupingLeaveAGapBetweenGroups() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+        window.radioButtons["7/8"].click()
+
+        // Act
+        window.radioButtons["2+2+3"].click()
+
+        // Assert: wider from beat 2 to 3, across groups, than from 3 to 4
+        let third = window.buttons["Beat 3: accent"]
+        XCTAssertTrue(third.waitForExistence(timeout: 5))
+        let across = third.frame.minX - window.buttons["Beat 2: normal"].frame.maxX
+        let within = window.buttons["Beat 4: normal"].frame.minX - third.frame.maxX
+        XCTAssertGreaterThan(across, within)
+    }
+
+    @MainActor
     func testClickingALightGoesThroughEveryLevel() throws {
         // Arrange
         let app = openMetronome()

@@ -14,22 +14,30 @@ struct BeatLightRow: View {
         }
     }
 
+    /// A light a beat, with a gap between the bar's groups, so a grouping
+    /// shows in where the lights fall as well as in their size.
     private var lights: some View {
-        HStack(spacing: 10) {
-            ForEach(0..<model.settings.beatsPerBar, id: \.self) { beat in
-                let emphasis = model.settings.emphasis(ofBeat: beat)
-                Button {
-                    model.cycle(beat: beat)
-                } label: {
-                    BeatLight(emphasis: emphasis, isLit: model.beat == beat)
+        HStack(spacing: 18) {
+            ForEach(model.settings.beatGroups, id: \.lowerBound) { group in
+                HStack(spacing: 10) {
+                    ForEach(group, id: \.self) { beat in light(beat) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Beat \(beat + 1): \(Self.word(emphasis))")
             }
         }
         // As tall as a strong accent's light, so the form keeps still
         // whichever the bar has.
         .frame(minHeight: BeatLight.largest)
+    }
+
+    private func light(_ beat: Int) -> some View {
+        let emphasis = model.settings.emphasis(ofBeat: beat)
+        return Button {
+            model.cycle(beat: beat)
+        } label: {
+            BeatLight(emphasis: emphasis, isLit: model.beat == beat)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Beat \(beat + 1): \(Self.word(emphasis))")
     }
 
     private static func word(_ emphasis: BeatEmphasis) -> String {

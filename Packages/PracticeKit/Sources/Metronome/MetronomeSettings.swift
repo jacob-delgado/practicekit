@@ -10,6 +10,9 @@ public enum BeatEmphasis: UInt16, CaseIterable, Sendable {
     case normal
     /// Not played.
     case silent
+
+    /// Whether it is an accent, strong or not, which starts a group.
+    public var isAccented: Bool { self == .strongAccent || self == .accent }
 }
 
 /// A way to set every beat at once.
@@ -147,6 +150,15 @@ public struct MetronomeSettings: Equatable, Sendable {
             case .silent: .strongAccent
             }
         setEmphasis(next, ofBeat: beat)
+    }
+
+    /// The bar's beats (from 0) in groups, a new one starting on each
+    /// accent after the first beat: 7/8 as 2+2+3 is 0..<2, 2..<4 and
+    /// 4..<7, and a bar accented only on 1 is one group. The lights leave a
+    /// gap between them.
+    public var beatGroups: [Range<Int>] {
+        let starts = [0] + (1..<beatsPerBar).filter { emphasis(ofBeat: $0).isAccented }
+        return zip(starts, starts.dropFirst() + [beatsPerBar]).map { $0..<$1 }
     }
 
     /// The presets this meter has: the backbeat only where there is one,
