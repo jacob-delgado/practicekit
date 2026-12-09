@@ -116,7 +116,12 @@ struct PracticeProgressView: View {
     private var totals: some View {
         Grid(alignment: .topLeading, horizontalSpacing: 28, verticalSpacing: 10) {
             GridRow {
-                Total(value: "\(model.minutesPracticed) min", label: "Practiced")
+                // "5 hr, 50 min" for a total past an hour, where "350 min"
+                // left the sum to the reader.
+                Total(
+                    value: Duration.seconds(model.minutesPracticed * 60).formatted(
+                        .units(allowed: [.hours, .minutes], width: .abbreviated)),
+                    label: "Practiced")
                 // Not "in a row": the method lets a run survive one
                 // day off a week (Streak.days).
                 Total(
