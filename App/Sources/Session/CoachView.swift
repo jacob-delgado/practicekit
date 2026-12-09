@@ -24,9 +24,10 @@ struct CoachView: View {
                         : "First run: play it once, straight through. It counts toward \(model.coach.target) clean in a row."
                 )
                 if let canCount = model.coldRunCanCount {
-                    Text(canCount)
+                    Text(canCount).fixedSize(horizontal: false, vertical: true)
                     fullSpeedNoGuitar
                 }
+                leftOffTempo
                 // Above the buttons it decides.
                 Text(Rep.cleanMeans)
                 if model.coldRunIsOverALoop {
@@ -47,12 +48,17 @@ struct CoachView: View {
                         // first run is the count's first.
                         .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
                 }
+                if let missed = model.coldRunMissedLine {
+                    Text(missed).fixedSize(horizontal: false, vertical: true)
+                }
                 if model.coach.hasPassed {
                     Text("Passed: \(model.coach.target) clean in a row.")
                     if let ladder = model.ladder {
-                        Text(ladder.meaning)
+                        // Wrapped, never cut short: each is a sentence.
+                        Text(ladder.meaning).fixedSize(horizontal: false, vertical: true)
                         Text(ladder.nextTime).fontWeight(.semibold)
-                        Text(ladder.restOfStep)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(ladder.restOfStep).fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text(Rep.passedMeans)
                     }
@@ -117,12 +123,27 @@ struct CoachView: View {
     @ViewBuilder
     private var fullSpeedNoGuitar: some View {
         if let player, player.speed != 1 || !player.guitarIsSilent {
-            Button("Full Speed, No Guitar") {
+            Button("Set Full Speed, Guitar Off") {
                 player.speed = 1
                 player.turnGuitarOff()
                 player.forgetPlayed()
             }
             .help("Play at full speed with the song's guitar off (No guitar, in the mixer)")
+        }
+    }
+
+    /// Sets the song to the tempo the cold run asks for, where it was left
+    /// off; gone once it plays at it, however it was set. What was played
+    /// before is forgotten, as a few bars heard at another tempo are none
+    /// of the cold run.
+    @ViewBuilder
+    private var leftOffTempo: some View {
+        if let player, let bpm = model.coldRunLeftOffBPM, player.playingTempoBPM != bpm {
+            Button("Set \(bpm) BPM") {
+                player.play(atBPM: bpm)
+                player.forgetPlayed()
+            }
+            .help("Play the song at \(bpm) BPM, where you left off")
         }
     }
 
@@ -315,7 +336,7 @@ private struct HelpCard: View {
         let song = PreviewLibrary.typicalSong.relativePath
         library.problems.attempt(.notSaved("the song's earlier day")) {
             try UITestHistory.practice(
-                UITestHistory.Held(path: song, bpm: bpm, playedAlone: false),
+                UITestHistory.Held(path: song, bpm: bpm, after: .nothing),
                 by: person, in: journal, before: .now)
         }
     }

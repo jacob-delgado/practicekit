@@ -31,13 +31,30 @@ extension SessionModel {
     /// before practicing it.", or "the Chorus of Harbor Road" on a step on
     /// the chorus, whose cold run is the chorus's. It names the song, not
     /// warming up, since it comes right after the warm-up, which warms the
-    /// hands and not the song; and it says a miss is normal before one can
-    /// feel like failing.
+    /// hands and not the song; the tempo it was left off at, which is what
+    /// a cold run tests; and that a miss is normal before one can feel like
+    /// failing, except where the run can count toward playing it alone,
+    /// which says what a miss does after one.
     var coldRunPrompt: String {
         let song = songName ?? "the song"
         let played = stepSong?.part.map { "the \($0.name) of \(song)" } ?? song
-        return "Cold run first: play \(played) once, before practicing it. "
-            + "A miss is normal: it shows what to work on today."
+        let prompt = "Cold run first: play \(played) once, before practicing it."
+        guard coldRunCanCount == nil else { return prompt }
+        let tempo = coldRunLeftOffBPM.map { " Play it at \($0) BPM, where you left off." } ?? ""
+        return prompt + tempo + " A miss is normal: it shows what to work on today."
+    }
+
+    /// Where the song was left off, for its cold run: the tempo last held
+    /// of the whole song, under its full speed; nil once it has held full
+    /// speed on any day, as the cold run then asks for full speed, even
+    /// after a slower day; on a part, to the click, or never held.
+    var coldRunLeftOffBPM: Int? {
+        guard coach.awaitsColdRun, !stepPlaysWithClick, case .whole = stepSong,
+            fullSpeedStage == .belowFullSpeed,
+            let leftOff = songBefore.held.last?.bpm, let fullSpeed = sessionSongFullSpeedBPM,
+            leftOff < fullSpeed
+        else { return nil }
+        return leftOff
     }
 
     /// How the step's first run went, as played, once played: "Cold run:
@@ -49,10 +66,11 @@ extension SessionModel {
     }
 
     /// How the first run of step `step` went, and, for a cold run of the
-    /// whole song slower than where the song was left off, that tempo:
-    /// "clean at 64 of 92 BPM; you left off at 70". A clean cold run well
-    /// under the last day's would otherwise read as a success. Not for a
-    /// run at full speed, held past it before: that is what it asks for.
+    /// whole song slower than where the song was left off, that tempo and
+    /// where to go from here: "clean at 64 of 92 BPM; you left off at 70
+    /// BPM. Work back up from 64." A clean cold run well under the last
+    /// day's would otherwise read as a success. Not for a run at full
+    /// speed, held past it before: that is what it asks for.
     private func said(_ first: Rep, inStep step: Int) -> String {
         let played = howFirstRunPlayed(inStep: step)
         let words = played.said(first)
@@ -61,7 +79,7 @@ extension SessionModel {
             let leftOff = songBefore.held.last?.bpm, bpm < leftOff,
             bpm < played.fullSpeedBPM ?? .max
         else { return words }
-        return "\(words); you left off at \(leftOff)"
+        return "\(words); you left off at \(leftOff) BPM. Work back up from \(bpm)."
     }
 
     /// How the first run of step `step` was played, at the tempo the
@@ -177,20 +195,38 @@ extension SessionModel {
     }
 
     /// Before the day's cold run of the whole song, once the song holds
-    /// full speed, that this run can count toward playing it alone: "You
-    /// hold Harbor Road at full speed, so this cold run can count: clean
-    /// at full speed with the song's guitar off, it's day 1 of 2. A missed
-    /// one starts the count again.", as Progress says it. Nothing else
-    /// says to set that up before the first note, and a cold run can't be
-    /// taken again. Nil otherwise.
+    /// full speed, that this run can count toward playing it alone: "You've
+    /// played Harbor Road 5 clean in a row at full speed. Now the cold run
+    /// is the test: clean at full speed with the song's guitar off on 2
+    /// different days means you can play it. Today can be day 1." Nothing
+    /// else says to set that up before the first note, and a cold run
+    /// can't be taken again. What a miss does is said after one, not
+    /// before. Nil otherwise.
     var coldRunCanCount: String? {
-        guard coach.awaitsColdRun, case .whole = stepSong,
+        guard coach.awaitsColdRun, !stepPlaysWithClick, case .whole = stepSong,
             case .atFullSpeed(_, let days) = fullSpeedStage
         else { return nil }
-        return "You hold \(songName ?? "the song") at full speed, so this cold run can count: "
-            + "clean at full speed with the song's guitar off, "
-            + "it's day \(days + 1) of \(rules.coldRunDaysToPass). "
-            + "A missed one starts the count again."
+        let needed = rules.coldRunDaysToPass
+        return "You've played \(songName ?? "the song") \(rules.cleanToPass) clean in a row "
+            + "at full speed. Now the cold run is the test: clean at full speed with the "
+            + "song's guitar off on \(needed) different days means you can play it. "
+            + "Today can be day \(days + 1)."
+    }
+
+    /// After a cold run that could count, played alone at full speed, and
+    /// missed: what the miss does. "That starts the 2 days over: next
+    /// time can be day 1." Nil otherwise, and where no day had counted.
+    var coldRunMissedLine: String? {
+        guard let step = run.coaches.firstIndex(where: { $0.coldRun != nil }),
+            step == run.index, run.coaches[step].coldRun == .miss,
+            case .whole = song(ofStep: step), case .atFullSpeed(_, let days) = fullSpeedStage,
+            days > 0
+        else { return nil }
+        let played = howFirstRunPlayed(inStep: step)
+        guard played.backing == .song, played.covering == .wholeSong, played.guitar == .silent,
+            let bpm = played.tempoBPM, let fullSpeed = played.fullSpeedBPM, bpm >= fullSpeed
+        else { return nil }
+        return "That starts the \(rules.coldRunDaysToPass) days over: next time can be day 1."
     }
 }
 

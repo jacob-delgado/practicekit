@@ -245,7 +245,8 @@ private struct ColdRunMilestoneLine: View {
             library.problems.attempt(.notSaved("the song's earlier days")) {
                 try journal.setStatus(.workingOn, of: song.relativePath, for: person)
                 try UITestHistory.practice(
-                    UITestHistory.Held(path: song.relativePath, bpm: fullSpeed, playedAlone: true),
+                    UITestHistory.Held(
+                        path: song.relativePath, bpm: fullSpeed, after: .playedAlone),
                     by: person, in: journal, before: .now)
             }
         }
