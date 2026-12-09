@@ -87,13 +87,19 @@ extension Journal {
     /// parts, so a run at half the old tempo is still half speed and one
     /// below full speed stays below it. `items` are the keys goals and
     /// reviews name the song and its parts by. A run to the click (a
-    /// scale, a warm-up) is left as it was played. Everything is read
-    /// before anything changes, so a read that fails changes nothing.
+    /// scale, a warm-up) is left as it was played. Only runs played and
+    /// goals set before `date`, when the song's tempo changed, move; one
+    /// since was kept at the new tempo already (as when the new tempo was
+    /// saved but its runs could only move on a later try). Everything
+    /// is read before anything changes, so a read that fails changes
+    /// nothing.
     public func rescaleTempos(
-        ofSong songPath: String, items: Set<String>, by change: FullSpeedChange
+        ofSong songPath: String, items: Set<String>, by change: FullSpeedChange,
+        recordedBefore date: Date
     ) throws {
         let reps = try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
-        let goals = try tempoGoals(on: items)
+            .filter { $0.playedAt < date }
+        let goals = try tempoGoals(on: items).filter { goal, _ in goal.createdAt < date }
         for rep in reps {
             rep.tempoBPM = rep.tempoBPM.map(change.moved)
         }
@@ -107,8 +113,8 @@ extension Journal {
 
     /// The best clean run's tempo on the song at `songPath`, of anyone's
     /// runs a correction of its tempo moves
-    /// (``rescaleTempos(ofSong:items:by:)``); nil with none. `items` are
-    /// the keys reviews name the song and its parts by.
+    /// (``rescaleTempos(ofSong:items:by:recordedBefore:)``); nil with
+    /// none. `items` are the keys reviews name the song and its parts by.
     public func bestCleanTempo(ofSongAt songPath: String, items: Set<String>) throws -> Int? {
         try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
             .filter(\.isClean).compactMap(\.tempoBPM).max()
