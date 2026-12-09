@@ -91,9 +91,11 @@ final class TempoChoiceUITests: XCTestCase {
 
         // Assert: Half chosen, and no tempo of your own beside it
         XCTAssertTrue(
-            sheet.staticTexts["Your taps match 60 BPM, half."].waitForExistence(timeout: 5))
+            sheet.staticTexts[
+                "Your taps match 60 BPM, half. Sure that's every beat, not just the snare?"
+            ].waitForExistence(timeout: 5))
         XCTAssertEqual(sheet.radioButtons["Tempo, \(Song120Tempo.half)"].value as? Int, 1)
-        XCTAssertTrue(sheet.tempoRow("Your own: tap along, or type it below").exists)
+        XCTAssertTrue(sheet.tempoRow("Your own: tap along, or type a tab's tempo below").exists)
         XCTAssertTrue(sheet.buttons["Use 60 BPM"].exists)
     }
 

@@ -1,4 +1,5 @@
 import AudioEngine
+import Foundation
 import Journal
 import Library
 
@@ -32,15 +33,17 @@ struct TempoWords {
     func label(_ listed: TempoCorrection?) -> String {
         guard let listed else {
             return "\(tempo.fullSpeed.map(Self.shown) ?? "No tempo"), "
-                + (isEstimated ? "estimated" : "as it is")
+                + (isEstimated ? "estimated" : "confirmed")
         }
         let name = shortLabel(listed)
         guard let found = tempo.found else { return name }
         return switch listed {
         case .halve: "\(name): if your foot lands on every other beat at \(found)"
-        case .double: "\(name): if your foot lands twice each beat at \(found), a half-time feel"
+        case .double: "\(name): if your foot lands twice each beat at \(found), as in fast punk"
         case .third: "\(name): if your foot lands every third beat at \(found), as in a slow blues"
-        case .triple: "\(name): a waltz found once a bar, or 6/8 counted in eighths"
+        case .triple:
+            "\(name): if your foot lands three times each beat at \(found), as in a waltz found "
+                + "once a bar"
         case .asFound, .tapped, .typed: name
         }
     }
@@ -61,25 +64,49 @@ struct TempoWords {
     /// The person's own tempo, or how to have one.
     var ownLabel: String {
         own.flatMap(tempo.tempo(of:)).map { "\(Self.shown($0)), your own" }
-            ?? "Your own: tap along, or type it below"
+            ?? "Your own: tap along, or type a tab's tempo below"
     }
 
-    /// Under the tempos: how sure the tempo is, and how to tell.
-    var explanation: String {
+    /// Under the tempos: what to keep in mind about a tab's tempo typed
+    /// near the one estimated, or else how sure the tempo is, and how to
+    /// tell.
+    var footer: String { roundingNote ?? explanation }
+
+    /// How sure the tempo is, and how to tell.
+    private var explanation: String {
         guard hasTempo else {
             return "No tempo was found in this song. Tap along below, or type the tempo a tab "
                 + "prints."
         }
-        let listen =
-            hasBeats
-            ? " Play the song with the click: choose the tempo whose click lands with your "
-                + "foot. Counting 1 2 3 4, the snare usually hits on 2 and 4."
-            : " Not sure? Tap along below."
-        guard isEstimated else {
-            return "The beat you'd tap your foot to. If it isn't, choose another." + listen
+        let sure =
+            isEstimated
+            ? "Estimated by listening, so it may be \(offBy) the beat you'd tap your foot to."
+            : "Confirmed as the beat you'd tap your foot to. If it isn't, choose another."
+        return sure + " " + howToTell
+    }
+
+    /// How to find the beat: by the click on the beats found, or else by
+    /// counting along and tapping.
+    private var howToTell: String {
+        let waltz = offersThirds ? " In a waltz, count \(Self.counting(3))." : ""
+        guard hasBeats else {
+            return "Count \(Self.counting(4)) with the song (the snare usually hits on 2 and 4) "
+                + "and tap along below." + waltz
         }
-        return "Estimated by listening, so it may be \(offBy) the beat you'd tap your foot to."
-            + listen
+        return "Press Space to play the song with the click, and choose the tempo whose click "
+            + "lands with your foot. Counting \(Self.counting(4)), the snare usually hits on 2 "
+            + "and 4." + waltz
+    }
+
+    /// "1 2 3 4", counting to `beats`, kept on one line.
+    private static func counting(_ beats: Int) -> String {
+        (1...beats).map(String.init).joined(separator: "\u{A0}")
+    }
+
+    /// Whether a third or three times the tempo is offered: a waltz's
+    /// beat may have been found once a bar, or three times in one.
+    private var offersThirds: Bool {
+        tempo.offered.contains { $0 == .third || $0 == .triple }
     }
 
     /// "twice or half": what the tempo found may be of the felt beat, by
@@ -121,9 +148,7 @@ struct TempoWords {
         case .matchesTempo:
             return "Your taps match \(label(nil))."
         case .matches(let correction):
-            let faster = [.double, .triple].contains(correction)
-            return "Your taps match \(shortLabel(correction))."
-                + (faster ? " Sure that's your foot, not the strums?" : "")
+            return "Your taps match \(shortLabel(correction))." + Self.check(correction)
         case .near(let listed, let bpm):
             return nearHint(tapped: bpm, near: listed.flatMap(tempo.tempo(of:)) ?? tempo.fullSpeed)
         case .differs(let bpm):
@@ -136,25 +161,41 @@ struct TempoWords {
         }
     }
 
-    /// "104 BPM is close to 92: taps often rush."
+    /// The question a match of another beat asks: tapping strums, or only
+    /// the snare, gives twice or half the foot's beat.
+    private static func check(_ correction: TempoCorrection) -> String {
+        switch correction {
+        case .double, .triple: " Sure that's your foot, not the strums?"
+        case .halve, .third: " Sure that's every beat, not just the snare?"
+        case .asFound, .tapped, .typed: ""
+        }
+    }
+
+    /// "104 BPM is close to 92: taps often rush.", with what to do: keep
+    /// 92 if it's the tempo chosen, else choose it.
     private func nearHint(tapped bpm: Int, near listed: Int?) -> String {
         guard let listed else { return "\(Self.shown(bpm)) so far: keep tapping to steady it." }
         let drift = bpm > listed ? "rush" : "drag"
+        let verb = listed == chosenTempo ? "keep" : "choose"
         let check =
             hasBeats
-            ? "choose \(listed) and listen to its click"
-            : "choose \(listed) if it's your foot's beat"
+            ? (verb == "keep"
+                ? "keep \(listed) if its click lands with your foot"
+                : "choose \(listed) and listen to its click")
+            : "\(verb) \(listed) if it's your foot's beat"
         return "\(Self.shown(bpm)) is close to \(listed): taps often \(drift). Keep tapping, or "
             + "\(check)."
     }
+
+    /// The tempo chosen, in whole BPM; nil with none.
+    private var chosenTempo: Int? { choice.flatMap(tempo.tempo(of:)) ?? tempo.fullSpeed }
 
     /// What's said under the form: why a tempo typed was refused (`refused`
     /// is the number, nil when it was none), or what the choice does to
     /// the runs `moves` counts.
     func note(refused: Double??, moves: TempoCorrector.Moves?) -> String? {
         if let refused { return refusedNote(refused) }
-        let notes = [clickNote, roundingNote, moveNote(moves)].compactMap(\.self)
-        return notes.isEmpty ? nil : notes.joined(separator: " ")
+        return moveNote(moves)
     }
 
     /// "Over 240 BPM: the tab likely counts eighth notes. Type half: 150."
@@ -175,30 +216,60 @@ struct TempoWords {
             + "\(Int(double))."
     }
 
-    /// For a tempo the click can't play: it keeps to the beats found, so
-    /// listening to it says nothing of the tempo chosen.
-    private var clickNote: String? {
-        guard let foundBeatsBPM, let chosen = choice.flatMap(tempo.tempo(of:)) ?? tempo.fullSpeed,
-            !ClickGrid.canPlay(chosen, onBeatsAt: foundBeatsBPM)
-        else { return nil }
-        return "The click can't play \(chosen) BPM: it plays the beats found, "
-            + "\(Int(foundBeatsBPM.rounded())) BPM."
+    /// What the click plays for the tempo chosen, under Tap along; nil
+    /// without beats found. When it can't play that tempo (more than a BPM
+    /// off what it plays), what to make of it: a tempo near the drums'
+    /// beats is most likely taps that rushed or dragged.
+    func clickLine(isOn: Bool) -> String? {
+        guard let foundBeatsBPM, let chosen = chosenTempo else { return nil }
+        guard isOn else { return "Tick Click to hear the tempo chosen against the song." }
+        guard !ClickGrid.canPlay(chosen, onBeatsAt: foundBeatsBPM) else {
+            return "The click plays \(Self.shown(chosen))."
+        }
+        let plays = Int(
+            ClickGrid(fullSpeedBPM: chosen, foundBPM: foundBeatsBPM)
+                .tempoBPM(ofFound: foundBeatsBPM).rounded())
+        // A tab's tempo near the beats: the footer says what to choose.
+        guard roundingNote == nil else {
+            return "The click can't play \(chosen): it plays the drums' beats, \(plays) BPM."
+        }
+        guard Self.nearestShare(of: foundBeatsBPM, to: chosen) == plays else {
+            return "The click can't play \(Self.shown(chosen)), so it plays the drums' beats, "
+                + "\(plays) BPM. Choose the tempo listed whose click lands with your foot."
+        }
+        let off = chosen > plays ? "too fast" : "too slow"
+        return "The drums' beats come at \(plays) BPM, so the click can't play \(chosen). If "
+            + "its click lands with your foot, \(chosen) is \(off): choose \(plays)."
     }
 
-    /// For a tempo typed near the one estimated: tabs round, so the
-    /// recording may be the better measure. The click plays the same beats
-    /// for both, so it can't tell them apart.
+    /// The tempo of a third, half, all, twice or three times the beats
+    /// found at `foundBPM` nearest `bpm`, by how many times faster or
+    /// slower.
+    private static func nearestShare(of foundBPM: Double, to bpm: Int) -> Int? {
+        [1.0 / 3, 0.5, 1, 2, 3].map { foundBPM * $0 }
+            .min { abs(log($0 / Double(bpm))) < abs(log($1 / Double(bpm))) }
+            .map { Int($0.rounded()) }
+    }
+
+    /// For a tempo typed near the one estimated: a tab's tempo is often
+    /// rounded, a guess, or another recording's, so the recording's own
+    /// is the better measure, and where the click plays the same beats for
+    /// both, it can't tell them apart.
     private var roundingNote: String? {
         guard isEstimated, case .typed(let typed) = choice, let estimated = tempo.fullSpeed,
-            abs(Double(typed) / Double(estimated) - 1) <= Self.roundingLeeway
+            typed != estimated, abs(Double(typed) / Double(estimated) - 1) <= Self.roundingLeeway
         else { return nil }
+        let tabs = "A tab's tempo is often rounded, a guess, or from another recording"
         let sameClick = foundBeatsBPM.map {
             ClickGrid(fullSpeedBPM: typed, foundBPM: $0)
                 == ClickGrid(fullSpeedBPM: estimated, foundBPM: $0)
         }
-        let same = sameClick == true ? ", and the click plays the same beats for both" : ""
-        return "The recording measures \(estimated) BPM\(same). Tabs often round: keep "
-            + "\(estimated) unless you're sure of \(typed)."
+        guard sameClick == true else {
+            return "Estimated at \(estimated) BPM by listening. \(tabs): keep \(estimated) "
+                + "unless you're sure of \(typed)."
+        }
+        return "The song's beats come at \(estimated) BPM. \(tabs): choose \(estimated) to "
+            + "match this one."
     }
 
     /// How far a tab's tempo can be from the one estimated and still be
