@@ -63,12 +63,13 @@ private struct TopicRatingChart: View {
         }
     }
 
-    /// "↑ 24 today": the words in the text color, which green and gray at
-    /// this size fall short of; the arrow carries the color. "today", as
-    /// beside a line of many days the change read as theirs.
+    /// "↑ Up 24 today": the words in the text color, which green and gray
+    /// at this size fall short of; the arrow carries the color. "Up" says
+    /// what the arrow means to a reader new to ratings, and "today" that
+    /// the change isn't the whole line's.
     private func changeToday(_ change: Int) -> some View {
         Label {
-            Text("\(abs(change)) today").monospacedDigit()
+            Text("\(change > 0 ? "Up" : "Down") \(abs(change)) today").monospacedDigit()
         } icon: {
             Image(systemName: change > 0 ? "arrow.up" : "arrow.down")
                 .foregroundStyle(change > 0 ? Color.green : Color.secondary)
