@@ -77,7 +77,7 @@ extension QuizBank {
                 prompt: "What is the relative minor of \(key.name)?", answer: "\(minor) minor",
                 others: others("\(minor) minor", from: pool),
                 explanation:
-                    "A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: \(key.tonicName) down to \(minor).",
+                    "A relative minor shares its major key's notes and starts on its 6th: \(countingToTheSixth(of: key)).",
                 cardID: "relativeMinors-\(key.name)")
         }
     }
@@ -99,12 +99,20 @@ extension QuizBank {
                 id: "circle.isRelative.\(tonic).\(minor)", topic: .circleOfFifths, rank: rank,
                 statement: "\(minor) minor is the relative minor of \(key.name).", isTrue: isTrue,
                 explanation:
-                    "\(key.name)'s relative minor starts on its 6th note: \(key.relativeMinorName) minor."
+                    "\(key.name)'s relative minor starts on its 6th: \(countingToTheSixth(of: key))."
                     + (isTrue
                         ? ""
                         : " \(minor) minor is the relative minor of \(relativeMajor(ofMinor: minor)) major.")
             )
         }
+    }
+
+    /// "count up F major, F G A B♭ C D, and the 6th is D, so D minor": a
+    /// beginner may not know the major scale's notes to find its 6th.
+    private static func countingToTheSixth(of key: Key) -> String {
+        let upToTheSixth = key.spelledScale.prefix(6).joined(separator: " ")
+        let sixth = key.relativeMinorName
+        return "count up \(key.name), \(upToTheSixth), and the 6th is \(sixth), so \(sixth) minor"
     }
 
     /// Every real minor key, nearest to `key` on the circle first.

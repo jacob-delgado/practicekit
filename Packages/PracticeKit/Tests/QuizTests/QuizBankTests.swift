@@ -282,6 +282,26 @@ struct QuizBankTests {
         #expect(question.prompt == statement)
     }
 
+    /// A beginner may not know the major scale's notes, so a relative
+    /// minor's why counts up to its 6th.
+    @Test(arguments: [
+        (
+            "circle.relativeMinor.F",
+            "A relative minor shares its major key's notes and starts on its 6th: count up F major, F G A B♭ C D, and the 6th is D, so D minor."
+        ),
+        (
+            "circle.isRelative.C.E",
+            "C major's relative minor starts on its 6th: count up C major, C D E F G A, and the 6th is A, so A minor. E minor is the relative minor of G major."
+        ),
+    ])
+    func aRelativeMinorsWhyCountsUpToTheSixth(id: String, explanation: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.explanation == explanation)
+    }
+
     @Test func aChordShapeShownOnTheNeckKeepsTheStringsItMutes() throws {
         // Arrange
         let onTheNeck = QuizBank.all.compactMap { question -> ChordVoicing? in

@@ -560,13 +560,13 @@ Ear-training questions start on a different root each time they play.
 |---|---|---|---|---|
 | Which key is a fifth above C major, one step clockwise on the circle? |  | G major | F major; D major; B♭ major | A perfect fifth above C is G (count five letters starting on C). Clockwise, each step adds a sharp or takes away a flat. |
 | Which key is a fifth below C major, one step counter-clockwise on the circle? |  | F major | G major; B♭ major; D major | A perfect fifth below C is F: C is the fifth above it. Counter-clockwise, each step adds a flat or takes away a sharp. |
-| What is the relative minor of C major? |  | A minor | C minor; E minor; D minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: C down to A. |
-| What is the relative minor of G major? |  | E minor | G minor; B minor; A minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: G down to E. |
-| What is the relative minor of F major? |  | D minor | F minor; A minor; G minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: F down to D. |
-| A minor is the relative minor of C major. |  | True | False | C major's relative minor starts on its 6th note: A minor. |
-| E minor is the relative minor of C major. |  | False | True | C major's relative minor starts on its 6th note: A minor. E minor is the relative minor of G major. |
-| D minor is the relative minor of F major. |  | True | False | F major's relative minor starts on its 6th note: D minor. |
-| B minor is the relative minor of G major. |  | False | True | G major's relative minor starts on its 6th note: E minor. B minor is the relative minor of D major. |
+| What is the relative minor of C major? |  | A minor | C minor; E minor; D minor | A relative minor shares its major key's notes and starts on its 6th: count up C major, C D E F G A, and the 6th is A, so A minor. |
+| What is the relative minor of G major? |  | E minor | G minor; B minor; A minor | A relative minor shares its major key's notes and starts on its 6th: count up G major, G A B C D E, and the 6th is E, so E minor. |
+| What is the relative minor of F major? |  | D minor | F minor; A minor; G minor | A relative minor shares its major key's notes and starts on its 6th: count up F major, F G A B♭ C D, and the 6th is D, so D minor. |
+| A minor is the relative minor of C major. |  | True | False | C major's relative minor starts on its 6th: count up C major, C D E F G A, and the 6th is A, so A minor. |
+| E minor is the relative minor of C major. |  | False | True | C major's relative minor starts on its 6th: count up C major, C D E F G A, and the 6th is A, so A minor. E minor is the relative minor of G major. |
+| D minor is the relative minor of F major. |  | True | False | F major's relative minor starts on its 6th: count up F major, F G A B♭ C D, and the 6th is D, so D minor. |
+| B minor is the relative minor of G major. |  | False | True | G major's relative minor starts on its 6th: count up G major, G A B C D E, and the 6th is E, so E minor. B minor is the relative minor of D major. |
 
 ### Developing (14)
 
@@ -580,12 +580,12 @@ Ear-training questions start on a different root each time they play.
 | Which key is a fifth below B♭ major, one step counter-clockwise on the circle? |  | E♭ major | F major; A♭ major; C major | A perfect fifth below B♭ is E♭: B♭ is the fifth above it. Counter-clockwise, each step adds a flat or takes away a sharp. |
 | Which key is a fifth above F major, one step clockwise on the circle? |  | C major | B♭ major; G major; E♭ major | A perfect fifth above F is C (count five letters starting on F). Clockwise, each step adds a sharp or takes away a flat. |
 | Which key is a fifth below F major, one step counter-clockwise on the circle? |  | B♭ major | C major; E♭ major; G major | A perfect fifth below F is B♭: F is the fifth above it. Counter-clockwise, each step adds a flat or takes away a sharp. |
-| What is the relative minor of D major? |  | B minor | D minor; F♯ minor; E minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: D down to B. |
-| What is the relative minor of B♭ major? |  | G minor | B♭ minor; D minor; C minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: B♭ down to G. |
-| A minor is the relative minor of D major. |  | False | True | D major's relative minor starts on its 6th note: B minor. A minor is the relative minor of C major. |
-| B minor is the relative minor of D major. |  | True | False | D major's relative minor starts on its 6th note: B minor. |
-| G minor is the relative minor of B♭ major. |  | True | False | B♭ major's relative minor starts on its 6th note: G minor. |
-| D minor is the relative minor of B♭ major. |  | False | True | B♭ major's relative minor starts on its 6th note: G minor. D minor is the relative minor of F major. |
+| What is the relative minor of D major? |  | B minor | D minor; F♯ minor; E minor | A relative minor shares its major key's notes and starts on its 6th: count up D major, D E F♯ G A B, and the 6th is B, so B minor. |
+| What is the relative minor of B♭ major? |  | G minor | B♭ minor; D minor; C minor | A relative minor shares its major key's notes and starts on its 6th: count up B♭ major, B♭ C D E♭ F G, and the 6th is G, so G minor. |
+| A minor is the relative minor of D major. |  | False | True | D major's relative minor starts on its 6th: count up D major, D E F♯ G A B, and the 6th is B, so B minor. A minor is the relative minor of C major. |
+| B minor is the relative minor of D major. |  | True | False | D major's relative minor starts on its 6th: count up D major, D E F♯ G A B, and the 6th is B, so B minor. |
+| G minor is the relative minor of B♭ major. |  | True | False | B♭ major's relative minor starts on its 6th: count up B♭ major, B♭ C D E♭ F G, and the 6th is G, so G minor. |
+| D minor is the relative minor of B♭ major. |  | False | True | B♭ major's relative minor starts on its 6th: count up B♭ major, B♭ C D E♭ F G, and the 6th is G, so G minor. D minor is the relative minor of F major. |
 
 ### Intermediate (45)
 
@@ -605,20 +605,20 @@ Ear-training questions start on a different root each time they play.
 | Which key is a fifth below A♭ major, one step counter-clockwise on the circle? |  | D♭ major | E♭ major; F♯ major; B♭ major | A perfect fifth below A♭ is D♭: A♭ is the fifth above it. Counter-clockwise, each step adds a flat or takes away a sharp. |
 | Which key is a fifth above E♭ major, one step clockwise on the circle? |  | B♭ major | A♭ major; F major; D♭ major | A perfect fifth above E♭ is B♭ (count five letters starting on E♭). Clockwise, each step adds a sharp or takes away a flat. |
 | Which key is a fifth below E♭ major, one step counter-clockwise on the circle? |  | A♭ major | B♭ major; D♭ major; F major | A perfect fifth below E♭ is A♭: E♭ is the fifth above it. Counter-clockwise, each step adds a flat or takes away a sharp. |
-| What is the relative minor of A major? |  | F♯ minor | A minor; C♯ minor; B minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: A down to F♯. |
-| What is the relative minor of E major? |  | C♯ minor | E minor; G♯ minor; F♯ minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: E down to C♯. |
-| What is the relative minor of B major? |  | G♯ minor | B minor; D♯ minor; C♯ minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: B down to G♯. |
-| What is the relative minor of F♯ major? |  | D♯ minor | F♯ minor; A♯ minor; G♯ minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: F♯ down to D♯. |
-| What is the relative minor of D♭ major? |  | B♭ minor | F minor; E♭ minor; C minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: D♭ down to B♭. |
-| What is the relative minor of A♭ major? |  | F minor | A♭ minor; C minor; B♭ minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: A♭ down to F. |
-| What is the relative minor of E♭ major? |  | C minor | E♭ minor; G minor; F minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: E♭ down to C. |
-| What is the relative minor of G♭ major? |  | E♭ minor | B♭ minor; A♭ minor; F minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: G♭ down to E♭. |
-| What is the relative minor of C♯ major? |  | A♯ minor | C♯ minor; D♯ minor; G♯ minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: C♯ down to A♯. |
-| What is the relative minor of C♭ major? |  | A♭ minor | E♭ minor; B♭ minor; F minor | A relative minor shares its major key's notes and starts on its 6th note, a minor third below the tonic: C♭ down to A♭. |
-| F♯ minor is the relative minor of A major. |  | True | False | A major's relative minor starts on its 6th note: F♯ minor. |
-| G♯ minor is the relative minor of E major. |  | False | True | E major's relative minor starts on its 6th note: C♯ minor. G♯ minor is the relative minor of B major. |
-| C minor is the relative minor of E♭ major. |  | True | False | E♭ major's relative minor starts on its 6th note: C minor. |
-| C minor is the relative minor of A♭ major. |  | False | True | A♭ major's relative minor starts on its 6th note: F minor. C minor is the relative minor of E♭ major. |
+| What is the relative minor of A major? |  | F♯ minor | A minor; C♯ minor; B minor | A relative minor shares its major key's notes and starts on its 6th: count up A major, A B C♯ D E F♯, and the 6th is F♯, so F♯ minor. |
+| What is the relative minor of E major? |  | C♯ minor | E minor; G♯ minor; F♯ minor | A relative minor shares its major key's notes and starts on its 6th: count up E major, E F♯ G♯ A B C♯, and the 6th is C♯, so C♯ minor. |
+| What is the relative minor of B major? |  | G♯ minor | B minor; D♯ minor; C♯ minor | A relative minor shares its major key's notes and starts on its 6th: count up B major, B C♯ D♯ E F♯ G♯, and the 6th is G♯, so G♯ minor. |
+| What is the relative minor of F♯ major? |  | D♯ minor | F♯ minor; A♯ minor; G♯ minor | A relative minor shares its major key's notes and starts on its 6th: count up F♯ major, F♯ G♯ A♯ B C♯ D♯, and the 6th is D♯, so D♯ minor. |
+| What is the relative minor of D♭ major? |  | B♭ minor | F minor; E♭ minor; C minor | A relative minor shares its major key's notes and starts on its 6th: count up D♭ major, D♭ E♭ F G♭ A♭ B♭, and the 6th is B♭, so B♭ minor. |
+| What is the relative minor of A♭ major? |  | F minor | A♭ minor; C minor; B♭ minor | A relative minor shares its major key's notes and starts on its 6th: count up A♭ major, A♭ B♭ C D♭ E♭ F, and the 6th is F, so F minor. |
+| What is the relative minor of E♭ major? |  | C minor | E♭ minor; G minor; F minor | A relative minor shares its major key's notes and starts on its 6th: count up E♭ major, E♭ F G A♭ B♭ C, and the 6th is C, so C minor. |
+| What is the relative minor of G♭ major? |  | E♭ minor | B♭ minor; A♭ minor; F minor | A relative minor shares its major key's notes and starts on its 6th: count up G♭ major, G♭ A♭ B♭ C♭ D♭ E♭, and the 6th is E♭, so E♭ minor. |
+| What is the relative minor of C♯ major? |  | A♯ minor | C♯ minor; D♯ minor; G♯ minor | A relative minor shares its major key's notes and starts on its 6th: count up C♯ major, C♯ D♯ E♯ F♯ G♯ A♯, and the 6th is A♯, so A♯ minor. |
+| What is the relative minor of C♭ major? |  | A♭ minor | E♭ minor; B♭ minor; F minor | A relative minor shares its major key's notes and starts on its 6th: count up C♭ major, C♭ D♭ E♭ F♭ G♭ A♭, and the 6th is A♭, so A♭ minor. |
+| F♯ minor is the relative minor of A major. |  | True | False | A major's relative minor starts on its 6th: count up A major, A B C♯ D E F♯, and the 6th is F♯, so F♯ minor. |
+| G♯ minor is the relative minor of E major. |  | False | True | E major's relative minor starts on its 6th: count up E major, E F♯ G♯ A B C♯, and the 6th is C♯, so C♯ minor. G♯ minor is the relative minor of B major. |
+| C minor is the relative minor of E♭ major. |  | True | False | E♭ major's relative minor starts on its 6th: count up E♭ major, E♭ F G A♭ B♭ C, and the 6th is C, so C minor. |
+| C minor is the relative minor of A♭ major. |  | False | True | A♭ major's relative minor starts on its 6th: count up A♭ major, A♭ B♭ C D♭ E♭ F, and the 6th is F, so F minor. C minor is the relative minor of E♭ major. |
 | What is the relative major of A minor? |  | C major | A major; G major; F major | Go up a minor third from the minor key's tonic: A up to C. A minor and C major share the same notes. |
 | What is the relative major of E minor? |  | G major | E major; D major; C major | Go up a minor third from the minor key's tonic: E up to G. E minor and G major share the same notes. |
 | What is the relative major of B minor? |  | D major | B major; A major; G major | Go up a minor third from the minor key's tonic: B up to D. B minor and D major share the same notes. |
