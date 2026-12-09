@@ -51,6 +51,7 @@ final class SessionFlow {
                 journal: journal, problems: today.problems, corrector: corrector, person: person,
                 plan: plan,
                 songPath: today.songPath,
+                songName: songs.first { $0.relativePath == today.songPath }?.name,
                 details: today.details(of: plan, songs: songs),
                 targets: today.targets(songs: songs),
                 rules: today.rules,

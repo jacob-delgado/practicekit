@@ -27,6 +27,9 @@ final class SessionModel {
     let steps: [PracticeStep]
     /// What each step works on, in words, where it says more than its kind.
     let details: [String?]
+    /// The song's name as the library shows it, or its folder's when the
+    /// library has it no more; nil without a song.
+    let songName: String?
     /// The session as it runs: its state, steps, time and coaches
     /// (Practice's ``SessionRun``).
     private(set) var run: SessionRun
@@ -71,8 +74,9 @@ final class SessionModel {
 
     init(
         journal: Journal, problems: LibraryProblems, corrector: TempoCorrector, person: Person,
-        plan: ApprovedPlan, songPath: String?, details: [String?], targets: PlanTargets,
-        rules: PracticeRules, playableSongPaths: Set<String>, at date: Date = .now
+        plan: ApprovedPlan, songPath: String?, songName: String?, details: [String?],
+        targets: PlanTargets, rules: PracticeRules, playableSongPaths: Set<String>,
+        at date: Date = .now
     ) throws {
         self.journal = journal
         self.problems = problems
@@ -90,6 +94,7 @@ final class SessionModel {
         kinds = plan.steps.map(\.kind)
         steps = plan.steps.map(\.step)
         self.details = details
+        self.songName = songName ?? songPath.map { URL(filePath: $0).lastPathComponent }
         self.rules = rules
         run = SessionRun(plan: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
         now = date
