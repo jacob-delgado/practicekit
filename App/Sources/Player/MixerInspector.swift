@@ -54,8 +54,12 @@ private struct StemStrip: View {
         .accessibilityLabel("\(name) volume")
         Toggle("Mute", isOn: $settings.isMuted)
             .accessibilityLabel("Mute \(name)")
+        // "Solo" read as a guitar solo; the help and VoiceOver say what
+        // it does.
         Toggle("Solo", isOn: $settings.isSoloed)
             .accessibilityLabel("Solo \(name)")
+            .accessibilityHint("Hear only this")
+            .help("Hear only \(name.lowercased())")
         Picker("Speaker", selection: $settings.placement) {
             Text("Left").tag(Placement.left)
             Text("Both").tag(Placement.center)
