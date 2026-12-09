@@ -36,6 +36,12 @@ public struct HeldTempoLines: Equatable, Sendable {
             .flatMap(\.1).map { (line: $0.0, days: $0.1) }
     }
 
+    /// `line`'s days, oldest first; none for a line never held.
+    public func days(of line: TempoLine) -> [DayTempo] {
+        guard let section = line.sectionID else { return songs[line.songPath] ?? [] }
+        return sections[line.songPath]?.first { $0.id == section }?.days ?? []
+    }
+
     /// The name of `line`'s section, as it was when last held; nil for a
     /// song's whole line, or a section without a line.
     public func name(of line: TempoLine) -> String? {
