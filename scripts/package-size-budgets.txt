@@ -14,3 +14,8 @@
 # accessibility audit. Each new screen arrives with its UI test (App/CLAUDE.md),
 # so the folder grows with the app's screens and has no second reason to change.
 App/UITests 30 cohesive
+
+# One suite per type of the journal, as the package keeps them: the files of
+# Sources/Journal, and the goals' and the journal's own, which split by what
+# they test. A new journal type brings its suite.
+Packages/PracticeKit/Tests/JournalTests 13
