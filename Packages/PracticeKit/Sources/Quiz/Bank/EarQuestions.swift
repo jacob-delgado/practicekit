@@ -32,7 +32,7 @@ extension QuizBank {
     /// Going down.
     static let fallingCues = [
         "the same note", "the smallest step down, like a sigh", "a whole step down",
-        "a gentle, dark drop", "a bright drop, like the top of a major chord falling to its root",
+        "a gentle, dark drop", "a bright drop, like a major chord's third falling to its root",
         "settled, like a fifth turned upside down", "half an octave down: unsettled",
         "a strong drop to the note below, like a bass line going home", "a wide, sad drop",
         "a wide drop", "a big drop, nearly an octave", "nearly an octave down",

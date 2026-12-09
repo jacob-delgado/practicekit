@@ -171,6 +171,17 @@ struct QuizBankTests {
         #expect(question.explanation == explanation)
     }
 
+    @Test func aMajorThirdFallingSoundsLikeAMajorChordsThirdFallingToItsRoot() throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == "ear.down.4" })
+
+        // Assert
+        #expect(
+            question.explanation
+                == "Major third going down: 4 half steps (4 frets), a bright drop, like a major chord's third falling to its root."
+        )
+    }
+
     @Test func aShapesWhyNamesItsChordInFull() throws {
         // Act: the open E, a box or dots
         let shape = try #require(
