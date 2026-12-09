@@ -597,7 +597,9 @@ suggestion the user takes is recorded.
   major"). **How to play it** says it in words: for a mode, its home's
   major or minor shape with the note changed; where the first finger
   starts, where the hand moves up for a string, and which strings stretch
-  two whole steps (fingers 1, 2 and 4); then how to practice it: to the
+  two whole steps (fingers 1, 2 and 4); how to pick and fret it ("Pick
+  down-up, alternating, starting down. One finger per fret, fingertips
+  just behind the fret, fingers hovering close."); then how to practice it: to the
   click, as the part being played asks (one note a click at 80 BPM, slower
   at first and 5 BPM faster after 5 clean in a row, "right comes before
   fast"; then two a click at 60; then eyes closed), with which runs count;
