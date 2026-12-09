@@ -634,7 +634,10 @@ suggestion the user takes is recorded.
   the scale step opens with it, *From memory: A minor pentatonic,
   position 1*, with no neck, sound or how-to to lean on, played once up
   and down at one note a click with the click at 80 BPM and judged with
-  Clean or Miss (Return or Delete), which count no rep of the step's own
+  Clean or Miss (Return or Delete), which the step defines: "Clean: up
+  and down without stopping, in the shape; one slipped note still
+  counts. Miss: you stopped, lost the shape, or had to think where to go
+  next." A miss only brings it back sooner, it says. These count no rep of the step's own
   scale (the coach says so, in place of its count). Then the step's own work shows, under how it went: "Clean from
   memory: A minor pentatonic (position 1) stays passed"; a miss, the day
   it is played from memory again; a second miss in a row, that it comes
@@ -652,7 +655,9 @@ suggestion the user takes is recorded.
   is from memory, judged Clean or Miss before the neck shows (until then
   the step is headed *From memory: …*, without the lines about the
   scale's notes, which would give the run away), and the
-  rest of the minute is played relaxed, with nothing to count at its
+  rest of the minute is played relaxed (up and down, then short phrases
+  of the person's own, each ending on home, over the drone), with
+  nothing to count at its
   end. *How to play it* is folded away in a review, so the first time's
   instructions don't read as the review's. Passing a scale says when it
   comes back, in plain words, naming it ("You'll play A minor
