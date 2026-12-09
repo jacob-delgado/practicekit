@@ -89,13 +89,16 @@ struct MinuteDrillView: View {
     static let cleanMeans =
         "Clean: every string of the new chord rings (those marked × stay silent)."
 
-    /// Stop and Restart, while a minute is under way.
+    /// Stop and Restart, while a minute is under way; Restart once it is
+    /// past its count-in.
     private var underWay: some View {
         HStack {
             Button("Stop the Minute") { model.stopDrill() }
                 .help("End the minute without counting it")
             Button("Restart the Minute") { model.restartDrill(countIn: metronome.leadIn()) }
                 .help("Start the minute over, counted in")
+                // Nothing has been played yet to start over.
+                .disabled(model.isCountingIn)
         }
     }
 

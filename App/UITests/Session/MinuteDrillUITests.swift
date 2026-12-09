@@ -10,10 +10,15 @@ final class MinuteDrillUITests: XCTestCase {
 
     /// A five-minute session on A to D, chosen without a song, at its
     /// drill, with the click at `clickBPM`: at 30 BPM a one-bar count-in
-    /// lasts 8 seconds, long enough to act in.
+    /// lasts 8 seconds, long enough to act in. A minute lasts 2 seconds
+    /// under UI test, or `minuteSeconds`, long enough to act in.
     @MainActor
-    private func drillAToD(clickBPM: Int = 100) -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"], screen: "1600x1000").launch()
+    private func drillAToD(clickBPM: Int = 100, minuteSeconds: Int? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        if let minuteSeconds {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_DRILL_MINUTE"] = "\(minuteSeconds)"
+        }
+        _ = FixtureLibrary(songs: ["Song A"], screen: "1600x1000").launch(app)
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
         let bar = app.groups["PlayerBar"]
@@ -47,12 +52,12 @@ final class MinuteDrillUITests: XCTestCase {
         app.buttons["Start the Minute"].click()
 
         // Assert: counted in, each beat said with the bar's ("1 of 4"), with
-        // Stop and Restart
+        // Stop, and Restart waiting for there to be something to restart
         XCTAssertTrue(app.staticTexts[Self.countingIn].waitForExistence(timeout: 5))
         let beat = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Counting in, beat ' AND label ENDSWITH ' of 4'"))
         XCTAssertTrue(beat.firstMatch.exists)
-        XCTAssertTrue(app.buttons["Restart the Minute"].exists)
+        XCTAssertFalse(app.buttons["Restart the Minute"].isEnabled)
         try app.auditAccessibility()
 
         // Act: stop
@@ -66,17 +71,24 @@ final class MinuteDrillUITests: XCTestCase {
 
     @MainActor
     func testRestartStartsTheMinuteOverCountedIn() throws {
-        // Arrange: 5 seconds into the 8-second count-in, then 2 of minute
-        let app = drillAToD(clickBPM: 30)
+        // Arrange: 3 seconds into a 6-second minute, after its 2.4-second
+        // count-in
+        let app = drillAToD(minuteSeconds: 6)
         app.buttons["Start the Minute"].click()
-        XCTAssertTrue(app.staticTexts[Self.countingIn].waitForExistence(timeout: 5))
-        sleep(5)
+        let restart = app.buttons["Restart the Minute"]
+        XCTAssertTrue(restart.waitForExistence(timeout: 5))
+        let running = expectation(
+            for: NSPredicate(format: "isEnabled == true"), evaluatedWith: restart)
+        wait(for: [running], timeout: 5)
+        sleep(3)
 
         // Act
-        app.buttons["Restart the Minute"].click()
+        restart.click()
 
-        // Assert: not over when the first would have been, then over
-        XCTAssertFalse(app.staticTexts[Self.howMany].waitForExistence(timeout: 6))
+        // Assert: counted in again, not over when the first would have
+        // been, then over
+        XCTAssertTrue(app.staticTexts[Self.countingIn].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts[Self.howMany].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
     }
 
