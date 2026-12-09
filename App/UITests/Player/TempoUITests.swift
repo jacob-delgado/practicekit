@@ -52,6 +52,30 @@ final class TempoUITests: XCTestCase {
     }
 
     @MainActor
+    func testSpacePlaysInSongTempoAndEscapeLeavesTheTempoAsItWas() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        openSong(app)
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act: play, to tap along: Space
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: playing
+        XCTAssertTrue(sheet.buttons["Pause"].waitForExistence(timeout: 5))
+
+        // Act: choose Half, then leave: Escape
+        sheet.radioButtons["Half: 60 BPM"].click()
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: closed, the tempo as it was
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(tempo("120 BPM, estimated", in: app).exists)
+    }
+
+    @MainActor
     func testATempoIsTappedByKeys() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
