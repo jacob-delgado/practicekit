@@ -10,7 +10,7 @@ struct MetronomeView: View {
         Form {
             Section {
                 tempo
-                lights
+                BeatLightRow(model: model)
                 if let counting = Self.counting(model.settings.meter) {
                     Text(counting)
                 }
@@ -186,33 +186,6 @@ struct MetronomeView: View {
             ? "In \(meter.name) each beat is an eighth note: the tempo counts eighths." : nil
     }
 
-    /// The beat lights, saying under them that they can be clicked.
-    private var lights: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            lightRow
-            Text("Click a light to change its beat: strong accent, accent, normal or silent.")
-                .font(.callout)
-        }
-    }
-
-    private var lightRow: some View {
-        HStack(spacing: 10) {
-            ForEach(0..<model.settings.beatsPerBar, id: \.self) { beat in
-                let emphasis = model.settings.emphasis(ofBeat: beat)
-                Button {
-                    model.cycle(beat: beat)
-                } label: {
-                    BeatLight(emphasis: emphasis, isLit: model.beat == beat)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Beat \(beat + 1): \(Self.word(emphasis))")
-            }
-        }
-        // As tall as a strong accent's light, so the form keeps still
-        // whichever the bar has.
-        .frame(minHeight: BeatLight.largest)
-    }
-
     /// The presets but the groupings, which have a row of their own.
     private var emphasisPresets: [EmphasisPreset] {
         model.settings.presets.filter { $0.grouping == nil }
@@ -282,67 +255,6 @@ struct MetronomeView: View {
                     model.settings.trainerCapBPM, model.settings.tempoBPM + 20)
             })
     }
-
-    private static func word(_ emphasis: BeatEmphasis) -> String {
-        switch emphasis {
-        case .strongAccent: "strong accent"
-        case .accent: "accent"
-        case .normal: "normal"
-        case .silent: "silent"
-        }
-    }
-}
-
-/// A beat's light, told apart by shape as well as color: an accent is a
-/// larger amber light, a strong accent the same ringed, a normal beat a
-/// blue one, and a silent beat an empty dashed ring. Each is outlined, so
-/// it stands out from the card at 3:1 whatever its color. Lit, it is
-/// brighter and ringed.
-private struct BeatLight: View {
-    let emphasis: BeatEmphasis
-    let isLit: Bool
-
-    /// The widest light, a strong accent's with its ring.
-    static let largest: CGFloat = 48
-
-    var body: some View {
-        ZStack {
-            if emphasis == .strongAccent {
-                Circle().strokeBorder(isLit ? .primary : .secondary, lineWidth: 2)
-            }
-            light
-                .overlay(Circle().stroke(.primary.opacity(isLit ? 0.8 : 0), lineWidth: 2))
-                .frame(width: lightSize, height: lightSize)
-        }
-        .frame(width: size, height: size)
-        .contentShape(.circle)
-    }
-
-    @ViewBuilder private var light: some View {
-        switch emphasis {
-        case .strongAccent, .accent: disc(.orange)
-        case .normal: disc(.blue)
-        case .silent:
-            Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
-        }
-    }
-
-    /// A filled light: unlit, dimmer but still its color.
-    private func disc(_ color: Color) -> some View {
-        Circle()
-            .fill(color.opacity(isLit ? 1 : 0.6))
-            .overlay(Circle().strokeBorder(.secondary, lineWidth: 1.5))
-    }
-
-    /// The light itself, inside a strong accent's ring.
-    private var lightSize: CGFloat {
-        switch emphasis {
-        case .strongAccent, .accent: 38
-        case .normal, .silent: 28
-        }
-    }
-
-    private var size: CGFloat { emphasis == .strongAccent ? Self.largest : lightSize }
 }
 
 #Preview("Stopped, 4/4") {
