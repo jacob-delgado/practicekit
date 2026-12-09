@@ -322,13 +322,16 @@ public enum ChordShapes {
             let isOpen = PitchClass(string.open).value == chord.root.value
             let root = isOpen ? 0 : fret(of: chord.root, onStringTuned: string.open)
             let shape = (offsets(string.frets, at: root), isOpen ? string.atNut : string.moved)
-            let from = "Root, fifth and octave, from the \(isOpen ? "open " : "")\(string.name)."
+            let what =
+                "A power chord: root, fifth and octave\(isOpen ? ", with the \(string.name) open" : "")."
             let note =
                 chord.quality == .power
-                ? from : "\(from) For rock rhythm when the full chord is too much."
+                ? what : "\(what) For rock rhythm when the full chord is too much."
+            // Two power chords share a name, so each says where its root is.
             let name = Chord(root: chord.root, quality: .power).symbol
             var power = voicing(
-                .power, shape, id: string.id, title: "\(name) power chord", note: note)
+                .power, shape, id: string.id, title: "\(name), from the \(string.shortName)",
+                note: note)
             power.isSubstitute = chord.quality != .power
             return power
         }
@@ -344,13 +347,15 @@ private struct PowerString {
     let atNut: [Int]
     let id: String
     let name: String
+    /// The name a card's title has room for: "low E".
+    let shortName: String
 
     static let both = [
         PowerString(
             open: 40, frets: [0, 2, 2, -1, -1, -1], moved: [1, 3, 4, 0, 0, 0],
-            atNut: [0, 1, 2, 0, 0, 0], id: "power", name: "low E string"),
+            atNut: [0, 1, 2, 0, 0, 0], id: "power", name: "low E string", shortName: "low E"),
         PowerString(
             open: 45, frets: [-1, 0, 2, 2, -1, -1], moved: [0, 1, 3, 4, 0, 0],
-            atNut: [0, 0, 1, 2, 0, 0], id: "power-A", name: "A string"),
+            atNut: [0, 0, 1, 2, 0, 0], id: "power-A", name: "A string", shortName: "A string"),
     ]
 }
