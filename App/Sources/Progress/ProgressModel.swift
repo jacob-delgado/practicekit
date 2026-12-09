@@ -111,6 +111,9 @@ final class ProgressModel {
     private(set) var changeDays: [ChangeDay] = []
     /// Where the person's flash cards are now.
     private(set) var cards = CardTally(boxes: [], reviews: 0)
+    /// The average day's share of flash cards right the first time they
+    /// came up, in the range shown; nil with none answered.
+    private(set) var cardsRightFirstTime: Double?
     /// Each topic's Daily Quiz rating at the end of each quiz day in range.
     private(set) var quizRatings: [RatingPoint] = []
     /// Each topic's Daily Quiz rating now.
@@ -157,6 +160,9 @@ final class ProgressModel {
         try refreshTempo(for: person, in: span)
         scaleStages = Self.scaleStages(try journal.scaleProgress(for: person))
         cards = Self.cardTally(Array(try journal.cardReviews(for: person).values))
+        let firstTimes = try rightFirstTime(of: person, in: span)
+        cardsRightFirstTime =
+            firstTimes.isEmpty ? nil : firstTimes.reduce(0, +) / Double(firstTimes.count)
         let quiz = try QuizRecords.all(in: journal, for: person)
         quizRatings = QuizRecords.ratingPoints(quiz, from: start)
         quizStandings = QuizRating.standings(from: quiz)
