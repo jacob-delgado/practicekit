@@ -290,7 +290,7 @@ final class CoachCountUITests: XCTestCase {
                 NSPredicate(format: "label == %@ OR value == %@", prompt, prompt)
             ).firstMatch.exists, "the cold run asked of the chorus")
         app.buttons["Clean"].click()
-        XCTAssertTrue(app.staticTexts["Clean in a row"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].waitForExistence(timeout: 5))
 
         // Act: Clear Loop, by its key
         app.typeKey("\\", modifierFlags: [])

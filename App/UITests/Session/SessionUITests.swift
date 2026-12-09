@@ -56,7 +56,7 @@ final class SessionUITests: XCTestCase {
         app.buttons["Clean"].click()
 
         // Assert: said with the reps after it
-        XCTAssertTrue(app.staticTexts["Clean in a row"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["\(clean) Unsure? Call it a miss."].exists)
     }
 

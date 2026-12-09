@@ -107,11 +107,15 @@ struct CoachView: View {
     }
 
     /// What the dots count: "Clean in a row", saying what for while it
-    /// isn't the step's own ("Clean in a row: Chorus alone"). Once passed,
-    /// said only then, under the line saying so.
+    /// isn't the step's own ("Clean in a row: Chorus alone"), and that it
+    /// comes next right after the cold run ("Next: 5 clean in a row"), as
+    /// five empty dots under a clean cold run read as if it didn't count.
+    /// Once passed, said only then, under the line saying so.
     private var countHeading: String? {
         if let countsFor = model.countsFor { return "Clean in a row: \(countsFor)" }
-        return model.coach.hasPassed ? nil : "Clean in a row"
+        if model.coach.hasPassed { return nil }
+        let countStarts = model.coach.coldRun != nil && model.coach.reps.isEmpty
+        return countStarts ? "Next: \(model.coach.target) clean in a row" : "Clean in a row"
     }
 }
 

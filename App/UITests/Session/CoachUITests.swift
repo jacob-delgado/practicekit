@@ -69,7 +69,7 @@ final class CoachUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: the count's Clean and Miss, the same
-        XCTAssertTrue(app.staticTexts["Clean in a row"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["↩ Return"].exists)
         XCTAssertFalse(app.staticTexts["⌫ Delete"].exists)
     }
@@ -191,7 +191,7 @@ final class CoachUITests: XCTestCase {
         app.menuItems["Pedal: Clean"].click()
 
         // Assert: the cold run is still to come, so nothing was recorded
-        XCTAssertFalse(app.staticTexts["Clean in a row"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["Next: 5 clean in a row"].waitForExistence(timeout: 2))
         XCTAssertTrue(
             app.staticTexts[
                 "Cold run first: play Song Unreadable once, before practicing it. A miss is normal: it shows what to work on today."
