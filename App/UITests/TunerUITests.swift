@@ -23,7 +23,7 @@ final class TunerUITests: XCTestCase {
         let tuner = app.windows["Tuner"]
         XCTAssertTrue(tuner.staticTexts["A 2"].waitForExistence(timeout: 10))
         XCTAssertTrue(
-            tuner.staticTexts["Sharp: loosen below the note, then tune up to it"]
+            tuner.staticTexts["Sharp: loosen it a little below A, then tighten up to it"]
                 .waitForExistence(timeout: 5))
         let cents = tuner.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'cents'"))
         XCTAssertEqual(cents.count, 0)
@@ -79,7 +79,7 @@ final class TunerUITests: XCTestCase {
         XCTAssertTrue(auto.isSelected)
         XCTAssertFalse(tuner.buttons["E string"].isSelected)
         XCTAssertTrue(
-            tuner.staticTexts["Sharp: loosen below the note, then tune up to it"]
+            tuner.staticTexts["Sharp: loosen it a little below A, then tighten up to it"]
                 .waitForExistence(timeout: 5))
     }
 

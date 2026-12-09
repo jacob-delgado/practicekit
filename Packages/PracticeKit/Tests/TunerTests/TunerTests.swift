@@ -89,7 +89,7 @@ struct TunerReadingTests {
         #expect(reading.note == "E" && reading.octave == 2)
         #expect(abs((reading.cents ?? 0) - 12) < 0.2)
         #expect(reading.string?.name == "E")
-        #expect(reading.advice == "Sharp: loosen below the note, then tune up to it")
+        #expect(reading.advice == "Sharp: loosen it a little below E, then tighten up to it")
     }
 
     @Test func aFlatBReadsFlatOnTheBString() {
@@ -98,7 +98,7 @@ struct TunerReadingTests {
 
         // Assert
         #expect(reading.string?.name == "B")
-        #expect(reading.advice == "Flat: tune up to the note")
+        #expect(reading.advice == "Flat: tighten up to B")
     }
 
     @Test func aLowEFarFlatIsMeasuredFromETheStringItIsTuning() {

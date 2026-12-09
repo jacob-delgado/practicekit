@@ -552,8 +552,9 @@ suggestion the user takes is recorded.
   with the middle mark, only once a note is heard, so the idle tuner never
   looks in tune; *Tuning: Standard*, which lists the ten tunings to
   choose one from; tuning advice in plain words,
-  never cents ("Sharp: loosen below the note, then tune up to it", as a
-  string tuned up to pitch holds it; "Flat: tune up to the note"), *I'll
+  never cents, naming the string's note ("Sharp: loosen it a little below
+  E, then tighten up to it", as a string tightened up to pitch holds it;
+  "Flat: tighten up to E"), *I'll
   use my own tuner*. Reference A = 440 Hz, set in Settings › Advanced; the
   tuner says when it isn't 440.
 - **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
