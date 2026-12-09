@@ -22,13 +22,15 @@ struct MinuteDrillView: View {
         Group {
             switch model.drill {
             case .none, .chosen(_, .ready):
+                howTo
                 Button("Start the Minute") { model.startDrill(countIn: metronome.leadIn()) }
             case .chosen(_, .countingIn):
                 TimelineView(.periodic(from: .now, by: 0.05)) { context in
                     countIn(at: context.date)
                         .onChange(of: context.date) { _, date in model.tick(date) }
                 }
-                Text("Counting in: start changing on the beat after the count.")
+                Text("Counting in: start after the count.")
+                howTo
                 underWay
             case .chosen(_, .running), .chosen(_, .held):
                 TimelineView(.periodic(from: .now, by: 0.2)) { context in
@@ -39,9 +41,8 @@ struct MinuteDrillView: View {
                 }
                 if case .chosen(_, .held) = model.drill {
                     Text("Held while the session is paused.")
-                } else {
-                    Text("Change back and forth. Count each clean change.")
                 }
+                howTo
                 underWay
             case .chosen(_, .counting):
                 counting
@@ -68,6 +69,24 @@ struct MinuteDrillView: View {
             .font(Self.clockFont)
             .accessibilityLabel("Counting in, beat \(beat)")
     }
+
+    /// What a change is and its pace, which the click doesn't set, and
+    /// what makes one clean: said until the minute is up.
+    @ViewBuilder
+    private var howTo: some View {
+        if let change = model.drill.change {
+            let (from, to) = (change.from.symbol, change.to.symbol)
+            Text(
+                "Strum once on each chord: \(from) to \(to) is one, back to \(from) is two. Not in time: as fast as it stays clean. The click only counts you in."
+            )
+            Text(Self.cleanMeans)
+        }
+    }
+
+    /// A change is clean when the chord changed to sounds whole: the
+    /// strings it marks × are the only ones left silent.
+    static let cleanMeans =
+        "Clean: every string of the new chord rings (those marked × stay silent)."
 
     /// Stop and Restart, while a minute is under way.
     private var underWay: some View {
