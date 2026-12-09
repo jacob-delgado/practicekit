@@ -1,14 +1,14 @@
 import XCTest
 
 /// Lesson days: marked from the calendar, an open day or the Session menu,
-/// and rated after practice.
+/// and rated on their day in the journal.
 final class LessonDayUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
     @MainActor
-    func testALessonDayIsMarkedAndRatedAfterPractice() throws {
+    func testALessonIsRatedOnItsDayNotAfterPractice() throws {
         // Arrange: mark today a lesson day in the journal
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
@@ -22,7 +22,7 @@ final class LessonDayUITests: XCTestCase {
         app.menuItems["Mark as Lesson Day"].click()
         let marked = cell.label.hasSuffix("lesson day")
 
-        // Act: practice Song A, then finish
+        // Act: practice Song A and finish, then open the day
         app.outlines["Songs"].staticTexts["Today"].click()
         app.buttons["Song to work on today: none chosen"].click()
         app.sheets.staticTexts["Song A"].click()
@@ -30,15 +30,28 @@ final class LessonDayUITests: XCTestCase {
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         app.finishSession()
-
-        // Assert: the session, the song and the lesson are each rated
-        XCTAssertTrue(marked, "the day is marked a lesson day")
-        XCTAssertTrue(app.sheets.staticTexts["How was the lesson?"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.sheets.staticTexts["How did Song A feel?"].exists)
-        try app.auditAccessibility()
-        app.sheets.buttons["Too Easy: the lesson"].click()
+        let asksOnce = app.sheets.staticTexts["How did Song A feel?"].exists
+        let asksAboutTheLesson = app.sheets.staticTexts["How was the lesson?"].exists
         app.sheets.buttons["About Right: Song A"].click()
         app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(app.buttons["Expand All"].waitForExistence(timeout: 10))
+        app.buttons["Expand All"].click()
+        let tooEasy = app.buttons["Too Easy: the lesson"]
+        XCTAssertTrue(tooEasy.waitForExistence(timeout: 5))
+        tooEasy.click()
+
+        // Assert: one question after practice, the song's; the lesson is
+        // rated on its day, which says so
+        XCTAssertTrue(marked, "the day is marked a lesson day")
+        XCTAssertTrue(asksOnce)
+        XCTAssertFalse(asksAboutTheLesson)
+        let rated = app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@", "Lesson: Too Easy", "Lesson: Too Easy")
+        ).firstMatch
+        XCTAssertTrue(rated.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
     }
 
     @MainActor

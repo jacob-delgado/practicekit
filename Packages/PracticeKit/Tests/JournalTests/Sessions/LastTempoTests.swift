@@ -1,0 +1,85 @@
+import Foundation
+import Journal
+import Testing
+
+/// The tempo a session's song was last played at: what its rating asked
+/// about, said again beside the rating in the journal.
+@MainActor
+struct LastTempoTests {
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+
+    /// A session in `journal` of `steps`, on Song A unless `song` is nil.
+    private static func session(
+        in journal: Journal, song: String? = "Song A",
+        steps: [(kind: String, minutes: Int)] = [("song", 10), ("song", 10)]
+    ) throws -> PracticeSession {
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        return try journal.startSession(
+            for: sam, plannedMinutes: 20, songPath: song, steps: steps, at: monday)
+    }
+
+    /// Plays a clean rep at each of `tempos` in `steps`, a minute apart.
+    private static func play(
+        _ tempos: [(step: Int, bpm: Int?)], in session: PracticeSession, journal: Journal
+    ) throws {
+        let steps = session.orderedSteps
+        for (minute, rep) in tempos.enumerated() {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: rep.bpm, in: steps[rep.step],
+                at: monday + Double(minute + 1) * 60)
+        }
+    }
+
+    @Test func theLastRunWithATempoGivesIt() throws {
+        // Arrange: 80 in the first step, 84 in the second, then a run with
+        // the click off
+        let journal = try Journal(url: nil)
+        let session = try Self.session(in: journal)
+        try Self.play([(0, 80), (1, 84), (1, nil)], in: session, journal: journal)
+
+        // Act
+        let tempo = session.songTempoBPM
+
+        // Assert
+        #expect(tempo == 84)
+    }
+
+    @Test func aWarmUpPlayedLaterIsntTheSongs() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let session = try Self.session(in: journal, steps: [("song", 10), ("warmUp", 5)])
+        try Self.play([(0, 80), (1, 120)], in: session, journal: journal)
+
+        // Act
+        let tempo = session.songTempoBPM
+
+        // Assert
+        #expect(tempo == 80)
+    }
+
+    @Test func runsWithoutATempoGiveNone() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let session = try Self.session(in: journal)
+        try Self.play([(0, nil)], in: session, journal: journal)
+
+        // Act
+        let tempo = session.songTempoBPM
+
+        // Assert
+        #expect(tempo == nil)
+    }
+
+    @Test func aSessionWithoutASongHasNone() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let session = try Self.session(in: journal, song: nil, steps: [("warmUp", 5)])
+        try Self.play([(0, 120)], in: session, journal: journal)
+
+        // Act
+        let tempo = session.songTempoBPM
+
+        // Assert
+        #expect(tempo == nil)
+    }
+}

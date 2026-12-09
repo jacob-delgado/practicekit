@@ -423,13 +423,18 @@ by the input and output latency; tempo and length lock once a loop exists.
   again next session; past 5, the best 5's tempo, as Progress charts it:
   "8; the best 5 in a row at 70 BPM"),
   goals met, then
-  how hard it felt, Too Hard, About Right or Too Easy, for the
-  session, each song practiced, and the lesson on a lesson day: each a
+  one question, how hard it felt: "How did Harbor Road feel at 80
+  BPM?", at the tempo the song was last played at, or "How did the
+  session feel?" without a song, saved for the session and its song
+  alike (three questions in a row, the session's, the song's and the
+  lesson's, read as a form at the end of practice, when the song is
+  what was worked on). Too Hard, About Right or Too Easy, each a
   word with a gauge of its own, its needle low for too easy and high for
   too hard, in one neutral color, since hard isn't bad (deliberate
   practice should feel hard), and under them "About right is hard but
   doable: some runs clean, some not." The journal reads "Felt about
-  right." Then Add a
+  right." A lesson is rated on its day in the journal, not here: it
+  isn't practice, and is often had away from the Mac. Then Add a
   Note…. Done (Return) closes it, keeping what was
   picked; a rating left unpicked is skipped. Then the person goes
   back to where they planned it from: Today, or
@@ -1090,7 +1095,10 @@ suggestion the user takes is recorded.
   felt, goals met, songs. Expanded: summary, key numbers, goals, what
   happened (time-stamped), the person's notes ("What broke, and what fixed
   it"), teacher comments, and *Mark as Lesson Day* (or *Unmark Lesson
-  Day*). *Expand all*, *Collapse all*. Choosing a calendar day opens it.
+  Day*); on a lesson day, above it, "How was the lesson?" with the same
+  Too Hard, About Right and Too Easy, and the badge then reads "Lesson:
+  Too Easy". *Expand all*, *Collapse all*. Choosing a calendar day opens
+  it.
 - A lesson day is marked from the open day, a calendar day's menu
   (Control-click), or *Session › Mark Today as a Lesson Day* (*Unmark
   Today as a Lesson Day*) on Today or the Journal; the calendar's caption
