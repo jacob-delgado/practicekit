@@ -38,8 +38,14 @@ final class TunerModel {
     /// The pitch of A; 440 Hz unless the person changes it in Settings ›
     /// Advanced.
     var reference: Double { AppSettings.tuningPitchHertz }
-    /// The tuning to tune to; a song's own when its player asks.
-    var tuning = GuitarTuning.standard
+    /// The tuning, and the string measured from.
+    private(set) var target = TuningTarget()
+    /// The tuning to tune to; a song's own when its player asks. Another
+    /// tuning finds the string played again.
+    var tuning: GuitarTuning {
+        get { target.tuning }
+        set { target.choose(newValue) }
+    }
     private let source: any SampleSource
     /// Whether `source` may be heard: by default, whether the person allows
     /// the microphone, asked the first time.
@@ -81,14 +87,22 @@ final class TunerModel {
         state = .idle
     }
 
-    func pluck(_ string: GuitarString) {
+    /// The person clicked `string`: its note plays, and it alone is
+    /// measured from until Auto or another tuning.
+    func pick(_ string: GuitarString) {
+        target.choose(.string(string))
         tone.pluck(hertz: string.hertz(pitchOfA: reference))
+    }
+
+    /// Finds the string played again.
+    func chooseAuto() {
+        target.choose(.auto)
     }
 
     private func show(_ hertz: Double?) {
         guard isListening else { return }
         if let hertz {
-            state = .listening(TunerReading(hertz: hertz, pitchOfA: reference, tuning: tuning))
+            state = .listening(target.reading(hertz: hertz, pitchOfA: reference))
             quietBlocks = 0
         } else {
             quietBlocks += 1
@@ -113,22 +127,26 @@ final class TunerModel {
 
 extension TunerModel {
     /// A tuner for previews in `tuning`, its reference strings silent, that
-    /// hears `signal`; `allowed` false is a person who hasn't allowed the
-    /// microphone; `pitch` is A's, set in the previews' settings. A
+    /// hears `signal`, measuring from the string numbered `chosenString`
+    /// or, with none, the nearest; `allowed` false is a person who hasn't
+    /// allowed the microphone; `pitch` is A's, set in the previews'
+    /// settings. A
     /// string's reading shows from the first frame, already listening, so
     /// its input is never started: heard, the reading would arrive a few
     /// blocks after listening starts, after Xcode has taken its picture.
     static func preview(
-        _ signal: SynthesizedInput.Signal, tuning: GuitarTuning = .standard, allowed: Bool = true,
-        pitch: Double = 440
+        _ signal: SynthesizedInput.Signal, tuning: GuitarTuning = .standard,
+        chosenString: Int? = nil, allowed: Bool = true, pitch: Double = 440
     ) -> TunerModel {
         UserDefaults.previews.set(pitch, forKey: AppSettings.tuningPitch)
         let model = TunerModel(
             source: SynthesizedInput(signal), silentReference: true, mayListen: { allowed })
         model.tuning = tuning
+        if let string = tuning.strings.first(where: { $0.number == chosenString }) {
+            model.target.choose(.string(string))
+        }
         if allowed, case .string(let hertz) = signal {
-            model.state = .listening(
-                TunerReading(hertz: hertz, pitchOfA: model.reference, tuning: tuning))
+            model.state = .listening(model.target.reading(hertz: hertz, pitchOfA: model.reference))
         }
         return model
     }

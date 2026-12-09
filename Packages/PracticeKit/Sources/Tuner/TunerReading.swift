@@ -15,6 +15,17 @@ public struct GuitarString: Equatable, Sendable {
     /// "E".
     public let name: String
 
+    /// Its number as an ordinal: "1st" for the top string, "6th" for the
+    /// low one.
+    public var ordinal: String {
+        switch number {
+        case 1: "1st"
+        case 2: "2nd"
+        case 3: "3rd"
+        default: "\(number)th"
+        }
+    }
+
     /// Its pitch with A4 at `pitchOfA` hertz.
     public func hertz(pitchOfA: Double) -> Double {
         pitchOfA * pow(2, Double(midi - 69) / 12)
@@ -64,25 +75,36 @@ public struct TunerReading: Equatable, Sendable {
     /// The nearest note as a MIDI number.
     private let heardMIDI: Int
 
-    /// The reading for `hertz` with A4 at `pitchOfA` hertz, on the nearest
-    /// of `tuning`'s strings and spelled as the tuning is written.
-    public init(hertz: Double, pitchOfA: Double = 440, tuning: GuitarTuning = .standard) {
+    /// The reading for `hertz` with A4 at `pitchOfA` hertz, on the string
+    /// `choice` names, or the nearest of `tuning`'s, and spelled as the
+    /// tuning is written.
+    public init(
+        hertz: Double, pitchOfA: Double = 440, tuning: GuitarTuning = .standard,
+        choice: StringChoice = .auto
+    ) {
         let sounding = 69 + 12 * log2(hertz / pitchOfA)
         heardMIDI = Int(sounding.rounded())
         note = PitchClass(heardMIDI).name(flats: tuning.isWrittenInFlats)
         octave = Int((Double(heardMIDI) / 12).rounded(.down)) - 1
-        match = Self.match(sounding, among: tuning.strings)
+        switch choice {
+        case .auto: match = Self.nearest(sounding, among: tuning.strings)
+        case .string(let string): match = .string(string, cents: Self.cents(sounding, from: string))
+        }
     }
 
     /// The string nearest `sounding`, a MIDI number with a fraction for
     /// cents, if it is near enough to be the one being tuned.
-    private static func match(_ sounding: Double, among strings: [GuitarString]) -> Match {
+    private static func nearest(_ sounding: Double, among strings: [GuitarString]) -> Match {
         let nearest = strings.min {
-            abs(sounding - Double($0.midi)) < abs(sounding - Double($1.midi))
+            abs(cents(sounding, from: $0)) < abs(cents(sounding, from: $1))
         }
         guard let nearest else { return .none }
-        let cents = (sounding - Double(nearest.midi)) * 100
+        let cents = cents(sounding, from: nearest)
         return abs(cents) <= farthestFromAString ? .string(nearest, cents: cents) : .none
+    }
+
+    private static func cents(_ sounding: Double, from string: GuitarString) -> Double {
+        (sounding - Double(string.midi)) * 100
     }
 
     /// The string being tuned, if any.
@@ -103,12 +125,17 @@ public struct TunerReading: Equatable, Sendable {
     /// What to do, in plain words; the needle shows how far. A sharp
     /// string is loosened below the note and brought up to it, as a string
     /// tuned up to pitch holds it. Past the needle's ends, nearer another
-    /// note than the string's, the words name the note heard.
+    /// note than the string's, the words name the note heard; the string's
+    /// own note in another octave is another string played.
     public var advice: String {
         guard case .string(let string, let cents) = match else {
             return "Not close to any string: play one open string"
         }
         if isInTune { return "In tune" }
+        if heardMIDI != string.midi, PitchClass(heardMIDI) == PitchClass(string.midi) {
+            let way = heardMIDI > string.midi ? "higher" : "lower"
+            return "This is a \(way) \(note): play the \(string.ordinal) string"
+        }
         if heardMIDI > string.midi { return "This is \(note): loosen it down to \(string.note)" }
         if heardMIDI < string.midi { return "This is \(note): tighten it up to \(string.note)" }
         return cents > 0
