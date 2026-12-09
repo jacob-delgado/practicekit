@@ -208,6 +208,31 @@ final class ReportsUITests: XCTestCase {
         XCTAssertTrue((field.value as? String)?.contains("in the Song A take: ") == true)
     }
 
+    /// A day of one session asks for one comment: a field for the session
+    /// and another for the day asked the same thing twice.
+    @MainActor
+    func testADayOfOneSessionHasOneCommentField() throws {
+        // Arrange: one session today
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession("5 min", song: "Song A")
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
+        // Act: this week's report, opened for review
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+
+        // Assert
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        XCTAssertTrue(review.waitForExistence(timeout: 10))
+        let today = Date.now.formatted(.dateTime.weekday(.wide).month().day())
+        XCTAssertTrue(review.textFields["Comment on \(today)"].waitForExistence(timeout: 5))
+        XCTAssertEqual(
+            review.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Comment on'")).count,
+            1)
+    }
+
     @MainActor
     func testAReviewerSeesEachRepsTempoAndTheSongsFullSpeed() throws {
         // Arrange: a session on Song 120 at full speed, the cold run and two
