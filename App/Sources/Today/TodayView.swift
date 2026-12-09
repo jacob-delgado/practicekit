@@ -163,11 +163,11 @@ struct TodayView: View {
     private var goals: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Today's goals").font(.headline)
-            if model.goals.isEmpty, let suggested = model.suggestedGoal {
+            if model.goals.isEmpty, let suggested = model.suggestedGoal(songs: songs) {
                 HStack {
-                    Text("Suggested by PracticeKit: \(suggested).")
+                    Text("Suggested by PracticeKit: \(suggested.text).")
                     Button("Add It") { model.addSuggested(suggested, for: person) }
-                        .accessibilityLabel("Add the suggested goal: \(suggested)")
+                        .accessibilityLabel("Add the suggested goal: \(suggested.text)")
                 }
             }
             ForEach(model.goals) { goal in
@@ -203,7 +203,7 @@ struct TodayView: View {
         songs.first { $0.relativePath == model.songPath }?.info.fullSpeedBPM
     }
 
-    private var rebuildGoal: String { model.rebuildGoal(fullSpeed: fullSpeed) }
+    private var rebuildGoal: SuggestedGoal { model.rebuildGoal(fullSpeed: fullSpeed) }
 
     /// Five practice days without a pass: the method says drop back and
     /// rebuild (docs/design.md, *Struggling help*).
@@ -217,7 +217,7 @@ struct TodayView: View {
                     + " Drop back and rebuild: slow down \(model.rules.tempoDown(forFullSpeed: fullSpeed)) BPM, loop a smaller part, and hear it first."
             )
             .fixedSize(horizontal: false, vertical: true)
-            if !model.goals.contains(where: { $0.text == rebuildGoal }) {
+            if !model.goals.contains(where: { $0.text == rebuildGoal.text }) {
                 Button("Add as Today's Goal") { model.addSuggested(rebuildGoal, for: person) }
             }
         }

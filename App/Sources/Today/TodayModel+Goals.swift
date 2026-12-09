@@ -18,6 +18,13 @@ struct GoalChoice: Hashable {
     }
 }
 
+/// A goal PracticeKit suggests: how it reads, and the drill whose clean
+/// run in a row it counts; no drill for a goal in words.
+struct SuggestedGoal: Equatable {
+    let text: String
+    let drill: PracticeItem?
+}
+
 /// Goals with a number: how they read, how far today has got, and checking
 /// them off once met (docs/design.md, *Today*: tempo, clean streak, time).
 /// A tempo or streak goal is for one item, and only its reps count.
@@ -38,6 +45,22 @@ extension TodayModel {
             return GoalChoice(item: item, name: name)
         }
         return choices.filter(\.isSong) + choices.filter { !$0.isSong }
+    }
+
+    /// The suggestion shown when no goal is set: the method's own target,
+    /// on the hardest part of the song chosen or, with no song, a clean
+    /// run of the first drill `songs` would name: the day's scale or chord
+    /// changes. None with nothing to drill.
+    func suggestedGoal(songs: [Song]) -> SuggestedGoal? {
+        guard songPath == nil else {
+            return SuggestedGoal(
+                text: "Play the hardest part \(rules.cleanToPass) times clean in a row", drill: nil)
+        }
+        guard let drill = goalChoices(songs: songs).first(where: { !$0.isSong }) else {
+            return nil
+        }
+        return SuggestedGoal(
+            text: "\(drill.name): \(rules.cleanToPass) clean in a row", drill: drill.item)
     }
 
     /// Keeps the new goal's item among `choices`, the first when it isn't.
@@ -137,21 +160,29 @@ extension TodayModel {
         newGoalTarget = 0
     }
 
-    /// Adds a goal PracticeKit suggested, with one click; nothing when it
-    /// is already today's.
-    func addSuggested(_ text: String, for person: Person?) {
-        guard let journal, let person, !goals.contains(where: { $0.text == text }) else { return }
+    /// Adds a goal PracticeKit suggested, with one click: on a drill, a
+    /// clean streak its reps check off. Nothing when it is already today's.
+    func addSuggested(_ goal: SuggestedGoal, for person: Person?) {
+        guard let journal, let person, !goals.contains(where: { $0.text == goal.text }) else {
+            return
+        }
+        let (kind, target): (Goal.Kind, Int?) =
+            goal.drill == nil ? (.text, nil) : (.streak, rules.cleanToPass)
         let day = Date.now
         problems.attempt(.notSaved("your goal")) { [self] in
-            try journal.addGoal(text, kind: .text, source: .suggested, for: person, on: day)
+            try journal.addGoal(
+                goal.text, kind: kind, target: target, item: goal.drill?.key, source: .suggested,
+                for: person, on: day)
             refresh(for: person)
         }
     }
 
     /// What "Not moving yet" suggests as today's goal, on a song of
     /// `fullSpeed` BPM: slowing down by a share of it.
-    func rebuildGoal(fullSpeed: Int?) -> String {
-        "Rebuild: slow down \(rules.tempoDown(forFullSpeed: fullSpeed)) BPM and loop a smaller part"
+    func rebuildGoal(fullSpeed: Int?) -> SuggestedGoal {
+        let down = rules.tempoDown(forFullSpeed: fullSpeed)
+        return SuggestedGoal(
+            text: "Rebuild: slow down \(down) BPM and loop a smaller part", drill: nil)
     }
 
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying
