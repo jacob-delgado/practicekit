@@ -484,8 +484,12 @@ by the input and output latency; tempo and length lock once a loop exists.
 | Break | Off the guitar; cards are ready |
 
 The cold run is the day's first play of a song: what stuck from the last
-day, which is what a teacher reads it for. A *Cold run* step (*The
-method*) takes that one run and no other: then Clean and Miss, I'm Stuck
+day, which is what a teacher reads it for. The coach asks for it by the
+song: "Cold run first: play Harbor Road once, before practicing it. A miss
+is normal: it shows what to work on today.", or "the Chorus of Harbor
+Road" when the session is on the chorus, whose cold run is the
+chorus's. Not "before warming up on it": it comes right after the
+warm-up, which warms the hands, not the song. A *Cold run* step (*The method*) takes that one run and no other: then Clean and Miss, I'm Stuck
 and Feeling Tense wait for the next step, as there's nothing left to play
 in it. With the day's cold run played already (in a song step moved ahead
 of it, or earlier today) it says so: "Today's cold run came earlier. Go on

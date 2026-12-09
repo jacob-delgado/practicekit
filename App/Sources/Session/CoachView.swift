@@ -20,7 +20,7 @@ struct CoachView: View {
             } else if model.coach.awaitsFirstRun {
                 Text(
                     model.coach.awaitsColdRun
-                        ? "Cold run first: play it once before warming up on it."
+                        ? model.coldRunPrompt
                         : "First run: play it once, straight through. It counts toward \(model.coach.target) clean in a row."
                 )
                 // Above the buttons it decides.

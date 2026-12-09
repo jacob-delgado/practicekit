@@ -193,7 +193,9 @@ final class CoachUITests: XCTestCase {
         // Assert: the cold run is still to come, so nothing was recorded
         XCTAssertFalse(app.staticTexts["Clean in a row"].waitForExistence(timeout: 2))
         XCTAssertTrue(
-            app.staticTexts["Cold run first: play it once before warming up on it."].exists)
+            app.staticTexts[
+                "Cold run first: play Song Unreadable once, before practicing it. A miss is normal: it shows what to work on today."
+            ].exists)
     }
 
     @MainActor
