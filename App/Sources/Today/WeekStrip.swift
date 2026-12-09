@@ -5,9 +5,9 @@ import SwiftUI
 
 /// Today's "This week": each day full, short, a rest day or still to come,
 /// lesson days marked, today ringed, and the practice days against the
-/// week's aim beside the heading, with a key to the marks. Each mark
-/// differs by shape as well as color; a day before the first practice is
-/// blank.
+/// week's aim beside the heading, with a key to the marks the week shows.
+/// Each mark differs by shape as well as color; a day before the first
+/// practice is blank.
 struct WeekStrip: View {
     let model: TodayModel
 
@@ -24,8 +24,14 @@ struct WeekStrip: View {
                     column(for: day)
                 }
             }
-            WeekKey(today: model.today)
+            WeekKey(today: model.today, kinds: shownKinds, hasLesson: !model.lessonDays.isEmpty)
         }
+    }
+
+    /// The kinds of day this week shows, in the key's order.
+    private var shownKinds: [DayKind] {
+        let shown = Set(model.week.map(dayKind))
+        return DayKind.allCases.filter(shown.contains)
     }
 
     private func column(for day: Date) -> some View {
@@ -33,6 +39,8 @@ struct WeekStrip: View {
         let lesson = model.lessonDays.contains(day)
         let isToday = Calendar.current.isDate(day, inSameDayAs: model.today)
         let name = day.formatted(.dateTime.weekday(.wide))
+        let said =
+            "\(name)\(isToday ? ", today" : ""): \(kind.description)\(lesson ? ", lesson day" : "")"
         return VStack(spacing: 4) {
             WeekdayLetter(day: day, isToday: isToday)
             // Blank before the first practice, as tall as a mark, so the
@@ -48,10 +56,9 @@ struct WeekStrip: View {
                 .accessibilityHidden(true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(name)\(isToday ? ", today" : ""): \(kind.description)\(lesson ? ", lesson day" : "")"
-        )
+        .accessibilityLabel(said)
         .accessibilityAddTraits(.isStaticText)
+        .help(said)
     }
 
     /// What `day` was or will be. A past day with no practice is a rest
@@ -123,10 +130,16 @@ private struct WeekdayLetter: View {
     }
 }
 
-/// What the week's marks mean, each drawn as it is in the week, on one
-/// line where it fits and two where it doesn't.
+/// What the marks the week shows mean, each drawn as it is in the week,
+/// on one line where it fits and two where it doesn't; Today always.
+/// Under them, what makes a day full, and what a rest day costs the streak
+/// (docs/design.md, *The method*), when the week shows those days.
 private struct WeekKey: View {
     let today: Date
+    /// The kinds of day the week shows, in the key's order.
+    let kinds: [DayKind]
+    /// Whether the week has a lesson day.
+    let hasLesson: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -140,7 +153,12 @@ private struct WeekKey: View {
                     HStack(spacing: 14) { otherEntries }
                 }
             }
-            Text("A full day is \(JournalDay.fullDayMinutes) minutes or more, or a lesson.")
+            if kinds.contains(where: \.isPractice) {
+                Text("A full day is \(JournalDay.fullDayMinutes) minutes or more, or a lesson.")
+            }
+            if kinds.contains(.rest) {
+                Text("One rest day a week keeps your streak.")
+            }
         }
         .font(.callout)
         .accessibilityElement(children: .contain)
@@ -149,7 +167,7 @@ private struct WeekKey: View {
 
     @ViewBuilder
     private var practiceEntries: some View {
-        ForEach(DayKind.allCases, id: \.self) { kind in
+        ForEach(kinds, id: \.self) { kind in
             if let symbol = kind.symbol, let meaning = kind.meaning {
                 entry(meaning) {
                     Image(systemName: symbol)
@@ -161,8 +179,10 @@ private struct WeekKey: View {
 
     @ViewBuilder
     private var otherEntries: some View {
-        entry("Lesson day") {
-            Image(systemName: DayKind.lessonSymbol).foregroundStyle(.purple)
+        if hasLesson {
+            entry("Lesson day") {
+                Image(systemName: DayKind.lessonSymbol).foregroundStyle(.purple)
+            }
         }
         entry("Today") { WeekdayLetter(day: today, isToday: true) }
     }
