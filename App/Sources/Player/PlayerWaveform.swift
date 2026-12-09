@@ -2,9 +2,10 @@ import AudioEngine
 import Library
 import SwiftUI
 
-/// The song's waveform: the mix, or with Show Stems a lane for the mix as
-/// heard (following mute and solo) above a lane for each stem, zoomed in
-/// up to 16 times around the play position.
+/// The song's waveform: the mix, or with Each instrument a lane for what
+/// is heard (following mute and solo) above a lane for each stem, zoomed
+/// in up to 16 times around the play position; under it, what else the
+/// player shows, and zoom.
 struct PlayerWaveform: View {
     @Bindable var model: PlayerModel
 
@@ -29,7 +30,7 @@ struct PlayerWaveform: View {
 
     private func lanes(mixed: [Float], at position: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            lane("Mix as heard", peaks: mixed, at: position, height: 70, faded: false)
+            lane("What you hear", peaks: mixed, at: position, height: 70, faded: false)
             ForEach(Stem.allCases, id: \.self) { stem in
                 lane(
                     stem.displayName, peaks: model.stemPeaks[stem] ?? [], at: position,
@@ -59,22 +60,62 @@ struct PlayerWaveform: View {
             window: model.window(around: position), minHeight: height, isFaded: faded)
     }
 
+    /// What else the player shows, and zoom: on one line where they fit,
+    /// else the checkboxes wrapping above zoom, as beside a session's
+    /// steps.
     private var controls: some View {
-        HStack(spacing: 12) {
-            Toggle("Show Stems", isOn: $model.showsStems)
-            Spacer()
-            Button("Zoom Out", systemImage: "minus.magnifyingglass") { model.zoomOut() }
-                .labelStyle(.iconOnly)
-                .disabled(model.zoom <= 1)
-            Text(model.zoom <= 1 ? "Whole song" : "\(Int(model.zoom))×")
-                .monospacedDigit().frame(minWidth: 80)
-                .accessibilityLabel("Zoom")
-                .accessibilityValue(model.zoom <= 1 ? "Whole song" : "\(Int(model.zoom))×")
-            Button("Zoom In", systemImage: "plus.magnifyingglass") { model.zoomIn() }
-                .labelStyle(.iconOnly)
-                .disabled(model.zoom >= PlayerModel.maximumZoom)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                HStack(spacing: 12) { shown }.showGroup()
+                Spacer()
+                zoom
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                FlowLayout(spacing: 12) { shown }.showGroup()
+                HStack(spacing: 12) {
+                    Spacer()
+                    zoom
+                }
+            }
         }
     }
+
+    /// On the player, not only in the View menu, where a beginner didn't
+    /// find them.
+    @ViewBuilder private var shown: some View {
+        Text("Show:")
+        Toggle("Each instrument", isOn: $model.showsStems)
+        Toggle("Chords", isOn: Bindable(model.chordLane).isShown)
+        Toggle("Tab", isOn: Bindable(model.tabLane).isShown)
+        Toggle("Notes", isOn: $model.showsNotes)
+        Toggle("Lyrics", isOn: $model.showsLyrics)
+    }
+
+    @ViewBuilder private var zoom: some View {
+        Button("Zoom Out", systemImage: "minus.magnifyingglass") { model.zoomOut() }
+            .labelStyle(.iconOnly)
+            .disabled(model.zoom <= 1)
+        Text(model.zoom <= 1 ? "Whole song" : "\(Int(model.zoom))×")
+            .monospacedDigit().frame(minWidth: 80)
+            .accessibilityLabel("Zoom")
+            .accessibilityValue(model.zoom <= 1 ? "Whole song" : "\(Int(model.zoom))×")
+        Button("Zoom In", systemImage: "plus.magnifyingglass") { model.zoomIn() }
+            .labelStyle(.iconOnly)
+            .disabled(model.zoom >= PlayerModel.maximumZoom)
+    }
+}
+
+extension View {
+    /// The Show checkboxes as one labeled container.
+    fileprivate func showGroup() -> some View {
+        accessibilityElement(children: .contain).accessibilityLabel("Show")
+    }
+}
+
+#Preview("Beside a session's steps") {
+    PlayerWaveform(model: .preview())
+        .frame(width: 333)
+        .padding()
 }
 
 #Preview("Whole song") {
