@@ -1,14 +1,25 @@
+import Foundation
 import Theory
 
 extension TheoryLesson {
-    /// What the modes build on, said as advice: the Keys lessons, and the
-    /// scales on the path each mode changes a note of, then what of them
-    /// is still to do, unless that is all of them. Nil once all are done.
-    /// The modes stay open either way.
+    /// What the modes build on, said as advice: the Keys lessons and the
+    /// scales on the path each mode changes a note of, each named once,
+    /// as all of them or as what's done and what's still to do. Nil once
+    /// all are done. The modes stay open either way.
     public static func modesAdvice(done: Set<String>, passedScales: Set<String>) -> String? {
+        let keysDone = keys.allSatisfy { done.contains($0.id) }
+        let foundations = ScalePath.modesFoundations
+        let scalesDone = foundations.filter { passedScales.contains($0.id) }
+        guard keysDone || !scalesDone.isEmpty else {
+            return "Best after \(listing(withKeys: true, scales: foundations))."
+        }
         guard let left = stillToDo(done: done, passedScales: passedScales) else { return nil }
-        let all = listing(keysLeft: true, scales: ScalePath.modesFoundations)
-        return left == all ? "Best after \(all)." : "Best after \(all). Still to do: \(left)."
+        let doneNow =
+            scalesDone.count == foundations.count
+            ? "the \(spelledOut(foundations.count)) scales"
+            : listing(withKeys: keysDone, scales: scalesDone)
+        return
+            "Best after the Keys lessons and \(spelledOut(foundations.count)) scales. Done: \(doneNow). Still to do: \(left)."
     }
 
     /// The advice where room is short, as in Choose Scale: only what is
@@ -23,12 +34,20 @@ extension TheoryLesson {
         let keysLeft = keys.contains { !done.contains($0.id) }
         let scalesLeft = ScalePath.modesFoundations.filter { !passedScales.contains($0.id) }
         guard keysLeft || !scalesLeft.isEmpty else { return nil }
-        return listing(keysLeft: keysLeft, scales: scalesLeft)
+        return listing(withKeys: keysLeft, scales: scalesLeft)
     }
 
-    private static func listing(keysLeft: Bool, scales: [ScaleStep]) -> String {
+    /// "five": a count said in words, as in a sentence.
+    private static func spelledOut(_ count: Int) -> String {
+        let words = NumberFormatter()
+        words.numberStyle = .spellOut
+        words.locale = Locale(identifier: "en_US")
+        return words.string(from: count as NSNumber) ?? "\(count)"
+    }
+
+    private static func listing(withKeys: Bool, scales: [ScaleStep]) -> String {
         let names =
-            (keysLeft ? ["the Keys lessons"] : [])
+            (withKeys ? ["the Keys lessons"] : [])
             + scales.map { "\($0.scale.name) (\($0.position.name))" }
         guard let last = names.last, names.count > 1 else { return names.joined() }
         return names.dropLast().joined(separator: ", ") + " and \(last)"

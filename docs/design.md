@@ -1343,8 +1343,10 @@ One page with no scrolling:
   Keys lessons, A minor pentatonic (position 1), G major pentatonic
   (position 1), G major (open position), A natural minor (position 1)
   and C major (position 1).": the boxes, then the major or minor each of
-  the path's modes changes a note of, adding "Still to do: …" once some
-  are done, over the Modes lessons
+  the path's modes changes a note of. Once some are done, each is still
+  named once: "Best after the Keys lessons and five scales. Done: the
+  Keys lessons. Still to do: A minor pentatonic (position 1), …", over
+  the Modes lessons
   and above the mode panel's Practice button, and in Choose Scale's
   preview when a mode is chosen, where room is short, as only what is
   left ("Modes are best after: …"). Done, it goes.
