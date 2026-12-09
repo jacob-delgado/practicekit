@@ -1281,9 +1281,15 @@ One page with no scrolling:
 - **Flash card** linked to everything: decks *Due*, *A Fifth Up* (the key
   or mode a fifth up from the one on the page, spelled by letter as the
   page's neighbors are, so the answer is never on the page), *Which Mode*
-  (a drone on A, then a scale over it: which mode?, every mode on the same
-  home so the drone's note never names it; and what makes each one; in the
-  day's order, so the order never names it either), *Your songs*, *Fretboard* (the natural notes to
+  (a drone, then the scale up and down or the mode's backing chords over
+  it: which mode? Each showing draws one of the twelve homes, never the
+  one just heard, and one of the two sounds, so neither names the mode:
+  "Listen: a drone on D, then chords over it. Which mode?" A black key's
+  drone goes by both names ("a drone on D♭/C♯"), since each mode spells
+  its home as its parent key does and one spelling would give it away;
+  the answer spells it so, "D Dorian: minor with B, the ♮6"; Play
+  the Sound repeats the same until it's answered. And what makes each
+  one; in the day's order, so the order never names it either), *Your songs*, *Fretboard* (the natural notes to
   fret 12, an open string named by its number, in an order of the day so
   no answer follows from the one before), *Intervals* (by ear and by
   size, lesson 2's, in the day's order too). A deck keeps the order of the

@@ -146,3 +146,14 @@ extension Chord {
         }
     }
 }
+
+extension PitchClass {
+    /// The note as the circle of fifths writes it, a black key's other
+    /// name after: "D♭/C♯", "F♯/G♭", "A". Names a note the same whatever
+    /// key or mode it is heard in.
+    public var bothNames: String {
+        let written = Key(self).tonicName
+        let other = [name(flats: false), name(flats: true)].first { $0 != written }
+        return other.map { "\(written)/\($0)" } ?? written
+    }
+}

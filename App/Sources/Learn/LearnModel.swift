@@ -36,8 +36,11 @@ final class LearnModel {
     /// The backing chord sounding now, for the targets; nil while none plays.
     var chordNow: ModeGuide.BackingChord?
     var deck = Deck.due {
-        didSet { position = 0; isShowingAnswer = false; deckDay = .now }
+        didSet { position = 0; isShowingAnswer = false; deckDay = .now; drawHearing() }
     }
+    /// How a Which Mode card shown is heard: drawn for each showing, and
+    /// the same until it is answered, so Play the Sound repeats it.
+    private var hearing = ModeHearing(home: PitchClass(9), sound: .scale)
     /// The day the deck was chosen, whose order it keeps while open: at
     /// midnight, the card shown is still the one answered.
     private var deckDay = Date.now
@@ -59,6 +62,14 @@ final class LearnModel {
         self.journal = journal
         self.problems = problems
         tone = ReferenceTone(silent: silent)
+        drawHearing()
+    }
+
+    /// A new home and sound for the next Which Mode card: never the home
+    /// just heard, which would give the next answer a head start.
+    private func drawHearing() {
+        var generator = SystemRandomNumberGenerator()
+        hearing = ModeHearing.draw(after: hearing.home, using: &generator)
     }
 
     func refresh(for person: Person?) {
@@ -235,6 +246,13 @@ final class LearnModel {
         case .overDrone(let notes):
             tone.play(ScaleDemo.samples(scales: [notes], tempoBPM: 100, sampleRate: tone.rate))
         case .progression(let chords): playChords(chords)
+        case .chordsOverDrone(let home, let chords):
+            let loop = chords.map {
+                ChordLoop.Chord(tonesMIDI: $0.tonesMIDI, bassMIDI: home, bars: $0.bars)
+            }
+            tone.play(
+                ChordLoop.samples(
+                    chords: loop, tempoBPM: 100, sampleRate: tone.rate, droneMIDI: home))
         case nil: break
         }
     }
@@ -307,7 +325,7 @@ final class LearnModel {
 
     var currentCard: Card? {
         let cards = cards
-        return cards.isEmpty ? nil : cards[position % cards.count]
+        return cards.isEmpty ? nil : Cards.heard(cards[position % cards.count], as: hearing)
     }
 
     func box(of card: Card) -> Int { reviews[card.id]?.box ?? 1 }
@@ -333,6 +351,7 @@ final class LearnModel {
             }
         }
         isShowingAnswer = false
+        drawHearing()
         // A card just reviewed leaves the Due deck, so the same position is
         // already the next card there.
         if deck != .due { position += 1 }
