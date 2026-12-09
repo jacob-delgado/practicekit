@@ -242,7 +242,10 @@ struct PlayerView: View {
     private var toolbar: some ToolbarContent {
         if let practice {
             ToolbarItem(placement: .primaryAction) {
+                // Titled: as an icon alone, a beginner didn't know it was
+                // how to practice the song.
                 Button("Practice This Song", systemImage: "checklist", action: practice)
+                    .labelStyle(.titleAndIcon)
                     .help("Plan today's session with this song")
             }
         }
