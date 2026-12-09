@@ -82,10 +82,11 @@ final class LoopUITests: XCTestCase {
 
     @MainActor
     func testALoopsEndMovesABeatAtATimeByKey() throws {
-        // Arrange: Song 120 (a beat is half a second), a loop ended a moment
-        // in, then paused
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.outlines["Songs"].staticTexts["Song 120"].click()
+        // Arrange: Song Long 120 (a beat is half a second), a loop ended a
+        // moment in, then paused. Long, as a slow Mac's moment can reach
+        // the end of a short song, past which the end can't move.
+        let app = FixtureLibrary(songs: ["Song Long 120"]).launch()
+        app.outlines["Songs"].staticTexts["Song Long 120"].click()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
