@@ -22,7 +22,11 @@ paths:
 - **The UI tests run in parts.** `ui-test` is a matrix of runners, each
   running the suites `scripts/ui-test-shard.sh` deals it, and `ui-coverage`
   checks the app's coverage across all the parts. To change how many,
-  change the matrix; the shard count follows `strategy.job-total`.
+  change the matrix; the shard count follows `strategy.job-total`. The
+  suites are dealt by the seconds each took on CI
+  (`scripts/ui-test-seconds.txt`); when one part runs minutes longer than
+  the others, refresh that file from a passing run's `ui-test-seconds-*`
+  artifacts, as its header says.
 - **Stacks run the macOS jobs at their ends.** `scope` runs them on `main`
   (the UI suite nightly, below), on a pull request onto `main` (a stack's
   bottom) and on one labeled `full-ci` (its top, which holds every commit). Label a stack's top PR
