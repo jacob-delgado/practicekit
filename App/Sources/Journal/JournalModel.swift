@@ -186,7 +186,7 @@ final class JournalModel {
         }
     }
 
-    /// How the lesson on `date` went, if it was rated.
+    /// How the lesson on `date` felt, if it was rated.
     func lessonFeeling(_ date: Date) -> PracticeSession.Feeling? {
         lessonFeelings[calendar.startOfDay(for: date)]
     }

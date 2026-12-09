@@ -115,14 +115,15 @@ struct Lessons: View {
         }
     }
 
-    /// Shows the lesson's mode and plays it: against major or minor, or
-    /// over its chords.
+    /// Whether `lesson` is done, as its Done box marks it.
     private func done(_ lesson: TheoryLesson) -> Binding<Bool> {
         Binding(
             get: { model.lessonsDone.contains(lesson.id) },
             set: { isDone in isDone ? model.markDone(lesson) : model.markNotDone(lesson) })
     }
 
+    /// Shows the lesson's mode and plays it: against major or minor, or
+    /// over its chords.
     private func listen(to hear: TheoryLesson.Hear) {
         model.showMode(for: hear)
         let sound: StepSound =

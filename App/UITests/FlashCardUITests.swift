@@ -27,7 +27,7 @@ final class FlashCardUITests: XCTestCase {
         let answered = app.buttons["I Knew It"].waitForExistence(timeout: 5)
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: on to the next card, the one just known back in 3 days
+        // Assert: the answer shown, then on to the next card
         XCTAssertTrue(answered)
         XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
     }
