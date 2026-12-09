@@ -72,17 +72,8 @@ struct ScaleChooser: View {
             .accessibilityIdentifier("Position")
             preview
             Spacer(minLength: 0)
-            // Beside the path, on a row of its own: the two in one row cut
-            // both names short.
-            if let songScale {
-                Button(songScale.offer) { done(.scale(.chosen(songScale.step))) }
-                    .help("Practice the scale of \(songScale.songName)'s key")
-            }
+            quickPicks
             HStack {
-                Button(pathTitle) { done(.scale(.nextOnPath)) }
-                    .help(
-                        "Your scale path reaches each mode after the major or minor scale on its home, in the same shape."
-                    )
                 Spacer()
                 Button("Cancel", role: .cancel) { done(nil) }
                     .keyboardShortcut(.cancelAction)
@@ -100,6 +91,21 @@ struct ScaleChooser: View {
         // to the first.
         .onChange(of: type) {
             if !shapes.contains(position) { position = .number(1) }
+        }
+    }
+
+    /// The scales chosen in one click, together: the song's and the path's
+    /// next, each on a row of its own, as one row cuts both names short.
+    private var quickPicks: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let songScale {
+                Button(songScale.offer) { done(.scale(.chosen(songScale.step))) }
+                    .help("Practice the scale of \(songScale.songName)'s key")
+            }
+            Button(pathTitle) { done(.scale(.nextOnPath)) }
+                .help(
+                    "Your scale path reaches each mode after the major or minor scale on its home, in the same shape."
+                )
         }
     }
 
@@ -131,18 +137,15 @@ struct ScaleChooser: View {
         let frets = Self.frets(scale, step.position)
         let mode = scale.type.mode.map { ModalScale(home: scale.key, mode: $0) }
         let heard = mode.flatMap { ModeGuide.heardIn($0.mode) }.map { "Heard in \($0)." }
-        // The advice runs on from the rest, a line shorter than its own
-        // paragraph: the sheet has no room to spare in the smallest window.
         let advice = Self.modes.contains(type) ? modesStillToDo : nil
-        let about = [
-            mode.flatMap(ModeGuide.bridge), mode.flatMap(ModeGuide.respelling), heard, advice,
-        ]
-        .compactMap(\.self).joined(separator: " ")
+        let about = [mode.flatMap(ModeGuide.bridge), mode.flatMap(ModeGuide.respelling), heard]
+            .compactMap(\.self).joined(separator: " ")
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(step.title.capitalizedFirst): frets \(frets.lowerBound) to \(frets.upperBound)")
                 .fontWeight(.semibold)
             Text("Notes: \(scale.notes.joined(separator: " "))")
             if !about.isEmpty { Text(about) }
+            if let advice { Text(advice).padding(.top, 4) }
         }
     }
 
