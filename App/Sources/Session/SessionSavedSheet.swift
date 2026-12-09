@@ -123,17 +123,32 @@ struct SessionSavedSheet: View {
             // Skip beside Done did the same as Done until one was picked.
             HStack {
                 Spacer()
-                Button("Done") {
-                    model.save(feeling: feeling, note: note)
-                    close()
-                }
-                .keyboardShortcut(.defaultAction)
+                Button("Done", action: done)
+                    .keyboardShortcut(.defaultAction)
+            }
+            // Escape closes it as a Mac sheet closes, keeping what was
+            // picked as Done does: nothing here is undone by leaving. A
+            // sheet's Escape is its cancel button's key, as nothing in it
+            // has the focus `onExitCommand` needs; unseen, as Done does the
+            // same.
+            .background {
+                Button("Close", action: done)
+                    .keyboardShortcut(.cancelAction)
+                    .hidden()
+                    .accessibilityHidden(true)
             }
         }
         .padding(20)
         .frame(width: 420)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Session Saved")
+    }
+}
+
+extension SessionSavedSheet {
+    private func done() {
+        model.save(feeling: feeling, note: note)
+        close()
     }
 }
 

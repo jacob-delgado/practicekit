@@ -20,4 +20,18 @@ final class SessionSummaryUITests: XCTestCase {
         XCTAssertTrue(
             app.sheets.staticTexts["3 at 120 BPM; 5 in a row passes"].waitForExistence(timeout: 10))
     }
+
+    @MainActor
+    func testEscapeClosesTheSummaryAsDoneDoes() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession("5 min", song: "Song A")
+        app.finishSession()
+
+        // Act
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(app.sheets.buttons["Done"].waitForNonExistence(timeout: 5))
+    }
 }
