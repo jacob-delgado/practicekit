@@ -535,8 +535,10 @@ suggestion the user takes is recorded.
 
 ### Guided step views
 
-- **Tuner:** detected note, spelled as the tuning spells its strings (E♭,
-  not D♯, in E♭ standard), measured from the string being tuned, never
+- **Tuner:** the note of the string being tuned, spelled as the tuning
+  spells its strings (E♭, not D♯, in E♭ standard), its octave going
+  without saying, with the string named under it ("5th string, A"),
+  measured from that string, never
   from the nearest note: a string still in standard is never in tune for
   Drop D or E♭ standard. *Auto* and the six strings are one row to choose
   from, the chosen one filled and underlined. Auto, the default, measures

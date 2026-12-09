@@ -40,18 +40,36 @@ struct TunerView: View {
         .onDisappear { model.stop() }
     }
 
+    /// The note to tune to and, under it, the string: tuning a string, its
+    /// own note, the octave going without saying ("5th string, A"); near
+    /// no string, the note heard with its octave, as on a chromatic tuner.
     private var note: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(model.reading?.note ?? "–")
-                .font(.system(size: 96, weight: .semibold))
-                .foregroundStyle(model.reading?.isInTune == true ? .green : .primary)
-            if let octave = model.reading?.octave {
-                Text("\(octave)").font(.title)
+        VStack(spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(model.reading.map { $0.string?.note ?? $0.note } ?? "–")
+                    .font(.system(size: 96, weight: .semibold))
+                    .foregroundStyle(model.reading?.isInTune == true ? .green : .primary)
+                if let reading = model.reading, reading.string == nil {
+                    Text("\(reading.octave)").font(.title)
+                }
             }
+            Text(model.reading?.string.map(Self.named) ?? " ")
+                .font(.title3)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(model.reading.map { "\($0.note) \($0.octave)" } ?? "No note")
+        .accessibilityLabel(model.reading.map(Self.spokenNote) ?? "No note")
         .accessibilityAddTraits(.isStaticText)
+    }
+
+    /// "5th string, A".
+    private static func named(_ string: GuitarString) -> String {
+        "\(string.ordinal) string, \(string.note)"
+    }
+
+    /// The note as VoiceOver reads it: the string being tuned, or the note
+    /// heard with its octave.
+    private static func spokenNote(_ reading: TunerReading) -> String {
+        reading.string.map(named) ?? "\(reading.note) \(reading.octave)"
     }
 
     /// In the note's place, where the eye goes first: why the tuner can't

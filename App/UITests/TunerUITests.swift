@@ -21,7 +21,7 @@ final class TunerUITests: XCTestCase {
 
         // Assert: what to do, in plain words with no cents
         let tuner = app.windows["Tuner"]
-        XCTAssertTrue(tuner.staticTexts["A 2"].waitForExistence(timeout: 10))
+        XCTAssertTrue(tuner.staticTexts["5th string, A"].waitForExistence(timeout: 10))
         XCTAssertTrue(
             tuner.staticTexts["Sharp: loosen it a little below A, then tighten up to it"]
                 .waitForExistence(timeout: 5))
@@ -106,7 +106,8 @@ final class TunerUITests: XCTestCase {
     func testTheTunerPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openTuner()
-        XCTAssertTrue(app.windows["Tuner"].staticTexts["A 2"].waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.windows["Tuner"].staticTexts["5th string, A"].waitForExistence(timeout: 10))
 
         // Act & Assert
         try app.auditAccessibility()
