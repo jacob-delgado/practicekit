@@ -15,8 +15,8 @@ final class JournalUITests: XCTestCase {
         app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         app.typeKey(.return, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
         app.finishSession()
@@ -67,8 +67,8 @@ final class JournalUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         for _ in 0..<2 {
             app.startSession()
-            XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-            app.buttons["It Was Clean"].click()
+            XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+            app.buttons["Clean"].click()
             app.stopSession()
             app.sheets.buttons["Done"].click()
         }
@@ -132,8 +132,8 @@ final class JournalUITests: XCTestCase {
         // five clean in a row
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Done"].click()
@@ -157,9 +157,9 @@ final class JournalUITests: XCTestCase {
         // looped, in a step on the whole song
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession("5 min", song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
         app.loopSection("Chorus")
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Done"].click()
@@ -186,8 +186,8 @@ final class JournalUITests: XCTestCase {
         // Arrange: five clean in a row on Song 120 at full speed
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Done"].click()
@@ -259,8 +259,8 @@ final class JournalUITests: XCTestCase {
         app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["It Wasn't"].waitForExistence(timeout: 10))
-        app.buttons["It Wasn't"].click()  // the cold run
+        XCTAssertTrue(app.buttons["Miss"].waitForExistence(timeout: 10))
+        app.buttons["Miss"].click()  // the cold run
         for _ in 0..<3 { app.typeKey(.delete, modifierFlags: []) }
         XCTAssertTrue(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 5))
         let tryThis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Try: '"))

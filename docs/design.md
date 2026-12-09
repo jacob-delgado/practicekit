@@ -412,8 +412,8 @@ by the input and output latency; tempo and length lock once a loop exists.
 
 | Step | Coach |
 | --- | --- |
-| Song, one item | **Cold run first** (*It Was Clean* / *It Wasn't*), then **Clean in a row** (5 dots; a miss starts the count again) |
-| Cold run | The **cold run** alone, then how it went and on to the next step ("That's today's cold run. Go on with Next Step (⌘→).") |
+| Song, one item | **Cold run first** (*Clean* / *Miss*), then **Clean in a row** (5 dots; a miss starts the count again) |
+| Cold run | The **cold run** alone (*Clean* / *Miss*), then how it went and on to the next step ("That's today's cold run. Go on with Next Step (⌘→).") |
 | Warm-up, scale, review, eyes-closed | Clean in a row |
 | Chord changes | Clean changes in a row |
 | Tune | The six strings and their state |
@@ -491,14 +491,15 @@ cap ("↩ Return", "⌫ Delete"), not only in its help: a hand on the
 guitar reaches for a key, not the pointer. The cap is a faint fill, not
 an outline, which would read as a small button; VoiceOver skips it, and
 the button's hint says the key ("Or press Return."). The two sit in a
-row, or one under the other where a row doesn't fit. Beside them, wherever
-they appear (the coach, above the buttons it decides; the metronome's
-speed trainer), one line says what counts: "Clean: right notes, each
-clear (muted ones muted), no stray strings, in time, no stops. Unsure?
-Call it a miss." Beside the cold run's buttons it ends "Unsure? Choose
-It Wasn't.", naming its miss. Right notes, since a wrong chord played
-clearly isn't clean; muted ones muted, since a palm mute or a dead note
-is meant to stop; no stray strings, the commonest fault of a strum.
+row, or one under the other where a row doesn't fit. The cold run's are
+Clean and Miss too: one choice, one pair of words. Beside them, wherever
+they appear (the coach, above the buttons it decides, the cold run's
+included; the metronome's speed trainer), one line says what counts:
+"Clean: right notes, each clear (muted ones muted), no stray strings, in
+time, no stops. Unsure? Call it a miss." Right notes, since a wrong chord
+played clearly isn't clean; muted ones muted, since a palm mute or a
+dead note is meant to stop; no stray strings, the commonest fault of a
+strum.
 
 #### Struggling help
 

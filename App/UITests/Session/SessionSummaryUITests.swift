@@ -9,8 +9,8 @@ final class SessionSummaryUITests: XCTestCase {
         // three clean
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
 
         // Act
