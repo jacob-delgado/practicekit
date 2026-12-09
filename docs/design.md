@@ -1236,9 +1236,13 @@ suggestion the user takes is recorded.
   the chart says so, then the step left, which only another day's first
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
   step, on 2 days after that: the day's first play, the cold run, clean
-  at full speed, with the guitar turned off so you play its part." A cold
+  at full speed, with the guitar turned off so you play its part. A
+  missed one starts the count again." A cold
   run counts after the day full speed was first held, never that day's,
-  which came before it, so the line names that day; one counted, it says
+  which came before it, so the line names that day. A missed cold run at
+  full speed with the guitar off starts the days again, so the latest
+  must be clean; one slower or with the guitar heard neither counts nor
+  starts them again. One counted, it says
   "…, and 1 of 2 cold runs with the guitar off." and asks for one more on
   another day. Both done, it says so behind a seal, "You can play
   Morning Light: full speed, 5 clean in a row, and clean cold runs with
@@ -1484,7 +1488,7 @@ setting can change them. None are hard-coded in views.
 | Clean in a row to pass | 5; a miss resets |
 | Rest between tries | 10–20 seconds |
 | Tempo up | after 5 clean in a row on 2 separate days: on a song, +5% of its full speed (5 BPM at 100, 9 at 184, at least 1); to the click, +5 BPM |
-| Ready to play | at full speed, 5 clean in a row; then, on 2 later days, a clean cold run of the whole song at full speed with the guitar off |
+| Ready to play | at full speed, 5 clean in a row; then, on 2 later days, a clean cold run of the whole song at full speed with the guitar off; a missed one resets |
 | Tempo down when it falls apart | on a song, −10% of its full speed (10 BPM at 100, 18 at 184, at least 1); to the click, −10 BPM |
 | Break | 5 minutes after about 25 minutes, off the guitar and phone |
 | Short session | 5 minutes, what was chosen, still a practice day |

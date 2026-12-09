@@ -20,25 +20,28 @@ public struct ColdRunPoint: Equatable, Sendable {
         self.guitar = guitar
     }
 
-    /// Whether it counts toward a song being ready at `fullSpeed`: clean,
-    /// at full speed or past it, with the guitar off so the person played
-    /// its part.
-    func playsAlone(atFullSpeed fullSpeed: Int) -> Bool {
-        isClean && bpm >= fullSpeed && guitar == .silent
+    /// Whether it tried what makes a song ready at `fullSpeed`, clean or
+    /// not: at full speed or past it, with the guitar off so the person
+    /// played its part.
+    func triesAlone(atFullSpeed fullSpeed: Int) -> Bool {
+        bpm >= fullSpeed && guitar == .silent
     }
 }
 
 /// How far a song is past full speed (docs/design.md, *The method*): first
 /// 5 clean in a row at its own tempo, then a clean cold run of the whole
 /// song at that tempo or faster with the guitar off, on as many days as
-/// the method asks, each after the day it first held full speed. A cold
-/// run comes before the day's reps, so one on that day came before it.
+/// the method asks, each after the day it first held full speed, and no
+/// such cold run missed since: a miss starts the count again. A cold run
+/// slower or with the guitar heard neither counts nor starts it again. A
+/// cold run comes before the day's reps, so one on that day came before it.
 public enum FullSpeedStage: Equatable, Sendable {
     /// Not yet held at full speed.
     case belowFullSpeed
     /// Held at full speed since `since`, the start of the day it first
     /// was, with `coldRunDays` days after it of a clean cold run at full
-    /// speed with the guitar off, fewer than needed.
+    /// speed with the guitar off since the last missed one, fewer than
+    /// needed.
     case atFullSpeed(since: Date, coldRunDays: Int)
     /// Held at full speed, and played alone cold on enough days: the
     /// person can play the song.
@@ -54,9 +57,12 @@ public enum FullSpeedStage: Equatable, Sendable {
             self = .belowFullSpeed
             return
         }
-        let days = Set(
-            coldRuns.filter { $0.day > firstDay && $0.playsAlone(atFullSpeed: fullSpeedBPM) }
-                .map(\.day))
+        let tries =
+            coldRuns
+            .filter { $0.day > firstDay && $0.triesAlone(atFullSpeed: fullSpeedBPM) }
+            .sorted { $0.day < $1.day }
+        let sinceAMiss = tries.reversed().prefix { $0.isClean }
+        let days = Set(sinceAMiss.map(\.day))
         self =
             days.count >= coldRunDaysNeeded
             ? .ready : .atFullSpeed(since: firstDay, coldRunDays: days.count)

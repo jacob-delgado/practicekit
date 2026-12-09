@@ -52,11 +52,12 @@ struct FullSpeedLine: View {
     }
 
     /// The step left: a cold run is the day's first play, so it can't
-    /// follow today's reps.
+    /// follow today's reps; a miss starts the days again
+    /// (``FullSpeedStage``).
     private func next(coldRunDays days: Int) -> String {
         let left = coldRunDaysNeeded - days
         let step =
-            "the day's first play, the cold run, clean at full speed, with the guitar turned off so you play its part."
+            "the day's first play, the cold run, clean at full speed, with the guitar turned off so you play its part. A missed one starts the count again."
         return left == 1
             ? "Last step, on another day: \(step)"
             : "Last step, on \(left) days after that: \(step)"
