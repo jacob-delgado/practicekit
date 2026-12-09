@@ -46,7 +46,8 @@ struct TempoLadderTests {
         #expect(ladder.next == .again)
         #expect(
             ladder.meaning
-                == "Not luck at 80\u{A0}BPM today. Pass 80 on another day and it goes up.")
+                == "That wasn't luck: 5 in a row at 80\u{A0}BPM. Pass 80 on another day and it goes up."
+        )
         #expect(ladder.nextTime == "Next time: 80\u{A0}BPM again.")
     }
 
@@ -58,7 +59,7 @@ struct TempoLadderTests {
 
         // Assert
         #expect(ladder.next == .up(toBPM: 85))
-        #expect(ladder.meaning == "Not luck at 80\u{A0}BPM today.")
+        #expect(ladder.meaning == "That wasn't luck: 5 in a row at 80\u{A0}BPM.")
         #expect(ladder.nextTime == "You also passed 80 on Monday, so next time: 85\u{A0}BPM.")
     }
 
@@ -97,6 +98,19 @@ struct TempoLadderTests {
         #expect(ladder.next == (steps ? .up(toBPM: 85) : .again))
     }
 
+    @Test func aDayThatStartedLowerGoesBackToWhereItWasLeftOff() {
+        // Act: 89 held yesterday, today's pass at 80, whose step up is 85
+        let ladder = Self.ladder(passed: 80, earlier: [Self.held(89, daysAgo: 1)], fullSpeed: 92)
+
+        // Assert
+        #expect(ladder.next == .backTo(bpm: 89))
+        #expect(ladder.nextTime == "Next time: back to 89\u{A0}BPM, where you left off.")
+        #expect(
+            ladder.restOfStep
+                == "Try a few at 89 (misses are fine), loop the hardest bars, then end with one clean at 80."
+        )
+    }
+
     @Test func theStepUpStopsAtFullSpeed() {
         // Act
         let ladder = Self.ladder(passed: 90, earlier: [Self.held(90, daysAgo: 1)], fullSpeed: 92)
@@ -115,7 +129,7 @@ struct TempoLadderTests {
 
         // Assert
         #expect(ladder.next == .fullSpeed)
-        #expect(ladder.meaning == "Not luck at full speed today.")
+        #expect(ladder.meaning == "That wasn't luck: 5 in a row at full speed.")
         #expect(ladder.nextTime == "Next time: full speed (92\u{A0}BPM) again.")
     }
 
@@ -169,7 +183,8 @@ struct TempoLadderTests {
         // Assert
         #expect(
             ladder.meaning
-                == "Not luck at 80\u{A0}BPM today. Pass 80 on 2 more days and it goes up.")
+                == "That wasn't luck: 5 in a row at 80\u{A0}BPM. Pass 80 on 2 more days and it goes up."
+        )
     }
 
     @Test func everyEarlierDayTheStepNeededIsNamed() {

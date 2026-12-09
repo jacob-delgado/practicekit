@@ -624,20 +624,23 @@ coach says what passing means and where it leaves the tempo (*The
 method*'s tempo up), from the best this session has held over the
 step's own stretch, and the best held there on each earlier day. One
 day's pass could be a good day, so it claims no more than today: on
-the first day "Not luck at 80 BPM today. Pass 80 on another day and it
-goes up.", then "Next time: 80 BPM again."; once an earlier day held 80
-or faster, "Not luck at 80 BPM today.", then why it steps up, naming
-that day: "You also passed 80 on Monday, so next time: 85 BPM."
-("yesterday" for the day before, a weekday within the week, a date
-before that), never past full speed; at the top "Not luck at full
-speed today." and "Next time: full speed (92 BPM) again." A tempo
+the first day "That wasn't luck: 5 in a row at 80 BPM. Pass 80 on
+another day and it goes up.", then "Next time: 80 BPM again."; once an
+earlier day held 80 or faster, "That wasn't luck: 5 in a row at 80
+BPM.", then why it steps up, naming that day: "You also passed 80 on
+Monday, so next time: 85 BPM." ("yesterday" for the day before, a
+weekday within the week, a date before that), never past full speed;
+but when the last earlier day held faster than that step up, a day that
+started lower doesn't take the ladder down: "Next time: back to 89 BPM,
+where you left off."; at the top "That wasn't luck: 5 in a row at full
+speed." and "Next time: full speed (92 BPM) again." A tempo
 never breaks from its "BPM" across lines. The step's size goes unsaid:
 next time's tempo says where it leads. Under it, what to do with the
 rest of the step: reach past the pass, then leave the hands with a
 clean run at the tempo passed, "Try a few at 85 (misses are fine), loop
 the hardest bars, then end with one clean at 80." ("Loop the hardest
 bars, then end with one clean at full speed." at the top). A step
-without a tempo, or whose runs aren't charted, says "Not luck today."
+without a tempo, or whose runs aren't charted, says "That wasn't luck."
 With the day's cold run due and a loop on, the coach warns "Today's
 cold run is the whole song: clear the loop first.", as a run over a
 loop isn't the song's cold run, with a *Clear Loop* button beside it
