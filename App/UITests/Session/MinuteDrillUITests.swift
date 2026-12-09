@@ -206,4 +206,26 @@ final class MinuteDrillUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[Self.howTo].exists)
         XCTAssertTrue(app.staticTexts[Self.cleanMeans].exists)
     }
+
+    @MainActor
+    func testTheMinuteIsAClockThatSaysTheSecondsLeft() throws {
+        // Arrange: a whole minute, past its count-in
+        let app = drillAToD(minuteSeconds: 60)
+        app.buttons["Start the Minute"].click()
+        let restart = app.buttons["Restart the Minute"]
+        XCTAssertTrue(restart.waitForExistence(timeout: 5))
+        let running = expectation(
+            for: NSPredicate(format: "isEnabled == true"), evaluatedWith: restart)
+        wait(for: [running], timeout: 5)
+
+        // Act: hold it, so it reads still
+        app.typeKey("p", modifierFlags: [.command, .option])
+
+        // Assert: VoiceOver hears the seconds left, not "s"
+        XCTAssertTrue(
+            app.staticTexts["Held while the session is paused."].waitForExistence(timeout: 5))
+        let clock = app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES '(5[0-9]|60) seconds left'"))
+        XCTAssertTrue(clock.firstMatch.exists)
+    }
 }

@@ -614,8 +614,9 @@ suggestion the user takes is recorded.
   diagram, frets, a note and a
   difficulty; the choice is saved per song and plays when picked. *2. Practice changes:* the song's
   changes ranked by need (frequency and the person's slowest), each showing
-  the chosen shapes, and a **one-minute changes** drill (timer, count, last
-  and best, *Hear the change*). Until the minute is up it says what a
+  the chosen shapes, and a **one-minute changes** drill (timer, read as
+  a clock from "1:00", which VoiceOver says as "60 seconds left"; count;
+  last and best; *Hear the change*). Until the minute is up it says what a
   change is and its pace, which the click doesn't set: "Strum once on
   each chord: G to C is one, back to G is two. Not in time: as fast as it
   stays clean. The click only counts you in.", and what makes one clean:
