@@ -23,26 +23,26 @@ final class GoalsUITests: XCTestCase {
         app.buttons["Add a Goal…"].click()
         XCTAssertTrue(app.popovers.textFields.firstMatch.waitForExistence(timeout: 5))
         app.popovers.textFields.firstMatch.click()
-        app.typeText("Verse at 80 BPM")
+        app.typeText("Memorize the verse")
 
         // Act: add, check off, remove
         app.popovers.buttons["Add"].click()
-        let goal = app.checkBoxes["Verse at 80 BPM"]
+        let goal = app.checkBoxes["Memorize the verse"]
         XCTAssertTrue(goal.waitForExistence(timeout: 5))
         goal.click()
         let checked = (goal.value as? Int) == 1
-        app.buttons["Remove Verse at 80 BPM"].click()
+        app.buttons["Remove Memorize the verse"].click()
 
         // Assert
         XCTAssertTrue(checked)
-        XCTAssertFalse(app.checkBoxes["Verse at 80 BPM"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.checkBoxes["Memorize the verse"].waitForExistence(timeout: 2))
     }
 
     @MainActor
     func testTheSummarySaysHowManyOfTodaysGoalsWereMet() throws {
         // Arrange: two goals, one checked off
         let app = launchToday()
-        for text in ["Verse at 80 BPM", "Chorus clean"] {
+        for text in ["Memorize the verse", "Chorus clean"] {
             app.buttons["Add a Goal…"].click()
             XCTAssertTrue(app.popovers.textFields.firstMatch.waitForExistence(timeout: 5))
             app.popovers.textFields.firstMatch.click()

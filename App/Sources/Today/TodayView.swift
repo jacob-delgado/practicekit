@@ -318,7 +318,7 @@ private func addGoalsAndSuggestion(to library: PreviewLibrary) {
     guard let journal = library.journal, let person = library.person else { return }
     library.problems.attempt(.notSaved("today's goals")) {
         let verse = try journal.addGoal(
-            "Verse at 80 BPM", kind: .text, source: .person, for: person, on: .now)
+            "Memorize the verse", kind: .text, source: .person, for: person, on: .now)
         try journal.setDone(verse, true)
         try journal.addGoal(
             "Clean at 90 BPM", kind: .tempo, target: 90, source: .teacher, for: person,

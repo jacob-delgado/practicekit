@@ -368,7 +368,9 @@ by the input and output latency; tempo and length lock once a loop exists.
   back, in the sheet (at its bottom left, apart from Cancel and Done) and
   on Today. Changing what to work on or the length suggests a new plan.
   *Start Session* approves the plan; a plan never starts on its own.
-- **Today's goals:** tempo, clean streak, time or items, free text; each
+- **Today's goals:** tempo, clean streak, time or items, or in words
+  (the kind named *In Words*, its field's example not a tempo, which the
+  Tempo kind tracks); each
   marked *from your teacher*, *added by you* or *suggested by PracticeKit*
   (shown only when none are set: with a song chosen, its hardest part 5
   times clean in a row; without one, a clean streak of 5 on the first
