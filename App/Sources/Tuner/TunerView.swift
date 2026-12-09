@@ -117,7 +117,7 @@ struct TunerView: View {
             ForEach(model.tuning.strings, id: \.number) { string in
                 ChoiceButton(
                     isChosen: model.target.choice == .string(string),
-                    label: "\(Self.spoken(string)) string",
+                    label: "\(string.ordinal) string, \(Self.spoken(string))",
                     hint: "Plays its note, and tunes this string only"
                 ) {
                     model.pick(string)
@@ -134,8 +134,9 @@ struct TunerView: View {
         .font(.title3.bold())
     }
 
-    /// A string's name as VoiceOver reads it: the top string is the high
-    /// one ("high E♭" in E♭ standard).
+    /// A string's note as VoiceOver reads it, after its number, which
+    /// tells apart two strings of one note (Drop D's 6th and 4th): the
+    /// top string's is the high one ("high E♭" in E♭ standard).
     private static func spoken(_ string: GuitarString) -> String {
         string.number == 1 ? "high \(string.note)" : string.note
     }
