@@ -1,0 +1,86 @@
+import Practice
+import SwiftUI
+import Theory
+
+/// The one-minute changes drill on the chosen change: the minute counted
+/// down, then the clean changes counted and saved.
+struct MinuteDrillView: View {
+    @Bindable var model: ChordStepModel
+    /// The change's last and best, said once a minute is saved.
+    let score: String
+    @State private var count = 0
+
+    private static let clockFont = Font.system(size: 48, weight: .semibold).monospacedDigit()
+
+    var body: some View {
+        switch model.drill {
+        case .none, .chosen(_, .ready):
+            Button("Start the Minute") { model.startDrill() }
+        case .chosen(_, .running), .chosen(_, .held):
+            TimelineView(.periodic(from: .now, by: 0.2)) { context in
+                let left = model.drill.remaining(at: context.date) ?? 0
+                Text("\(max(0, Int(left.rounded(.up)))) s")
+                    .font(Self.clockFont)
+                    .onChange(of: context.date) { _, date in model.tick(date) }
+            }
+            if case .chosen(_, .held) = model.drill {
+                Text("Held while the session is paused.")
+            } else {
+                Text("Change back and forth. Count each clean change.")
+            }
+        case .chosen(_, .counting):
+            counting
+        case .chosen(_, .saved(let saved)):
+            Text("Saved \(saved). \(score).")
+            Button("Another Minute") { model.startDrill() }
+        }
+    }
+
+    /// How many clean changes, and Save.
+    @ViewBuilder
+    private var counting: some View {
+        Text("Time. How many clean changes?").font(.headline)
+        HStack {
+            PlusMinus(
+                "Clean changes", value: $count, in: 0...300,
+                names: .init(fewer: "Fewer Clean Changes", more: "More Clean Changes"),
+                text: count == 1 ? "1 clean change" : "\(count) clean changes")
+            Button("Save") { model.saveDrill(count) }
+                .keyboardShortcut(.defaultAction)
+        }
+    }
+}
+
+/// The drill on G to C, on an in-memory journal, after `setUp`.
+@MainActor
+private func minutePreview(setUp: (ChordStepModel) -> Void) -> some View {
+    let library = PreviewLibrary.empty()
+    let gToC = ChordChange(
+        from: Chord(root: PitchClass(7), quality: .major),
+        to: Chord(root: PitchClass(0), quality: .major))
+    let model: ChordStepModel? =
+        if let journal = library.journal, let person = library.person {
+            ChordStepModel(
+                journal: journal, problems: library.problems, person: person,
+                source: .pair(gToC), silent: true)
+        } else {
+            nil
+        }
+    if let model { setUp(model) }
+    return VStack(alignment: .leading, spacing: 16) {
+        if let model { MinuteDrillView(model: model, score: "Last 18, best 21") }
+    }
+    .frame(width: 600, alignment: .leading)
+    .padding(24)
+}
+
+#Preview("Running") {
+    minutePreview { $0.startDrill() }
+}
+
+#Preview("Counting the clean changes") {
+    minutePreview { model in
+        model.startDrill(at: .now.addingTimeInterval(-61))
+        model.tick()
+    }
+}

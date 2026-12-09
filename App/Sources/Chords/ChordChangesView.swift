@@ -192,7 +192,6 @@ private struct WayButton: View {
 /// The song's changes, slowest first, and the one-minute drill.
 private struct ChangesTab: View {
     @Bindable var model: ChordStepModel
-    @State private var count = 0
 
     var body: some View {
         if model.ranked.isEmpty {
@@ -267,35 +266,7 @@ private struct ChangesTab: View {
             }
             Button("Hear the Change") { model.hear(change) }
         }
-        switch model.drill {
-        case .none, .chosen(_, .ready):
-            Button("Start the Minute") { model.startDrill() }
-        case .chosen(_, .running), .chosen(_, .held):
-            TimelineView(.periodic(from: .now, by: 0.2)) { context in
-                let left = model.drill.remaining(at: context.date) ?? 0
-                Text("\(max(0, Int(left.rounded(.up)))) s")
-                    .font(.system(size: 48, weight: .semibold).monospacedDigit())
-                    .onChange(of: context.date) { _, date in model.tick(date) }
-            }
-            if case .chosen(_, .held) = model.drill {
-                Text("Held while the session is paused.")
-            } else {
-                Text("Change back and forth. Count each clean change.")
-            }
-        case .chosen(_, .counting):
-            Text("Time. How many clean changes?").font(.headline)
-            HStack {
-                PlusMinus(
-                    "Clean changes", value: $count, in: 0...300,
-                    names: .init(fewer: "Fewer Clean Changes", more: "More Clean Changes"),
-                    text: count == 1 ? "1 clean change" : "\(count) clean changes")
-                Button("Save") { model.saveDrill(count) }
-                    .keyboardShortcut(.defaultAction)
-            }
-        case .chosen(_, .saved(let saved)):
-            Text("Saved \(saved). \(scoreText(change)).")
-            Button("Another Minute") { model.startDrill() }
-        }
+        MinuteDrillView(model: model, score: scoreText(change))
     }
 }
 
