@@ -124,14 +124,15 @@ struct LongSessionPlanTests {
         // Act
         let plan = try SessionPlan.suggest(minutes: 90, focus: focus)
 
-        // Assert: the drills open and close; the middle is the song and the
-        // review, which the last then leaves out, ending on the song
+        // Assert: the drills open and close, before the song; the middle is
+        // the song and the review, which the last then leaves out, ending
+        // on the song
         let stretches = plan.split { $0.step == .rest }.map { $0.map(\.kind) }
         #expect(
             stretches == [
-                [.tune, .hearIt, .scale, .song, .chordChanges],
+                [.tune, .hearIt, .scale, .chordChanges, .song],
                 [.song, .review],
-                [.scale, .song, .chordChanges, .eyesClosed],
+                [.scale, .chordChanges, .song, .eyesClosed],
             ])
     }
 

@@ -109,8 +109,8 @@ final class ProgressUITests: XCTestCase {
         app.descendants(matching: .any)["15 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
-        // Tune, hear it first, the song, then its changes
-        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        // Tune, hear it first, then the changes, before the song
+        for _ in 0..<2 { app.typeKey(.rightArrow, modifierFlags: .command) }
         XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
         app.buttons["Add Chords…"].click()
         app.popovers.textFields.firstMatch.click()
