@@ -198,4 +198,24 @@ struct VoicingOnTheNeckTests {
                 FretNote(string: 1, fret: 0, finger: nil),
             ])
     }
+
+    /// A barre is drawn as one bar, as a chord box draws it, so the
+    /// strings under it get no dots of their own.
+    @Test(arguments: [
+        ("F", "barre-E", ["5-3", "4-3", "3-2"]), ("D", "barre-A", []),
+        ("C", "open", ["5-3", "4-2", "3-0", "2-1", "1-0"]),
+    ])
+    func theDotsBesideTheBarresLeaveOutTheStringsUnderThem(
+        symbol: String, id: String, dots: [String]
+    ) throws {
+        // Arrange
+        let chord = try #require(Chord(symbol: symbol))
+        let way = try #require(ChordShapes.ways(toPlay: chord).first { $0.id == id })
+
+        // Act
+        let beside = way.dotsBesideTheBarres
+
+        // Assert
+        #expect(beside.map { "\($0.string)-\($0.fret)" } == dots)
+    }
 }

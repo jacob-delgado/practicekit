@@ -1170,7 +1170,8 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   pool); keys 1 to 4, or T and F; Return for next; Space replays a sound. Straight after each answer: right, or the answer
   and why.
 - **Necks:** a chord's shape shown on the neck crosses the strings it
-  leaves unplayed, as a chord box does. A neck starts at the nut whenever
+  leaves unplayed and draws a finger laid across strings as one bar with
+  its finger once, as a chord box does. A neck starts at the nut whenever
   its dots reach down to fret 5, as the warm-up's does too; higher up, its
   fret numbers say where it starts. A neck names its strings, so an open
   string's note is asked by the string's number, as its flash card asks

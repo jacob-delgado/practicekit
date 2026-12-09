@@ -150,8 +150,8 @@ struct QuizPresentationView: View {
                 .accessibilityLabel("Chord box: \(Self.describe(chord.voicing.frets))")
         case .chordOnNeck(let chord):
             FretboardView(
-                notes: chord.voicing.dotsOnTheNeck, muted: chord.voicing.mutedStrings,
-                summary: Self.summary(chord.voicing)
+                notes: chord.voicing.dotsBesideTheBarres, muted: chord.voicing.mutedStrings,
+                barres: chord.voicing.barres, summary: Self.summary(chord.voicing)
             )
             .frame(maxWidth: 620)
         case .fretboard(let notes):
