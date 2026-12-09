@@ -13,7 +13,7 @@ struct SettingsView: View {
     let updates: AppUpdates
     // Kept: Settings opens on the pane last viewed, as the HIG asks, and
     // a button elsewhere can open it on the pane it names.
-    @AppStorage(AppSettings.settingsPane) private var pane = Pane.general
+    @AppStorage(AppSettings.settingsPane, store: AppSettings.store) private var pane = Pane.general
 
     enum Pane: String { case general, library, people, pedals }
 

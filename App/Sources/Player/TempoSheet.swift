@@ -17,7 +17,8 @@ struct TempoSheet: View {
     @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
-    @AppStorage(AppSettings.settingsPane) private var settingsPane = SettingsView.Pane.general
+    @AppStorage(AppSettings.settingsPane, store: AppSettings.store)
+    private var settingsPane = SettingsView.Pane.general
     /// The correction chosen; nil keeps the tempo there is.
     @State private var choice: TempoCorrection?
     /// A tempo of the person's own, tapped or typed, that nothing listed

@@ -11,7 +11,8 @@ struct LibraryProblemBanner: View {
     /// banner is inside Settings; nil to open Settings.
     var showLibrary: (() -> Void)?
     @Environment(\.openSettings) private var openSettings
-    @AppStorage(AppSettings.settingsPane) private var settingsPane = SettingsView.Pane.general
+    @AppStorage(AppSettings.settingsPane, store: AppSettings.store)
+    private var settingsPane = SettingsView.Pane.general
 
     var body: some View {
         if let message = problems.message {
