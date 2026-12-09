@@ -108,9 +108,9 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
         XCTAssertTrue(
             app.staticTexts[
-                "That means it's reliable at 114 BPM, not luck. A tempo passed on 2 separate days steps up, until full speed (120 BPM)."
+                "Not luck at 114\u{A0}BPM today. Pass 114 on another day and it goes up."
             ].exists)
-        XCTAssertTrue(app.staticTexts["Next time: 114 BPM again."].exists)
+        XCTAssertTrue(app.staticTexts["Next time: 114\u{A0}BPM again."].exists)
     }
 
     @MainActor
@@ -124,7 +124,8 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
         app.buttons["It Was Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
-        XCTAssertTrue(app.staticTexts["Next time: 114 BPM again."].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["Next time: 114\u{A0}BPM again."].waitForExistence(timeout: 5))
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
@@ -134,11 +135,11 @@ final class CoachUITests: XCTestCase {
         sheet.buttons["Use 60 BPM"].click()
 
         // Assert: the pass and next time at the tempo kept
-        XCTAssertTrue(app.staticTexts["Next time: 57 BPM again."].waitForExistence(timeout: 5))
         XCTAssertTrue(
-            app.staticTexts[
-                "That means it's reliable at 57 BPM, not luck. A tempo passed on 2 separate days steps up, until full speed (60 BPM)."
-            ].exists)
+            app.staticTexts["Next time: 57\u{A0}BPM again."].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["Not luck at 57\u{A0}BPM today. Pass 57 on another day and it goes up."]
+                .exists)
     }
 
     @MainActor

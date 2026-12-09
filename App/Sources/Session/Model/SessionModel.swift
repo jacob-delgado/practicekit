@@ -262,7 +262,7 @@ final class SessionModel {
     var ladders: [Int: PracticeProgress.TempoLadder] = [:]
     /// Each line's best tempo held on each day before the session's, read
     /// once, until a correction of the song's tempo moves them.
-    @ObservationIgnored var earlierBestBPMs: [TempoLine: [Int]] = [:]
+    @ObservationIgnored var earlierBestDays: [TempoLine: [PracticeProgress.TempoLadder.Day]] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?

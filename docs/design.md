@@ -464,14 +464,18 @@ step has passed, "Passed: 5 clean in a row." heads the dots, with the
 count's own heading under it while it isn't the step's. Under it the
 coach says what passing means and where it leaves the tempo (*The
 method*'s tempo up), from the best this session has held over the
-step's own stretch, and the best held there on each earlier day: "That
-means it's reliable at 80 BPM, not luck. A tempo passed on 2 separate
-days steps up, until full speed (92 BPM).", then "Next time: 80 BPM
-again." on the first day, "Next time: 85 BPM." once an earlier day held
-80 or faster, never past full speed, and "Next time: full speed (92
-BPM) again." at the top. The step's size goes unsaid: next time's tempo
-says where it leads. A step without a tempo, or whose runs aren't
-charted, says "That means it's reliable, not luck." With the
+step's own stretch, and the best held there on each earlier day. One
+day's pass could be a good day, so it claims no more than today: on
+the first day "Not luck at 80 BPM today. Pass 80 on another day and it
+goes up.", then "Next time: 80 BPM again."; once an earlier day held 80
+or faster, "Not luck at 80 BPM today.", then why it steps up, naming
+that day: "You also passed 80 on Monday, so next time: 85 BPM."
+("yesterday" for the day before, a weekday within the week, a date
+before that), never past full speed; at the top "Not luck at full
+speed today." and "Next time: full speed (92 BPM) again." A tempo
+never breaks from its "BPM" across lines. The step's size goes unsaid:
+next time's tempo says where it leads. A step without a tempo, or whose
+runs aren't charted, says "Not luck today." With the
 day's cold run due and a loop on, the coach warns "Today's cold run is
 the whole song: clear the loop first.", as a run over a loop isn't the
 song's cold run, with a *Clear Loop* button beside it that clears it.

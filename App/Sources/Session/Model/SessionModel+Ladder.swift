@@ -15,7 +15,7 @@ extension SessionModel {
     /// earlier days and full speed alike. Another passed step's is worked
     /// out again on going back to it.
     func tempoMoved() {
-        earlierBestBPMs = [:]
+        earlierBestDays = [:]
         ladders = [:]
         if run.coach.hasPassed { noteLadder() }
     }
@@ -43,21 +43,24 @@ extension SessionModel {
                 of: [session], inARow: rules.cleanToPass, calendar: calendar)
             guard let passed = held.days(of: line).map(\.bpm).max() else { return }
             ladders[step] = PracticeProgress.TempoLadder(
-                passedBPM: passed, earlierDays: try earlierBestBPMs(on: line, for: person),
-                fullSpeedBPM: fullSpeed, rules: rules)
+                passedBPM: passed, earlierDays: try earlierBestDays(on: line, for: person),
+                fullSpeedBPM: fullSpeed, today: session.startedAt, calendar: calendar,
+                rules: rules)
         }
     }
 
     /// `line`'s best tempo held on each day before the session's.
-    private func earlierBestBPMs(on line: TempoLine, for person: Person) throws -> [Int] {
-        if let days = earlierBestBPMs[line] { return days }
+    private func earlierBestDays(
+        on line: TempoLine, for person: Person
+    ) throws -> [PracticeProgress.TempoLadder.Day] {
+        if let days = earlierBestDays[line] { return days }
         let calendar = Calendar.current
         let before = DateInterval(
             start: .distantPast, end: calendar.startOfDay(for: record.startedAt))
         let days = try journal.heldTempoLines(
             for: person, in: before, inARow: rules.cleanToPass, calendar: calendar
-        ).days(of: line).map(\.bpm)
-        earlierBestBPMs[line] = days
+        ).days(of: line).map { PracticeProgress.TempoLadder.Day(day: $0.day, bpm: $0.bpm) }
+        earlierBestDays[line] = days
         return days
     }
 
