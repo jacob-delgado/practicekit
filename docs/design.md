@@ -1316,9 +1316,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   chime; break reminder; and Online, the lookups of the person practicing
   (*Online lookups*).
 - **Library and storage:** library folder (choose, show in Finder); keep the
-  Mac awake while importing; space used by stems, mixes, originals and the
-  separation model; a per-song table to delete originals, stems or mixes, with
-  what each deletion means. The model and the journal are never deleted here.
+  Mac awake while importing; space used by separated tracks (the stems),
+  exported mixes, originals and the instrument separator (the model), in
+  those plain words, with a line saying what separated tracks are; a
+  per-song table to delete originals, tracks or mixes, with what each
+  deletion means. The model and the journal are never deleted here.
 - **People:** profiles and roles.
 - **Advanced:** the pitch the tuner gives A above middle C, A4 (440 Hz
   unless changed), which sets every string it tunes and every note it

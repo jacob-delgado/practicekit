@@ -132,12 +132,12 @@ final class SettingsUITests: XCTestCase {
         // Arrange
         let app = openSettings()
         app.toolbars.buttons["Library"].click()
-        let delete = app.buttons["Delete Stems of Song B"]
+        let delete = app.buttons["Delete Tracks of Song B"]
         XCTAssertTrue(delete.waitForExistence(timeout: 10))
 
         // Act
         delete.click()
-        let confirm = app.buttons["Delete Stems"]
+        let confirm = app.buttons["Delete Tracks"]
         let asked = confirm.waitForExistence(timeout: 5)
         confirm.click()
         Self.closeSettings(in: app)
