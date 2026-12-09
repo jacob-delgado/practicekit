@@ -339,6 +339,16 @@ private struct Needle: View {
     .frame(width: 560, height: 480)
 }
 
+#Preview("A fretted A4, near no string") {
+    TunerView(model: .preview(.string(hertz: 440)))
+        .frame(width: 560, height: 480)
+}
+
+#Preview("C♯ standard at A = 442 Hz, the tuning and pitch side by side") {
+    TunerView(model: .preview(.silence, tuning: .cSharpStandard, pitch: 442))
+        .frame(width: 560, height: 480)
+}
+
 #Preview("Microphone not allowed") {
     TunerView(model: .preview(.silence, allowed: false))
         .frame(width: 560, height: 480)
