@@ -317,7 +317,9 @@ by the input and output latency; tempo and length lock once a loop exists.
 - **How long do you plan to practice?** 5, 10, 15, 20, 30, 45, 60 minutes or
   Other (5 to 180). Nothing is preselected; *Start session* is disabled until
   something to work on and a length are chosen.
-- **Your N-minute plan** is built from exactly what was chosen, with the
+- **Your N-minute plan** ("Your 2-hour plan" for whole hours, a length
+  standing alone; set against the whole, as a sitting's heading is, a
+  length stays in minutes) is built from exactly what was chosen, with the
   method's steps around it (see *The method*), shown as tiles as wide as
   each step's share of the time: its minutes, its name, what it works on.
   Every tile looks alike but a break's, which is only outlined; a long

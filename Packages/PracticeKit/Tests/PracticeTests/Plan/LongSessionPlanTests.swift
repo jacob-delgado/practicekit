@@ -168,4 +168,10 @@ struct LongSessionPlanTests {
         // Assert
         #expect(!plan.contains { $0.step == .rest })
     }
+
+    @Test(arguments: [(30, "30-minute"), (60, "1-hour"), (90, "90-minute"), (120, "2-hour")])
+    func aLengthStandingAloneReadsWholeHoursAsHours(minutes: Int, name: String) {
+        // Act & Assert
+        #expect(SessionPlan.lengthName(minutes: minutes) == name)
+    }
 }

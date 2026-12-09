@@ -11,7 +11,7 @@ struct PlanSummary: View {
     /// What the open steps stand for, to name the scale and the review.
     let targets: PlanTargets
     /// The heading for a plan of so many minutes.
-    var title: (Int) -> String = { "Your \($0)-minute plan" }
+    var title: (Int) -> String = { "Your \(SessionPlan.lengthName(minutes: $0)) plan" }
     /// What the plan says about a long day's two sittings, if it is one.
     var sittingNote: String?
     /// How a long day is planned, as two sittings or one, if it is one,

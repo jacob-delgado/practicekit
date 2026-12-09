@@ -76,6 +76,14 @@ public enum SessionPlan {
         plan.contains { $0.step == .rest && $0.minutes >= longBreakMinutes }
     }
 
+    /// A length standing alone, as a heading names it: whole hours as
+    /// hours ("2-hour"), else minutes ("90-minute"). Set against a whole,
+    /// a length stays in minutes, one unit in a line that compares.
+    public static func lengthName(minutes: Int) -> String {
+        guard minutes >= 60, minutes.isMultiple(of: 60) else { return "\(minutes)-minute" }
+        return "\(minutes / 60)-hour"
+    }
+
     /// The minutes of practice in each sitting of `minutes`: all of them up
     /// to ``longest``; past it two sittings, the longer first, with the long
     /// break the method advises between them.

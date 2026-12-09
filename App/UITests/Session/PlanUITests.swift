@@ -105,7 +105,7 @@ final class PlanUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.chooseSong("Song A")
         app.descendants(matching: .any)["60 min"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["Your 60-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 1-hour plan"].waitForExistence(timeout: 5))
 
         // Act: Other, up to 91 minutes
         app.descendants(matching: .any)["Other"].firstMatch.click()
