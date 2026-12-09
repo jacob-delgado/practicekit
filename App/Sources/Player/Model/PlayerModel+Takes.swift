@@ -167,12 +167,18 @@ extension PlayerModel {
     /// Mutes the guitar part (Guitar & Other) for this play only and plays,
     /// for playing the part yourself through the rig.
     func playWithGuitarOff() {
+        turnGuitarOff()
+        if guitarIsOff, !isPlaying { togglePlay() }
+    }
+
+    /// Mutes the guitar part (Guitar & Other) until it is brought back or
+    /// the mix changes, leaving the song's saved mix as it is.
+    func turnGuitarOff() {
         guard let player else { return }
         var muted = mix
         muted[.other].isMuted = true
         player.mix = muted
         guitarIsOff = true
-        if !isPlaying { togglePlay() }
     }
 
     /// Brings the guitar part back: the song's own mix.

@@ -986,7 +986,9 @@ suggestion the user takes is recorded.
   selection*, *Loop*, *Save as section…*; with no loop, the line under the
   waveform says so ("To loop a part, drag across it, or press [ and ] as
   it plays."); instruments on/off ("Off: you play
-  this"); speed and key; metronome.
+  this"), with *No guitar* first in the mixer, which turns off Guitar &
+  Other for playing the part yourself, saying it takes keys and anything
+  else that isn't drums, bass or vocals with it; speed and key; metronome.
 - A banner says what is being recorded: *Practicing*, *Just playing*,
   *Revisiting a mastered song*, or *In today's session*.
 

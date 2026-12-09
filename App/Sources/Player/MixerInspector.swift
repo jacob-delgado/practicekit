@@ -8,6 +8,26 @@ struct MixerInspector: View {
 
     var body: some View {
         Form {
+            // First: playing the part yourself is what a guitarist opens
+            // the mixer for, and finding Guitar & Other's Mute took a
+            // knowledge of stems.
+            Section {
+                Toggle(
+                    "No guitar",
+                    isOn: Binding(
+                        get: { model.guitarIsOff },
+                        set: { $0 ? model.turnGuitarOff() : model.bringGuitarBack() })
+                )
+                // The switch's own name, as Mute's is: a form's switch
+                // otherwise leaves its title in a text beside it.
+                .accessibilityLabel("No guitar")
+            } footer: {
+                // Guitar & Other holds keys, horns and strings too; saying
+                // so keeps a missing piano from reading as a fault.
+                Text(
+                    "Turns off Guitar & Other, so you can play the part yourself: the guitar, and keys or anything else that isn't drums, bass or vocals."
+                )
+            }
             ForEach(Stem.allCases, id: \.self) { stem in
                 Section(stem.displayName) {
                     StemStrip(name: stem.displayName, settings: $model.mix[stem])
