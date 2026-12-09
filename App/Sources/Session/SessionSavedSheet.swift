@@ -13,12 +13,14 @@ struct SessionSavedSheet: View {
     @State private var isAddingNote = false
     @FocusState private var isEditingNote: Bool
 
-    /// "12 min, 30 sec"; under a minute, not "0 sec", which reads as
-    /// nothing practiced.
+    /// "12 min, 30 sec, loops included"; under a minute, not "0 sec",
+    /// which reads as nothing practiced. Time on a loop counts as any
+    /// other, which a student who spent it on one lick doubts.
     private var time: String {
         guard model.elapsed >= 60 else { return "Under a minute" }
-        return Duration.seconds(model.elapsed.rounded()).formatted(
+        let time = Duration.seconds(model.elapsed.rounded()).formatted(
             .units(allowed: [.minutes, .seconds]))
+        return "\(time), loops included"
     }
 
     /// "Stopped after 7 of 15 minutes.", and before a minute, not "0 of
