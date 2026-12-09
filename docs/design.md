@@ -459,7 +459,7 @@ by the input and output latency; tempo and length lock once a loop exists.
   80 BPM." in it, and "Lesson felt about right." A lesson is rated on its day in the journal, not here: it
   isn't practice, and is often had away from the Mac. Then Add a
   Note…. Done (Return) closes it, keeping what was
-  picked; a rating left unpicked is skipped. Then the person goes
+  picked, as Escape does; a rating left unpicked is skipped. Then the person goes
   back to where they planned it from: Today, or
   Play or the song when they came from there.
 - **Interruptions never lose practice:** quitting, closing the window,
