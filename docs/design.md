@@ -93,7 +93,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
 3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
    Playback menu), *Slower* and *Faster* by 5 BPM, *Tap*, and a light for
-   each beat of the bar. The tempo opens the Metronome window for the meter,
+   each beat of the bar, drawn as the Metronome window's are: the first
+   and any accent larger, a strong accent largest, a gap between groups.
+   The tempo opens the Metronome window for the meter,
    accents and spoken count. Practicing to a click is how slow and right
    becomes fast and right, and beginners skip it because it's harder, so it
    is never more than a key away:
