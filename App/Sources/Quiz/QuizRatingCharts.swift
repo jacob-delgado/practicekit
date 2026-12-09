@@ -3,7 +3,8 @@ import Quiz
 import SwiftUI
 
 /// Each topic's rating over time, one small line chart a topic, with faint
-/// lines where the ranks begin. Shown after each quiz and in Progress.
+/// lines where the ranks begin; a topic with a day's rating or none says
+/// there is not enough yet. Shown after each quiz and in Progress.
 struct QuizRatingCharts: View {
     let points: [RatingPoint]
     let standings: [QuizTopic: QuizStanding]
@@ -60,39 +61,48 @@ private struct TopicRatingChart: View {
                     .accessibilityLabel(change > 0 ? "up \(change) today" : "down \(-change) today")
                 }
             }
-            Chart {
-                ForEach(points) { point in
-                    LineMark(
-                        x: .value("Day", point.day, unit: .day), y: .value("Rating", point.rating)
-                    )
-                    .lineStyle(StrokeStyle(lineWidth: 2))
-                    .interpolationMethod(.monotone)
-                    PointMark(
-                        x: .value("Day", point.day, unit: .day), y: .value("Rating", point.rating)
-                    )
-                    .symbolSize(30)
-                }
+            if points.count < 2 {
+                Text("Not enough yet: a line needs two days of quizzes.")
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                chart
             }
-            .chartYScale(domain: domain)
-            .chartYAxis {
-                AxisMarks(position: .trailing, values: .automatic(desiredCount: 3))
-                // Where each rank begins, named beside the plot rather than
-                // in it, where a name ran into the title or under the line.
-                AxisMarks(position: .leading, values: shownBands.map(\.1)) { value in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                    AxisValueLabel { Text(rankName(at: value)) }
-                }
-            }
-            .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) }
-            .frame(height: 130)
-            // One element with the rating in words: Swift Charts' data
-            // points have no role the accessibility audit knows, and on a
-            // 1x screen it flagged them here.
-            .accessibilityElement(children: .ignore)
-            .accessibilityIdentifier("Chart: \(topic.title) rating")
-            .accessibilityLabel("\(topic.title) rating over time")
-            .accessibilityValue(summary)
         }
+    }
+
+    private var chart: some View {
+        Chart {
+            ForEach(points) { point in
+                LineMark(
+                    x: .value("Day", point.day, unit: .day), y: .value("Rating", point.rating)
+                )
+                .lineStyle(StrokeStyle(lineWidth: 2))
+                .interpolationMethod(.monotone)
+                PointMark(
+                    x: .value("Day", point.day, unit: .day), y: .value("Rating", point.rating)
+                )
+                .symbolSize(30)
+            }
+        }
+        .chartYScale(domain: domain)
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3))
+            // Where each rank begins, named beside the plot rather than
+            // in it, where a name ran into the title or under the line.
+            AxisMarks(position: .leading, values: shownBands.map(\.1)) { value in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                AxisValueLabel { Text(rankName(at: value)) }
+            }
+        }
+        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) }
+        .frame(height: 130)
+        // One element with the rating in words: Swift Charts' data
+        // points have no role the accessibility audit knows, and on a
+        // 1x screen it flagged them here.
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("Chart: \(topic.title) rating")
+        .accessibilityLabel("\(topic.title) rating over time")
+        .accessibilityValue(summary)
     }
 
     private var shownBands: [(QuizRank, Double)] {
@@ -116,6 +126,14 @@ private struct TopicRatingChart: View {
 
 #Preview("No answers yet") {
     QuizRatingCharts(points: [], standings: [:])
+        .frame(width: 712)
+        .padding()
+}
+
+#Preview("One day of ratings") {
+    let today = Calendar.current.startOfDay(for: .now)
+    let ratings = QuizTopic.allCases.map { RatingPoint(day: today, topic: $0, rating: 824) }
+    return QuizRatingCharts(points: ratings, standings: [:])
         .frame(width: 712)
         .padding()
 }

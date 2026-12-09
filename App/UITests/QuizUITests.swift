@@ -145,6 +145,31 @@ final class QuizUITests: XCTestCase {
     }
 
     @MainActor
+    func testChartsOfAFirstQuizSayNotEnoughYet() throws {
+        // Arrange: a first quiz, one question answered
+        let began = Date.now
+        let app = openQuiz()
+        app.buttons["Start Today's Quiz"].click()
+        let right = app.buttons["quiz-right-choice"]
+        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        right.click()
+
+        // Act: leave, then back to today's results
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+        app.outlines["Songs"].staticTexts["Daily Quiz"].click()
+
+        // Assert: one day is a single point, so no chart draws it
+        try skipIfTheDayEnded(since: began)
+        XCTAssertTrue(app.staticTexts["1 of 10 right"].waitForExistence(timeout: 5))
+        let notEnough = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Not enough yet'"))
+        XCTAssertTrue(notEnough.firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["Chart: Fretboard rating"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["Chart: Score"].exists)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
     func testAChordBoxIsAPictureNamedByItsFrets() throws {
         // Arrange: a quiz of chord boxes, which a day's quiz shows now and then
         var library = FixtureLibrary(songs: ["Song A"])
