@@ -223,7 +223,7 @@ down.
 - **Never `RunAllTests`.** The scheme's test action is the whole UI suite: an
   hour that holds the screen (*Testing*). Run the touched screens' suites
   with `just test-ui-only`, which first checks the app settles after launch
-  and stops a hung test after five minutes; Xcode's `RunSomeTests` does
+  and stops a hung test after three minutes; Xcode's `RunSomeTests` does
   neither. Unit tests live in the package, outside the Xcode scheme: `just
   test` and `just test-cover` run them.
 - **Done means what *Testing* says**: `just check`, and for a change a person
