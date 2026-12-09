@@ -13,6 +13,16 @@ public struct SongInfo: Equatable, Sendable {
     /// Whether the person confirmed or corrected `tempoBPM`; a found tempo
     /// is an estimate until then.
     public let isTempoConfirmed: Bool
+    /// The tempo found on import, which corrections are worked out from:
+    /// `tempoBPM` until it is confirmed; nil when it was confirmed before
+    /// the one found was kept.
+    public let foundTempoBPM: Double?
+    /// The tempo as Song Tempo corrects it: from the one found, or else
+    /// from the full speed.
+    public var tempo: CorrectableTempo {
+        CorrectableTempo(
+            fullSpeed: fullSpeedBPM, found: foundTempoBPM.map { Int($0.rounded()) })
+    }
     /// How far the recording sits from A440; positive is sharp.
     public let tuningOffset: Semitones?
     /// The title tag of the file it was imported from.
@@ -22,13 +32,16 @@ public struct SongInfo: Equatable, Sendable {
     /// The album tag.
     public let album: String?
 
-    /// Info with the given values; nothing known by default.
+    /// Info with the given values; nothing known by default. A tempo not
+    /// confirmed is the one found, whatever `foundTempoBPM` says.
     public init(
-        tempoBPM: Double? = nil, isTempoConfirmed: Bool = false, tuningOffset: Semitones? = nil,
-        title: String? = nil, artist: String? = nil, album: String? = nil
+        tempoBPM: Double? = nil, isTempoConfirmed: Bool = false, foundTempoBPM: Double? = nil,
+        tuningOffset: Semitones? = nil, title: String? = nil, artist: String? = nil,
+        album: String? = nil
     ) {
         self.tempoBPM = tempoBPM
         self.isTempoConfirmed = isTempoConfirmed
+        self.foundTempoBPM = isTempoConfirmed ? foundTempoBPM : tempoBPM
         self.tuningOffset = tuningOffset
         self.title = title
         self.artist = artist
@@ -58,15 +71,16 @@ public struct SongInfo: Equatable, Sendable {
     private init(_ stored: Stored) {
         self.init(
             tempoBPM: stored.bpm, isTempoConfirmed: stored.bpmConfirmed,
-            tuningOffset: stored.tuning.map(Semitones.init), title: stored.title,
+            foundTempoBPM: stored.bpmFound, tuningOffset: stored.tuning.map(Semitones.init),
+            title: stored.title,
             artist: stored.artist, album: stored.album)
     }
 
     /// The info with its tempo corrected and so confirmed: worked out from
-    /// the tempo shown, ``fullSpeedBPM``, and saved whole; nil when there
-    /// is no tempo to correct and `correction` needs one.
+    /// the tempo found in whole BPM (``tempo``), and saved whole; nil when
+    /// there is no tempo to correct and `correction` needs one.
     public func correctingTempo(_ correction: TempoCorrection) -> SongInfo? {
-        correction.corrected(fullSpeedBPM).map { withTempo(Double($0)) }
+        tempo.tempo(of: correction).map { withTempo(Double($0)) }
     }
 
     /// The info with its tempo confirmed as it is.
@@ -76,8 +90,8 @@ public struct SongInfo: Equatable, Sendable {
 
     private func withTempo(_ bpm: Double?) -> SongInfo {
         SongInfo(
-            tempoBPM: bpm, isTempoConfirmed: true, tuningOffset: tuningOffset, title: title,
-            artist: artist, album: album)
+            tempoBPM: bpm, isTempoConfirmed: true, foundTempoBPM: foundTempoBPM,
+            tuningOffset: tuningOffset, title: title, artist: artist, album: album)
     }
 
     /// The file in a song's folder.
@@ -91,12 +105,14 @@ public struct SongInfo: Equatable, Sendable {
     /// file that can't be read stops the save, so its other keys aren't lost;
     /// a damaged one is set aside beside the song and the info starts afresh.
     /// A found tempo never replaces one the person confirmed or corrected,
-    /// which the journal's runs are kept at: importing the song again finds
-    /// its tempo afresh.
+    /// which the journal's runs are kept at: importing the song again keeps
+    /// the tempo it finds as the one found.
     public func save(to url: URL) throws {
         var stored = try Self.storedKeys(at: url)
         if isTempoConfirmed || stored["bpm_confirmed"] as? Bool != true {
             setTempo(in: &stored)
+        } else {
+            stored["bpm_found"] = tempoBPM
         }
         try write(stored, to: url)
     }
@@ -139,6 +155,8 @@ public struct SongInfo: Equatable, Sendable {
     private func setTempo(in stored: inout [String: Any]) {
         stored["bpm"] = tempoBPM
         stored["bpm_confirmed"] = isTempoConfirmed ? true : nil
+        // Until confirmed, the tempo is the one found.
+        stored["bpm_found"] = isTempoConfirmed ? foundTempoBPM : nil
     }
 
     /// Writes the info's tuning and tags over `stored`, the file's keys.
@@ -178,6 +196,7 @@ public struct SongInfo: Equatable, Sendable {
     private struct Stored: Decodable {
         let bpm: Double?
         let bpmConfirmed: Bool
+        let bpmFound: Double?
         let tuning: Double?
         let title: String?
         let artist: String?
@@ -187,6 +206,7 @@ public struct SongInfo: Equatable, Sendable {
             let keys = try decoder.container(keyedBy: CodingKeys.self)
             bpm = try keys.decodeIfPresent(Double.self, forKey: .bpm)
             bpmConfirmed = try keys.decodeIfPresent(Bool.self, forKey: .bpmConfirmed) ?? false
+            bpmFound = try keys.decodeIfPresent(Double.self, forKey: .bpmFound)
             tuning = try keys.decodeIfPresent(Double.self, forKey: .tuning)
             title = try keys.decodeIfPresent(String.self, forKey: .title)
             artist = try keys.decodeIfPresent(String.self, forKey: .artist)
@@ -196,6 +216,7 @@ public struct SongInfo: Equatable, Sendable {
         private enum CodingKeys: String, CodingKey {
             case bpm, tuning, title, artist, album
             case bpmConfirmed = "bpm_confirmed"
+            case bpmFound = "bpm_found"
         }
     }
 }

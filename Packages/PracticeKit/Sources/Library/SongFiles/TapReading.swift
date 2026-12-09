@@ -7,6 +7,10 @@ public enum TapReading: Equatable, Sendable {
     case matchesTempo
     /// Near the tempo a correction offered gives.
     case matches(TempoCorrection)
+    /// Close to a tempo listed, the full speed when nil, but not on it: a
+    /// rushed or dragged tap of it, most likely, at `bpm` in whole BPM at
+    /// full speed.
+    case near(TempoCorrection?, bpm: Int)
     /// A song's tempo nothing listed is near, in whole BPM at full speed.
     case differs(bpm: Int)
     /// Faster than a song's beat (``TempoCorrection/songTempos``): eighth
@@ -14,29 +18,4 @@ public enum TapReading: Equatable, Sendable {
     case tooFast
     /// Slower than a song's beat.
     case tooSlow
-}
-
-extension TempoCorrection {
-    /// What `heardBPM`, tapped along with the song while it plays at
-    /// `speed` (1 is full speed), says about `fullSpeed`, its tempo in
-    /// whole BPM: worked out at full speed, then outside a song's tempos,
-    /// near `fullSpeed` itself, near what a correction in
-    /// ``offered(for:)`` gives, or else a tempo of its own.
-    public static func reading(
-        tapped heardBPM: Double, atSpeed speed: Double, fullSpeed: Int?
-    ) -> TapReading {
-        let tapped = heardBPM / speed
-        let whole = tapped.rounded()
-        guard whole <= songTempos.upperBound else { return .tooFast }
-        guard whole >= songTempos.lowerBound else { return .tooSlow }
-        let isNear = { (bpm: Int) in abs(tapped / Double(bpm) - 1) <= tapLeeway }
-        if let fullSpeed, isNear(fullSpeed) { return .matchesTempo }
-        let near = offered(for: fullSpeed).first { $0.corrected(fullSpeed).map(isNear) == true }
-        return near.map(TapReading.matches) ?? .differs(bpm: Int(whole))
-    }
-
-    /// How near a tap must be to a tempo listed, as a share of it, to be
-    /// that tempo: a tap or two off at 100 BPM, and far less than the
-    /// half or third between one correction and the next.
-    private static let tapLeeway = 0.08
 }
