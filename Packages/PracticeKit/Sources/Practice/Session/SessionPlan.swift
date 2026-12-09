@@ -166,14 +166,17 @@ public enum SessionPlan {
     }
 
     /// What "Add a Step" offers for `focus`: the method's steps, the drills
-    /// as chosen, and with a song its steps.
+    /// as chosen, and with a song its steps; its cold run alone with its
+    /// own changes chosen, as a plan then has it.
     public static func steps(for focus: PracticeFocus) -> [PracticeStep] {
         // A scale or chord changes already chosen is offered as chosen, so a
         // plan never mixes the path's scale with the one chosen.
         let scale = focus.drill(.scale) ?? .scale(.nextOnPath)
         var offered: [PracticeStep] = [.tune, .drill(.warmUp), .drill(scale)]
         if let song = focus.song {
-            offered += [.hearIt(song), .song(song)]
+            offered.append(.hearIt(song))
+            if focus.drill(.changes) == .changes(.fromSong) { offered.append(.coldRun(song)) }
+            offered.append(.song(song))
         }
         if let changes = focus.drill(.changes) {
             offered.append(.drill(changes))
@@ -220,13 +223,12 @@ public enum SessionPlan {
     /// One stretch's steps, in the method's order. Tuning and hearing the
     /// song open only the first stretch, tuning only when the guitar wasn't
     /// tuned at launch today, hearing it only when it wasn't played
-    /// earlier today; eyes closed closes only the last. The chord
-    /// changes come before the song, so it plays changes already drilled.
-    /// The chosen items come in each (the warm-up only first, unless it is
-    /// all that was chosen), except that with a song a middle stretch gives
-    /// the scale and chord changes' time to the song and a review, so the
-    /// drills aren't repeated stretch after stretch. The review comes in
-    /// the middle stretches, or with none, in the last.
+    /// earlier today; eyes closed closes only the last. The chosen items
+    /// come in each (the warm-up only first, unless it is all that was
+    /// chosen), except that with a song a middle stretch gives the scale
+    /// and chord changes' time to the song and a review, so the drills
+    /// aren't repeated stretch after stretch. The review comes in the
+    /// middle stretches, or with none, in the last.
     private static func steps(
         of focus: PracticeFocus, _ songToday: SongToday, _ tuningToday: TuningToday,
         for minutes: Int, in place: Stretch
@@ -236,7 +238,6 @@ public enum SessionPlan {
         let length = Length(minutes)
         let song = focus.song
         let onlyWarmUp = song == nil && focus.drills == [.warmUp]
-        let drillsWait = song != nil && place.isMiddle
         let reviews =
             song != nil && length == .full && (place.isMiddle || place.count < 3 && place.isLast)
         var steps: [PracticeStep] = []
@@ -247,23 +248,63 @@ public enum SessionPlan {
         if let warmUp = focus.drill(.warmUp), place.isFirst || onlyWarmUp {
             steps.append(.drill(warmUp))
         }
-        if let scale = focus.drill(.scale), !drillsWait { steps.append(.drill(scale)) }
-        if let changes = focus.drill(.changes), !drillsWait { steps.append(.drill(changes)) }
-        if let song { steps.append(.song(song)) }
+        // The song's cold run is due in the first stretch, unless it was
+        // played earlier today.
+        let coldRunDue = place.isFirst && songToday == .notYetPlayed
+        steps += drillsAndSong(
+            of: focus, drilled: song == nil || !place.isMiddle, coldRunDue: coldRunDue)
         if reviews { steps.append(.review) }
         if let song, length != .short, place.isLast { steps.append(.eyesClosed(song)) }
         return steps
     }
 
+    /// The scale, the chord changes and the song, those `drilled` or the
+    /// song alone. The chord changes come before the song, so it plays
+    /// changes already drilled. But drilling the song's own changes would
+    /// warm up its cold run, so with that `coldRunDue` the song's step is
+    /// split around them: its cold run alone, the changes, then its reps.
+    /// Two chords chosen aren't the song's material, and come before it.
+    private static func drillsAndSong(
+        of focus: PracticeFocus, drilled: Bool, coldRunDue: Bool
+    ) -> [PracticeStep] {
+        let drills = drilled ? [focus.drill(.scale), focus.drill(.changes)].compactMap { $0 } : []
+        var steps = drills.map(PracticeStep.drill)
+        guard let song = focus.song else { return steps }
+        if coldRunDue, let changes = drills.firstIndex(of: .changes(.fromSong)) {
+            steps.insert(.coldRun(song), at: changes)
+        }
+        return steps + [.song(song)]
+    }
+
     /// `steps` given `minutes`: each at least one, the rest by weight,
     /// rounded so they add up exactly (largest remainder, ties to the more
     /// important step). With more steps than minutes, the method's own
-    /// steps go first; a chosen item never does.
+    /// steps go first; a chosen item, and a song's cold run alone, never
+    /// do. That cold run shares its song's minutes: a third, rounded, at
+    /// least one, the rest to the song's reps; every other step's are as
+    /// they would be without it.
     private static func allocate(_ planned: [PracticeStep], _ minutes: Int) -> [PlannedStep] {
         var steps = planned
         for kind in [StepKind.hearIt, .eyesClosed, .review, .tune] where steps.count > minutes {
             steps.removeAll { $0.kind == kind }
         }
+        guard let coldRun = steps.firstIndex(where: \.isColdRun) else {
+            return share(minutes, among: steps)
+        }
+        var shared = share(minutes, among: steps.filter { !$0.isColdRun })
+        // The song outweighs every other step, and the cold run's place
+        // leaves a spare minute for it to win, so its step has two or more.
+        guard let song = shared.firstIndex(where: { $0.kind == .song }), shared[song].minutes > 1
+        else { return shared }
+        let coldRunMinutes = (shared[song].minutes + 1) / 3
+        shared[song].minutes -= coldRunMinutes
+        shared.insert(PlannedStep(steps[coldRun], minutes: coldRunMinutes), at: coldRun)
+        return shared
+    }
+
+    /// `steps` given `minutes`, as ``allocate(_:_:)`` says, all of them
+    /// kept.
+    private static func share(_ minutes: Int, among steps: [PracticeStep]) -> [PlannedStep] {
         let length = Length(minutes)
         let weights = steps.map { weight(of: $0.kind, length) }
         let total = weights.reduce(0, +)

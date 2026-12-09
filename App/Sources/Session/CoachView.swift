@@ -247,6 +247,22 @@ private struct HelpCard: View {
     }
 }
 
+#Preview("A cold run of its own, played") {
+    coachPreview(on: .song, drills: [.warmUp, .changes]) { session in
+        session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92)
+        session.record(.clean)
+    }
+}
+
+#Preview("A cold run of its own, played in the song's step first") {
+    coachPreview(on: .song, drills: [.warmUp, .changes]) { session in
+        let coldRun = session.index
+        if let reps = session.kinds.lastIndex(of: .song) { session.go(to: reps) }
+        session.record(.miss)
+        session.go(to: coldRun)
+    }
+}
+
 #Preview("Counting a loop that isn't a section") {
     coachPreview(on: .song) { session in
         session.record(.clean)
@@ -308,15 +324,16 @@ private struct HelpCard: View {
 }
 
 /// The coach on the first `kind` step of a session of `minutes` on a song
-/// with a warm-up, after `act`, as wide as the current step's card unless
+/// with `drills`, after `act`, as wide as the current step's card unless
 /// `width` says otherwise.
 @MainActor
 private func coachPreview(
-    on kind: StepKind, minutes: Int = 15, width: CGFloat = 244,
-    _ act: (SessionModel) -> Void = { _ in }
+    on kind: StepKind, minutes: Int = 15, drills: [Drill.Slot] = [.warmUp],
+    width: CGFloat = 244, _ act: (SessionModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
-    let flow = SessionFlow.preview(library, minutes: minutes, song: PreviewLibrary.typicalSong)
+    let flow = SessionFlow.preview(
+        library, minutes: minutes, song: PreviewLibrary.typicalSong, drills: drills)
     if let session = flow.session {
         session.go(to: session.kinds.firstIndex(of: kind) ?? 0)
         act(session)

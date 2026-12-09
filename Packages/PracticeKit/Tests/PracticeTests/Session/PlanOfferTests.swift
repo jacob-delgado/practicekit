@@ -34,10 +34,27 @@ struct PlanOfferTests {
         // Act
         let offered = SessionPlan.steps(for: focus)
 
-        // Assert
+        // Assert: no cold run of its own without the song's changes chosen
         #expect(offered.contains(.song(song)))
         #expect(offered.contains(.drill(.changes(.fromSong))))
         #expect(offered.contains(.drill(.scale(.nextOnPath))))
+        #expect(!offered.contains(.coldRun(song)))
         #expect(offered.last == .rest)
+    }
+
+    @Test func withTheSongsOwnChangesItsColdRunIsOfferedBeforeTheSong() throws {
+        // Arrange
+        let song = SongFocus.whole(path: "Song A")
+        var focus = PracticeFocus()
+        focus.choose(song)
+        try focus.choose(.changes(.fromSong))
+
+        // Act
+        let offered = SessionPlan.steps(for: focus)
+
+        // Assert: a cold run removed from the plan can come back
+        let coldRun = try #require(offered.firstIndex(of: .coldRun(song)))
+        let reps = try #require(offered.firstIndex(of: .song(song)))
+        #expect(coldRun < reps)
     }
 }
