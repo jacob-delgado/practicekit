@@ -649,8 +649,10 @@ suggestion the user takes is recorded.
   2-1-3, as the ring and middle fingers keep their shape into C), each
   titled apart from the rest (a power chord by its root's string, "B5,
   from the low E"; G's open chords by their fingers, "Open chord,
-  fingers 2-1-3"), a diagram, frets, a note and a
-  difficulty; the choice is saved per song and plays when picked. *2. Practice changes:* the song's
+  fingers 2-1-3"), the lower of two barres first (Bm's at fret 2 before
+  fret 7, though a chord whose easiest way is a barre keeps the E shape
+  first, as it plays until a shape is chosen), a diagram, frets, a note
+  and a difficulty; the choice is saved per song and plays when picked. *2. Practice changes:* the song's
   changes ranked by need (frequency and the person's slowest), each showing
   the chosen shapes, and a **one-minute changes** drill (timer, read as
   a clock from "1:00", which VoiceOver says as "60 seconds left"; count;

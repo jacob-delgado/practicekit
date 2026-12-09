@@ -93,6 +93,42 @@ struct VoicingTests {
         #expect(way.note.hasSuffix("Start your strum on the D string."), "\(way.note)")
     }
 
+    /// The barre lower on the neck first, as a teacher gives them: Bm's
+    /// Am shape at fret 2 before its Em shape at 7, F's E shape at fret 1
+    /// before its A shape at 8.
+    @Test(arguments: [
+        ("Bm", ["barre-A", "barre-E"]), ("C", ["barre-A", "barre-E"]),
+        ("F", ["barre-E", "barre-A"]),
+    ])
+    func theLowerBarreComesFirst(symbol: String, ids: [String]) throws {
+        // Arrange
+        let chord = try #require(Chord(symbol: symbol))
+
+        // Act
+        let barres = ChordShapes.ways(toPlay: chord).filter { $0.kind == .barre }
+
+        // Assert
+        #expect(barres.map(\.id) == ids)
+    }
+
+    /// A minor 7 chord with no open shape has nothing easier than a barre
+    /// without a capo, so its first barre is what a song plays until a
+    /// shape is chosen: the lower, the A shape, where a teacher starts it.
+    @Test(arguments: [("Bm7", "x24232"), ("Cm7", "x35343"), ("C♯m7", "x46454")])
+    func aMinorSeventhWithNothingEasierStartsOnTheLowerBarre(
+        symbol: String, chart: String
+    ) throws {
+        // Arrange
+        let chord = try #require(Chord(symbol: symbol))
+
+        // Act
+        let withoutACapo = ChordShapes.ways(toPlay: chord).filter { $0.capo == 0 }
+
+        // Assert
+        #expect(withoutACapo.map(\.id) == ["barre-A", "barre-E"])
+        #expect(withoutACapo.first?.chart == chart)
+    }
+
     @Test func gOffersTheThreeTwoFourFingeringBesideTheTwoOneThree() throws {
         // Arrange
         let chord = try #require(Chord(symbol: "G"))

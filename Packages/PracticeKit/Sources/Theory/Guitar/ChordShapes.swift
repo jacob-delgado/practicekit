@@ -145,9 +145,21 @@ public enum ChordShapes {
                         note: "Near the nut, with open strings.")
                 ]
             } ?? []
-        let ways = open + others + power(chord) + capos(chord) + small(chord) + barres(chord)
+        let unbarred = open + others + power(chord) + small(chord)
+        let ways = unbarred + capos(chord) + lowerFirst(barres(chord))
         // Sorting is stable: ways alike keep the order they are made in.
         return ways.sorted { ($0.difficulty, $0.order) < ($1.difficulty, $1.order) }
+    }
+
+    /// Barres by fret, the lower on the neck first, as Bm's fret-2 barre is
+    /// taught before its fret-7 one.
+    private static func lowerFirst(_ barres: [Voicing]) -> [Voicing] {
+        barres.sorted { lowestFret($0) < lowestFret($1) }
+    }
+
+    /// The lowest fret a shape presses: a barre's fret.
+    private static func lowestFret(_ way: Voicing) -> Int {
+        way.frets.compactMap { $0 }.min() ?? 0
     }
 
     /// The fingers a shape takes, low string first: "2-1-3".
