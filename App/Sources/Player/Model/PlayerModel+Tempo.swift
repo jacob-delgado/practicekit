@@ -30,12 +30,17 @@ extension PlayerModel {
 
     /// Works out the change from the song's files as saved, then saves it.
     /// Either that can't be done is said, to try again; trying a failed
-    /// save again saves the change worked out the first time.
+    /// save again saves the change worked out the first time, even once
+    /// the song is closed.
     private func changeTempo(_ correction: TempoCorrection?, savingWith corrector: TempoCorrector) {
         let song = song
         problems.attempt(.notSaved("\(song.name)'s tempo", of: song.folder)) { [weak self] in
             let saving = try corrector.saving(correction, for: song)
-            self?.save(saving, with: corrector)
+            guard let self else {
+                try corrector.save(saving)
+                return
+            }
+            save(saving, with: corrector)
         }
     }
 
@@ -49,17 +54,17 @@ extension PlayerModel {
             do {
                 try corrector.save(saving)
             } catch let partly as LibraryProblems.PartlySaved {
-                self?.show(saving)
+                self?.show(saving.info, of: song)
                 throw partly
             }
-            self?.show(saving)
+            self?.show(saving.info, of: song)
         }
     }
 
-    private func show(_ saving: TempoCorrector.Saving) {
-        let song = saving.song
+    /// Plays `song` with `info`, as saved.
+    private func show(_ info: SongInfo, of song: Song) {
         self.song = Song(
             name: song.name, relativePath: song.relativePath, folder: song.folder,
-            stems: song.stems, info: saving.info, coverArt: song.coverArt)
+            stems: song.stems, info: info, coverArt: song.coverArt)
     }
 }
