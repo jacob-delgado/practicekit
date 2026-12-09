@@ -3,7 +3,7 @@ import Library
 import Practice
 import SwiftUI
 
-/// Adding a goal: free text, or a number to reach today (a tempo to play
+/// Adding a goal: in words, or a number to reach today (a tempo to play
 /// clean at, clean reps in a row, minutes of practice), which Today then
 /// tracks and checks off once met. A tempo or a streak is for one of
 /// today's items (`choices`), and only its reps count.
@@ -15,7 +15,7 @@ struct GoalEntry: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Kind", selection: $model.newGoalKind) {
-                Text("Text").tag(Goal.Kind.text)
+                Text("In Words").tag(Goal.Kind.text)
                 Text("Tempo").tag(Goal.Kind.tempo)
                 Text("Clean Streak").tag(Goal.Kind.streak)
                 Text("Minutes").tag(Goal.Kind.time)
@@ -44,7 +44,7 @@ struct GoalEntry: View {
     private var field: some View {
         switch model.newGoalKind {
         case .text:
-            TextField("Goal", text: $model.newGoal, prompt: Text("Verse at 80 BPM"))
+            TextField("Goal", text: $model.newGoal, prompt: Text("Play the bridge without looking"))
                 .onSubmit(add)
         case .tempo: number(before: "\(model.rules.cleanToPass) clean in a row at", after: "BPM")
         case .streak: number(before: nil, after: "clean in a row")
