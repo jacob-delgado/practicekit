@@ -110,6 +110,24 @@ final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheTunerTunesToAPitchOfARaisedInAdvanced() throws {
+        // Arrange
+        let app = openSettings(songs: ["Song A"])
+        app.toolbars.buttons["Advanced"].click()
+        XCTAssertTrue(app.buttons["Raise A"].waitForExistence(timeout: 5))
+
+        // Act: raise A to 441 Hz, then open the tuner
+        app.buttons["Raise A"].click()
+        app.typeKey("t", modifierFlags: [.command, .shift])
+
+        // Assert
+        let tuner = app.windows["Tuner"]
+        XCTAssertTrue(
+            tuner.staticTexts["Tuning to A = 441 Hz, as set in Settings › Advanced"]
+                .waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testDeletingStemsAsksFirstThenTheSongCannotPlay() throws {
         // Arrange
         let app = openSettings()
