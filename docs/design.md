@@ -1039,7 +1039,11 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   fret numbers say where it starts.
 - **Once a day:** Start uses up the day. Leaving the row, the window or the
   app, switching person or the Mac sleeping ends the quiz; questions not
-  reached count as wrong in the score, but don't move the rating.
+  reached count as wrong in the score, but don't move the rating. The
+  start says so before the day is used ("any question you haven't
+  answered counts as missed"), and the results say how many ("The 9
+  questions you didn't answer count as missed in today's score, but
+  don't change your rating").
 - **Time:** hidden while answering; never punished. A right answer earns
   10 × rank (Beginner 10 to Expert 50), plus half again within 10 seconds
   or a quarter within 20.

@@ -61,8 +61,10 @@ private struct QuizStart: View {
                 "Ten questions on the fretboard, keys, the circle of fifths, chords and your ear. They get harder as you get them right and easier when you miss, and older ones come back so they stick."
             )
             .fixedSize(horizontal: false, vertical: true)
-            Text("You get one go a day. Leaving the quiz before the end finishes it for today.")
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "You get one go a day. Leaving the quiz before the end finishes it for today, and any question you haven't answered counts as missed."
+            )
+            .fixedSize(horizontal: false, vertical: true)
             TopicRanks(standings: model.standings)
             let streak = model.summary.streak
             if streak.current > 0 {

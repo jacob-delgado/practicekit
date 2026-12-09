@@ -35,6 +35,10 @@ private struct Summary: View {
             Text("\(model.score) of \(QuizPlanner.length) right")
                 .font(.system(size: 40, weight: .bold, design: .rounded))
                 .accessibilityAddTraits(.isHeader)
+            if model.unanswered > 0 {
+                Text(Self.unansweredLine(model.unanswered))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text("\(model.points) points in \(Self.duration(model.seconds))")
                 .font(.title3)
             Text(
@@ -53,6 +57,13 @@ private struct Summary: View {
             }
             Text("Come back tomorrow for the next one.")
         }
+    }
+
+    /// What became of the questions left when the quiz ended early.
+    static func unansweredLine(_ count: Int) -> String {
+        count == 1
+            ? "The question you didn't answer counts as missed in today's score, but doesn't change your rating."
+            : "The \(count) questions you didn't answer count as missed in today's score, but don't change your rating."
     }
 
     static func duration(_ seconds: Double) -> String {

@@ -6,6 +6,10 @@ extension QuizModel {
     /// Right answers today, out of 10.
     var score: Int { asked.filter { $0.outcome == .right }.count }
 
+    /// Today's questions the quiz ended before they were answered: missed
+    /// in the score, though they don't move the rating.
+    var unanswered: Int { asked.filter { $0.outcome == .unanswered }.count }
+
     /// Today's points, bonus included.
     var points: Int {
         asked.reduce(0) {

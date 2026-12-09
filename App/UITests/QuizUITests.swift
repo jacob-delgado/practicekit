@@ -118,13 +118,30 @@ final class QuizUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
 
-        // Assert: scored out of ten, the rest not reached, no Start
+        // Assert: scored out of ten, the rest not reached and said to count
+        // as missed, no Start
         try skipIfTheDayEnded(since: began)
         XCTAssertTrue(app.staticTexts["1 of 10 right"].waitForExistence(timeout: 5))
         let notReached = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS 'Not reached' OR value CONTAINS 'Not reached'"))
         XCTAssertTrue(notReached.firstMatch.exists)
+        let missed = app.staticTexts.matching(
+            NSPredicate(
+                format: "value BEGINSWITH %@", "The 9 questions you didn't answer count as missed"))
+        XCTAssertTrue(missed.firstMatch.exists)
         XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
+    }
+
+    @MainActor
+    func testTheStartSaysAQuestionNotAnsweredCountsAsMissed() throws {
+        // Act
+        let app = openQuiz()
+
+        // Assert: said before the quiz uses up the day
+        let rule = app.staticTexts.matching(
+            NSPredicate(
+                format: "value CONTAINS %@", "question you haven't answered counts as missed"))
+        XCTAssertTrue(rule.firstMatch.exists)
     }
 
     @MainActor
