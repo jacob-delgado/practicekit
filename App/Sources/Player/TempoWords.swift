@@ -257,8 +257,16 @@ struct TempoWords {
         guard Self.nearestShare(of: foundBeatsBPM, to: chosen) == plays else {
             return cant + " Choose the tempo listed that \(Self.onceAFoot)."
         }
-        return cant + " Clicking once each time your foot lands? Choose \(plays). If not, keep "
-            + "\(chosen)."
+        return cant + " Clicking once each time your foot lands? \(howToGet(plays).capitalized) "
+            + "\(plays). If not, keep \(chosen)."
+    }
+
+    /// How a person gets `bpm`: "choose" a tempo a row lists, the song's,
+    /// a correction offered or their own, or else "type" it.
+    private func howToGet(_ bpm: Int) -> String {
+        let listed =
+            [tempo.fullSpeed] + (tempo.offered + [own].compactMap(\.self)).map(tempo.tempo(of:))
+        return listed.contains(bpm) ? "choose" : "type"
     }
 
     /// The tempo of a third, half, all, twice or three times the beats
@@ -294,8 +302,7 @@ struct TempoWords {
             settled == Int(foundBeatsBPM.rounded())
             ? "The beats found come at \(settled) BPM."
             : "The click plays \(settled) BPM, on the beats found."
-        let match = settled == estimated ? "choose \(settled)" : "type \(settled)"
-        return "\(beats) \(tabs): \(match) to match this recording."
+        return "\(beats) \(tabs): \(howToGet(settled)) \(settled) to match this recording."
     }
 
     /// How far a tab's tempo can be from the one estimated and still be
