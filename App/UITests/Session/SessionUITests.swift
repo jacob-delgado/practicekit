@@ -206,21 +206,21 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("10 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.toolbars.buttons["Focus"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.focusToggle.waitForExistence(timeout: 10))
 
         // Act: focus
         app.typeKey("f", modifierFlags: [.command, .shift])
 
-        // Assert: the sidebar is away and the step is large
-        XCTAssertTrue(app.toolbars.buttons["Leave Focus"].waitForExistence(timeout: 5))
+        // Assert: Focus reads on, the sidebar is away and the step is large
+        XCTAssertTrue(app.focusReads(on: true))
         XCTAssertFalse(app.outlines["Songs"].isHittable)
 
         // Act: leave focus
-        app.toolbars.buttons["Leave Focus"].click()
+        app.focusToggle.click()
 
-        // Assert: the sidebar is back
+        // Assert: Focus reads off, and the sidebar is back
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.toolbars.buttons["Focus"].exists)
+        XCTAssertTrue(app.focusReads(on: false))
     }
 
     @MainActor
@@ -230,9 +230,9 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.toolbars.buttons["Focus"].waitForExistence(timeout: 10))
-        app.toolbars.buttons["Focus"].click()
-        XCTAssertTrue(app.toolbars.buttons["Leave Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.focusToggle.waitForExistence(timeout: 10))
+        app.focusToggle.click()
+        XCTAssertTrue(app.focusReads(on: true))
 
         // Act & Assert
         try app.auditAccessibility()
@@ -357,6 +357,6 @@ final class SessionUITests: XCTestCase {
 
         // Assert: Focus is on, and the bar can leave it
         XCTAssertTrue(bar.buttons["Leave Focus"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.toolbars.buttons["Leave Focus"].exists)
+        XCTAssertTrue(app.focusReads(on: true))
     }
 }

@@ -337,8 +337,9 @@ by the input and output latency; tempo and length lock once a loop exists.
 
 - **Guidance:** the steps sit in a panel beside the main view; the current
   step is expanded with its coach. *Focus* expands the current step to the
-  whole window with the step list at the side. Completed and later steps can
-  be clicked to jump to them.
+  whole window with the step list at the side. In the toolbar it's a
+  toggle, which looks pressed while Focus is on and which VoiceOver reads
+  as on or off. Completed and later steps can be clicked to jump to them.
 - **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
   pattern on the fretboard; *Scale* replaces the song with the scale on the
   fretboard; *Chord changes* shows the chord view; song steps show the song

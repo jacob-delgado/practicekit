@@ -82,7 +82,7 @@ final class SessionFlowUITests: XCTestCase {
 
         // Act: Focus from the bar, then Back
         app.groups["PlayerBar"].buttons["Focus"].click()
-        let focused = app.toolbars.buttons["Leave Focus"].waitForExistence(timeout: 5)
+        let focused = app.focusReads(on: true)
         app.typeKey("[", modifierFlags: .command)
 
         // Assert: Focus took the window to the session; Back left both
