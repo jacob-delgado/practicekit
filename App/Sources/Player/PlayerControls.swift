@@ -93,7 +93,11 @@ struct PlayerControls: View {
                                 .fixedSize()
                                 .help(
                                     "Move the accent to the next click, so it falls on each "
-                                        + "bar's first beat")
+                                        + "bar's first beat"
+                                )
+                                .accessibilityValue(accentPlace)
+                            // Paused, a move shows only here.
+                            Text(accentPlace).monospacedDigit()
                         }
                         .gridCellColumns(2)
                     }
@@ -173,6 +177,12 @@ extension PlayerControls {
                 : "Count the clicks: a waltz has 3 a bar, so choose 3."
         default: nil
         }
+    }
+
+    /// "Accent on click 2 of 4": where Move Accent has put the accent,
+    /// counting from the first click played.
+    fileprivate var accentPlace: String {
+        "Accent on click \(model.accentOffset + 1) of \(model.beatsPerBar)"
     }
 
     /// "On the song's beats" once the tempo is confirmed and the click
