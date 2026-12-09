@@ -43,11 +43,33 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
         }
     }
 
-    /// Each string's note name, low string first, flats for the down
-    /// tunings as they are written ("E♭ A♭ D♭ G♭ B♭ E♭").
+    /// Whether the tuning's notes are written in flats, as E♭ standard's
+    /// are ("E♭ A♭ D♭ G♭ B♭ E♭"); in sharps otherwise.
+    public var isWrittenInFlats: Bool {
+        switch self {
+        case .halfStepDown: true
+        case .standard, .wholeStepDown, .cSharpStandard, .dropD, .dropCSharp, .dropC, .openG,
+            .openD, .dadgad:
+            false
+        }
+    }
+
+    /// Each string's note name, low string first, spelled as the tuning
+    /// is written.
     public var stringNames: [String] {
-        let flats = self == .halfStepDown
-        return midi.map { PitchClass($0).name(flats: flats) }
+        midi.map { PitchClass($0).name(flats: isWrittenInFlats) }
+    }
+
+    /// Each string's name as tab writes it, low string first: its note,
+    /// the top string's in lowercase when a lower string shares it, so the
+    /// two E strings differ ("E A D G B e").
+    public var tabNames: [String] {
+        let notes = stringNames
+        return notes.indices.map { index in
+            let isTop = index == notes.count - 1
+            let sharesName = notes[..<index].contains(notes[index])
+            return isTop && sharesName ? notes[index].lowercased() : notes[index]
+        }
     }
 
     /// Semitones the whole guitar sits below standard when every string

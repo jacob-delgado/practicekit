@@ -12,6 +12,25 @@ struct GuitarTuningTests {
         #expect(tuning.stringNames.joined(separator: " ") == names)
     }
 
+    @Test func onlyEFlatStandardIsWrittenInFlats() {
+        // Act
+        let inFlats = GuitarTuning.allCases.filter(\.isWrittenInFlats)
+
+        // Assert
+        #expect(inFlats == [.halfStepDown])
+    }
+
+    @Test(arguments: [
+        (GuitarTuning.standard, "E A D G B e"), (.halfStepDown, "E♭ A♭ D♭ G♭ B♭ e♭"),
+        (.dadgad, "D A D G A d"), (.dropC, "C G C F A D"),
+    ])
+    func tabLowercasesTheTopStringOnlyWhenALowerOneSharesItsName(
+        tuning: GuitarTuning, names: String
+    ) {
+        // Act & Assert
+        #expect(tuning.tabNames.joined(separator: " ") == names)
+    }
+
     @Test func onlyTuningsThatMoveEveryStringTogetherCanBeMatchedByShifting() {
         // Act
         let shiftable = GuitarTuning.allCases.filter { $0.offsetFromStandard != nil }
