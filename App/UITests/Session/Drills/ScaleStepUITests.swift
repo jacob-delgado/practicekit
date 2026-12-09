@@ -184,10 +184,20 @@ final class ScaleStepUITests: XCTestCase {
         }
         XCTAssertTrue(start.waitForExistence(timeout: 5))
 
-        // Act
+        // Act: started, then paused while the click counts in
+        start.click()
+        XCTAssertTrue(
+            app.staticTexts["Counting in: start on the beat after the count."].waitForExistence(
+                timeout: 5))
         app.groups["PlayerBar"].buttons["Pause Session"].click()
 
-        // Assert: its minute can't start until the session goes on
+        // Assert: held, not run out while paused (2 seconds under test,
+        // after a count-in of 3), and it can't start until the session
+        // goes on
+        let over = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Time.' OR value BEGINSWITH 'Time.'"))
+        XCTAssertFalse(over.firstMatch.waitForExistence(timeout: 7))
+        XCTAssertTrue(start.exists)
         XCTAssertFalse(start.isEnabled)
     }
 
