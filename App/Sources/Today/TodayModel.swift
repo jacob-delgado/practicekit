@@ -182,11 +182,11 @@ final class TodayModel {
             focus: focus, minutes: minutes, sitting: sitting, songToday: songToday,
             launchTunedAt: launchTunedAt, rules: rules)
         guard inputs != plannedFor || draft == nil else { return }
-        let tuningToday = SessionPlan.TuningToday(launchTunedAt: launchTunedAt, now: .now)
+        let tuning = SessionPlan.Tuning(launchTunedAt: launchTunedAt, now: .now)
         do {
             let steps = try SessionPlan.suggest(
                 minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules,
-                songToday: songToday, tuningToday: tuningToday)
+                songToday: songToday, tuning: tuning)
             show(.ready(PlanDraft(suggested: steps)), for: inputs)
         } catch SessionPlan.Failure.tooShort(let minimum) {
             show(.waiting("A session is at least \(minimum) minutes."), for: nil)

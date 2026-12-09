@@ -97,11 +97,11 @@ public enum SessionPlan {
     /// Whether the guitar was tuned lately with the tuner the app opens
     /// on: then it's in tune already, and the plan doesn't open by tuning
     /// it.
-    public enum TuningToday: Equatable, Sendable {
-        /// Not within the hour: the plan opens by tuning.
-        case notYetTuned
+    public enum Tuning: Equatable, Sendable {
+        /// Not tuned within the hour: the plan opens by tuning.
+        case due
         /// With the tuner the app opened on, within the hour.
-        case tunedAtLaunch
+        case tunedWithinTheHour
 
         /// How long a guitar tuned at launch counts as in tune: strings
         /// drift as they warm and are played.
@@ -113,7 +113,7 @@ public enum SessionPlan {
             let since = launchTunedAt.map { now.timeIntervalSince($0) }
             self =
                 since.map { (0...Self.lastsSeconds).contains($0) } == true
-                ? .tunedAtLaunch : .notYetTuned
+                ? .tunedWithinTheHour : .due
         }
     }
 
@@ -121,14 +121,14 @@ public enum SessionPlan {
     /// earlier today or not, and the guitar tuned at launch or not.
     public static func suggest(
         minutes: Int, focus: PracticeFocus, rules: PracticeRules = PracticeRules(),
-        songToday: SongToday = .notYetPlayed, tuningToday: TuningToday = .notYetTuned
+        songToday: SongToday = .notYetPlayed, tuning: Tuning = .due
     ) throws(Failure) -> [PlannedStep] {
         guard focus.isChosen else { throw .nothingChosen }
         guard minutes >= shortest else { throw .tooShort(minimum: shortest) }
         let stretch = rules.longestStretchMinutes
         guard minutes > rules.longSessionMinutes, rules.takesBreaks, stretch > 0 else {
             let place = Stretch(index: 0, of: 1)
-            let planned = steps(of: focus, songToday, tuningToday, for: minutes, in: place)
+            let planned = steps(of: focus, songToday, tuning, for: minutes, in: place)
             return allocate(planned, minutes)
         }
         let longBreak =
@@ -146,7 +146,7 @@ public enum SessionPlan {
         for (index, length) in lengths.enumerated() {
             let place = Stretch(index: index, of: stretches)
             plan += allocate(
-                steps(of: focus, songToday, tuningToday, for: length, in: place), length)
+                steps(of: focus, songToday, tuning, for: length, in: place), length)
             if !place.isLast {
                 plan.append(
                     PlannedStep(
@@ -237,7 +237,7 @@ public enum SessionPlan {
     /// aren't repeated stretch after stretch. The review comes in the
     /// middle stretches, or with none, in the last.
     private static func steps(
-        of focus: PracticeFocus, _ songToday: SongToday, _ tuningToday: TuningToday,
+        of focus: PracticeFocus, _ songToday: SongToday, _ tuning: Tuning,
         for minutes: Int, in place: Stretch
     )
         -> [PracticeStep]
@@ -248,7 +248,7 @@ public enum SessionPlan {
         let reviews =
             song != nil && length == .full && (place.isMiddle || place.count < 3 && place.isLast)
         var steps: [PracticeStep] = []
-        if length != .short, place.isFirst, tuningToday == .notYetTuned { steps.append(.tune) }
+        if length != .short, place.isFirst, tuning == .due { steps.append(.tune) }
         if let song, length != .short, place.isFirst, songToday == .notYetPlayed {
             steps.append(.hearIt(song))
         }
