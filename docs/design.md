@@ -1165,8 +1165,11 @@ exact, a spare minute going first to the song, then scale, chord changes,
 warm-up. With more steps than minutes, the method's steps go first (hear it,
 eyes closed, review, tune); a chosen item never does. A song played in an
 earlier sitting today is in the ear already, so a later sitting's plan
-doesn't hear it first. The chord changes come before the song, so the song
-plays changes the hands have just drilled.
+doesn't hear it first. A guitar tuned today with the tuner the app opens on
+(finished with *I'm in tune*, not skipped) is in tune already, so the plan
+doesn't tune it again; that holds for the app's run that day and isn't saved.
+The chord changes come before the song, so the song plays changes the hands
+have just drilled.
 
 The review names what it plays, start to finish, so older work stays alive:
 the song practiced most recently that isn't today's, in its player; with no

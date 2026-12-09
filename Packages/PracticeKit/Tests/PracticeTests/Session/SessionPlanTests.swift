@@ -178,6 +178,45 @@ struct SessionPlanTests {
         #expect(plan.map(\.minutes).reduce(0, +) == 25)
     }
 
+    @Test(arguments: [10, 25, 60])
+    func aGuitarTunedAtLaunchIsntTunedAgain(minutes: Int) throws {
+        // Arrange
+        var focus = PracticeFocus()
+        focus.choose(Self.song)
+        try focus.choose(.scale(.nextOnPath))
+
+        // Act
+        let plan = try SessionPlan.suggest(
+            minutes: minutes, focus: focus, tuningToday: .tunedAtLaunch)
+
+        // Assert: no tuning, its minutes given to the rest
+        #expect(!plan.contains { $0.step == .tune })
+        #expect(plan.first?.step == .hearIt(Self.song))
+        #expect(plan.map(\.minutes).reduce(0, +) == minutes)
+    }
+
+    @Test func tuningAtLaunchCountsOnlyThatDay() throws {
+        // Arrange: tuned at 9 one morning
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let tunedAt = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 9)))
+        let evening = tunedAt.addingTimeInterval(12 * 3600)
+        let nextMorning = tunedAt.addingTimeInterval(24 * 3600)
+
+        // Act
+        let thatEvening = SessionPlan.TuningToday(
+            launchTunedAt: tunedAt, now: evening, calendar: calendar)
+        let theNextDay = SessionPlan.TuningToday(
+            launchTunedAt: tunedAt, now: nextMorning, calendar: calendar)
+        let never = SessionPlan.TuningToday(launchTunedAt: nil, now: evening, calendar: calendar)
+
+        // Assert
+        #expect(thatEvening == .tunedAtLaunch)
+        #expect(theNextDay == .notYetTuned)
+        #expect(never == .notYetTuned)
+    }
+
     // MARK: Focus
 
     @Test func choosingAnotherSongDropsTheOldPart() {

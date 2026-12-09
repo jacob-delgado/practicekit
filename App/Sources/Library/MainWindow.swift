@@ -453,7 +453,10 @@ extension MainWindow {
                 isTuningFirst = false
                 library.selection = .play
                 play.load(for: people.current)
-                if startPlaying { play.startAfterTuning() }
+                if startPlaying {
+                    play.startAfterTuning()
+                    today.guitarTunedAtLaunch()
+                }
             }
         } else {
             screen(for: library.selection)

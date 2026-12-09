@@ -58,12 +58,17 @@ final class TodayModel {
     private(set) var songToday = SessionPlan.SongToday.notYetPlayed {
         didSet { replan() }
     }
+    /// When the guitar was last tuned with the tuner the app opens on, in
+    /// this run of the app; every window's plan leaves Tune out that day.
+    /// Never saved: the next launch opens on the tuner again.
+    private static var launchTunedAt: Date?
     /// What a plan is suggested from; the same again keeps the plan as is.
     private struct PlanInputs: Equatable {
         let focus: PracticeFocus
         let minutes: Int
         let sitting: Sitting
         let songToday: SessionPlan.SongToday
+        let tuningToday: SessionPlan.TuningToday
         let rules: PracticeRules
     }
     /// What the plan showing was suggested for.
@@ -164,15 +169,18 @@ final class TodayModel {
             show(.waiting(Self.choosePrompt), for: nil)
             return
         }
+        let tuningToday = SessionPlan.TuningToday(
+            launchTunedAt: Self.launchTunedAt, now: .now, calendar: calendar)
         // The same choices again (a refresh, a goal ticked, the same song
         // chosen) keep the plan and the person's edits to it.
         let inputs = PlanInputs(
-            focus: focus, minutes: minutes, sitting: sitting, songToday: songToday, rules: rules)
+            focus: focus, minutes: minutes, sitting: sitting, songToday: songToday,
+            tuningToday: tuningToday, rules: rules)
         guard inputs != plannedFor || draft == nil else { return }
         do {
             let steps = try SessionPlan.suggest(
                 minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules,
-                songToday: songToday)
+                songToday: songToday, tuningToday: tuningToday)
             show(.ready(PlanDraft(suggested: steps)), for: inputs)
         } catch SessionPlan.Failure.tooShort(let minimum) {
             show(.waiting("A session is at least \(minimum) minutes."), for: nil)
@@ -187,6 +195,13 @@ final class TodayModel {
         planState = state
         plannedFor = inputs
         isEditingPlan = false
+    }
+
+    /// The guitar was just tuned with the tuner the app opens on: today's
+    /// plans, in every window, leave Tune out.
+    func guitarTunedAtLaunch() {
+        Self.launchTunedAt = .now
+        replan()
     }
 
     /// Works on `path`, or one part of it.

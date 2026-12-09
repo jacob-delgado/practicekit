@@ -94,18 +94,35 @@ public enum SessionPlan {
         case playedEarlier
     }
 
+    /// Whether the guitar was tuned today with the tuner the app opens on:
+    /// then it's in tune already, and the plan doesn't open by tuning it.
+    public enum TuningToday: Equatable, Sendable {
+        /// Not yet today: the plan opens by tuning.
+        case notYetTuned
+        /// With the tuner the app opened on, today.
+        case tunedAtLaunch
+
+        /// As of `now`: tuned when the launch tuner was last finished,
+        /// `launchTunedAt`, on the same day; not, on a later one, or never.
+        public init(launchTunedAt: Date?, now: Date, calendar: Calendar = .current) {
+            let sameDay = launchTunedAt.map { calendar.isDate($0, inSameDayAs: now) } ?? false
+            self = sameDay ? .tunedAtLaunch : .notYetTuned
+        }
+    }
+
     /// The steps for `minutes` of practice on `focus`, its song played
-    /// earlier today or not.
+    /// earlier today or not, and the guitar tuned at launch or not.
     public static func suggest(
         minutes: Int, focus: PracticeFocus, rules: PracticeRules = PracticeRules(),
-        songToday: SongToday = .notYetPlayed
+        songToday: SongToday = .notYetPlayed, tuningToday: TuningToday = .notYetTuned
     ) throws(Failure) -> [PlannedStep] {
         guard focus.isChosen else { throw .nothingChosen }
         guard minutes >= shortest else { throw .tooShort(minimum: shortest) }
         let stretch = rules.longestStretchMinutes
         guard minutes > rules.longSessionMinutes, rules.takesBreaks, stretch > 0 else {
             let place = Stretch(index: 0, of: 1)
-            return allocate(steps(of: focus, songToday, for: minutes, in: place), minutes)
+            let planned = steps(of: focus, songToday, tuningToday, for: minutes, in: place)
+            return allocate(planned, minutes)
         }
         let longBreak =
             minutes > longest ? max(longBreakMinutes, rules.breakMinutes) : rules.breakMinutes
@@ -121,7 +138,8 @@ public enum SessionPlan {
         var plan: [PlannedStep] = []
         for (index, length) in lengths.enumerated() {
             let place = Stretch(index: index, of: stretches)
-            plan += allocate(steps(of: focus, songToday, for: length, in: place), length)
+            plan += allocate(
+                steps(of: focus, songToday, tuningToday, for: length, in: place), length)
             if !place.isLast {
                 plan.append(
                     PlannedStep(
@@ -200,8 +218,9 @@ public enum SessionPlan {
     }
 
     /// One stretch's steps, in the method's order. Tuning and hearing the
-    /// song open only the first stretch, hearing it only when it wasn't
-    /// played earlier today; eyes closed closes only the last. The chord
+    /// song open only the first stretch, tuning only when the guitar wasn't
+    /// tuned at launch today, hearing it only when it wasn't played
+    /// earlier today; eyes closed closes only the last. The chord
     /// changes come before the song, so it plays changes already drilled.
     /// The chosen items come in each (the warm-up only first, unless it is
     /// all that was chosen), except that with a song a middle stretch gives
@@ -209,7 +228,8 @@ public enum SessionPlan {
     /// drills aren't repeated stretch after stretch. The review comes in
     /// the middle stretches, or with none, in the last.
     private static func steps(
-        of focus: PracticeFocus, _ songToday: SongToday, for minutes: Int, in place: Stretch
+        of focus: PracticeFocus, _ songToday: SongToday, _ tuningToday: TuningToday,
+        for minutes: Int, in place: Stretch
     )
         -> [PracticeStep]
     {
@@ -220,7 +240,7 @@ public enum SessionPlan {
         let reviews =
             song != nil && length == .full && (place.isMiddle || place.count < 3 && place.isLast)
         var steps: [PracticeStep] = []
-        if length != .short, place.isFirst { steps.append(.tune) }
+        if length != .short, place.isFirst, tuningToday == .notYetTuned { steps.append(.tune) }
         if let song, length != .short, place.isFirst, songToday == .notYetPlayed {
             steps.append(.hearIt(song))
         }

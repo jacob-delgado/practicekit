@@ -109,6 +109,35 @@ struct PlanSummary: View {
     return planSummaryPreview(model)
 }
 
+#Preview("A 30-minute plan, tuned at launch") {
+    let model = TodayModel.preview(
+        PreviewLibrary.practiced(), length: .preset(30),
+        song: PreviewLibrary.typicalSong, drills: [.warmUp, .scale, .changes])
+    return PlanSummary(
+        state: planTunedAtLaunch(for: model),
+        targets: model.targets(songs: PreviewLibrary.songs), songs: PreviewLibrary.songs,
+        edit: {}, reset: {}
+    )
+    .frame(width: 592, alignment: .leading)
+    .padding()
+}
+
+/// `model`'s plan as suggested after tuning with the launch tuner today,
+/// built here rather than through the model, whose record of the launch
+/// tuning every window shares.
+@MainActor
+private func planTunedAtLaunch(for model: TodayModel) -> TodayModel.PlanState {
+    do {
+        let steps = try SessionPlan.suggest(
+            minutes: model.minutes ?? SessionPlan.shortest, focus: model.focus,
+            tuningToday: .tunedAtLaunch)
+        return .ready(PlanDraft(suggested: steps))
+    } catch {
+        // The preview chose a song and a length; still, say what's missing.
+        return .waiting("Choose what to work on and how long.")
+    }
+}
+
 /// The summary of `model`'s plan, as wide as Today's column.
 @MainActor
 private func planSummaryPreview(_ model: TodayModel) -> some View {
