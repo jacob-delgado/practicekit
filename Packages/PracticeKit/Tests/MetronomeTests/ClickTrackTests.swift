@@ -218,7 +218,7 @@ struct TapTempoTests {
 
     @Test func moreTapsSteadyTheTempo() throws {
         // Arrange: sixteen taps on 120 BPM, each 20 ms early or late in turn
-        var tapper = TapTempo()
+        var tapper = TapTempo(window: .steadying)
         let taps = (0..<16).map { Double($0) * 0.5 + ($0.isMultiple(of: 2) ? 0.02 : -0.02) }
 
         // Act
@@ -232,7 +232,7 @@ struct TapTempoTests {
 
     @Test func aStrayTapBetweenBeatsIsIgnored() {
         // Arrange: taps half a second apart, one early tap among them
-        var tapper = TapTempo()
+        var tapper = TapTempo(window: .steadying)
 
         // Act
         let tempos = [0.0, 0.5, 1.0, 1.2, 1.5, 2.0, 2.5].map { tapper.tap(at: $0) }
@@ -243,7 +243,7 @@ struct TapTempoTests {
 
     @Test func aMissedBeatIsIgnored() {
         // Arrange: taps half a second apart, one beat not tapped
-        var tapper = TapTempo()
+        var tapper = TapTempo(window: .steadying)
 
         // Act
         let tempos = [0.0, 0.5, 1.0, 2.0, 2.5].map { tapper.tap(at: $0) }
@@ -265,7 +265,7 @@ struct TapTempoTests {
 
     @Test func aStrayTapAtTheFewestTapsGivesNoTempoUntilEnoughGapsAgree() {
         // Arrange: a song's tempo asks for four taps; the third is early
-        var tapper = TapTempo(minimumTaps: 4)
+        var tapper = TapTempo(minimumTaps: 4, window: .steadying)
 
         // Act
         let tempos = [0.0, 0.5, 0.7, 1.0, 1.5, 2.0].map { tapper.tap(at: $0) }
@@ -286,6 +286,20 @@ struct TapTempoTests {
 
         // Assert
         #expect(counts == [1, 2, 3, 1, 2])
+    }
+
+    @Test func theMetronomesTapFollowsANewTempoWithinAFewTaps() throws {
+        // Arrange: eight taps at 120 BPM, then four at 150, no pause
+        var tapper = TapTempo()
+        let taps = (0..<8).map { Double($0) * 0.5 } + (1...4).map { 3.5 + Double($0) * 0.4 }
+
+        // Act
+        let tempos = taps.map { tapper.tap(at: $0) }
+
+        // Assert: the last five taps, all at 150
+        let last = try #require(tempos.last)
+        let tempo = try #require(last)
+        #expect(abs(tempo - 150) < 0.01)
     }
 
     @Test func aLongPauseStartsOver() {
