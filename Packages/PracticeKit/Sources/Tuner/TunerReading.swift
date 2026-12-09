@@ -32,11 +32,14 @@ public struct GuitarString: Equatable, Sendable {
 
 /// What the tuner shows for a detected pitch.
 public struct TunerReading: Equatable, Sendable {
-    private static let names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
+    private static let sharps = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
+    private static let flats = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]
     /// Within this many cents counts as in tune.
     public static let inTuneCents = 3.0
 
-    /// The nearest note's name.
+    /// The nearest note's name, spelled as the strings are: in flats for
+    /// a tuning whose strings are named in flats (E♭ standard), otherwise
+    /// in sharps.
     public let note: String
     /// Its octave (A4 is 440 Hz).
     public let octave: Int
@@ -45,14 +48,16 @@ public struct TunerReading: Equatable, Sendable {
     /// The string being tuned: the one nearest in pitch.
     public let string: GuitarString
 
-    /// The reading for `hertz` with A at `reference` Hz, nearest of `strings`.
+    /// The reading for `hertz` with A at `reference` Hz, nearest of `strings`
+    /// and spelled as they are.
     public init(
         hertz: Double, reference: Double = 440, strings: [GuitarString] = GuitarString.standard
     ) {
         let semitones = 12 * log2(hertz / reference)
         let nearest = semitones.rounded()
         let midi = Int(nearest) + 69
-        note = Self.names[((midi % 12) + 12) % 12]
+        let names = strings.contains { $0.name.contains("♭") } ? Self.flats : Self.sharps
+        note = names[((midi % 12) + 12) % 12]
         octave = midi / 12 - 1
         cents = (semitones - nearest) * 100
         string =

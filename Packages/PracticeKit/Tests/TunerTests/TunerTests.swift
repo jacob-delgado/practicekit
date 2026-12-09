@@ -107,6 +107,26 @@ struct TunerReadingTests {
         #expect(reading.advice == "30 cents flat: tune up")
     }
 
+    @Test func aFlatTuningReadsItsNotesInFlats() {
+        // Arrange: E♭ standard, spelled as it is written
+        let eFlatStandard = GuitarString.tuning(
+            midi: [39, 44, 49, 54, 58, 63], names: ["E♭", "A♭", "D♭", "G♭", "B♭", "E♭"])
+
+        // Act: its low string, 77.78 Hz
+        let reading = TunerReading(hertz: 77.78, strings: eFlatStandard)
+
+        // Assert
+        #expect(reading.note == "E♭" && reading.octave == 2)
+    }
+
+    @Test func standardTuningReadsInSharps() {
+        // Act: the note between D and E, 77.78 Hz
+        let reading = TunerReading(hertz: 77.78)
+
+        // Assert
+        #expect(reading.note == "D♯")
+    }
+
     @Test func anotherReferencePitchMovesEveryNote() {
         // Act: 442 Hz is in tune when A is 442
         let reading = TunerReading(hertz: 442, reference: 442)

@@ -448,7 +448,8 @@ Every suggestion the user takes is recorded.
 
 ### Guided step views
 
-- **Tuner:** detected note, a needle from flat to sharp with an in-tune band
+- **Tuner:** detected note, spelled as the tuning spells its strings (E♭,
+  not D♯, in E♭ standard), a needle from flat to sharp with an in-tune band
   (within 3 cents: past that, a fretted chord audibly beats), the six strings (tap to hear a reference), tuning advice, *I'll use my own
   tuner*. Reference A = 440 Hz.
 - **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
