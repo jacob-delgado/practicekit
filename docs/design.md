@@ -595,9 +595,14 @@ Every suggestion the user takes is recorded.
   above another while it's clicked. Under them the estimate says what
   it may be off by ("twice or half the beat you'd tap your foot to")
   and how to tell: with the song's beats found, the click plays the
-  tempo chosen while the sheet is open (turned on for it, and put back
-  after; a *Click* box beside Tap Tempo), "counting 1 2 3 4, the snare
-  usually hits on 2 and 4"; without, "Not sure? Tap along below."
+  tempo chosen while the sheet is open (turned on for it, as the sheet
+  opens or once the beats are found, and put back after; a *Click* box
+  beside Tap Tempo), "choose the tempo whose click lands with your
+  foot. Counting 1 2 3 4, the snare usually hits on 2 and 4"; without,
+  "Not sure? Tap along below." The click plays only the beats found or
+  a third, half, twice or three times them, within 8%, so for any other
+  tempo chosen the note says so ("The click can't play 104 BPM: it
+  plays the beats found, 92 BPM.").
   *Tap along*: *Play* on Space, *Tap Tempo* on T; a tempo once three
   gaps between taps agree, a stray or missed tap left out, steadier
   with each tap up to sixteen (the line that best fits them all; the
@@ -623,9 +628,9 @@ Every suggestion the user takes is recorded.
   counts eighth notes. Type half: 150."). While the field is open,
   Space, T and Escape are the field's; Escape puts back the tempo chosen
   before. A tempo typed within 8% of one estimated says "The recording
-  measures 92 BPM. Tabs often round: keep 92 unless the click agrees
-  with 88." With no tempo, the field reads "Type BPM" and − and + wait
-  for one.
+  measures 92 BPM, and the click plays the same beats for both. Tabs
+  often round: keep 92 unless you're sure of 88." With no tempo, the
+  field reads "Type BPM" and − and + wait for one.
   Return uses the tempo chosen (*Use 46 BPM*), or confirms the one
   found (*Sounds Right*). The note under the form keeps three lines and
   says what a choice does: "Nothing is lost: your best clean run, 90
@@ -646,12 +651,15 @@ Every suggestion the user takes is recorded.
   *Edit › Undo Change Song Tempo* puts the tempo back, estimated again
   if it was, and the runs and goals exactly as they were (91 halved to
   46 comes back as 91, not 92), moving any played since back too;
-  *Redo* saves it again. Undo goes when the song closes. If the journal
-  can't be saved, the song's tempo is put back; if that fails as well,
-  the person reads that the new tempo was saved but its runs couldn't
-  be moved to match, with Try Again, which moves only the runs from
-  before the new tempo was saved, and the next change to that song's
-  tempo starts from the tempo its runs are at (until the app quits).
+  *Redo* saves it again. Undo goes when the song closes, and when its
+  tempo changes again, in this window or another: only the song's last
+  change can be undone. A session's first runs come back exactly too.
+  If the journal can't be saved, the song's tempo is put back; if that
+  fails as well, the person reads that the new tempo was saved but its
+  runs couldn't be moved to match, with Try Again, which moves only the
+  runs from before the new tempo was saved; the next change to that
+  song's tempo first moves those runs to it, then moves them all (until
+  the app quits).
   While the journal isn't open, the warning comes first ("Your practice
   journal couldn't open, so you can confirm this tempo but not change
   it. Choosing your library folder again usually fixes it.") with
