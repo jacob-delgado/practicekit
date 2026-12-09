@@ -22,6 +22,11 @@ enum AppSettings {
     static let settingsPane = "settingsPane"
     /// Today's second sittings waiting, by person (``SecondSittings``).
     static let secondSittings = "secondSittings"
+    /// The pitch of A the tuner tunes to, in hertz (Settings › Advanced).
+    static let tuningPitch = "tuningPitch"
+    /// The pitches of A offered: 440 Hz, the standard, and a little either
+    /// side of it, as bands and recordings tune.
+    static let tuningPitches = 430.0...450.0
 
     /// Where the settings kept here are: the app's own, or a UI test's or
     /// a preview's own (``UserDefaults/uiTests``, ``UserDefaults/previews``),
@@ -37,6 +42,11 @@ enum AppSettings {
 
     static var playsStepChime: Bool { flag(stepChime) }
     @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner, in: store) }
+    /// The pitch of A the tuner tunes to: 440 Hz unless changed.
+    @MainActor static var tuningPitchHertz: Double {
+        let chosen = store.object(forKey: tuningPitch) as? Double ?? 440
+        return min(max(chosen, tuningPitches.lowerBound), tuningPitches.upperBound)
+    }
 
     /// The method's rules with the person's choices applied.
     static var rules: PracticeRules {

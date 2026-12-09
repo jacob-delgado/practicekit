@@ -40,7 +40,7 @@ final class SettingsUITests: XCTestCase {
         app.toolbars.buttons["General"].click()
         let size = window.frame.size
 
-        for tab in ["Library", "People", "Pedals", "General"] {
+        for tab in ["Library", "People", "Pedals", "Advanced", "General"] {
             // Act
             app.toolbars.buttons[tab].click()
 
@@ -82,6 +82,31 @@ final class SettingsUITests: XCTestCase {
         app.toolbars.buttons["People"].click()
         XCTAssertTrue(app.buttons["Add Person…"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
+        app.toolbars.buttons["Advanced"].click()
+        XCTAssertTrue(app.buttons["Raise A"].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testTheTuningPitchIsSetInAdvancedNotOnTheTuner() throws {
+        // Arrange
+        let app = openSettings(songs: ["Song A"])
+
+        // Act: Advanced
+        app.toolbars.buttons["Advanced"].click()
+
+        // Assert: A = 440 Hz there
+        let pitch = app.windows["com_apple_SwiftUI_Settings_window"].staticTexts.matching(
+            NSPredicate(format: "label == 'Tuning pitch' AND value == 'A = 440 Hz'"))
+        XCTAssertTrue(pitch.firstMatch.waitForExistence(timeout: 5))
+
+        // Act: the tuner
+        app.typeKey("t", modifierFlags: [.command, .shift])
+
+        // Assert: no longer set there
+        let tuner = app.windows["Tuner"]
+        XCTAssertTrue(tuner.buttons["Tuning: Standard"].waitForExistence(timeout: 10))
+        XCTAssertFalse(tuner.buttons["Raise A"].exists)
     }
 
     @MainActor

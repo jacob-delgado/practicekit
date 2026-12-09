@@ -15,7 +15,7 @@ struct SettingsView: View {
     // a button elsewhere can open it on the pane it names.
     @AppStorage(AppSettings.settingsPane, store: AppSettings.store) private var pane = Pane.general
 
-    enum Pane: String { case general, library, people, pedals }
+    enum Pane: String { case general, library, people, pedals, advanced }
 
     var body: some View {
         TabView(selection: $pane) {
@@ -34,6 +34,9 @@ struct SettingsView: View {
             }
             Tab("Pedals", systemImage: "pedal.accelerator", value: .pedals) {
                 PedalsSettingsView(model: pedals).settingsPane()
+            }
+            Tab("Advanced", systemImage: "gearshape.2", value: .advanced) {
+                AdvancedSettingsView().settingsPane()
             }
         }
     }

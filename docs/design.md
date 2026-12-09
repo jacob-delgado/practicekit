@@ -459,7 +459,8 @@ Every suggestion the user takes is recorded.
   choose one from; the six strings (tap to hear a reference), tuning advice in plain words,
   never cents ("Sharp: loosen below the note, then tune up to it", as a
   string tuned up to pitch holds it; "Flat: tune up to the note"), *I'll
-  use my own tuner*. Reference A = 440 Hz.
+  use my own tuner*. Reference A = 440 Hz, set in Settings › Advanced; the
+  tuner says when it isn't 440.
 - **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
   weekly rotation: spider (frets 5–8, 60 BPM, two notes per click), finger
   order (one permutation per day, named by its frets, "frets 5, 7, 6, 8
@@ -1062,6 +1063,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   separation model; a per-song table to delete originals, stems or mixes, with
   what each deletion means. The model and the journal are never deleted here.
 - **People:** profiles and roles.
+- **Advanced:** the pitch the tuner gives A above middle C, A4 (440 Hz
+  unless changed), which sets every string it tunes and every note it
+  plays.
 - Every tab is the same size, as in System Settings; a longer pane scrolls.
 
 ### About
