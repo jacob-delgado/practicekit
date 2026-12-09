@@ -26,13 +26,12 @@ struct MetronomeView: View {
                     ForEach(1...4, id: \.self) { Text("\($0) per beat").tag($0) }
                 }
                 .pickerStyle(.segmented)
-                // Custom is chosen by clicking the beat lights, so it shows
-                // which beats were set by hand; choosing it changes nothing.
+                // Beats set by hand by clicking the lights match no
+                // segment, so none shows chosen.
                 Picker("Emphasis", selection: emphasis) {
                     ForEach(model.settings.presets, id: \.self) { preset in
                         Text(name(of: preset)).tag(Optional(preset))
                     }
-                    Text("Custom").tag(EmphasisPreset?.none)
                 }
                 .pickerStyle(.segmented)
             }
@@ -179,7 +178,16 @@ struct MetronomeView: View {
             ? "In \(meter.name) each beat is an eighth note: the tempo counts eighths." : nil
     }
 
+    /// The beat lights, saying under them that they can be clicked.
     private var lights: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            lightRow
+            Text("Click a light to change its beat: strong accent, accent, normal or silent.")
+                .font(.callout)
+        }
+    }
+
+    private var lightRow: some View {
         HStack(spacing: 10) {
             ForEach(0..<model.settings.beatsPerBar, id: \.self) { beat in
                 let emphasis = model.settings.emphasis(ofBeat: beat)
@@ -190,7 +198,6 @@ struct MetronomeView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Beat \(beat + 1): \(Self.word(emphasis))")
-                .help("Click to change: strong accent, accent, normal or silent")
             }
         }
         // As tall as a strong accent's light, so the form keeps still

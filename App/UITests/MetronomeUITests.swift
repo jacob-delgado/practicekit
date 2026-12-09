@@ -104,7 +104,7 @@ final class MetronomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testABeatSetByHandShowsTheEmphasisAsCustom() throws {
+    func testABeatSetByHandLeavesNoEmphasisChosen() throws {
         // Arrange
         let app = openMetronome()
         let window = app.windows["Metronome"]
@@ -112,9 +112,22 @@ final class MetronomeUITests: XCTestCase {
         // Act: beat 3 from normal to silent
         window.buttons["Beat 3: normal"].click()
 
+        // Assert: no segment chosen, and none that does nothing
+        XCTAssertTrue(window.buttons["Beat 3: silent"].waitForExistence(timeout: 5))
+        for preset in ["Accent on 1", "All Even", "2 and 4 Only"] {
+            XCTAssertEqual(window.radioButtons[preset].value as? Int, 0, preset)
+        }
+        XCTAssertFalse(window.radioButtons["Custom"].exists)
+    }
+
+    @MainActor
+    func testTheLightsSayTheyCanBeClicked() throws {
+        // Act
+        let app = openMetronome()
+
         // Assert
-        XCTAssertEqual(window.radioButtons["Custom"].value as? Int, 1)
-        XCTAssertEqual(window.radioButtons["Accent on 1"].value as? Int, 0)
+        let caption = "Click a light to change its beat: strong accent, accent, normal or silent."
+        XCTAssertTrue(app.windows["Metronome"].staticTexts[caption].waitForExistence(timeout: 5))
     }
 
     @MainActor
