@@ -193,7 +193,8 @@ Three tabs.
   *Microphone* and *Guitar volume*.
 - **Knobs** turn by clicking or dragging around them (absolute angle; fully
   left is 0, off), scrolling, or the keyboard (arrows ±0.5, Page Up/Down ±2,
-  Home/End). Each knob is an accessible slider. *Show knobs as sliders*,
+  Home/End). Each knob shows its value (0 to 10) under its name, and is
+  an accessible slider. *Show knobs as sliders*,
   beside the rig's heading, changes every control.
 - **Rigs A–D** and *Save as new rig…*. **Sound comes from:** *PracticeKit's
   rig* or *My pedal's sound* (pass-through for a hardware modeler such as the
