@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Library
+import SongTempo
 import SwiftData
 
 /// The disk the journal and the songs are on: while it is full the
@@ -97,6 +98,23 @@ struct PlayedSong {
     func fillDisk(lockingTheSong: Bool = false) {
         disk.isFull = true
         if lockingTheSong { disk.locksOnFailing = [folder] }
+    }
+
+    /// A save that was meant to be partly saved, and wasn't.
+    struct NotPartlySaved: Error {}
+
+    /// Saves `saving` with `corrector` while the disk is full and the song
+    /// gets locked as the journal fails, so only its tempo is saved; then
+    /// frees the disk.
+    func savePartly(_ saving: TempoCorrector.Saving, with corrector: TempoCorrector) throws {
+        fillDisk(lockingTheSong: true)
+        defer { try? disk.free() }
+        do {
+            try corrector.save(saving)
+        } catch is LibraryProblems.PartlySaved {
+            return
+        }
+        throw NotPartlySaved()
     }
 
     /// Removes the song's folder, writable again first.

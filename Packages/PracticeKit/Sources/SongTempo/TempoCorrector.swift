@@ -43,15 +43,13 @@ public final class TempoCorrector {
         public let id = UUID()
         /// The song changed, by its path in the library.
         public let songPath: String
-        /// A change partly saved before whose runs moved first; nil when
-        /// none was waiting.
-        public internal(set) var finishing: Move?
         /// How this change moved the runs; nil when none moved (a tempo
-        /// confirmed, or saved without its runs).
-        public internal(set) var move: Move?
+        /// confirmed, or saved without its runs, which move later as a
+        /// change of their own).
+        public let move: Move?
         /// The change this one undoes, whose runs were put back exactly
         /// as they were; nil for a change made.
-        public internal(set) var undoing: UUID?
+        public let undoing: UUID?
     }
 
     /// Runs moved by a change of full speed: those played before a time.
@@ -88,9 +86,9 @@ public final class TempoCorrector {
     /// A song whose new tempo is saved but whose runs couldn't be moved
     /// nor its old info put back.
     private struct Disagreeing {
-        /// The change partly saved: Try Again saves it again, and any
-        /// other change of the song moves its runs first, so a change
-        /// always moves them from one tempo.
+        /// The change partly saved: Try Again moves its runs, and so does
+        /// any other change of the song first, so a change always moves
+        /// them from the tempo saved.
         let saving: Saving
         /// When the new tempo was saved: runs played since are at it
         /// already, so they don't move with it. The app quitting first
@@ -198,50 +196,63 @@ public final class TempoCorrector {
     /// the old tempo moved with it. Both are saved or neither; when the
     /// info can't be put back either, the failure says the song has its new
     /// tempo and its runs the old, for Try Again to make them agree. A
-    /// change partly saved before is finished first.
+    /// change partly saved before is finished first, as a step of its own:
+    /// when it can't be, nothing of this one is saved.
     @discardableResult
     public func save(_ saving: Saving) throws -> Saved {
         let path = saving.song.relativePath
-        let pending = disagreeing[path]
-        let isTryAgain = pending?.isSaving(saving) == true
-        let movesBefore = (isTryAgain ? pending?.since : nil) ?? .now
-        var correction = Correction(songPath: path)
+        if let pending = disagreeing[path] {
+            guard !pending.isSaving(saving) else { return try saveAgain(pending) }
+            try finish(pending)
+        }
+        let movesBefore = Date.now
         var moved: MovedTempos?
         do {
             try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
-                if let pending, !isTryAgain {
-                    // The runs from before the change partly saved move to
-                    // it first, so this one moves them all from one tempo.
-                    correction.finishing = try move(pending.saving, playedBefore: pending.since)
-                    disagreeing[path] = nil
-                }
                 moved = try moveRuns(of: saving, playedBefore: movesBefore)
             }
         } catch is SongInfo.Disagreement {
-            if disagreeing[path] == nil {
-                disagreeing[path] = Disagreeing(saving: saving, since: .now)
-            }
-            publish(correction)
-            throw LibraryProblems.PartlySaved(
-                saved: "\(saving.song.name)'s new tempo",
-                notDone: "move the runs played at its old tempo to match")
-        } catch {
-            // A change partly saved before may have finished even so.
-            if correction.finishing != nil { publish(correction) }
-            throw error
+            disagreeing[path] = Disagreeing(saving: saving, since: movesBefore)
+            publish(Correction(songPath: path, move: nil, undoing: nil))
+            throw Self.partlySaved(saving)
         }
-        disagreeing[path] = nil
-        correction.move = saving.change.map { Move(change: $0, playedBefore: movesBefore) }
-        return Saved(saving: saving, moved: moved, correction: publish(correction))
+        let move = saving.change.map { Move(change: $0, playedBefore: movesBefore) }
+        let correction = publish(Correction(songPath: path, move: move, undoing: nil))
+        return Saved(saving: saving, moved: moved, correction: correction)
     }
 
-    /// Moves `saving`'s runs played before `date`, saying how; nil when
-    /// its full speed doesn't change.
-    private func move(_ saving: Saving, playedBefore date: Date) throws -> Move? {
-        guard try moveRuns(of: saving, playedBefore: date) != nil, let change = saving.change else {
-            return nil
+    /// Try Again of `pending`, partly saved: its tempo is saved already,
+    /// so only its runs move. While they still can't, it is still partly
+    /// saved.
+    private func saveAgain(_ pending: Disagreeing) throws -> Saved {
+        let finished: (moved: MovedTempos?, correction: Correction)
+        do {
+            finished = try finish(pending)
+        } catch {
+            throw Self.partlySaved(pending.saving)
         }
-        return Move(change: change, playedBefore: date)
+        return Saved(saving: pending.saving, moved: finished.moved, correction: finished.correction)
+    }
+
+    /// Moves the runs of `pending`, a change partly saved, those played
+    /// before its tempo was saved, and says so.
+    @discardableResult
+    private func finish(
+        _ pending: Disagreeing
+    ) throws -> (moved: MovedTempos?, correction: Correction) {
+        let saving = pending.saving
+        let moved = try moveRuns(of: saving, playedBefore: pending.since)
+        disagreeing[saving.song.relativePath] = nil
+        let move = saving.change.map { Move(change: $0, playedBefore: pending.since) }
+        let correction = Correction(songPath: saving.song.relativePath, move: move, undoing: nil)
+        return (moved, publish(correction))
+    }
+
+    /// The song has `saving`'s tempo, but its runs couldn't be moved.
+    private static func partlySaved(_ saving: Saving) -> LibraryProblems.PartlySaved {
+        LibraryProblems.PartlySaved(
+            saved: "\(saving.song.name)'s new tempo",
+            notDone: "move the runs played at its old tempo to match")
     }
 
     /// Moves the journal's runs and goals by `saving`'s change, those
