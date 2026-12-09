@@ -215,10 +215,13 @@ private struct TabStaff: View {
         } ?? []
     }
 
-    /// A chord as the tab's frets play it: as recorded, since a Key shift
-    /// moves the song, not the tab.
+    /// A chord as the tab's frets play it: the shape they make, the
+    /// recorded chord less how far the tab's tuning sits from standard (E
+    /// in a tab for E♭ standard); a Key shift moves the song, not the tab.
     private func name(of chord: Chord) -> String {
-        HeardKey(recorded: model.likelyKey, shift: .none).name(of: chord)
+        let shapes = GuitarTuning.shapesOffset(ofStrings: tab.tuning) ?? 0
+        let asRecorded = HeardKey(recorded: model.likelyKey, shift: .none)
+        return asRecorded.behind(capo: shapes).name(of: chord)
     }
 
     /// Each bar's chords over it, at its line and at each change; one the

@@ -27,9 +27,9 @@ struct ChordLaneView: View {
                         .accessibilityLabel("Next chord")
                         .accessibilityValue(next)
                 }
-                if model.yourCapo > 0 {
-                    Text("Shapes for capo \(model.yourCapo)")
-                        .help("Each chord is named by the shape to play behind your capo")
+                if let shapes = model.shapesCaption {
+                    Text(shapes)
+                        .help("Each chord is named by the shape to play on your guitar as set up")
                 }
                 Spacer()
                 Button("Add Chord Here…") { naming = .add(at: model.positionSeconds) }
