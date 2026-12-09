@@ -48,11 +48,13 @@ struct SessionCommands: Commands {
             .disabled(lessonToday == nil)
             Divider()
             Button("Clean") {
+                guard !Self.isSheetInFront else { return }
                 if let session { session.record(.clean) } else { metronome?.clean() }
             }
             .keyboardShortcut(.return, modifiers: [])
             .disabled(!canRecord)
             Button("Miss") {
+                guard !Self.isSheetInFront else { return }
                 if let session { session.record(.miss) } else { metronome?.miss() }
             }
             .keyboardShortcut(.delete, modifiers: [])
@@ -93,6 +95,11 @@ struct SessionCommands: Commands {
             .disabled(session == nil || session?.isEnded == true)
         }
     }
+
+    /// Whether a sheet (Song Tempo, Tuning…) is in front. Its Return and
+    /// Delete are its own: one with no use for Delete passes the key on to
+    /// this menu, which mustn't count a miss behind it.
+    private static var isSheetInFront: Bool { NSApp.keyWindow?.sheetParent != nil }
 
     /// Whether Clean and Miss count: in a session, or with the Metronome in
     /// front and its speed trainer clicking.
