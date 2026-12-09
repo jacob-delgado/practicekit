@@ -4,10 +4,11 @@ import Theory
 import Tuner
 
 /// The tuner (docs/design.md, *Guided step views*): the note, a needle from
-/// flat to sharp with an in-tune band, what to do, and Auto and the six
-/// strings to choose from. `ownTuner`, when given, offers "I'll use my own tuner". The pitch
-/// of A is set in Settings › Advanced; it shows here only when it isn't
-/// 440 Hz, so a pitch changed there is never forgotten.
+/// flat to sharp with an in-tune band, what to do, Auto and the six
+/// strings to choose from, and the tuning. `ownTuner`, when given, offers
+/// "I'll use my own tuner". The pitch of A is set in Settings › Advanced;
+/// it shows beside the tuning only when it isn't 440 Hz, so a pitch
+/// changed there is never forgotten.
 struct TunerView: View {
     @Bindable var model: TunerModel
     var ownTuner: (() -> Void)?
@@ -20,15 +21,17 @@ struct TunerView: View {
             } else {
                 note
             }
-            TuningChooser(tuning: $model.tuning)
             Needle(cents: model.reading?.cents)
                 .frame(height: 60)
                 .frame(maxWidth: 480)
             advice
                 .font(.title3)
             strings
-            if Int(pitch) != 440 {
-                Text("Tuning to A = \(Int(pitch)) Hz, as set in Settings › Advanced")
+            // What it tunes to, under the strings it sets: the tuning, and
+            // beside it the pitch of A when it isn't 440 Hz.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { tunesTo }
+                VStack(spacing: 8) { tunesTo }
             }
             if let ownTuner {
                 Button("I'll Use My Own Tuner", action: ownTuner)
@@ -58,6 +61,13 @@ struct TunerView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(model.reading.map(Self.spokenNote) ?? "No note")
         .accessibilityAddTraits(.isStaticText)
+    }
+
+    @ViewBuilder private var tunesTo: some View {
+        TuningChooser(tuning: $model.tuning)
+        if Int(pitch) != 440 {
+            Text("Tuning to A = \(Int(pitch)) Hz, as set in Settings › Advanced")
+        }
     }
 
     /// What to do: in tune behind a green mark, as green words are too
@@ -207,9 +217,11 @@ private struct Needle: View {
     let cents: Double?
 
     var body: some View {
-        HStack(spacing: 10) {
+        // ♭ and ♯ sit on the line the ticks stand on.
+        HStack(alignment: .lastTextBaseline, spacing: 10) {
             end("♭")
             scale
+                .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
             end("♯")
         }
     }
