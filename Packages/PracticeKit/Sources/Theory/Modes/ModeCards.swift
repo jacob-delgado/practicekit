@@ -44,20 +44,57 @@ extension Cards {
             + modal.changes.map { "\($0.note), the \($0.degree)" }.joined(separator: " and ")
     }
 
-    /// A drone, then a scale over it: which mode? One for each mode a
-    /// beginner drills or measures against.
+    /// The modes a beginner drills or measures against, heard by ear.
+    private static let heardModes: [Mode] = [
+        .dorian, .mixolydian, .phrygian, .lydian, .ionian, .aeolian,
+    ]
+
+    /// A drone, then a scale over it: which mode? One for each heard mode,
+    /// written on A, and heard on a home drawn for each showing
+    /// (``heard(_:as:)``): on a home of its own, a mode would be named by
+    /// its drone's note before a note of it was heard.
     private static var modesByEar: [Card] {
-        // All on one home, A: on a home of its own, a mode would be named
-        // by its drone's note before a note of it was heard.
-        let home = 9
-        let heard: [Mode] = [.dorian, .mixolydian, .phrygian, .lydian, .ionian, .aeolian]
-        return heard.map { mode in
-            let modal = ModalScale(home: PitchClass(home), mode: mode)
-            return card(
-                .modesByEar, "\(home)-\(mode.rawValue)",
-                "Listen: a drone on \(modal.notes[0]), then a scale over it. Which mode?",
-                "\(modal.name): \(color(of: modal))", .overDrone(rising(modal)))
+        heardModes.map { mode in
+            earCard(mode, as: ModeHearing(home: PitchClass(9), sound: .scale))
         }
+    }
+
+    /// `card` as heard through `hearing`: a Which Mode card on its home and
+    /// sound, with the answer named there ("D Dorian: minor with B, the
+    /// ♮6"); any other card as it is. Its reviews stay its own.
+    public static func heard(_ card: Card, as hearing: ModeHearing) -> Card {
+        guard let mode = heardModes.first(where: { card.id == earCardID($0) }) else { return card }
+        return earCard(mode, as: hearing)
+    }
+
+    /// Which Mode's cards keep the IDs they had when each was heard on A
+    /// alone (A is pitch 9), so the reviews saved then still count.
+    private static let earCardHome = 9
+
+    private static func earCardID(_ mode: Mode) -> String {
+        "\(Card.Deck.modesByEar)-\(earCardHome)-\(mode.rawValue)"
+    }
+
+    private static func earCard(_ mode: Mode, as hearing: ModeHearing) -> Card {
+        let modal = ModalScale(home: hearing.home, mode: mode)
+        let (over, sound): (String, Card.Sound) =
+            switch hearing.sound {
+            case .scale: ("a scale", .overDrone(rising(modal)))
+            case .chords:
+                (
+                    "chords",
+                    .chordsOverDrone(
+                        homeMIDI: 36 + hearing.home.value,
+                        ModeGuide.backing(home: hearing.home, mode: mode))
+                )
+            }
+        return Card(
+            id: earCardID(mode), deck: .modesByEar,
+            // Both names: each mode spells its home as its parent key does,
+            // so one spelling (G♭ only in Lydian) would give it away.
+            prompt:
+                "Listen: a drone on \(hearing.home.bothNames), then \(over) over it. Which mode?",
+            answer: "\(modal.name): \(color(of: modal))", sound: sound)
     }
 
     /// Which mode is major with a flat 7th? One for each mode that differs

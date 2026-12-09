@@ -258,23 +258,24 @@ final class LearnUITests: XCTestCase {
         // Arrange
         let app = openMixolydian()
         app.radioButtons["Which Mode"].click()
-        // The deck is in an order of the day: by ear, or what makes a mode
+        // The deck is in an order of the day: by ear, on a home and sound
+        // drawn for the showing, or what makes a mode
         let prompt = app.staticTexts.matching(
             NSPredicate(
-                format: "value BEGINSWITH %@ OR value BEGINSWITH %@",
-                "Listen: a drone on A, then a scale over it.", "Which mode is "))
+                format: "value BEGINSWITH %@ OR value BEGINSWITH %@ OR label BEGINSWITH %@"
+                    + " OR label BEGINSWITH %@",
+                "Listen: a drone on ", "Which mode is ", "Listen: a drone on ", "Which mode is "))
         XCTAssertTrue(prompt.firstMatch.waitForExistence(timeout: 5))
 
         // Act
         app.buttons["Play the Sound"].click()
         app.buttons["Show Answer"].click()
 
-        // Assert: a mode, on A when heard, on the card
+        // Assert: a mode, on its home when heard, on the card
+        let modes = "(Dorian|Mixolydian|Phrygian|Lydian|Ionian|Aeolian)"
+        let named = "([A-G][♯♭]? \(modes): .*)|Lydian|Mixolydian|Dorian|Phrygian|Locrian"
         let answer = app.groups["Flash card"].staticTexts.matching(
-            NSPredicate(
-                format: "value MATCHES %@",
-                "(A (Dorian|Mixolydian|Phrygian|Lydian|Ionian|Aeolian): .*)"
-                    + "|Lydian|Mixolydian|Dorian|Phrygian|Locrian"))
+            NSPredicate(format: "value MATCHES %@ OR label MATCHES %@", named, named))
         XCTAssertTrue(answer.firstMatch.waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }

@@ -26,7 +26,7 @@ struct HomeNotePicker: View {
                 get: { homes.contains(chosen) ? chosen : nil },
                 set: { if let new = $0 { selection = new } })
         ) {
-            ForEach(homes, id: \.self) { Text(Self.name($0)).tag(Optional($0)) }
+            ForEach(homes, id: \.self) { Text($0.bothNames).tag(Optional($0)) }
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -34,13 +34,6 @@ struct HomeNotePicker: View {
         // and what sits beside the rows then misses their edge.
         .fixedSize()
         .accessibilityIdentifier("Key")
-    }
-
-    /// The home note as the circle writes it, a black key's other name after.
-    private static func name(_ home: PitchClass) -> String {
-        let written = Key(home).tonicName
-        let other = [home.name(flats: false), home.name(flats: true)].first { $0 != written }
-        return other.map { "\(written)/\($0)" } ?? written
     }
 }
 
