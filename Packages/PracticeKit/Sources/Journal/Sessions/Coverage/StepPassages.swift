@@ -29,7 +29,8 @@ extension Journal {
     }
 
     /// `step`'s warm reps over its own stretch of the song (the whole
-    /// song, or its part), and those over anything else as passages, in
+    /// song; for a step on a part, the part or the whole song, as its
+    /// coach passes it), and those over anything else as passages, in
     /// the order first played, from what `coverages` read of its
     /// session's runs. In a step that isn't on its session's song, every
     /// rep is its own.
@@ -58,7 +59,7 @@ extension Journal {
         for stretch in coverages.stretches(of: step) {
             defer { before = stretch.reps.last?.playedAt ?? before }
             let warm = stretch.reps.filter { !$0.isColdRun }
-            guard stretch.coverage != own else {
+            guard stretch.coverage != own, stretch.coverage != .wholeSong else {
                 ownReps += warm
                 continue
             }

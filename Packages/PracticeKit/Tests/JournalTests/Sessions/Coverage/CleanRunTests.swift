@@ -4,7 +4,7 @@ import Testing
 
 /// A session's longest run of clean reps in a row, and the tempo it held,
 /// for its summary: as Progress charts runs, back to back over the same of
-/// the song, a plain loop's not one.
+/// the song, and only over what passes the step.
 @MainActor
 struct CleanRunTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
@@ -90,6 +90,25 @@ struct CleanRunTests {
 
         // Assert: as Progress charts it, not five in a row, nor the loop's
         #expect(run == CleanRun(count: 2, heldBPM: 84))
+    }
+
+    @Test func aSectionsRunInAWholeSongStepIsNoneOfItsRuns() throws {
+        // Arrange: two whole runs, then five clean on the chorus, which a
+        // step on the whole song can't pass on
+        let journal = try Journal(url: nil)
+        let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
+        let session = try Self.session(
+            in: journal, ["song"],
+            reps: [
+                [Played(bpm: 80), Played(bpm: 80)]
+                    + Array(repeating: Played(bpm: 72, covering: chorus), count: 5)
+            ])
+
+        // Act
+        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+
+        // Assert: the step's own two, not the chorus's five
+        #expect(run == CleanRun(count: 2, heldBPM: 80))
     }
 
     @Test func aRunWithARepWithoutATempoHoldsNone() throws {

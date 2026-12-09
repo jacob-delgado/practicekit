@@ -192,10 +192,17 @@ extension Journal {
         let coverages = try coverages(in: sessions)
         return sessions.flatMap(\.orderedSteps).flatMap { step in
             guard step.playsTheSessionsSong else {
-                return [CoveredReps(step: step, coverage: nil, loop: nil, reps: step.orderedReps)]
+                return [
+                    CoveredReps(
+                        step: step, coverage: nil, loop: nil, reps: step.orderedReps,
+                        isStepsOwn: true)
+                ]
             }
+            let own = coverages.own(of: step)
             return coverages.stretches(of: step).map {
-                CoveredReps(step: step, coverage: $0.coverage, loop: $0.loop, reps: $0.reps)
+                CoveredReps(
+                    step: step, coverage: $0.coverage, loop: $0.loop, reps: $0.reps,
+                    isStepsOwn: $0.coverage == own || $0.coverage == .wholeSong)
             }
         }
     }
@@ -244,6 +251,10 @@ public struct CoveredReps {
     public let loop: RepLoop?
     /// The reps, in the order played.
     public let reps: [RepRecord]
+    /// Whether they were over what passes the step: its song, or its part
+    /// or the whole song in a step on a part. Every rep of a step that
+    /// doesn't play the session's song is.
+    public let isStepsOwn: Bool
 }
 
 /// A step by its session and place, to match a step against its detail.

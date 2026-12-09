@@ -10,6 +10,16 @@ extension SessionModel {
     /// and in a step whose runs aren't charted.
     var ladder: PracticeProgress.TempoLadder? { ladders[run.index] }
 
+    /// What the clean runs in a row over a loop or another section are
+    /// worth, which don't pass the step, and what comes next, at the
+    /// slowest of them: "5 clean in a row on the loop at 72 BPM. Widen it
+    /// a bar each side, then play the whole song at 72."
+    var heldPassageLine: String? {
+        let reps = record.orderedSteps[run.index].orderedReps.filter { !$0.isColdRun }
+        let slowest = reps.suffix(coach.target).compactMap(\.tempoBPM).min()
+        return coach.heldPassageLine(atBPM: slowest)
+    }
+
     /// Works the ladders out again from the tempos as they now stand, once
     /// a correction of the song's tempo has moved them: the step's pass,
     /// earlier days and full speed alike. Another passed step's is worked
@@ -41,9 +51,14 @@ extension SessionModel {
         problems.attempt(.notRead("the tempo for next time")) { [self] in
             let held = try journal.heldTempoLines(
                 of: [session], inARow: rules.cleanToPass, calendar: calendar)
-            guard let passed = held.days(of: line).map(\.bpm).max() else { return }
+            // A part's step passes on runs of the whole song too: then
+            // the tempo steps from the whole song's line.
+            let whole = TempoLine(songPath: line.songPath, sectionID: nil)
+            guard let passedOn = [line, whole].first(where: { !held.days(of: $0).isEmpty }),
+                let passed = held.days(of: passedOn).map(\.bpm).max()
+            else { return }
             ladders[step] = PracticeProgress.TempoLadder(
-                passedBPM: passed, earlierDays: try earlierBestDays(on: line, for: person),
+                passedBPM: passed, earlierDays: try earlierBestDays(on: passedOn, for: person),
                 fullSpeedBPM: fullSpeed, today: session.startedAt, calendar: calendar,
                 rules: rules)
         }
