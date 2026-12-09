@@ -95,6 +95,41 @@ public struct FretboardLayout: Sendable {
         return CGPoint(x: x, y: y(string: note.string))
     }
 
+    /// An inlay dot's radius.
+    public var inlayRadius: CGFloat { 4 }
+
+    /// The frets with one inlay dot, as a guitar's neck has them.
+    private static let inlayFrets: Set<Int> = [3, 5, 7, 9, 15, 17, 19, 21]
+    /// The octaves, marked with two dots.
+    private static let octaveFrets: Set<Int> = [12, 24]
+
+    /// Where the neck's inlay dots go, fret by fret: one in the middle, two
+    /// at an octave (between the B and G strings and between the D and A).
+    /// None goes where it would touch a note drawn as `shown` or `faded`,
+    /// showing beside or through the dot as if it were part of it.
+    public func inlays(clearOf shown: [FretNote], faded: [FretNote]) -> [CGPoint] {
+        let dots = shown.map { ($0, Dot.shown) } + faded.map { ($0, Dot.faded) }
+        let gap: CGFloat = 2
+        return frets.dropFirst().flatMap { fret -> [CGPoint] in
+            let heights: [CGFloat] =
+                if Self.octaveFrets.contains(fret) {
+                    [(y(string: 2) + y(string: 3)) / 2, (y(string: 4) + y(string: 5)) / 2]
+                } else if Self.inlayFrets.contains(fret) {
+                    [(y(string: 1) + y(string: 6)) / 2]
+                } else {
+                    []
+                }
+            return heights.map { CGPoint(x: x(space: fret), y: $0) }
+        }
+        .filter { inlay in
+            !dots.contains { note, dot in
+                let center = center(of: note, as: dot)
+                return hypot(center.x - inlay.x, center.y - inlay.y)
+                    < radius(of: dot) + inlayRadius + gap
+            }
+        }
+    }
+
     /// Where a muted string's cross goes: where its open ring would.
     public func mutedMark(on string: Int) -> CGPoint {
         center(of: FretNote(string: string, fret: 0, finger: nil), as: .shown)

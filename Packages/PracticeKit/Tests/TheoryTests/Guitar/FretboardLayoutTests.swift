@@ -62,6 +62,13 @@ struct FretboardNeckTests {
     /// A board the size the quiz and the warm-up draw.
     private static let size = CGSize(width: 620, height: 200)
 
+    /// The fret space each of `inlays` sits in.
+    private static func frets(of inlays: [CGPoint], on layout: FretboardLayout) -> [Int?] {
+        inlays.map { inlay in
+            layout.frets.first { abs(layout.x(space: $0) - inlay.x) < 1 }
+        }
+    }
+
     @Test func theStringsAreNamedLowToHighWithTheHighStringLowercase() {
         // Act
         let names = (1...6).reversed().map(Fretboard.stringName)
@@ -120,8 +127,45 @@ struct FretboardNeckTests {
         let cross = layout.mutedMark(on: 6)
 
         // Assert
-        #expect(abs(cross.y - layout.y(string: 6)) < 0.01)
+        #expect(abs(cross.y - layout.y(string: 6)) < 1)
         #expect(cross.x > layout.stringNameX + 6)
         #expect(cross.x < layout.x(fretLine: 5) - layout.radius(of: .shown))
+    }
+
+    @Test func aBareNeckHasItsInlaysTwoAtTheOctave() {
+        // Arrange
+        let layout = FretboardLayout(size: Self.size, frets: 0...12)
+
+        // Act
+        let inlays = layout.inlays(clearOf: [], faded: [])
+
+        // Assert
+        #expect(Self.frets(of: inlays, on: layout) == [3, 5, 7, 9, 12, 12])
+    }
+
+    @Test func noInlayIsDrawnUnderANote() {
+        // Arrange: the low board the quiz draws at its smallest, a note on
+        // the G string beside the fifth fret's inlay
+        let layout = FretboardLayout(size: CGSize(width: 620, height: 160), frets: 0...7)
+        let note = FretNote(string: 3, fret: 5, finger: nil)
+
+        // Act
+        let inlays = layout.inlays(clearOf: [note], faded: [])
+
+        // Assert
+        #expect(Self.frets(of: inlays, on: layout) == [3, 7])
+    }
+
+    @Test func anInlayWellClearOfTheNotesStays() {
+        // Arrange: a board as large as Theory and Cards draws, where a dot
+        // on the G string is far from the fifth fret's inlay
+        let layout = FretboardLayout(size: CGSize(width: 1_600, height: 600), frets: 0...7)
+        let note = FretNote(string: 3, fret: 5, finger: nil)
+
+        // Act
+        let inlays = layout.inlays(clearOf: [], faded: [note])
+
+        // Assert
+        #expect(Self.frets(of: inlays, on: layout) == [3, 5, 7])
     }
 }

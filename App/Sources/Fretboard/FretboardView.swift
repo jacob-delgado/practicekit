@@ -40,10 +40,6 @@ struct FretboardView: View {
     /// Called with the note under a click, to play it.
     var play: ((FretNote) -> Void)?
 
-    private static let markers: Set<Int> = [3, 5, 7, 9, 15, 17, 19, 21]
-    /// The octaves, marked with two dots as a guitar's neck is.
-    private static let octaveMarkers: Set<Int> = [12, 24]
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             board
@@ -126,17 +122,18 @@ struct FretboardView: View {
             context.stroke(
                 line, with: .color(isNut ? .primary : .secondary), lineWidth: isNut ? 5 : 1.5)
             if fret > frets.lowerBound {
-                for height in Self.markerHeights(at: fret, layout) {
-                    let dot = CGRect(
-                        x: layout.x(space: fret) - 4, y: height - 4, width: 8, height: 8)
-                    context.fill(Path(ellipseIn: dot), with: .color(.secondary.opacity(0.4)))
-                }
-            }
-            if fret > frets.lowerBound {
                 context.draw(
                     Text("\(fret)").font(.caption).foregroundStyle(.secondary),
                     at: CGPoint(x: layout.x(space: fret), y: neck.maxY + layout.bottom * 0.7))
             }
+        }
+        let shownHere = notes.filter { frets.contains($0.fret) }
+        let fadedHere = faded.filter { frets.contains($0.fret) }
+        let radius = layout.inlayRadius
+        for inlay in layout.inlays(clearOf: shownHere, faded: fadedHere) {
+            let dot = CGRect(
+                x: inlay.x - radius, y: inlay.y - radius, width: radius * 2, height: radius * 2)
+            context.fill(Path(ellipseIn: dot), with: .color(.secondary.opacity(0.4)))
         }
         for string in 1...6 {
             var line = Path()
@@ -171,19 +168,6 @@ struct FretboardView: View {
         cross.addLine(to: CGPoint(x: center.x + arm, y: center.y - arm))
         context.stroke(
             cross, with: .color(.primary), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-    }
-
-    /// Where the inlay dots of `fret` sit across the neck: one in the
-    /// middle, two at an octave (between the B and G strings and between
-    /// the D and A), none on other frets.
-    private static func markerHeights(at fret: Int, _ layout: FretboardLayout) -> [CGFloat] {
-        if octaveMarkers.contains(fret) {
-            return [
-                (layout.y(string: 2) + layout.y(string: 3)) / 2,
-                (layout.y(string: 4) + layout.y(string: 5)) / 2,
-            ]
-        }
-        return markers.contains(fret) ? [(layout.y(string: 1) + layout.y(string: 6)) / 2] : []
     }
 
     private static func diamond(around center: CGPoint, radius: CGFloat) -> Path {
