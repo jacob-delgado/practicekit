@@ -608,8 +608,9 @@ suggestion the user takes is recorded.
   note, so none reads as part of one. **Gate:** up and down
   at one note per click at 80 BPM; two notes per click at 60 BPM; then eyes
   closed, relaxed and even, at any tempo; each part 5 clean in a row, and
-  only runs at the part's tempo or faster count (the how-to says so beside
-  "start slower if you need to"). **Scale path:** the app's own beginner
+  only runs at the part's tempo or faster count, a slower clean run
+  keeping the count where it is (the how-to says so beside "start slower
+  if you need to"). **Scale path:** the app's own beginner
   order; after the pentatonic boxes come the modes, most played first, each
   in a shape already known (its home's major or minor with one note
   changed: G Mixolydian is the open G major shape with F for F♯). The dots
@@ -651,12 +652,16 @@ suggestion the user takes is recorded.
   which; 4 right passes. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being
   played, at its tempo or faster to the click (one note a click at 80, two
-  at 60, a mode's shape from 60; the eyes-closed run and the sound at any
-  tempo); a miss or a slower run starts the count again, and the next
-  part starts from nothing. Each part shows its count by what is left
-  ("3 clean in a row, 2 to go"; "5 clean in a row to go" at none yet),
-  since "3 of 5 clean" reads as three good runs out of five; VoiceOver
-  reads the same.
+  at 60, a mode's shape from 60, its how-to saying "5 clean in a row at
+  60 BPM or faster passes the shape, and 80 is where to aim"; the
+  eyes-closed run and the sound at any tempo); a miss starts the count again, and a clean run slower than the
+  part's tempo (or with the click off) keeps it where it is, so the
+  how-to's "start slower if you need to" costs nothing, and the step
+  says so ("Clean at 70 BPM: under 80, so it doesn't count. Your 3 in a
+  row stand."). The next part starts from nothing. Each part shows its
+  count by what is left ("3 clean in a row, 2 to go"; "5 clean in a row
+  to go" at none yet), since "3 of 5 clean" reads as three good runs out
+  of five; VoiceOver reads the same.
   The click moves to the part's tempo. *I Know This One* marks the whole
   scale passed for a player who can play it already, and *Undo* (or
   Edit › Undo) puts it back as it was. **From memory:** a passed scale
