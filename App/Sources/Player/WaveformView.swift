@@ -55,13 +55,15 @@ struct WaveformView: View {
 
     /// "0:04.5": to the tenth, for loop edges moved a beat at a time.
     static func preciseClock(_ seconds: Double) -> String {
-        let tenths = Int((seconds * 10).rounded())
-        return "\(tenths / 600):" + String(format: "%02d.%d", tenths / 10 % 60, tenths % 10)
+        let tenths = Int((max(seconds, 0) * 10).rounded())
+        return Duration.milliseconds(tenths * 100).formatted(
+            .time(pattern: .minuteSecond(padMinuteToLength: 1, fractionalSecondsLength: 1)))
     }
 
+    /// "1:02": the whole seconds played, as a player's clock counts them.
     static func clock(_ seconds: Double) -> String {
-        let whole = Int(seconds.rounded(.down))
-        return "\(whole / 60):" + String(format: "%02d", whole % 60)
+        Duration.seconds(Int(max(seconds, 0).rounded(.down))).formatted(
+            .time(pattern: .minuteSecond))
     }
 
     /// The seconds shown: the zoom window, or the whole song.

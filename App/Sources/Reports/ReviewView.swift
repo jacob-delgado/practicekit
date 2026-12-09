@@ -354,9 +354,9 @@ extension ReviewView {
     /// Starts a comment on where the take is playing, on the take's day:
     /// "At 0:42 in the Song A take: ".
     private func commentOnMoment(of recording: PracticeReport.Recording) {
-        let seconds = Int(player?.currentTime ?? 0)
-        let moment =
-            "At \(seconds / 60):\(String(format: "%02d", seconds % 60)) in the \(recording.song) take: "
+        let seconds = Int(max(player?.currentTime ?? 0, 0))
+        let at = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+        let moment = "At \(at) in the \(recording.song) take: "
         let day = Calendar.current.startOfDay(for: recording.recordedAt)
         let earlier = dayComments[day, default: ""]
         dayComments[day] = earlier.isEmpty ? moment : earlier + "\n" + moment

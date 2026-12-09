@@ -60,8 +60,7 @@ public struct StepTally: Codable, Equatable, Sendable {
 
         /// "1:02": whole seconds, as the player's clock reads them.
         private static func clock(_ seconds: Double) -> String {
-            let whole = Int(max(seconds, 0))
-            return "\(whole / 60):" + String(format: "%02d", whole % 60)
+            Duration.seconds(Int(max(seconds, 0))).formatted(.time(pattern: .minuteSecond))
         }
     }
 
