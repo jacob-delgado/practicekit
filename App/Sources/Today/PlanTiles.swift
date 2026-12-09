@@ -3,9 +3,9 @@ import Practice
 import SwiftUI
 
 /// The plan as tiles, each as wide as its share of the time (docs/design.md,
-/// *Today*): its minutes, its name and what it works on. Song steps are
-/// tinted; a break is only outlined. A long plan wraps onto more rows
-/// rather than shrink a tile past reading.
+/// *Today*): its minutes, its name and what it works on. A break is only
+/// outlined. A long plan wraps onto more rows rather than shrink a tile
+/// past reading.
 struct PlanTiles: View {
     let steps: [PlannedStep]
     /// What a step works on, in words.
@@ -59,7 +59,6 @@ struct PlanTiles: View {
     private func background(_ step: PracticeStep) -> AnyShapeStyle {
         switch step {
         case .rest: AnyShapeStyle(.clear)
-        case .song, .coldRun, .hearIt, .eyesClosed: AnyShapeStyle(Color.accentColor.opacity(0.15))
         default: AnyShapeStyle(.quaternary.opacity(0.6))
         }
     }
