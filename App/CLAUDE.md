@@ -91,6 +91,15 @@ The root's binding references apply; these are the decisions already made:
   Delete are Clean and Miss in a session, and no text field takes focus by
   default: a field opens from a button when the person asks for it. Every
   screen's UI test proves its keys.
+- **Space is a plain-key shortcut, and wins over Full Keyboard Access.**
+  With Full Keyboard Access on, Space presses the focused control; a
+  window or sheet whose Space plays (`.keyboardShortcut(.space,
+  modifiers: [])`) takes it first, so there a focused button is pressed
+  by VoiceOver's action (Control-Option-Space) or the pointer instead. A
+  guitarist's free hand reaching for Space to play is the more common
+  case. A field takes its
+  own keys back while it is open: the sheet drops its Space, T and
+  Escape shortcuts (`TempoSheet`), so they type and cancel.
 - **Every command has a menu item**, and every keyboard shortcut appears in
   the menu bar (`.commands`). Space plays and pauses; `[` and `]` set the
   loop; arrow keys nudge speed. Page-turner pedals send key presses, so they
