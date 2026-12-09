@@ -83,23 +83,43 @@ extension QuizBank {
         }
     }
 
-    /// Each chord strummed, and broken: its notes one after another.
+    /// What a major-or-minor question tells apart.
+    private enum Mood: String, CaseIterable {
+        case major = "Major"
+        case minor = "Minor"
+
+        /// Its third, in half steps above the root.
+        var third: Int { self == .major ? 4 : 3 }
+    }
+
+    /// How a chord is played to be heard.
+    private enum ChordPlayed: CaseIterable {
+        case strummed
+        /// Its notes one after another.
+        case broken
+    }
+
+    /// Which way a scale is played.
+    private enum ScaleDirection: CaseIterable {
+        case up
+        case down
+    }
+
+    /// Each chord strummed, and broken.
     private static var majorOrMinor: [QuizQuestion] {
-        [false, true].flatMap { broken in
-            [true, false].map { major in
-                majorOrMinorChord(major: major, broken: broken)
-            }
+        ChordPlayed.allCases.flatMap { played in
+            Mood.allCases.map { mood in majorOrMinorChord(mood, played: played) }
         }
     }
 
-    private static func majorOrMinorChord(major: Bool, broken: Bool) -> QuizQuestion {
-        let notes = major ? [0, 4, 7] : [0, 3, 7]
+    private static func majorOrMinorChord(_ mood: Mood, played: ChordPlayed) -> QuizQuestion {
+        let notes = [0, mood.third, 7]
         return QuizQuestion(
-            id: "ear.majorMinor.\(major ? "major" : "minor")\(broken ? ".broken" : "")",
+            id: "ear.majorMinor.\(mood.rawValue.lowercased())\(played == .broken ? ".broken" : "")",
             topic: .earTraining, rank: .beginner, prompt: "Is this chord major or minor?",
-            presentation: .sound(broken ? .melody(notes) : .strum(notes)),
-            answer: major ? "Major" : "Minor", either: "Major", or: "Minor",
-            explanation: major
+            presentation: .sound(played == .broken ? .melody(notes) : .strum(notes)),
+            answer: mood.rawValue, either: Mood.major.rawValue, or: Mood.minor.rawValue,
+            explanation: mood == .major
                 ? "It was major: its third is \(halfStepsAndFrets(4)) above the root, which sounds bright."
                 : "It was minor: its third is \(halfStepsAndFrets(3)) above the root, which sounds darker."
         )
@@ -161,23 +181,25 @@ extension QuizBank {
 
     /// Each scale going up, and coming down.
     private static var scaleMoods: [QuizQuestion] {
-        [false, true].flatMap { down in
-            [true, false].map { major in
-                majorOrMinorScale(major: major, down: down)
-            }
+        ScaleDirection.allCases.flatMap { direction in
+            Mood.allCases.map { mood in majorOrMinorScale(mood, going: direction) }
         }
     }
 
-    private static func majorOrMinorScale(major: Bool, down: Bool) -> QuizQuestion {
-        let notes = major ? majorScale : minorScale
+    private static func majorOrMinorScale(
+        _ mood: Mood, going direction: ScaleDirection
+    )
+        -> QuizQuestion
+    {
+        let notes = mood == .major ? majorScale : minorScale
         return QuizQuestion(
-            id: "ear.scaleMood.\(major ? "major" : "minor")\(down ? ".down" : "")",
+            id: "ear.scaleMood.\(mood.rawValue.lowercased())\(direction == .down ? ".down" : "")",
             topic: .earTraining, rank: .developing, prompt: "Is this scale major or minor?",
-            presentation: .sound(.melody(down ? notes.reversed() : notes)),
-            answer: major ? "Major" : "Minor", either: "Major", or: "Minor",
+            presentation: .sound(.melody(direction == .down ? notes.reversed() : notes)),
+            answer: mood.rawValue, either: Mood.major.rawValue, or: Mood.minor.rawValue,
             // Counted up from home whichever way it was played: coming down,
             // the third note heard is the sixth.
-            explanation: major
+            explanation: mood == .major
                 ? "It was the major scale: the third note up from home is \(halfStepsAndFrets(4)) above it, bright like a major chord."
                 : "It was the natural minor scale: the third note up from home is only \(halfStepsAndFrets(3)) above it, darker."
         )
