@@ -66,8 +66,8 @@ struct NotesPanel: View {
 /// The roll itself: a row per semitone, each note a bar, the play position
 /// a line. Behind the notes, a faint line on each beat the click plays and
 /// a stronger one where it accents a bar, so a riff's rhythm reads against
-/// the song's pulse; every row is named where its name fits, else each C
-/// and the natural notes that fit between.
+/// the song's pulse; every row is named where its name fits, else each C,
+/// the range's ends and the natural notes that fit between.
 private struct NoteRollCanvas: View {
     let model: PlayerModel
     let roll: NoteRoll
@@ -140,32 +140,52 @@ private struct NoteRollCanvas: View {
     }
 
     /// Each row's note in the gutter where the names fit; where they
-    /// don't, each C, with a line under it, and the natural notes that fit
-    /// between, as a keyboard's white keys.
+    /// don't, each C, with a line under it, the range's ends, and the
+    /// natural notes that fit between, as a keyboard's white keys.
     private func drawNames(in context: inout GraphicsContext, layout: RollLayout) {
         let shift = model.keyShift.semitones
-        let fitsEvery = layout.rowHeight >= Self.nameHeight
-        var lastY = -CGFloat.infinity
-        for midi in layout.rows.reversed() {
-            let pitchClass = ((midi + shift) % 12 + 12) % 12
-            let isC = pitchClass == 0
-            if isC {
-                let line = Path(
-                    CGRect(
-                        x: Self.gutter, y: layout.y(midi) + layout.rowHeight - 0.5,
-                        width: layout.width, height: 0.5))
-                context.fill(line, with: .color(.secondary.opacity(0.4)))
-            }
-            let center = layout.y(midi) + layout.rowHeight / 2
-            let isNatural = [0, 2, 4, 5, 7, 9, 11].contains(pitchClass)
-            guard fitsEvery || isC || (isNatural && center - lastY >= Self.nameHeight) else {
-                continue
-            }
-            lastY = center
+        for midi in layout.rows where Self.pitchClass(midi, shift: shift) == 0 {
+            let line = Path(
+                CGRect(
+                    x: Self.gutter, y: layout.y(midi) + layout.rowHeight - 0.5,
+                    width: layout.width, height: 0.5))
+            context.fill(line, with: .color(.secondary.opacity(0.4)))
+        }
+        for (midi, center) in Self.namedRows(layout, shift: shift) {
             context.draw(
                 Text(model.heardKey.name(ofNote: midi)).font(.caption2).foregroundStyle(.secondary),
                 at: CGPoint(x: 2, y: center), anchor: .leading)
         }
+    }
+
+    /// The rows named and the middle of each name: every row where the
+    /// names fit; else each C first, then the ends, then the natural notes
+    /// between, each where it clears the names already placed. A name
+    /// beside its row, or moved in at the top and bottom rather than cut.
+    private static func namedRows(_ layout: RollLayout, shift: Int) -> [(Int, CGFloat)] {
+        func center(_ midi: Int) -> CGFloat {
+            min(
+                max(layout.y(midi) + layout.rowHeight / 2, nameHeight / 2),
+                layout.size.height - nameHeight / 2)
+        }
+        guard layout.rowHeight < nameHeight else { return layout.rows.map { ($0, center($0)) } }
+        let naturals: Set = [0, 2, 4, 5, 7, 9, 11]
+        let isNatural = { naturals.contains(pitchClass($0, shift: shift)) }
+        var placed: [Int: CGFloat] = [:]
+        let clears = { (y: CGFloat) in placed.values.allSatisfy { abs($0 - y) >= nameHeight } }
+        let cs = layout.rows.filter { pitchClass($0, shift: shift) == 0 }
+        let ends = [layout.rows.upperBound, layout.rows.lowerBound].filter(isNatural)
+        let between = layout.rows.reversed().filter(isNatural)
+        for midi in cs { placed[midi] = center(midi) }
+        for midi in ends + between where placed[midi] == nil && clears(center(midi)) {
+            placed[midi] = center(midi)
+        }
+        return placed.sorted { $0.key > $1.key }.map { ($0.key, $0.value) }
+    }
+
+    /// The note's place in the octave, as heard after the key shift: 0 is C.
+    private static func pitchClass(_ midi: Int, shift: Int) -> Int {
+        ((midi + shift) % 12 + 12) % 12
     }
 
     /// The height a name in the gutter needs.
