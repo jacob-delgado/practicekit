@@ -28,7 +28,8 @@ public enum Fretboard {
     /// What a chart names `string`: "E" for the low string and "e" for the
     /// high one, as tab writes them, so the two E strings differ.
     public static func stringName(_ string: Int) -> String {
-        ["e", "B", "G", "D", "A", "E"][string - 1]
+        let names = GuitarTuning.standard.tabNames
+        return names[names.count - string]
     }
 
     /// The MIDI note on `string` at `fret` (string 6, fret 0 is E2, 40).
