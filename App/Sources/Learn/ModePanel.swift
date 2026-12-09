@@ -37,11 +37,14 @@ struct ModePanel: View {
             if let giveaway = ModeGuide.giveaway(of: modal) {
                 Text(giveaway).fixedSize(horizontal: false, vertical: true)
             }
+            // Checkboxes, which say what plays, above the buttons that play
+            // the scale over it.
+            VStack(alignment: .leading, spacing: 6) { backing }
+                .toggleStyle(.checkbox)
             ViewThatFits(in: .horizontal) {
-                HStack { sounds }.fixedSize()
-                VStack(alignment: .leading) { sounds }
+                HStack { hearing }.fixedSize()
+                VStack(alignment: .leading) { hearing }
             }
-            .toggleStyle(.button)
             if let problem = listener.problem { TintedIconLabel.problem(problem) }
             practiceRow
         }
@@ -124,8 +127,9 @@ struct ModePanel: View {
         }
     }
 
+    /// What plays under the scale: its backing chords, and a drone.
     @ViewBuilder
-    private var sounds: some View {
+    private var backing: some View {
         if !hearable.backing.isEmpty {
             Toggle(
                 "Backing Chords: \(hearable.backing.map(\.symbol).joined(separator: " – "))",
@@ -134,6 +138,11 @@ struct ModePanel: View {
             .help("Loops until you stop it, with its own click")
         }
         Toggle("Drone on \(modal.notes[0])", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
+    }
+
+    /// The scale played over what plays, and against its yardstick.
+    @ViewBuilder
+    private var hearing: some View {
         let hearing = listener.sound == .alone(yardstick: false)
         Button(
             hearing ? "Stop the Scale" : "Hear the Scale Over It",
