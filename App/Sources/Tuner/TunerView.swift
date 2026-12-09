@@ -12,7 +12,6 @@ import Tuner
 struct TunerView: View {
     @Bindable var model: TunerModel
     var ownTuner: (() -> Void)?
-    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var pitch = 440.0
 
     var body: some View {
         VStack(spacing: 20) {
@@ -65,8 +64,8 @@ struct TunerView: View {
 
     @ViewBuilder private var tunesTo: some View {
         TuningChooser(tuning: $model.tuning)
-        if Int(pitch) != 440 {
-            Text("Tuning to A = \(Int(pitch)) Hz, as set in Settings › Advanced")
+        if Int(model.pitchOfA) != 440 {
+            Text("Tuning to A = \(Int(model.pitchOfA)) Hz, as set in Settings › Advanced")
         }
     }
 

@@ -5,8 +5,11 @@ import SwiftUI
 /// a bare app instead.
 struct PracticeKitApp: App {
     @State private var metronome = MetronomeModel(offline: Self.isUITest)
-    @State private var tuner = TunerModel(source: Self.tunerInput(), silentReference: Self.isUITest)
+    @State private var tuner = TunerModel(
+        source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchHertz,
+        silentReference: Self.isUITest)
     @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
+    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var tuningPitch = 440.0
     @State private var pedals = PedalsModel()
     @State private var updates = AppUpdates(enabled: !Self.isUITest)
 
@@ -53,6 +56,9 @@ struct PracticeKitApp: App {
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))
         }
+        // The tuner, in every window, tunes to the pitch of A set in
+        // Settings › Advanced as soon as it changes.
+        .onChange(of: tuningPitch) { tuner.pitchOfA = AppSettings.tuningPitchHertz }
         .commands {
             UpdateCommands(updates: updates)
             LibraryCommands()
