@@ -29,44 +29,70 @@ struct PlanSummary: View {
             Text(sentence)
         case .ready(let draft):
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title(draft.totalMinutes)).font(.headline)
-                            .monospacedDigit()
-                        Text("Go over or under; the journal records what happened.")
+                // The way a long day is planned beside Edit Plan…, or on
+                // the line under the heading when the row can't hold it.
+                ViewThatFits(in: .horizontal) {
+                    heading(draft) { sittingsPicker }
+                    VStack(alignment: .leading, spacing: 8) {
+                        heading(draft) { EmptyView() }
+                        sittingsPicker
                     }
-                    Spacer()
-                    if draft.isEdited {
-                        Button("Reset to Suggested", action: reset)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    if let note = note(draft) {
+                        Label(note, systemImage: "clock")
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Button("Edit Plan…", action: edit)
+                    Text("Go over or under; the journal records what happened.")
                 }
                 PlanTiles(steps: draft.steps, detail: detail)
-                if let sittingNote {
-                    Label(sittingNote, systemImage: "clock")
-                        .fixedSize(horizontal: false, vertical: true)
-                } else if draft.totalMinutes > SessionPlan.longest {
-                    Label(
-                        "Over \(SessionPlan.longest) minutes is better as two sittings, with at least 90 minutes off the guitar between them.",
-                        systemImage: "clock"
-                    )
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                // Segments, not a button whose title flips: the chosen way
-                // shows.
-                if let sittings {
-                    Picker(
-                        "Plan the day as",
-                        selection: Binding(get: { sittings }, set: chooseSittings)
-                    ) {
-                        ForEach(DaySittings.allCases, id: \.self) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Plan")
+        }
+    }
+
+    /// The plan's title, and its buttons with `beforeEdit` just before
+    /// Edit Plan….
+    private func heading(
+        _ draft: PlanDraft, @ViewBuilder beforeEdit: () -> some View
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title(draft.totalMinutes)).font(.headline)
+                .monospacedDigit()
+                .fixedSize()
+            Spacer()
+            if draft.isEdited {
+                Button("Reset to Suggested", action: reset).fixedSize()
+            }
+            beforeEdit()
+            Button("Edit Plan…", action: edit).fixedSize()
+        }
+    }
+
+    /// The heading's subtitle: what the plan says of a long day's two
+    /// sittings, or, edited past an hour and a half, the break the method
+    /// advises.
+    private func note(_ draft: PlanDraft) -> String? {
+        if let sittingNote { return sittingNote }
+        guard draft.totalMinutes > SessionPlan.longest else { return nil }
+        return
+            "Over \(SessionPlan.longest) minutes is better as two sittings, with at least 90 minutes off the guitar between them."
+    }
+
+    // Segments, not a button whose title flips: the chosen way shows.
+    @ViewBuilder
+    private var sittingsPicker: some View {
+        if let sittings {
+            Picker(
+                "Plan the day as",
+                selection: Binding(get: { sittings }, set: chooseSittings)
+            ) {
+                ForEach(DaySittings.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
         }
     }
 
