@@ -160,4 +160,15 @@ extension PlayedStretch {
         case .loop: .loop
         }
     }
+
+    /// The loop a run over it was played over, as the journal keeps it;
+    /// nil over the whole song. A section's runs go on by its identity,
+    /// not its edges, so its loop needs no leeway.
+    var loop: RepLoop? {
+        switch self {
+        case .wholeSong: nil
+        case .section(_, _, let loop): RepLoop(seconds: loop, leeway: 0)
+        case .loop(let passage): RepLoop(seconds: passage.seconds, leeway: passage.leeway)
+        }
+    }
 }

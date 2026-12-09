@@ -27,16 +27,19 @@ extension Journal {
     }
 
     /// Records one rep in `step`, with the song's guitar part as it was
-    /// heard, over what of the song it `covering`.
+    /// heard, over what of the song it `covering`, and, over a section or
+    /// a plain loop, the `loop` it was played over.
     public func recordRep(
         clean: Bool, coldRun: Bool, tempoBPM: Int?, guitar: GuitarPart = .heard,
-        covering: RepCoverage = .wholeSong, in step: SessionStep, at date: Date
+        covering: RepCoverage = .wholeSong, over loop: RepLoop? = nil, in step: SessionStep,
+        at date: Date
     ) throws {
         let rep = RepRecord(isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM, playedAt: date)
         context.insert(rep)
         rep.step = step
         if guitar == .silent { markGuitarOff(rep, in: step) }
         markCoverage(covering, of: rep, in: step)
+        markLoop(loop, of: rep, covering: covering, in: step)
         try commit()
     }
 
@@ -143,10 +146,10 @@ extension Journal {
         for session in sessions {
             guard let song = session.songPath else { continue }
             for step in session.orderedSteps where step.playsTheSessionsSong {
-                for (coverage, reps) in coverages.stretches(of: step) where coverage != .loop {
-                    for (day, bpm) in Self.heldTempos(of: reps, inARow: inARow, calendar: calendar)
-                    {
-                        lines.hold(bpm, on: day, over: coverage, of: song)
+                for stretch in coverages.stretches(of: step) where stretch.coverage != .loop {
+                    let held = Self.heldTempos(of: stretch.reps, inARow: inARow, calendar: calendar)
+                    for (day, bpm) in held {
+                        lines.hold(bpm, on: day, over: stretch.coverage, of: song)
                     }
                 }
             }

@@ -320,6 +320,7 @@ extension Journal {
             return pass
         }
         return added + (try restoreGuitarOffReps(archive)) + (try restoreCoveredReps(archive))
+            + (try restoreLoopedReps(archive))
             + (try restoreScaleColdRuns(archive))
     }
 
@@ -345,6 +346,22 @@ extension Journal {
             let mark = GuitarOffRep(repID: record.repID, personID: record.personID)
             mark.id = record.id
             context.insert(mark)
+        }
+        return new.count
+    }
+
+    /// The loop each rep over one was played over.
+    private func restoreLoopedReps(_ archive: JournalArchive) throws -> Int {
+        let known = Set(try context.fetch(FetchDescriptor<LoopedRep>()).map(\.id))
+        let new = archive.loopedReps.filter { !known.contains($0.id) }
+        for record in new {
+            let looped = LoopedRep(
+                repID: record.repID, personID: record.personID,
+                loop: RepLoop(
+                    seconds: record.startSeconds...max(record.endSeconds, record.startSeconds),
+                    leeway: record.leewaySeconds))
+            looped.id = record.id
+            context.insert(looped)
         }
         return new.count
     }

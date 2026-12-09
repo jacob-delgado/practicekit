@@ -304,7 +304,8 @@ final class SessionModel {
             let saved = corrector.tempo(tempo, ofSong: songPath, playedAt: date)
             try journal.recordRep(
                 clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: saved,
-                guitar: played.guitar, covering: played.covering.coverage, in: step, at: date)
+                guitar: played.guitar, covering: played.covering.coverage,
+                over: played.covering.loop, in: step, at: date)
         }
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
         // Only a step that plays the song has a first run.
@@ -321,15 +322,18 @@ final class SessionModel {
 
     /// The song plays over what it does now, where it played over
     /// `earlier`: when that was a plain loop since saved as a section, the
-    /// step's last runs over it carry over, counted on as the section's and
-    /// marked as its in the journal, so they're charted.
+    /// step's last runs over it carry over, counted on as the section's,
+    /// and every run over that loop of the song is marked as its in the
+    /// journal, earlier days' too, so they're charted.
     private func carryRuns(from earlier: PlayedStretch) {
-        guard case .section(let id, let name, _) = songPlaying.covering else { return }
-        let carried = run.carryRuns(from: earlier, to: songPlaying.covering)
-        guard carried > 0 else { return }
-        let step = record.orderedSteps[run.index]
+        let now = songPlaying.covering
+        guard case .section(let id, let name, let loop) = now, now.isSaved(from: earlier),
+            let song = song(ofStep: run.index)?.path, let person = record.person
+        else { return }
+        run.carryRuns(from: earlier, to: now)
         problems.attempt(.notSaved("your runs as \(name)'s")) { [journal] in
-            try journal.markLoopRuns(last: carried, of: step, asSection: id, named: name)
+            try journal.markLoopRuns(
+                over: loop, ofSong: song, for: person, asSection: id, named: name)
         }
     }
 

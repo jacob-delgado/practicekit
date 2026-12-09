@@ -27,6 +27,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
             JournalSchemaV12.self, JournalSchemaV13.self, JournalSchemaV14.self,
             JournalSchemaV15.self, JournalSchemaV16.self, JournalSchemaV17.self,
             JournalSchemaV18.self, JournalSchemaV19.self, JournalSchemaV20.self,
+            JournalSchemaV21.self,
         ]
     }
     /// The steps between them: each version so far only adds a model.
@@ -51,6 +52,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: JournalSchemaV17.self, toVersion: JournalSchemaV18.self),
             .lightweight(fromVersion: JournalSchemaV18.self, toVersion: JournalSchemaV19.self),
             .lightweight(fromVersion: JournalSchemaV19.self, toVersion: JournalSchemaV20.self),
+            .lightweight(fromVersion: JournalSchemaV20.self, toVersion: JournalSchemaV21.self),
         ]
     }
 }
@@ -78,7 +80,7 @@ public final class Journal {
         url: URL?, saving: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() }
     ) throws {
         self.saving = saving
-        let schema = Schema(versionedSchema: JournalSchemaV20.self)
+        let schema = Schema(versionedSchema: JournalSchemaV21.self)
         let configuration =
             if let url {
                 ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
@@ -142,6 +144,7 @@ public final class Journal {
         try removeEndingsAndDetails(of: person)
         try removeGuitarOffReps(of: person)
         try removeCoveredReps(of: person)
+        try removeLoopedReps(of: person)
         let id = person.id
         try context.delete(model: GoalTarget.self, where: #Predicate { $0.personID == id })
         try context.delete(model: GoalItem.self, where: #Predicate { $0.personID == id })
