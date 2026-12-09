@@ -433,6 +433,9 @@ by the input and output latency; tempo and length lock once a loop exists.
   it was off ("Clean at 72 of 92 BPM", "Not clean, at full speed (92
   BPM), with the song's guitar off": a clean cold run at 72 is not the same day
   as one at full speed, and a tempo alone doesn't say how far from it),
+  and, slower than the tempo the whole song was last held at, that tempo
+  ("Clean at 64 of 92 BPM; you left off at 70", as the coach says it
+  too: a clean cold run well under the last day's isn't a success),
   most clean in a row (not "streak",
   which is the days') with the tempo it held and what passes ("3 at 80
   BPM; 5 in a row passes": a count alone says neither, "3 of 5" reads as
