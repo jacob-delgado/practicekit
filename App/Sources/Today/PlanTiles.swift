@@ -101,8 +101,9 @@ private struct TileWeight: LayoutValueKey {
 }
 
 /// Lays its views out in as few rows as keep each at least `minWidth`, the
-/// rows as even as they can be. In a row each view gets `minWidth` and a
-/// share of what's left by its weight, and all are as tall as the tallest.
+/// rows as even as they can be. In a row each view is as wide as its share
+/// of the row by its weight, but never narrower than `minWidth`, and all
+/// are as tall as the tallest.
 private struct WeightedRows: Layout {
     var spacing: CGFloat
     var minWidth: CGFloat
@@ -152,12 +153,25 @@ private struct WeightedRows: Layout {
         }.max() ?? 0
     }
 
+    /// Each view's width: its weight's share of the row. One whose share
+    /// is under `minWidth` gets `minWidth`, and the rest share what's
+    /// left, until every share fits.
     private func widths(_ views: Subviews.SubSequence, in width: CGFloat) -> [CGFloat] {
         let weights = views.map { $0[TileWeight.self] }
-        let total = weights.reduce(0, +)
         let free = width - spacing * CGFloat(max(views.count - 1, 0))
-        let extra = max(0, free - minWidth * CGFloat(views.count))
-        guard total > 0 else { return weights.map { _ in minWidth } }
-        return weights.map { minWidth + extra * CGFloat($0 / total) }
+        var atMinimum = Set<Int>()
+        while atMinimum.count < weights.count {
+            let shared = weights.indices.filter { !atMinimum.contains($0) }
+            let total = shared.map { weights[$0] }.reduce(0, +)
+            let left = free - minWidth * CGFloat(atMinimum.count)
+            guard total > 0 else { break }
+            let share = { (index: Int) in left * CGFloat(weights[index] / total) }
+            let narrow = shared.filter { share($0) < minWidth }
+            guard !narrow.isEmpty else {
+                return weights.indices.map { atMinimum.contains($0) ? minWidth : share($0) }
+            }
+            atMinimum.formUnion(narrow)
+        }
+        return weights.map { _ in minWidth }
     }
 }
