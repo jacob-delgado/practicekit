@@ -16,8 +16,9 @@ final class PlayerModel {
         case failed(LoadFailure)
     }
 
-    /// The song, with its info as last saved: correcting its tempo
-    /// replaces it (PlayerModel+Tempo.swift).
+    /// The song, with its info as last saved: correcting its tempo here
+    /// replaces it (PlayerModel+Tempo.swift), and the library read again
+    /// after a correction in any window does too (PlayerView).
     var song: Song
     /// The song's separated tracks: a song without them has no player.
     let stems: StemFiles
