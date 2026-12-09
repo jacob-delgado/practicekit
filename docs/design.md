@@ -799,8 +799,12 @@ suggestion the user takes is recorded.
 - **Notes** (#11): *Show Notes* (⌃⌘N) puts a piano roll under the waveform
   for Guitar & Other, Bass or Vocals, following playback (the waveform's
   window when zoomed, otherwise twelve seconds), with the notes sounding now
-  named for the song's key. Found from the stem by harmonic summation (D1 to
-  E6), a guide to check by ear rather than a transcription.
+  named for the song's key. Behind the notes, a faint line on each beat the
+  click plays and a stronger one where it accents a bar, so a riff's rhythm
+  reads against the pulse; every row is named where the names fit, else
+  each C and the natural notes that fit between. Found from the stem by
+  harmonic summation (D1 to E6), a guide to check by ear rather than a
+  transcription.
 - **Lyrics** (#10): *Show Lyrics* (⌥⌘L) puts them under the waveform, the
   line being sung bold on a tinted band and kept in view, the rest in
   the primary color; untimed lyrics read as plain text.

@@ -124,6 +124,9 @@ final class PlayerModel {
     /// How hard each beat found is struck, for which of them a thinned
     /// click starts from; set before ``foundBeatsBPM``.
     var beatStrengths: [Double] = []
+    /// When each beat found falls, in seconds, for the notes' beat and bar
+    /// lines; empty until found.
+    var beatTimes: [Double] = []
     /// The takes recorded along with this song, oldest first.
     var takes: [TakeFiles.Kept] = []
     /// The takes whose sound couldn't be read, to delete.

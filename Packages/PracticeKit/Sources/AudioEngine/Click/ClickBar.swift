@@ -62,3 +62,13 @@ public struct ClickBar: Equatable, Sendable {
         (beats, accentOffset) = (fitting, 0)
     }
 }
+
+extension ClickBar {
+    /// Whether click `number`, counted from 0 at the first played, starts
+    /// a bar of `beats`: every `beats`th, from `accentOffset` around the
+    /// bar. Read on the render thread, so it takes plain numbers.
+    static func accents(click number: Int, beats: Int, accentOffset: Int) -> Bool {
+        let bar = max(beats, 1)
+        return number % bar == (accentOffset % bar + bar) % bar
+    }
+}
