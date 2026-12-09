@@ -57,6 +57,32 @@ struct LastTempoTests {
         #expect(tempo == 80)
     }
 
+    @Test func eyesClosedPlayedSlowerLeavesTheSongStepsTempo() throws {
+        // Arrange: the song at 84, then with eyes closed at 72
+        let journal = try Journal(url: nil)
+        let session = try Self.session(in: journal, steps: [("song", 10), ("eyesClosed", 5)])
+        try Self.play([(0, 84), (1, 72)], in: session, journal: journal)
+
+        // Act
+        let tempo = session.songTempoBPM
+
+        // Assert
+        #expect(tempo == 84)
+    }
+
+    @Test func eyesClosedAloneGivesItsTempo() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let session = try Self.session(in: journal, steps: [("song", 10), ("eyesClosed", 5)])
+        try Self.play([(1, 72)], in: session, journal: journal)
+
+        // Act
+        let tempo = session.songTempoBPM
+
+        // Assert
+        #expect(tempo == 72)
+    }
+
     @Test func runsWithoutATempoGiveNone() throws {
         // Arrange
         let journal = try Journal(url: nil)

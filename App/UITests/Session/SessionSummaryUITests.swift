@@ -72,6 +72,31 @@ final class SessionSummaryUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheRatingAfterTheLastColdRunNeededSaysOnlyToKeepIt() throws {
+        // Arrange: the cold run that makes Song 120 learned, played alone at
+        // full speed, and the session finished
+        let app = FixtureLibrary(
+            songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), playedAloneYesterday: true
+        ).launch()
+        app.startSession("5 min", song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.buttons["Set Full Speed, Guitar Off"].click()
+        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
+        app.buttons["Clean"].click()
+        app.finishSession()
+
+        // Act
+        app.sheets.radioButtons["About Right"].click()
+
+        // Assert: keeping it is what's left, not the cold run just played
+        let next = "Next time, play it at full speed now and then so it stays."
+        XCTAssertTrue(
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", next, next)
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testASessionEndedAwayFromItsSongStillOffersToMarkIt() throws {
         // Arrange: Song 120 played alone once already, today's cold run
         // played alone at full speed, then Today shown
