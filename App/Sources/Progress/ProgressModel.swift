@@ -177,16 +177,26 @@ final class ProgressModel {
         }
         let times = try journal.stepTimes(for: person)
         paces = StepPace.counts(times.map { ($0.plannedSeconds, $0.actualSeconds) })
-        let grid = BestTimes.grid(
-            sessions.flatMap(Self.reps).filter { !$0.isColdRun }
-                .map { BestTimes.Rep(at: $0.playedAt, isClean: $0.isClean) }, calendar: calendar)
-        bestTimes = grid.flatMap { weekday, slots in
-            slots.map { BestSlot(weekday: weekday, part: $0.key, share: $0.value) }
-        }
+        bestTimes = try bestTimes(in: sessions, from: journal)
         measures = try measuresOfGettingBetter(for: person, now: now)
         findings =
             noticed(times: times)
             + (try noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span))
+    }
+
+    /// Each slot of the week's grid with reps in `sessions`, each rep read
+    /// against its item.
+    private func bestTimes(
+        in sessions: [PracticeSession], from journal: Journal
+    ) throws -> [BestSlot] {
+        let reps = try sessions.flatMap { try journal.itemReps(of: $0) }.flatMap { item, reps in
+            reps.filter { !$0.isColdRun }.map {
+                BestTimes.Rep(at: $0.playedAt, isClean: $0.isClean, item: item)
+            }
+        }
+        return BestTimes.grid(reps, calendar: calendar).flatMap { weekday, slots in
+            slots.map { BestSlot(weekday: weekday, part: $0.key, share: $0.value) }
+        }
     }
 
     static func reps(in session: PracticeSession) -> [RepRecord] {

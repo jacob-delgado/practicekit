@@ -129,8 +129,9 @@ public enum Streak {
     }
 }
 
-/// When practice goes best: each weekday and part of the day, the share of
-/// reps that were clean. A slot with no practice is nil (blank, not zero).
+/// When practice goes best: each weekday and part of the day, how clean its
+/// reps were for what was played. A slot with no practice is nil (blank,
+/// not zero).
 public enum BestTimes {
     /// Parts of the day, by the hour they start.
     public enum PartOfDay: Int, CaseIterable, Sendable {
@@ -147,33 +148,52 @@ public enum BestTimes {
         }
     }
 
-    /// One rep: when it was played and whether it was clean.
+    /// One rep: when it was played, whether it was clean, and what of.
     public struct Rep: Sendable {
         /// When it was played.
         public let at: Date
         /// Whether it was clean.
         public let isClean: Bool
+        /// What it was of; nil for none of the items (a plain loop), all
+        /// of which count as one.
+        public let item: PracticeItem?
 
-        /// A rep at `at`, clean or not.
-        public init(at: Date, isClean: Bool) {
+        /// A rep of `item` at `at`, clean or not.
+        public init(at: Date, isClean: Bool, item: PracticeItem? = nil) {
             self.at = at
             self.isClean = isClean
+            self.item = item
         }
     }
 
-    /// The share of clean reps, 0 to 1, by weekday (1 is Sunday) and part
-    /// of the day; slots with no reps are absent.
+    /// How clean each weekday (1 is Sunday) and part of the day went, 0 to
+    /// 1: the share of all reps clean, moved by how much cleaner or less
+    /// clean each rep there was than its item usually is. A slot of hard
+    /// items alone isn't read as a bad time to practice. Slots with no reps
+    /// are absent.
     public static func grid(
         _ reps: [Rep], calendar: Calendar = .current
     ) -> [Int: [PartOfDay: Double]] {
-        var counts: [Int: [PartOfDay: (clean: Int, all: Int)]] = [:]
+        guard !reps.isEmpty else { return [:] }
+        let usual = Dictionary(grouping: reps, by: \.item).mapValues(cleanShare)
+        let overall = cleanShare(reps)
+        var slots: [Int: [PartOfDay: [Double]]] = [:]
         for rep in reps {
             let weekday = calendar.component(.weekday, from: rep.at)
             let part = PartOfDay.of(hour: calendar.component(.hour, from: rep.at))
-            let old = counts[weekday, default: [:]][part, default: (0, 0)]
-            counts[weekday, default: [:]][part] = (old.clean + (rep.isClean ? 1 : 0), old.all + 1)
+            let difference = (rep.isClean ? 1 : 0) - (usual[rep.item] ?? overall)
+            slots[weekday, default: [:]][part, default: []].append(difference)
         }
-        return counts.mapValues { slots in slots.mapValues { Double($0.clean) / Double($0.all) } }
+        return slots.mapValues { parts in
+            parts.mapValues { differences in
+                let moved = overall + differences.reduce(0, +) / Double(differences.count)
+                return min(max(moved, 0), 1)
+            }
+        }
+    }
+
+    private static func cleanShare(_ reps: [Rep]) -> Double {
+        Double(reps.filter(\.isClean).count) / Double(reps.count)
     }
 }
 
