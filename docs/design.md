@@ -1179,8 +1179,8 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   questions you didn't answer count as missed in today's score, but
   don't change your rating").
 - **Time:** hidden while answering; never punished. A right answer earns
-  10 × rank (Beginner 10 to Expert 50), plus half again within 10 seconds
-  or a quarter within 20.
+  10 × rank (Beginner 10 to Expert 50), and 50% more within 10 seconds
+  or 25% more within 20, as the results say it.
 - **Results:** score out of 10, points, time, streak (days in a row taken,
   longest, perfect 10s), each topic's rating chart with today's change, the
   last 30 days' score, points and time, and every question with its answer
