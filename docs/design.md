@@ -406,7 +406,8 @@ is meant to stop; no stray strings, the commonest fault of a strum.
 
 The coach offers help when any of these happen:
 
-- **3 misses in a row:** slow down 10 BPM (one click), make the loop smaller
+- **3 misses in a row:** slow down a tenth of the song's full speed
+  (*Tempo down* below: 9 BPM at 92, one click), make the loop smaller
   (2 bars around the change), hear it first.
 - ***I'm stuck*:** the same, plus find the cause before the next try.
 - ***Feeling tense*:** least pressure that rings, drop the shoulders and shake
@@ -918,9 +919,9 @@ setting can change them. None are hard-coded in views.
 | --- | --- |
 | Clean in a row to pass | 5; a miss resets |
 | Rest between tries | 10–20 seconds |
-| Tempo up | +5 BPM after 5 clean in a row on 2 separate days |
+| Tempo up | after 5 clean in a row on 2 separate days: on a song, +5% of its full speed (5 BPM at 100, 9 at 184, at least 1); to the click, +5 BPM |
 | Ready to play | at full speed, 5 clean in a row; then, on 2 later days, a clean cold run of the whole song at full speed with the guitar off |
-| Tempo down when it falls apart | −10 BPM |
+| Tempo down when it falls apart | on a song, −10% of its full speed (10 BPM at 100, 18 at 184, at least 1); to the click, −10 BPM |
 | Break | 5 minutes after about 25 minutes, off the guitar and phone |
 | Short session | 5 minutes, what was chosen, still a practice day |
 | Lesson day | a full practice day, for the streak, the week and the block |

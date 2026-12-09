@@ -231,6 +231,11 @@ struct TodayView: View {
         }
     }
 
+    /// The chosen song's full speed, which the method's steps are a share of.
+    private var fullSpeed: Int? { chosenSong?.info.fullSpeedBPM }
+
+    private var rebuildGoal: String { model.rebuildGoal(fullSpeed: fullSpeed) }
+
     /// Five practice days without a pass: the method says drop back and
     /// rebuild (docs/design.md, *Struggling help*).
     private var notMoving: some View {
@@ -240,11 +245,11 @@ struct TodayView: View {
                 (model.isStuckByTempo
                     ? "\(model.rules.stuckDays) practice days on this song without a faster clean tempo."
                     : "\(model.rules.stuckDays) practice days on this song without \(model.rules.cleanToPass) clean in a row.")
-                    + " Drop back and rebuild: slow down \(model.rules.tempoDown) BPM, loop a smaller part, and hear it first."
+                    + " Drop back and rebuild: slow down \(model.rules.tempoDown(forFullSpeed: fullSpeed)) BPM, loop a smaller part, and hear it first."
             )
             .fixedSize(horizontal: false, vertical: true)
-            if !model.goals.contains(where: { $0.text == model.rebuildGoal }) {
-                Button("Add as Today's Goal") { model.addSuggested(model.rebuildGoal, for: person) }
+            if !model.goals.contains(where: { $0.text == rebuildGoal }) {
+                Button("Add as Today's Goal") { model.addSuggested(rebuildGoal, for: person) }
             }
         }
         .padding(12)

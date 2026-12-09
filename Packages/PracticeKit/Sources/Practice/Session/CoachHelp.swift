@@ -52,14 +52,16 @@ public enum CoachHelp: Equatable, Sendable {
     }
 
     /// What to suggest for `reason`. The player's actions (slow down, a
-    /// smaller loop) only where the step plays a song for them to act on.
+    /// smaller loop) only where the step plays a song for them to act on;
+    /// slowing down by a share of its full speed, `fullSpeedBPM`, when it
+    /// is known.
     public static func suggestions(
-        for reason: HelpReason, playsSong: Bool, rules: PracticeRules
+        for reason: HelpReason, playsSong: Bool, fullSpeedBPM: Int? = nil, rules: PracticeRules
     ) -> [Suggestion] {
+        let slowDown = rules.tempoDown(forFullSpeed: fullSpeedBPM)
         let struggling = [
             playsSong
-                ? Suggestion(
-                    "Slow down \(rules.tempoDown) BPM.", action: .slowDown(bpm: rules.tempoDown))
+                ? Suggestion("Slow down \(slowDown) BPM.", action: .slowDown(bpm: slowDown))
                 : Suggestion("Slow down until it's clean."),
             playsSong
                 ? Suggestion(

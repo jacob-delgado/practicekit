@@ -148,9 +148,10 @@ extension TodayModel {
         }
     }
 
-    /// What "Not moving yet" suggests as today's goal.
-    var rebuildGoal: String {
-        "Rebuild: slow down \(rules.tempoDown) BPM and loop a smaller part"
+    /// What "Not moving yet" suggests as today's goal, on a song of
+    /// `fullSpeed` BPM: slowing down by a share of it.
+    func rebuildGoal(fullSpeed: Int?) -> String {
+        "Rebuild: slow down \(rules.tempoDown(forFullSpeed: fullSpeed)) BPM and loop a smaller part"
     }
 
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying

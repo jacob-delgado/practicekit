@@ -228,6 +228,12 @@ public struct SessionRun: Equatable, Sendable {
         for step in coaches.indices { coaches[step].coldRunPlayedEarlier() }
     }
 
+    /// The session's song plays at `fullSpeed` BPM, nil when that isn't
+    /// known: the coaches' help slows it down by a share of it.
+    public mutating func songPlays(atFullSpeed fullSpeed: Int?) {
+        for step in coaches.indices { coaches[step].songFullSpeedBPM = fullSpeed }
+    }
+
     /// Offers the step's coach's help for `reason`.
     public mutating func askForHelp(_ reason: HelpReason) throws(Failure) {
         guard !isEnded else { throw .ended }
