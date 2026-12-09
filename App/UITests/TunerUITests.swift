@@ -113,4 +113,28 @@ final class TunerUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Tune Up"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["Start Playing"].exists)
     }
+
+    /// The setting it turns off is kept apart from the person's under UI
+    /// test (`AppSettings.store`), so this never changes theirs.
+    @MainActor
+    func testYourOwnTunerAtLaunchSaysWhereToTurnTheTunerBackOn() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.opensOnTuner = true
+        let app = library.launch()
+        XCTAssertTrue(app.staticTexts["Tune Up"].waitForExistence(timeout: 10))
+
+        // Act: your own tuner, then Return for OK
+        app.buttons["I'll Use My Own Tuner"].click()
+        let told = app.staticTexts[
+            "To open on the tuner again, turn on “Open on the tuner” in Settings › General."
+        ]
+        .waitForExistence(timeout: 5)
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: told where to turn it back on, then Play with the rig off
+        XCTAssertTrue(told, "says where to turn the tuner back on")
+        XCTAssertFalse(app.staticTexts["Tune Up"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Start Playing"].exists)
+    }
 }

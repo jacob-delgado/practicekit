@@ -23,8 +23,20 @@ enum AppSettings {
     /// Today's second sittings waiting, by person (``SecondSittings``).
     static let secondSittings = "secondSittings"
 
+    /// Where the settings kept here are: the app's own, or a UI test's or
+    /// a preview's own (``UserDefaults/uiTests``, ``UserDefaults/previews``),
+    /// so neither a test nor a click in a live preview changes the
+    /// person's.
+    @MainActor static let store: UserDefaults = {
+        #if DEBUG
+            if UITestLibrary.isActive { return .uiTests }
+            if AppEntry.hostsPreviews { return .previews }
+        #endif
+        return .standard
+    }()
+
     static var playsStepChime: Bool { flag(stepChime) }
-    static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }
+    @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner, in: store) }
 
     /// The method's rules with the person's choices applied.
     static var rules: PracticeRules {
@@ -33,10 +45,10 @@ enum AppSettings {
         return rules
     }
 
-    /// A Boolean setting that is on until turned off.
-    private static func flag(_ key: String) -> Bool {
+    /// A Boolean setting in `defaults` that is on until turned off.
+    private static func flag(_ key: String, in defaults: UserDefaults = .standard) -> Bool {
         // bool(forKey:) also reads a launch argument's YES or NO.
-        UserDefaults.standard.object(forKey: key) == nil || UserDefaults.standard.bool(forKey: key)
+        defaults.object(forKey: key) == nil || defaults.bool(forKey: key)
     }
 }
 
