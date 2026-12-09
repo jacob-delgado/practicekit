@@ -30,7 +30,7 @@ struct ChartSongSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose a Song or Section").font(.title2.bold())
+            Text("Choose a Song or a Section").font(.title2.bold())
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").accessibilityHidden(true)
                 TextField("Search songs and sections", text: $query)
