@@ -151,4 +151,17 @@ struct WarmUpTests {
                 == "Play frets 5, 7, 6, 8 (fingers 1-3-2-4) on each string, from the low E string to the high E and back."
         )
     }
+
+    /// A ring finger that won't lift is the hand, not the student doing it
+    /// wrong.
+    @Test(arguments: [1, 2, 3, 4])
+    func liftingFingersSaysTheRingFingerIsTheHardest(finger: Int) {
+        // Act
+        let instructions = WarmUp.independence(lifting: finger).instructions
+
+        // Assert
+        #expect(
+            instructions.last?.hasSuffix("The ring finger is the hardest to lift; don't force it.")
+                == true)
+    }
 }
