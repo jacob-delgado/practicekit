@@ -14,7 +14,7 @@ final class CoachCountUITests: XCTestCase {
         app.buttons["Clean"].click()
         loopTheOpening(in: app)
         XCTAssertTrue(
-            app.staticTexts["Clean in a row: a loop, which isn't charted"].waitForExistence(
+            app.staticTexts["Clean in a row: a loop, which Progress doesn't show"].waitForExistence(
                 timeout: 5))
         return app
     }

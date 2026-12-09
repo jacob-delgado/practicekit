@@ -71,7 +71,7 @@ struct CoachView: View {
                 .accessibilityAddTraits(.isStaticText)
                 if model.playsAPlainLoop {
                     Button("Save Loop as Section…") { player?.isNamingLoop = true }
-                        .help("Name the loop as a section, so its runs are charted (⌥⌘S)")
+                        .help("Name the loop as a section, so Progress shows its runs (⌥⌘S)")
                 }
                 Text(Rep.cleanMeans)
                 RunButtons { model.record($0) }
