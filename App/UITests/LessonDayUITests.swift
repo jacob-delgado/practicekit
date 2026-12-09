@@ -79,7 +79,8 @@ final class LessonDayUITests: XCTestCase {
         let weekday = Date.now.formatted(.dateTime.weekday(.wide))
         let day = app.descendants(matching: .any).matching(
             NSPredicate(
-                format: "value BEGINSWITH %@ AND value ENDSWITH %@", "\(weekday):", "lesson day"))
+                format: "value BEGINSWITH %@ AND value ENDSWITH %@", "\(weekday), today:",
+                "lesson day"))
         XCTAssertTrue(day.firstMatch.waitForExistence(timeout: 5))
         app.menuBars.menuBarItems["Session"].click()
         XCTAssertTrue(app.menuItems["Unmark Today as a Lesson Day"].exists)

@@ -46,6 +46,26 @@ struct JournalDayTests {
         #expect(days.map(\.kind) == [.short, .full])
     }
 
+    @Test(arguments: [(0.0, JournalDay.Kind.full), (-1.0, .short)])
+    func aDayIsFullFromItsFullDayMinutes(secondsAround: Double, kind: JournalDay.Kind) throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let fullDay = Double(JournalDay.fullDayMinutes * 60)
+        try Self.practice(journal, sam, at: Self.start, seconds: fullDay + secondsAround)
+
+        // Act
+        let day = try #require(
+            try journal.days(
+                for: sam, in: DateInterval(start: Self.start, duration: Self.day),
+                calendar: Self.calendar
+            )
+            .first)
+
+        // Assert
+        #expect(day.kind == kind)
+    }
+
     @Test func repsAreCountedWithoutTheColdRun() throws {
         // Arrange
         let journal = try Journal(url: nil)

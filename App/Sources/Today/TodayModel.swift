@@ -111,8 +111,8 @@ final class TodayModel {
     var todayTotals = PracticeProgress.DayTotals(steps: [], minutes: 0)
     private(set) var week: [Date] = []
     private(set) var practicedDays: Set<Date> = []
-    /// The practiced days that were full (ten minutes or more); the rest of
-    /// them were short.
+    /// The practiced days that were full (``JournalDay/fullDayMinutes`` or
+    /// more); the rest of them were short.
     private(set) var fullDays: Set<Date> = []
     /// The start of today, to tell rest days (past, not practiced) from days
     /// still to come.

@@ -335,7 +335,11 @@ by the input and output latency; tempo and length lock once a loop exists.
   a section played alone that is getting faster is the song moving too,
   so working on the chorus never reads as stuck. Only runs of a step on
   the song count, not a scale's or a drill's.
-- **This week:** days practiced (full, short, rest), lesson day.
+- **This week:** days practiced (full, short, rest), lesson day, and today
+  ringed as Calendar marks it. A key under the days says what each mark
+  means (Full day, Short day, Rest day, To come, Lesson day, Today) and
+  that a full day is 10 minutes or more, or a lesson; every mark differs by
+  shape as well as color.
 
 ### Session
 

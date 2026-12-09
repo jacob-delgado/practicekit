@@ -34,8 +34,13 @@ public struct JournalDay: Identifiable {
     /// Missed reps, not counting cold runs.
     public var missedReps: Int { reps.filter { !$0.isColdRun && !$0.isClean }.count }
 
-    /// A day of ten minutes or more is full; less is short.
-    public var kind: Kind { practicedSeconds >= 600 ? .full : .short }
+    /// The minutes practiced that make a day full; fewer make it short.
+    public static let fullDayMinutes = 10
+
+    /// A day of ``fullDayMinutes`` or more is full; less is short.
+    public var kind: Kind {
+        practicedSeconds >= Double(Self.fullDayMinutes * 60) ? .full : .short
+    }
 
     private var reps: [RepRecord] {
         sessions.flatMap { $0.orderedSteps.flatMap(\.orderedReps) }
