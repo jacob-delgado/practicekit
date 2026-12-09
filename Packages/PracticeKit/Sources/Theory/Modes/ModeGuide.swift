@@ -15,6 +15,16 @@ public enum ModeGuide {
         public let rootMIDI: Int
         /// Its notes as MIDI, root first, rising.
         public let tonesMIDI: [Int]
+
+        /// The symbol as a lesson says it, a slash chord explained: "F/G,
+        /// an F chord over G in the bass".
+        public var explained: String {
+            let parts = symbol.split(separator: "/")
+            guard parts.count == 2, let letter = parts[0].first else { return symbol }
+            // A, E and F are said with a vowel first: "an F chord".
+            let article = "AEF".contains(letter) ? "an" : "a"
+            return "\(symbol), \(article) \(parts[0]) chord over \(parts[1]) in the bass"
+        }
     }
 
     /// The degrees a mode's backing loop uses and how long each is held:

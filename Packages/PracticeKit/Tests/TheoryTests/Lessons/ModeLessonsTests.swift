@@ -25,9 +25,12 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[1].text
-                == "G Mixolydian is G major with F instead of F♯. With no leading tone pulling up to G, it sounds relaxed and bluesy: rock, blues and folk. Loop the backing chords (G – F/G) and land on F over the G chord."
+                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major's leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Play the backing chords (G – F/G, an F chord over G in the bass) and land on F over the G chord."
         )
-        #expect(onE[1].text.hasPrefix("E Mixolydian is E major with D instead of D♯."))
+        #expect(
+            onE[1].text.hasPrefix(
+                "E Mixolydian is E major with D♯ lowered to D: the notes of A major, with E as home."
+            ))
     }
 
     @Test func dorianIsMinorWithANaturalSixth() {
@@ -37,9 +40,11 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[2].text
-                == "G Dorian is G minor with E instead of E♭, a natural 6th. Still minor, but warmer: funk and soul grooves between i and IV (Gm – C/G)."
+                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its natural 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass)."
         )
-        #expect(onE[2].text.hasPrefix("E Dorian is E minor with C♯ instead of C, a natural 6th."))
+        #expect(
+            onE[2].text.hasPrefix(
+                "E Dorian is E minor with C raised to C♯: the notes of D major, with E as home."))
     }
 
     @Test func lydianAndPhrygianNameTheirNotesOnTheHomeShown() {

@@ -262,7 +262,7 @@ final class LearnUITests: XCTestCase {
         XCTAssertTrue(lesson.waitForExistence(timeout: 5))
         lesson.click()
         XCTAssertTrue(
-            text(beginning: "G Mixolydian is G major with F instead of F♯.", in: app)
+            text(beginning: "G Mixolydian is G major with F♯ lowered to F:", in: app)
                 .waitForExistence(timeout: 5))
 
         // Act
@@ -300,7 +300,7 @@ final class LearnUITests: XCTestCase {
         let app = openLearn()
         let lesson = app.buttons["2. Mixolydian: major with a flat 7th"]
         XCTAssertTrue(lesson.waitForExistence(timeout: 5))
-        let text = text(beginning: "G Mixolydian is G major with F instead of F♯.", in: app)
+        let text = text(beginning: "G Mixolydian is G major with F♯ lowered to F:", in: app)
 
         // Act: the Modes chapter's lesson
         lesson.click()
