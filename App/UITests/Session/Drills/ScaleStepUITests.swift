@@ -133,6 +133,28 @@ final class ScaleStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testAScaleMissedTwiceFromMemoryIsLearnedAgainFirst() throws {
+        // Arrange: the path's first scale missed from memory once already
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.scalesPassed = .firstMissedOnce
+        let app = library.launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        XCTAssertTrue(
+            app.staticTexts["From memory: A minor pentatonic, position 1"].waitForExistence(
+                timeout: 5))
+
+        // Act: missed again
+        app.typeKey(.delete, modifierFlags: [])
+
+        // Assert: its gate again, ahead of the next scale on the path
+        let title = app.staticTexts.matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@", "A minor pentatonic", "A minor pentatonic"))
+        XCTAssertTrue(title.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["I Know This One"].exists)
+    }
+
+    @MainActor
     func testAPausedSessionHoldsTheScaleReviewsMinute() throws {
         // Arrange: a passed scale's review ready to start
         var library = FixtureLibrary(songs: ["Song A"])

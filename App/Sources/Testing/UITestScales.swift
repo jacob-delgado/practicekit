@@ -17,6 +17,9 @@
             case everyOnePassed = "every-one-passed"
             /// The path's first scale passed yesterday, due from memory.
             case firstPassedYesterday = "first-passed-yesterday"
+            /// The path's first scale passed three days ago and missed from
+            /// memory the day after: due again, a miss away from slipping.
+            case firstMissedOnce = "first-missed-once"
         }
 
         static var asked: Asked? {
@@ -36,6 +39,7 @@
                 // Weeks ago, past their checks from memory.
                 case .everyOnePassed: (ScalePath.beginner, 60)
                 case .firstPassedYesterday: (Array(ScalePath.beginner.prefix(1)), 1)
+                case .firstMissedOnce: (Array(ScalePath.beginner.prefix(1)), 3)
                 }
             let passedAt = date.addingTimeInterval(-Double(daysAgo) * 86_400)
             for step in steps {
@@ -43,6 +47,10 @@
                 for part in parts {
                     try journal.pass(
                         part, of: step.id, allParts: parts, for: person, at: passedAt)
+                }
+                if asked == .firstMissedOnce {
+                    try journal.recordColdRun(
+                        of: step.id, clean: false, for: person, at: passedAt + 86_400)
                 }
             }
         }
