@@ -57,7 +57,10 @@ final class TempoUITests: XCTestCase {
         let why =
             "Your practice journal couldn't open, so you can confirm this tempo but not "
             + "change it. Choosing your library folder again usually fixes it."
-        XCTAssertTrue(sheet.staticTexts[why].exists, why)
+        // A query by its words: an identifier is at most 128 characters.
+        let warning = sheet.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", why, why))
+        XCTAssertTrue(warning.firstMatch.exists, why)
         XCTAssertTrue(sheet.buttons["Choose Library Folder…"].isEnabled)
         XCTAssertTrue(sheet.buttons["Sounds Right"].isEnabled)
         try app.auditAccessibility()
@@ -214,7 +217,9 @@ final class TempoUITests: XCTestCase {
 
         // Act: Edit › Undo
         app.menuBars.menuBarItems["Edit"].click()
-        app.menuBars.menuItems["Undo Change Song Tempo"].click()
+        // By its action: the menu shows "Undo Change Song Tempo", but its
+        // accessibility title stays "Undo".
+        app.menuItems["undo:"].click()
 
         // Assert: estimated at 120 again
         XCTAssertTrue(app.songTempo(reading: Song120Tempo.found).waitForExistence(timeout: 5))
