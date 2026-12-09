@@ -15,13 +15,14 @@ struct BeatLightRow: View {
     }
 
     /// A light a beat, with a gap between the bar's groups, so a grouping
-    /// shows in where the lights fall as well as in their size.
+    /// shows in where the lights fall as well as in their size. One row
+    /// keyed by beat, so a light that starts or ends a group when clicked
+    /// stays the same light, and keeps keyboard and VoiceOver focus.
     private var lights: some View {
-        HStack(spacing: 18) {
-            ForEach(model.settings.beatGroups, id: \.lowerBound) { group in
-                HStack(spacing: 10) {
-                    ForEach(group, id: \.self) { beat in light(beat) }
-                }
+        let groupStarts = Set(model.settings.beatGroups.dropFirst().map(\.lowerBound))
+        return HStack(spacing: 10) {
+            ForEach(0..<model.settings.beatsPerBar, id: \.self) { beat in
+                light(beat).padding(.leading, groupStarts.contains(beat) ? 8 : 0)
             }
         }
         // As tall as a strong accent's light, so the form keeps still
