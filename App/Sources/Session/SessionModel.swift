@@ -250,6 +250,10 @@ final class SessionModel {
     /// How each step's first run was played, by step, once played; moved
     /// when its song's tempo is corrected (SessionModel+FirstRun.swift).
     var firstRuns: [Int: HowPlayed] = [:]
+    /// The corrections of a song's tempo made during the session, oldest
+    /// first, for a rep saved late (Try Again) to move as its saved
+    /// neighbors did.
+    @ObservationIgnored var tempoCorrections: [TempoCorrectionMade] = []
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?
@@ -282,9 +286,13 @@ final class SessionModel {
         }
         let tempo = run.step.kind.repTempo(songBPM: songPlaying.tempoBPM, clickBPM: clickBPM)
         let date = Date.now
-        problems.attempt(.notSaved("your rep")) { [journal] in
+        let songPath = run.step.kind.playsSong ? song(ofStep: run.index)?.path : nil
+        problems.attempt(.notSaved("your rep")) { [journal, weak self] in
+            // Saved on Try Again after a correction, it moves as the reps
+            // saved before the correction did.
+            let saved = self?.tempo(tempo, ofSong: songPath, playedAt: date) ?? tempo
             try journal.recordRep(
-                clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: tempo,
+                clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: saved,
                 guitar: played.guitar, covering: played.covering.coverage, in: step, at: date)
         }
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }

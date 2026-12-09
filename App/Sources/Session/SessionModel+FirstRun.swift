@@ -1,3 +1,4 @@
+import Foundation
 import Journal
 import Practice
 
@@ -33,15 +34,27 @@ extension SessionModel {
         return "\(label): \((firstRuns[run.index] ?? HowPlayed()).said(first))"
     }
 
-    /// Moves the first runs of the steps that played the song at `path` to
-    /// its corrected full speed, as the journal moved their reps, so the
-    /// coach and Session Saved say the tempo that is kept.
+    /// Moves the first runs of the steps that played the song at `path`
+    /// against its old full speed to its corrected one, as the journal
+    /// moved their reps, so the coach and Session Saved say the tempo that
+    /// is kept. A run played against another full speed (a correction
+    /// saved on Try Again) was never at the old tempo, so it stays.
     func tempoCorrected(ofSong path: String, by change: FullSpeedChange) {
-        for (step, played) in firstRuns where song(ofStep: step)?.path == path {
+        tempoCorrections.append(TempoCorrectionMade(songPath: path, change: change, at: .now))
+        for (step, played) in firstRuns
+        where song(ofStep: step)?.path == path && played.fullSpeedBPM == change.old {
             firstRuns[step] = HowPlayed(
                 tempoBPM: played.tempoBPM.map(change.moved), fullSpeedBPM: change.new,
                 guitar: played.guitar)
         }
+    }
+
+    /// `bpm`, a rep's tempo on the song at `path` played at `date`, moved
+    /// by each correction of the song made since, as the journal moved the
+    /// reps saved by then.
+    func tempo(_ bpm: Int?, ofSong path: String?, playedAt date: Date) -> Int? {
+        tempoCorrections.filter { $0.songPath == path && $0.at > date }
+            .reduce(bpm) { bpm, made in bpm.map(made.change.moved) }
     }
 
     /// The song step `index` plays: a song step's, or the song a review is
@@ -96,6 +109,13 @@ extension SessionModel {
             return run.step.kind.chartsRuns ? "a loop, which isn't charted" : "a loop"
         }
     }
+}
+
+/// A correction of a song's tempo made during the session, and when.
+struct TempoCorrectionMade {
+    let songPath: String
+    let change: FullSpeedChange
+    let at: Date
 }
 
 /// How a run was played, or the session's song plays: its tempo at the
