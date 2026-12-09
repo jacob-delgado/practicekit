@@ -72,6 +72,17 @@ public struct MetronomeSettings: Equatable, Sendable {
     public var countInBars = 1 {
         didSet { countInBars = min(max(countInBars, 0), 2) }
     }
+
+    /// What plays after the count-in.
+    public enum AfterCountIn: Equatable, Sendable {
+        /// The rhythm as set.
+        case rhythm
+        /// Nothing: a lead-in alone, for something that starts after it.
+        case silence
+    }
+
+    /// What plays after the count-in: the rhythm, unless a lead-in alone.
+    public var afterCountIn = AfterCountIn.rhythm
     private var emphasisBits: UInt16 = 0
 
     /// 4/4 at 100 BPM, accent on 1.
@@ -169,10 +180,11 @@ extension MetronomeSettings {
         return settings
     }
 
-    /// The lead-in alone: its count-in, then every beat silent.
+    /// The lead-in alone: its count-in, accented as the bar is, then
+    /// silence.
     public var leadInAlone: MetronomeSettings {
         var settings = leadingIn
-        for beat in 0..<Self.mostBeatsPerBar { settings.setEmphasis(.silent, ofBeat: beat) }
+        settings.afterCountIn = .silence
         return settings
     }
 }
