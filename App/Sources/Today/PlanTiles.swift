@@ -101,7 +101,8 @@ private struct TileWeight: LayoutValueKey {
 }
 
 /// Lays its views out in as few rows as keep each at least `minWidth`, the
-/// rows as even as they can be. In a row each view is as wide as its share
+/// rows as even by weight as they can be, so a view's width says its
+/// weight alike in every row. In a row each view is as wide as its share
 /// of the row by its weight, but never narrower than `minWidth`, and all
 /// are as tall as the tallest.
 private struct WeightedRows: Layout {
@@ -112,7 +113,7 @@ private struct WeightedRows: Layout {
         // An unbounded or missing width lays out as one comfortable row.
         let proposed = proposal.width ?? .infinity
         let width = proposed.isFinite ? proposed : 480
-        let heights = rows(subviews.count, in: width).map { row in
+        let heights = rows(subviews, in: width).map { row in
             rowHeight(subviews[row], in: width)
         }
         let height = heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0))
@@ -123,7 +124,7 @@ private struct WeightedRows: Layout {
         in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
         var y = bounds.minY
-        for row in rows(subviews.count, in: bounds.width) {
+        for row in rows(subviews, in: bounds.width) {
             let views = subviews[row]
             let height = rowHeight(views, in: bounds.width)
             var x = bounds.minX
@@ -137,14 +138,34 @@ private struct WeightedRows: Layout {
         }
     }
 
-    /// The views of each row: as many as fit at `minWidth`, spread evenly.
-    private func rows(_ count: Int, in width: CGFloat) -> [Range<Int>] {
+    /// The views of each row: as few rows as hold them at `minWidth`,
+    /// each taking its share of the total weight, so a long view isn't
+    /// stretched in a row of few; a row ends at a view more than half of
+    /// which would go past that share, or once it holds as many as fit.
+    private func rows(_ views: Subviews, in width: CGFloat) -> [Range<Int>] {
+        let count = views.count
         guard count > 0 else { return [] }
         guard width.isFinite, width > 0 else { return [0..<count] }
         let fit = max(1, Int((width + spacing) / (minWidth + spacing)))
         let rowCount = (count + fit - 1) / fit
-        let perRow = (count + rowCount - 1) / rowCount
-        return stride(from: 0, to: count, by: perRow).map { $0..<min($0 + perRow, count) }
+        let weights = views.map { $0[TileWeight.self] }
+        let share = weights.reduce(0, +) / Double(rowCount)
+        var rows: [Range<Int>] = []
+        var start = 0
+        var weight = 0.0
+        for index in weights.indices {
+            let full = index - start == fit
+            // Early only where the views left still fit the rows left.
+            let restFit = count - index <= fit * (rowCount - rows.count - 1)
+            let pastShare = restFit && weight + weights[index] / 2 > share
+            if index > start, full || pastShare {
+                rows.append(start..<index)
+                start = index
+                weight = 0
+            }
+            weight += weights[index]
+        }
+        return rows + [start..<count]
     }
 
     private func rowHeight(_ views: Subviews.SubSequence, in width: CGFloat) -> CGFloat {
