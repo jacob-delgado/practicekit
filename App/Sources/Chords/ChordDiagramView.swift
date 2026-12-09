@@ -2,11 +2,12 @@ import SwiftUI
 import Theory
 
 /// A chord box as chord books draw it: the six strings top to bottom from
-/// the low E on the left, five frets down, an x over a string not played
-/// and an o over an open one, finger numbers in the dots, and a barre as
-/// one bar across its strings. The nut is a heavy line; up the neck the
-/// starting fret is written beside the first row ("8fr"); behind a capo
-/// the capo takes the nut's place, labeled with its fret.
+/// the low E on the left, named under it as every neck names them (E A D
+/// G B e), five frets down, an x over a string not played and an o over
+/// an open one, finger numbers in the dots, and a barre as one bar across
+/// its strings. The nut is a heavy line; up the neck the starting fret is
+/// written beside the first row ("8fr"); behind a capo the capo takes the
+/// nut's place, labeled with its fret.
 struct ChordDiagramView: View {
     let voicing: Voicing
 
@@ -16,9 +17,10 @@ struct ChordDiagramView: View {
             drawGrid(in: context, box)
             drawOpenAndMuted(in: context, box)
             drawPresses(in: context, box)
+            drawStringNames(in: context, box)
         }
         // Big enough for a finger number of about 9 points in its dot.
-        .frame(width: 136, height: 144)
+        .frame(width: 136, height: 158)
         .accessibilityHidden(true)
     }
 
@@ -60,6 +62,15 @@ struct ChordDiagramView: View {
                 Text("\(box.firstFret)fr").font(.caption2),
                 at: CGPoint(x: box.x(0) - box.radius - 3, y: box.top + box.row / 2),
                 anchor: .trailing)
+        }
+    }
+
+    /// Each string's name under it, low E first: E A D G B e.
+    private func drawStringNames(in context: GraphicsContext, _ box: Box) {
+        for string in 0..<6 {
+            context.draw(
+                Text(Fretboard.stringName(6 - string)).font(.caption2).foregroundStyle(.secondary),
+                at: CGPoint(x: box.x(string), y: box.bottom + 10))
         }
     }
 
@@ -116,12 +127,14 @@ struct ChordDiagramView: View {
     private struct Box {
         let size: CGSize
         let firstFret: Int
-        /// Room on the left for "10fr", and above for a capo and the o and x.
+        /// Room on the left for "10fr", above for a capo and the o and x,
+        /// and below for the strings' names.
         private let left: CGFloat = 36
         let top: CGFloat = 26
+        private let below: CGFloat = 20
 
         var gap: CGFloat { (size.width - left - 8) / 5 }
-        var row: CGFloat { (size.height - top - 6) / 5 }
+        var row: CGFloat { (size.height - top - below) / 5 }
         var bottom: CGFloat { top + row * 5 }
         var radius: CGFloat { min(gap, row) * 0.38 }
 

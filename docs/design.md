@@ -651,7 +651,8 @@ suggestion the user takes is recorded.
   from the low E"; G's open chords by their fingers, "Open chord,
   fingers 2-1-3"), the lower of two barres first (Bm's at fret 2 before
   fret 7, though a chord whose easiest way is a barre keeps the E shape
-  first, as it plays until a shape is chosen), a diagram, frets, a note
+  first, as it plays until a shape is chosen), a diagram with its strings
+  named under it as every neck names them (E A D G B e), frets, a note
   and a difficulty; the choice is saved per song and plays when picked.
   One capo serves the whole song, and says what it does to the chords
   shown: "With a capo at fret 3 you play E and A shapes; they sound as G
