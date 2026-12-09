@@ -1,5 +1,146 @@
 # Changelog
 
+## [0.2.1](https://github.com/jacob-delgado/practicekit/compare/v0.2.0...v0.2.1) (2026-12-09)
+
+
+### Features
+
+* **journal:** a week of sections alone shows its best section ([52aa65e](https://github.com/jacob-delgado/practicekit/commit/52aa65ee2ff451a9f47f0bf91f0f16d936c940f9))
+* **journal:** each song step's line starts with its first run ([65d09b4](https://github.com/jacob-delgado/practicekit/commit/65d09b4438cb3f485a593cd3b6de6f2ee59c5d36))
+* **journal:** keep what a rep covered, a section or a loop, v19 ([802b7c5](https://github.com/jacob-delgado/practicekit/commit/802b7c57b3169cecb21a78f7a22a49f2437742a9))
+* **journal:** keep when each part of a scale's gate passes ([7847c89](https://github.com/jacob-delgado/practicekit/commit/7847c89a044aafa4fbc2f33b16425251ee0dd635))
+* **journal:** keep which reps were played with the guitar off, v18 ([a990f54](https://github.com/jacob-delgado/practicekit/commit/a990f540d2fa55897094589350a1225242c39654))
+* **journal:** mark a step's last loop runs as the section it became ([1ea3aca](https://github.com/jacob-delgado/practicekit/commit/1ea3aca6cc84054711b68ba07fd7595c53c8ba5d))
+* **journal:** the block names what its figures are about ([8afc455](https://github.com/jacob-delgado/practicekit/commit/8afc455b7f245a5eb18027a2f9ab871f2666c172))
+* **journal:** the block shows gate parts and the song practiced most ([95db529](https://github.com/jacob-delgado/practicekit/commit/95db5298f67ae0c08f3ede0b7eb899a5ef3a9503))
+* **journal:** the block's legend says a part or a loop doesn't count ([d2e6000](https://github.com/jacob-delgado/practicekit/commit/d2e60005df1651ba0b3b6f5397dc7f4cf2e7578b))
+* **journal:** the block's song is its 5-in-a-row tempo, by time ([145341d](https://github.com/jacob-delgado/practicekit/commit/145341d3ca00d74190376b580d39cf585421b784))
+* **lyrics:** Look Up Lyrics asks for this song alone ([4d8f184](https://github.com/jacob-delgado/practicekit/commit/4d8f1845a0ad8c82ec0664b3326f5e0e5d920f1c))
+* **practice:** one sitting past 90 minutes takes a real break ([7517204](https://github.com/jacob-delgado/practicekit/commit/75172041366a3d597a3d044422ca55f43f2e15f7))
+* **progress:** a section worked on gets a tempo line of its own ([163c1b1](https://github.com/jacob-delgado/practicekit/commit/163c1b13969d98895314a7e03f3a7df446ca3365))
+* **progress:** chart each day's clean cold run beside the tempo line ([ca99b6c](https://github.com/jacob-delgado/practicekit/commit/ca99b6c6cfd75259a511ec29455b15bee10d9854))
+* **progress:** chart missed cold runs and those with the guitar off ([634728c](https://github.com/jacob-delgado/practicekit/commit/634728c5ea0460dd05c5e079b99ed274b4bb76d5))
+* **progress:** Choose Song… beside the chart's title ([913afbf](https://github.com/jacob-delgado/practicekit/commit/913afbf54fb045cbdf065cb67042307da52d3bfa))
+* **progress:** find the song to chart by searching ([4fde210](https://github.com/jacob-delgado/practicekit/commit/4fde210f3bfc9af9d381159e94004d8cd278b1a3))
+* **progress:** sections sit under their song, its line behind theirs ([7843c99](https://github.com/jacob-delgado/practicekit/commit/7843c997e4d410fe7c78360ba857d195be0d1791))
+* **progress:** the tempo chart shows the climb and says full speed ([69ce26f](https://github.com/jacob-delgado/practicekit/commit/69ce26f136a26253a4b3769ebbedd9c5888e81aa))
+* **progress:** the tempo line charts 5 clean in a row ([c588ae3](https://github.com/jacob-delgado/practicekit/commit/c588ae38ae4d0077b647c433eaddb554240f9606))
+* **progress:** two days of guitar-off cold runs make a song ready ([7852463](https://github.com/jacob-delgado/practicekit/commit/785246322b7451656e94a525c58f093e662f038c))
+* **scales:** find the scale a week worked on and its parts passed ([c72819b](https://github.com/jacob-delgado/practicekit/commit/c72819b05f852a68ddadb2aedb6ff06dc1fcff8b))
+* **session:** keep a run over a loop as its section or a plain loop ([4d6db56](https://github.com/jacob-delgado/practicekit/commit/4d6db562a2d124745dcc3d5f6df072fb0260d883))
+* **session:** say a run's tempo against the song's full speed ([78df984](https://github.com/jacob-delgado/practicekit/commit/78df98461f65bfa04225eff5c59cb04339311da3))
+* **session:** say and keep a cold run played with the guitar off ([291a833](https://github.com/jacob-delgado/practicekit/commit/291a833b7066cf19196d85d963db96dbcb4edd5f))
+* **session:** say the cold run's tempo, in the coach and when saved ([bfab796](https://github.com/jacob-delgado/practicekit/commit/bfab7966940ac113e0cfef5d1768b07313cae4f5))
+* **session:** the coach offers to save a plain loop as a section ([99f054f](https://github.com/jacob-delgado/practicekit/commit/99f054fe5a646b4594eaa6725f09e3547903bdc1))
+* **session:** the coach says what its count is for, a loop apart ([7f3a46c](https://github.com/jacob-delgado/practicekit/commit/7f3a46cb2d9ba39e838de9e33a365dec5ec20138))
+* **session:** the summary says the tempo the most clean held ([ec2feb7](https://github.com/jacob-delgado/practicekit/commit/ec2feb7f821ef620a380e0f96017f7e895ea02af))
+* **today:** a later sitting on the same song skips Hear it first ([f8559a1](https://github.com/jacob-delgado/practicekit/commit/f8559a14e46f10b5c83955e3efaa6798c4529ff3))
+* **today:** a long day's plan says which sitting, as segments ([a95f7ad](https://github.com/jacob-delgado/practicekit/commit/a95f7adae0eaea74e1e462a6ec5032961b1204ce))
+* **today:** plan a long day as one sitting ([8367867](https://github.com/jacob-delgado/practicekit/commit/8367867f0ffb9e8e8d8131ca92c4a1798ce88b94))
+
+
+### Bug Fixes
+
+* **cards:** a card says how often it comes back, not its box ([d9e19ca](https://github.com/jacob-delgado/practicekit/commit/d9e19cad49b794ef1c01157d27f1bfe185ebc3bd))
+* **cards:** A Fifth Up spells the next key by letter, as the panel does ([4be5209](https://github.com/jacob-delgado/practicekit/commit/4be5209250e0fe2a6d3ef78f7257518ffc25fe30))
+* **cards:** a key the circle writes the other way keeps its cards ([fbaf7f0](https://github.com/jacob-delgado/practicekit/commit/fbaf7f0ec38fe1bd69bf0c5398bd778f89be58c6))
+* **cards:** every Which Mode card is on A, so only the ear can tell ([75d534d](https://github.com/jacob-delgado/practicekit/commit/75d534d2c498d01c557fcf3e055a3c3d1331cdde))
+* **cards:** lesson 2's interval cards have a deck of their own ([24c6ce5](https://github.com/jacob-delgado/practicekit/commit/24c6ce56a0c3613eea9d60f2fc88bf5d47544a7f))
+* **cards:** no card's answer is on the page or in its question ([a67731e](https://github.com/jacob-delgado/practicekit/commit/a67731e48d16c6057aa7fd15f4ad9c229aa339ca))
+* **cards:** Return and Delete stay Clean and Miss while runs count ([4c6d0ad](https://github.com/jacob-delgado/practicekit/commit/4c6d0ad08f845599a90505a60adfd093e29696fa))
+* **cards:** the card answered is always the card shown ([dd44afa](https://github.com/jacob-delgado/practicekit/commit/dd44afad58d2503d37d7eb472d937ceb677d8639))
+* **cards:** the card gives up Return and Delete only to a session ([032b36a](https://github.com/jacob-delgado/practicekit/commit/032b36a858379742b730e6e83800c5980c08b59c))
+* **cards:** Which Mode is mixed, and a deck's order holds overnight ([59631a1](https://github.com/jacob-delgado/practicekit/commit/59631a1b3361164dedd1386a470bff7ecf8a5533))
+* **export:** Stop counts the mixes already made for the song ([4aa29b5](https://github.com/jacob-delgado/practicekit/commit/4aa29b50387ab7b1f1dc6bfcf5f670114000d378))
+* **export:** Stop says it stopped, and one bad song doesn't end it ([03c6a9e](https://github.com/jacob-delgado/practicekit/commit/03c6a9ec55f5cf1a9cfe9507465ada5d9d95da7e))
+* **export:** tagging a mix finishes even when Stop is pressed ([82a94af](https://github.com/jacob-delgado/practicekit/commit/82a94aff7aff4148cac8b24695203fc9c33a0aa2))
+* goals and best clean tempo read a loop as the tempo chart does ([e173c32](https://github.com/jacob-delgado/practicekit/commit/e173c32db6c0c13080b788b3d7316d7edcd03aed))
+* goals and the summary count runs back to back, as charted ([6a96b91](https://github.com/jacob-delgado/practicekit/commit/6a96b91485b8a7c99eb7094d46a5534e3c55bd7c))
+* **import:** a song's pitch is called pitch, and found once imported ([0c86637](https://github.com/jacob-delgado/practicekit/commit/0c8663727ada6218e3d2ac70c9a9de9ba0cc616f))
+* **import:** a waiting song says it needs space, in the mixer's names ([5232e6d](https://github.com/jacob-delgado/practicekit/commit/5232e6d42f52a74f0ff9c467732663089fa79394))
+* **import:** an imported song's mark is green and a failed one's red ([d32093f](https://github.com/jacob-delgado/practicekit/commit/d32093f61e0f6a5d2685a5db700a460c95561dd5))
+* **import:** ask about notifications whenever the setting is on ([ce7d686](https://github.com/jacob-delgado/practicekit/commit/ce7d68665598f7f9d262d833692b9a67401cc0e8))
+* **import:** drop a weak capture the model download defeated ([199e4d8](https://github.com/jacob-delgado/practicekit/commit/199e4d821ee1c7e298d9d66eefe948c7a6385a74))
+* **import:** drop weak captures the import task defeated ([5aa80d0](https://github.com/jacob-delgado/practicekit/commit/5aa80d02ec450747b24dba3ee5bcd92b98f3135b))
+* **import:** no warning while the system asks about notifications ([76dfe2c](https://github.com/jacob-delgado/practicekit/commit/76dfe2c7a6e2115f8505dfa75095690d51f4c228))
+* **import:** say when notifications aren't allowed, and where to allow ([264ad26](https://github.com/jacob-delgado/practicekit/commit/264ad268615e15d4bff25afcf8ec3cbca4d545f8))
+* **import:** the model's prompt says why songs wait and what failed ([051c3c2](https://github.com/jacob-delgado/practicekit/commit/051c3c2d5684d344d85560810b72295643303b4d))
+* **journal:** a part's cold run is not the whole song's ([302b793](https://github.com/jacob-delgado/practicekit/commit/302b7939ac9496f89327e501126a5fb9e6b3f7e3))
+* **journal:** a run over a loop or another part ends a run of 5 ([eb487be](https://github.com/jacob-delgado/practicekit/commit/eb487bed67c1b7fa47941fb62fb67fe227174de9))
+* **journal:** a section renamed mid-run is still one run ([253c557](https://github.com/jacob-delgado/practicekit/commit/253c557c523e60c4945ea90afc1c1e4cda99903b))
+* **journal:** a song's tempo line is the whole song's, not a part's ([3278055](https://github.com/jacob-delgado/practicekit/commit/327805531f34ba19d317c48446f99d906ea0a73e))
+* **journal:** a whole run in a step on one part is the song's ([6e35d32](https://github.com/jacob-delgado/practicekit/commit/6e35d32c5ca3a5bc5a2c2a3b94a42c8d87aecef7))
+* **learn:** a key names its sharps or flats, as its card does ([130afa1](https://github.com/jacob-delgado/practicekit/commit/130afa1722e8d0513a795bcc4ee8caa2d727c0ce))
+* **learn:** a key written the other way is still chosen on the circle ([f0696cd](https://github.com/jacob-delgado/practicekit/commit/f0696cdc4d85f158596d5529defb485c9d0b8f1b))
+* **learn:** Modes opens on the key's own major scale, not its Lydian ([1616e12](https://github.com/jacob-delgado/practicekit/commit/1616e12eca10c360a8a79e7e2a0731981a73e078))
+* **learn:** the key and mode panels never cut words short ([65645f1](https://github.com/jacob-delgado/practicekit/commit/65645f122a13ff059d277c8a872ac32167e75baa))
+* **learn:** the key's songs each say their own key ([a307b27](https://github.com/jacob-delgado/practicekit/commit/a307b2781854d5c58753e9e3d01dfacea6377cbd))
+* **learn:** the ladder says its labels are the note each step lowers ([bbfe029](https://github.com/jacob-delgado/practicekit/commit/bbfe029e9076ab51395a42c323f7ae44647e5754))
+* **learn:** the mode circle writes each home as the family does ([d072551](https://github.com/jacob-delgado/practicekit/commit/d0725516d4e3b8934f40dc91b2179e67aadac0a2))
+* **learn:** the mode circle's help names the note and the scale alike ([da597d1](https://github.com/jacob-delgado/practicekit/commit/da597d106d59a1ac0b556b9862ff6949c995abe9))
+* **learn:** the mode circle's help names the note, not a scale from it ([e6a77b4](https://github.com/jacob-delgado/practicekit/commit/e6a77b4581419fdd388e926cb0cbacc6699e3ea6))
+* **learn:** the Modes page fits the smallest window ([8b09f3b](https://github.com/jacob-delgado/practicekit/commit/8b09f3b8b7a71dd65aa752a90fcc8de7d2c0545f))
+* **modes:** a mode's panel says truly where the path brings it ([6c8db20](https://github.com/jacob-delgado/practicekit/commit/6c8db20bdeac69e0ae33456f1c1cb3497b610b7a))
+* **modes:** the drone's toggle is on while a drone sounds ([9555681](https://github.com/jacob-delgado/practicekit/commit/95556814bdf9f51184472aeff9b19efdcbfeb703))
+* **neck:** the home chord's notes are named as the chord has them ([bd5d17d](https://github.com/jacob-delgado/practicekit/commit/bd5d17d14dabc0ba1ccb7d60353c0831f53abf5e))
+* **people:** Add a Person says why it can't, and a name keeps one line ([27aadc6](https://github.com/jacob-delgado/practicekit/commit/27aadc6279c1013153e19194f6387b4f04ba7b9a))
+* **player:** a loop a beat or a bar wider still counts as its section ([f801d71](https://github.com/jacob-delgado/practicekit/commit/f801d719ba34b1715a23164af0dadd4d70c82e88))
+* **progress:** a song's line without days in range isn't charted ([30c4b15](https://github.com/jacob-delgado/practicekit/commit/30c4b15160cc33c1e0c9fffa2cc7fcff3b9e7a1d))
+* **progress:** count only flash cards still in the set ([0fac8ba](https://github.com/jacob-delgado/practicekit/commit/0fac8ba013374d2444b18f4830d9aea16e2472bd))
+* **progress:** retired cards leave the card tally entirely ([f040ee6](https://github.com/jacob-delgado/practicekit/commit/f040ee6eede6949a81d21a05564056a5d823fa80))
+* **progress:** the cold run's ring shows, and only songs with a line ([9654577](https://github.com/jacob-delgado/practicekit/commit/9654577af10d5617ec81208ce5759927f25d9439))
+* **scales:** how to play it follows the part being played ([44343a4](https://github.com/jacob-delgado/practicekit/commit/44343a4b6eb81f79b4ae09ea88195abfa75b8528))
+* **session:** a loop moved to another passage starts the count again ([3df9e3f](https://github.com/jacob-delgado/practicekit/commit/3df9e3f88d22d1d3b78b517c3390b8556e59adf5))
+* **session:** a loop saved as a section takes its runs along ([00f2de7](https://github.com/jacob-delgado/practicekit/commit/00f2de7eac9f0c028d394eca6ce7f6c96c62b064))
+* **session:** a review's coach doesn't say its runs are charted ([ef4727e](https://github.com/jacob-delgado/practicekit/commit/ef4727e0ad541837bf96ee23eeed9deb04c1cd51))
+* **session:** bring the help into view when it opens ([9fad594](https://github.com/jacob-delgado/practicekit/commit/9fad594b1daf768d7a9f786e585dd187a8f411c4))
+* **session:** Clean means every note sounds clearly ([c622cdb](https://github.com/jacob-delgado/practicekit/commit/c622cdb3028841e2df42cf66b19a294130379ff3))
+* **session:** clean means the right notes, no stray strings ([96c140f](https://github.com/jacob-delgado/practicekit/commit/96c140f98ca7c7623128b18f1628d2d057487ce0))
+* **session:** once passed, the coach still says what the dots count ([c0672e7](https://github.com/jacob-delgado/practicekit/commit/c0672e708bee364067d2d1b0672070ef4267b82a))
+* **session:** say the count is the whole song's in a step on a part ([5014717](https://github.com/jacob-delgado/practicekit/commit/501471772c614f394ec68e9cf55c47141d108413))
+* **session:** Session Saved names the step that played the cold run ([c700122](https://github.com/jacob-delgado/practicekit/commit/c700122d8cce50d32d79adf6a63e8c1801ddf219))
+* **session:** start the count again only for a run that's counted ([c38e407](https://github.com/jacob-delgado/practicekit/commit/c38e40748f25661c295442a37da33edc252d5ae5))
+* **session:** the bar's clean count agrees with the coach's dots ([d00b0a5](https://github.com/jacob-delgado/practicekit/commit/d00b0a524ae85eceb31969a10abfbe16e43b5f44))
+* **session:** the cold run's loop warning has a Clear Loop button ([709647c](https://github.com/jacob-delgado/practicekit/commit/709647c25e5d5181e3d1bac7b663ed27f4d67a69))
+* **theory:** a key's modes are spelled as the key is ([2ecc148](https://github.com/jacob-delgado/practicekit/commit/2ecc148652b43ea02144fb67a7a8c2b3922aca42))
+* **theory:** the modes' chord rules say which songs they hold for ([8a34c12](https://github.com/jacob-delgado/practicekit/commit/8a34c127c5ef3a96c277784702aa2c94efef8a4c))
+* **today:** a plan tile reads as text to the accessibility audit ([7de7976](https://github.com/jacob-delgado/practicekit/commit/7de7976dcff4f41c7e32c788be96bafa4c4319b0))
+* **today:** judge the song's and each section's tempo apart ([cb61716](https://github.com/jacob-delgado/practicekit/commit/cb61716ec9fe5fbe5ab52e8eaf872a6b9e50c685))
+* **today:** the sittings choice is main-actor, as its binding needs ([211f193](https://github.com/jacob-delgado/practicekit/commit/211f193705a586612833aea146348b00107c2fce))
+* **warm-up:** each exercise says its own pace and its frets ([be7fc78](https://github.com/jacob-delgado/practicekit/commit/be7fc7858cea64ec1534f8e366f71b8527d9b8d5))
+
+
+### Performance
+
+* **today:** read a song's 90 days of runs in one fetch ([3c2c2af](https://github.com/jacob-delgado/practicekit/commit/3c2c2afe713b7844ca274da54d6318295991622f))
+
+
+### Refactors
+
+* **journal:** a rep's guitar is heard or silent, not a flag ([01e4841](https://github.com/jacob-delgado/practicekit/commit/01e4841aa661acfe52fe889a4f876b620c057aea))
+* **journal:** lesson day UI tests get a suite of their own ([0496a9c](https://github.com/jacob-delgado/practicekit/commit/0496a9c542be3a31bce1a1f36723509df149743b))
+* **practice:** the coach says which run a try was, as an enum ([71e2853](https://github.com/jacob-delgado/practicekit/commit/71e28537638df82375acfcc2b0fe78ee834f0429))
+* **progress:** the chart's song sheet gets a file of its own ([5c7af2b](https://github.com/jacob-delgado/practicekit/commit/5c7af2b0ccf4f8e7890770dde28ad37a16c26cd4))
+* **session:** a session's UI test suites get a folder ([eac1f5a](https://github.com/jacob-delgado/practicekit/commit/eac1f5a20c9c03f12c4fcc3efbb4ddce5ac81b80))
+* **session:** the session's help gets an extension of its own ([3a87346](https://github.com/jacob-delgado/practicekit/commit/3a873466726fb09f8a9df20ac8042757603716b1))
+* **test:** the tempo chart's UI tests get a suite of their own ([1201ee6](https://github.com/jacob-delgado/practicekit/commit/1201ee6ae4a6c537988cc762b575a3dbd54e000f))
+* **today:** the song's progress checks move out of the class ([2650046](https://github.com/jacob-delgado/practicekit/commit/26500460a91ea78b02c031e51af6ffd144e8ed84))
+
+
+### Documentation
+
+* **session:** HowPlayed's doc comment sits on HowPlayed ([96f59eb](https://github.com/jacob-delgado/practicekit/commit/96f59ebc6540b7c3f7364e37220d641933135aca))
+
+
+### Tests
+
+* **learn:** the flash card's UI tests get a suite of their own ([bc0cb5b](https://github.com/jacob-delgado/practicekit/commit/bc0cb5bf40a14724120c02d0d34f5fae2cc142b0))
+* **learn:** the Modes lessons test reads lesson 4's new first line ([855cf7e](https://github.com/jacob-delgado/practicekit/commit/855cf7e9d39daf40de0daddf2495c064dc92dde4))
+* **learn:** the Which Mode answer is looked for on the card ([82733b7](https://github.com/jacob-delgado/practicekit/commit/82733b7273ac572215daa071e7576493178c59f9))
+* **scales:** the gate's pace line is matched by its value ([5203247](https://github.com/jacob-delgado/practicekit/commit/520324768e9f7d509e615dcd5a6861259962b9de))
+* **session:** the coach's loop and section tests get a suite ([b4a4561](https://github.com/jacob-delgado/practicekit/commit/b4a45615619f3fd3fc881e40c95fec18cd3d3623))
+* **session:** the coach's loop tests clear and nudge by key and menu ([8c47589](https://github.com/jacob-delgado/practicekit/commit/8c4758933db890ba8d5e37a9f08a73ba15e92486))
+
 ## [0.2.0](https://github.com/jacob-delgado/practicekit/compare/v0.1.3...v0.2.0) (2026-12-08)
 
 
