@@ -1,3 +1,4 @@
+import AudioEngine
 import Controllers
 import Journal
 import Library
@@ -64,6 +65,8 @@ struct GeneralSettingsView: View {
     @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
     @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
     @AppStorage(AppSettings.recordingInput) private var recordingInput = 0
+    /// The sound input chosen in System Settings, read as the pane opens.
+    @State private var inputName: String?
 
     var body: some View {
         Form {
@@ -87,6 +90,13 @@ struct GeneralSettingsView: View {
             .help(
                 "The input your guitar is plugged into, on the sound input chosen in System Settings"
             )
+            // Named, where "Input 1" alone didn't say of what.
+            Text(
+                inputName.map { "On \($0), the sound input chosen in System Settings." }
+                    ?? "No sound input is chosen in System Settings › Sound."
+            )
+            .font(.callout)
+            .task { inputName = LiveInput.chosenName }
             Toggle("Chime when a step's time is up", isOn: $playsStepChime)
                 .accessibilityLabel("Chime when a step's time is up")
             Toggle(isOn: $plansBreaks) {

@@ -28,6 +28,13 @@ public final class LiveInput: SampleSource {
     /// The system's selected input.
     public init() {}
 
+    /// The name of the sound input chosen in System Settings ("Scarlett
+    /// 2i2 USB", "MacBook Pro Microphone"); nil with none. Reading it asks
+    /// no permission.
+    public static var chosenName: String? {
+        AVCaptureDevice.default(for: .audio)?.localizedName
+    }
+
     /// Starts hearing the input; blocks arrive on the input's own thread.
     public func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws {
         let input = engine.inputNode
