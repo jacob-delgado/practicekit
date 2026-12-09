@@ -20,7 +20,7 @@ struct TunerView: View {
             } else {
                 note
             }
-            Needle(cents: model.reading?.cents)
+            Needle(reading: model.reading)
                 .frame(height: 60)
                 .frame(maxWidth: 480)
             advice
@@ -214,7 +214,10 @@ private struct TuningChooser: View {
 /// show only once a note is heard: before that, nothing on it looks in
 /// tune.
 private struct Needle: View {
-    let cents: Double?
+    let reading: TunerReading?
+
+    private var cents: Double? { reading?.cents }
+    private var isInTune: Bool { reading?.isInTune == true }
 
     var body: some View {
         // ♭ and ♯ sit on the line the ticks stand on.
@@ -255,8 +258,7 @@ private struct Needle: View {
                 context.stroke(line, with: .color(.secondary), lineWidth: isTarget ? 2 : 1)
             }
             if let cents {
-                drawNeedle(
-                    at: middle + max(-50, min(50, cents)) * perCent, cents, in: context, size)
+                drawNeedle(at: middle + max(-50, min(50, cents)) * perCent, in: context, size)
             }
         }
         .accessibilityRepresentation {
@@ -265,16 +267,14 @@ private struct Needle: View {
             ProgressView(value: (max(-50, min(50, cents ?? 0)) + 50) / 100) {
                 Text("Tuning needle")
             }
-            .accessibilityValue(Self.words(for: cents))
+            .accessibilityValue(words)
         }
     }
 
     /// The needle: a line in the primary color, which stands out on
     /// either appearance, under a cap colored green in tune and orange
     /// off it.
-    private func drawNeedle(
-        at x: Double, _ cents: Double, in context: GraphicsContext, _ size: CGSize
-    ) {
+    private func drawNeedle(at x: Double, in context: GraphicsContext, _ size: CGSize) {
         let capRadius = 6.0
         var needle = Path()
         needle.move(to: CGPoint(x: x, y: capRadius))
@@ -283,16 +283,15 @@ private struct Needle: View {
         let cap = Path(
             ellipseIn: CGRect(
                 x: x - capRadius, y: 0, width: 2 * capRadius, height: 2 * capRadius))
-        let inTune = abs(cents) < TunerReading.inTuneCents
-        context.fill(cap, with: .color(inTune ? .green : .orange))
+        context.fill(cap, with: .color(isInTune ? .green : .orange))
         context.stroke(cap, with: .color(.primary), lineWidth: 1.5)
     }
 
     /// The needle as VoiceOver reads it, in the advice's words: how far
     /// shows in the drawing, never as cents.
-    private static func words(for cents: Double?) -> String {
+    private var words: String {
         guard let cents else { return "no note" }
-        if abs(cents) < TunerReading.inTuneCents { return "in tune" }
+        if isInTune { return "in tune" }
         return cents > 0 ? "sharp" : "flat"
     }
 }
