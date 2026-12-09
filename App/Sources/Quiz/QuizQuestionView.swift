@@ -21,7 +21,7 @@ struct QuizQuestionView: View {
                 }
                 Text(question.prompt).font(.title2.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
-                QuizPresentationView(presentation: question.presentation, replay: model.replay)
+                QuizPresentationView(presentation: question.presentation) { model.replay() }
                 Choices(model: model, asked: asked)
                 if let outcome = asked.outcome {
                     Feedback(question: question, outcome: outcome)

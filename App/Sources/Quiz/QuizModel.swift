@@ -55,6 +55,8 @@ final class QuizModel {
     @ObservationIgnored private var slots: [QuizSlot] = []
     @ObservationIgnored private var quizDay: QuizDay?
     @ObservationIgnored private var shownAt = Date.now
+    /// When the current question's sound last played, if it has one.
+    @ObservationIgnored private var lastPlayedAt: Date?
     @ObservationIgnored let calendar = Calendar.current
 
     init(journal: Journal?, problems: LibraryProblems, silent: Bool) {
@@ -144,7 +146,8 @@ final class QuizModel {
         self.planner = planner
         asked.append(Asked(order: asked.count, item: item, root: QuizSounds.randomRoot()))
         shownAt = now
-        replay()
+        lastPlayedAt = nil
+        replay(now: now)
     }
 
     /// Answers the current question with choice `index`.
@@ -155,7 +158,7 @@ final class QuizModel {
         let right = index == question.item.answerIndex
         question.choice = index
         question.outcome = right ? .right : .wrong
-        question.seconds = now.timeIntervalSince(shownAt)
+        question.seconds = secondsToAnswer(at: now)
         asked[asked.count - 1] = question
         sounds.stop()
         keep(question)
@@ -182,7 +185,7 @@ final class QuizModel {
         sounds.stop()
         if var question = current, question.outcome == nil {
             question.outcome = .unanswered
-            question.seconds = now.timeIntervalSince(shownAt)
+            question.seconds = secondsToAnswer(at: now)
             asked[asked.count - 1] = question
             keep(question)
         }
@@ -212,11 +215,18 @@ final class QuizModel {
         phase = .done
     }
 
-    /// Plays the current question's sound again, if it has one.
-    func replay() {
+    /// Plays the current question's sound again, if it has one; its time
+    /// to answer counts from now.
+    func replay(now: Date = .now) {
         guard let question = current, case .sound(let sound) = question.item.question.presentation
         else { return }
+        lastPlayedAt = now
         sounds.play(sound, root: question.root)
+    }
+
+    /// The current question's time to answer by `now`.
+    private func secondsToAnswer(at now: Date) -> Double {
+        QuizScoring.secondsToAnswer(shownAt: shownAt, lastPlayedAt: lastPlayedAt, answeredAt: now)
     }
 
     // MARK: The journal

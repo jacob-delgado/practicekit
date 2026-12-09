@@ -113,4 +113,20 @@ struct QuizScoringTests {
         // Act & Assert
         #expect(QuizScoring.shortfall(daysShown: 2, daysEver: 40) == nil)
     }
+
+    /// Listening again is the habit an ear question wants, so its time
+    /// counts from the last playing, not from when it was shown.
+    @Test(arguments: [(TimeInterval?.none, 20.0), (TimeInterval?.some(15), 5.0)])
+    func anAnswersTimeCountsFromTheLastPlaying(playedAgainAfter: TimeInterval?, seconds: Double) {
+        // Arrange
+        let shown = Self.monday
+        let playedAgain = playedAgainAfter.map { shown + $0 }
+
+        // Act
+        let taken = QuizScoring.secondsToAnswer(
+            shownAt: shown, lastPlayedAt: playedAgain, answeredAt: shown + 20)
+
+        // Assert
+        #expect(taken == seconds)
+    }
 }
