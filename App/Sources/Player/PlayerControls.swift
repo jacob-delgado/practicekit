@@ -7,7 +7,6 @@ import Theory
 /// recording, the click on its beats, and how rigs change.
 struct PlayerControls: View {
     @Bindable var model: PlayerModel
-    @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
@@ -16,7 +15,14 @@ struct PlayerControls: View {
                 Slider(value: $model.speed, in: SongSettings.speedRange, step: 0.05)
                     .accessibilityLabel("Speed")
                     .accessibilityValue("\(Int((model.speed * 100).rounded())) percent")
-                Text("\(Int((model.speed * 100).rounded()))%").monospacedDigit()
+                HStack(spacing: 4) {
+                    Text("\(Int((model.speed * 100).rounded()))%")
+                    if let tempoAtSpeed {
+                        Text("·").accessibilityHidden(true)
+                        Text(tempoAtSpeed)
+                    }
+                }
+                .monospacedDigit()
             }
             GridRow {
                 Text("Tempo").fontWeight(.medium)
@@ -104,28 +110,35 @@ struct PlayerControls: View {
 }
 
 extension PlayerControls {
-    /// The song's tempo, its full speed, opening Song Tempo to correct it;
-    /// beside it, while it is as found, the way to confirm it. Read as the
-    /// action it is, with the tempo as its value.
+    /// "92 BPM", the tempo the speed plays the song at, "about" while the
+    /// tempo is estimated; nil with no tempo.
+    fileprivate var tempoAtSpeed: String? {
+        guard let fullSpeed = model.song.info.fullSpeedBPM else { return nil }
+        let playing = Int((Double(fullSpeed) * model.speed).rounded())
+        return "\(model.isTempoEstimated ? "about " : "")\(playing) BPM"
+    }
+
+    /// The song's tempo, its full speed, and the way to Song Tempo: to
+    /// check an estimate by ear, change a tempo, or set one never found.
     fileprivate var tempo: some View {
         let line = model.tempoLine ?? "Not found"
-        return HStack {
-            Button(model.tempoLine ?? "Tap Along…") { model.isShowingTempo = true }
+        return HStack(spacing: 12) {
+            Text(line)
                 .accessibilityLabel("Song Tempo")
                 .accessibilityValue(line)
-                .accessibilityInputLabels(["Song Tempo", model.tempoLine ?? "Tap Along"])
-                .help("Correct the song's tempo, its full speed (⌥⌘B)")
-            if model.isTempoEstimated {
-                Button("Sounds Right") {
-                    if let corrector { model.confirmTempo(savingWith: corrector) }
-                }
-                .accessibilityLabel("Tempo Sounds Right")
-                .accessibilityInputLabels(["Sounds Right", "Tempo Sounds Right"])
-                .help(
-                    "Keep the tempo found as the song's full speed. Not sure? Click the tempo "
-                        + "to tap along.")
-            }
+            Button(tempoAction.title) { model.isShowingTempo = true }
+                .help(tempoAction.help + " (⌥⌘B)")
         }
+    }
+
+    private var tempoAction: (title: String, help: String) {
+        guard model.song.info.tempoBPM != nil else {
+            return ("Set Tempo…", "Tap along or type the song's tempo")
+        }
+        guard model.isTempoEstimated else {
+            return ("Change Tempo…", "Correct the song's tempo, its full speed")
+        }
+        return ("Check Tempo…", "Hear the tempo found against the song, then keep or correct it")
     }
 
     /// Whether the click plays every third beat found, dotted beats: a

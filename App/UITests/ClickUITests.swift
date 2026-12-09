@@ -98,8 +98,8 @@ final class ClickUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
         let following = bar(app).staticTexts.matching(
             NSPredicate(
-                format: "label ENDSWITH[c] %@ OR value ENDSWITH[c] %@", "on the song's beats",
-                "on the song's beats")
+                format: "label ENDSWITH[c] %@ OR value ENDSWITH[c] %@", "on the beats found",
+                "on the beats found")
         ).firstMatch.waitForExistence(timeout: 10)
         app.typeKey(" ", modifierFlags: [])
 
@@ -121,8 +121,8 @@ final class ClickUITests: XCTestCase {
         // Assert: one tempo on the bar, the song's
         let songs = bar(app).staticTexts.matching(
             NSPredicate(
-                format: "label ENDSWITH %@ OR value ENDSWITH %@", "on the song's beats)",
-                "on the song's beats)")
+                format: "label ENDSWITH %@ OR value ENDSWITH %@", "on the beats found)",
+                "on the beats found)")
         ).firstMatch
         XCTAssertTrue(songs.waitForExistence(timeout: 5))
         XCTAssertFalse(bar(app).buttons["Click off (100 BPM)"].exists)
