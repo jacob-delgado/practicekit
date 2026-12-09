@@ -3,8 +3,8 @@ import Foundation
 /// Points and streaks. Time only ever adds a bonus; slow is never punished.
 public enum QuizScoring {
     /// A right answer's points: 10 for Beginner up to 50 for Expert, plus
-    /// half again within 10 seconds or a quarter within 20. Wrong or
-    /// unanswered is 0, never less.
+    /// 50% within 10 seconds or 25% within 20. Wrong or unanswered is 0,
+    /// never less.
     public static func points(rank: QuizRank, outcome: QuizOutcome, seconds: Double) -> Int {
         guard outcome == .right else { return 0 }
         let base = Double(10 * rank.rawValue)
