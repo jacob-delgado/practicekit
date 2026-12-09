@@ -760,9 +760,12 @@ suggestion the user takes is recorded.
 
 ### Songs
 
-- **Waveform** (#31): the mix, or with *Show Stems* (⇧⌘L) a lane for the
-  mix as heard (following mute and solo) above a lane per stem, a stem
-  not heard drawn faint. Zoom ⌘+ / ⌘− up to 16x, ⌘0 for the whole song;
+- **Waveform** (#31): the mix, or with *Show Each Instrument* (⇧⌘L) a
+  lane for what you hear (following mute and solo) above a lane per stem,
+  a stem not heard drawn faint. Under it, beside zoom, checkboxes show
+  each instrument, the chords, tab, notes and lyrics, as the View menu
+  does, so a beginner finds them on the player; they wrap where the
+  player is narrow. Zoom ⌘+ / ⌘− up to 16x, ⌘0 for the whole song;
   zoomed, the window follows the play position. Clicks and drags seek
   and loop in every lane.
 - **Chords** (#1): *Show Chords* (⌃⌘C) puts the chords in time above the

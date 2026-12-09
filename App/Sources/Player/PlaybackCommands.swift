@@ -156,7 +156,7 @@ struct PlaybackCommands: Commands {
         }
         // The waveform: stems and zoom, in the View menu where Mac apps keep them.
         CommandGroup(after: .toolbar) {
-            Toggle("Show Stems", isOn: showsStems)
+            Toggle("Show Each Instrument", isOn: showsStems)
                 .keyboardShortcut("l", modifiers: [.command, .shift])
                 .disabled(player == nil)
             Toggle("Show Chords", isOn: showsChords)

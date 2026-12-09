@@ -35,8 +35,27 @@ final class StemLanesUITests: XCTestCase {
         mute.click()
 
         // Assert
-        XCTAssertTrue(text(app, "Mix as heard waveform").exists)
+        XCTAssertTrue(text(app, "What you hear waveform").exists)
         XCTAssertTrue(text(app, "Guitar & Other (not heard)").waitForExistence(timeout: 5))
+    }
+
+    /// What the player can show is on it, not only in the View menu.
+    @MainActor
+    func testTheWaveformsCheckboxesShowEachInstrument() throws {
+        // Arrange
+        let app = openSong()
+        let instruments = app.checkBoxes["Each instrument"]
+        XCTAssertTrue(instruments.waitForExistence(timeout: 5))
+
+        // Act
+        instruments.click()
+
+        // Assert
+        XCTAssertTrue(text(app, "Drums waveform").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Chords"].exists)
+        XCTAssertTrue(app.checkBoxes["Tab"].exists)
+        XCTAssertTrue(app.checkBoxes["Notes"].exists)
+        XCTAssertTrue(app.checkBoxes["Lyrics"].exists)
     }
 
     @MainActor
