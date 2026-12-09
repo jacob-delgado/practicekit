@@ -44,9 +44,19 @@ extension XCUIElement {
     /// words and the circle, chooses nothing.
     @MainActor
     func chooseTempo(_ line: String) {
-        let row = radioButtons["Tempo, \(line)"]
-        row.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+        tempoRow(line).coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
             .withOffset(CGVector(dx: -8, dy: 0)).click()
+    }
+
+    /// The tempo `line` reads in this sheet. On a screen too short for the
+    /// sheet (CI's is 1024 by 768) its tempos scroll, and the form draws
+    /// only the rows in view, so a row not drawn is scrolled to, at the
+    /// form's end, where the rows below the first screen are.
+    @MainActor
+    func tempoRow(_ line: String) -> XCUIElement {
+        let row = radioButtons["Tempo, \(line)"]
+        if !row.exists { scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -3_000) }
+        return row
     }
 
     /// Opens this sheet's tempo field, as a tab prints a tempo, and gives
