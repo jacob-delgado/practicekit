@@ -12,7 +12,8 @@ struct Lessons: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Lessons").font(.headline)
+            Text("Lessons").font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             ForEach(TheoryLesson.Chapter.allCases) { chapter($0) }
             chosen
         }
@@ -22,7 +23,7 @@ struct Lessons: View {
     private func chapter(_ chapter: TheoryLesson.Chapter) -> some View {
         let lessons = model.lessons.enumerated().filter { $0.element.chapter == chapter }
         return VStack(alignment: .leading, spacing: 8) {
-            Text(chapter.title).fontWeight(.semibold)
+            Text(chapter.title).font(.headline).accessibilityAddTraits(.isHeader)
             if chapter == .modes, let advice = model.modesAdvice {
                 Text(advice).fixedSize(horizontal: false, vertical: true)
             }
