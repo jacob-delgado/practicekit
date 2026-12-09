@@ -199,4 +199,39 @@ struct TempoLadderTests {
         // Assert
         #expect(ladder.nextTime == "Next time: 85\u{A0}BPM.")
     }
+
+    @Test(arguments: [nil, 1])
+    func belowFullSpeedTheRestOfTheStepTriesTheStepUp(earlierPassDaysAgo: Int?) {
+        // Arrange: a first day's pass, or a second's
+        let earlier = earlierPassDaysAgo.map { [Self.held(80, daysAgo: $0)] } ?? []
+
+        // Act
+        let ladder = Self.ladder(passed: 80, earlier: earlier, fullSpeed: 92)
+
+        // Assert
+        #expect(
+            ladder.restOfStep
+                == "Try a few at 85 (misses are fine), loop the hardest bars, then end with one clean at 80."
+        )
+    }
+
+    @Test func nearFullSpeedTheRestOfTheStepTriesFullSpeed() {
+        // Act
+        let ladder = Self.ladder(passed: 90, fullSpeed: 92)
+
+        // Assert
+        #expect(
+            ladder.restOfStep
+                == "Try a few at 92 (misses are fine), loop the hardest bars, then end with one clean at 90."
+        )
+    }
+
+    @Test func atFullSpeedTheRestOfTheStepKeepsIt() {
+        // Act
+        let ladder = Self.ladder(passed: 92, fullSpeed: 92)
+
+        // Assert
+        #expect(
+            ladder.restOfStep == "Loop the hardest bars, then end with one clean at full speed.")
+    }
 }

@@ -42,6 +42,7 @@ struct CoachView: View {
                     if let ladder = model.ladder {
                         Text(ladder.meaning)
                         Text(ladder.nextTime).fontWeight(.semibold)
+                        Text(ladder.restOfStep)
                     } else {
                         Text(Rep.passedMeans)
                     }

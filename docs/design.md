@@ -474,11 +474,16 @@ that day: "You also passed 80 on Monday, so next time: 85 BPM."
 before that), never past full speed; at the top "Not luck at full
 speed today." and "Next time: full speed (92 BPM) again." A tempo
 never breaks from its "BPM" across lines. The step's size goes unsaid:
-next time's tempo says where it leads. A step without a tempo, or whose
-runs aren't charted, says "Not luck today." With the
-day's cold run due and a loop on, the coach warns "Today's cold run is
-the whole song: clear the loop first.", as a run over a loop isn't the
-song's cold run, with a *Clear Loop* button beside it that clears it.
+next time's tempo says where it leads. Under it, what to do with the
+rest of the step: reach past the pass, then leave the hands with a
+clean run at the tempo passed, "Try a few at 85 (misses are fine), loop
+the hardest bars, then end with one clean at 80." ("Loop the hardest
+bars, then end with one clean at full speed." at the top). A step
+without a tempo, or whose runs aren't charted, says "Not luck today."
+With the day's cold run due and a loop on, the coach warns "Today's
+cold run is the whole song: clear the loop first.", as a run over a
+loop isn't the song's cold run, with a *Clear Loop* button beside it
+that clears it.
 
 Clean and Miss are Return and Delete, or a pedal. In the coach, each of
 its two buttons (the cold run's too) shows its key beside it, on a key
