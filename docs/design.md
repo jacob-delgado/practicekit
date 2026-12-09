@@ -521,9 +521,9 @@ moved to another passage starts again. The heading says what the count
 is for while it isn't the step's own: "Clean in a row: Chorus alone" for
 a section looped, charted on its own line; "Clean in a row: the whole
 song" for the loop cleared in a step on one part, charted on the song's;
-or "Clean in a row: a loop, which isn't charted" for a loop that isn't a
-section, with *Save Loop as Section…* under the dots, so its runs are
-charted. Saving takes the runs played over the loop along: the step's
+or "Clean in a row: a loop, which Progress doesn't show" ("charted" is
+a word a novice doesn't use) for a loop that isn't a section, with
+*Save Loop as Section…* under the dots, so its runs are charted. Saving takes the runs played over the loop along: the step's
 last runs over it count on as the new section's, and the journal marks
 every run over that loop of the song as its, earlier days' too, by the
 loop each run kept (an edge moved less than a bar is the same loop;
