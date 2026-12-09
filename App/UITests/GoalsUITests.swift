@@ -69,7 +69,7 @@ final class GoalsUITests: XCTestCase {
         let app = launchToday()
         app.chooseSong("Song A")
         let add = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'Add the suggested goal: '")
+            NSPredicate(format: "label BEGINSWITH 'Add the suggested goal: Play the hardest part'")
         ).firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         let suggestion = String(add.label.dropFirst("Add the suggested goal: ".count))
@@ -83,21 +83,29 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
-    func testNoGoalIsSuggestedWithoutASong() throws {
+    func testWithoutASongADrillGoalIsSuggested() throws {
         // Arrange: Song A chosen, and its goal suggested
         let app = launchToday()
         app.chooseSong("Song A")
-        let add = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'Add the suggested goal: '")
+        let songGoal = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Add the suggested goal: Play the hardest part'")
         ).firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(songGoal.waitForExistence(timeout: 5))
 
-        // Act: drills only
+        // Act: drills only, and the drill's goal added
         app.buttons["Remove Song"].click()
+        let drillGoal = app.buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH 'Add the suggested goal: ' "
+                    + "AND label ENDSWITH ': 5 clean in a row'")
+        ).firstMatch
+        XCTAssertTrue(drillGoal.waitForExistence(timeout: 5))
+        drillGoal.click()
 
-        // Assert: nothing suggested about a song that isn't today's
-        XCTAssertTrue(add.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Add a Goal…"].exists)
+        // Assert: nothing about a song that isn't today's, and the drill's
+        // clean run counted as it's played
+        XCTAssertFalse(songGoal.exists)
+        XCTAssertTrue(app.staticTexts["best run today: 0 of 5"].waitForExistence(timeout: 5))
     }
 
     @MainActor
