@@ -335,13 +335,13 @@ by the input and output latency; tempo and length lock once a loop exists.
   *One Sitting*, show the way chosen and change it (the Session menu has
   *Plan as One Sitting* and *Plan as Two Sittings*). One sitting plans all
   of it at once, its break nearest an hour in a real one of 20 minutes,
-  saying why: "In one, the plan takes a 20-minute break near the hour: by
-  then focus and hands tire and mistakes creep in, and a real break lets
-  the first hour sink in." Another length is split by default. Once the
+  saying why: "In one sitting, the plan takes a 20-minute break near the
+  hour: by then focus and hands tire and mistakes creep in, and a real
+  break lets the first hour sink in." Another length is split by default. Once the
   first starts, Today keeps the second for the person's return, even
   through a quit: headed "Second sitting: 45 of your 91 minutes", it plans
-  the other 45 and says "The second sitting of your 91 minutes: you've
-  practiced 46 minutes today." Starting the second ends the day's plan, and
+  the other 45 and says only what the heading doesn't, "You've practiced
+  46 minutes today." Starting the second ends the day's plan, and
   the length is chosen afresh; choosing another length before then plans
   that instead. A plan edited past 90 minutes notes the long break the
   method advises. Several shorter sittings a day (two of 30 minutes, then

@@ -35,9 +35,12 @@ final class PlanUITests: XCTestCase {
     /// The app, with a planned minute lasting `minute` seconds, planning
     /// 91 minutes on Song A: the first of two sittings.
     @MainActor
-    private func planningNinetyOneMinutes(minute: String = "60") -> XCUIApplication {
+    private func planningNinetyOneMinutes(
+        minute: String = "60", plansBreaks: Bool = true
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["PRACTICEKIT_UI_TEST_MINUTE"] = minute
+        if !plansBreaks { app.launchArguments += ["-plansBreaks", "NO"] }
         _ = FixtureLibrary(songs: ["Song A"]).launch(app)
         app.chooseSong("Song A")
         app.descendants(matching: .any)["60 min"].firstMatch.click()
@@ -65,11 +68,6 @@ final class PlanUITests: XCTestCase {
         // Assert: the other 45 planned, said as the second sitting
         XCTAssertTrue(
             app.staticTexts["Second sitting: 45 of your 91 minutes"].waitForExistence(timeout: 10))
-        let note = app.staticTexts.matching(
-            NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
-                "The second sitting of your 91 minutes", "The second sitting of your 91 minutes"))
-        XCTAssertTrue(note.firstMatch.exists)
 
         // Act: the second sitting, then back to Today
         app.toolbars.buttons["Start Session"].click()
@@ -179,6 +177,25 @@ final class PlanUITests: XCTestCase {
         // Assert
         XCTAssertTrue(app.staticTexts["Your 15-minute plan"].waitForExistence(timeout: 5))
         XCTAssertTrue(tile("Tune", in: app).exists)
+    }
+
+    @MainActor
+    func testOneSittingWithBreaksOffIsntArguedWith() throws {
+        // Arrange: breaks off
+        let app = planningNinetyOneMinutes(plansBreaks: false)
+
+        // Act
+        app.radioButtons["One Sitting"].click()
+
+        // Assert: planned so, with no word for two sittings
+        XCTAssertTrue(app.staticTexts["Your 91-minute plan"].waitForExistence(timeout: 5))
+        let twoSittings = "Over 90 minutes is better as two sittings"
+        XCTAssertFalse(
+            app.staticTexts.matching(
+                NSPredicate(
+                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", twoSittings,
+                    twoSittings)
+            ).firstMatch.exists)
     }
 
     @MainActor
