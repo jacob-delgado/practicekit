@@ -305,20 +305,24 @@ private struct BeatLight: View {
         .frame(width: 560, height: 780)
 }
 
-#Preview("7/8 grouped 2+2+3, clicking") {
+/// A metronome in `meter`, grouped as the first of its groupings.
+@MainActor
+private func grouped(_ meter: Meter) -> MetronomeModel {
     let model = MetronomeModel(offline: true)
-    model.settings.setMeter(Meter(beats: 7, noteValue: 8))
-    model.settings.apply(.grouped(BeatGrouping([2, 2, 3])))
+    model.settings.setMeter(meter)
+    if let grouping = meter.groupings.first { model.settings.apply(.grouped(grouping)) }
+    return model
+}
+
+#Preview("7/8 grouped 2+2+3, clicking") {
+    let model = grouped(Meter(beats: 7, noteValue: 8))
     model.toggle()
     return MetronomeView(model: model)
         .frame(width: 560, height: 780)
 }
 
 #Preview("5/4 grouped 3+2") {
-    let model = MetronomeModel(offline: true)
-    model.settings.setMeter(Meter(beats: 5, noteValue: 4))
-    model.settings.apply(.grouped(BeatGrouping([3, 2])))
-    return MetronomeView(model: model)
+    MetronomeView(model: grouped(Meter(beats: 5, noteValue: 4)))
         .frame(width: 560, height: 780)
 }
 

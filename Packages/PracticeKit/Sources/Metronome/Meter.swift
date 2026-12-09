@@ -47,8 +47,9 @@ public struct BeatGrouping: Hashable, Sendable {
     /// The beats in each group, in order: [2, 2, 3] is 7/8 as 2+2+3.
     public let groups: [Int]
 
-    /// Beats grouped as `groups` says.
-    public init(_ groups: [Int]) {
+    /// Beats grouped as `groups` says; only a meter's own groupings are
+    /// offered (``Meter/groupings``), so none adds up to the wrong bar.
+    init(_ groups: [Int]) {
         self.groups = groups
     }
 

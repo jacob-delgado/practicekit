@@ -4,6 +4,11 @@ import Testing
 struct ClickTrackTests {
     private static let rate = 48_000.0
 
+    /// 7/8 as 2+2+3, as the meter offers it.
+    private static func twoTwoThree() throws -> BeatGrouping {
+        try #require(Meter(beats: 7, noteValue: 8).groupings.first { $0.name == "2+2+3" })
+    }
+
     /// Renders `seconds` and returns the frame each click starts on and its
     /// peak level.
     private static func clicks(
@@ -169,12 +174,12 @@ struct ClickTrackTests {
         #expect(clicks.map(\.frame) == [0, 12_000, 24_000, 36_000, 72_000, 84_000])
     }
 
-    @Test func aGroupingIsCountedInAsItIsPlayed() {
+    @Test func aGroupingIsCountedInAsItIsPlayed() throws {
         // Arrange: 7/8 at 240 eighths a minute, as 2+2+3, one bar counted in
         var settings = MetronomeSettings()
         settings.tempoBPM = 240
         settings.setMeter(Meter(beats: 7, noteValue: 8))
-        settings.apply(.grouped(BeatGrouping([2, 2, 3])))
+        settings.apply(.grouped(try Self.twoTwoThree()))
         settings.countInBars = 1
 
         // Act
@@ -186,12 +191,12 @@ struct ClickTrackTests {
         #expect(louder == [0, 2, 4])
     }
 
-    @Test func aLeadInAloneCountsAGroupingInAsItIsPlayed() {
+    @Test func aLeadInAloneCountsAGroupingInAsItIsPlayed() throws {
         // Arrange: 7/8 at 240 eighths a minute, as 2+2+3, the click off
         var settings = MetronomeSettings()
         settings.tempoBPM = 240
         settings.setMeter(Meter(beats: 7, noteValue: 8))
-        settings.apply(.grouped(BeatGrouping([2, 2, 3])))
+        settings.apply(.grouped(try Self.twoTwoThree()))
 
         // Act
         let clicks = Self.clicks(settings.leadInAlone, seconds: 2.5)

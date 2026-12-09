@@ -106,32 +106,33 @@ struct MetronomeSettingsTests {
     @Test func aGroupingIsOfferedAfterTheEvenPresets() {
         // Arrange
         var settings = MetronomeSettings()
+        let meter = Meter(beats: 5, noteValue: 4)
 
         // Act
-        settings.setMeter(Meter(beats: 5, noteValue: 4))
+        settings.setMeter(meter)
 
         // Assert
         #expect(
-            settings.presets == [
-                .accentOnOne, .allEven, .grouped(BeatGrouping([3, 2])),
-                .grouped(BeatGrouping([2, 3])),
-            ])
+            settings.presets == [.accentOnOne, .allEven]
+                + meter.groupings.map(EmphasisPreset.grouped))
     }
 
-    @Test(arguments: [([2, 2, 3], [0, 2, 4]), ([3, 2, 2], [0, 3, 5]), ([2, 3, 2], [0, 2, 5])])
-    func aGroupingAccentsTheFirstBeatOfEachGroup(groups: [Int], accented: [Int]) {
+    @Test(arguments: [("2+2+3", [0, 2, 4]), ("3+2+2", [0, 3, 5]), ("2+3+2", [0, 2, 5])])
+    func aGroupingAccentsTheFirstBeatOfEachGroup(name: String, accented: [Int]) throws {
         // Arrange
         var settings = MetronomeSettings()
-        settings.setMeter(Meter(beats: 7, noteValue: 8))
+        let meter = Meter(beats: 7, noteValue: 8)
+        settings.setMeter(meter)
+        let grouping = try #require(meter.groupings.first { $0.name == name })
 
         // Act
-        settings.apply(.grouped(BeatGrouping(groups)))
+        settings.apply(.grouped(grouping))
 
         // Assert: the rest are normal beats, none silent
         let emphases = (0..<7).map(settings.emphasis(ofBeat:))
         #expect(emphases.indices.filter { emphases[$0] == .accent } == accented)
         #expect(!emphases.contains(.silent))
-        #expect(settings.preset == .grouped(BeatGrouping(groups)))
+        #expect(settings.preset == .grouped(grouping))
     }
 
     @Test(arguments: [EmphasisPreset.accentOnOne, .allEven, .backbeat])
