@@ -129,6 +129,31 @@ final class TempoUITests: XCTestCase {
     }
 
     @MainActor
+    func testATempoCorrectedMidSessionMovesTheColdRunsTempo() throws {
+        // Arrange: Song 120's cold run, clean at full speed
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(
+            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+        app.buttons["It Was Clean"].click()
+        let before = "Cold run: clean at full speed (120 BPM)"
+        XCTAssertTrue(app.staticTexts[before].waitForExistence(timeout: 5), before)
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act
+        sheet.radioButtons["Half: 60 BPM"].click()
+        sheet.buttons["Use 60 BPM"].click()
+
+        // Assert: the coach, then Session Saved, say the tempo kept
+        let said = "Cold run: clean at full speed (60 BPM)"
+        XCTAssertTrue(app.staticTexts[said].waitForExistence(timeout: 5), said)
+        app.stopSession()
+        XCTAssertTrue(app.sheets.staticTexts["Clean at full speed (60 BPM)"].exists)
+    }
+
+    @MainActor
     func testHalvingASongsTempoMovesItsRunsAndTheChartsFullSpeed() throws {
         // Arrange: five clean in a row at 120, the tempo found, after a
         // clean cold run

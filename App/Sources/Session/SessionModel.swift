@@ -159,10 +159,7 @@ final class SessionModel {
     }
     /// The song the step plays: a song step's, or the song the review is
     /// of.
-    var stepSong: SongFocus? {
-        if case .review = practiceStep, case .song(let path) = review { return .whole(path: path) }
-        return practiceStep.song
-    }
+    var stepSong: SongFocus? { song(ofStep: run.index) }
     /// Why the session is paused, or nil while it runs.
     var pause: SessionRun.Pause? { run.pause }
     var isPaused: Bool { pause != nil }
@@ -246,8 +243,9 @@ final class SessionModel {
     var songPlaying = HowPlayed() {
         didSet { carryRuns(from: oldValue.covering) }
     }
-    /// How each step's first run was played, by step, once played.
-    private(set) var firstRuns: [Int: HowPlayed] = [:]
+    /// How each step's first run was played, by step, once played; moved
+    /// when its song's tempo is corrected (SessionModel+FirstRun.swift).
+    var firstRuns: [Int: HowPlayed] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?

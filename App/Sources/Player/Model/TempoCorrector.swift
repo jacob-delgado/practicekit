@@ -33,6 +33,18 @@ final class TempoCorrector {
         }
     }
 
+    /// A song's full speed corrected and its runs moved: for what keeps a
+    /// run's tempo in memory (a session's first runs) to move it too.
+    struct Correction: Equatable {
+        /// Tells one correction from the next, of the same song and change.
+        let id = UUID()
+        let songPath: String
+        let change: FullSpeedChange
+    }
+
+    /// The last correction saved; nil before any.
+    private(set) var lastCorrection: Correction?
+
     /// Why a tempo couldn't be saved.
     enum Failure: Error {
         /// The journal isn't open, so the runs at the old tempo can't move.
@@ -91,5 +103,8 @@ final class TempoCorrector {
                 notDone: "move the runs played at its old tempo to match")
         }
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
+        if let change = saving.change {
+            lastCorrection = Correction(songPath: saving.song.relativePath, change: change)
+        }
     }
 }
