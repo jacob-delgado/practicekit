@@ -161,6 +161,28 @@ final class TempoUITests: XCTestCase {
     }
 
     @MainActor
+    func testDeleteInSongTempoCountsNoMiss() throws {
+        // Arrange: two misses in a row, one short of the coach's help
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.buttons["It Wasn't"].waitForExistence(timeout: 10))
+        app.buttons["It Wasn't"].click()
+        app.typeKey(.delete, modifierFlags: [])
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act: Delete in the sheet, then close it
+        app.typeKey(.delete, modifierFlags: [])
+        sheet.buttons["Cancel"].click()
+
+        // Assert: still two, so the next miss is the third
+        XCTAssertFalse(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 2))
+        app.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testHalvingASongsTempoMovesItsRunsAndTheChartsFullSpeed() throws {
         // Arrange: five clean in a row at 120, the tempo found, after a
         // clean cold run

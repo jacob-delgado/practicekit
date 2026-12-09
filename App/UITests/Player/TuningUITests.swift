@@ -64,4 +64,26 @@ final class TuningUITests: XCTestCase {
         // Act & Assert
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testDeleteInTheTuningSheetCountsNoMiss() throws {
+        // Arrange: two misses in a row, one short of the coach's help
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: "Song A")
+        XCTAssertTrue(app.buttons["It Wasn't"].waitForExistence(timeout: 10))
+        app.buttons["It Wasn't"].click()
+        app.typeKey(.delete, modifierFlags: [])
+        app.typeKey("t", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act: Delete in the sheet, then close it
+        app.typeKey(.delete, modifierFlags: [])
+        sheet.buttons["Done"].click()
+
+        // Assert: still two, so the next miss is the third
+        XCTAssertFalse(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 2))
+        app.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 5))
+    }
 }
