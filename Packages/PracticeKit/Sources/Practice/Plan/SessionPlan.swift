@@ -65,6 +65,8 @@ public enum SessionPlan {
     /// Past this many minutes the method advises a long break instead (60
     /// to 90 minutes of practice, then at least 90 off).
     public static let longest = 90
+    /// The least time off the guitar between a long day's two sittings.
+    public static let sittingGapMinutes = 90
     /// A day past ``longest`` planned as one sitting takes one break this
     /// long, nearest an hour in: by then focus and hands tire and mistakes
     /// creep in, and a real break lets the first hour sink in.

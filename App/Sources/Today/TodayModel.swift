@@ -465,21 +465,26 @@ extension TodayModel {
 /// for the person's return.
 extension TodayModel {
     /// What the plan says about the day's sittings: past an hour and a
-    /// half, that it is the first of two, or the second after it.
+    /// half, that it is the first of two, how one sitting takes it, or
+    /// the second after it; edited past an hour and a half, the break the
+    /// method advises.
     var sittingNote: String? {
         guard let minutes else { return nil }
         let sittings = SessionPlan.sittings(of: minutes)
+        let gap = SessionPlan.sittingGapMinutes
         switch sitting {
         case .first where sittings.count == 2:
             return
-                "Over \(SessionPlan.longest) minutes is better as two sittings. This plan is the first \(sittings[0]) minutes; then take at least 90 minutes off the guitar, and come back to Today for the other \(sittings[1])."
+                "Over \(SessionPlan.longest) minutes is better as two sittings. This plan is the first \(sittings[0]) minutes; then take at least \(gap) minutes off the guitar, and come back to Today for the other \(sittings[1])."
         // Only when the plan takes it: breaks may be off, or edited out.
         case .whole
         where sittings.count == 2 && draft.map { SessionPlan.hasLongBreak($0.steps) } == true:
             return
                 "Over \(SessionPlan.longest) minutes is better as two sittings. In one, the plan takes a \(SessionPlan.longBreakMinutes)-minute break near the hour: by then focus and hands tire and mistakes creep in, and a real break lets the first hour sink in."
         case .first, .whole:
-            return nil
+            guard let draft, draft.totalMinutes > SessionPlan.longest else { return nil }
+            return
+                "Over \(SessionPlan.longest) minutes is better as two sittings, with at least \(gap) minutes off the guitar between them."
         case .second(let day):
             let practiced =
                 switch todayTotals.minutes {
