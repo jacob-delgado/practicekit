@@ -46,29 +46,36 @@ private struct TopicRatingChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
+            // The rank and today's change on a line of their own under the
+            // title: beside it, in a column this narrow, they wrapped the
+            // title and pushed its chart down, and a rank read as the next
+            // column's.
+            VStack(alignment: .leading, spacing: 2) {
                 Text(topic.title).font(.headline).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Text(standing.rank.title)
-                // Words in the text color, which green and gray at this
-                // size fall short of; the arrow carries the color. A bare
-                // number left "2 what?", so it says it is the rating.
-                if let change, change != 0 {
-                    Label {
-                        Text("\(change > 0 ? "+" : "−")\(abs(change)) rating").monospacedDigit()
-                    } icon: {
-                        Image(systemName: change > 0 ? "arrow.up" : "arrow.down")
-                            .foregroundStyle(change > 0 ? Color.green : Color.secondary)
-                    }
-                    .labelStyle(.titleAndIcon)
-                    .accessibilityLabel(
-                        change > 0 ? "rating up \(change) today" : "rating down \(-change) today")
+                HStack(spacing: 10) {
+                    Text(standing.rank.title)
+                    if let change, change != 0 { changeToday(change) }
                 }
             }
             if points.count >= 2 {
                 chart
             }
         }
+    }
+
+    /// "↑ 24 today": the words in the text color, which green and gray at
+    /// this size fall short of; the arrow carries the color. "today", as
+    /// beside a line of many days the change read as theirs.
+    private func changeToday(_ change: Int) -> some View {
+        Label {
+            Text("\(abs(change)) today").monospacedDigit()
+        } icon: {
+            Image(systemName: change > 0 ? "arrow.up" : "arrow.down")
+                .foregroundStyle(change > 0 ? Color.green : Color.secondary)
+        }
+        .labelStyle(.titleAndIcon)
+        .accessibilityLabel(
+            change > 0 ? "rating up \(change) today" : "rating down \(-change) today")
     }
 
     private var chart: some View {
