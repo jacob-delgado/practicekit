@@ -161,16 +161,17 @@ final class TempoChoiceUITests: XCTestCase {
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
 
-        // Act: a digit, no field open
-        app.typeKey("9", modifierFlags: [])
+        // Act: 96, quickly, no field open
+        app.typeText("96")
 
-        // Assert: the field opens with it typed
+        // Assert: the field opens with both typed, none lost while it
+        // takes the keyboard
         let field = sheet.textFields["Tempo chosen in beats a minute"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual(field.value as? String, "9")
+        XCTAssertEqual(field.value as? String, "96")
 
-        // Act: the rest, then Return
-        field.typeText("6\r")
+        // Act: use it: Return
+        field.typeText("\r")
 
         // Assert: 96 used
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))

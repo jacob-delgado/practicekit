@@ -267,6 +267,9 @@ extension TempoSheet {
         let choice: TempoCorrection?
         let own: TempoCorrection?
         var isATempo = true
+        /// Whether the field has the keyboard: until it has, a digit
+        /// pressed is typed into it from here.
+        var isFocused = false
     }
 
     /// A tempo typed that no song has; nil when it wasn't a number.
@@ -360,6 +363,8 @@ extension TempoSheet {
         switch edit {
         case .began:
             typing = Typing(choice: choice, own: own)
+        case .focused:
+            typing?.isFocused = true
         case .typed(let bpm):
             refused = nil
             guard let bpm, TempoCorrection.songTempos.contains(bpm.rounded()) else {
@@ -503,7 +508,7 @@ extension TempoSheet {
         ForEach(0..<10, id: \.self) { digit in
             Button("Type \(digit)") { fieldOpening = .init(typed: "\(digit)") }
                 .keyboardShortcut(
-                    typing == nil && canCorrect
+                    typing?.isFocused != true && canCorrect
                         ? KeyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: [])
                         : nil)
         }
