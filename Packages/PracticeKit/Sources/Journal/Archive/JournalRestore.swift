@@ -320,6 +320,21 @@ extension Journal {
             return pass
         }
         return added + (try restoreGuitarOffReps(archive)) + (try restoreCoveredReps(archive))
+            + (try restoreScaleColdRuns(archive))
+    }
+
+    /// The runs of passed scales from memory.
+    private func restoreScaleColdRuns(_ archive: JournalArchive) throws -> Int {
+        let known = Set(try context.fetch(FetchDescriptor<ScaleColdRun>()).map(\.id))
+        let new = archive.scaleColdRuns.filter { !known.contains($0.id) }
+        for record in new {
+            let run = ScaleColdRun(
+                personID: record.personID, scaleID: record.scaleID, at: record.playedAt,
+                clean: record.isClean)
+            run.id = record.id
+            context.insert(run)
+        }
+        return new.count
     }
 
     /// The reps played with the guitar off.

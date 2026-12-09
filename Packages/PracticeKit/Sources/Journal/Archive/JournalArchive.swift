@@ -149,6 +149,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let sectionID: String?, sectionName: String?
     }
 
+    /// A run of a passed scale from memory.
+    public struct ScaleColdRunRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, scaleID: String, playedAt: Date, isClean: Bool
+    }
+
     /// What a person lets PracticeKit look up online.
     public struct OnlineLookupsRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, coverArt: Bool, lyrics: Bool, chosenAt: Date
@@ -172,6 +177,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedGatePartPasses = "gatePartPasses"
         case savedGuitarOffReps = "guitarOffReps"
         case savedCoveredReps = "coveredReps"
+        case savedScaleColdRuns = "scaleColdRuns"
     }
 
     /// The format's version.
@@ -277,6 +283,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedCoveredReps = newValue }
     }
     private var savedCoveredReps: [CoveredRepRecord]?
+    /// The runs of passed scales from memory. Empty in a backup made
+    /// before they were kept.
+    public var scaleColdRuns: [ScaleColdRunRecord] {
+        get { savedScaleColdRuns ?? [] }
+        set { savedScaleColdRuns = newValue }
+    }
+    private var savedScaleColdRuns: [ScaleColdRunRecord]?
 
     /// How many records of each kind, for a summary.
     public var recordCount: Int {
@@ -286,7 +299,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
             + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
-            + guitarOffReps.count + coveredReps.count
+            + guitarOffReps.count + coveredReps.count + scaleColdRuns.count
     }
 }
 
@@ -450,12 +463,23 @@ extension Journal {
                 id: $0.id, personID: $0.personID, cardID: $0.cardID, answeredAt: $0.answeredAt,
                 wasRight: $0.wasRight)
         }
-        archive.gatePartPasses = try all(GatePartPass.self).map {
+        try archiveScaleMarks(into: &archive)
+        try archiveRepMarks(into: &archive)
+    }
+
+    /// What is kept beside a scale's progress: when each part of its gate
+    /// first passed, and its runs from memory.
+    private func archiveScaleMarks(into archive: inout JournalArchive) throws {
+        archive.gatePartPasses = try context.fetch(FetchDescriptor<GatePartPass>()).map {
             .init(
                 id: $0.id, personID: $0.personID, scaleID: $0.scaleID, part: $0.part,
                 passedAt: $0.passedAt)
         }
-        try archiveRepMarks(into: &archive)
+        archive.scaleColdRuns = try context.fetch(FetchDescriptor<ScaleColdRun>()).map {
+            .init(
+                id: $0.id, personID: $0.personID, scaleID: $0.scaleID, playedAt: $0.playedAt,
+                isClean: $0.isClean)
+        }
     }
 
     /// What is kept beside a rep: the guitar off, and what it covered.

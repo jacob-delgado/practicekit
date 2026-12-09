@@ -22,6 +22,8 @@ struct JournalArchiveTests {
         try journal.setStatus(.workingOn, of: "Song", for: sam, at: noon)
         try journal.recordPlay(of: "Song", for: sam, from: noon, seconds: 120)
         try journal.pass("one", of: "9-minorPentatonic-1", allParts: ["one"], for: sam, at: noon)
+        try journal.recordColdRun(
+            of: "9-minorPentatonic-1", clean: true, for: sam, at: noon + 86_400)
         try journal.recordChanges(20, of: "G→D", in: "Song", for: sam, at: noon)
         try journal.setLessonDay(true, on: noon, for: sam)
         try journal.recordHelpShown("Stuck", in: session, for: sam, at: noon)
@@ -64,7 +66,7 @@ struct JournalArchiveTests {
         // part keeps when, and a rep with the guitar off over a section
         // says both, too)
         #expect(added == original.recordCount)
-        #expect(original.recordCount == 21)
+        #expect(original.recordCount == 22)
         #expect(try Self.sorted(restored.archive()) == Self.sorted(original))
     }
 
