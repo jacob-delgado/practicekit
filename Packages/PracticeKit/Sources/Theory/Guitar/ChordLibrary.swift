@@ -184,7 +184,8 @@ public enum ChordLibrary {
         Family(
             shape: .aShape, string: 1, rootAt: 0,
             templates: [
-                .major: ([nil, 0, 2, 2, 2, 0], [0, 1, 3, 3, 3, 1]),
+                // The ring finger's bar mutes the top string.
+                .major: ([nil, 0, 2, 2, 2, nil], [0, 1, 3, 3, 3, 0]),
                 .minor: ([nil, 0, 2, 2, 1, 0], [0, 1, 3, 4, 2, 1]),
                 .dominant7: ([nil, 0, 2, 0, 2, 0], [0, 1, 3, 1, 4, 1]),
                 .minor7: ([nil, 0, 2, 0, 1, 0], [0, 1, 3, 1, 2, 1]),
