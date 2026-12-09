@@ -30,4 +30,22 @@ final class TodayUITests: XCTestCase {
         XCTAssertTrue(sheet.buttons["Done"].isEnabled)
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testADoubleClickInThePickerChoosesTheSong() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let song = app.buttons["Song to work on today: none chosen"]
+        XCTAssertTrue(song.waitForExistence(timeout: 10))
+        song.click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["Song A"].waitForExistence(timeout: 5))
+
+        // Act
+        sheet.staticTexts["Song A"].doubleClick()
+
+        // Assert: chosen, and the picker closed
+        XCTAssertTrue(app.buttons["Song to work on today: Song A"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+    }
 }

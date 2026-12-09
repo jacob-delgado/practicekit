@@ -276,7 +276,8 @@ by the input and output latency; tempo and length lock once a loop exists.
   is no plan.
   - *Song to work on today* (optional): the whole widget, including its
     cover art, opens a picker of every playable song and its sections, whose
-    Done waits until one is chosen. With none that can play, the widget
+    Done waits until one is chosen; a double-click chooses, as in a Mac
+    chooser. With none that can play, the widget
     says why and offers *Import Songs…*, and that drills need no song. Time
     counts toward that song only. *Remove Song* goes back to drills only.
   - Drills: *Warm-up* (today's exercise); *Scale*, the next on the path or
