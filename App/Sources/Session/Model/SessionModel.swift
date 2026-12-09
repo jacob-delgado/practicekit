@@ -250,6 +250,7 @@ final class SessionModel {
         didSet {
             run.songPlays(atFullSpeed: songPlaying.fullSpeedBPM)
             carryRuns(from: oldValue.covering)
+            if songPlaying.fullSpeedBPM != oldValue.fullSpeedBPM { fullSpeedShowingChanged() }
         }
     }
     /// How each step's first run was played, by step, once played; said
@@ -260,8 +261,8 @@ final class SessionModel {
     /// (SessionModel+Ladder.swift).
     var ladders: [Int: PracticeProgress.TempoLadder] = [:]
     /// Each line's best tempo held on each day before the session's, read
-    /// once: the session can't change them.
-    @ObservationIgnored var earlierDays: [TempoLine: [Int]] = [:]
+    /// once, until a correction of the song's tempo moves them.
+    @ObservationIgnored var earlierBestBPMs: [TempoLine: [Int]] = [:]
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?
@@ -338,6 +339,7 @@ final class SessionModel {
         do { try run.go(to: step, at: date) } catch { return Self.nothingToDo(error) }
         guard from != run.index else { return }
         now = date
+        if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         // While paused, at the moment the pause began: no activity falls
         // inside a pause, should the session be ended at launch instead.
         let moment = run.standing(at: date)
