@@ -22,9 +22,8 @@ struct ScaleView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if let check = model.check {
-                    ScaleCheckView(step: check)
-                } else {
+                // The check names its scale itself, ahead of the step's.
+                if model.check == nil {
                     if let result = model.coldRunResult {
                         ColdRunResultLine(result: result, cleanToPass: model.rules.cleanToPass)
                     }
@@ -39,8 +38,8 @@ struct ScaleView: View {
                             Text("From memory: \(step.title)").font(.pageTitle)
                         }
                     }
-                    content
                 }
+                content
                 if let problem = model.problem {
                     TintedIconLabel.problem(problem)
                 }
@@ -132,6 +131,8 @@ struct ScaleView: View {
     @ViewBuilder
     private var content: some View {
         switch model.mode {
+        case .checking(let check, _):
+            ScaleCheckView(step: check)
         case .learning(let step, let gate):
             Text("The gate: 5 clean in a row pass each part. Count each run with Clean or Miss.")
                 .font(.headline)
