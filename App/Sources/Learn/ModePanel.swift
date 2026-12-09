@@ -207,8 +207,10 @@ private struct Ladder: View {
             // note that makes that mode: Dorian's step lowers the 3.
             Text("Home: \(modal.notes[0]). Brighter to darker; the note each step lowers:")
                 .fixedSize(horizontal: false, vertical: true)
-            // Wrapping like words, so it reads brighter to darker at any width.
-            FlowLayout(spacing: 5) { rungs }
+            // Equal columns, all seven in a row where they fit, and rows
+            // read left to right where they don't: brighter to darker at
+            // any width.
+            ColumnsLayout(minimumWidth: 66, spacing: 5) { rungs }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Brighter to darker")
@@ -221,13 +223,15 @@ private struct Ladder: View {
                 choose(mode)
             } label: {
                 VStack(spacing: 0) {
-                    Text(mode.name).fontWeight(.semibold)
+                    Text(mode.name).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.75)
                     Text(ModeGuide.feel(of: mode)).font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(ModeGuide.ladderLabel(mode)).font(.caption).fontWeight(.semibold)
                 }
-                .lineLimit(1)
-                .padding(.horizontal, 6).padding(.vertical, 4)
-                .frame(minWidth: 64)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 4).padding(.vertical, 4)
+                // Each rung its column's width and its row's height.
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(
                     isShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear),
                     in: .rect(cornerRadius: 8)
