@@ -13,6 +13,9 @@ final class OpenLibrary {
     let journal: Journal?
     /// What couldn't be done with the journal, said in every window.
     let problems = LibraryProblems()
+    /// Corrects song tempos for every window, so a correction in one moves
+    /// the runs a session in another remembers.
+    let tempoCorrector: TempoCorrector
 
     /// Why the library's records couldn't be read.
     enum Failure: Error {
@@ -30,6 +33,7 @@ final class OpenLibrary {
             journal = nil
             problems.noteNotOpened()
         }
+        tempoCorrector = TempoCorrector(journal: journal)
         if let journal { tidy(journal) }
     }
 
