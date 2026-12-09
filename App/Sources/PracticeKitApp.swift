@@ -1,15 +1,17 @@
 import AudioEngine
 import SwiftUI
+import Tuner
 
 /// The app. Not `@main`: `AppEntry` starts it, so that a preview can start
 /// a bare app instead.
 struct PracticeKitApp: App {
     @State private var metronome = MetronomeModel(offline: Self.isUITest)
     @State private var tuner = TunerModel(
-        source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchHertz,
+        source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchOfA,
         silentReference: Self.isUITest)
     @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
-    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var tuningPitch = 440.0
+    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var tuningPitch =
+        PitchOfA.standard.hertz
     @State private var pedals = PedalsModel()
     @State private var updates = AppUpdates(enabled: !Self.isUITest)
 
@@ -58,7 +60,7 @@ struct PracticeKitApp: App {
         }
         // The tuner, in every window, tunes to the pitch of A set in
         // Settings › Advanced as soon as it changes.
-        .onChange(of: tuningPitch) { tuner.pitchOfA = AppSettings.tuningPitchHertz }
+        .onChange(of: tuningPitch) { tuner.pitchOfA = AppSettings.tuningPitchOfA }
         .commands {
             UpdateCommands(updates: updates)
             LibraryCommands()

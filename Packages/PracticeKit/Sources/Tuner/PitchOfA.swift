@@ -1,0 +1,30 @@
+import Foundation
+
+/// The pitch the tuner gives A above middle C (A4), which sets every
+/// string it tunes and every note it plays: 440 Hz, the standard, unless
+/// the person changes it to match an instrument tuned a little apart.
+public struct PitchOfA: Equatable, Sendable {
+    /// Its frequency in hertz.
+    public let hertz: Double
+
+    /// A4 at `hertz`.
+    public init(hertz: Double) {
+        self.hertz = hertz
+    }
+
+    /// The standard pitch, A4 at 440 Hz.
+    public static let standard = PitchOfA(hertz: 440)
+
+    /// Whether it is the standard pitch, to the hertz shown.
+    public var isStandard: Bool { Int(hertz) == Int(Self.standard.hertz) }
+
+    /// The pitch of the note `midi` (A4 is 69).
+    public func hertz(ofMIDI midi: Int) -> Double {
+        hertz * pow(2, Double(midi - 69) / 12)
+    }
+
+    /// The MIDI note, with its fraction, that `frequency` sounds.
+    public func midi(ofHertz frequency: Double) -> Double {
+        69 + 12 * log2(frequency / hertz)
+    }
+}
