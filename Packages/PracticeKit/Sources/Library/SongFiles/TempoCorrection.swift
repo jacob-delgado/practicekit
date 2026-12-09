@@ -1,6 +1,7 @@
 /// A correction to a song's found tempo. Tempo detection often lands on
 /// half or double the felt tempo, and in 6/8 or 12/8 on the eighth notes,
-/// three to a felt beat; tapping along gives the tempo outright.
+/// three to a felt beat; tapping along, or typing the tempo a tab prints,
+/// gives it outright.
 public enum TempoCorrection: Hashable, Sendable {
     /// Half the found tempo.
     case halve
@@ -12,6 +13,8 @@ public enum TempoCorrection: Hashable, Sendable {
     case triple
     /// The tempo tapped along with the song, in whole BPM at full speed.
     case tapped(bpm: Int)
+    /// A tempo typed in, as a tab or a chart prints it, in whole BPM.
+    case typed(bpm: Int)
 
     /// The tempo the correction gives for `fullSpeed`, the song's tempo in
     /// whole BPM as it is shown (``SongInfo/fullSpeedBPM``), rounded to a
@@ -24,6 +27,7 @@ public enum TempoCorrection: Hashable, Sendable {
         case .third: fullSpeed.map { Self.whole(Double($0) / 3) }
         case .triple: fullSpeed.map { $0 * 3 }
         case .tapped(let tapped): tapped
+        case .typed(let typed): typed
         }
     }
 
@@ -53,5 +57,16 @@ extension TempoCorrection {
     public static func tapped(_ heardBPM: Double, atSpeed speed: Double) -> TempoCorrection? {
         let tempo = (heardBPM / speed).rounded()
         return songTempos.contains(tempo) ? .tapped(bpm: Int(tempo)) : nil
+    }
+
+    /// What typing `bpm` chooses for a song of `fullSpeed`, its tempo in
+    /// whole BPM: nil to keep the tempo it is, the correction offered that
+    /// gives it, so one tempo is never listed twice, or else a tempo of its
+    /// own, kept within ``songTempos``.
+    public static func typed(_ bpm: Int, fullSpeed: Int?) -> TempoCorrection? {
+        let tempo = Int(min(max(Double(bpm), songTempos.lowerBound), songTempos.upperBound))
+        guard tempo != fullSpeed else { return nil }
+        let offered = offered(for: fullSpeed).first { $0.corrected(fullSpeed) == tempo }
+        return offered ?? .typed(bpm: tempo)
     }
 }

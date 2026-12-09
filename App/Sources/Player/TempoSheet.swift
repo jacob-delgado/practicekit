@@ -174,6 +174,7 @@ extension TempoSheet {
         case .third: "\(bpm), a third: for a slow blues or 6/8 found in eighths"
         case .triple: "\(bpm), three times: for a fast waltz found once a bar"
         case .tapped: "\(bpm), tapped"
+        case .typed: "\(bpm), typed"
         }
     }
 
