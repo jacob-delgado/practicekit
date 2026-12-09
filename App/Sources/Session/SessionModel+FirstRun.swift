@@ -1,7 +1,8 @@
 import Journal
 import Practice
 
-/// How the first run went: the day's cold run, or a later sitting's.
+/// How the first run went: the day's cold run, or a later sitting's, at
+/// the tempo kept, and the song each step plays.
 extension SessionModel {
     /// The step whose first run the session names: the one that played
     /// the day's cold run when it did, else the first that has a first run.
@@ -30,6 +31,24 @@ extension SessionModel {
         guard let first = coach.firstRun else { return nil }
         let label = coach.coldRun == nil ? "First run" : "Cold run"
         return "\(label): \((firstRuns[run.index] ?? HowPlayed()).said(first))"
+    }
+
+    /// Moves the first runs of the steps that played the song at `path` to
+    /// its corrected full speed, as the journal moved their reps, so the
+    /// coach and Session Saved say the tempo that is kept.
+    func tempoCorrected(ofSong path: String, by change: FullSpeedChange) {
+        for (step, played) in firstRuns where song(ofStep: step)?.path == path {
+            firstRuns[step] = HowPlayed(
+                tempoBPM: played.tempoBPM.map(change.moved), fullSpeedBPM: change.new,
+                guitar: played.guitar)
+        }
+    }
+
+    /// The song step `index` plays: a song step's, or the song a review is
+    /// of.
+    func song(ofStep index: Int) -> SongFocus? {
+        if case .review = steps[index], case .song(let path) = review { return .whole(path: path) }
+        return steps[index].song
     }
 }
 
