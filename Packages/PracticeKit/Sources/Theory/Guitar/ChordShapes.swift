@@ -115,6 +115,15 @@ public struct Voicing: Hashable, Sendable, Identifiable {
         }
     }
 
+    /// The dots on the neck a barre doesn't cover: drawn beside each
+    /// barre's bar, as a chord box draws them.
+    public var dotsBesideTheBarres: [FretNote] {
+        let barres = self.barres
+        return dotsOnTheNeck.filter { dot in
+            !barres.contains { $0.fret == dot.fret && $0.strings.contains(6 - dot.string) }
+        }
+    }
+
     /// The strings not played, numbered as a neck numbers them (6 is the
     /// low E).
     public var mutedStrings: Set<Int> {

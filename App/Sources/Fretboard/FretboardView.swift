@@ -4,8 +4,9 @@ import Theory
 
 /// A guitar neck seen from the player: high E at the top, frets left to
 /// right, the strings named at the left (E A D G B e, low to high), with a
-/// dot for each fretted note and the finger number inside it, and a cross
-/// on a string a chord leaves unplayed.
+/// dot for each fretted note and the finger number inside it, a bar for a
+/// finger laid across strings, and a cross on a string a chord leaves
+/// unplayed.
 struct FretboardView: View {
     let notes: [FretNote]
     /// More of the scale, drawn faded for reference.
@@ -19,6 +20,10 @@ struct FretboardView: View {
     /// Strings a chord leaves unplayed, crossed where an open string's ring
     /// would be.
     var muted: Set<Int> = []
+    /// Fingers laid flat across strings, each drawn as one bar with its
+    /// finger once, as a chord box draws a barre; `notes` are then the
+    /// dots beside them (`Voicing.dotsBesideTheBarres`).
+    var barres: [Voicing.Barre] = []
     /// What VoiceOver reads for the whole board.
     let summary: String
     /// Text drawn in a note instead of its finger ("G", "5"), by
@@ -65,8 +70,18 @@ struct FretboardView: View {
         return shown.filter(\.1).map(\.0)
     }
 
-    /// The frets drawn: those asked for, or enough for the notes.
-    private var shownFrets: ClosedRange<Int> { frets ?? FretboardLayout.frets(showing: notes) }
+    /// The frets drawn: those asked for, or enough for the notes and bars.
+    private var shownFrets: ClosedRange<Int> {
+        frets ?? FretboardLayout.frets(showing: notes + underTheBarres)
+    }
+
+    /// Each string a bar lies on, at its fret, numbered as the neck
+    /// numbers strings (a barre counts from the low E as 0).
+    private var underTheBarres: [FretNote] {
+        barres.flatMap { barre in
+            barre.strings.map { FretNote(string: 6 - $0, fret: barre.fret, finger: nil) }
+        }
+    }
 
     private func neckLayout(_ size: CGSize) -> FretboardLayout {
         FretboardLayout(size: size, frets: shownFrets, muted: muted)
@@ -79,6 +94,9 @@ struct FretboardView: View {
             drawStringNames(in: &context, layout)
             for note in faded where shownFrets.contains(note.fret) {
                 drawNote(note, in: &context, layout, as: .faded)
+            }
+            for barre in barres where shownFrets.contains(barre.fret) {
+                drawBarre(barre, in: &context, layout)
             }
             for note in notes where shownFrets.contains(note.fret) {
                 drawNote(note, in: &context, layout, as: .shown)
@@ -127,7 +145,7 @@ struct FretboardView: View {
                     at: CGPoint(x: layout.x(space: fret), y: neck.maxY + layout.bottom * 0.7))
             }
         }
-        let shownHere = notes.filter { frets.contains($0.fret) }
+        let shownHere = (notes + underTheBarres).filter { frets.contains($0.fret) }
         let fadedHere = faded.filter { frets.contains($0.fret) }
         let radius = layout.inlayRadius
         for inlay in layout.inlays(clearOf: shownHere, faded: fadedHere) {
@@ -168,6 +186,28 @@ struct FretboardView: View {
         cross.addLine(to: CGPoint(x: center.x + arm, y: center.y - arm))
         context.stroke(
             cross, with: .color(.primary), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+    }
+
+    /// One bar across the strings a finger lays flat on, its finger at the
+    /// low string's end, as a chord box draws a barre.
+    private func drawBarre(
+        _ barre: Voicing.Barre, in context: inout GraphicsContext, _ layout: FretboardLayout
+    ) {
+        let radius = layout.radius(of: .shown)
+        let low = layout.center(
+            of: FretNote(string: 6 - barre.strings.lowerBound, fret: barre.fret, finger: nil),
+            as: .shown)
+        let high = layout.center(
+            of: FretNote(string: 6 - barre.strings.upperBound, fret: barre.fret, finger: nil),
+            as: .shown)
+        let bar = CGRect(
+            x: low.x - radius, y: high.y - radius, width: radius * 2,
+            height: low.y - high.y + radius * 2)
+        context.fill(Path(roundedRect: bar, cornerRadius: radius), with: .color(.accentColor))
+        context.draw(
+            Text("\(barre.finger)").font(.system(size: radius * 1.1, weight: .semibold))
+                .foregroundStyle(.white),
+            at: low)
     }
 
     private static func diamond(around center: CGPoint, radius: CGFloat) -> Path {
