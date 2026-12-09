@@ -15,11 +15,11 @@ extension QuizBank {
     private static let heardQualities = [
         HeardQuality(
             name: "Major", quality: .major, rank: .intermediate,
-            sound: "Its major third, 4 semitones above the root, sounds bright.",
+            sound: "Its major third, \(halfStepsAndFrets(4)) above the root, sounds bright.",
             confusedWith: ["Minor", "Dominant 7", "Major 7"]),
         HeardQuality(
             name: "Minor", quality: .minor, rank: .intermediate,
-            sound: "Its minor third, 3 semitones above the root, sounds darker.",
+            sound: "Its minor third, \(halfStepsAndFrets(3)) above the root, sounds darker.",
             confusedWith: ["Major", "Minor 7", "Diminished"]),
         HeardQuality(
             name: "Dominant 7", quality: .dominant7, rank: .intermediate,
@@ -108,7 +108,7 @@ extension QuizBank {
             answer: answer, others: others(answer, from: pool),
             explanation: (degree == 0
                 ? "It was degree 1, the key's home note: \(feel(degree, minor: minor))."
-                : "It was degree \(degree + 1), \(semitones) semitones above the key's home note: \(feel(degree, minor: minor)).")
+                : "It was degree \(degree + 1), \(halfStepsAndFrets(semitones)) above the key's home note: \(feel(degree, minor: minor)).")
                 + note)
     }
 }
