@@ -132,7 +132,7 @@ struct ModePanel: View {
     private var backing: some View {
         if !hearable.backing.isEmpty {
             Toggle(
-                "Backing Chords: \(hearable.backing.map(\.symbol).joined(separator: " – "))",
+                "Backing chords: \(hearable.backing.map(\.symbol).joined(separator: " – "))",
                 isOn: toggle(\.hasChords) { $0.togglingChords() }
             )
             .help("Loops until you stop it, with its own click")
@@ -144,8 +144,10 @@ struct ModePanel: View {
     @ViewBuilder
     private var hearing: some View {
         let hearing = listener.sound == .alone(yardstick: false)
+        // "Over it" only with something under it to be over.
+        let under = listener.sound.hasChords || listener.sound.soundsDrone
         Button(
-            hearing ? "Stop the Scale" : "Hear the Scale Over It",
+            hearing ? "Stop the Scale" : under ? "Hear the Scale Over It" : "Hear the Scale",
             systemImage: hearing ? "stop.fill" : "play.fill"
         ) {
             change(to: hearing ? .silent : .alone(yardstick: false))
