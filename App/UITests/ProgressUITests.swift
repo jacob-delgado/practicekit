@@ -153,7 +153,11 @@ final class ProgressUITests: XCTestCase {
         let chart = app.descendants(matching: .any)["Chart: Flash cards"]
         XCTAssertTrue(chart.waitForExistence(timeout: 10))
         XCTAssertTrue(chart.descendants(matching: .any)["Every 3 days"].exists)
-        XCTAssertTrue(app.staticTexts["1 review in all"].exists)
+        let reviews = "1 review in all; right the first time each day: 100%"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", reviews, reviews)
+            ).firstMatch.exists)
         try app.auditAccessibility()
     }
 

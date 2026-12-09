@@ -127,7 +127,7 @@ extension ProgressModel {
 
     /// Each day's share of `person`'s flash cards right the first time in
     /// `interval`.
-    private func rightFirstTime(of person: Person, in interval: DateInterval) throws -> [Double] {
+    func rightFirstTime(of person: Person, in interval: DateInterval) throws -> [Double] {
         guard let journal else { return [] }
         let answers = try journal.cardAnswers(for: person, in: interval).map {
             GettingBetter.Answer(cardID: $0.cardID, at: $0.answeredAt, wasRight: $0.wasRight)
