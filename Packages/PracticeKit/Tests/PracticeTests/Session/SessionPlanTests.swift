@@ -152,7 +152,7 @@ struct SessionPlanTests {
 
         // Act
         let plan = try SessionPlan.suggest(
-            minutes: minutes, focus: focus, tuningToday: .tunedAtLaunch)
+            minutes: minutes, focus: focus, tuning: .tunedWithinTheHour)
 
         // Assert: no tuning, its minutes given to the rest
         #expect(!plan.contains { $0.step == .tune })
@@ -167,14 +167,14 @@ struct SessionPlanTests {
         let pastTheHour = tunedAt.addingTimeInterval(61 * 60)
 
         // Act
-        let soon = SessionPlan.TuningToday(launchTunedAt: tunedAt, now: withinTheHour)
-        let later = SessionPlan.TuningToday(launchTunedAt: tunedAt, now: pastTheHour)
-        let never = SessionPlan.TuningToday(launchTunedAt: nil, now: withinTheHour)
+        let soon = SessionPlan.Tuning(launchTunedAt: tunedAt, now: withinTheHour)
+        let later = SessionPlan.Tuning(launchTunedAt: tunedAt, now: pastTheHour)
+        let never = SessionPlan.Tuning(launchTunedAt: nil, now: withinTheHour)
 
         // Assert: strings drift, so a plan made over an hour later tunes
-        #expect(soon == .tunedAtLaunch)
-        #expect(later == .notYetTuned)
-        #expect(never == .notYetTuned)
+        #expect(soon == .tunedWithinTheHour)
+        #expect(later == .due)
+        #expect(never == .due)
     }
 
     // MARK: Focus
