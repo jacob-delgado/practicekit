@@ -14,7 +14,7 @@ struct AdvancedSettingsView: View {
                     PlusMinus(
                         "Tuning pitch", value: $pitch, in: AppSettings.tuningPitches,
                         names: .init(fewer: "Lower A", more: "Raise A"),
-                        text: "A = \(Int(pitch)) Hz", minWidth: 88)
+                        text: "A = \(PitchOfA(hertz: pitch).shownHertz) Hz", minWidth: 88)
                 }
                 Text(
                     "The pitch the tuner gives A above middle C (A4), which sets every string it tunes and every note it plays. Most music uses 440 Hz: change it only to match an instrument tuned a little higher or lower, such as a piano."

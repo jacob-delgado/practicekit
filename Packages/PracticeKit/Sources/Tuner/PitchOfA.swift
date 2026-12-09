@@ -15,8 +15,11 @@ public struct PitchOfA: Equatable, Sendable {
     /// The standard pitch, A4 at 440 Hz.
     public static let standard = PitchOfA(hertz: 440)
 
+    /// Its hertz as Settings and the tuner show it, whole: 440.
+    public var shownHertz: Int { Int(hertz) }
+
     /// Whether it is the standard pitch, to the hertz shown.
-    public var isStandard: Bool { Int(hertz) == Int(Self.standard.hertz) }
+    public var isStandard: Bool { shownHertz == Self.standard.shownHertz }
 
     /// The pitch of the note `midi` (A4 is 69).
     public func hertz(ofMIDI midi: Int) -> Double {

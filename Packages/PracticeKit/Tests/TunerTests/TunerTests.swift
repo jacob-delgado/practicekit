@@ -174,6 +174,18 @@ struct TunerReadingTests {
         #expect(isStandard == standard)
     }
 
+    @Test(arguments: [(440.0, 440), (440.4, 440), (439.9, 439)])
+    func aPitchOfAIsShownInWholeHertz(_ hertz: Double, _ shown: Int) {
+        // Arrange
+        let pitch = PitchOfA(hertz: hertz)
+
+        // Act
+        let shownHertz = pitch.shownHertz
+
+        // Assert
+        #expect(shownHertz == shown)
+    }
+
     @Test func aStringsPitchMovesWithThePitchOfA() {
         // Act: the A string with A4 at 442 Hz
         let atFourFortyTwo = TunerReading(hertz: 110 * 442 / 440, pitchOfA: PitchOfA(hertz: 442))
