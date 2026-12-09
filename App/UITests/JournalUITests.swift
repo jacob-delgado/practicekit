@@ -267,7 +267,7 @@ final class JournalUITests: XCTestCase {
             .firstMatch
         let suggestion = String(tryThis.label.dropFirst("Try: ".count))
         tryThis.click()
-        app.buttons["Got it"].click()
+        app.buttons["Got It"].click()
         app.finishSession()
         app.sheets.buttons["OK: the session"].click()
         app.sheets.buttons["Done"].click()

@@ -293,13 +293,13 @@ final class SessionUITests: XCTestCase {
         app.buttons["It Was Clean"].click()
 
         // Act
-        app.buttons["I'm stuck"].click()
+        app.buttons["I'm Stuck"].click()
         let helped = app.staticTexts["Stuck"].waitForExistence(timeout: 5)
-        app.buttons["Got it"].click()
+        app.buttons["Got It"].click()
 
         // Assert
         XCTAssertTrue(helped)
-        XCTAssertTrue(app.buttons["I'm stuck"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["I'm Stuck"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -311,7 +311,7 @@ final class SessionUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
         app.buttons["It Was Clean"].click()
-        app.buttons["I'm stuck"].click()
+        app.buttons["I'm Stuck"].click()
 
         // Act
         let tryIt = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Try: '")).firstMatch

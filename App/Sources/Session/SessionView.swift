@@ -191,7 +191,7 @@ struct StepsPanel: View {
                     steps
                 }
                 // Help opens at the foot of the step, which a small screen
-                // leaves out of view: brought in whole, its Got it with it.
+                // leaves out of view: brought in whole, its Got It with it.
                 .onChange(of: model.help != nil) { _, isShown in
                     if isShown { proxy.scrollTo(CoachView.helpID, anchor: .bottom) }
                 }

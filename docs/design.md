@@ -451,12 +451,14 @@ The coach offers help when any of these happen:
 - **3 misses in a row:** slow down a tenth of the song's full speed
   (*Tempo down* below: 9 BPM at 92, one click), make the loop smaller
   (2 bars around the change), hear it first.
-- ***I'm stuck*:** the same, plus find the cause before the next try.
-- ***Feeling tense*:** least pressure that rings, drop the shoulders and shake
+- ***I'm Stuck*:** the same, plus find the cause before the next try.
+- ***Feeling Tense*:** least pressure that rings, drop the shoulders and shake
   out, slow down; sharp pain, numbness or an aching wrist means stop for today.
 - **No progress for 5 practice days** (shown on Today): drop back and rebuild.
 
-Every suggestion the user takes is recorded.
+*I'm Stuck* and *Feeling Tense* are buttons beneath Clean and Miss, bordered
+like them, since they are actions; the help closes with *Got It*. Every
+suggestion the user takes is recorded.
 
 ### Guided step views
 

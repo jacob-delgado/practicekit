@@ -83,12 +83,9 @@ struct CoachView: View {
                 .id(Self.helpID)
             } else {
                 HStack {
-                    Button("I'm stuck") { model.askForHelp(.stuck) }
-                    Button("Feeling tense") { model.askForHelp(.tense) }
+                    Button("I'm Stuck") { model.askForHelp(.stuck) }
+                    Button("Feeling Tense") { model.askForHelp(.tense) }
                 }
-                // Borderless, not link: these are actions, and a link tells
-                // VoiceOver it goes somewhere.
-                .buttonStyle(.borderless)
                 // Help with a song that can't play would be help with nothing.
                 .disabled(model.stepSongCantPlay)
             }
@@ -124,7 +121,7 @@ private struct HelpCard: View {
                     }
                 }
             }
-            Button("Got it", action: dismiss)
+            Button("Got It", action: dismiss)
         }
         .padding(10)
         .background(.yellow.opacity(0.15), in: .rect(cornerRadius: 8))
