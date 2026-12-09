@@ -253,6 +253,12 @@ struct Face: View {
     }
 }
 
+#Preview("Finished, the cold run apart from the song's changes") {
+    savedPreview(
+        PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong, drills: [.warmUp, .changes]
+    ) { $0.finish() }
+}
+
 #Preview("Stopped early") {
     savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong) {
         $0.askToStop()
@@ -282,26 +288,29 @@ struct Face: View {
     return savedPreview(library, song: PreviewLibrary.longTitleSong) { $0.finish() }
 }
 
-/// The summary of a 15-minute session on `song` with a warm-up: a clean
-/// cold run and a streak on the song step when there is one, then `end`
-/// on the last step.
+/// Session Saved after a 15-minute session on `song` with `drills`: a
+/// clean cold run, then a streak on the song's step, when there is one,
+/// played at the song's tempo with the guitar `guitar`; then `end` on the
+/// last step.
 @MainActor
-/// Session Saved after a session on `song`, its reps played at the song's
-/// tempo with the guitar `guitar`, ended by `end`.
 private func savedPreview(
     _ library: PreviewLibrary, song: Song?, guitar: GuitarPart = .heard,
-    end: (SessionModel) -> Void
+    drills: [Drill.Slot] = [.warmUp], end: (SessionModel) -> Void
 ) -> some View {
-    let flow = SessionFlow.preview(library, song: song)
+    let flow = SessionFlow.preview(library, song: song, drills: drills)
     if let session = flow.session {
         // The preview's player loads no song, so how it plays is told
         // here: at full speed.
         let fullSpeed = song?.info.fullSpeedBPM
         session.songPlaying = HowPlayed(
             tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar)
+        // The cold run where the plan has it, a step of its own or the
+        // song's first; then the reps in the song's step.
         let practiced = session.kinds.firstIndex(of: .song) ?? session.kinds.firstIndex(of: .warmUp)
         session.go(to: practiced ?? 0)
-        for rep in [Rep.clean, .miss, .clean, .clean, .clean] { session.record(rep) }
+        session.record(.clean)
+        if let reps = session.kinds.lastIndex(of: .song) { session.go(to: reps) }
+        for rep in [Rep.miss, .clean, .clean, .clean] { session.record(rep) }
         session.go(to: session.kinds.count - 1)
         end(session)
     }

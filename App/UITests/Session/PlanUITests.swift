@@ -253,7 +253,7 @@ final class PlanUITests: XCTestCase {
 
     @MainActor
     func testEditPlanShowsEveryStepOfAFullPlan() throws {
-        // Arrange: Song A, every drill, half an hour: eight steps
+        // Arrange: Song A, every drill, half an hour: nine steps
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.chooseSong("Song A")
         for drill in ["Warm-up", "Scale", "Chord changes"] { app.chooseDrill(drill) }
@@ -263,12 +263,12 @@ final class PlanUITests: XCTestCase {
         // Act
         app.buttons["Edit Plan…"].click()
 
-        // Assert: on the smallest screen, all eight in sight, none scrolled
+        // Assert: on the smallest screen, all nine in sight, none scrolled
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
         let steps = [
-            "Tune", "Hear it first", "Warm-up", "Scale", "Chord changes", "Song", "Review",
-            "Eyes closed",
+            "Tune", "Hear it first", "Warm-up", "Scale", "Cold run", "Chord changes", "Song",
+            "Review", "Eyes closed",
         ]
         for step in steps {
             XCTAssertTrue(sheet.staticTexts[step].isHittable, "\(step) is in sight")
@@ -329,7 +329,7 @@ final class PlanUITests: XCTestCase {
         app.buttons["Edit Plan…"].click()
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
-        for step in ["Tune", "Hear it first", "Song", "Eyes closed"] {
+        for step in ["Tune", "Hear it first", "Cold run", "Song", "Eyes closed"] {
             let remove = sheet.buttons["Remove \(step)"]
             if remove.exists { remove.click() }
         }

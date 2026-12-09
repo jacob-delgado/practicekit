@@ -130,41 +130,6 @@ struct SessionPlanTests {
             ])
     }
 
-    @Test func theChordChangesComeBeforeTheSong() throws {
-        // Arrange
-        var focus = PracticeFocus()
-        focus.choose(Self.song)
-        try focus.choose(.warmUp)
-        try focus.choose(.scale(.nextOnPath))
-        try focus.choose(.changes(.fromSong))
-
-        // Act
-        let plan = try SessionPlan.suggest(minutes: 25, focus: focus)
-
-        // Assert: the song's changes drilled before it's played, so the
-        // song step plays changes the hands already know
-        #expect(
-            plan.map(\.kind) == [
-                .tune, .hearIt, .warmUp, .scale, .chordChanges, .song, .review, .eyesClosed,
-            ])
-    }
-
-    @Test(arguments: [5, 10])
-    func aShortPlanAlsoDrillsTheChangesFirst(minutes: Int) throws {
-        // Arrange
-        var focus = PracticeFocus()
-        focus.choose(Self.song)
-        try focus.choose(.changes(.fromSong))
-
-        // Act
-        let kinds = try SessionPlan.suggest(minutes: minutes, focus: focus).map(\.kind)
-
-        // Assert
-        let changes = try #require(kinds.firstIndex(of: .chordChanges))
-        let song = try #require(kinds.firstIndex(of: .song))
-        #expect(changes < song)
-    }
-
     @Test func aSongPlayedInAnEarlierSittingIsntHeardFirstAgain() throws {
         // Arrange
         var focus = PracticeFocus()
@@ -314,5 +279,129 @@ struct SessionPlanTests {
         #expect(throws: SessionPlan.Failure.tooShort(minimum: 5)) { try draft.approve() }
         try draft.setMinutes(5, of: only.id)
         #expect(try draft.approve().totalMinutes == 5)
+    }
+}
+
+/// The song's own chord changes, drilled before it, would warm up its cold
+/// run: with the cold run due, the plan splits the song's step around them.
+struct ColdRunPlanTests {
+    private static let song = SongFocus.whole(path: "Song A")
+
+    /// Song A with the warm-up, the path's scale and `changes`.
+    private static func everything(changes: Drill.ChangeChoice) throws -> PracticeFocus {
+        var focus = PracticeFocus()
+        focus.choose(song)
+        try focus.choose(.warmUp)
+        try focus.choose(.scale(.nextOnPath))
+        try focus.choose(.changes(changes))
+        return focus
+    }
+
+    /// G to D, two chords chosen rather than the song's own.
+    private static func gToD() throws -> ChordChange {
+        ChordChange(from: try #require(Chord(symbol: "G")), to: try #require(Chord(symbol: "D")))
+    }
+
+    @Test func theSongsColdRunComesBeforeItsOwnChangesAndItsRepsAfter() throws {
+        // Arrange
+        let focus = try Self.everything(changes: .fromSong)
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 25, focus: focus)
+
+        // Assert: the cold run, what stuck since last time, before the
+        // drill warms its changes up; the reps play them just drilled
+        #expect(
+            plan.map(\.step) == [
+                .tune, .hearIt(Self.song), .drill(.warmUp), .drill(.scale(.nextOnPath)),
+                .coldRun(Self.song), .drill(.changes(.fromSong)), .song(Self.song), .review,
+                .eyesClosed(Self.song),
+            ])
+    }
+
+    @Test func twoChordsChosenComeBeforeTheSongWhole() throws {
+        // Arrange: G to D, which isn't the song's own material
+        let change = try Self.gToD()
+        let focus = try Self.everything(changes: .pair(change))
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 25, focus: focus)
+
+        // Assert: one song step, its cold run first
+        #expect(
+            plan.map(\.step) == [
+                .tune, .hearIt(Self.song), .drill(.warmUp), .drill(.scale(.nextOnPath)),
+                .drill(.changes(.pair(change))), .song(Self.song), .review,
+                .eyesClosed(Self.song),
+            ])
+    }
+
+    @Test func aLaterSittingsSongHasNoColdRunToKeepApart() throws {
+        // Arrange
+        let focus = try Self.everything(changes: .fromSong)
+
+        // Act: the day's cold run played in an earlier sitting
+        let plan = try SessionPlan.suggest(minutes: 25, focus: focus, songToday: .playedEarlier)
+
+        // Assert: the song in one step, its changes drilled just before it
+        #expect(
+            plan.map(\.step) == [
+                .tune, .drill(.warmUp), .drill(.scale(.nextOnPath)), .drill(.changes(.fromSong)),
+                .song(Self.song), .review, .eyesClosed(Self.song),
+            ])
+    }
+
+    @Test(arguments: Array(8...30))
+    func theColdRunTakesAThirdOfTheSongsMinutes(minutes: Int) throws {
+        // Arrange: the song's own changes, and two chords chosen instead
+        let own = try Self.everything(changes: .fromSong)
+        let pair = try Self.everything(changes: .pair(Self.gToD()))
+
+        // Act
+        let split = try SessionPlan.suggest(minutes: minutes, focus: own)
+        let whole = try SessionPlan.suggest(minutes: minutes, focus: pair)
+
+        // Assert: the song's minutes shared, a third or so to the cold run
+        // and never more than to the reps; every other step's as it was
+        let song = try #require(whole.first { $0.step == .song(Self.song) }).minutes
+        let coldRun = try #require(split.first { $0.step == .coldRun(Self.song) }).minutes
+        let reps = try #require(split.first { $0.step == .song(Self.song) }).minutes
+        #expect(coldRun + reps == song)
+        #expect(coldRun >= 1 && reps >= coldRun)
+        #expect(abs(Double(coldRun) - Double(song) / 3) <= 0.5)
+        let rest = { (plan: [PlannedStep]) in plan.filter { $0.kind != .song }.map(\.minutes) }
+        #expect(rest(split) == rest(whole))
+    }
+
+    @Test func fiveMinutesOnASongAndItsChangesSplitsTheSongAroundThem() throws {
+        // Arrange
+        var focus = PracticeFocus()
+        focus.choose(Self.song)
+        try focus.choose(.changes(.fromSong))
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 5, focus: focus)
+
+        // Assert
+        #expect(
+            plan.map(\.step) == [
+                .coldRun(Self.song), .drill(.changes(.fromSong)), .song(Self.song),
+            ])
+        #expect(plan.map(\.minutes) == [1, 2, 2])
+    }
+
+    @Test(arguments: [5, 6, 7])
+    func aPlanTooShortForEveryStepStillKeepsTheColdRunApart(minutes: Int) throws {
+        // Arrange
+        let focus = try Self.everything(changes: .fromSong)
+
+        // Act
+        let steps = try SessionPlan.suggest(minutes: minutes, focus: focus).map(\.step)
+
+        // Assert: the method's own steps give way first
+        let coldRun = try #require(steps.firstIndex(of: .coldRun(Self.song)))
+        let changes = try #require(steps.firstIndex(of: .drill(.changes(.fromSong))))
+        let reps = try #require(steps.firstIndex(of: .song(Self.song)))
+        #expect(coldRun < changes && changes < reps)
     }
 }

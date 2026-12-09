@@ -1180,13 +1180,25 @@ song, hearing it first, a review and eyes closed. Every step gets at least a
 minute; the rest is shared by these weights and rounded so the total is
 exact, a spare minute going first to the song, then scale, chord changes,
 warm-up. With more steps than minutes, the method's steps go first (hear it,
-eyes closed, review, tune); a chosen item never does. A song played in an
+eyes closed, review, tune); a chosen item never does, nor a song's *Cold
+run*. A song played in an
 earlier sitting today is in the ear already, so a later sitting's plan
 doesn't hear it first. A guitar tuned today with the tuner the app opens on
 (finished with *I'm in tune*, not skipped) is in tune already, so the plan
 doesn't tune it again; that holds for the app's run that day and isn't saved.
 The chord changes come before the song, so the song plays changes the hands
-have just drilled.
+have just drilled. Drilling the song's own changes would warm up its cold
+run, though, inflating the measure of what stuck (and *Ready to play*), so
+with the day's cold run due the song's step is split around them: *Cold
+run*, the song played once, then *Chord changes*, then *Song*, its reps.
+The cold run takes a third of the song's minutes (rounded, at least one),
+the reps the rest; every other step keeps the minutes it would have had.
+Two chords chosen aren't the song's material, so they stay before the
+song, which keeps its cold run; and once the cold run is played (a later
+stretch, a later sitting) the changes come before the song in one step.
+Edit Plan treats the two as any steps: with the *Cold run* removed, the
+first song step played takes the cold run; moved after the song, it finds
+the cold run played and says so.
 
 The review names what it plays, start to finish, so older work stays alive:
 the song practiced most recently that isn't today's, in its player; with no

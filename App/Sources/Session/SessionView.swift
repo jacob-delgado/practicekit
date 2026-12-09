@@ -377,6 +377,10 @@ private struct PausedBanner: View {
     sessionPreview(on: .scale, drills: [.warmUp, .scale])
 }
 
+#Preview("The song's cold run, before its own changes") {
+    sessionPreview(on: .song, drills: [.warmUp, .changes]) { $0.record(.clean) }
+}
+
 #Preview("Review") {
     sessionPreview(on: .review)
 }

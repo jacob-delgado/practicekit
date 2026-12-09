@@ -255,8 +255,9 @@ final class DrillStepUITests: XCTestCase {
         // Arrange: a 15-minute session on Song A, at its chord changes step
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession("15 min", drills: ["Chord changes"])
-        // Tune, hear it first, then the changes, before the song
-        for _ in 0..<2 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        // Tune, hear it first and the cold run, then the changes, before
+        // the song
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
         XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
 
         // Act: enter the chords
@@ -294,8 +295,8 @@ final class DrillStepUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song Chorded"]).launch()
         app.startSession("15 min", song: "Song Chorded", drills: ["Chord changes"])
 
-        // Act: on to its chord changes step
-        for _ in 0..<2 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        // Act: on to its chord changes step, after the cold run
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
 
         // Assert: the key guessed, the loop found, and F, outside G major,
         // to check by ear
@@ -341,8 +342,8 @@ final class DrillStepUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song Shifted Chorded"]).launch()
         app.startSession("15 min", song: "Song Shifted Chorded", drills: ["Chord changes"])
 
-        // Act: on to its chord changes step
-        for _ in 0..<2 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        // Act: on to its chord changes step, after the cold run
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
 
         // Assert: found and keyed as heard, two frets up
         XCTAssertTrue(
@@ -362,7 +363,7 @@ final class DrillStepUITests: XCTestCase {
         // Arrange: the key chooser open on the song's chord changes
         let app = FixtureLibrary(songs: ["Song Chorded"]).launch()
         app.startSession("15 min", song: "Song Chorded", drills: ["Chord changes"])
-        for _ in 0..<2 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
         XCTAssertTrue(app.staticTexts["Key: G major (probably)"].waitForExistence(timeout: 5))
         app.buttons["Change Key…"].click()
         let chooser = app.sheets.firstMatch
