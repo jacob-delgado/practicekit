@@ -239,7 +239,7 @@ extension SessionModel {
         guard case .eyesClosed(let focus) = steps[index], let songName else {
             return details[index]
         }
-        // Not "Without looking: Harbor Road", its detail, before a colon.
+        // Not "Harbor Road, without looking", its detail, before a colon.
         return focus.part.map { "\(songName), \($0.name)" } ?? songName
     }
 
