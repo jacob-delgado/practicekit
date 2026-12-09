@@ -1,0 +1,147 @@
+import Practice
+import SwiftUI
+import Theory
+
+/// A passed scale played once from memory before the step's own work:
+/// named, with no neck, sound or how-to to lean on.
+struct ScaleCheckView: View {
+    let step: ScaleStep
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("From memory: \(step.title)").font(.pageTitle)
+            Text(
+                "Play it once up and down from memory, one note a click at \(step.reviewPart.tempoBPM ?? 80) BPM, then press Clean or Miss."
+            )
+            Text(
+                "A passed scale comes back like this in the days after it passes, so it stays learned."
+            )
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A passed scale's minute of review: counted in by the click, its first
+/// run from memory judged Clean or Miss, the rest played relaxed, with
+/// nothing to count at its end.
+struct ReviewMinuteView: View {
+    @Bindable var model: ScaleModel
+    let step: ScaleStep
+    let minute: ReviewMinute
+    /// The first run, from memory, once judged.
+    let coldRun: Rep?
+    @Environment(MetronomeModel.self) private var metronome
+
+    private static let clockFont = Font.system(size: 48, weight: .semibold).monospacedDigit()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Review: once from memory, then a relaxed minute").font(.headline)
+            Text(instructions).fixedSize(horizontal: false, vertical: true)
+            clock
+        }
+        // A count-in cut short, by a pause, takes its clicks along.
+        .onChange(of: model.isCountingIn) { _, isCountingIn in
+            if !isCountingIn { metronome.endLeadIn() }
+        }
+    }
+
+    private var tempo: Int { step.reviewPart.tempoBPM ?? 80 }
+
+    private var instructions: String {
+        guard coldRun == nil else {
+            return "Now play it relaxed, up and down, until the minute is up."
+        }
+        return
+            "The click counts you in at \(tempo) BPM. Play it once up and down from memory, one note a click, then press Clean or Miss. Then play it relaxed until the minute is up."
+    }
+
+    @ViewBuilder
+    private var clock: some View {
+        switch minute {
+        case .ready:
+            Button("Start the Minute") { model.startReview(countIn: metronome.leadIn()) }
+                .help("The click counts you in, then a minute runs")
+        case .countingIn:
+            TimelineView(.periodic(from: .now, by: 0.05)) { context in
+                countIn(at: context.date)
+                    .onChange(of: context.date) { _, date in model.tick(date) }
+            }
+            Text("Counting in: start on the beat after the count.")
+        case .running, .held:
+            TimelineView(.periodic(from: .now, by: 0.2)) { context in
+                let left = minute.remaining(at: context.date) ?? 0
+                Text("\(max(0, Int(left.rounded(.up)))) s")
+                    .font(Self.clockFont)
+                    .onChange(of: context.date) { _, date in model.tick(date) }
+            }
+            if case .held = minute { Text("Held while the session is paused.") }
+        case .over:
+            if coldRun == nil {
+                Text("Time. Was your run from memory clean? Press Clean or Miss.")
+            } else {
+                TintedIconLabel.success("Reviewed.")
+            }
+        }
+    }
+
+    /// The count-in's beat now, counted up as the click counts it: "3".
+    private func countIn(at date: Date) -> some View {
+        let settings = metronome.leadInSettings ?? metronome.settings
+        let beats = settings.leadInBars * settings.beatsPerBar
+        let left = minute.countInRemaining(at: date) ?? 0
+        let beatsLeft = Int((left * settings.tempoBPM / 60).rounded(.up))
+        let played = min(max(beats - beatsLeft, 0), beats - 1)
+        let beat = played % settings.beatsPerBar + 1
+        return Text("\(beat)")
+            .font(Self.clockFont)
+            .accessibilityLabel("Counting in, beat \(beat)")
+    }
+}
+
+/// How the last run from memory went, and what comes of it.
+struct ColdRunResultLine: View {
+    let result: ScaleModel.ColdRunResult
+
+    var body: some View {
+        Group {
+            switch result {
+            case .clean(let step):
+                TintedIconLabel.success("Clean from memory: \(step.title) stays passed.")
+            case .missed(let step, let again):
+                TintedIconLabel(
+                    title:
+                        "Missed from memory: you'll play \(step.title) from memory again on \(again.formatted(.dateTime.weekday(.wide))).",
+                    systemImage: "arrow.counterclockwise.circle.fill", tint: .orange)
+            case .slipped(let step):
+                TintedIconLabel(
+                    title:
+                        "Missed from memory again: \(step.title) goes back on your path, to pass its first part again at \(step.reviewPart.tempoBPM ?? 80) BPM.",
+                    systemImage: "arrow.uturn.backward.circle.fill", tint: .orange)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension ScaleStep {
+    /// A minor pentatonic box 1: the path's first scale, for the previews.
+    fileprivate static let aMinor = ScaleStep(
+        Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))
+}
+
+#Preview("Played from memory first") {
+    ScaleCheckView(step: .aMinor)
+        .frame(width: 652, alignment: .leading)
+        .padding(24)
+}
+
+#Preview("How a run from memory went") {
+    VStack(alignment: .leading, spacing: 12) {
+        ColdRunResultLine(result: .clean(.aMinor))
+        ColdRunResultLine(result: .missed(.aMinor, again: .now.addingTimeInterval(2 * 86_400)))
+        ColdRunResultLine(result: .slipped(.aMinor))
+    }
+    .frame(width: 652, alignment: .leading)
+    .padding(24)
+}

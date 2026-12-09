@@ -1,0 +1,185 @@
+import XCTest
+
+/// The scale step's gate, and what comes after a scale passes: played
+/// from memory on its check days, then reviewed in the weekly turn.
+final class ScaleStepUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testTheCoachPassesTheScalesGatePartByPart() throws {
+        // Arrange: the scale step, its first part at 80 BPM
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        let first = app.descendants(matching: .any)[
+            "Now: Up and down, one note per click at 80 BPM. 0 of 5 clean."]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "scale"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try app.auditAccessibility()
+
+        // Act: five clean runs
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+
+        // Assert: the first part passed; the next, and the click, at 60
+        let second = app.descendants(matching: .any)[
+            "Now: Up and down, two notes per click at 60 BPM. 0 of 5 clean."]
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Click: 60 BPM"].exists)
+
+        // Act: five more for it, then five with eyes closed
+        for _ in 0..<10 { app.typeKey(.return, modifierFlags: []) }
+
+        // Assert
+        let passed = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'"))
+        XCTAssertTrue(passed.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testIKnowThisOnePassesTheScaleAndCanBeUndone() throws {
+        // Arrange: the scale step
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        let know = app.buttons["I Know This One"]
+        XCTAssertTrue(know.waitForExistence(timeout: 5))
+        let passed = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'")
+        ).firstMatch
+
+        // Act: I know this one
+        know.click()
+
+        // Assert: passed, with Undo at hand
+        XCTAssertTrue(passed.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+
+        // Act: Undo
+        app.buttons["Undo"].click()
+
+        // Assert: the gate as it was
+        XCTAssertTrue(know.waitForExistence(timeout: 5))
+
+        // Act: again, then Edit › Undo
+        know.click()
+        XCTAssertTrue(passed.waitForExistence(timeout: 5))
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(know.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAPassedScaleSaysWhenPassedScalesComeBack() throws {
+        // Arrange: the scale step
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        let know = app.buttons["I Know This One"]
+        XCTAssertTrue(know.waitForExistence(timeout: 5))
+
+        // Act
+        know.click()
+
+        // Assert: the next scale, and when this one comes back: from memory,
+        // then in the weekly review
+        let after = app.staticTexts.matching(
+            NSPredicate(
+                format: "value BEGINSWITH 'Next time: ' AND value CONTAINS %@",
+                "You'll play it from memory in 1, 3 and 7 days, then on review "
+            ))
+        XCTAssertTrue(after.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAScalePassedYesterdayIsPlayedFromMemoryFirst() throws {
+        // Arrange: the path's first scale passed yesterday
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.scalesPassed = .firstYesterday
+        let app = library.launch()
+
+        // Act
+        app.startSession(song: nil, drills: ["Scale"])
+
+        // Assert: named, with no neck to read it from
+        let check = app.staticTexts["From memory: A minor pentatonic, position 1"]
+        XCTAssertTrue(check.waitForExistence(timeout: 5))
+        XCTAssertFalse(Self.fretboard(in: app).exists)
+        try app.auditAccessibility()
+
+        // Act: played clean
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: said, then the path's next scale, its gate not counted
+        let clean = app.staticTexts.matching(
+            NSPredicate(
+                format: "value == %@",
+                "Clean from memory: A minor pentatonic, position 1 stays passed."))
+        XCTAssertTrue(clean.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["E minor pentatonic"].exists)
+        XCTAssertTrue(
+            app.descendants(matching: .any)[
+                "Now: Up and down, one note per click at 80 BPM. 0 of 5 clean."
+            ].exists)
+    }
+
+    /// The scale step's neck, wherever it shows.
+    @MainActor
+    private static func fretboard(in app: XCUIApplication) -> XCUIElement {
+        app.images.matching(NSPredicate(format: "label BEGINSWITH 'Fretboard:'")).firstMatch
+    }
+
+    @MainActor
+    func testWithEveryScalePassedTheStepOffersOneToReview() throws {
+        // Arrange: every scale on the path passed
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.scalesPassed = .everyOne
+        let app = library.launch()
+        let review = app.staticTexts["Review: once from memory, then a relaxed minute"]
+
+        // Act
+        app.startSession(song: nil, drills: ["Scale"])
+
+        // Assert: said, with what to do next
+        let done = app.staticTexts["Every scale on the path is passed."]
+        if !done.waitForExistence(timeout: 5), review.exists {
+            throw XCTSkip("Today is the review day, which brings a passed scale back by itself.")
+        }
+        XCTAssertTrue(done.exists)
+        let next = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH %@", "To play one now, review A minor pentatonic")
+        )
+        XCTAssertTrue(next.firstMatch.exists)
+        try app.auditAccessibility()
+
+        // Act: review it now
+        app.buttons["Review Now"].click()
+
+        // Assert: the scale played longest ago, from memory: no neck yet
+        XCTAssertTrue(review.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].exists)
+        XCTAssertTrue(app.buttons["Start the Minute"].exists)
+        XCTAssertFalse(Self.fretboard(in: app).exists)
+
+        // Act: its first run clean
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: said, and the neck back for the relaxed minute
+        let clean = app.staticTexts.matching(
+            NSPredicate(
+                format: "value == %@",
+                "Clean from memory: A minor pentatonic, position 1 stays passed."))
+        XCTAssertTrue(clean.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.fretboard(in: app).exists)
+
+        // Act: the minute, counted in
+        app.buttons["Start the Minute"].click()
+
+        // Assert: reviewed once it is up, with nothing to count
+        let reviewed = app.staticTexts.matching(NSPredicate(format: "value == 'Reviewed.'"))
+        XCTAssertTrue(reviewed.firstMatch.waitForExistence(timeout: 15))
+    }
+}

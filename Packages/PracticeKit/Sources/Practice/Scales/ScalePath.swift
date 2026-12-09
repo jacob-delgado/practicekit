@@ -211,9 +211,17 @@ public enum ScalePath {
         if let review = review(histories, on: date, rules: rules, path: path, calendar: calendar) {
             return .review(review)
         }
-        if let slipped = relearn(histories, path: path) { return .learn(slipped) }
-        let passed = Set(histories.filter { $0.passedAt != nil }.map(\.scaleID))
-        return current(passed: passed, path: path).map(Day.learn)
+        return nextToLearn(histories, path: path).map(Day.learn)
+    }
+
+    /// The scale to learn next: one that slipped, to learn again, else the
+    /// first on `path` not passed; nil once every one is passed.
+    public static func nextToLearn(
+        _ histories: [ScaleHistory], path: [ScaleStep] = beginner
+    ) -> ScaleStep? {
+        if let slipped = relearn(histories, path: path) { return slipped }
+        return current(
+            passed: Set(histories.filter { $0.passedAt != nil }.map(\.scaleID)), path: path)
     }
 
     /// The passed scale to review on `date`, on the review day only (see

@@ -6,9 +6,11 @@ import Theory
 
 /// The scale step: the person's current scale on the path and its gate, or
 /// on the review day a passed scale to review; or a scale they chose, with
-/// its gate until it is passed and a review after. The coach passes the gate part
-/// by part (5 clean in a row at the part's tempo); a person who knows the
-/// scale already can mark it passed, and undo that.
+/// its gate until it is passed and a review after. A passed scale due to
+/// be played from memory comes first, once (docs/design.md, *Guided step
+/// views*). The coach passes the gate part by part (5 clean in a row at the
+/// part's tempo); a person who knows the scale already can mark it passed,
+/// and undo that.
 @MainActor
 @Observable
 final class ScaleModel {
@@ -22,8 +24,9 @@ final class ScaleModel {
         /// the coach passed it.
         case passed(ScaleStep, next: ScaleStep?, known: Set<GatePart>?)
         /// A minute on a scale already passed: the review day's, or one
-        /// the person chose or asked to review now.
-        case review(ScaleStep, done: Bool)
+        /// the person chose or asked to review now. Its first run, from
+        /// memory, is `coldRun` once judged.
+        case review(ScaleStep, minute: ReviewMinute, coldRun: Rep?)
         /// Every scale on the path is passed and none is due for review;
         /// `review` is the one played longest ago, to review now.
         case pathDone(review: ScaleStep?)
@@ -31,14 +34,31 @@ final class ScaleModel {
         case failed(String)
     }
 
+    /// How a run from memory went, for the step to say.
+    enum ColdRunResult: Equatable {
+        /// Clean: it stays passed.
+        case clean(ScaleStep)
+        /// Missed: played from memory again on `again`.
+        case missed(ScaleStep, again: Date)
+        /// Missed once too often in a row: back on the path, its first
+        /// part to pass again.
+        case slipped(ScaleStep)
+    }
+
     private(set) var mode = Mode.pathDone(review: nil)
+    /// A passed scale due to be played once from memory before the step's
+    /// own work; nil once played, or with none due.
+    private(set) var check: ScaleStep?
+    /// How the last run from memory went: the check's, or the review's.
+    private(set) var coldRunResult: ColdRunResult?
     private(set) var problem: String?
     /// The next day the step reviews a passed scale instead of the next to
     /// learn: the same day of the week every week.
     let reviewDay: Date
+    /// The method's numbers, for the days a passed scale comes back.
+    let rules: PracticeRules
     private let journal: Journal
     private let person: Person
-    private let rules: PracticeRules
 
     init(
         journal: Journal, person: Person, choice: Drill.ScaleChoice,
@@ -51,10 +71,19 @@ final class ScaleModel {
         load(choice, on: date)
     }
 
+    /// Seconds in the review's minute: 60, or 2 under UI test, so a test
+    /// sees it end.
+    static var reviewSeconds: Double {
+        #if DEBUG
+            if UITestLibrary.isActive { return 2 }
+        #endif
+        return 60
+    }
+
     /// The scale shown, if any.
     var step: ScaleStep? {
         switch mode {
-        case .learning(let step, _), .passed(let step, _, _), .review(let step, _): step
+        case .learning(let step, _), .passed(let step, _, _), .review(let step, _, _): step
         case .pathDone, .failed: nil
         }
     }
@@ -64,8 +93,29 @@ final class ScaleModel {
         if case .learning(_, let gate) = mode { gate.current } else { nil }
     }
 
-    /// The click's tempo for the part being played, if it has one.
-    var clickTempo: Int? { partBeingPlayed?.tempoBPM }
+    /// The click's tempo: the part being played's, if it has one; from
+    /// memory, the tempo the scale passed at.
+    var clickTempo: Int? {
+        if let check { return check.reviewPart.tempoBPM }
+        if case .review(let step, _, _) = mode { return step.reviewPart.tempoBPM }
+        return partBeingPlayed?.tempoBPM
+    }
+
+    /// Whether the next Clean or Miss judges a run from memory: the
+    /// check's, or the review's first.
+    var awaitsColdRun: Bool {
+        if check != nil { return true }
+        if case .review(_, _, nil) = mode { return true }
+        return false
+    }
+
+    /// Whether the step shows the scale's neck, sound and how-to: not
+    /// while it is to be played from memory.
+    var showsTheScale: Bool {
+        if check != nil { return false }
+        if case .review(_, _, nil) = mode { return false }
+        return true
+    }
 
     /// Counts a run of the part being played, at `tempoBPM` (nil with the
     /// click off); the coach's fifth clean in a row passes it.
@@ -128,9 +178,8 @@ final class ScaleModel {
                 mode = .learning(step, gate: gate)
                 return
             }
-            let all = Set(
-                try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
-            mode = .passed(step, next: ScalePath.current(passed: all), known: known)
+            let next = ScalePath.nextToLearn(try journal.scaleHistories(for: person))
+            mode = .passed(step, next: next, known: known)
         } catch {
             mode = .learning(step, gate: otherwise)
             problem = "That could not be saved. Try again."
@@ -141,56 +190,143 @@ final class ScaleModel {
     /// longest ago now rather than waiting for the review day.
     func reviewNow() {
         guard case .pathDone(let step?) = mode else { return }
-        mode = .review(step, done: false)
-    }
-
-    /// Records that the review scale was played.
-    func reviewed(at date: Date = .now) {
-        guard case .review(let step, false) = mode else { return }
-        do {
-            try journal.review(step.id, for: person, at: date)
-            mode = .review(step, done: true)
-        } catch {
-            problem = "That could not be saved. Try again."
-        }
+        mode = .review(step, minute: .ready, coldRun: nil)
     }
 
     private func load(_ choice: Drill.ScaleChoice, on date: Date) {
         let progress: [String: ScaleProgress]
-        do {
-            progress = try journal.scaleProgress(for: person)
-        } catch {
-            mode = .failed("Your scale progress couldn't be read.")
-            return
-        }
-        if case .chosen(let step) = choice {
-            // A scale already passed is a minute's review; else its gate.
-            if progress[step.id]?.passedAt != nil {
-                mode = .review(step, done: false)
-            } else {
-                let parts = progress[step.id]?.partsPassed.compactMap(GatePart.init) ?? []
-                mode = .learning(
-                    step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
-            }
-            return
-        }
         let histories: [ScaleHistory]
         do {
+            progress = try journal.scaleProgress(for: person)
             histories = try journal.scaleHistories(for: person)
         } catch {
             mode = .failed("Your scale progress couldn't be read.")
             return
         }
-        switch ScalePath.forDay(histories, on: date, rules: rules) {
-        case .review(let step):
-            mode = .review(step, done: false)
-        case .learn(let step):
+        check = ScalePath.check(histories, on: date, rules: rules)
+        func learning(_ step: ScaleStep) -> Mode {
             let parts = progress[step.id]?.partsPassed.compactMap(GatePart.init) ?? []
-            mode = .learning(
+            return .learning(
                 step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
-        case nil:
-            mode = .pathDone(
-                review: ScalePath.seenLongestAgo(histories, on: date, rules: rules))
+        }
+        switch (choice, ScalePath.forDay(histories, on: date, rules: rules)) {
+        case (.chosen(let step), _):
+            // A scale already passed is a minute's review; else its gate.
+            mode =
+                progress[step.id]?.passedAt != nil
+                ? .review(step, minute: .ready, coldRun: nil) : learning(step)
+        case (.nextOnPath, .review(let step)):
+            mode = .review(step, minute: .ready, coldRun: nil)
+        case (.nextOnPath, .learn(let step)):
+            mode = learning(step)
+        case (.nextOnPath, nil):
+            mode = .pathDone(review: ScalePath.seenLongestAgo(histories, on: date, rules: rules))
+        }
+        // A review's own first run is from memory: no check of it first.
+        if case .review(let step, _, _) = mode, step == check { check = nil }
+    }
+}
+
+/// Runs from memory: the check before the step's work, and the review's
+/// first run, then its minute.
+extension ScaleModel {
+    /// Judges the run from memory awaited: the check's, which then gives
+    /// way to the step's work, or the review's first.
+    func recordColdRun(_ rep: Rep, at date: Date = .now) {
+        if let check {
+            guard let result = saveColdRun(rep, of: check, at: date) else { return }
+            self.check = nil
+            coldRunResult = result
+            return
+        }
+        guard case .review(let step, let minute, nil) = mode,
+            let result = saveColdRun(rep, of: step, at: date)
+        else { return }
+        mode = .review(step, minute: minute, coldRun: rep)
+        coldRunResult = result
+    }
+
+    /// Saves `rep` as a run of `step` from memory: a miss that makes too
+    /// many in a row takes it off passed. Nil, saying so, when it can't be
+    /// saved.
+    private func saveColdRun(_ rep: Rep, of step: ScaleStep, at date: Date) -> ColdRunResult? {
+        do {
+            let history = try journal.scaleHistories(for: person).first { $0.scaleID == step.id }
+            if rep == .miss, history?.slipsWithAMiss(rules: rules) == true {
+                try journal.recordSlip(
+                    of: step.id, relearning: step.reviewPart.rawValue, for: person, at: date)
+                problem = nil
+                return .slipped(step)
+            }
+            try journal.recordColdRun(of: step.id, clean: rep == .clean, for: person, at: date)
+            problem = nil
+            guard rep == .miss else { return .clean(step) }
+            let calendar = Calendar.current
+            let again = calendar.date(
+                byAdding: .day, value: rules.daysToCheckAgainAfterMiss,
+                to: calendar.startOfDay(for: date))
+            return .missed(step, again: again ?? date)
+        } catch {
+            problem = "That could not be saved. Try again."
+            return nil
+        }
+    }
+
+    /// Starts the review's minute at `date`, after `countIn` seconds of
+    /// count-in.
+    func startReview(at date: Date = .now, countIn: TimeInterval = 0) {
+        changeMinute { (minute: inout ReviewMinute) throws(ReviewMinute.Failure) in
+            try minute.start(at: date, seconds: Self.reviewSeconds, countIn: countIn)
+        }
+    }
+
+    /// Whether the review's minute is counting in.
+    var isCountingIn: Bool {
+        if case .review(_, .countingIn, _) = mode { true } else { false }
+    }
+
+    /// Moves the review's minute on: its count-in over, or its time up.
+    func tick(_ date: Date = .now) {
+        guard case .review(let step, var minute, let coldRun) = mode else { return }
+        let before = minute
+        _ = minute.tick(at: date)
+        // Only a change redraws the step, not every tick.
+        if minute != before { mode = .review(step, minute: minute, coldRun: coldRun) }
+    }
+
+    /// Holds a running minute while the session is paused.
+    func hold(at date: Date = .now) {
+        changeMinute { (minute: inout ReviewMinute) throws(ReviewMinute.Failure) in
+            try minute.hold(at: date)
+        }
+    }
+
+    /// Runs a held minute on when the session resumes.
+    func resume(at date: Date = .now) {
+        changeMinute { (minute: inout ReviewMinute) throws(ReviewMinute.Failure) in
+            try minute.resume(at: date)
+        }
+    }
+
+    /// Changes the review's minute; nothing in another mode, or for a
+    /// change its minute isn't in a state for.
+    private func changeMinute(
+        _ change: (inout ReviewMinute) throws(ReviewMinute.Failure) -> Void
+    ) {
+        guard case .review(let step, var minute, let coldRun) = mode else { return }
+        do {
+            try change(&minute)
+        } catch {
+            return Self.nothingToDo(error)
+        }
+        mode = .review(step, minute: minute, coldRun: coldRun)
+    }
+
+    /// What a minute's change it isn't in a state for needs: nothing, as
+    /// a pause before the minute starts, or a resume after it ends.
+    private static func nothingToDo(_ error: ReviewMinute.Failure) {
+        switch error {
+        case .notReady, .notRunning, .notHeld: break
         }
     }
 }

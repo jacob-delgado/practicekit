@@ -11,7 +11,12 @@ struct CoachView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if model.coach.awaitsFirstRun {
+            if model.awaitsScaleFromMemory {
+                Text("From memory: one run, judged on its own. It isn't one of the clean in a row.")
+                Text(Rep.cleanMeans)
+                RunButtons { model.record($0) }
+                    .disabled(!model.canRecordRep)
+            } else if model.coach.awaitsFirstRun {
                 Text(
                     model.coach.awaitsColdRun
                         ? "Cold run first: play it once before warming up on it."
@@ -308,6 +313,22 @@ private struct HelpCard: View {
     }
 }
 
+#Preview("A passed scale, from memory first") {
+    coachPreview(on: .scale, drills: [.scale]) { _ in
+    } prepared: { library in
+        guard let journal = library.journal, let person = library.person else { return }
+        let step = ScalePath.beginner[0]
+        let parts = Set(step.gate.map(\.rawValue))
+        library.problems.attempt(.notSaved("the preview's passed scale")) {
+            for part in parts {
+                try journal.pass(
+                    part, of: step.id, allParts: parts, for: person,
+                    at: .now.addingTimeInterval(-86_400))
+            }
+        }
+    }
+}
+
 #Preview("Stuck, one suggestion tried") {
     coachPreview(on: .warmUp) { session in
         session.askForHelp(.stuck)
@@ -323,14 +344,16 @@ private struct HelpCard: View {
 }
 
 /// The coach on the first `kind` step of a session of `minutes` on a song
-/// with `drills`, after `act`, as wide as the current step's card unless
-/// `width` says otherwise.
+/// with `drills`, the library first `prepared`, after `act`, as wide as
+/// the current step's card unless `width` says otherwise.
 @MainActor
 private func coachPreview(
     on kind: StepKind, minutes: Int = 15, drills: [Drill.Slot] = [.warmUp],
-    width: CGFloat = 244, _ act: (SessionModel) -> Void = { _ in }
+    width: CGFloat = 244, _ act: (SessionModel) -> Void = { _ in },
+    prepared: (PreviewLibrary) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
+    prepared(library)
     let flow = SessionFlow.preview(
         library, minutes: minutes, song: PreviewLibrary.typicalSong, drills: drills)
     if let session = flow.session {

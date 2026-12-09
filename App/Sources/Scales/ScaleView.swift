@@ -22,13 +22,16 @@ struct ScaleView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if let step = model.step {
-                    header(step)
-                    board(step)
-                    HowToPlay(step: step, part: model.partBeingPlayed)
-                    HearIt(scale: step.scale)
+                if let check = model.check {
+                    ScaleCheckView(step: check)
+                } else {
+                    if let result = model.coldRunResult { ColdRunResultLine(result: result) }
+                    if let step = model.step {
+                        header(step)
+                        if model.showsTheScale { scale(step) }
+                    }
+                    content
                 }
-                content
                 if let problem = model.problem {
                     TintedIconLabel.problem(problem)
                 }
@@ -51,6 +54,19 @@ struct ScaleView: View {
             )
             if let bridge = mode.flatMap(ModeGuide.bridge) { Text(bridge) }
         }
+    }
+
+    /// The scale on the neck, how to play it (folded away in a review,
+    /// where the minute is the work) and its sound.
+    @ViewBuilder
+    private func scale(_ step: ScaleStep) -> some View {
+        board(step)
+        if case .review = model.mode {
+            FoldedHowToPlay(step: step)
+        } else {
+            HowToPlay(step: step, part: model.partBeingPlayed)
+        }
+        HearIt(scale: step.scale)
     }
 
     private func board(_ step: ScaleStep) -> some View {
@@ -124,15 +140,16 @@ struct ScaleView: View {
         case .passed(let step, let next, let known):
             TintedIconLabel.success("You passed \(step.title).", systemImage: "checkmark.seal.fill")
                 .font(.headline)
-            Text(Self.afterPassing(next: next, reviewDay: model.reviewDay))
+            Text(
+                Self.afterPassing(
+                    step, next: next, reviewDay: model.reviewDay,
+                    checkDays: model.rules.scaleCheckDays))
             if known != nil {
                 Button("Undo", action: undoKnown)
                     .help("Put the scale back as it was before you marked it known.")
             }
-        case .review(_, let done):
-            Text("Review: play it up and down for one minute, relaxed and even.").font(.headline)
-            Button(done ? "Reviewed" : "Mark Reviewed") { model.reviewed() }
-                .disabled(done)
+        case .review(let step, let minute, let coldRun):
+            ReviewMinuteView(model: model, step: step, minute: minute, coldRun: coldRun)
         case .pathDone(let review):
             Text("Every scale on the path is passed.").font(.pageTitle)
             Text(
@@ -153,13 +170,26 @@ struct ScaleView: View {
 }
 
 extension ScaleView {
-    /// What comes after a scale is passed: the next on the path, and the
-    /// weekly review that brings passed scales back one at a time.
-    static func afterPassing(next: ScaleStep?, reviewDay: Date) -> String {
-        let review =
-            "Each \(weekday(reviewDay)), this step is a minute's review instead, of the passed scale you played longest ago"
-        guard let next else { return "That was the last scale on the path. \(review)." }
-        return "Next time: \(next.title). \(review), so this one comes back in its turn."
+    /// What comes after `step` is passed: when it comes back, from memory
+    /// on `checkDays` and then in the weekly turn, and the path's next
+    /// (for the path's own, as what comes next time).
+    static func afterPassing(
+        _ step: ScaleStep, next: ScaleStep?, reviewDay: Date, checkDays: [Int]
+    ) -> String {
+        let comesBack =
+            "You'll play it from memory in \(list(checkDays)) days, then on review \(weekday(reviewDay))s, in turn with your other passed scales."
+        guard ScalePath.beginner.contains(step) else {
+            return next.map { "\(comesBack) Next on your path: \($0.title)." } ?? comesBack
+        }
+        guard let next else { return "That was the last scale on the path. \(comesBack)" }
+        return "Next time: \(next.title). \(comesBack)"
+    }
+
+    /// "1, 3 and 7".
+    private static func list(_ numbers: [Int]) -> String {
+        let words = numbers.map(String.init)
+        guard let last = words.last, words.count > 1 else { return words.first ?? "" }
+        return words.dropLast().joined(separator: ", ") + " and " + last
     }
 
     /// The day of the week `date` falls on: "Wednesday".
@@ -235,20 +265,23 @@ extension String {
 }
 
 /// The scale step for a preview on an in-memory journal where every
-/// scale in `passed` has passed its gate on `date`, with `setUp` done.
+/// scale in `passed` passed its gate `daysAgo` days before `date` (by
+/// default long enough ago to be past its checks, in the weekly turn),
+/// with `setUp` done.
 @MainActor
 private func scaleStepPreview(
-    _ choice: Drill.ScaleChoice, passed: [ScaleStep] = [], on date: Date = .now,
-    setUp: (ScaleModel) -> Void = { _ in }
+    _ choice: Drill.ScaleChoice, passed: [ScaleStep] = [], daysAgo: Int = 30,
+    on date: Date = .now, setUp: (ScaleModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.empty()
     let model: ScaleModel?
     if let journal = library.journal, let person = library.person {
+        let passedAt = date.addingTimeInterval(-Double(daysAgo) * 86_400)
         library.problems.attempt(.notSaved("the preview's passed scales")) {
             for step in passed {
                 let parts = Set(step.gate.map(\.rawValue))
                 for part in parts {
-                    try journal.pass(part, of: step.id, allParts: parts, for: person, at: date)
+                    try journal.pass(part, of: step.id, allParts: parts, for: person, at: passedAt)
                 }
             }
         }
@@ -271,6 +304,8 @@ extension ScaleStep {
     /// G Mixolydian in the open G major shape: a mode, with the note that makes it.
     fileprivate static let gMixolydian = ScaleStep(
         Scale(key: PitchClass(7), type: .mixolydian), .open)
+    /// D major in position 1: a scale off the path, chosen on Today.
+    fileprivate static let dMajor = ScaleStep(Scale(key: PitchClass(2), type: .major), .number(1))
 }
 
 #Preview("The first scale on the path") {
@@ -299,8 +334,43 @@ extension ScaleStep {
     }
 }
 
-#Preview("A passed scale's minute of review") {
+#Preview("A scale off the path just passed") {
+    scaleStepPreview(.chosen(.dMajor)) { $0.know() }
+}
+
+#Preview("Passed yesterday, played from memory first") {
+    scaleStepPreview(.nextOnPath, passed: [ScalePath.beginner[0]], daysAgo: 1)
+}
+
+#Preview("Clean from memory, then the next scale") {
+    scaleStepPreview(.nextOnPath, passed: [ScalePath.beginner[0]], daysAgo: 1) {
+        $0.recordColdRun(.clean)
+    }
+}
+
+#Preview("A review, before its run from memory") {
     scaleStepPreview(.chosen(.gMixolydian), passed: [.gMixolydian])
+}
+
+#Preview("A review counting in") {
+    // A long count-in, so the preview holds it.
+    scaleStepPreview(.chosen(.gMixolydian), passed: [.gMixolydian]) {
+        $0.startReview(countIn: 600)
+    }
+}
+
+#Preview("A review's minute, its run from memory clean") {
+    scaleStepPreview(.chosen(.gMixolydian), passed: [.gMixolydian]) { model in
+        model.startReview()
+        model.recordColdRun(.clean)
+    }
+}
+
+#Preview("A review missed from memory") {
+    scaleStepPreview(.chosen(.gMixolydian), passed: [.gMixolydian]) { model in
+        model.startReview()
+        model.recordColdRun(.miss)
+    }
 }
 
 #Preview("Every scale passed") {

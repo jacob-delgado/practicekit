@@ -4,31 +4,45 @@
     import Practice
 
     /// The scale path under UI test: a test can ask for a person who has
-    /// passed every scale on it, which takes weeks of practice to reach.
+    /// passed every scale on it, which takes weeks of practice to reach,
+    /// or the first only, the day before, so today it is played from
+    /// memory first.
     @MainActor
     enum UITestScales {
         static let variable = "PRACTICEKIT_UI_TEST_SCALES"
 
-        /// Whether the test asks for every scale on the path passed.
-        static var everyOnePassed: Bool {
-            ProcessInfo.processInfo.environment[variable] == "every-one-passed"
+        /// What the test asks for.
+        enum Asked: String {
+            /// Every scale on the path passed long ago, in the weekly turn.
+            case everyOnePassed = "every-one-passed"
+            /// The path's first scale passed yesterday, due from memory.
+            case firstPassedYesterday = "first-passed-yesterday"
         }
 
-        /// Passes every scale on the path the day before `date`, for the
-        /// person who practices here, when the test asks for it and none
-        /// is passed yet: as the library opens, before any step reads the
-        /// path.
-        static func passEveryOneIfAsked(in journal: Journal, on date: Date) throws {
-            guard everyOnePassed,
+        static var asked: Asked? {
+            ProcessInfo.processInfo.environment[variable].flatMap(Asked.init)
+        }
+
+        /// Passes what the test asks for, before `date`, for the person
+        /// who practices here, when none is passed yet: as the library
+        /// opens, before any step reads the path.
+        static func passIfAsked(in journal: Journal, on date: Date) throws {
+            guard let asked,
                 let person = try journal.peopleAddingFirst(named: PeopleModel.firstName()).first,
                 try journal.scaleProgress(for: person).isEmpty
             else { return }
-            let dayBefore = date.addingTimeInterval(-86_400)
-            for step in ScalePath.beginner {
+            let (steps, daysAgo) =
+                switch asked {
+                // Weeks ago, past their checks from memory.
+                case .everyOnePassed: (ScalePath.beginner, 60)
+                case .firstPassedYesterday: (Array(ScalePath.beginner.prefix(1)), 1)
+                }
+            let passedAt = date.addingTimeInterval(-Double(daysAgo) * 86_400)
+            for step in steps {
                 let parts = Set(step.gate.map(\.rawValue))
                 for part in parts {
                     try journal.pass(
-                        part, of: step.id, allParts: parts, for: person, at: dayBefore)
+                        part, of: step.id, allParts: parts, for: person, at: passedAt)
                 }
             }
         }
