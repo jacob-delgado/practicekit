@@ -227,6 +227,25 @@ struct ClickGridTests {
     }
 
     @Test(arguments: [
+        (typed: 91, estimated: 92, found: 89.4, settles: 89 as Int?),
+        (typed: 90, estimated: 92, found: 91.6, settles: 92),
+        (typed: 88, estimated: 92, found: 184, settles: 92),
+        (typed: 118, estimated: 120, found: 80, settles: nil),
+        (typed: 102, estimated: 100, found: 110, settles: nil),
+        (typed: 96, estimated: 90, found: 50, settles: nil),
+    ])
+    func theBeatsFoundSettleATypedTempoOnlyWhenTheClickPlaysBothAlikeNearTheEstimate(
+        typed: Int, estimated: Int, found: Double, settles: Int?
+    ) {
+        // Act
+        let settled = ClickGrid.tempoSettling(
+            typed, near: estimated, onBeatsAt: found, within: 0.08)
+
+        // Assert
+        #expect(settled == settles)
+    }
+
+    @Test(arguments: [
         (tempo: 92, found: 91.6, plays: true),
         (tempo: 91, found: 91.6, plays: true),
         (tempo: 46, found: 92, plays: true),

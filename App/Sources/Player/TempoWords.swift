@@ -272,23 +272,30 @@ struct TempoWords {
 
     /// For a tempo typed near the one estimated: a tab's tempo is often
     /// rounded, a guess, or another recording's, so the recording's own
-    /// is the better measure, and where the click plays the same beats for
-    /// both, it can't tell them apart.
+    /// is the better measure. Where the beats found settle it
+    /// (``ClickGrid/tempoSettling(_:near:onBeatsAt:within:)``), the tempo
+    /// the click plays for both, which may not be the estimate; nil once
+    /// the click plays the tempo typed, as its line says.
     private var roundingNote: String? {
         guard isEstimated, case .typed(let typed) = choice, let estimated = tempo.fullSpeed,
             typed != estimated, abs(Double(typed) / Double(estimated) - 1) <= Self.roundingLeeway
         else { return nil }
         let tabs = "A tab's tempo is often rounded, a guess, or from another recording"
-        let sameClick = foundBeatsBPM.map {
-            ClickGrid(fullSpeedBPM: typed, foundBPM: $0)
-                == ClickGrid(fullSpeedBPM: estimated, foundBPM: $0)
-        }
-        guard sameClick == true else {
+        guard let foundBeatsBPM,
+            let settled = ClickGrid.tempoSettling(
+                typed, near: estimated, onBeatsAt: foundBeatsBPM, within: Self.roundingLeeway),
+            TempoCorrection.songTempos.contains(Double(settled))
+        else {
             return "Estimated at \(estimated) BPM by listening. \(tabs): keep \(estimated) "
                 + "unless you're sure of \(typed)."
         }
-        return "The beats found come at \(estimated) BPM. \(tabs): choose \(estimated) to "
-            + "match this recording."
+        guard !ClickGrid.canPlay(typed, onBeatsAt: foundBeatsBPM) else { return nil }
+        let beats =
+            settled == Int(foundBeatsBPM.rounded())
+            ? "The beats found come at \(settled) BPM."
+            : "The click plays \(settled) BPM, on the beats found."
+        let match = settled == estimated ? "choose \(settled)" : "type \(settled)"
+        return "\(beats) \(tabs): \(match) to match this recording."
     }
 
     /// How far a tab's tempo can be from the one estimated and still be
