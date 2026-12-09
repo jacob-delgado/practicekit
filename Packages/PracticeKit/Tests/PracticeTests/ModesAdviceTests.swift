@@ -4,24 +4,49 @@ import Theory
 
 struct ModesAdviceTests {
     private static let keysDone = Set(TheoryLesson.keys.map(\.id))
-    private static let bothPositions = Set(ScalePath.pentatonicFirstPositions.map(\.id))
+    private static let allScales = Set(ScalePath.modesFoundations.map(\.id))
 
     @Test func theModesLessonsAdviseWhatIsLeftBeforeThem() {
         // Act
         let advice = TheoryLesson.modesAdvice(
-            done: [], passedScales: [ScalePath.pentatonicFirstPositions[0].id])
+            done: [], passedScales: [ScalePath.modesFoundations[0].id])
 
         // Assert
         #expect(
             advice
-                == "Best after the Keys lessons and position 1 of both pentatonic scales. Still to do: the Keys lessons and G major pentatonic position 1."
+                == "Best after the Keys lessons, A minor pentatonic (position 1), G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1). Still to do: the Keys lessons, G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1)."
         )
+    }
+
+    @Test func withNothingDoneTheAdviceNamesEachOnce() {
+        // Act
+        let advice = TheoryLesson.modesAdvice(done: [], passedScales: [])
+
+        // Assert
+        #expect(
+            advice
+                == "Best after the Keys lessons, A minor pentatonic (position 1), G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1)."
+        )
+    }
+
+    @Test func whereRoomIsShortTheAdviceNamesOnlyWhatIsLeft() {
+        // Act
+        let advice = TheoryLesson.modesStillToDo(
+            done: Self.keysDone, passedScales: Set(ScalePath.modesFoundations.prefix(2).map(\.id)))
+
+        // Assert
+        #expect(
+            advice
+                == "Modes are best after: G major (open position), A natural minor (position 1) and C major (position 1)."
+        )
+        #expect(
+            TheoryLesson.modesStillToDo(done: Self.keysDone, passedScales: Self.allScales) == nil)
     }
 
     @Test func theKeysLessonsAloneAreLeft() {
         // Act
         let advice = TheoryLesson.modesAdvice(
-            done: Set(TheoryLesson.keys.dropLast().map(\.id)), passedScales: Self.bothPositions)
+            done: Set(TheoryLesson.keys.dropLast().map(\.id)), passedScales: Self.allScales)
 
         // Assert
         #expect(advice?.hasSuffix("Still to do: the Keys lessons.") == true)
@@ -29,16 +54,21 @@ struct ModesAdviceTests {
 
     @Test func nothingIsAdvisedOnceAllAreDone() {
         // Act & Assert
-        #expect(
-            TheoryLesson.modesAdvice(done: Self.keysDone, passedScales: Self.bothPositions) == nil)
+        #expect(TheoryLesson.modesAdvice(done: Self.keysDone, passedScales: Self.allScales) == nil)
     }
 
-    @Test func theTwoPositionsAreTheFirstPentatonicBoxesOnThePath() {
+    @Test func theModesAreBuiltFromScalesOnThePath() {
         // Act
-        let titles = ScalePath.pentatonicFirstPositions.map(\.title)
+        let titles = ScalePath.modesFoundations.map(\.title)
 
-        // Assert: both on the path, so passing them there counts
-        #expect(titles == ["A minor pentatonic, position 1", "G major pentatonic, position 1"])
-        #expect(ScalePath.pentatonicFirstPositions.allSatisfy(ScalePath.beginner.contains))
+        // Assert: the pentatonic boxes, then the major or minor each of the
+        // path's modes changes a note of, all on the path, so passing them
+        // there counts
+        #expect(
+            titles == [
+                "A minor pentatonic, position 1", "G major pentatonic, position 1",
+                "G major, open position", "A natural minor, position 1", "C major, position 1",
+            ])
+        #expect(ScalePath.modesFoundations.allSatisfy(ScalePath.beginner.contains))
     }
 }

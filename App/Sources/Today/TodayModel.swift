@@ -3,6 +3,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import Theory
 
 /// Today's plan before a session: the song, the length, the goals, and how
 /// the week is going.
@@ -83,6 +84,9 @@ final class TodayModel {
     /// The path's scale for today's scale drill: on day 7 a passed scale
     /// due for review, else the next on the path; what the step will show.
     private(set) var pathScale: ScaleStep?
+    /// What the modes build on that is still to do, said short for Choose
+    /// Scale to advise when a mode is chosen; nil once all are done.
+    private(set) var modesStillToDo: String?
     /// Whether that scale is a review.
     private(set) var isPathReview = false
     /// The songs practiced, by path, most recent first: what the review
@@ -274,12 +278,6 @@ final class TodayModel {
         }
     }
 
-    /// Reads the scale of the song to work on, among `songs`, again.
-    func readSongScale(in songs: [Song]) {
-        let song = songPath.flatMap { path in songs.first { $0.relativePath == path } }
-        songScale = song.flatMap(SongScale.init(of:))
-    }
-
     /// Drops a song that can no longer play (deleted, or its stems gone).
     func check(_ songs: [Song]) {
         guard let path = focus.song?.path,
@@ -324,6 +322,8 @@ final class TodayModel {
             today: today)
         lessonDays = try journal.lessonDays(for: person, in: interval)
         let passed = try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }
+        modesStillToDo = TheoryLesson.modesStillToDo(
+            done: try journal.theoryLessonsDone(for: person), passedScales: Set(passed.keys))
         let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
@@ -600,5 +600,14 @@ extension TodayModel {
             try journal.setLessonDay(isLesson, on: day, for: person, calendar: calendar)
             refresh(for: person)
         }
+    }
+}
+
+/// The song's own scale, offered beside the path.
+extension TodayModel {
+    /// Reads the scale of the song to work on, among `songs`, again.
+    func readSongScale(in songs: [Song]) {
+        let song = songPath.flatMap { path in songs.first { $0.relativePath == path } }
+        songScale = song.flatMap(SongScale.init(of:))
     }
 }

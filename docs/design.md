@@ -302,7 +302,8 @@ by the input and output latency; tempo and length lock once a loop exists.
     step is the whole song a step faster.
   - Drills: *Warm-up* (today's exercise); *Scale*, the next on the path or
     one chosen (*Choose Scale…* opens a sheet with both). The sheet fits the
-    smallest window without scrolling: the home note in two rows of six,
+    smallest window without scrolling (only a mode's advice beside the
+    song's scale makes it taller): the home note in two rows of six,
     a black key with both its names (D♭/C♯); *Scales* and *Modes* side by
     side, each with what it is, a mode by the note it changes on that home
     ("G major with F, not F♯"); the shape by its frets, up the neck; and
@@ -1308,9 +1309,16 @@ One page with no scrolling:
   after major or minor, or over its chords. Keys then Modes is one path:
   a lesson is done when the person ticks *Done* under its text (nothing
   is inferred), the first lesson not done is *Next*, and each chapter
-  opens on its own first lesson not done. The Modes lessons never lock:
-  until the Keys lessons and position 1 of A minor and G major pentatonic
-  are done, a line over them says what is still to do.
+  opens on its own first lesson not done. The modes never lock; advice
+  names what they are built from, where a mode is chosen: "Best after the
+  Keys lessons, A minor pentatonic (position 1), G major pentatonic
+  (position 1), G major (open position), A natural minor (position 1)
+  and C major (position 1).": the boxes, then the major or minor each of
+  the path's modes changes a note of, adding "Still to do: …" once some
+  are done, over the Modes lessons
+  and above the mode panel's Practice button, and in Choose Scale's
+  preview when a mode is chosen, where room is short, as only what is
+  left ("Modes are best after: …"). Done, it goes.
 
 ### Setlists
 

@@ -18,7 +18,8 @@ struct DrillRows: View {
                     .fixedSize()
                     .sheet(isPresented: $isChoosingScale) {
                         ScaleChooser(
-                            initial: chosenScale, pathTitle: pathTitle, songScale: model.songScale
+                            initial: chosenScale, pathTitle: pathTitle, songScale: model.songScale,
+                            modesStillToDo: model.modesStillToDo
                         ) { drill in
                             if let drill { model.choose(drill) }
                             isChoosingScale = false
