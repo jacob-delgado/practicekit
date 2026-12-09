@@ -35,6 +35,20 @@ struct SongChordsTests {
         #expect(chords.voicing(for: chordF)?.chart == "133211")
     }
 
+    @Test(arguments: ["Bm", "Dm", "Em"])
+    func aFourStringShapeChosenStaysChosenWhereverItsRootIs(symbol: String) throws {
+        // Arrange
+        var chords = SongChords()
+        let chord = try Self.chord(symbol)
+        chords.append(chord)
+
+        // Act
+        chords.choose("small", for: chord)
+
+        // Assert
+        #expect(chords.voicing(for: chord)?.id == "small")
+    }
+
     /// G to C, which can share a capo on fret 3 or 5 (G also has one on 7).
     private static func gToC() throws -> SongChords {
         var chords = SongChords()

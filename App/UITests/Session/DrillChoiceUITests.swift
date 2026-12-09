@@ -242,4 +242,40 @@ final class DrillChoiceUITests: XCTestCase {
         XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testTheChooserOffersBSevenAndTheFirstMinorBarreChords() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+
+        // Act: open the chooser
+        app.chooseDrill("Chord changes")
+        let from = app.sheets.radioGroups.matching(identifier: "From").firstMatch
+        XCTAssertTrue(from.waitForExistence(timeout: 5))
+
+        // Assert: offered
+        for chord in ["B7", "Bm", "F♯m"] {
+            XCTAssertTrue(from.radioButtons[chord].exists, chord)
+        }
+
+        // Act: Bm to F♯m, for five minutes
+        pick("Bm", in: "From", app)
+        pick("F♯m", in: "To", app)
+        app.sheets.buttons["Choose"].click()
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+
+        // Assert: each in the shape beginners learn, the barre offered too
+        XCTAssertTrue(app.staticTexts["Bm to F♯m"].waitForExistence(timeout: 10))
+        for (chord, charts) in [("Bm", ["xx4432", "x24432"]), ("F♯m", ["xx4222", "244222"])] {
+            let ways = app.groups["Ways to play \(chord)"]
+            for chart in charts {
+                let way = ways.buttons.matching(NSPredicate(format: "label CONTAINS %@", chart))
+                XCTAssertTrue(way.firstMatch.exists, "\(chord) \(chart)")
+            }
+        }
+        try app.auditAccessibility()
+    }
 }

@@ -36,7 +36,7 @@ struct VoicingTests {
         ("C", "open", "Open chord"), ("G", "capo-3-E", "E shape, capo 3"),
         ("C", "power-A", "C5 power chord"), ("F", "small", "Four-string shape"),
         ("F", "barre-E", "E-shape barre"), ("C", "barre-A", "A-shape barre"),
-        ("G", "open-324", "Open chord, fingers 3-2-4"),
+        ("G", "open-324", "Open chord, fingers 3-2-4"), ("Bm", "small", "Four-string shape"),
     ])
     func eachWayIsNamedForHowItIsPlayed(symbol: String, id: String, title: String) throws {
         // Act
@@ -58,6 +58,10 @@ struct VoicingTests {
             "G", "open-324",
             "For changing to C: the ring and middle fingers keep their shape and move over one string."
         ),
+        (
+            "Bm", "small",
+            "The A-shape barre's top four strings at fret 2, with no barre to press."
+        ),
     ])
     func aShapesNoteSaysWhatTheHandDoes(symbol: String, id: String, note: String) throws {
         // Act
@@ -77,6 +81,42 @@ struct VoicingTests {
         // Assert: the 2-1-3 first, as before, and the 3-2-4 beside it
         #expect(opens.map(\.chart) == ["320003", "320003"])
         #expect(opens.map(\.fingers) == [[2, 1, nil, nil, nil, 3], [3, 2, nil, nil, nil, 4]])
+    }
+
+    @Test(arguments: [
+        ("B7", "x21202", [nil, 2, 1, 3, nil, 4]),
+        ("Bm", "xx4432", [nil, nil, 3, 4, 2, 1]),
+        ("F♯m", "xx4222", [nil, nil, 3, 1, 1, 1]),
+    ])
+    func aChordsEasiestWayIsTheOneBeginnersLearn(
+        symbol: String, chart: String, fingers: [Int?]
+    ) throws {
+        // Arrange
+        let chord = try #require(Chord(symbol: symbol))
+
+        // Act
+        let easiest = try #require(ChordShapes.ways(toPlay: chord).first)
+
+        // Assert
+        #expect(easiest.chart == chart)
+        #expect(easiest.fingers == fingers)
+    }
+
+    @Test(arguments: [
+        ("Bm", "x24432", [nil, 1, 3, 4, 2, 1]), ("F♯m", "244222", [1, 3, 4, 1, 1, 1]),
+    ])
+    func aMinorChordsSecondFretBarreIsOffered(
+        symbol: String, chart: String, fingers: [Int?]
+    ) throws {
+        // Arrange
+        let chord = try #require(Chord(symbol: symbol))
+
+        // Act
+        let barre = ChordShapes.ways(toPlay: chord).first { $0.chart == chart }
+
+        // Assert
+        #expect(barre?.kind == .barre)
+        #expect(barre?.fingers == fingers)
     }
 }
 
