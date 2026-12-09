@@ -369,6 +369,7 @@ struct SongPickerSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
+                .disabled(selection == nil)
             }
         }
         .padding(20)
