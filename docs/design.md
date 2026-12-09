@@ -329,7 +329,9 @@ by the input and output latency; tempo and length lock once a loop exists.
   46-minute plan", which reads as the length chosen lost), and says so:
   "Over 90 minutes is better as two sittings. This plan is the first 46
   minutes; then take at least 90 minutes off the guitar, and come back to
-  Today for the other 45." Segments under the plan, *Two Sittings* and
+  Today for the other 45." That note is the heading's subtitle, above
+  the tiles. Segments in the heading's row, by *Edit Plan…* (on the line
+  under the heading when the row can't hold them), *Two Sittings* and
   *One Sitting*, show the way chosen and change it (the Session menu has
   *Plan as One Sitting* and *Plan as Two Sittings*). One sitting plans all
   of it at once, its break nearest an hour in a real one of 20 minutes,
