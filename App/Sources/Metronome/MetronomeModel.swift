@@ -74,6 +74,8 @@ final class MetronomeModel {
             player.stop()
             state = .stopped
         case .stopped:
+            // A lead-in may have left its own settings in the player.
+            player.settings = settings
             player.start()
             state = .running
         case .unavailable:
@@ -140,5 +142,41 @@ final class MetronomeModel {
     /// Reads the beat the audio thread last played, for the lights.
     func pollBeat() {
         beat = player?.beat
+    }
+
+    /// Ends the lead-in under way once it is over.
+    @ObservationIgnored private var leadInEnd: Task<Void, Never>?
+
+    /// Counts in something that starts on the bar after it, as the click
+    /// counts itself in (``MetronomeSettings/leadInBars``), from the first
+    /// beat of a bar: a click running goes on after it; otherwise the
+    /// clicks stop with it. Returns how many seconds it lasts; none when
+    /// the click can't play.
+    func leadIn() -> TimeInterval {
+        guard let player else { return 0 }
+        player.settings = isRunning ? settings.leadingIn : settings.leadInAlone
+        player.start()
+        let seconds = settings.leadInSeconds
+        leadInEnd?.cancel()
+        leadInEnd = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(seconds))
+            } catch {
+                // Cancelled: a newer lead-in, or this one ended early.
+                return
+            }
+            self?.endLeadIn()
+        }
+        return seconds
+    }
+
+    /// Ends the lead-in under way, early or once over: the click plays by
+    /// its own settings again, and stops unless the person has it running.
+    func endLeadIn() {
+        guard let leadInEnd else { return }
+        leadInEnd.cancel()
+        self.leadInEnd = nil
+        if !isRunning { player?.stop() }
+        player?.settings = settings
     }
 }

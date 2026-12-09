@@ -169,4 +169,31 @@ struct MetronomeSettingsTests {
         // Assert
         #expect((0..<2).map(settings.emphasis(ofBeat:)) == [.silent, .normal])
     }
+
+    @Test(arguments: [(0, 1), (1, 1), (2, 2)])
+    func aLeadInIsTheCountInChosenAndAtLeastABar(chosen: Int, bars: Int) {
+        // Arrange
+        var settings = MetronomeSettings()
+
+        // Act
+        settings.countInBars = chosen
+
+        // Assert
+        #expect(settings.leadInBars == bars)
+        #expect(settings.leadInAlone.countInBars == bars)
+        #expect(settings.leadingIn.countInBars == bars)
+    }
+
+    @Test(arguments: [(Meter(beats: 4, noteValue: 4), 2.0), (Meter(beats: 6, noteValue: 8), 1.0)])
+    func aLeadInLastsItsBarsCountedBeatsAtTheTempo(meter: Meter, seconds: Double) {
+        // Arrange: 120 BPM, a half second a counted beat
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 120
+
+        // Act
+        settings.setMeter(meter)
+
+        // Assert
+        #expect(settings.leadInSeconds == seconds)
+    }
 }

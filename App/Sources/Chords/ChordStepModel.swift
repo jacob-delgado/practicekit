@@ -181,16 +181,40 @@ final class ChordStepModel {
         }
     }
 
-    /// Starts a minute on the chosen change.
-    func startDrill(at date: Date = .now) {
-        do { try drill.start(at: date, seconds: Self.drillSeconds) } catch {
+    /// Starts a minute on the chosen change after `countIn` seconds of
+    /// count-in.
+    func startDrill(at date: Date = .now, countIn: TimeInterval = 0) {
+        do { try drill.start(at: date, seconds: Self.drillSeconds, countIn: countIn) } catch {
             Self.nothingToDo(error)
         }
     }
 
-    /// Moves the drill on when its minute is up.
+    /// Ends the minute under way at once, with no count to save.
+    func stopDrill() {
+        do { try drill.stop() } catch { Self.nothingToDo(error) }
+    }
+
+    /// Starts the minute under way over, after `countIn` seconds of
+    /// count-in.
+    func restartDrill(at date: Date = .now, countIn: TimeInterval = 0) {
+        do { try drill.restart(at: date, seconds: Self.drillSeconds, countIn: countIn) } catch {
+            Self.nothingToDo(error)
+        }
+    }
+
+    /// Whether the minute is counting in.
+    var isCountingIn: Bool {
+        if case .chosen(_, .countingIn) = drill { true } else { false }
+    }
+
+    /// Moves the drill on when its count-in or its minute is up. A copy
+    /// is ticked, and kept only once it moves: the clock ticks many times
+    /// a second, and a mutating call on the observed drill tells every
+    /// view that reads it that it changed, even when it didn't.
     func tick(_ date: Date = .now) {
-        _ = drill.tick(at: date)
+        var ticked = drill
+        _ = ticked.tick(at: date)
+        if ticked != drill { drill = ticked }
     }
 
     /// Holds a running minute while the session is paused.

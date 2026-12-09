@@ -144,3 +144,30 @@ public struct MetronomeSettings: Equatable, Sendable {
         return bar % (gapBarsOn + gapBarsOff) >= gapBarsOn
     }
 }
+
+/// A lead-in: the click's count-in, played before something that starts
+/// on the bar after it, like a minute of chord changes.
+extension MetronomeSettings {
+    /// The bars of a lead-in: the count-in chosen, at least one, since a
+    /// lead-in is what it is for.
+    public var leadInBars: Int { max(countInBars, 1) }
+
+    /// How long a lead-in lasts, in seconds: its bars' counted beats at
+    /// the tempo.
+    public var leadInSeconds: Double { Double(leadInBars * beatsPerBar) * 60 / tempoBPM }
+
+    /// These settings with the lead-in as their count-in, the rhythm
+    /// clicking on after it as set.
+    public var leadingIn: MetronomeSettings {
+        var settings = self
+        settings.countInBars = leadInBars
+        return settings
+    }
+
+    /// The lead-in alone: its count-in, then every beat silent.
+    public var leadInAlone: MetronomeSettings {
+        var settings = leadingIn
+        for beat in 0..<8 { settings.setEmphasis(.silent, ofBeat: beat) }
+        return settings
+    }
+}

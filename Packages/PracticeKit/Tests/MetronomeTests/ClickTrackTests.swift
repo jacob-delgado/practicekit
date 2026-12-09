@@ -220,6 +220,36 @@ struct ClickTrackTests {
         #expect(settings.countInBars == 2)
     }
 
+    @Test func aLeadInAloneCountsInABarThenFallsSilent() {
+        // Arrange: 2/4 at 240 BPM in eighths, no count-in chosen
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(Meter(beats: 2, noteValue: 4))
+        settings.clicksPerBeat = 2
+
+        // Act
+        let clicks = Self.clicks(settings.leadInAlone, seconds: 1.4)
+
+        // Assert: the bar's clicks, every eighth as the rhythm sets, the
+        // first accented, then nothing
+        #expect(clicks.map(\.frame) == [0, 6_000, 12_000, 18_000])
+        #expect(clicks[0].peak > clicks[2].peak)
+    }
+
+    @Test func aLeadInIntoTheClickCountsInThenPlaysItsRhythm() {
+        // Arrange: 2/4 at 240 BPM, backbeat only, no count-in chosen
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(Meter(beats: 2, noteValue: 4))
+        settings.apply(.backbeat)
+
+        // Act
+        let clicks = Self.clicks(settings.leadingIn, seconds: 0.95)
+
+        // Assert: both beats counted in, then only beat 2
+        #expect(clicks.map(\.frame) == [0, 12_000, 36_000])
+    }
+
     @Test func tempoStaysWithinRange() {
         // Arrange
         var settings = MetronomeSettings()
