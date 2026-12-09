@@ -60,6 +60,13 @@ build: gen
 check-launch: build
     scripts/check-app-settles.sh "{{ derived_data }}/Build/Products/Debug/PracticeKit.app/Contents/MacOS/PracticeKit"
 
+# Release optimizes across modules, which crashed the compiler where
+# Debug built cleanly (0.2.0 and 0.2.1 never shipped), so CI builds both.
+#
+# Build the app as a release builds it, without its version or update key
+build-release: gen
+    xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release -destination 'generic/platform=macOS' -derivedDataPath tmp/DerivedData.release.noindex build -quiet
+
 # Build and open the app
 run: build
     open "{{ derived_data }}/Build/Products/Debug/PracticeKit.app"
@@ -195,7 +202,7 @@ secrets-history:
     gitleaks git --redact --no-banner
 
 # The full gate CI runs (UI tests run separately as test-ui)
-check: lint test-cover test-scripts secrets
+check: lint test-cover test-scripts secrets build-release
     swift test --package-path Tools/TestShape --quiet
 
 # Remove build output
