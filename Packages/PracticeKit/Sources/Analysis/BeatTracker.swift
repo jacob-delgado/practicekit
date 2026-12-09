@@ -2,10 +2,15 @@ import Accelerate
 import Audio
 import Foundation
 
-/// Where a song's beats fall, in seconds from its start.
+/// Where a song's beats fall, in seconds from its start, and how strongly
+/// each is struck.
 public struct BeatGrid: Equatable, Sendable {
     /// Each beat's time, in order.
     public let beats: [Double]
+    /// Each beat's onset strength, in step with ``beats``: how sharply the
+    /// sound rises there, in standard deviations of the song's rises, so a
+    /// downbeat or backbeat the band leans on stands above an offbeat.
+    public let strengths: [Double]
 
     /// The average tempo between the first and last beat.
     public var tempoBPM: Double? {
@@ -40,7 +45,8 @@ public enum BeatTracker {
         // onset sits about a window length after the frame starts.
         let lead = Double(spectrogram.fftSize) - Double(spectrogram.hop) / 2
         return BeatGrid(
-            beats: beats.map { (Double($0 * spectrogram.hop) + lead) / audio.sampleRate })
+            beats: beats.map { (Double($0 * spectrogram.hop) + lead) / audio.sampleRate },
+            strengths: beats.map { onsets[$0] })
     }
 
     /// The highest-scoring beat frames: each beat adds its onset strength
