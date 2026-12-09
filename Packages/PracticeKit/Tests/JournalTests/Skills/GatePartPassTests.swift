@@ -37,10 +37,32 @@ struct GatePartPassTests {
         }
 
         // Act
-        try journal.unpass("Am-1", keeping: ["one"], for: sam)
+        try journal.unpass("Am-1", keeping: ["one"], markedKnownAt: Self.monday + 60, for: sam)
 
         // Assert
         #expect(try journal.gatePartPasses(for: sam).map(\.part) == ["one"])
+    }
+
+    @Test func undoingKnowingASlippedScaleKeepsWhenItsPartsFirstPassed() throws {
+        // Arrange: passed, slipped weeks later, then marked known
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for part in ["one", "two", "eyesClosed"] {
+            try journal.pass(part, of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
+        }
+        let weeksLater = Self.monday + 21 * 86_400
+        try journal.recordSlip(of: "Am-1", relearning: "one", for: sam, at: weeksLater)
+        try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: weeksLater + 60)
+
+        // Act
+        try journal.unpass(
+            "Am-1", keeping: ["two", "eyesClosed"], markedKnownAt: weeksLater + 60, for: sam)
+
+        // Assert
+        #expect(
+            try journal.gatePartPasses(for: sam).filter { $0.part == "one" } == [
+                PartPassed(scaleID: "Am-1", part: "one", at: Self.monday)
+            ])
     }
 
     @Test func aScaleForgottenLeavesNoPasses() throws {
@@ -50,7 +72,7 @@ struct GatePartPassTests {
         try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
 
         // Act
-        try journal.unpass("Am-1", keeping: [], for: sam)
+        try journal.unpass("Am-1", keeping: [], markedKnownAt: Self.monday, for: sam)
 
         // Assert
         #expect(try journal.gatePartPasses(for: sam).isEmpty)

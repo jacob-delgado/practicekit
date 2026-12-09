@@ -120,9 +120,13 @@ extension Journal {
     }
 
     /// Puts `person`'s progress on `scaleID` back to `parts` passed, and the
-    /// scale not passed: undoing marking it known. With no parts, the
-    /// scale is forgotten, as if never started.
-    public func unpass(_ scaleID: String, keeping parts: [String], for person: Person) throws {
+    /// scale not passed: undoing marking it known at `date`. With no parts,
+    /// the scale is forgotten, as if never started. Only the passes
+    /// marking it known added go: a part passed before, and passed again
+    /// after the scale slipped, keeps when it was first passed.
+    public func unpass(
+        _ scaleID: String, keeping parts: [String], markedKnownAt date: Date, for person: Person
+    ) throws {
         guard let progress = try scaleProgress(for: person)[scaleID] else { return }
         if parts.isEmpty {
             context.delete(progress)
@@ -135,6 +139,7 @@ extension Journal {
             model: GatePartPass.self,
             where: #Predicate {
                 $0.personID == id && $0.scaleID == scaleID && !parts.contains($0.part)
+                    && $0.passedAt >= date
             })
         try commit()
     }

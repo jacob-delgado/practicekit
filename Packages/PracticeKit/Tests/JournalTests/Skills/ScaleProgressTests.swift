@@ -72,7 +72,7 @@ struct ScaleProgressTests {
         }
 
         // Act: undone
-        try journal.unpass("A-minor", keeping: ["one"], for: sam)
+        try journal.unpass("A-minor", keeping: ["one"], markedKnownAt: Self.monday, for: sam)
 
         // Assert: not passed, with "one" still passed
         let progress = try #require(try journal.scaleProgress(for: sam)["A-minor"])
@@ -88,7 +88,7 @@ struct ScaleProgressTests {
         }
 
         // Act
-        try journal.unpass("A-minor", keeping: [], for: sam)
+        try journal.unpass("A-minor", keeping: [], markedKnownAt: Self.monday, for: sam)
 
         // Assert
         #expect(try journal.scaleProgress(for: sam)["A-minor"] == nil)
