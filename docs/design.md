@@ -795,7 +795,8 @@ suggestion the user takes is recorded.
   the song, not the tab; where a bar picks out its chord (every note the
   chord's, on three strings or more, each string keeping one fret) it says
   "hold the chord", so a novice holds the shape rather than fretting note
-  by note. *Loop Bars…* loops by bar number. Older Guitar Pro files are
+  by note. Each bar's number sits above the staff at its bar line, as
+  printed music numbers bars. *Loop Bars…* loops by bar number. Older Guitar Pro files are
   #201.
 - **Notes** (#11): *Show Notes* (⌃⌘N) puts a piano roll under the waveform
   for Guitar & Other, Bass or Vocals, following playback (the waveform's
