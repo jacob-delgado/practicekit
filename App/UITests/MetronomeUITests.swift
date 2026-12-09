@@ -85,6 +85,24 @@ final class MetronomeUITests: XCTestCase {
     }
 
     @MainActor
+    func testSevenEightAsTwoTwoThreeAccentsTheStartOfEachGroup() throws {
+        // Arrange
+        let app = openMetronome()
+        let window = app.windows["Metronome"]
+        window.radioButtons["7/8"].click()
+
+        // Act
+        window.radioButtons["2+2+3"].click()
+
+        // Assert: beats 1, 3 and 5 accented, the rest normal
+        XCTAssertTrue(window.buttons["Beat 3: accent"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 5: accent"].exists)
+        XCTAssertTrue(window.buttons["Beat 4: normal"].exists)
+        XCTAssertTrue(window.buttons["Beat 7: normal"].exists)
+        XCTAssertEqual(window.radioButtons["2+2+3"].value as? Int, 1)
+    }
+
+    @MainActor
     func testABeatSetByHandShowsTheEmphasisAsCustom() throws {
         // Arrange
         let app = openMetronome()

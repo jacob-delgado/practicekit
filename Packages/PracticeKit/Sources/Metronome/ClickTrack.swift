@@ -82,11 +82,14 @@ public struct ClickTrack: Sendable {
         guard let voices = sounds.voices(for: settings.sound) else { return }
         let words = settings.sound == .spoken ? spoken : nil
         if bar < countIn {
-            // The count-in: every beat, the first accented, no subdivisions.
+            // The count-in: every beat, no subdivisions; the first accented,
+            // and any the bar accents, so a grouping is counted in as it
+            // is played.
             guard !isSubdivision else { return }
+            let isAccent = beat == 0 || settings.emphasis(ofBeat: beat) == .accent
             play(
-                words?.word(forBeat: beat) ?? (beat == 0 ? voices.accent : voices.normal),
-                gain: words == nil || beat == 0 ? 1 : 0.8)
+                words?.word(forBeat: beat) ?? (isAccent ? voices.accent : voices.normal),
+                gain: words == nil || isAccent ? 1 : 0.8)
             return
         }
         guard !settings.isGap(bar: bar - countIn) else { return }
