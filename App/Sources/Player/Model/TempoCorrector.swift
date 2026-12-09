@@ -33,17 +33,37 @@ final class TempoCorrector {
         }
     }
 
-    /// A song's full speed corrected and its runs moved: for what keeps a
-    /// run's tempo in memory (a session's first runs) to move it too.
+    /// A change to a song's tempo saved, partly saved or undone: for what
+    /// keeps a run's tempo in memory (a session's first runs) to move it
+    /// too, and for an undo of an older change of the song to go, as what
+    /// it would put back is gone.
     struct Correction: Equatable {
-        /// Tells one correction from the next, of the same song and change.
+        /// Tells one change from the next, of the same song and tempos.
         let id = UUID()
         let songPath: String
-        let change: FullSpeedChange
+        /// A change partly saved before whose runs moved first; nil when
+        /// none was waiting.
+        var finishing: Move?
+        /// How this change moved the runs; nil when none moved (a tempo
+        /// confirmed, or saved without its runs).
+        var move: Move?
+        /// The change this one undoes, whose runs were put back exactly
+        /// as they were; nil for a change made.
+        var undoing: UUID?
     }
 
-    /// The last correction saved; nil before any.
+    /// Runs moved by a change of full speed: those played before a time.
+    struct Move: Equatable {
+        let change: FullSpeedChange
+        /// Runs played since were at the new tempo already.
+        let playedBefore: Date
+    }
+
+    /// The last change saved; nil before any.
     private(set) var lastCorrection: Correction?
+    /// The last change of each song, by its path: only that one can be
+    /// undone, or redone once undone.
+    @ObservationIgnored private var latest: [String: UUID] = [:]
 
     /// Why a tempo couldn't be saved.
     enum Failure: Error {
@@ -51,18 +71,27 @@ final class TempoCorrector {
         case journalNotOpened
         /// The correction needs a tempo the song, as saved, hasn't got.
         case noTempoToCorrect
+        /// The song's tempo changed since, so an undo or redo of an older
+        /// change has nothing left to put back.
+        case changedSince
     }
 
     /// A song whose new tempo is saved but whose runs couldn't be moved
     /// nor its old info put back.
     private struct Disagreeing {
-        /// The info its runs are still at: the next change to its tempo
-        /// starts from it, so the runs end up agreeing with what's saved.
-        let previous: SongInfo
+        /// The change partly saved: Try Again saves it again, and any
+        /// other change of the song moves its runs first, so a change
+        /// always moves them from one tempo.
+        let saving: Saving
         /// When the new tempo was saved: runs played since are at it
-        /// already, so they don't move. The app quitting first leaves the
-        /// runs at the old tempo until it's changed again.
+        /// already, so they don't move with it. The app quitting first
+        /// leaves the runs at the old tempo until it's changed again.
         let since: Date
+
+        /// Whether `other` is this change again (Try Again).
+        func isSaving(_ other: Saving) -> Bool {
+            saving.previous == other.previous && saving.info == other.info
+        }
     }
 
     /// The songs whose runs disagree with their tempo, by the song's path.
@@ -73,6 +102,15 @@ final class TempoCorrector {
         let saving: Saving
         /// The runs and goals moved, as they were; nil when none moved.
         let moved: MovedTempos?
+        /// The change published for it.
+        let correction: Correction
+    }
+
+    /// A tempo change undone, for Redo to save again.
+    struct Undone {
+        let saved: Saved
+        /// The change published for the undo.
+        let correction: Correction
     }
 
     @ObservationIgnored private let journal: Journal?
@@ -103,9 +141,7 @@ final class TempoCorrector {
         } else {
             info = saved.confirmingTempo()
         }
-        return Saving(
-            song: song, previous: disagreeing[song.relativePath]?.previous ?? saved, info: info,
-            items: try items(of: song))
+        return Saving(song: song, previous: saved, info: info, items: try items(of: song))
     }
 
     /// What a correction of `song`'s tempo moves, said before one is
@@ -137,49 +173,99 @@ final class TempoCorrector {
     /// Saves `saving`: the song's info, and the journal's runs and goals at
     /// the old tempo moved with it. Both are saved or neither; when the
     /// info can't be put back either, the failure says the song has its new
-    /// tempo and its runs the old, for Try Again to make them agree.
+    /// tempo and its runs the old, for Try Again to make them agree. A
+    /// change partly saved before is finished first.
     @discardableResult
     func save(_ saving: Saving) throws -> Saved {
         let path = saving.song.relativePath
-        let movesBefore = disagreeing[path]?.since ?? .now
+        let pending = disagreeing[path]
+        let isTryAgain = pending?.isSaving(saving) == true
+        let movesBefore = (isTryAgain ? pending?.since : nil) ?? .now
+        var correction = Correction(songPath: path)
         var moved: MovedTempos?
         do {
             try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
-                guard let change = saving.change else { return }
-                guard let journal else { throw Failure.journalNotOpened }
-                moved = try journal.rescaleTempos(
-                    ofSong: path, items: saving.items, by: change, recordedBefore: movesBefore)
+                if let pending, !isTryAgain {
+                    // The runs from before the change partly saved move to
+                    // it first, so this one moves them all from one tempo.
+                    correction.finishing = try move(pending.saving, playedBefore: pending.since)
+                    disagreeing[path] = nil
+                }
+                moved = try moveRuns(of: saving, playedBefore: movesBefore)
             }
         } catch is SongInfo.Disagreement {
-            disagreeing[path] =
-                disagreeing[path] ?? Disagreeing(previous: saving.previous, since: .now)
+            if disagreeing[path] == nil {
+                disagreeing[path] = Disagreeing(saving: saving, since: .now)
+            }
+            publish(correction)
             throw LibraryProblems.PartlySaved(
                 saved: "\(saving.song.name)'s new tempo",
                 notDone: "move the runs played at its old tempo to match")
+        } catch {
+            // A change partly saved before may have finished even so.
+            if correction.finishing != nil { publish(correction) }
+            throw error
         }
         disagreeing[path] = nil
-        changed(saving.song, by: saving.change)
-        return Saved(saving: saving, moved: moved)
+        correction.move = saving.change.map { Move(change: $0, playedBefore: movesBefore) }
+        return Saved(saving: saving, moved: moved, correction: publish(correction))
+    }
+
+    /// Moves `saving`'s runs played before `date`, saying how; nil when
+    /// its full speed doesn't change.
+    private func move(_ saving: Saving, playedBefore date: Date) throws -> Move? {
+        guard try moveRuns(of: saving, playedBefore: date) != nil, let change = saving.change else {
+            return nil
+        }
+        return Move(change: change, playedBefore: date)
+    }
+
+    /// Moves the journal's runs and goals by `saving`'s change, those
+    /// played or set before `date`; nil when it changes no full speed.
+    private func moveRuns(of saving: Saving, playedBefore date: Date) throws -> MovedTempos? {
+        guard let change = saving.change else { return nil }
+        guard let journal else { throw Failure.journalNotOpened }
+        return try journal.rescaleTempos(
+            ofSong: saving.song.relativePath, items: saving.items, by: change,
+            recordedBefore: date)
     }
 
     /// Puts `saved`'s song back at the tempo it had, estimated again if it
     /// was, and its runs and goals as they were. Both are put back or
-    /// neither.
-    func undo(_ saved: Saved) throws {
+    /// neither. Only the song's last change can be undone: once it changed
+    /// again, in any window, ``Failure/changedSince``; Redo saves the
+    /// change again (``save(_:)``).
+    func undo(_ saved: Saved) throws -> Undone {
         let saving = saved.saving
+        let path = saving.song.relativePath
+        guard isLatest(saved.correction) else { throw Failure.changedSince }
         try saving.previous.putBack(to: SongInfo.url(in: saving.song.folder), over: saving.info) {
             guard let moved = saved.moved else { return }
             guard let journal else { throw Failure.journalNotOpened }
             try journal.restoreTempos(moved)
         }
-        changed(
-            saving.song, by: saving.change.flatMap { FullSpeedChange(from: $0.new, to: $0.old) })
+        let back = saving.change.flatMap { FullSpeedChange(from: $0.new, to: $0.old) }
+        let correction = publish(
+            Correction(
+                songPath: path, move: back.map { Move(change: $0, playedBefore: .now) },
+                undoing: saved.correction.id))
+        return Undone(saved: saved, correction: correction)
     }
 
-    /// Says `song`'s tempo changed: every window reads the library again,
-    /// and what keeps runs in memory moves them by `change`.
-    private func changed(_ song: Song, by change: FullSpeedChange?) {
+    /// Whether `correction` is its song's last change, so Undo or Redo
+    /// can act on it.
+    func isLatest(_ correction: Correction) -> Bool {
+        latest[correction.songPath] == correction.id && disagreeing[correction.songPath] == nil
+    }
+
+    /// Says a song's tempo changed: every window reads the library again,
+    /// what keeps runs in memory moves them, and an undo of an older change
+    /// of the song goes.
+    @discardableResult
+    private func publish(_ correction: Correction) -> Correction {
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
-        if let change { lastCorrection = Correction(songPath: song.relativePath, change: change) }
+        latest[correction.songPath] = correction.id
+        lastCorrection = correction
+        return correction
     }
 }

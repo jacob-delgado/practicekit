@@ -141,7 +141,7 @@ struct MainWindow: View {
         // A tempo corrected mid-session moves the runs it remembers too.
         .onChange(of: tempoCorrector.lastCorrection) { _, correction in
             guard let correction else { return }
-            session?.tempoCorrected(ofSong: correction.songPath, by: correction.change)
+            session?.tempoCorrected(correction)
         }
         // A song whose sections have rigs switches the live rig as it plays.
         .onChange(of: player?.sectionRigSlot) { _, slot in

@@ -80,6 +80,7 @@ extension PlayerModel {
     private func offerUndo(
         of saved: TempoCorrector.Saved, with corrector: TempoCorrector, on undoManager: UndoManager?
     ) {
+        tempoUndoable = saved.correction.id
         undoManager?.registerUndo(withTarget: self) { model in
             model.undo(saved, with: corrector, on: undoManager)
         }
@@ -93,14 +94,32 @@ extension PlayerModel {
     ) {
         let song = saved.saving.song
         problems.attempt(.notSaved("\(song.name)'s tempo", of: song.folder)) { [weak self] in
-            try corrector.undo(saved)
+            let undone: TempoCorrector.Undone
+            do {
+                undone = try corrector.undo(saved)
+            } catch TempoCorrector.Failure.changedSince {
+                // Changed again elsewhere a moment before: that change
+                // stands, and there is nothing to undo or to try again.
+                return
+            }
             guard let self else { return }
             show(saved.saving.previous, of: song)
+            tempoUndoable = undone.correction.id
             undoManager?.registerUndo(withTarget: self) { model in
-                model.save(saved.saving, with: corrector, undoingWith: undoManager)
+                model.redo(undone, with: corrector, on: undoManager)
             }
             undoManager?.setActionName(Self.undoTempoName)
         }
+    }
+
+    /// Saves an undone change again, as when it was made, unless the
+    /// song's tempo changed since.
+    private func redo(
+        _ undone: TempoCorrector.Undone, with corrector: TempoCorrector,
+        on undoManager: UndoManager?
+    ) {
+        guard corrector.isLatest(undone.correction) else { return }
+        save(undone.saved.saving, with: corrector, undoingWith: undoManager)
     }
 
     /// What Edit › Undo and Redo name a change to the song's tempo.
