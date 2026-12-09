@@ -89,15 +89,27 @@ public struct SongInfo: Equatable, Sendable {
     /// with it (the journal's runs at a song's old tempo). If that fails,
     /// `previous`, the info that was there, is saved back before the
     /// failure is passed on, so the song and what goes with it never
-    /// disagree.
+    /// disagree; if that fails too, ``Disagreement`` says they do.
     public func save(to url: URL, over previous: SongInfo, alongside: () throws -> Void) throws {
         try save(to: url)
         do {
             try alongside()
-        } catch {
-            try previous.putBack(at: url)
-            throw error
+        } catch let changeFailure {
+            do {
+                try previous.putBack(at: url)
+            } catch {
+                throw Disagreement(cause: changeFailure)
+            }
+            throw changeFailure
         }
+    }
+
+    /// The info was saved, but what goes with it failed and the info that
+    /// was there couldn't be put back: the two disagree until a save of
+    /// both works.
+    public struct Disagreement: Error {
+        /// Why what goes with the info failed.
+        public let cause: any Error
     }
 
     /// Saves the info back as it was before a save whose other half
