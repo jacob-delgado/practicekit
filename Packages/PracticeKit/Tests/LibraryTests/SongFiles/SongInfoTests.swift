@@ -184,6 +184,20 @@ struct SongInfoTests {
             fixed == SongInfo(tempoBPM: corrected, isTempoConfirmed: true, title: "Harbor Road"))
     }
 
+    @Test(arguments: [(TempoCorrection.halve, 46.0), (.double, 184)])
+    func aCorrectionIsOfTheTempoShownAndSavesAWholeTempo(
+        correction: TempoCorrection, corrected: Double
+    ) {
+        // Arrange: found at 91.6, shown as 92
+        let info = SongInfo(tempoBPM: 91.6)
+
+        // Act
+        let fixed = info.correctingTempo(correction)
+
+        // Assert: of 92, never 45.8 or 183.2
+        #expect(fixed?.tempoBPM == corrected)
+    }
+
     @Test func aTempoWithNothingFoundCanOnlyBeTapped() {
         // Arrange
         let info = SongInfo()

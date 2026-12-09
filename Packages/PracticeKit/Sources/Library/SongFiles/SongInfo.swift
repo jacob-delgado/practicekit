@@ -62,10 +62,11 @@ public struct SongInfo: Equatable, Sendable {
             artist: stored.artist, album: stored.album)
     }
 
-    /// The info with its tempo corrected and so confirmed; nil when there
+    /// The info with its tempo corrected and so confirmed: worked out from
+    /// the tempo shown, ``fullSpeedBPM``, and saved whole; nil when there
     /// is no tempo to correct and `correction` needs one.
     public func correctingTempo(_ correction: TempoCorrection) -> SongInfo? {
-        correction.corrected(tempoBPM).map { withTempo($0) }
+        correction.corrected(fullSpeedBPM).map { withTempo(Double($0)) }
     }
 
     /// The info with its tempo confirmed as it is.
