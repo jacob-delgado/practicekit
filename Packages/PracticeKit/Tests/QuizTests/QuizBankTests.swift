@@ -151,6 +151,26 @@ struct QuizBankTests {
         #expect(question.explanation.hasPrefix(opening), "\(question.explanation)")
     }
 
+    /// Every interval in a recipe is counted, the fifth too: "(7)"
+    /// alone left a beginner to guess what 7 counts.
+    @Test(arguments: [
+        (
+            "chords.notes.D",
+            "D F♯ A is D major: a major third (4 half steps) and a perfect fifth (7 half steps) above D."
+        ),
+        (
+            "chords.notes.Bdim",
+            "B D F is Bdim: a minor third (3 half steps) and a flat fifth (6 half steps) above B."
+        ),
+    ])
+    func aRecipeCountsEveryIntervalInHalfSteps(id: String, explanation: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.explanation == explanation)
+    }
+
     @Test func aShapesWhyNamesItsChordInFull() throws {
         // Act: the open E, a box or dots
         let shape = try #require(

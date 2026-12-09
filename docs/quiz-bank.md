@@ -714,17 +714,17 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 2, B fret 1, high E fret 0 | Am | A; B♭m; Am7; Dm; Adim | Reading the dots on the neck low string to high: A, E, A, C, E. Those are the notes of A minor (A C E), with A lowest. |
 | What chord is this? | Chord box 022000 | Em | E; Fm; Em7; Am; Edim | Reading the chord box low string to high: E, B, E, G, B, E. Those are the notes of E minor (E G B), with E lowest. |
 | What chord is this? | Dots: low E muted, A muted, D fret 0, G fret 2, B fret 3, high E fret 1 | Dm | D; E♭m; Dm7; Gm; Ddim | Reading the dots on the neck low string to high: D, A, D, F. Those are the notes of D minor (D F A), with D lowest. |
-| Which chord has the notes C E G? |  | C | Cm; D♭; C7; F; Csus4 | C E G is C major: a major third (4 half steps) and a perfect fifth (7) above C. |
-| Which chord has the notes A C♯ E? |  | A | Am; B♭; A7; D; Asus4 | A C♯ E is A major: a major third (4 half steps) and a perfect fifth (7) above A. |
-| Which chord has the notes G B D? |  | G | Gm; A♭; G7; C; Gsus4 | G B D is G major: a major third (4 half steps) and a perfect fifth (7) above G. |
-| Which chord has the notes E G♯ B? |  | E | Em; F; E7; A; Esus4 | E G♯ B is E major: a major third (4 half steps) and a perfect fifth (7) above E. |
-| Which chord has the notes D F♯ A? |  | D | Dm; E♭; D7; G; Dsus4 | D F♯ A is D major: a major third (4 half steps) and a perfect fifth (7) above D. |
-| Which chord has the notes A C E? |  | Am | A; B♭m; Am7; Dm; Adim | A C E is A minor: a minor third (3 half steps) and a perfect fifth (7) above A. |
-| Which chord has the notes E G B? |  | Em | E; Fm; Em7; Am; Edim | E G B is E minor: a minor third (3 half steps) and a perfect fifth (7) above E. |
-| Which chord has the notes D F A? |  | Dm | D; E♭m; Dm7; Gm; Ddim | D F A is D minor: a minor third (3 half steps) and a perfect fifth (7) above D. |
-| Which notes are in a C major chord? |  | C E G | C E♭ G; C F G; C D G | C major stacks a major third (4 half steps) and a perfect fifth (7) above C: C E G. |
-| Which notes are in a G major chord? |  | G B D | G B♭ D; G C D; G A D | G major stacks a major third (4 half steps) and a perfect fifth (7) above G: G B D. |
-| Which notes are in a D major chord? |  | D F♯ A | D F A; D G A; D E A | D major stacks a major third (4 half steps) and a perfect fifth (7) above D: D F♯ A. |
+| Which chord has the notes C E G? |  | C | Cm; D♭; C7; F; Csus4 | C E G is C major: a major third (4 half steps) and a perfect fifth (7 half steps) above C. |
+| Which chord has the notes A C♯ E? |  | A | Am; B♭; A7; D; Asus4 | A C♯ E is A major: a major third (4 half steps) and a perfect fifth (7 half steps) above A. |
+| Which chord has the notes G B D? |  | G | Gm; A♭; G7; C; Gsus4 | G B D is G major: a major third (4 half steps) and a perfect fifth (7 half steps) above G. |
+| Which chord has the notes E G♯ B? |  | E | Em; F; E7; A; Esus4 | E G♯ B is E major: a major third (4 half steps) and a perfect fifth (7 half steps) above E. |
+| Which chord has the notes D F♯ A? |  | D | Dm; E♭; D7; G; Dsus4 | D F♯ A is D major: a major third (4 half steps) and a perfect fifth (7 half steps) above D. |
+| Which chord has the notes A C E? |  | Am | A; B♭m; Am7; Dm; Adim | A C E is A minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above A. |
+| Which chord has the notes E G B? |  | Em | E; Fm; Em7; Am; Edim | E G B is E minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above E. |
+| Which chord has the notes D F A? |  | Dm | D; E♭m; Dm7; Gm; Ddim | D F A is D minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above D. |
+| Which notes are in a C major chord? |  | C E G | C E♭ G; C F G; C D G | C major stacks a major third (4 half steps) and a perfect fifth (7 half steps) above C: C E G. |
+| Which notes are in a G major chord? |  | G B D | G B♭ D; G C D; G A D | G major stacks a major third (4 half steps) and a perfect fifth (7 half steps) above G: G B D. |
+| Which notes are in a D major chord? |  | D F♯ A | D F A; D G A; D E A | D major stacks a major third (4 half steps) and a perfect fifth (7 half steps) above D: D F♯ A. |
 
 ### Developing (51)
 
@@ -771,11 +771,11 @@ Ear-training questions start on a different root each time they play.
 | Which chord has the notes A D E? |  | Asus4 | Asus2; B♭sus4; A; Dsus4; A7 | A D E is Asus4: a perfect fourth (5 half steps) in place of the third, and a fifth above A. The same notes make Dsus2 when D is lowest. |
 | Which chord has the notes D G A? |  | Dsus4 | Dsus2; E♭sus4; D; Gsus4; D7 | D G A is Dsus4: a perfect fourth (5 half steps) in place of the third, and a fifth above D. The same notes make Gsus2 when G is lowest. |
 | Which chord has the notes E A B? |  | Esus4 | Esus2; Fsus4; E; Asus4; E7 | E A B is Esus4: a perfect fourth (5 half steps) in place of the third, and a fifth above E. The same notes make Asus2 when A is lowest. |
-| Which notes are in an A major chord? |  | A C♯ E | A C E; A D E; A B E | A major stacks a major third (4 half steps) and a perfect fifth (7) above A: A C♯ E. |
-| Which notes are in an E major chord? |  | E G♯ B | E G B; E A B; E F♯ B | E major stacks a major third (4 half steps) and a perfect fifth (7) above E: E G♯ B. |
-| Which notes are in Am? |  | A C E | A C♯ E; A C E♭; A D E | A minor stacks a minor third (3 half steps) and a perfect fifth (7) above A: A C E. |
-| Which notes are in Em? |  | E G B | E G♯ B; E G B♭; E A B | E minor stacks a minor third (3 half steps) and a perfect fifth (7) above E: E G B. |
-| Which notes are in Dm? |  | D F A | D F♯ A; D F A♭; D G A | D minor stacks a minor third (3 half steps) and a perfect fifth (7) above D: D F A. |
+| Which notes are in an A major chord? |  | A C♯ E | A C E; A D E; A B E | A major stacks a major third (4 half steps) and a perfect fifth (7 half steps) above A: A C♯ E. |
+| Which notes are in an E major chord? |  | E G♯ B | E G B; E A B; E F♯ B | E major stacks a major third (4 half steps) and a perfect fifth (7 half steps) above E: E G♯ B. |
+| Which notes are in Am? |  | A C E | A C♯ E; A C E♭; A D E | A minor stacks a minor third (3 half steps) and a perfect fifth (7 half steps) above A: A C E. |
+| Which notes are in Em? |  | E G B | E G♯ B; E G B♭; E A B | E minor stacks a minor third (3 half steps) and a perfect fifth (7 half steps) above E: E G B. |
+| Which notes are in Dm? |  | D F A | D F♯ A; D F A♭; D G A | D minor stacks a minor third (3 half steps) and a perfect fifth (7 half steps) above D: D F A. |
 | What are the I, IV and V chords in C major? |  | C, F, G | C, F, Gm; C, G, Dm; C, Em, G | Build a triad on the 1st, 4th and 5th notes of C major (C D E F G A B): all three are major, C, F, G. |
 | What are the I, IV and V chords in G major? |  | G, C, D | G, C, Dm; G, D, Am; G, Bm, D | Build a triad on the 1st, 4th and 5th notes of G major (G A B C D E F♯): all three are major, G, C, D. |
 | What are the I, IV and V chords in D major? |  | D, G, A | D, G, Am; D, A, Em; D, F♯m, A | Build a triad on the 1st, 4th and 5th notes of D major (D E F♯ G A B C♯): all three are major, D, G, A. |
@@ -866,39 +866,39 @@ Ear-training questions start on a different root each time they play.
 | What chord is this? | Dots: low E muted, A fret 8, D fret 10, G fret 10, B fret 9, high E fret 8 | Fm | F; F♯m; Fm7; B♭m; Fdim | Reading the dots on the neck low string to high: F, C, F, A♭, C. Those are the notes of F minor (F A♭ C), with F lowest. |
 | What chord is this? | Chord box x-9-11-11-10-9 | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | Reading the chord box low string to high: F♯, C♯, F♯, A, C♯. Those are the notes of F♯ minor (F♯ A C♯), with F♯ lowest. |
 | What chord is this? | Dots: low E muted, A fret 10, D fret 12, G fret 12, B fret 11, high E fret 10 | Gm | G; G♯m; Gm7; Cm; Gdim | Reading the dots on the neck low string to high: G, D, G, B♭, D. Those are the notes of G minor (G B♭ D), with G lowest. |
-| Which chord has the notes F A C? |  | F | Fm; F♯; F7; B♭; Fsus4 | F A C is F major: a major third (4 half steps) and a perfect fifth (7) above F. |
-| Which chord has the notes F♯ A♯ C♯? |  | F♯ | F♯m; G; F♯7; B; F♯sus4 | F♯ A♯ C♯ is F♯ major: a major third (4 half steps) and a perfect fifth (7) above F♯. |
-| Which chord has the notes A♭ C E♭? |  | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | A♭ C E♭ is A♭ major: a major third (4 half steps) and a perfect fifth (7) above A♭. |
-| Which chord has the notes B♭ D F? |  | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | B♭ D F is B♭ major: a major third (4 half steps) and a perfect fifth (7) above B♭. |
-| Which chord has the notes B D♯ F♯? |  | B | Bm; C; B7; E; Bsus4 | B D♯ F♯ is B major: a major third (4 half steps) and a perfect fifth (7) above B. |
-| Which chord has the notes D♭ F A♭? |  | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | D♭ F A♭ is D♭ major: a major third (4 half steps) and a perfect fifth (7) above D♭. |
-| Which chord has the notes E♭ G B♭? |  | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | E♭ G B♭ is E♭ major: a major third (4 half steps) and a perfect fifth (7) above E♭. |
-| Which chord has the notes F A♭ C♭? |  | Fdim | Fm; F♯dim; Fm7♭5; A♯dim; F | F A♭ C♭ is Fdim: a minor third (3 half steps) and a flat fifth (6) above F. |
-| Which chord has the notes F♯ A C? |  | F♯dim | F♯m; Gdim; F♯m7♭5; Bdim; F♯ | F♯ A C is F♯dim: a minor third (3 half steps) and a flat fifth (6) above F♯. |
-| Which chord has the notes G B♭ D♭? |  | Gdim | Gm; G♯dim; Gm7♭5; Cdim; G | G B♭ D♭ is Gdim: a minor third (3 half steps) and a flat fifth (6) above G. |
-| Which chord has the notes G♯ B D? |  | G♯dim | G♯m; Adim; G♯m7♭5; C♯dim; G♯ | G♯ B D is G♯dim: a minor third (3 half steps) and a flat fifth (6) above G♯. |
-| Which chord has the notes A C E♭? |  | Adim | Am; A♯dim; Am7♭5; Ddim; A | A C E♭ is Adim: a minor third (3 half steps) and a flat fifth (6) above A. |
-| Which chord has the notes A♯ C♯ E? |  | A♯dim | A♯m; Bdim; A♯m7♭5; D♯dim; A♯ | A♯ C♯ E is A♯dim: a minor third (3 half steps) and a flat fifth (6) above A♯. |
-| Which chord has the notes B D F? |  | Bdim | Bm; Cdim; Bm7♭5; Edim; B | B D F is Bdim: a minor third (3 half steps) and a flat fifth (6) above B. |
-| Which chord has the notes C E♭ G♭? |  | Cdim | Cm; C♯dim; Cm7♭5; Fdim; C | C E♭ G♭ is Cdim: a minor third (3 half steps) and a flat fifth (6) above C. |
-| Which chord has the notes C♯ E G? |  | C♯dim | C♯m; Ddim; C♯m7♭5; F♯dim; C♯ | C♯ E G is C♯dim: a minor third (3 half steps) and a flat fifth (6) above C♯. |
-| Which chord has the notes D F A♭? |  | Ddim | Dm; D♯dim; Dm7♭5; Gdim; D | D F A♭ is Ddim: a minor third (3 half steps) and a flat fifth (6) above D. |
-| Which chord has the notes D♯ F♯ A? |  | D♯dim | D♯m; Edim; D♯m7♭5; G♯dim; D♯ | D♯ F♯ A is D♯dim: a minor third (3 half steps) and a flat fifth (6) above D♯. |
-| Which chord has the notes E G B♭? |  | Edim | Em; Fdim; Em7♭5; Adim; E | E G B♭ is Edim: a minor third (3 half steps) and a flat fifth (6) above E. |
-| Which chord has the notes F A♭ C? |  | Fm | F; F♯m; Fm7; B♭m; Fdim | F A♭ C is F minor: a minor third (3 half steps) and a perfect fifth (7) above F. |
-| Which chord has the notes F♯ A C♯? |  | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | F♯ A C♯ is F♯ minor: a minor third (3 half steps) and a perfect fifth (7) above F♯. |
-| Which chord has the notes G B♭ D? |  | Gm | G; G♯m; Gm7; Cm; Gdim | G B♭ D is G minor: a minor third (3 half steps) and a perfect fifth (7) above G. |
-| Which chord has the notes G♯ B D♯? |  | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | G♯ B D♯ is G♯ minor: a minor third (3 half steps) and a perfect fifth (7) above G♯. |
-| Which chord has the notes B♭ D♭ F? |  | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | B♭ D♭ F is B♭ minor: a minor third (3 half steps) and a perfect fifth (7) above B♭. |
-| Which chord has the notes B D F♯? |  | Bm | B; Cm; Bm7; Em; Bdim | B D F♯ is B minor: a minor third (3 half steps) and a perfect fifth (7) above B. |
-| Which chord has the notes C E♭ G? |  | Cm | C; C♯m; Cm7; Fm; Cdim | C E♭ G is C minor: a minor third (3 half steps) and a perfect fifth (7) above C. |
-| Which chord has the notes C♯ E G♯? |  | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | C♯ E G♯ is C♯ minor: a minor third (3 half steps) and a perfect fifth (7) above C♯. |
-| Which chord has the notes E♭ G♭ B♭? |  | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | E♭ G♭ B♭ is E♭ minor: a minor third (3 half steps) and a perfect fifth (7) above E♭. |
-| Which notes are in an F major chord? |  | F A C | F A♭ C; F B♭ C; F G C | F major stacks a major third (4 half steps) and a perfect fifth (7) above F: F A C. |
-| Which notes are in a B♭ major chord? |  | B♭ D F | B♭ D♭ F; B♭ E♭ F; B♭ C F | B♭ major stacks a major third (4 half steps) and a perfect fifth (7) above B♭: B♭ D F. |
-| Which notes are in Bm? |  | B D F♯ | B D♯ F♯; B D F; B E F♯ | B minor stacks a minor third (3 half steps) and a perfect fifth (7) above B: B D F♯. |
-| Which notes are in F♯m? |  | F♯ A C♯ | F♯ A♯ C♯; F♯ A C; F♯ B C♯ | F♯ minor stacks a minor third (3 half steps) and a perfect fifth (7) above F♯: F♯ A C♯. |
-| Which notes are in Bdim? |  | B D F | B D F♯; B D♯ F♯; B E F♯ | Bdim stacks a minor third (3 half steps) and a flat fifth (6) above B: B D F. |
+| Which chord has the notes F A C? |  | F | Fm; F♯; F7; B♭; Fsus4 | F A C is F major: a major third (4 half steps) and a perfect fifth (7 half steps) above F. |
+| Which chord has the notes F♯ A♯ C♯? |  | F♯ | F♯m; G; F♯7; B; F♯sus4 | F♯ A♯ C♯ is F♯ major: a major third (4 half steps) and a perfect fifth (7 half steps) above F♯. |
+| Which chord has the notes A♭ C E♭? |  | A♭ | A♭m; A; A♭7; D♭; A♭sus4 | A♭ C E♭ is A♭ major: a major third (4 half steps) and a perfect fifth (7 half steps) above A♭. |
+| Which chord has the notes B♭ D F? |  | B♭ | B♭m; B; B♭7; E♭; B♭sus4 | B♭ D F is B♭ major: a major third (4 half steps) and a perfect fifth (7 half steps) above B♭. |
+| Which chord has the notes B D♯ F♯? |  | B | Bm; C; B7; E; Bsus4 | B D♯ F♯ is B major: a major third (4 half steps) and a perfect fifth (7 half steps) above B. |
+| Which chord has the notes D♭ F A♭? |  | D♭ | D♭m; D; D♭7; F♯; D♭sus4 | D♭ F A♭ is D♭ major: a major third (4 half steps) and a perfect fifth (7 half steps) above D♭. |
+| Which chord has the notes E♭ G B♭? |  | E♭ | E♭m; E; E♭7; A♭; E♭sus4 | E♭ G B♭ is E♭ major: a major third (4 half steps) and a perfect fifth (7 half steps) above E♭. |
+| Which chord has the notes F A♭ C♭? |  | Fdim | Fm; F♯dim; Fm7♭5; A♯dim; F | F A♭ C♭ is Fdim: a minor third (3 half steps) and a flat fifth (6 half steps) above F. |
+| Which chord has the notes F♯ A C? |  | F♯dim | F♯m; Gdim; F♯m7♭5; Bdim; F♯ | F♯ A C is F♯dim: a minor third (3 half steps) and a flat fifth (6 half steps) above F♯. |
+| Which chord has the notes G B♭ D♭? |  | Gdim | Gm; G♯dim; Gm7♭5; Cdim; G | G B♭ D♭ is Gdim: a minor third (3 half steps) and a flat fifth (6 half steps) above G. |
+| Which chord has the notes G♯ B D? |  | G♯dim | G♯m; Adim; G♯m7♭5; C♯dim; G♯ | G♯ B D is G♯dim: a minor third (3 half steps) and a flat fifth (6 half steps) above G♯. |
+| Which chord has the notes A C E♭? |  | Adim | Am; A♯dim; Am7♭5; Ddim; A | A C E♭ is Adim: a minor third (3 half steps) and a flat fifth (6 half steps) above A. |
+| Which chord has the notes A♯ C♯ E? |  | A♯dim | A♯m; Bdim; A♯m7♭5; D♯dim; A♯ | A♯ C♯ E is A♯dim: a minor third (3 half steps) and a flat fifth (6 half steps) above A♯. |
+| Which chord has the notes B D F? |  | Bdim | Bm; Cdim; Bm7♭5; Edim; B | B D F is Bdim: a minor third (3 half steps) and a flat fifth (6 half steps) above B. |
+| Which chord has the notes C E♭ G♭? |  | Cdim | Cm; C♯dim; Cm7♭5; Fdim; C | C E♭ G♭ is Cdim: a minor third (3 half steps) and a flat fifth (6 half steps) above C. |
+| Which chord has the notes C♯ E G? |  | C♯dim | C♯m; Ddim; C♯m7♭5; F♯dim; C♯ | C♯ E G is C♯dim: a minor third (3 half steps) and a flat fifth (6 half steps) above C♯. |
+| Which chord has the notes D F A♭? |  | Ddim | Dm; D♯dim; Dm7♭5; Gdim; D | D F A♭ is Ddim: a minor third (3 half steps) and a flat fifth (6 half steps) above D. |
+| Which chord has the notes D♯ F♯ A? |  | D♯dim | D♯m; Edim; D♯m7♭5; G♯dim; D♯ | D♯ F♯ A is D♯dim: a minor third (3 half steps) and a flat fifth (6 half steps) above D♯. |
+| Which chord has the notes E G B♭? |  | Edim | Em; Fdim; Em7♭5; Adim; E | E G B♭ is Edim: a minor third (3 half steps) and a flat fifth (6 half steps) above E. |
+| Which chord has the notes F A♭ C? |  | Fm | F; F♯m; Fm7; B♭m; Fdim | F A♭ C is F minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above F. |
+| Which chord has the notes F♯ A C♯? |  | F♯m | F♯; Gm; F♯m7; Bm; F♯dim | F♯ A C♯ is F♯ minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above F♯. |
+| Which chord has the notes G B♭ D? |  | Gm | G; G♯m; Gm7; Cm; Gdim | G B♭ D is G minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above G. |
+| Which chord has the notes G♯ B D♯? |  | G♯m | G♯; Am; G♯m7; C♯m; G♯dim | G♯ B D♯ is G♯ minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above G♯. |
+| Which chord has the notes B♭ D♭ F? |  | B♭m | B♭; Bm; B♭m7; E♭m; B♭dim | B♭ D♭ F is B♭ minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above B♭. |
+| Which chord has the notes B D F♯? |  | Bm | B; Cm; Bm7; Em; Bdim | B D F♯ is B minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above B. |
+| Which chord has the notes C E♭ G? |  | Cm | C; C♯m; Cm7; Fm; Cdim | C E♭ G is C minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above C. |
+| Which chord has the notes C♯ E G♯? |  | C♯m | C♯; Dm; C♯m7; F♯m; C♯dim | C♯ E G♯ is C♯ minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above C♯. |
+| Which chord has the notes E♭ G♭ B♭? |  | E♭m | E♭; Em; E♭m7; G♯m; E♭dim | E♭ G♭ B♭ is E♭ minor: a minor third (3 half steps) and a perfect fifth (7 half steps) above E♭. |
+| Which notes are in an F major chord? |  | F A C | F A♭ C; F B♭ C; F G C | F major stacks a major third (4 half steps) and a perfect fifth (7 half steps) above F: F A C. |
+| Which notes are in a B♭ major chord? |  | B♭ D F | B♭ D♭ F; B♭ E♭ F; B♭ C F | B♭ major stacks a major third (4 half steps) and a perfect fifth (7 half steps) above B♭: B♭ D F. |
+| Which notes are in Bm? |  | B D F♯ | B D♯ F♯; B D F; B E F♯ | B minor stacks a minor third (3 half steps) and a perfect fifth (7 half steps) above B: B D F♯. |
+| Which notes are in F♯m? |  | F♯ A C♯ | F♯ A♯ C♯; F♯ A C; F♯ B C♯ | F♯ minor stacks a minor third (3 half steps) and a perfect fifth (7 half steps) above F♯: F♯ A C♯. |
+| Which notes are in Bdim? |  | B D F | B D F♯; B D♯ F♯; B E F♯ | Bdim stacks a minor third (3 half steps) and a flat fifth (6 half steps) above B: B D F. |
 | What is the ii chord in C major? |  | Dm | D; Em; C | In a major key the chords run I ii iii IV V vi vii°: major, minor, minor, major, major, minor, diminished. The 2nd note of C major is D, so ii is Dm. |
 | What is the iii chord in C major? |  | Em | E; F; Dm | In a major key the chords run I ii iii IV V vi vii°: major, minor, minor, major, major, minor, diminished. The 3rd note of C major is E, so iii is Em. |
 | What is the IV chord in C major? |  | F | Fm; G; Em | In a major key the chords run I ii iii IV V vi vii°: major, minor, minor, major, major, minor, diminished. The 4th note of C major is F, so IV is F. |
