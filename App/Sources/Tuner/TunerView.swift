@@ -17,14 +17,7 @@ struct TunerView: View {
             } else {
                 note
             }
-            // One button stepping through the tunings: plainer than a long
-            // menu, and an ordinary button to VoiceOver.
-            Button("Tuning: \(model.tuning.name)") {
-                let all = GuitarTuning.allCases
-                let next = ((all.firstIndex(of: model.tuning) ?? 0) + 1) % all.count
-                model.tuning = all[next]
-            }
-            .accessibilityHint("Changes to the next tuning")
+            TuningChooser(tuning: $model.tuning)
             Needle(cents: model.reading?.cents)
                 .frame(height: 60)
                 .frame(maxWidth: 480)
@@ -96,6 +89,41 @@ struct TunerView: View {
                     "Play the \(string.name == "e" ? "high E" : string.name) string")
             }
         }
+    }
+}
+
+/// The tuning, on a button that lists every tuning to choose from, as a
+/// menu does. The list is a popover of radio buttons, not a menu: SwiftUI's
+/// menu button fails the accessibility audit's action check.
+private struct TuningChooser: View {
+    @Binding var tuning: GuitarTuning
+    @State private var isChoosing = false
+
+    var body: some View {
+        Button {
+            isChoosing = true
+        } label: {
+            HStack(spacing: 6) {
+                Text("Tuning: \(tuning.name)")
+                Image(systemName: "chevron.down").font(.caption).accessibilityHidden(true)
+            }
+        }
+        .accessibilityLabel("Tuning: \(tuning.name)")
+        .accessibilityHint("Lists the tunings to choose from")
+        .popover(isPresented: $isChoosing, arrowEdge: .bottom) {
+            // Choosing one closes the list, as choosing from a menu does.
+            Picker("Tuning", selection: Binding(get: { tuning }, set: choose)) {
+                ForEach(GuitarTuning.allCases, id: \.self) { Text($0.name).tag($0) }
+            }
+            .pickerStyle(.radioGroup)
+            .labelsHidden()
+            .padding(16)
+        }
+    }
+
+    private func choose(_ chosen: GuitarTuning) {
+        tuning = chosen
+        isChoosing = false
     }
 }
 
@@ -189,6 +217,14 @@ private struct Needle: View {
     TunerView(
         model: .preview(.string(hertz: 73.42 * pow(2, -30.0 / 1_200)), tuning: .dropD),
         ownTuner: {}
+    )
+    .frame(width: 560, height: 480)
+}
+
+#Preview("E♭ standard, low string flat, read in flats") {
+    TunerView(
+        model: .preview(
+            .string(hertz: 77.78 * pow(2, -20.0 / 1_200)), tuning: .halfStepDown)
     )
     .frame(width: 560, height: 480)
 }
