@@ -36,7 +36,8 @@ struct VoicingTests {
         ("C", "open", "Open chord"), ("G", "capo-3-E", "E shape, capo 3"),
         ("C", "power-A", "C5 power chord"), ("F", "small", "Four-string shape"),
         ("F", "barre-E", "E-shape barre"), ("C", "barre-A", "A-shape barre"),
-        ("G", "open-324", "Open chord, fingers 3-2-4"), ("Bm", "small", "Four-string shape"),
+        ("G", "open-324", "Open chord, fingers 3-2-4"), ("G", "open", "Open chord, fingers 2-1-3"),
+        ("Bm", "small", "Four-string shape"),
     ])
     func eachWayIsNamedForHowItIsPlayed(symbol: String, id: String, title: String) throws {
         // Act

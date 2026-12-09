@@ -133,19 +133,26 @@ public struct Voicing: Hashable, Sendable, Identifiable {
 public enum ChordShapes {
     /// Every way PracticeKit knows to play `chord`, easiest first.
     public static func ways(toPlay chord: Chord) -> [Voicing] {
-        let open =
-            openShapes[chord].map {
-                [
+        let others = otherFingerings(chord)
+        let open: [Voicing] =
+            openShapes[chord].map { shape in
+                // Beside another fingering, each says which fingers it takes.
+                let title =
+                    others.isEmpty ? "Open chord" : "Open chord, fingers \(fingering(shape))"
+                return [
                     voicing(
-                        .open, $0, id: "open", title: "Open chord",
+                        .open, shape, id: "open", title: title,
                         note: "Near the nut, with open strings.")
                 ]
             } ?? []
-        let ways =
-            open + otherFingerings(chord) + power(chord) + capos(chord) + small(chord)
-            + barres(chord)
+        let ways = open + others + power(chord) + capos(chord) + small(chord) + barres(chord)
         // Sorting is stable: ways alike keep the order they are made in.
         return ways.sorted { ($0.difficulty, $0.order) < ($1.difficulty, $1.order) }
+    }
+
+    /// The fingers a shape takes, low string first: "2-1-3".
+    private static func fingering(_ shape: Shape) -> String {
+        shape.fingers.filter { $0 > 0 }.map(String.init).joined(separator: "-")
     }
 
     /// The open G fingered 3-2-4, which teachers give for changing to C:
