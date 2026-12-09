@@ -12,14 +12,11 @@ struct CountField: View {
     let range: ClosedRange<Int>
     /// How the count reads: "21 clean changes".
     let text: String
-    /// Whether the field is open: while it is, Return sets the count, and
-    /// what Return otherwise does waits.
-    @Binding var isEditing: Bool
+    /// Whether the field is open, and how: while it is, Return sets the
+    /// count, and what Return otherwise does waits.
+    @Binding var entry: Entry
     @State private var typed = ""
     @State private var selection: TextSelection?
-    /// Whether the field opened on digits pressed, so the next one types
-    /// after them rather than over them.
-    @State private var typesAfterDigits = false
     /// Whether the field takes the keys itself: once it has the keyboard
     /// and its cursor is placed. Until then the keys behind it take the
     /// digits and Return, so none goes to the page or types over the
@@ -27,9 +24,22 @@ struct CountField: View {
     @State private var takesKeys = false
     @FocusState private var isFocused: Bool
 
+    /// The field closed, or open and how it was opened.
+    enum Entry: Equatable {
+        /// The count shows as a field to click.
+        case closed
+        /// Opened by a click: the count is selected, to type over.
+        case clicked
+        /// Opened by digits pressed: the next types after them.
+        case typing
+
+        /// Whether the field is open.
+        var isOpen: Bool { self != .closed }
+    }
+
     var body: some View {
         Group {
-            if isEditing { field } else { button }
+            if entry.isOpen { field } else { button }
         }
         .background { keysUntilFieldTypes }
     }
@@ -42,7 +52,7 @@ struct CountField: View {
             .multilineTextAlignment(.trailing)
             .focused($isFocused)
             .onSubmit(commit)
-            .onExitCommand { isEditing = false }
+            .onExitCommand { entry = .closed }
             .onChange(of: isFocused) {
                 if !isFocused { commit() }
             }
@@ -57,17 +67,16 @@ struct CountField: View {
             // Stepped with − or + while typing: the typing gives way to
             // it, so a Return after can't set what was typed over it.
             .onChange(of: count) {
-                if count != Int(typed.trimmingCharacters(in: .whitespaces)) { isEditing = false }
+                if count != Int(typed.trimmingCharacters(in: .whitespaces)) { entry = .closed }
             }
     }
 
     private var button: some View {
         Button {
             typed = "\(count)"
-            typesAfterDigits = false
             takesKeys = false
             selection = nil
-            isEditing = true
+            entry = .clicked
         } label: {
             Text(text).monospacedDigit().modifier(FieldLook(isOn: true))
         }
@@ -87,28 +96,27 @@ struct CountField: View {
             ForEach(0..<10, id: \.self) { digit in
                 Button("Type \(digit)") { press(digit) }
                     .keyboardShortcut(
-                        isEditing && takesKeys
+                        entry.isOpen && takesKeys
                             ? nil
                             : KeyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: []))
             }
             Button("Set the Count", action: commit)
                 .keyboardShortcut(
-                    isEditing && !takesKeys ? KeyboardShortcut(.return, modifiers: []) : nil)
+                    entry.isOpen && !takesKeys ? KeyboardShortcut(.return, modifiers: []) : nil)
         }
         .hidden()
         .accessibilityHidden(true)
     }
 
     private func press(_ digit: Int) {
-        if isEditing, typesAfterDigits {
+        if entry == .typing {
             typed += "\(digit)"
             return
         }
-        if !isEditing { takesKeys = false }
+        if !entry.isOpen { takesKeys = false }
         typed = "\(digit)"
-        typesAfterDigits = true
         selection = nil
-        isEditing = true
+        entry = .typing
     }
 
     /// Hands the keys to the field a moment after it has the keyboard,
@@ -122,36 +130,36 @@ struct CountField: View {
             // Cancelled: the field closed or lost the keyboard first.
             return
         }
-        if typesAfterDigits { selection = TextSelection(insertionPoint: typed.endIndex) }
+        if entry == .typing { selection = TextSelection(insertionPoint: typed.endIndex) }
         takesKeys = true
     }
 
     /// Sets the typed count, if it is a whole number, within the range.
     private func commit() {
-        guard isEditing else { return }
+        guard entry.isOpen else { return }
         if let number = Int(typed.trimmingCharacters(in: .whitespaces)) {
             count = min(max(number, range.lowerBound), range.upperBound)
         }
-        isEditing = false
+        entry = .closed
     }
 }
 
 #Preview("A count to click") {
     @Previewable @State var count = 21
-    @Previewable @State var isEditing = false
+    @Previewable @State var entry = CountField.Entry.closed
     CountField(
         title: "Clean changes", count: $count, range: 0...300, text: "\(count) clean changes",
-        isEditing: $isEditing
+        entry: $entry
     )
     .padding()
 }
 
 #Preview("A count being typed") {
     @Previewable @State var count = 21
-    @Previewable @State var isEditing = true
+    @Previewable @State var entry = CountField.Entry.clicked
     CountField(
         title: "Clean changes", count: $count, range: 0...300, text: "\(count) clean changes",
-        isEditing: $isEditing
+        entry: $entry
     )
     .padding()
 }

@@ -14,7 +14,7 @@ struct MinuteDrillView: View {
     let score: String?
     @Environment(MetronomeModel.self) private var metronome
     @State private var count = 0
-    @State private var isTypingCount = false
+    @State private var countEntry = CountField.Entry.closed
 
     private static let clockFont = Font.system(size: 48, weight: .semibold).monospacedDigit()
 
@@ -122,12 +122,12 @@ struct MinuteDrillView: View {
                 CountField(
                     title: "Clean changes", count: $count, range: 0...300,
                     text: count == 1 ? "1 clean change" : "\(count) clean changes",
-                    isEditing: $isTypingCount)
+                    entry: $countEntry)
             }
             // While the count is typed, Return sets it; then Return saves.
             Button("Save") { model.saveDrill(count) }
                 .keyboardShortcut(.defaultAction)
-                .disabled(isTypingCount)
+                .disabled(countEntry.isOpen)
         }
     }
 }
