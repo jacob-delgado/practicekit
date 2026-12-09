@@ -125,20 +125,27 @@ extension Journal {
     /// ``rescaleTempos(ofSong:items:by:recordedBefore:)``), and moves what
     /// was kept at the new tempo since (a run played, a goal set) back by
     /// the change undone, in one save. A run or goal deleted since is
-    /// skipped, not an error. Everything is read before anything changes,
-    /// so a read that fails changes nothing.
-    public func restoreTempos(_ moved: MovedTempos) throws {
+    /// skipped, not an error. Only what was played or set before `date`,
+    /// when the song's tempo was put back, moves back; one since was kept
+    /// at the old tempo already (as when the tempo was put back but its
+    /// runs could only follow on a later try). Everything is read before
+    /// anything changes, so a read that fails changes nothing.
+    public func restoreTempos(_ moved: MovedTempos, recordedBefore date: Date) throws {
         let reps = try steps(playing: moved.songPath, items: moved.items).flatMap { $0.reps ?? [] }
         let goals = try tempoGoals(on: moved.items)
         let undone = FullSpeedChange(from: moved.change.new, to: moved.change.old)
         for rep in reps {
-            rep.tempoBPM = moved.runTempos[rep.id] ?? rep.tempoBPM.map { undone?.moved($0) ?? $0 }
+            if let was = moved.runTempos[rep.id] {
+                rep.tempoBPM = was
+            } else if let undone, rep.playedAt < date {
+                rep.tempoBPM = rep.tempoBPM.map(undone.moved)
+            }
         }
         for (goal, target) in goals {
             if let was = moved.goalTempos[goal.id] {
                 goal.text = was.text
                 target.value = was.target
-            } else if let undone {
+            } else if let undone, goal.createdAt < date {
                 Self.move(goal, target, by: undone)
             }
         }

@@ -83,21 +83,43 @@ public final class TempoCorrector {
         case changedSince
     }
 
-    /// A song whose new tempo is saved but whose runs couldn't be moved
-    /// nor its old info put back.
+    /// A song whose tempo is saved, changed or put back by an undo, but
+    /// whose runs couldn't follow nor its info be put back as it was. Try
+    /// Again makes the runs follow, and so does any other change of the
+    /// song first, so a change always moves them from the tempo saved.
     private struct Disagreeing {
-        /// The change partly saved: Try Again moves its runs, and so does
-        /// any other change of the song first, so a change always moves
-        /// them from the tempo saved.
-        let saving: Saving
-        /// When the new tempo was saved: runs played since are at it
-        /// already, so they don't move with it. The app quitting first
-        /// leaves the runs at the old tempo until it's changed again.
+        /// How the runs follow the tempo saved.
+        enum Following {
+            /// A change saved: its runs move with it.
+            case moving(Saving)
+            /// A change undone: the runs it moved are put back.
+            case puttingBack(Saved)
+        }
+
+        let following: Following
+        /// When the tempo was saved: runs played since are at it already,
+        /// so they don't move with it. The app quitting first leaves the
+        /// runs at the old tempo until it's changed again.
         let since: Date
+
+        /// The song.
+        var path: String {
+            switch following {
+            case .moving(let saving): saving.song.relativePath
+            case .puttingBack(let saved): saved.saving.song.relativePath
+            }
+        }
 
         /// Whether `other` is this change again (Try Again).
         func isSaving(_ other: Saving) -> Bool {
-            saving.previous == other.previous && saving.info == other.info
+            guard case .moving(let saving) = following else { return false }
+            return saving.previous == other.previous && saving.info == other.info
+        }
+
+        /// Whether undoing `saved` is this undo again (Try Again).
+        func isUndoing(_ saved: Saved) -> Bool {
+            guard case .puttingBack(let undoing) = following else { return false }
+            return undoing.correction.id == saved.correction.id
         }
     }
 
@@ -202,7 +224,7 @@ public final class TempoCorrector {
     public func save(_ saving: Saving) throws -> Saved {
         let path = saving.song.relativePath
         if let pending = disagreeing[path] {
-            guard !pending.isSaving(saving) else { return try saveAgain(pending) }
+            guard !pending.isSaving(saving) else { return try saveAgain(pending, saving) }
             try finish(pending)
         }
         let movesBefore = Date.now
@@ -212,7 +234,7 @@ public final class TempoCorrector {
                 moved = try moveRuns(of: saving, playedBefore: movesBefore)
             }
         } catch is SongInfo.Disagreement {
-            disagreeing[path] = Disagreeing(saving: saving, since: movesBefore)
+            disagreeing[path] = Disagreeing(following: .moving(saving), since: movesBefore)
             publish(Correction(songPath: path, move: nil, undoing: nil))
             throw Self.partlySaved(saving)
         }
@@ -221,31 +243,37 @@ public final class TempoCorrector {
         return Saved(saving: saving, moved: moved, correction: correction)
     }
 
-    /// Try Again of `pending`, partly saved: its tempo is saved already,
-    /// so only its runs move. While they still can't, it is still partly
-    /// saved.
-    private func saveAgain(_ pending: Disagreeing) throws -> Saved {
+    /// Try Again of `saving`, partly saved (`pending`): its tempo is
+    /// saved already, so only its runs move. While they still can't, it is
+    /// still partly saved.
+    private func saveAgain(_ pending: Disagreeing, _ saving: Saving) throws -> Saved {
         let finished: (moved: MovedTempos?, correction: Correction)
         do {
             finished = try finish(pending)
         } catch {
-            throw Self.partlySaved(pending.saving)
+            throw Self.partlySaved(saving)
         }
-        return Saved(saving: pending.saving, moved: finished.moved, correction: finished.correction)
+        return Saved(saving: saving, moved: finished.moved, correction: finished.correction)
     }
 
-    /// Moves the runs of `pending`, a change partly saved, those played
-    /// before its tempo was saved, and says so.
+    /// Makes the runs of `pending`, a change or an undo partly saved,
+    /// follow its tempo, those played before it was saved, and says so.
     @discardableResult
     private func finish(
         _ pending: Disagreeing
     ) throws -> (moved: MovedTempos?, correction: Correction) {
-        let saving = pending.saving
-        let moved = try moveRuns(of: saving, playedBefore: pending.since)
-        disagreeing[saving.song.relativePath] = nil
-        let move = saving.change.map { Move(change: $0, playedBefore: pending.since) }
-        let correction = Correction(songPath: saving.song.relativePath, move: move, undoing: nil)
-        return (moved, publish(correction))
+        switch pending.following {
+        case .moving(let saving):
+            let moved = try moveRuns(of: saving, playedBefore: pending.since)
+            disagreeing[pending.path] = nil
+            let move = saving.change.map { Move(change: $0, playedBefore: pending.since) }
+            let correction = Correction(songPath: pending.path, move: move, undoing: nil)
+            return (moved, publish(correction))
+        case .puttingBack(let saved):
+            try putRunsBack(of: saved, playedBefore: pending.since)
+            disagreeing[pending.path] = nil
+            return (nil, publishUndo(of: saved, at: pending.since))
+        }
     }
 
     /// The song has `saving`'s tempo, but its runs couldn't be moved.
@@ -267,24 +295,70 @@ public final class TempoCorrector {
 
     /// Puts `saved`'s song back at the tempo it had, estimated again if it
     /// was, and its runs and goals as they were. Both are put back or
-    /// neither. Only the song's last change can be undone: once it changed
-    /// again, in any window, ``Failure/changedSince``; Redo saves the
-    /// change again (``save(_:)``).
+    /// neither; when the info can't be put back as it was either, the
+    /// failure says the song has its old tempo and its runs the new, for
+    /// Try Again to make them agree. Only the song's last change can be
+    /// undone: once it changed again, in any window,
+    /// ``Failure/changedSince``; Redo saves the change again
+    /// (``save(_:)``).
     public func undo(_ saved: Saved) throws -> Undone {
         let saving = saved.saving
         let path = saving.song.relativePath
-        guard isLatest(saved.correction) else { throw Failure.changedSince }
-        try saving.previous.putBack(to: SongInfo.url(in: saving.song.folder), over: saving.info) {
-            guard let moved = saved.moved else { return }
-            guard let journal else { throw Failure.journalNotOpened }
-            try journal.restoreTempos(moved)
+        if let pending = disagreeing[path], pending.isUndoing(saved) {
+            return try undoAgain(pending, saved)
         }
-        let back = saving.change.flatMap { FullSpeedChange(from: $0.new, to: $0.old) }
-        let correction = publish(
+        guard isLatest(saved.correction) else { throw Failure.changedSince }
+        let putBackAt = Date.now
+        do {
+            try saving.previous.putBack(
+                to: SongInfo.url(in: saving.song.folder), over: saving.info
+            ) {
+                try putRunsBack(of: saved, playedBefore: putBackAt)
+            }
+        } catch is SongInfo.Disagreement {
+            disagreeing[path] = Disagreeing(following: .puttingBack(saved), since: putBackAt)
+            publish(Correction(songPath: path, move: nil, undoing: nil))
+            throw Self.partlyUndone(saving)
+        }
+        return Undone(saved: saved, correction: publishUndo(of: saved, at: putBackAt))
+    }
+
+    /// Try Again of undoing `saved`, partly done (`pending`): its tempo is
+    /// put back already, so only its runs follow. While they still can't,
+    /// it is still partly done.
+    private func undoAgain(_ pending: Disagreeing, _ saved: Saved) throws -> Undone {
+        let finished: (moved: MovedTempos?, correction: Correction)
+        do {
+            finished = try finish(pending)
+        } catch {
+            throw Self.partlyUndone(saved.saving)
+        }
+        return Undone(saved: saved, correction: finished.correction)
+    }
+
+    /// Puts back the runs and goals `saved` moved, and moves those played
+    /// or set since, before `date`, back by its change.
+    private func putRunsBack(of saved: Saved, playedBefore date: Date) throws {
+        guard let moved = saved.moved else { return }
+        guard let journal else { throw Failure.journalNotOpened }
+        try journal.restoreTempos(moved, recordedBefore: date)
+    }
+
+    /// Says `saved` was undone, its tempo put back at `date`.
+    private func publishUndo(of saved: Saved, at date: Date) -> Correction {
+        let back = saved.saving.change.flatMap { FullSpeedChange(from: $0.new, to: $0.old) }
+        return publish(
             Correction(
-                songPath: path, move: back.map { Move(change: $0, playedBefore: .now) },
+                songPath: saved.saving.song.relativePath,
+                move: back.map { Move(change: $0, playedBefore: date) },
                 undoing: saved.correction.id))
-        return Undone(saved: saved, correction: correction)
+    }
+
+    /// The song has its tempo as it was before `saving`, but its runs
+    /// couldn't be moved back.
+    private static func partlyUndone(_ saving: Saving) -> LibraryProblems.PartlySaved {
+        LibraryProblems.PartlySaved(
+            saved: "\(saving.song.name)'s tempo as it was", notDone: "move its runs back to match")
     }
 
     /// Whether `correction` is its song's last change, so Undo or Redo

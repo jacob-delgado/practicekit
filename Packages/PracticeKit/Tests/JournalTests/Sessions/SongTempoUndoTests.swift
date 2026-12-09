@@ -65,7 +65,7 @@ struct SongTempoUndoTests {
             recordedBefore: .now)
 
         // Act
-        try journal.restoreTempos(moved)
+        try journal.restoreTempos(moved, recordedBefore: .now)
 
         // Assert
         #expect(Self.tempos(session) == [184, 91])
@@ -81,7 +81,7 @@ struct SongTempoUndoTests {
             recordedBefore: .now)
 
         // Act
-        try journal.restoreTempos(moved)
+        try journal.restoreTempos(moved, recordedBefore: .now)
 
         // Assert
         #expect(try journal.targets(of: [goal])[goal.id] == 91)
@@ -100,11 +100,53 @@ struct SongTempoUndoTests {
         let after = try Self.practice(journal, sam, tempos: [92])
 
         // Act
-        try journal.restoreTempos(moved)
+        try journal.restoreTempos(moved, recordedBefore: .now)
 
         // Assert: both at full speed again, as the song is back at 184
         #expect(Self.tempos(before) == [184])
         #expect(Self.tempos(after) == [184])
+    }
+
+    @Test func aRunPlayedAfterTheTempoWasPutBackStaysAsItWas() throws {
+        // Arrange: a run at 184 halved to 92; the song's tempo put back at
+        // 184 an hour later, its runs not yet; then a run played at 184
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let before = try Self.practice(journal, sam, tempos: [184])
+        let moved = try journal.rescaleTempos(
+            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            recordedBefore: .now)
+        let putBack = Self.day + 3_600
+        let after = try journal.startSession(
+            for: sam, plannedMinutes: 20, songPath: "Harbor Road",
+            steps: [.init(kind: "song", minutes: 10)], at: putBack + 60)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 184, in: after.orderedSteps[0],
+            at: putBack + 61)
+
+        // Act
+        try journal.restoreTempos(moved, recordedBefore: putBack)
+
+        // Assert
+        #expect(Self.tempos(before) == [184])
+        #expect(Self.tempos(after) == [184])
+    }
+
+    @Test func aTempoGoalSetAfterTheTempoWasPutBackStaysAsItWas() throws {
+        // Arrange: the song halved, its tempo put back at 184 an hour
+        // later, its runs not yet; then a goal at 184 set
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let moved = try journal.rescaleTempos(
+            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            recordedBefore: .now)
+        let goal = try Self.tempoGoal(journal, sam, at: 184)
+
+        // Act
+        try journal.restoreTempos(moved, recordedBefore: goal.createdAt)
+
+        // Assert
+        #expect(try journal.targets(of: [goal])[goal.id] == 184)
     }
 
     @Test func undoingAfterARunAndGoalWereDeletedPutsBackTheRest() throws {
@@ -123,7 +165,7 @@ struct SongTempoUndoTests {
         try journal.remove(ana)
 
         // Act
-        try journal.restoreTempos(moved)
+        try journal.restoreTempos(moved, recordedBefore: .now)
 
         // Assert
         #expect(Self.tempos(samsRuns) == [91])
@@ -147,7 +189,7 @@ struct SongTempoUndoTests {
         disk.isFull = true
 
         // Act
-        #expect(throws: DiskFull.self) { try journal.restoreTempos(moved) }
+        #expect(throws: DiskFull.self) { try journal.restoreTempos(moved, recordedBefore: .now) }
 
         // Assert
         #expect(Self.tempos(session) == [46])

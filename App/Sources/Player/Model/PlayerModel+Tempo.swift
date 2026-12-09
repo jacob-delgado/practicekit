@@ -102,6 +102,11 @@ extension PlayerModel {
                 // Changed again elsewhere a moment before: that change
                 // stands, and there is nothing to undo or to try again.
                 return
+            } catch let partly as LibraryProblems.PartlySaved {
+                // The tempo is put back, its runs not yet: the song plays
+                // at the tempo saved, which the next change starts from.
+                self?.show(saved.saving.previous, of: song)
+                throw partly
             }
             guard let self else { return }
             show(saved.saving.previous, of: song)
