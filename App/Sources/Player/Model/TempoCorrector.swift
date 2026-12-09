@@ -33,12 +33,24 @@ final class TempoCorrector {
         }
     }
 
+    /// Why a tempo couldn't be saved.
+    enum Failure: Error {
+        /// The journal isn't open, so the runs at the old tempo can't move.
+        case journalNotOpened
+    }
+
     @ObservationIgnored private let journal: Journal?
 
-    /// Corrects tempos in `journal`'s runs and goals.
+    /// Corrects tempos in `journal`'s runs and goals; with none (it didn't
+    /// open), a tempo can only be confirmed as it is.
     init(journal: Journal?) {
         self.journal = journal
     }
+
+    /// Whether a tempo can be corrected: only with the journal open, since
+    /// the runs at the old tempo must move with it. Confirming one as it is
+    /// moves none.
+    var canCorrect: Bool { journal != nil }
 
     /// `song`'s tempo corrected by `correction`, or confirmed as it is when
     /// nil, from its info and sections as saved now: another window may
@@ -68,7 +80,8 @@ final class TempoCorrector {
     func save(_ saving: Saving) throws {
         do {
             try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
-                guard let journal, let change = saving.change else { return }
+                guard let change = saving.change else { return }
+                guard let journal else { throw Failure.journalNotOpened }
                 try journal.rescaleTempos(
                     ofSong: saving.song.relativePath, items: saving.items, by: change)
             }

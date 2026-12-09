@@ -74,6 +74,29 @@ final class TempoUITests: XCTestCase {
     }
 
     @MainActor
+    func testATempoCantBeCorrectedWhileTheJournalIsntOpen() throws {
+        // Arrange: the runs at the old tempo couldn't move with a new one
+        var library = FixtureLibrary(songs: ["Song 120"])
+        library.journalWontOpen = true
+        let app = library.launch()
+        _ = openSong(app)
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act
+        sheet.radioButtons["Half: 60 BPM"].click()
+
+        // Assert: refused, saying why
+        XCTAssertFalse(sheet.buttons["Use 60 BPM"].isEnabled)
+        let why = "The tempo can't change while your practice journal isn't open"
+        XCTAssertTrue(
+            sheet.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", why))
+                .firstMatch.exists)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
     func testHalvingASongsTempoMovesItsRunsAndTheChartsFullSpeed() throws {
         // Arrange: five clean in a row at 120, the tempo found, after a
         // clean cold run

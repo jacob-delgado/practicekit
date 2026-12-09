@@ -103,7 +103,6 @@ extension PlayerControls {
                 Button("Looks Right") {
                     if let corrector { model.confirmTempo(savingWith: corrector) }
                 }
-                .disabled(corrector == nil)
                 .help("Keep the tempo found as the song's full speed")
             }
         }
