@@ -12,7 +12,9 @@ final class ChordChooserUITests: XCTestCase {
         // Arrange: G and C at a 15-minute session's chord changes step
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession("15 min", drills: ["Chord changes"])
-        for _ in 0..<2 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        // Tune, hear it first and the cold run, then the changes, before
+        // the song
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
         XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
         app.buttons["Add Chords…"].click()
         app.popovers.textFields.firstMatch.click()
