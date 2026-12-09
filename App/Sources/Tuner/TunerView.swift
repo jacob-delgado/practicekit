@@ -4,8 +4,8 @@ import Theory
 import Tuner
 
 /// The tuner (docs/design.md, *Guided step views*): the note, a needle from
-/// flat to sharp with an in-tune band, what to do, and the six strings to
-/// hear. `ownTuner`, when given, offers "I'll use my own tuner". The pitch
+/// flat to sharp with an in-tune band, what to do, and Auto and the six
+/// strings to choose from. `ownTuner`, when given, offers "I'll use my own tuner". The pitch
 /// of A is set in Settings › Advanced; it shows here only when it isn't
 /// 440 Hz, so a pitch changed there is never forgotten.
 struct TunerView: View {
@@ -67,31 +67,73 @@ struct TunerView: View {
         }
     }
 
+    /// Auto, then the strings, as one row to choose from: a string clicked
+    /// plays its note and is the one measured from, however far off; Auto
+    /// finds the string played, so strings plucked in turn need no clicks.
     private var strings: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 8) {
+            ChoiceButton(
+                isChosen: model.target.choice == .auto, label: "Auto",
+                hint: "Finds the string you play", action: model.chooseAuto
+            ) {
+                Text("Auto")
+            }
             ForEach(model.tuning.strings, id: \.number) { string in
-                Button {
-                    model.pluck(string)
-                } label: {
-                    Text(string.name)
-                        .font(.title2.bold())
-                        .frame(width: 44, height: 44)
+                ChoiceButton(
+                    isChosen: model.target.choice == .string(string),
+                    label: "\(Self.spoken(string)) string",
+                    hint: "Plays its note, and tunes this string only"
+                ) {
+                    model.pick(string)
+                } content: {
+                    Label(string.name, systemImage: "speaker.wave.2.fill")
+                        .padding(.horizontal, 2)
                         .background(
-                            model.reading?.string == string
+                            model.target.choice == .auto && model.reading?.string == string
                                 ? Color.accentColor.opacity(0.3) : .clear,
-                            in: .circle)
+                            in: .capsule)
                 }
-                .buttonStyle(.bordered)
-                .clipShape(.circle)
-                .accessibilityLabel("Play the \(Self.spoken(string)) string")
             }
         }
+        .font(.title3.bold())
     }
 
     /// A string's name as VoiceOver reads it: the top string is the high
     /// one ("high E♭" in E♭ standard).
     private static func spoken(_ string: GuitarString) -> String {
         string.number == 1 ? "high \(string.note)" : string.note
+    }
+}
+
+/// One of a row's choices: a button, the chosen one filled and underlined,
+/// so its shape as well as its color says so, and announced as selected.
+private struct ChoiceButton<Content: View>: View {
+    let isChosen: Bool
+    let label: String
+    let hint: String
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 4) {
+            button
+                .accessibilityLabel(label)
+                .accessibilityHint(hint)
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
+            Capsule()
+                .fill(.primary)
+                .frame(width: 24, height: 3)
+                .opacity(isChosen ? 1 : 0)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var button: some View {
+        if isChosen {
+            Button(action: action) { content }.buttonStyle(.borderedProminent)
+        } else {
+            Button(action: action) { content }.buttonStyle(.bordered)
+        }
     }
 }
 
@@ -235,6 +277,13 @@ private struct Needle: View {
 #Preview("Tuning to A = 442 Hz, set in Settings") {
     TunerView(model: .preview(.string(hertz: 110.5), pitch: 442))
         .frame(width: 560, height: 480)
+}
+
+#Preview("C♯ standard, the low string chosen, still at E") {
+    TunerView(
+        model: .preview(.string(hertz: 82.41), tuning: .cSharpStandard, chosenString: 6)
+    )
+    .frame(width: 560, height: 480)
 }
 
 #Preview("Microphone not allowed") {

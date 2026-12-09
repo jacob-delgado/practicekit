@@ -50,8 +50,56 @@ final class TunerUITests: XCTestCase {
             tuner.buttons["Tuning: E♭ standard (half step down)"].waitForExistence(timeout: 5))
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: eFlat)
         waitForExpectations(timeout: 5)
-        XCTAssertTrue(tuner.buttons["Play the B♭ string"].exists)
-        XCTAssertTrue(tuner.buttons["Play the high E♭ string"].exists)
+        XCTAssertTrue(tuner.buttons["B♭ string"].exists)
+        XCTAssertTrue(tuner.buttons["high E♭ string"].exists)
+    }
+
+    @MainActor
+    func testAStringChosenIsTunedUntilAuto() throws {
+        // Arrange: the test input plays the A string
+        let app = openTuner()
+        let tuner = app.windows["Tuner"]
+        let auto = tuner.buttons["Auto"]
+        XCTAssertTrue(auto.waitForExistence(timeout: 5))
+        XCTAssertTrue(auto.isSelected, "Auto is chosen at first")
+
+        // Act: choose the low E string
+        tuner.buttons["E string"].click()
+
+        // Assert: chosen, and the A heard is measured from E
+        XCTAssertTrue(tuner.buttons["E string"].isSelected)
+        XCTAssertFalse(auto.isSelected)
+        XCTAssertTrue(
+            tuner.staticTexts["This is A: loosen it down to E"].waitForExistence(timeout: 5))
+
+        // Act: back to Auto
+        auto.click()
+
+        // Assert: the A string found again
+        XCTAssertTrue(auto.isSelected)
+        XCTAssertFalse(tuner.buttons["E string"].isSelected)
+        XCTAssertTrue(
+            tuner.staticTexts["Sharp: loosen below the note, then tune up to it"]
+                .waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testChoosingATuningGoesBackToAuto() throws {
+        // Arrange: the low E string chosen
+        let app = openTuner()
+        let tuner = app.windows["Tuner"]
+        XCTAssertTrue(tuner.buttons["E string"].waitForExistence(timeout: 5))
+        tuner.buttons["E string"].click()
+
+        // Act: choose Drop D
+        tuner.buttons["Tuning: Standard"].click()
+        let dropD = app.popovers.radioButtons["Drop D"]
+        XCTAssertTrue(dropD.waitForExistence(timeout: 5))
+        dropD.click()
+
+        // Assert
+        XCTAssertTrue(tuner.buttons["Tuning: Drop D"].waitForExistence(timeout: 5))
+        XCTAssertTrue(tuner.buttons["Auto"].isSelected)
     }
 
     @MainActor

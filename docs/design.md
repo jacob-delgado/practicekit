@@ -536,17 +536,22 @@ suggestion the user takes is recorded.
 ### Guided step views
 
 - **Tuner:** detected note, spelled as the tuning spells its strings (E♭,
-  not D♯, in E♭ standard), measured from the string being tuned, the
-  nearest of the tuning's strings within two and a half half steps, never
+  not D♯, in E♭ standard), measured from the string being tuned, never
   from the nearest note: a string still in standard is never in tune for
-  Drop D or E♭ standard. Past the needle's ends the advice names the note
+  Drop D or E♭ standard. *Auto* and the six strings are one row to choose
+  from, the chosen one filled and underlined. Auto, the default, measures
+  from the nearest string within two and a half half steps, so strings
+  plucked in turn need no clicks. Clicking a string (each shows a speaker)
+  plays its note and measures from it alone, however far off the sound
+  is, until Auto or another tuning: a guitar in standard tuned down to C♯
+  standard sounds nearer the next string's notes. Past the needle's ends the advice names the note
   heard ("This is E: loosen it down to E♭"); a sound near no string (a
   fretted note) shows its note and octave and is never in tune. A needle
   from flat to sharp, ♭ and ♯ at its ends, with an in-tune band
   (within 3 cents: past that, a fretted chord audibly beats) that shows,
   with the middle mark, only once a note is heard, so the idle tuner never
   looks in tune; *Tuning: Standard*, which lists the ten tunings to
-  choose one from; the six strings (tap to hear a reference), tuning advice in plain words,
+  choose one from; tuning advice in plain words,
   never cents ("Sharp: loosen below the note, then tune up to it", as a
   string tuned up to pitch holds it; "Flat: tune up to the note"), *I'll
   use my own tuner*. Reference A = 440 Hz, set in Settings › Advanced; the
