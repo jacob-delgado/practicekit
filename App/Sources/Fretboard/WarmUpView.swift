@@ -17,11 +17,12 @@ struct WarmUpView: View {
                 if !exercise.notes.isEmpty {
                     FretboardView(notes: exercise.notes, summary: summary, showsKey: true)
                 }
+                // Numbered in text, not circled: under the board's numbered
+                // finger dots, a circled 1 reads as finger 1.
                 ForEach(Array(exercise.instructions.enumerated()), id: \.offset) { index, step in
-                    Label {
-                        Text(step)
-                    } icon: {
-                        Image(systemName: "\(index + 1).circle")
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("\(index + 1).").monospacedDigit()
+                        Text(step).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 GroupBox {
