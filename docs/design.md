@@ -105,6 +105,20 @@ Two strips stay visible on every screen, and the bar holds the click:
      song's tempo alone, paused or playing. A metronome the person started
      keeps clicking while the song is paused and hands over to the song's
      click when it plays, so two clicks never play at once.
+   - The song's click is turned on in the player's controls (*Click on
+     the song's beats*), where *Beats in a bar* (2, 3, 4 or 6) and the
+     click's volume appear. When it plays every second or third beat
+     found (Song Tempo, below), it starts from whichever of the first two
+     or three begins the run struck hardest on average: the first beat
+     found is often a pickup or a fill, and counting from it would click
+     every "and". The accent counts clicks from the first played, which
+     is often not a bar's first beat, and telling beat 1 from beat 3 by
+     how hard each is struck isn't reliable, so *Move Accent* (beside
+     it, and in the Playback menu) moves the accent on one click, around
+     the bar; it is saved with the song. A click on every third beat
+     found plays dotted beats, and a player who reads 6/8 and picks 6
+     would hear an accent every third bar, so the row says "Count the
+     clicks: 6/8 is 2, 12/8 is 4."
    - The session's buttons never shrink for it: the click shows as much as
      fits, from everything (with the step's tempo in words) down to the
      tempo alone and then the start button alone, an icon filled while it
@@ -613,8 +627,8 @@ Every suggestion the user takes is recorded.
   beats follows the tempo, straight after a correction: when the full
   speed is about a third, half, twice or three times the tempo of the
   beats found in the drums (within about 8%), it plays every third or
-  second beat found, or splits each gap between them in two or three,
-  the first beat found still a bar's first and the accent counting
+  second beat found (from the beats struck hardest, *The click* above),
+  or splits each gap between them in two or three, the accent counting
   clicks; otherwise it plays the beats as found. The bar's "Click: 92
   BPM, on the song's beats" is the tempo it plays at, at the song's
   speed. The chord lane and the tab follow the beats found.
