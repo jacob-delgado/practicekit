@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// The line under the waveform: where the song is, its length, and while
-/// a loop is on, its range, the pass, when to stop and Clear Loop; with
-/// none, how to set one, which a beginner had no way to guess. On one
-/// line where it fits; where it doesn't, as beside a session's steps, the
-/// loop goes on a line of its own, then splits over two, so Clear Loop
-/// keeps its whole width rather than squeezing to a sliver.
+/// a loop is on, its range, the time through it, when to stop and Clear
+/// Loop; with none, how to set one, which a beginner had no way to guess.
+/// On one line where it fits; where it doesn't, as beside a session's
+/// steps, the loop goes on a line of its own, then splits over two, so
+/// Clear Loop keeps its whole width rather than squeezing to a sliver.
 struct LoopRow: View {
     @Bindable var model: PlayerModel
 
@@ -80,18 +80,31 @@ struct LoopRow: View {
             .font(.callout)
     }
 
+    /// The time through the loop now playing, "1st time": "pass" is a
+    /// word for getting through a step.
     private var pass: some View {
-        Text("Pass \(model.loopPass)").fixedSize()
+        Text("\(Self.ordinal(model.loopPass)) time").fixedSize()
     }
 
     private var stopAfter: some View {
         Picker("Stop after", selection: $model.stopAfterPasses) {
             Text("Never").tag(Int?.none)
-            ForEach([3, 5, 10], id: \.self) { Text("\($0) passes").tag(Int?.some($0)) }
+            ForEach([3, 5, 10], id: \.self) { Text("\($0) Times").tag(Int?.some($0)) }
         }
         .pickerStyle(.segmented)
         .fixedSize()
     }
+
+    /// `number` as an ordinal: "1st", "2nd", "11th".
+    static func ordinal(_ number: Int) -> String {
+        ordinals.string(from: number as NSNumber) ?? "\(number)"
+    }
+
+    private static let ordinals: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        return formatter
+    }()
 
     private var clearLoop: some View {
         Button("Clear Loop") { model.setLoop(nil) }.fixedSize()

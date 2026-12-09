@@ -72,14 +72,15 @@ final class LoopUITests: XCTestCase {
             Self.clockMoved(in: app), "the clock moves while playing")
         app.typeKey("]", modifierFlags: [])
         XCTAssertTrue(
-            app.radioButtons["3 passes"].waitForExistence(timeout: 5),
+            app.radioButtons["3 Times"].waitForExistence(timeout: 5),
             "the stop-after choices appear")
-        app.radioButtons["3 passes"].click()
+        app.radioButtons["3 Times"].click()
 
         // Assert
-        let pass = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'Pass ' OR value BEGINSWITH 'Pass '"))
-        XCTAssertTrue(pass.firstMatch.exists, "the pass is shown")
+        let time = "[0-9]+[a-z]{2} time"
+        let timeThrough = app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", time, time))
+        XCTAssertTrue(timeThrough.firstMatch.exists, "the time through it is shown")
         // The loop is about a second long: three passes end it by itself.
         XCTAssertTrue(
             app.buttons["Play"].waitForExistence(timeout: 10), "playback stops after three passes")
