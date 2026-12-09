@@ -689,9 +689,11 @@ suggestion the user takes is recorded.
   of the song with its ways to play it (full barre, smaller shape, easier
   voicing, capo with open shapes; for G, its 3-2-4 fingering beside the
   2-1-3, as the ring and middle fingers keep their shape into C), each
-  titled apart from the rest (a power chord by its root's string, "B5,
-  from the low E"; G's open chords by their fingers, "Open chord,
-  fingers 2-1-3"), the lower of two barres first (Bm's at fret 2 before
+  titled apart from the rest (a power chord by its root's string, "Power
+  chord, root on the low E", named in its note, "B5: root …", as "B5" in
+  a title reads as a fret; a shape behind the capo by its shape, "E
+  shape", its note saying what it sounds as, "Sounds as G."; G's open
+  chords by their fingers, "Open chord, fingers 2-1-3"), the lower of two barres first (Bm's at fret 2 before
   fret 7, though a chord whose easiest way is a barre keeps the E shape
   first, as it plays until a shape is chosen), a diagram with its strings
   named under it as every neck names them (E A D G B e), frets, a note

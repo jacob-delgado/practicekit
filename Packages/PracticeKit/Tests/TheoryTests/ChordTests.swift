@@ -174,7 +174,7 @@ struct ChordShapesTests {
         #expect(
             ways.contains {
                 $0.kind == .capo(1, shape: Chord(root: PitchClass(4), quality: .major))
-                    && $0.title == "E shape, capo 1"
+                    && $0.title == "E shape"
             })
         #expect(ways.last?.kind == .barre)
         // A capo's shapes are as easy, but a capo moves the whole song.

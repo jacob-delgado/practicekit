@@ -257,7 +257,8 @@ public enum ChordShapes {
             guard open.quality == chord.quality, (1...7).contains(fret) else { return nil }
             return voicing(
                 .capo(fret, shape: open), shape, id: "capo-\(fret)-\(open.symbol)",
-                title: "\(open.symbol) shape, capo \(fret)",
+                // The capo is said above the cards and in the box.
+                title: "\(open.symbol) shape",
                 note: "Sounds as \(chord.symbol).")
         }
         .sorted { $0.capo < $1.capo }
@@ -382,16 +383,17 @@ public enum ChordShapes {
             let isOpen = PitchClass(string.open).value == chord.root.value
             let root = isOpen ? 0 : fret(of: chord.root, onStringTuned: string.open)
             let shape = (offsets(string.frets, at: root), isOpen ? string.atNut : string.moved)
+            // Spelled as the chord it stands in for: C♯m's is C♯5, not D♭5.
+            // Named in the note, not the title, where "G5" reads as a fret.
+            let name = chord.rootName + ChordQuality.power.rawValue
             let what =
-                "Root (the note it's named for),\(isOpen ? " the \(string.name) open," : "") fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them."
+                "\(name): root (the note it's named for),\(isOpen ? " the \(string.name) open," : "") fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them."
             let note =
                 chord.quality == .power
                 ? what : "\(what) For rock rhythm when the full chord is too much."
-            // Two power chords share a name, so each says where its root is.
-            // Spelled as the chord it stands in for: C♯m's is C♯5, not D♭5.
-            let name = chord.rootName + ChordQuality.power.rawValue
+            // Two power chords to a chord, so each says where its root is.
             var power = voicing(
-                .power, shape, id: string.id, title: "\(name), from the \(string.shortName)",
+                .power, shape, id: string.id, title: "Power chord, root on the \(string.shortName)",
                 note: note)
             power.isSubstitute = chord.quality != .power
             return power

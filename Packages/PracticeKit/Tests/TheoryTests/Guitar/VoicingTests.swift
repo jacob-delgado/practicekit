@@ -27,14 +27,14 @@ struct VoicingTests {
     }
 
     @Test(arguments: [
-        ("C", "open", "Open chord"), ("G", "capo-3-E", "E shape, capo 3"),
-        ("C", "power-A", "C5, from the A string"), ("B", "power", "B5, from the low E"),
+        ("C", "open", "Open chord"), ("G", "capo-3-E", "E shape"),
+        ("C", "power-A", "Power chord, root on the A string"),
+        ("B", "power", "Power chord, root on the low E"),
         ("F", "small", "Four-string shape"),
         ("F", "barre-E", "E-shape barre"), ("C", "barre-A", "A-shape barre"),
         ("G", "open-324", "Open chord, fingers 3-2-4"), ("G", "open", "Open chord, fingers 2-1-3"),
         ("Bm", "small", "Four-string shape"), ("Bm", "barre-E", "Em-shape barre"),
         ("Bm", "barre-A", "Am-shape barre"), ("C7", "barre-E", "E7-shape barre"),
-        ("C♯m", "power", "C♯5, from the low E"), ("G♯m", "power-A", "G♯5, from the A string"),
     ])
     func eachWayIsNamedForHowItIsPlayed(symbol: String, id: String, title: String) throws {
         // Act
@@ -51,15 +51,20 @@ struct VoicingTests {
         ),
         (
             "C", "power-A",
-            "Root (the note it's named for), fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them. For rock rhythm when the full chord is too much."
+            "C5: root (the note it's named for), fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them. For rock rhythm when the full chord is too much."
         ),
         (
             "A5", "power-A",
-            "Root (the note it's named for), the A string open, fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them."
+            "A5: root (the note it's named for), the A string open, fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them."
         ),
         (
             "G5", "power",
-            "Root (the note it's named for), fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them."
+            "G5: root (the note it's named for), fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them."
+        ),
+        // Spelled as the chord it stands in for: C♯m's is C♯5, not D♭5.
+        (
+            "C♯m", "power",
+            "C♯5: root (the note it's named for), fifth and octave: no third, so neither major nor minor. Lay your first finger lightly across the higher strings to mute them. For rock rhythm when the full chord is too much."
         ),
         ("G", "capo-3-E", "Sounds as G."),
         (
