@@ -92,17 +92,22 @@ struct PlayerControls: View {
 
 extension PlayerControls {
     /// The song's tempo, its full speed, opening Song Tempo to correct it;
-    /// beside it, while it is as found, the way to confirm it.
+    /// beside it, while it is as found, the way to confirm it. Read as the
+    /// action it is, with the tempo as its value.
     fileprivate var tempo: some View {
         let line = model.tempoLine ?? "Not found"
         return HStack {
             Button(line) { model.isShowingTempo = true }
-                .accessibilityLabel("Tempo: \(line)")
+                .accessibilityLabel("Song Tempo")
+                .accessibilityValue(line)
+                .accessibilityInputLabels(["Song Tempo", line])
                 .help("Correct the song's tempo, its full speed (⌥⌘B)")
             if model.isTempoEstimated {
                 Button("Looks Right") {
                     if let corrector { model.confirmTempo(savingWith: corrector) }
                 }
+                .accessibilityLabel("Tempo Looks Right")
+                .accessibilityInputLabels(["Looks Right", "Tempo Looks Right"])
                 .help("Keep the tempo found as the song's full speed")
             }
         }

@@ -23,7 +23,9 @@ final class TempoUITests: XCTestCase {
     /// The song's tempo in `scope`, once it reads `line`: "120 BPM".
     @MainActor
     private func tempo(_ line: String, in scope: XCUIElement) -> XCUIElement {
-        scope.buttons["Tempo: \(line)"]
+        scope.buttons.matching(
+            NSPredicate(format: "label == 'Song Tempo' AND value == %@", line)
+        ).firstMatch
     }
 
     @MainActor
@@ -35,15 +37,15 @@ final class TempoUITests: XCTestCase {
         openSong(app)
 
         // Assert: estimated, with the way to confirm it
-        XCTAssertTrue(app.buttons["Looks Right"].exists)
+        XCTAssertTrue(app.buttons["Tempo Looks Right"].exists)
         try app.auditAccessibility()
 
         // Act: confirm
-        app.buttons["Looks Right"].click()
+        app.buttons["Tempo Looks Right"].click()
 
         // Assert: confirmed, and kept when the song opens again
         XCTAssertTrue(tempo("120 BPM", in: app).waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Looks Right"].exists)
+        XCTAssertFalse(app.buttons["Tempo Looks Right"].exists)
         app.outlines["Songs"].staticTexts["Progress"].click()
         app.outlines["Songs"].staticTexts["Song 120"].click()
         XCTAssertTrue(tempo("120 BPM", in: app).waitForExistence(timeout: 10))
