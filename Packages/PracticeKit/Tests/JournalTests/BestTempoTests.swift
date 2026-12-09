@@ -230,4 +230,37 @@ struct BestTempoTests {
                 "Song A": [ColdRunPoint(day: Self.monday, bpm: 70, isClean: true, guitar: .heard)]
             ])
     }
+
+    @Test func aSessionStillUnderWayHoldsItsTempoOnItsLine() throws {
+        // Arrange: a session not yet finished, five clean of the chorus at
+        // 84 after five of the whole song at 80
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
+        let coverings =
+            Array(repeating: RepCoverage.wholeSong, count: 5)
+            + Array(repeating: chorus, count: 5)
+        for (index, covering) in coverings.enumerated() {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: covering == .wholeSong ? 80 : 84,
+                covering: covering, in: step, at: Self.monday + Double(index))
+        }
+
+        // Act
+        let held = try journal.heldTempoLines(
+            of: [session], inARow: 5, calendar: Self.calendar)
+
+        // Assert: each line its own, and none for a line not played
+        #expect(
+            held.days(of: TempoLine(songPath: "Song A", sectionID: nil))
+                == [DayTempo(day: Self.monday, bpm: 80)])
+        #expect(
+            held.days(of: TempoLine(songPath: "Song A", sectionID: "chorus"))
+                == [DayTempo(day: Self.monday, bpm: 84)])
+        #expect(held.days(of: TempoLine(songPath: "Song A", sectionID: "verse")).isEmpty)
+    }
 }

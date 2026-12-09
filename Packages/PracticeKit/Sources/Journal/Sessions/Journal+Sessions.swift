@@ -121,9 +121,26 @@ extension Journal {
         for person: Person, in interval: DateInterval, inARow: Int,
         calendar: Calendar = .current
     ) throws -> HeldTempoLines {
+        try Self.heldTempoLines(
+            of: sessions(for: person, in: interval), coverages: coverages(of: person),
+            inARow: inARow, calendar: calendar)
+    }
+
+    /// `sessions`' tempo held for `inARow` clean runs in a row, each day,
+    /// as ``heldTempoLines(for:in:inARow:calendar:)`` reads them, finished
+    /// or not: a session under way holds what it has played so far.
+    public func heldTempoLines(
+        of sessions: [PracticeSession], inARow: Int, calendar: Calendar = .current
+    ) throws -> HeldTempoLines {
+        try Self.heldTempoLines(
+            of: sessions, coverages: coverages(in: sessions), inARow: inARow, calendar: calendar)
+    }
+
+    private static func heldTempoLines(
+        of sessions: [PracticeSession], coverages: Coverages, inARow: Int, calendar: Calendar
+    ) -> HeldTempoLines {
         var lines = HeldTempoLines.Builder()
-        let coverages = try coverages(of: person)
-        for session in try sessions(for: person, in: interval) {
+        for session in sessions {
             guard let song = session.songPath else { continue }
             for step in session.orderedSteps where step.playsTheSessionsSong {
                 for (coverage, reps) in coverages.stretches(of: step) where coverage != .loop {
