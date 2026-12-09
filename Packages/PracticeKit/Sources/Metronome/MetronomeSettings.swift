@@ -79,8 +79,12 @@ public struct MetronomeSettings: Equatable, Sendable {
         apply(.accentOnOne)
     }
 
-    /// Beats counted in a bar, 1 to 8: 2 in 6/8, each three eighths.
-    public var beatsPerBar: Int { min(max(meter.countedBeats, 1), 8) }
+    /// The most beats a bar counts, each with its own emphasis.
+    public static let mostBeatsPerBar = 8
+
+    /// Beats counted in a bar, 1 to ``mostBeatsPerBar``: 2 in 6/8, each
+    /// three eighths.
+    public var beatsPerBar: Int { min(max(meter.countedBeats, 1), Self.mostBeatsPerBar) }
 
     /// Changes the time signature, with beat 1 accented. Into 6/8 its
     /// eighths click under the two beats; out of it, the beat alone.
@@ -99,12 +103,13 @@ public struct MetronomeSettings: Equatable, Sendable {
 
     /// How beat `beat` (from 0) is played.
     public func emphasis(ofBeat beat: Int) -> BeatEmphasis {
-        BeatEmphasis(rawValue: (emphasisBits >> UInt16(2 * (beat % 8))) & 0b11) ?? .normal
+        BeatEmphasis(rawValue: (emphasisBits >> UInt16(2 * (beat % Self.mostBeatsPerBar))) & 0b11)
+            ?? .normal
     }
 
     /// Sets how beat `beat` (from 0) is played.
     public mutating func setEmphasis(_ emphasis: BeatEmphasis, ofBeat beat: Int) {
-        let shift = UInt16(2 * (beat % 8))
+        let shift = UInt16(2 * (beat % Self.mostBeatsPerBar))
         emphasisBits = (emphasisBits & ~(0b11 << shift)) | (emphasis.rawValue << shift)
     }
 
@@ -117,7 +122,7 @@ public struct MetronomeSettings: Equatable, Sendable {
 
     /// Sets every beat as `preset` does.
     public mutating func apply(_ preset: EmphasisPreset) {
-        for beat in 0..<8 {
+        for beat in 0..<Self.mostBeatsPerBar {
             let emphasis: BeatEmphasis =
                 switch preset {
                 case .accentOnOne: beat == 0 ? .accent : .normal
@@ -167,7 +172,7 @@ extension MetronomeSettings {
     /// The lead-in alone: its count-in, then every beat silent.
     public var leadInAlone: MetronomeSettings {
         var settings = leadingIn
-        for beat in 0..<8 { settings.setEmphasis(.silent, ofBeat: beat) }
+        for beat in 0..<Self.mostBeatsPerBar { settings.setEmphasis(.silent, ofBeat: beat) }
         return settings
     }
 }
