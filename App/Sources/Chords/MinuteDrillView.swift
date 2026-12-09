@@ -15,7 +15,7 @@ struct MinuteDrillView: View {
     let score: String?
     @Environment(MetronomeModel.self) private var metronome
     @State private var count = 0
-    @State private var countEntry = CountField.Entry.closed
+    @State private var countEntry = FieldEntry.closed
     /// The click's settings as it counts the minute in, kept here: the
     /// click lets go of them as the count-in ends, a moment before the
     /// minute starts, and would show the bar a change made meanwhile. Nil
