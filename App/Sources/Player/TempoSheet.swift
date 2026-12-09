@@ -36,30 +36,26 @@ struct TempoSheet: View {
     @State private var isUsing = false
     /// The click's volume before the sheet opened, to put back.
     @State private var clickBefore: Float?
+    /// What a preview has done before it opens; nil in the app.
+    private let before: Before?
 
     /// The taps a tempo is taken from: a few steady beats.
     nonisolated static let tapsNeeded = 4
     /// The taps after which a tempo has settled enough to stop.
     nonisolated static let tapsSteady = 8
 
-    /// The sheet for `model`'s song, its changes undone by `undoManager`,
-    /// opening with `choice` chosen (a tapped tempo as if just tapped) and
-    /// `moves` read, which only a preview asks for.
+    /// The sheet for `model`'s song, its changes undone by `undoManager`.
+    /// A preview opens it with `choice` chosen, after `before`, and with
+    /// `moves` read.
     init(
         model: PlayerModel, undoManager: UndoManager? = nil, choice: TempoCorrection? = nil,
-        moves: TempoCorrector.Moves? = nil
+        before: Before? = nil, moves: TempoCorrector.Moves? = nil
     ) {
         self.model = model
         self.undoManager = undoManager
+        self.before = before
         _choice = State(initialValue: choice)
         _moves = State(initialValue: moves)
-        switch choice {
-        case .tapped(let bpm):
-            _own = State(initialValue: choice)
-            _heard = State(initialValue: .differs(bpm: bpm))
-        case .typed: _own = State(initialValue: choice)
-        default: break
-        }
     }
 
     var body: some View {
@@ -95,8 +91,8 @@ struct TempoSheet: View {
 
     private static let intro =
         "The song's tempo at full speed: how many times a minute your foot taps. The click "
-        + "plays it, and Progress measures your runs against it. It doesn't change how fast "
-        + "the song plays: Speed does that."
+        + "follows it when it can, and Progress measures your runs against it. It doesn't "
+        + "change how fast the song plays: Speed does that."
 
     /// The form at its full height while the screen has room for it; on
     /// one too short (1024 by 768, or a small Mac at Larger Text) the
@@ -117,15 +113,27 @@ struct TempoSheet: View {
                 if !listed.isEmpty { picker }
                 typeRow
             } header: {
-                Text("Tempo")
+                Text("Choose the beat")
             } footer: {
-                Text(words.explanation).foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Three lines kept, so the buttons stay put when a tab's
+                // tempo typed brings its note.
+                ZStack(alignment: .topLeading) {
+                    Text("\n\n").hidden().accessibilityHidden(true)
+                    Text(words.footer).foregroundStyle(.primary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
             Section("Tap along") {
                 tapRow
                 // Two lines kept, so nothing moves as the hint grows.
                 Text(tapHint).lineLimit(2, reservesSpace: true)
+                if let clickLine = words.clickLine(isOn: model.clickVolume > 0) {
+                    ZStack(alignment: .topLeading) {
+                        Text("\n").hidden().accessibilityHidden(true)
+                        Text(clickLine)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
                 if let speedNote = words.speedNote { Text(speedNote) }
             }
         }
@@ -150,7 +158,7 @@ struct TempoSheet: View {
     /// chart prints it. With no tempo yet, only typed.
     private var typeRow: some View {
         HStack {
-            Text("From a tab or chart:")
+            Text("Tempo chosen:")
             Spacer()
             PlusMinus(
                 names: .init(fewer: "Lower Tempo", more: "Raise Tempo"), value: steppedBPM,
@@ -229,6 +237,15 @@ struct TempoSheet: View {
 }
 
 extension TempoSheet {
+    /// What a preview does before it opens, the way a person does it.
+    enum Before {
+        /// Tapped along to `bpm` at the speed playing, then chose the
+        /// tempo of the taps' own if `choosesOwn`.
+        case tapped(Double, choosesOwn: Bool)
+        /// Typed `bpm`, as a tab prints it.
+        case typed(Int)
+    }
+
     /// A row of the tempos to choose between.
     private enum Row: Hashable {
         /// The tempo there is (nil) or a correction offered.
@@ -374,6 +391,13 @@ extension TempoSheet {
     private func appear() {
         readMoves()
         clickOn()
+        switch before {
+        case .tapped(let bpm, let choosesOwn):
+            hear(bpm)
+            if choosesOwn, let own { choice = own }
+        case .typed(let bpm): choose(typing: bpm)
+        case nil: break
+        }
     }
 
     /// The click on, to hear the tempo chosen, once the song's beats are
@@ -408,6 +432,12 @@ extension TempoSheet {
         if let event, event.type == .keyDown, event.isARepeat { return }
         defer { announce() }
         guard let bpm = tapper.tap(at: Self.time(of: event)) else { return }
+        hear(bpm)
+    }
+
+    /// Takes what the taps came to, `bpm` at the speed playing: a tempo
+    /// listed is chosen, and one of the person's own is offered.
+    private func hear(_ bpm: Double) {
         heard = songTempo.reading(tapped: bpm, atSpeed: model.speed)
         guard canCorrect else { return }
         switch heard {
@@ -480,8 +510,17 @@ extension TempoSheet {
 }
 
 #Preview("Beats found: a tempo of your own the click can't play") {
-    TempoSheet(model: .withBeats(), choice: .tapped(bpm: 104)).environment(TempoCorrector.preview)
+    TempoSheet(model: .withBeats(), before: .tapped(120, choosesOwn: true))
+        .environment(TempoCorrector.preview)
         .sizedAsPresented()
+}
+
+#Preview("Beats found: a tab's tempo near the beats, with runs to move") {
+    TempoSheet(
+        model: .withBeats(), before: .typed(88), moves: .init(bestClean: 70, moved: 12)
+    )
+    .environment(TempoCorrector.preview)
+    .sizedAsPresented()
 }
 
 #Preview("Half chosen, with runs to move") {
@@ -491,12 +530,19 @@ extension TempoSheet {
 }
 
 #Preview("Tapped along, matching nothing listed") {
-    TempoSheet(model: .preview(), choice: .tapped(bpm: 104)).environment(TempoCorrector.preview)
+    TempoSheet(model: .preview(), before: .tapped(120, choosesOwn: false))
+        .environment(TempoCorrector.preview)
+        .sizedAsPresented()
+}
+
+#Preview("Tapped close to the estimate") {
+    TempoSheet(model: .preview(), before: .tapped(104, choosesOwn: false))
+        .environment(TempoCorrector.preview)
         .sizedAsPresented()
 }
 
 #Preview("Typed from a tab, near the estimate") {
-    TempoSheet(model: .preview(), choice: .typed(bpm: 88)).environment(TempoCorrector.preview)
+    TempoSheet(model: .preview(), before: .typed(88)).environment(TempoCorrector.preview)
         .sizedAsPresented()
 }
 
