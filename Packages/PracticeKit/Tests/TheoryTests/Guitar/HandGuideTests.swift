@@ -68,4 +68,22 @@ struct HandGuideTests {
             }
         }
     }
+
+    /// E minor pentatonic's open position is box 1, A minor pentatonic's
+    /// first shape, with the nut where the first finger would be; G
+    /// major's open position is a shape of its own.
+    @Test(arguments: [
+        ("E", ScaleType.minorPentatonic, true), ("E", .blues, true), ("G", .major, false),
+        ("G", .mixolydian, false), ("A", .minorPentatonic, false),
+    ])
+    func anOpenPositionThatIsBoxOneSaysSo(key: String, type: ScaleType, isBoxOne: Bool) throws {
+        // Arrange
+        let scale = Scale(key: try #require(PitchClass(name: key)), type: type)
+
+        // Act
+        let atTheNut = Fretboard.isPositionOneAtTheNut(scale)
+
+        // Assert
+        #expect(atTheNut == isBoxOne)
+    }
 }

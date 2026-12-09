@@ -59,3 +59,20 @@ extension Fretboard {
             fingers: fingers)
     }
 }
+
+extension Fretboard {
+    /// Whether `scale`'s open position is its position 1's shape with the
+    /// nut where the first finger would be: E minor pentatonic open is the
+    /// box 1 learned at fret 5 for A minor.
+    public static func isPositionOneAtTheNut(_ scale: Scale) -> Bool {
+        shape(of: scale, in: .open) == shape(of: scale, in: .number(1))
+    }
+
+    /// Each note of `scale` in `position` as its string and its fret above
+    /// the position's lowest.
+    private static func shape(of scale: Scale, in position: ScalePosition) -> Set<[Int]> {
+        let notes = notes(of: scale, in: position).inPosition
+        let lowest = notes.map(\.fret).min() ?? 0
+        return Set(notes.map { [$0.string, $0.fret - lowest] })
+    }
+}
