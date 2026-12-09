@@ -82,6 +82,16 @@ public struct SongChords: Equatable, Sendable, Codable {
         return capos.contains(fret) ? fret : 0
     }
 
+    /// Each chord's open shape behind the song's capo, with the chord it
+    /// sounds as: the E shape sounding as G with a capo at fret 3. Empty
+    /// with no capo.
+    public var shapesBehindTheCapo: [(shape: Chord, sounds: Chord)] {
+        chords.compactMap { chord in
+            guard case .capo(_, let shape) = voicing(for: chord)?.kind else { return nil }
+            return (shape, chord)
+        }
+    }
+
     /// No capo, then each fret where every chord has a shape behind a capo.
     public var capos: [Int] {
         let frets = chords.map { chord in
