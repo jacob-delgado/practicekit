@@ -299,8 +299,8 @@ by the input and output latency; tempo and length lock once a loop exists.
 - **Your N-minute plan** is built from exactly what was chosen, with the
   method's steps around it (see *The method*), shown as tiles as wide as
   each step's share of the time: its minutes, its name, what it works on.
-  Song steps are tinted, a break only outlined; a long plan wraps onto more
-  rows. "Go over or under; the journal records what happened." Past 90
+  Every tile looks alike but a break's, which is only outlined; a long
+  plan wraps onto more rows. "Go over or under; the journal records what happened." Past 90
   minutes the plan is the first of two sittings, half the time (the longer
   half), headed "First sitting: 46 of your 91 minutes" (not "Your
   46-minute plan", which reads as the length chosen lost), and says so:
