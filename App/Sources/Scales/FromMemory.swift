@@ -7,6 +7,8 @@ import Theory
 /// named, with no neck, sound or how-to to lean on.
 struct ScaleCheckView: View {
     let step: ScaleStep
+    /// Whether one more miss puts it back on the path to learn again.
+    let nextMissSlips: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -16,11 +18,15 @@ struct ScaleCheckView: View {
             )
             Text(Self.cleanOrMiss)
             Text(
-                "A passed scale comes back like this in the days after it passes, so it stays learned. A miss only brings it back sooner."
+                "A passed scale comes back like this in the days after it passes, so it stays learned. \(nextMissSlips ? Self.lastChance : "A miss only brings it back sooner.")"
             )
         }
         .fixedSize(horizontal: false, vertical: true)
     }
+
+    /// What one more miss does to a scale missed from memory last time.
+    static let lastChance =
+        "It was missed last time: miss it again and it goes back on the path to learn again."
 
     /// What a run from memory is judged by: the shape kept, not every
     /// note perfect.
@@ -69,8 +75,9 @@ struct ReviewMinuteView: View {
             return
                 "Now play it relaxed until the minute is up: up and down, then short phrases of your own, each ending on \(home), its home note. Drone on \(home), below, holds home under you."
         }
+        let warning = model.nextMissSlips(step) ? " \(ScaleCheckView.lastChance)" : ""
         return
-            "The click counts you in at \(tempo) BPM. Play it once up and down from memory, one note a click, then press Clean or Miss. Then play it relaxed until the minute is up."
+            "The click counts you in at \(tempo) BPM. Play it once up and down from memory, one note a click, then press Clean or Miss. Then play it relaxed until the minute is up.\(warning)"
     }
 
     @ViewBuilder
@@ -152,10 +159,13 @@ struct ColdRunResultLine: View {
             switch result {
             case .clean(let step):
                 TintedIconLabel.success("Clean from memory: \(step.titleInASentence) stays passed.")
-            case .missed(let step, let again):
+            case .missed(let step, let again, let nextMissSlips):
                 TintedIconLabel(
                     title:
-                        "Missed from memory: you'll play \(step.titleInASentence) from memory again on \(again.formatted(.dateTime.weekday(.wide))).",
+                        "Missed from memory: you'll play \(step.titleInASentence) from memory again on \(again.formatted(.dateTime.weekday(.wide)))."
+                        + (nextMissSlips
+                            ? " Miss it then too and it goes back on the path to learn again."
+                            : ""),
                     systemImage: "arrow.counterclockwise.circle.fill", tint: .orange)
             case .slipped(let step):
                 TintedIconLabel(
@@ -175,7 +185,13 @@ extension ScaleStep {
 }
 
 #Preview("Played from memory first") {
-    ScaleCheckView(step: .aMinor)
+    ScaleCheckView(step: .aMinor, nextMissSlips: false)
+        .frame(width: 652, alignment: .leading)
+        .padding(24)
+}
+
+#Preview("From memory, missed last time") {
+    ScaleCheckView(step: .aMinor, nextMissSlips: true)
         .frame(width: 652, alignment: .leading)
         .padding(24)
 }
@@ -184,7 +200,9 @@ extension ScaleStep {
     VStack(alignment: .leading, spacing: 12) {
         ColdRunResultLine(result: .clean(.aMinor), cleanToPass: 5)
         ColdRunResultLine(
-            result: .missed(.aMinor, again: .now.addingTimeInterval(2 * 86_400)), cleanToPass: 5)
+            result: .missed(
+                .aMinor, again: .now.addingTimeInterval(2 * 86_400), nextMissSlips: true),
+            cleanToPass: 5)
         ColdRunResultLine(result: .slipped(.aMinor), cleanToPass: 5)
     }
     .frame(width: 652, alignment: .leading)

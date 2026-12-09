@@ -644,11 +644,14 @@ suggestion the user takes is recorded.
   Clean or Miss (Return or Delete), which the step defines: "Clean: up
   and down without stopping, in the shape; one slipped note still
   counts. Miss: you stopped, lost the shape, or had to think where to go
-  next." A miss only brings it back sooner, it says. These count no rep of the step's own
-  scale (the coach says so, in place of its count, and leaves Clean to
-  the step's own words). Then the step's own work shows, under how it went: "Clean from
+  next." A miss only brings it back sooner, it says; after a miss, that
+  one more puts it back on the path to learn again, and so does the
+  review's minute. These count no rep of the step's own scale (the coach
+  says so, in place of its count, and leaves Clean to the step's own
+  words). Then the step's own work shows, under how it went: "Clean from
   memory: A minor pentatonic (position 1) stays passed"; a miss, the day
-  it is played from memory again; a second miss in a row, that it comes
+  it is played from memory again, and that one more puts it back; a
+  second miss in a row, that it comes
   back for a refresher, the part below to pass 5 clean in a row again,
   and the step goes to that part, as the path brings a slipped scale
   before any new one. After its check days a scale joins the weekly turn: once a week,

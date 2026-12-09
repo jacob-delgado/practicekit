@@ -47,8 +47,9 @@ final class ScaleModel {
     enum ColdRunResult: Equatable {
         /// Clean: it stays passed.
         case clean(ScaleStep)
-        /// Missed: played from memory again on `again`.
-        case missed(ScaleStep, again: Date)
+        /// Missed: played from memory again on `again`, when another miss
+        /// would put it back on the path if `nextMissSlips`.
+        case missed(ScaleStep, again: Date, nextMissSlips: Bool)
         /// Missed once too often in a row: back on the path, its first
         /// part to pass again.
         case slipped(ScaleStep)
@@ -65,6 +66,8 @@ final class ScaleModel {
     let rules: PracticeRules
     private let journal: Journal
     private let person: Person
+    /// The person's scales' runs from memory and passes, as last read.
+    private var histories: [ScaleHistory] = []
 
     init(
         journal: Journal, person: Person, choice: Drill.ScaleChoice,
@@ -102,6 +105,12 @@ final class ScaleModel {
     /// work, while it is due.
     var check: ScaleStep? {
         if case .checking(let step, _) = mode { step } else { nil }
+    }
+
+    /// Whether one more miss from memory puts `step` back on the path to
+    /// learn again: its last runs from memory since it passed missed.
+    func nextMissSlips(_ step: ScaleStep) -> Bool {
+        histories.first { $0.scaleID == step.id }?.slipsWithAMiss(rules: rules) == true
     }
 
     /// The part of the gate being played; none in a review or once passed.
@@ -210,7 +219,6 @@ final class ScaleModel {
 
     private func load(_ choice: Drill.ScaleChoice, on date: Date) {
         let progress: [String: ScaleProgress]
-        let histories: [ScaleHistory]
         do {
             progress = try journal.scaleProgress(for: person)
             histories = try journal.scaleHistories(for: person)
@@ -295,12 +303,13 @@ extension ScaleModel {
             }
             try journal.recordColdRun(of: step.id, clean: rep == .clean, for: person, at: date)
             problem = nil
+            histories = try journal.scaleHistories(for: person)
             guard rep == .miss else { return .clean(step) }
             let calendar = Calendar.current
             let again = calendar.date(
                 byAdding: .day, value: rules.daysToCheckAgainAfterMiss,
                 to: calendar.startOfDay(for: date))
-            return .missed(step, again: again ?? date)
+            return .missed(step, again: again ?? date, nextMissSlips: nextMissSlips(step))
         } catch {
             problem = "That could not be saved. Try again."
             return nil
