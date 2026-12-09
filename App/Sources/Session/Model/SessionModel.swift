@@ -151,10 +151,15 @@ final class SessionModel {
     /// Songs the player couldn't open, by path: tracks that can't be read,
     /// or sound that won't start.
     private var failedSongPaths: Set<String> = []
+    /// Songs played with the click in place of their tracks, gone from
+    /// the library, by path (SessionModel+Click.swift).
+    var clickInstead: [String: ClickInstead] = [:]
     /// Whether the step plays a song that can't play now: its separated
-    /// tracks are gone, the player couldn't open it, or the song is gone.
+    /// tracks are gone, the player couldn't open it, or the song is gone;
+    /// unless it is played with the click instead.
     var stepSongCantPlay: Bool {
-        stepSong.map {
+        guard !stepPlaysWithClick else { return false }
+        return stepSong.map {
             !playableSongPaths.contains($0.path) || failedSongPaths.contains($0.path)
         } ?? false
     }
@@ -421,6 +426,7 @@ extension SessionModel {
         guard !isEnded else { return nil }
         // The scale step clicks at the tempo of the gate part being played.
         if run.step.kind == .scale, let tempo = scales?.clickTempo { return tempo }
+        if let click = stepClickInstead { return click.bpm }
         return run.step.step.clickTempo(on: record.startedAt)
     }
     var step: StepKind { run.step.kind }

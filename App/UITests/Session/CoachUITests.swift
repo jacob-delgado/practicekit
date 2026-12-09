@@ -173,6 +173,32 @@ final class CoachUITests: XCTestCase {
     }
 
     @MainActor
+    func testASongWhoseTracksAreGoneCanBePlayedWithTheClick() throws {
+        // Arrange: Song 120's tracks deleted during its step
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.typeKey(",", modifierFlags: .command)
+        app.toolbars.buttons["Library"].click()
+        app.buttons["Delete Tracks of Song 120"].click()
+        app.buttons["Delete Tracks"].click()
+        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(app.buttons["Play It with the Click"].waitForExistence(timeout: 10))
+
+        // Act
+        app.buttons["Play It with the Click"].click()
+
+        // Assert: what to do, and runs count again
+        let said =
+            "Play Song 120 along with the click, which starts at 120 BPM. Change its tempo in "
+            + "the bar below if you need to, and mark each run as you would with the song."
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", said, said))
+                .firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Clean"].isEnabled)
+    }
+
+    @MainActor
     func testASongWhoseTracksCantBeReadTakesNoRuns() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song Unreadable"]).launch()

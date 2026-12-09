@@ -108,10 +108,35 @@ struct SessionView: View {
                 loaded: { model.playerOpened(focus.path, phase: $0) }
             )
             .id(song.id)
+        } else if let click = model.stepClickInstead {
+            instructions(
+                "Play \(what(focus)) along with the click, which starts at \(click.bpm) BPM. "
+                    + "Change its tempo in the bar below if you need to, and mark each run "
+                    + "as you would with the song."
+            )
+            // As the player tells the coach of a song it shows.
+            .task(id: focus) { model.showClickInstead() }
         } else {
+            let listed = songs.first { $0.relativePath == focus.path }
+            // Only a step that counts runs: Hear It is for listening.
+            let clickAt =
+                model.step.countsReps
+                ? listed?.info.fullSpeedBPM.map {
+                    (bpm: model.clickInsteadTempo(fullSpeedBPM: $0), fullSpeed: $0)
+                } : nil
             unavailable(
-                missing(focus), importing: songs.contains { $0.relativePath == focus.path })
+                missing(focus, orWithClick: clickAt != nil), importing: listed != nil,
+                clickAt: clickAt)
         }
+    }
+
+    /// What of its song `focus` works on: "Harbor Road", "the Chorus of
+    /// Harbor Road".
+    private func what(_ focus: SongFocus) -> String {
+        let name =
+            songs.first { $0.relativePath == focus.path }?.name
+            ?? URL(filePath: focus.path).lastPathComponent
+        return focus.part.map { "the \($0.name) of \(name)" } ?? name
     }
 
     /// The step's title and what to do, where its screen is the person's.
@@ -128,8 +153,11 @@ struct SessionView: View {
     }
 
     /// Why the step can't show what it needs, and the ways on: importing
-    /// the song again when `importing`, else skipping or finishing.
-    private func unavailable(_ sentence: String, importing: Bool = false) -> some View {
+    /// the song again when `importing`, playing it with the click from a
+    /// tempo when `clickAt` says one, else skipping or finishing.
+    private func unavailable(
+        _ sentence: String, importing: Bool = false, clickAt: (bpm: Int, fullSpeed: Int)? = nil
+    ) -> some View {
         VStack(spacing: 12) {
             Text(model.practiceStep.title).font(.pageTitle)
             Image(systemName: "exclamationmark.triangle")
@@ -141,6 +169,11 @@ struct SessionView: View {
             HStack {
                 if importing {
                     Button("Import Again…", action: importAgain)
+                }
+                if let clickAt {
+                    Button("Play It with the Click") {
+                        model.playWithClick(at: clickAt.bpm, fullSpeedBPM: clickAt.fullSpeed)
+                    }
                 }
                 if model.isOnLastStep {
                     Button("Finish and Save", action: model.finish)
@@ -159,12 +192,17 @@ struct SessionView: View {
         songs.first { $0.relativePath == focus.path && $0.isPlayable }
     }
 
-    private func missing(_ focus: SongFocus) -> String {
+    /// Why `focus`'s song can't play, and the ways on: importing it again,
+    /// playing it with the click when `orWithClick`, or skipping.
+    private func missing(_ focus: SongFocus, orWithClick: Bool) -> String {
         guard let song = songs.first(where: { $0.relativePath == focus.path }) else {
             return "\(URL(filePath: focus.path).lastPathComponent) isn't in the library anymore."
         }
-        return "\(song.name) can't play: its separated tracks are gone from the library. "
-            + "Import it again, or skip this step."
+        let ways =
+            orWithClick
+            ? "Import it again, play it with the click instead, or skip this step."
+            : "Import it again, or skip this step."
+        return "\(song.name) can't play: its separated tracks are gone from the library. " + ways
     }
 
     @ToolbarContentBuilder
@@ -406,6 +444,28 @@ private struct PausedBanner: View {
 
 #Preview("Song's stems gone") {
     sessionPreview(on: .song, song: PreviewLibrary.stemsDeletedSong)
+}
+
+#Preview("Song's stems gone, its tempo known") {
+    let song = stemsDeletedSong(tempoBPM: 100)
+    return sessionPreview(on: .song, song: song, songs: [song])
+}
+
+#Preview("Song's stems gone, played with the click") {
+    let song = stemsDeletedSong(tempoBPM: 100)
+    return sessionPreview(on: .song, song: song, songs: [song]) {
+        $0.playWithClick(at: 100, fullSpeedBPM: 100)
+    }
+}
+
+/// The song whose stems were deleted with its tempo, as one imported
+/// once keeps it in the library.
+@MainActor
+private func stemsDeletedSong(tempoBPM: Double) -> Song {
+    let deleted = PreviewLibrary.stemsDeletedSong
+    return Song(
+        name: deleted.name, relativePath: deleted.relativePath, folder: deleted.folder,
+        stems: nil, info: SongInfo(tempoBPM: tempoBPM, title: deleted.name), coverArt: nil)
 }
 
 #Preview("A step over its time") {

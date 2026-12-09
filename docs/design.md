@@ -411,7 +411,15 @@ by the input and output latency; tempo and length lock once a loop exists.
 - **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
   pattern on the fretboard; *Scale* replaces the song with the scale on the
   fretboard; *Chord changes* shows the chord view; song steps (*Cold run*
-  too) show the song player.
+  too) show the song player. A song whose separated tracks are gone
+  offers Import Again… and **Play It with the Click**, so the day's main
+  step isn't lost: the click starts at the tempo last held on the song
+  (its full speed if none was), the person changes it in the bar, and
+  runs count at the click's tempo with the song's guitar off, as nothing
+  of it plays: a clean cold run at full speed to the click alone counts
+  toward playing the song alone, as it's harder than along with the
+  band. Only a step that counts runs offers it (not *Hear It*), and it
+  lasts until the song is imported again.
 - **Timer:** the whole session's elapsed time runs in the step panel and the
   bottom bar; each step has its own countdown. A chime marks the end of a
   step; nothing advances without the user.
