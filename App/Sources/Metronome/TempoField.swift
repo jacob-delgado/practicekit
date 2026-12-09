@@ -14,10 +14,28 @@ struct TempoField: View {
     let range: ClosedRange<Double>
     var font: Font = .body
     var look = Look.plain
+    /// What the tempo is called, for VoiceOver and Voice Control: the
+    /// label of the row it sits in.
+    var name = "Tempo"
+    /// Set to open the field from elsewhere: a digit pressed, or a row
+    /// that says to type a tempo.
+    var opening: Opening?
     var onEdit: (Edit) -> Void = { _ in }
     @State private var isEditing = false
     @State private var text = ""
+    @State private var selection: TextSelection?
+    /// Whether the field opened on a digit pressed, so the next one types
+    /// after it rather than over it.
+    @State private var opensAfterTyped = false
     @FocusState private var isFocused: Bool
+
+    /// A request to open the field, with what was typed to open it.
+    struct Opening: Equatable {
+        let id = UUID()
+        /// The digit pressed, typed into the field; nil opens it on the
+        /// tempo there is.
+        let typed: String?
+    }
 
     /// How the tempo looks before it is clicked.
     enum Look {
@@ -57,22 +75,30 @@ struct TempoField: View {
     /// A tempo there may not be yet: nil shows "Type BPM".
     init(
         optional bpm: Binding<Double?>, range: ClosedRange<Double>, font: Font = .body,
-        look: Look = .plain, onEdit: @escaping (Edit) -> Void = { _ in }
+        look: Look = .plain, name: String = "Tempo", opening: Opening? = nil,
+        onEdit: @escaping (Edit) -> Void = { _ in }
     ) {
         _bpm = bpm
         self.range = range
         self.font = font
         self.look = look
+        self.name = name
+        self.opening = opening
         self.onEdit = onEdit
     }
 
     var body: some View {
-        if isEditing { field } else { button }
+        Group {
+            if isEditing { field } else { button }
+        }
+        .onChange(of: opening) {
+            if let opening { open(typing: opening.typed) }
+        }
     }
 
     private var field: some View {
         HStack(spacing: 4) {
-            TextField("Tempo", text: $text)
+            TextField(text: $text, selection: $selection) { Text(name) }
                 .font(font.monospacedDigit())
                 .frame(minWidth: 72)
                 .fixedSize()
@@ -80,7 +106,12 @@ struct TempoField: View {
                 .focused($isFocused)
                 .onSubmit(commit)
                 .onExitCommand { close(.cancelled) }
-                .onChange(of: isFocused) { if !isFocused { finish() } }
+                .onChange(of: isFocused) {
+                    guard isFocused else { return finish() }
+                    // Focus selects all; a digit typed to open the field
+                    // is kept, and the next types after it.
+                    if opensAfterTyped { selection = TextSelection(insertionPoint: text.endIndex) }
+                }
                 .onChange(of: text) { onEdit(.typed(Self.number(in: text))) }
                 // Focus once the field is on screen: AppKit won't make a
                 // field first responder while it is still being added.
@@ -88,7 +119,7 @@ struct TempoField: View {
                     try? await Task.sleep(for: .milliseconds(50))
                     isFocused = true
                 }
-                .accessibilityLabel("Tempo in beats a minute")
+                .accessibilityLabel("\(name) in beats a minute")
             Text("BPM").font(font)
         }
         // Chosen some other way while typing (a radio button, − or +): the
@@ -100,19 +131,36 @@ struct TempoField: View {
 
     private var button: some View {
         Button {
-            text = bpm.map { "\(Int($0.rounded()))" } ?? ""
-            isEditing = true
-            onEdit(.began)
+            open()
         } label: {
-            Text(bpm.map { "\(Int($0.rounded())) BPM" } ?? "Type BPM")
-                .font(font.monospacedDigit())
-                .modifier(FieldLook(isOn: look == .field))
+            if bpm == nil, look == .field {
+                // An empty box, as the open field is, not words that read
+                // as a value.
+                HStack(spacing: 4) {
+                    Text(" ").font(font).modifier(FieldLook(isOn: true))
+                    Text("BPM").font(font)
+                }
+            } else {
+                Text(bpm.map { "\(Int($0.rounded())) BPM" } ?? "Type BPM")
+                    .font(font.monospacedDigit())
+                    .modifier(FieldLook(isOn: look == .field))
+            }
         }
         .buttonStyle(.plain)
         .help("Click to type a tempo")
-        .accessibilityLabel("Tempo")
+        .accessibilityLabel(name)
         .accessibilityValue(bpm.map { "\(Int($0.rounded())) BPM" } ?? "None")
         .accessibilityHint("Type a tempo")
+    }
+
+    /// Opens the field on `typed`, a digit pressed, or else the tempo there
+    /// is.
+    private func open(typing typed: String? = nil) {
+        guard !isEditing else { return }
+        text = typed ?? bpm.map { "\(Int($0.rounded()))" } ?? ""
+        opensAfterTyped = typed != nil
+        isEditing = true
+        onEdit(.began)
     }
 
     /// Return: sets the tempo typed, or refuses one outside the range.

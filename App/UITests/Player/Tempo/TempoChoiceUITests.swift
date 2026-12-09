@@ -154,6 +154,47 @@ final class TempoChoiceUITests: XCTestCase {
     }
 
     @MainActor
+    func testATabsTempoIsTypedStraightOffTheKeyboard() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.openSong120().click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act: a digit, no field open
+        app.typeKey("9", modifierFlags: [])
+
+        // Assert: the field opens with it typed
+        let field = sheet.textFields["Tempo chosen in beats a minute"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "9")
+
+        // Act: the rest, then Return
+        field.typeText("6\r")
+
+        // Assert: 96 used
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.songTempo(reading: "96 BPM").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testChoosingYourOwnTempoBeforeThereIsOneOpensTheField() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.openSong120().click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+
+        // Act
+        sheet.chooseTempo("Your own: tap along, or type a tab's tempo below")
+
+        // Assert: the field open to type in, the tempo found still chosen
+        XCTAssertTrue(
+            sheet.textFields["Tempo chosen in beats a minute"].waitForExistence(timeout: 5))
+        XCTAssertEqual(sheet.radioButtons["Tempo, \(Song120Tempo.found)"].value as? Int, 1)
+    }
+
+    @MainActor
     func testATypedTempoThatHalfGivesIsHalf() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song 120"]).launch()

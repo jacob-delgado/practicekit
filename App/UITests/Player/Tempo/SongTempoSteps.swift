@@ -63,8 +63,8 @@ extension XCUIElement {
     /// it, everything in it selected to type over.
     @MainActor
     func openTempoField() -> XCUIElement {
-        buttons["Tempo"].click()
-        let field = textFields["Tempo in beats a minute"]
+        buttons["Tempo chosen"].click()
+        let field = textFields["Tempo chosen in beats a minute"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeKey("a", modifierFlags: .command)
         return field
