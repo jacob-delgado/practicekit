@@ -130,6 +130,41 @@ struct SessionPlanTests {
             ])
     }
 
+    @Test func theChordChangesComeBeforeTheSong() throws {
+        // Arrange
+        var focus = PracticeFocus()
+        focus.choose(Self.song)
+        try focus.choose(.warmUp)
+        try focus.choose(.scale(.nextOnPath))
+        try focus.choose(.changes(.fromSong))
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 25, focus: focus)
+
+        // Assert: the song's changes drilled before it's played, so the
+        // song step plays changes the hands already know
+        #expect(
+            plan.map(\.kind) == [
+                .tune, .hearIt, .warmUp, .scale, .chordChanges, .song, .review, .eyesClosed,
+            ])
+    }
+
+    @Test(arguments: [5, 10])
+    func aShortPlanAlsoDrillsTheChangesFirst(minutes: Int) throws {
+        // Arrange
+        var focus = PracticeFocus()
+        focus.choose(Self.song)
+        try focus.choose(.changes(.fromSong))
+
+        // Act
+        let kinds = try SessionPlan.suggest(minutes: minutes, focus: focus).map(\.kind)
+
+        // Assert
+        let changes = try #require(kinds.firstIndex(of: .chordChanges))
+        let song = try #require(kinds.firstIndex(of: .song))
+        #expect(changes < song)
+    }
+
     @Test func aSongPlayedInAnEarlierSittingIsntHeardFirstAgain() throws {
         // Arrange
         var focus = PracticeFocus()

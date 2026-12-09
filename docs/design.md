@@ -1165,7 +1165,8 @@ exact, a spare minute going first to the song, then scale, chord changes,
 warm-up. With more steps than minutes, the method's steps go first (hear it,
 eyes closed, review, tune); a chosen item never does. A song played in an
 earlier sitting today is in the ear already, so a later sitting's plan
-doesn't hear it first.
+doesn't hear it first. The chord changes come before the song, so the song
+plays changes the hands have just drilled.
 
 The review names what it plays, start to finish, so older work stays alive:
 the song practiced most recently that isn't today's, in its player; with no
@@ -1175,8 +1176,8 @@ today's song whole. Its reps count toward that item's goals.
 | Length | Steps and weights |
 | --- | --- |
 | 5 min | Only what was chosen: song 3, scale 2, chord changes 2, warm-up 1 |
-| 6–10 min | Tune 1, hear it first 1, warm-up 2, scale 3, song 5, chord changes 3, eyes closed 1 |
-| 11–30 min | Tune 2, hear it first 1, warm-up 3, scale 3, song 6, chord changes 4, review 4, eyes closed 2 |
+| 6–10 min | Tune 1, hear it first 1, warm-up 2, scale 3, chord changes 3, song 5, eyes closed 1 |
+| 11–30 min | Tune 2, hear it first 1, warm-up 3, scale 3, chord changes 4, song 6, review 4, eyes closed 2 |
 | Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, eyes closed closes the last, so the session ends on the song; the song is in each, and so are the scale and chord changes, except that with a song a middle stretch gives their time to the song and the review, so the drills aren't repeated stretch after stretch; the review is in the middle stretches, or with none, in the last |
 | Over 90 min | Two sittings: the plan is the first, the longer half; coming back, the second plans the other. *One Sitting* opts out, with a 20-minute break nearest an hour in |
 

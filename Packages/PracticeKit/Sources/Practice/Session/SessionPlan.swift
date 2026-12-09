@@ -201,7 +201,8 @@ public enum SessionPlan {
 
     /// One stretch's steps, in the method's order. Tuning and hearing the
     /// song open only the first stretch, hearing it only when it wasn't
-    /// played earlier today; eyes closed closes only the last.
+    /// played earlier today; eyes closed closes only the last. The chord
+    /// changes come before the song, so it plays changes already drilled.
     /// The chosen items come in each (the warm-up only first, unless it is
     /// all that was chosen), except that with a song a middle stretch gives
     /// the scale and chord changes' time to the song and a review, so the
@@ -227,8 +228,8 @@ public enum SessionPlan {
             steps.append(.drill(warmUp))
         }
         if let scale = focus.drill(.scale), !drillsWait { steps.append(.drill(scale)) }
-        if let song { steps.append(.song(song)) }
         if let changes = focus.drill(.changes), !drillsWait { steps.append(.drill(changes)) }
+        if let song { steps.append(.song(song)) }
         if reviews { steps.append(.review) }
         if let song, length != .short, place.isLast { steps.append(.eyesClosed(song)) }
         return steps
