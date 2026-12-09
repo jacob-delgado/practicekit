@@ -38,6 +38,14 @@ struct TempoSheet: View {
                     }
                     .pickerStyle(.radioGroup)
                     Text(explanation).font(.callout)
+                    if !canCorrect {
+                        Label(
+                            "The tempo can't change while your practice journal isn't open: "
+                                + "your runs on this song have to move with it.",
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .font(.callout)
+                    }
                 }
                 Section("Tap along") {
                     tapRow
@@ -50,6 +58,7 @@ struct TempoSheet: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(useTitle, action: use).keyboardShortcut(.defaultAction)
+                    .disabled(choice != nil && !canCorrect)
             }
         }
         .padding(20)
@@ -124,6 +133,9 @@ struct TempoSheet: View {
         choice = .tapped(bpm: bpm)
     }
 
+    /// Whether a tempo can be chosen: the journal is open to move the runs.
+    private var canCorrect: Bool { corrector?.canCorrect == true }
+
     /// What Return does: use the tempo chosen, or confirm the one found.
     private var useTitle: String {
         if let bpm = choice?.corrected(model.song.info.tempoBPM) { return "Use \(Self.shown(bpm))" }
@@ -144,21 +156,33 @@ struct TempoSheet: View {
 }
 
 #Preview("A tempo found on import") {
-    TempoSheet(model: .preview())
+    TempoSheet(model: .preview()).environment(TempoCorrector.preview)
 }
 
 #Preview("Half chosen") {
-    TempoSheet(model: .preview(), choice: .halve)
+    TempoSheet(model: .preview(), choice: .halve).environment(TempoCorrector.preview)
 }
 
 #Preview("Tapped along") {
-    TempoSheet(model: .preview(), choice: .tapped(bpm: 96))
+    TempoSheet(model: .preview(), choice: .tapped(bpm: 96)).environment(TempoCorrector.preview)
 }
 
 #Preview("A tempo confirmed") {
     TempoSheet(model: .preview(PreviewLibrary.confirmedTempoSong))
+        .environment(TempoCorrector.preview)
 }
 
 #Preview("No tempo found") {
-    TempoSheet(model: .preview(PreviewLibrary.noTempoSong))
+    TempoSheet(model: .preview(PreviewLibrary.noTempoSong)).environment(TempoCorrector.preview)
+}
+
+#Preview("The journal not open") {
+    TempoSheet(model: .preview(), choice: .halve).environment(TempoCorrector(journal: nil))
+}
+
+extension TempoCorrector {
+    /// A corrector for previews, on a journal kept in memory.
+    fileprivate static var preview: TempoCorrector {
+        TempoCorrector(journal: PreviewLibrary.empty().journal)
+    }
 }
