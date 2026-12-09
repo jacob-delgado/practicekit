@@ -7,6 +7,10 @@ public enum PracticeStep: Hashable, Sendable {
     case tune
     /// Listen to the song (or its part) before playing it.
     case hearIt(SongFocus)
+    /// The song's (or its part's) cold run alone, before its own chord
+    /// changes are drilled, so the drill doesn't warm it up. The journal
+    /// keeps it as a song step.
+    case coldRun(SongFocus)
     /// Play the song (or its part).
     case song(SongFocus)
     /// Something learned before, played again.
@@ -23,7 +27,7 @@ public enum PracticeStep: Hashable, Sendable {
         switch self {
         case .tune: .tune
         case .hearIt: .hearIt
-        case .song: .song
+        case .coldRun, .song: .song
         case .review: .review
         case .eyesClosed: .eyesClosed
         case .drill(.warmUp): .warmUp
@@ -36,9 +40,14 @@ public enum PracticeStep: Hashable, Sendable {
     /// The song it works on, if any: what the player shows.
     public var song: SongFocus? {
         switch self {
-        case .hearIt(let song), .song(let song), .eyesClosed(let song): song
+        case .hearIt(let song), .coldRun(let song), .song(let song), .eyesClosed(let song): song
         default: nil
         }
+    }
+
+    /// Whether it is a song's cold run alone.
+    var isColdRun: Bool {
+        if case .coldRun = self { true } else { false }
     }
 
     /// The drill it is, if any.

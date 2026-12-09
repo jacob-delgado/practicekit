@@ -350,8 +350,8 @@ by the input and output latency; tempo and length lock once a loop exists.
   as on or off. Completed and later steps can be clicked to jump to them.
 - **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
   pattern on the fretboard; *Scale* replaces the song with the scale on the
-  fretboard; *Chord changes* shows the chord view; song steps show the song
-  player.
+  fretboard; *Chord changes* shows the chord view; song steps (*Cold run*
+  too) show the song player.
 - **Timer:** the whole session's elapsed time runs in the step panel and the
   bottom bar; each step has its own countdown. A chime marks the end of a
   step; nothing advances without the user.
@@ -398,13 +398,20 @@ by the input and output latency; tempo and length lock once a loop exists.
 | Step | Coach |
 | --- | --- |
 | Song, one item | **Cold run first** (*It Was Clean* / *It Wasn't*), then **Clean in a row** (5 dots; a miss starts the count again) |
+| Cold run | The **cold run** alone, then how it went and on to the next step ("That's today's cold run. Go on with Next Step (⌘→).") |
 | Warm-up, scale, review, eyes-closed | Clean in a row |
 | Chord changes | Clean changes in a row |
 | Tune | The six strings and their state |
 | Break | Off the guitar; cards are ready |
 
 The cold run is the day's first play of a song: what stuck from the last
-day, which is what a teacher reads it for. A second sitting the same day,
+day, which is what a teacher reads it for. A *Cold run* step (*The
+method*) takes that one run and no other: then Clean and Miss, I'm Stuck
+and Feeling Tense wait for the next step, as there's nothing left to play
+in it. With the day's cold run played already (in a song step moved ahead
+of it, or earlier today) it says so: "Today's cold run came earlier. Go on
+with Next Step (⌘→)." The journal keeps it as a step on the song, so its
+run is charted and counted as any cold run is. A second sitting the same day,
 or the song's step in a later stretch, plays it warm, so it asks for its
 **First run** instead ("Today's cold run came earlier; this one counts
 toward 5 clean in a row"), with the same two buttons, and saves it as an

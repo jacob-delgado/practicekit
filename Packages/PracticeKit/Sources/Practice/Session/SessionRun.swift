@@ -71,7 +71,7 @@ public struct SessionRun: Equatable, Sendable {
         startedAt = date
         self.minuteLength = minuteLength
         state = .underway(.running(since: date))
-        coaches = steps.map { RepCoach(for: $0.kind, rules: rules) }
+        coaches = steps.map { RepCoach(for: $0.step, rules: rules) }
         accrued = Array(repeating: 0, count: steps.count)
     }
 
@@ -93,8 +93,9 @@ public struct SessionRun: Equatable, Sendable {
     public var isEnded: Bool {
         if case .ended = state { true } else { false }
     }
-    /// Whether a rep can be counted now: running, on a step that counts them.
-    public var canRecordRep: Bool { isRunning && step.kind.countsReps }
+    /// Whether a rep can be counted now: running, on a step that counts
+    /// them, whose coach takes more.
+    public var canRecordRep: Bool { isRunning && step.kind.countsReps && !coach.isDone }
     /// Whether there is a step before this one to go to.
     public var canGoBack: Bool { isUnderway && index > 0 }
     /// Whether there is a step after this one to go to.
@@ -208,8 +209,9 @@ public struct SessionRun: Equatable, Sendable {
         _ rep: Rep, over played: PlayedStretch? = nil
     ) throws(Failure) -> RepCoach.Recorded {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
-        guard step.kind.countsReps else { throw .noReps }
-        let recorded = coaches[index].record(rep, over: played)
+        guard step.kind.countsReps, let recorded = coaches[index].record(rep, over: played) else {
+            throw .noReps
+        }
         if recorded.wasColdRun { coldRunPlayedEarlier() }
         return recorded
     }

@@ -27,19 +27,15 @@ struct CoachView: View {
                 }
                 RunButtons(clean: "It Was Clean", miss: "It Wasn't") { model.record($0) }
                     .disabled(!model.canRecordRep)
+            } else if model.coach.isDone {
+                ColdRunDone(model: model)
             } else {
                 if let firstRun = model.stepFirstRunLine {
-                    Group {
-                        if model.coach.firstRun == .clean {
-                            TintedIconLabel.success(firstRun)
-                        } else {
-                            Text(firstRun)
-                        }
-                    }
-                    // The cold run, apart from the count that starts after
-                    // it, which it isn't one of; a later sitting's first run
-                    // is the count's first.
-                    .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
+                    FirstRunLine(line: firstRun, isClean: model.coach.firstRun == .clean)
+                        // The cold run, apart from the count that starts
+                        // after it, which it isn't one of; a later sitting's
+                        // first run is the count's first.
+                        .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
                 }
                 if model.coach.hasPassed {
                     Text("Passed: \(model.coach.target) clean in a row.")
@@ -70,21 +66,30 @@ struct CoachView: View {
                 RunButtons(clean: "Clean", miss: "Miss") { model.record($0) }
                     .disabled(!model.canRecordRep)
             }
-            if let help = model.help {
-                HelpCard(help: help, dismiss: model.dismissHelp) { suggestion in
-                    model.take(suggestion)
-                    // The song's player does what the suggestion says.
-                    if let action = suggestion.action { player?.apply(action) }
-                }
-                .id(Self.helpID)
-            } else {
-                HStack {
-                    Button("I'm Stuck") { model.askForHelp(.stuck) }
-                    Button("Feeling Tense") { model.askForHelp(.tense) }
-                }
-                // Help with a song that can't play would be help with nothing.
-                .disabled(model.stepSongCantPlay)
+            // A step with nothing left to play has nothing to help with.
+            if !model.coach.isDone {
+                help
             }
+        }
+    }
+
+    /// The help showing, or the buttons that ask for it.
+    @ViewBuilder
+    private var help: some View {
+        if let help = model.help {
+            HelpCard(help: help, dismiss: model.dismissHelp) { suggestion in
+                model.take(suggestion)
+                // The song's player does what the suggestion says.
+                if let action = suggestion.action { player?.apply(action) }
+            }
+            .id(Self.helpID)
+        } else {
+            HStack {
+                Button("I'm Stuck") { model.askForHelp(.stuck) }
+                Button("Feeling Tense") { model.askForHelp(.tense) }
+            }
+            // Help with a song that can't play would be help with nothing.
+            .disabled(model.stepSongCantPlay)
         }
     }
 
@@ -94,6 +99,35 @@ struct CoachView: View {
     private var countHeading: String? {
         if let countsFor = model.countsFor { return "Clean in a row: \(countsFor)" }
         return model.coach.hasPassed ? nil : "Clean in a row"
+    }
+}
+
+/// A step for the cold run alone, once the day's cold run is played: how
+/// it went, when it was played here, and on to the next step.
+private struct ColdRunDone: View {
+    let model: SessionModel
+
+    var body: some View {
+        if let coldRun = model.stepFirstRunLine {
+            FirstRunLine(line: coldRun, isClean: model.coach.firstRun == .clean)
+            Text("That's today's cold run. Go on with Next Step (⌘→).")
+        } else {
+            Text("Today's cold run came earlier. Go on with Next Step (⌘→).")
+        }
+    }
+}
+
+/// How the step's first run went: behind a green check when clean.
+private struct FirstRunLine: View {
+    let line: String
+    let isClean: Bool
+
+    var body: some View {
+        if isClean {
+            TintedIconLabel.success(line)
+        } else {
+            Text(line)
+        }
     }
 }
 

@@ -49,6 +49,79 @@ struct SessionRunSittingTests {
         #expect(run.coach.awaitsFirstRun && !run.coach.awaitsColdRun)
     }
 
+    /// The song's cold run alone, its own changes, then its reps.
+    private static func splitRun() throws -> SessionRun {
+        SessionRun(
+            plan: try PlanDraft(suggested: [
+                PlannedStep(.coldRun(song), minutes: 1),
+                PlannedStep(.drill(.changes(.fromSong)), minutes: 2),
+                PlannedStep(.song(song), minutes: 2),
+            ]).approve(),
+            at: start)
+    }
+
+    @Test func theSongStepAfterItsColdRunAndChangesAsksForAWarmFirstRun() throws {
+        // Arrange
+        var run = try Self.splitRun()
+
+        // Act: the cold run, the changes, then the song
+        let coldRun = try run.record(.clean)
+        try run.go(to: 2, at: Self.start + 180)
+
+        // Assert
+        #expect(coldRun.wasColdRun)
+        #expect(run.coach.awaitsFirstRun && !run.coach.awaitsColdRun)
+    }
+
+    @Test func aColdRunStepTakesNoRunAfterItsColdRun() throws {
+        // Arrange
+        var run = try Self.splitRun()
+        let before = run.canRecordRep
+
+        // Act
+        try run.record(.miss)
+
+        // Assert: its one run played, Clean and Miss wait for the next step
+        #expect(before)
+        #expect(!run.canRecordRep)
+        #expect(throws: SessionRun.Failure.noReps) { try run.record(.clean) }
+    }
+
+    @Test func aSongStepMovedAheadOfItsColdRunTakesTheColdRun() throws {
+        // Arrange: the plan edited, the song's reps first
+        var run = SessionRun(
+            plan: try PlanDraft(suggested: [
+                PlannedStep(.song(Self.song), minutes: 4),
+                PlannedStep(.coldRun(Self.song), minutes: 1),
+            ]).approve(),
+            at: Self.start)
+
+        // Act
+        let coldRun = try run.record(.miss)
+        try run.go(to: 1, at: Self.start + 240)
+
+        // Assert: the cold run step has nothing left to take
+        #expect(coldRun.wasColdRun)
+        #expect(run.coach.isDone && !run.canRecordRep)
+    }
+
+    @Test func aColdRunStepAfterTheDaysColdRunTakesNothing() throws {
+        // Arrange
+        var run = try Self.splitRun()
+
+        // Act: a later sitting
+        run.coldRunPlayedEarlier()
+
+        // Assert: nothing to play
+        #expect(run.coach.isDone && !run.canRecordRep)
+
+        // Act: on to the song
+        try run.go(to: 2, at: Self.start + 60)
+
+        // Assert: it asks for a warm first run instead
+        #expect(run.coach.awaitsFirstRun)
+    }
+
     @Test(arguments: [60.0, 1])
     func aRunStoppedBeforeTheShortestSessionIsAFalseStart(minuteLength: Double) throws {
         // Arrange: a run whose minutes last `minuteLength` seconds
