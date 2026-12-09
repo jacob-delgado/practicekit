@@ -82,6 +82,8 @@ targets:
       - package: PracticeKit
         product: Reports
       - package: PracticeKit
+        product: SongTempo
+      - package: PracticeKit
         product: Tuner
       - package: PracticeKit
         product: Updates

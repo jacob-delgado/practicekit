@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import Library
 import Practice
+import SongTempo
 
 /// The library the app has open and its journal: one for every window and
 /// Settings, so a person added in Settings is the same record the window's
@@ -33,7 +34,9 @@ final class OpenLibrary {
             journal = nil
             problems.noteNotOpened()
         }
-        tempoCorrector = TempoCorrector(journal: journal)
+        tempoCorrector = TempoCorrector(journal: journal) {
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
+        }
         if let journal { tidy(journal) }
     }
 
