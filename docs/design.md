@@ -187,7 +187,11 @@ Three tabs.
 - **Pedalboard:** a railed board with patch cables. *Guitar in* (input level
   and meter), then stompboxes in their own finishes: Gate, Drive, Echo
   (delay), Room (reverb). Each pedal has an LED, a single row of knobs at the
-  same height on every pedal, a name plate, and a footswitch labeled ON/OFF.
+  same height on every pedal, a name plate, and a plain footswitch with
+  no word on it, as on a real pedal: the LED shows whether it is on,
+  with "On" or "Off" beside it. Its help says what pressing does ("Turn
+  Drive Off", "Turn Drive On"); VoiceOver reads a checkbox, "Drive
+  pedal, checked".
   Under the board, what each does in a beginner's words ("Drive adds grit,
   like an amp turned up loud."). The meter is labeled *Guitar in*.
 - **Amp stack:** a tolex head with handle, a gold control panel (Gain, Bass,

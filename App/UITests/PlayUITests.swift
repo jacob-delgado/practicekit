@@ -11,14 +11,14 @@ final class PlayUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
-        let drive = app.buttons["Drive pedal"]
+        let drive = app.checkBoxes["Drive pedal"]
         XCTAssertTrue(drive.waitForExistence(timeout: 5))
 
         // Act
         drive.click()
 
         // Assert
-        XCTAssertEqual(drive.value as? String, "On")
+        XCTAssertEqual(drive.value as? Int, 1)
         XCTAssertTrue(app.sliders["Gain"].exists, "each knob is a slider to VoiceOver")
         try app.auditAccessibility()
     }
@@ -35,7 +35,7 @@ final class PlayUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Play"].click()
 
         // Assert
-        let drive = app.buttons["Drive pedal"]
+        let drive = app.checkBoxes["Drive pedal"]
         XCTAssertTrue(drive.waitForExistence(timeout: 5))
         XCTAssertLessThan(drive.frame.minY, app.radioButtons["Groove"].frame.minY)
         let pedals = "Drive adds grit, like an amp turned up loud."

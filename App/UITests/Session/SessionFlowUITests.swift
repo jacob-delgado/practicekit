@@ -27,7 +27,7 @@ final class SessionFlowUITests: XCTestCase {
     @MainActor
     private func goToPlay(_ app: XCUIApplication) {
         app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.buttons["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -145,7 +145,7 @@ final class SessionFlowUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(app.buttons["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
     }
 
     @MainActor
