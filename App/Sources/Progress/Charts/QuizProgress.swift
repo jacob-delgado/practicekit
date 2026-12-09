@@ -6,12 +6,17 @@ import SwiftUI
 struct QuizProgress: View {
     let ratings: [RatingPoint]
     let standings: [QuizTopic: QuizStanding]
+    /// Days with a quiz ever, in the range or not.
+    let quizDays: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Daily Quiz ratings").font(.headline)
-            if Set(ratings.map(\.day)).count < 2 {
-                Text("Not enough yet: these charts start with your second day of quizzes.")
+            if let shortfall = QuizScoring.shortfall(
+                daysShown: Set(ratings.map(\.day)).count, daysEver: quizDays)
+            {
+                Text(shortfall.sentence("in this range"))
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 QuizRatingCharts(points: ratings, standings: standings)
             }
@@ -36,7 +41,7 @@ struct QuizProgress: View {
                     rating: point.rating, answered: 40, best: QuizStanding.band(point.rating))
             )
         })
-    return QuizProgress(ratings: ratings, standings: standings)
+    return QuizProgress(ratings: ratings, standings: standings, quizDays: 10)
         .frame(width: 812)
         .padding()
 }
@@ -44,13 +49,21 @@ struct QuizProgress: View {
 #Preview("One day of quizzes") {
     let today = Calendar.current.startOfDay(for: .now)
     let ratings = QuizTopic.allCases.map { RatingPoint(day: today, topic: $0, rating: 824) }
-    return QuizProgress(ratings: ratings, standings: [:])
+    return QuizProgress(ratings: ratings, standings: [:], quizDays: 1)
+        .frame(width: 812)
+        .padding()
+}
+
+#Preview("Months of quizzes, one in this range") {
+    let today = Calendar.current.startOfDay(for: .now)
+    let ratings = QuizTopic.allCases.map { RatingPoint(day: today, topic: $0, rating: 1_040) }
+    return QuizProgress(ratings: ratings, standings: [:], quizDays: 60)
         .frame(width: 812)
         .padding()
 }
 
 #Preview("No quizzes yet") {
-    QuizProgress(ratings: [], standings: [:])
+    QuizProgress(ratings: [], standings: [:], quizDays: 0)
         .frame(width: 812)
         .padding()
 }

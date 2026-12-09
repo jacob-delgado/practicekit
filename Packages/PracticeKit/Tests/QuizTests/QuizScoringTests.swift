@@ -94,4 +94,23 @@ struct QuizScoringTests {
         #expect(days.first?.score == 2)
         #expect(days.first?.points == 50)
     }
+
+    /// A chart needs two days for a line. Fewer days ever is "not enough
+    /// yet"; months of quizzes with one in the range shown is the range's
+    /// shortfall, not the person's.
+    @Test(arguments: [
+        (0, 0, QuizScoring.Shortfall.notEnoughYet), (1, 1, .notEnoughYet),
+        (1, 40, .fewInRange(days: 1)), (0, 40, .fewInRange(days: 0)),
+    ])
+    func aChartTooShortForALineSaysWhy(
+        daysShown: Int, daysEver: Int, shortfall: QuizScoring.Shortfall
+    ) {
+        // Act & Assert
+        #expect(QuizScoring.shortfall(daysShown: daysShown, daysEver: daysEver) == shortfall)
+    }
+
+    @Test func twoDaysShownDrawALine() {
+        // Act & Assert
+        #expect(QuizScoring.shortfall(daysShown: 2, daysEver: 40) == nil)
+    }
 }

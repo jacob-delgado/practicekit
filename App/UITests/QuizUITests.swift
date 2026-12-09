@@ -159,13 +159,15 @@ final class QuizUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
 
-        // Assert: one day is a single point, so no chart draws it
+        // Assert: one day is a single point, so no chart draws it, and each
+        // section says so once (the ratings and the last 30 days), not
+        // under every topic
         try skipIfTheDayEnded(since: began)
         XCTAssertTrue(
             app.staticTexts["Stopped after 1 question: 1 right"].waitForExistence(timeout: 5))
         let notEnough = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Not enough yet'"))
-        XCTAssertTrue(notEnough.firstMatch.exists)
+        XCTAssertEqual(notEnough.count, 2)
         XCTAssertFalse(app.descendants(matching: .any)["Chart: Fretboard rating"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["Chart: Score"].exists)
         try app.auditAccessibility()
