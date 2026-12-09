@@ -177,6 +177,8 @@ struct TempoField: View {
         typedToOpen = typed
         isEditing = true
         onEdit(.began)
+        // The field isn't there yet to see its first text change.
+        if typed != nil { onEdit(.typed(Self.number(in: text))) }
     }
 
     /// Reports the tempo as typed, first putting back the digits that
