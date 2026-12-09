@@ -177,7 +177,8 @@ struct ChordShapesTests {
                     && $0.title == "E shape, capo 1"
             })
         #expect(ways.last?.kind == .barre)
-        #expect(ways.first?.chart == "xx3211", "the small F comes first")
+        // A capo's shapes are as easy, but a capo moves the whole song.
+        #expect(ways.first { $0.capo == 0 }?.chart == "xx3211", "the small F comes first")
         #expect(ways.first { $0.kind == .power }?.isSubstitute == true)
     }
 

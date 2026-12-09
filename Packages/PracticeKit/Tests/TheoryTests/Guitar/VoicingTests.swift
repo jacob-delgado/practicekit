@@ -120,6 +120,15 @@ struct VoicingTests {
         #expect(way.fingers == fingers)
     }
 
+    /// A shape behind a capo is as easy as the open shape it is.
+    @Test func aCapoShapeIsAsEasyAsItsOpenShape() throws {
+        // Act
+        let way = try Self.way("G", "capo-3-E")
+
+        // Assert
+        #expect(way.difficulty == 1)
+    }
+
     /// The barre lower on the neck first, as a teacher gives them: Bm's
     /// Am shape at fret 2 before its Em shape at 7, F's E shape at fret 1
     /// before its A shape at 8.
@@ -179,8 +188,8 @@ struct VoicingTests {
         // Arrange
         let chord = try #require(Chord(symbol: symbol))
 
-        // Act
-        let easiest = try #require(ChordShapes.ways(toPlay: chord).first)
+        // Act: without a capo, which would move the whole song
+        let easiest = try #require(ChordShapes.ways(toPlay: chord).first { $0.capo == 0 })
 
         // Assert
         #expect(easiest.chart == chart)
