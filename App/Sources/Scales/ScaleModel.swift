@@ -16,13 +16,19 @@ import Theory
 final class ScaleModel {
     /// What the step shows. One value, so a review never shows a gate and a
     /// finished path never shows a scale.
+    /// A scale marked known: the parts it had passed before, and when.
+    struct Known: Equatable {
+        let partsBefore: Set<GatePart>
+        let at: Date
+    }
+
     enum Mode: Equatable {
         /// Working through `step`'s gate.
         case learning(ScaleStep, gate: GateCoach)
-        /// Just passed every part of `step`; `known` holds the parts passed
-        /// before the person marked it known, for Undo, and is nil when
-        /// the coach passed it.
-        case passed(ScaleStep, next: ScaleStep?, known: Set<GatePart>?)
+        /// Just passed every part of `step`; `known` holds what Undo puts
+        /// back when the person marked it known, and is nil when the coach
+        /// passed it.
+        case passed(ScaleStep, next: ScaleStep?, known: Known?)
         /// A minute on a scale already passed: the review day's, or one
         /// the person chose or asked to review now. Its first run, from
         /// memory, is `coldRun` once judged.
@@ -145,7 +151,7 @@ final class ScaleModel {
         let rest = step.gate.filter { !gate.passed.contains($0) }
         save(
             rest, of: step, gate: GateCoach(gate: step.gate, passed: Set(step.gate), rules: rules),
-            otherwise: gate, known: gate.passed, at: date)
+            otherwise: gate, known: Known(partsBefore: gate.passed, at: date), at: date)
     }
 
     /// Undoes marking the scale known: back to the parts it had passed.
@@ -153,8 +159,10 @@ final class ScaleModel {
         guard case .passed(let step, _, let known?) = mode else { return }
         do {
             try journal.unpass(
-                step.id, keeping: step.gate.filter(known.contains).map(\.rawValue), for: person)
-            mode = .learning(step, gate: GateCoach(gate: step.gate, passed: known, rules: rules))
+                step.id, keeping: step.gate.filter(known.partsBefore.contains).map(\.rawValue),
+                markedKnownAt: known.at, for: person)
+            mode = .learning(
+                step, gate: GateCoach(gate: step.gate, passed: known.partsBefore, rules: rules))
         } catch {
             problem = "That could not be undone. Try again."
         }
@@ -165,7 +173,7 @@ final class ScaleModel {
     /// marks a scale the person said they know, with what it had before.
     private func save(
         _ parts: [GatePart], of step: ScaleStep, gate: GateCoach, otherwise: GateCoach,
-        known: Set<GatePart>? = nil, at date: Date
+        known: Known? = nil, at date: Date
     ) {
         do {
             for part in parts {
