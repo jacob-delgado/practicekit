@@ -82,7 +82,8 @@ extension QuizBank {
     static let sharpOrder = ["F♯", "C♯", "G♯", "D♯", "A♯", "E♯", "B♯"]
     static let flatOrder = ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭", "F♭"]
 
-    /// True/False: is this note in C, G or F major?
+    /// True/False: is this note in the C, G or F major scale? A note that
+    /// isn't shares its letter with one that is: F♯ for C major's F.
     private static var inKey: [QuizQuestion] {
         let statements = [
             Claim("G", "F♯", true), Claim("G", "F", false), Claim("G", "C", true),
@@ -93,11 +94,13 @@ extension QuizBank {
         return statements.compactMap { claim -> QuizQuestion? in
             let (tonic, note, isTrue) = (claim.first, claim.second, claim.isTrue)
             guard let key = Key(named: tonic) else { return nil }
+            let scale = key.spelledScale
+            let sameLetter = scale.first { $0.first == note.first } ?? ""
             return QuizQuestion(
                 id: "keys.inKey.\(tonic).\(note)", topic: .keysAndScales, rank: .beginner,
-                statement: "\(note) is in \(key.name).", isTrue: isTrue,
-                explanation:
-                    "\(key.name)'s notes are \(key.spelledScale.joined(separator: " ")), so \(note) \(isTrue ? "is" : "is not") one of them."
+                statement: "\(note) is in the \(key.name) scale.", isTrue: isTrue,
+                explanation: "The \(key.name) scale is \(scale.joined(separator: " "))"
+                    + (isTrue ? ", so \(note) is in it." : ": it has \(sameLetter), not \(note).")
             )
         }
     }

@@ -24,7 +24,7 @@ extension QuizBank {
                     : "Which notes are in \(symbol)?",
                 answer: answer, others: others(answer, from: pool),
                 explanation:
-                    "\(symbol) stacks \(qualityRecipe(chord.quality)) above \(chord.rootName): \(answer).",
+                    "\(spokenName(chord)) stacks \(qualityRecipe(chord.quality)) above \(chord.rootName): \(answer).",
                 cardID: cardID(forNotesOf: chord))
         }
     }

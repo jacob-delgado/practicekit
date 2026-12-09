@@ -71,6 +71,16 @@ extension QuizBank {
             .compactMap(\.self) + sameRoot.dropFirst(2) + roots.dropFirst().dropLast()
     }
 
+    /// A chord as a sentence says it: "E major" and "A minor", which the
+    /// symbols "E" and "Am" leave unsaid; any other chord by its symbol.
+    static func spokenName(_ chord: Chord) -> String {
+        switch chord.quality {
+        case .major: "\(chord.rootName) major"
+        case .minor: "\(chord.rootName) minor"
+        default: chord.symbol
+        }
+    }
+
     /// The notes of a chord as written: "C E G".
     static func spelled(_ chord: Chord) -> String {
         Spelling.chord(root: chord.rootName, quality: chord.quality).joined(separator: " ")
@@ -112,11 +122,11 @@ extension QuizBank {
             ? " The 5th is left out, as guitarists usually do in this chord." : ""
         guard let bass = entry.bass else {
             return
-                "Those are the notes of \(entry.name) (\(notes)), with \(entry.chord.rootName) lowest."
+                "Those are the notes of \(spokenName(entry.chord)) (\(notes)), with \(entry.chord.rootName) lowest."
                 + dropped + otherName(entry.chord)
         }
         return
-            "Those are the notes of \(entry.chord.symbol) (\(notes)), with \(noteName(bass)) in the bass: \(entry.name)."
+            "Those are the notes of \(spokenName(entry.chord)) (\(notes)), with \(noteName(bass)) in the bass: \(entry.name)."
     }
 
     /// Where the same notes make another chord with a different note
@@ -155,7 +165,7 @@ extension QuizBank {
                 prompt: "Which chord has the notes \(notes)?", answer: entry.name,
                 others: others(entry.name, from: wrongNames(for: entry.chord), count: 5),
                 explanation:
-                    "\(notes) is \(entry.name): \(qualityRecipe(entry.chord.quality)) above \(entry.chord.rootName)."
+                    "\(notes) is \(spokenName(entry.chord)): \(qualityRecipe(entry.chord.quality)) above \(entry.chord.rootName)."
                     + otherName(entry.chord))
         }
     }
