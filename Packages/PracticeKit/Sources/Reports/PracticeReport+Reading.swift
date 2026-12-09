@@ -3,19 +3,22 @@ import Practice
 
 extension PracticeReport.Step {
     /// What the step came to, for a teacher to judge readiness by: the
-    /// cold run, then each clean and each missed rep's tempo, then its
-    /// minutes of chord changes. "Cold run clean at 60 BPM · clean at 61,
-    /// 63, 65, 65 BPM · missed at 67 BPM"; from a report made before reps
+    /// cold run, then each clean and each missed rep's tempo over the
+    /// step's own stretch of the song, then what else its reps were over,
+    /// then its minutes of chord changes. "Cold run clean at 60 BPM ·
+    /// clean at 61, 63, 65, 65 BPM · missed at 67 BPM · loop 1:02–1:08: 5
+    /// clean at 70 BPM, 1 missed, 8 min"; from a report made before reps
     /// were kept, its tally's line. Nil when nothing was played or timed.
     public var line: String? {
         guard let reps else { return tally.line }
-        let warm = reps.filter { !$0.isColdRun }
+        let warm = reps.filter { !$0.isColdRun && $0.isOwn }
         let parts =
             reps.filter(\.isColdRun).map(Self.coldRun)
             + [
                 Self.say("clean", warm.filter(\.isClean)),
                 Self.say("missed", warm.filter { !$0.isClean }),
             ].compactMap { $0 }
+            + tally.passages.map(\.line)
             + tally.changeLines
         guard let first = parts.first else { return nil }
         return ([first.prefix(1).uppercased() + first.dropFirst()] + parts.dropFirst())
@@ -122,13 +125,14 @@ extension PracticeReport {
 }
 
 extension PracticeReport.Session {
-    /// The fastest clean rep, cold runs aside, of the steps that play the
-    /// session's song; from a report made before reps were kept, the top
-    /// of each step's clean tempos.
+    /// The fastest clean rep over its step's own stretch, cold runs aside,
+    /// of the steps that play the session's song; from a report made
+    /// before reps were kept, the top of each step's clean tempos.
     fileprivate var bestCleanTempo: Int? {
         steps.filter(\.playsTheSessionsSong).compactMap { step in
             guard let reps = step.reps else { return step.cleanTempos?.upperBound }
-            return reps.filter { $0.isClean && !$0.isColdRun }.compactMap(\.tempoBPM).max()
+            return reps.filter { $0.isClean && !$0.isColdRun && $0.isOwn }.compactMap(\.tempoBPM)
+                .max()
         }
         .max()
     }

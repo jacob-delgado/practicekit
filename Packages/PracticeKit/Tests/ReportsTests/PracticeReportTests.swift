@@ -239,6 +239,40 @@ struct PracticeReportTests {
         #expect(reported.tally.line == "2 clean at 80–88 BPM, 0 missed; G→C: 21 in a minute")
     }
 
+    @Test func aReportSaysWhatLoopAStepsRunsWereOver() throws {
+        // Arrange: a song step, a run of the whole song at 70, then two
+        // over a loop at 76, a minute apart
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        let loop = RepLoop(seconds: 62...68, leeway: 2)
+        for (offset, over) in [nil, loop, loop].enumerated() {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: over == nil ? 70 : 76,
+                covering: over == nil ? .wholeSong : .loop, over: over, in: step,
+                at: Self.monday + Double(offset + 1) * 60)
+        }
+        try journal.finish(session, at: Self.monday + 300, pausedSeconds: 0)
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "Report-\(UUID().uuidString).practicekit")
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        // Act: shared, and opened
+        try PracticeReport.make(from: journal, for: sam, in: Self.week).write(to: folder)
+        let opened = try PracticeReport.read(from: folder)
+
+        // Assert: the teacher reads the song's run apart from the loop's,
+        // and the loop's faster tempo isn't the song's best
+        let reported = try #require(opened.sessions.first?.steps.first)
+        #expect(
+            reported.line
+                == "Clean at 70 BPM · loop 1:02–1:08: 2 clean at 76 BPM, 0 missed, 2 min")
+        #expect(opened.tempoTrends().first?.bests == [70])
+    }
+
     @Test func aReportFromBeforeEndingsAndTitlesStillOpens() throws {
         // Arrange: report.json without a session's ending or a step's title
         let (journal, sam) = try Self.journal()

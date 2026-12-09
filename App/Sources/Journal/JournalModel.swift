@@ -123,7 +123,7 @@ final class JournalModel {
         details = [:]
         for session in sessions {
             let titles = try journal.details(of: session).mapValues(\.title)
-            let tallies = try session.orderedSteps.map { ($0.order, try journal.tally(of: $0)) }
+            let tallies = zip(session.orderedSteps.map(\.order), try journal.tallies(of: session))
             details[session.id] = SessionDetails(
                 ending: endings[session.id] ?? .finished, titles: titles,
                 tallies: Dictionary(tallies, uniquingKeysWith: { first, _ in first }))

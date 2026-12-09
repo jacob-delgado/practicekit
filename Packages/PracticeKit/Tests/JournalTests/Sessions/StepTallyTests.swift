@@ -137,6 +137,88 @@ struct StepTallyTests {
             ])
     }
 
+    @Test func aStepsLineSaysWhatElseItsRunsWereOver() {
+        // Arrange
+        let tally = StepTally(
+            clean: 4, missed: 1, cleanTempos: 80...88,
+            passages: [
+                .init(
+                    over: .section("Chorus"), clean: 5, missed: 0, cleanTempos: 70...70, minutes: 8),
+                .init(
+                    over: .loop(62...68.5), clean: 5, missed: 1, cleanTempos: 70...72, minutes: 3),
+                .init(over: .wholeSong, clean: 1, missed: 0, cleanTempos: nil, minutes: 0),
+            ])
+
+        // Act
+        let said = tally.line
+
+        // Assert
+        #expect(
+            said
+                == "4 clean at 80–88 BPM, 1 missed; Chorus: 5 clean at 70 BPM, 0 missed, 8 min; loop 1:02–1:08: 5 clean at 70–72 BPM, 1 missed, 3 min; the whole song: 1 clean, 0 missed"
+        )
+    }
+
+    @Test func aSongStepCountsItsOwnRunsApartFromALoopsWithTheLoopsMinutes() throws {
+        // Arrange: two runs of the whole song, three over a loop four
+        // minutes on, the whole song once more, then the loop again
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        try journal.enter(step, at: Self.monday)
+        let loop = RepLoop(seconds: 62...68, leeway: 2)
+        let overTheLoop: Set<Double> = [180, 300, 360, 460]
+        for (offset, bpm) in [
+            (60.0, 80), (120, 80), (180, 70), (300, 70), (360, 72), (400, 82), (460, 74),
+        ] {
+            let over = overTheLoop.contains(offset) ? loop : nil
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: bpm,
+                covering: over == nil ? .wholeSong : .loop, over: over, in: step,
+                at: Self.monday + offset)
+        }
+        try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
+
+        // Act
+        let tally = try journal.tally(of: step)
+
+        // Assert: the song's three, and the loop's four over five minutes
+        #expect(tally.clean == 3)
+        #expect(tally.cleanTempos == 80...82)
+        #expect(
+            tally.passages == [
+                .init(over: .loop(62...68), clean: 4, missed: 0, cleanTempos: 70...74, minutes: 5)
+            ])
+    }
+
+    @Test func aPassagesMinutesLeaveOutABreakTakenOverIt() throws {
+        // Arrange: a loop's runs a minute apart, then one after a 20-minute
+        // break
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 30, songPath: "Song A", steps: [("song", 30)],
+            at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        try journal.enter(step, at: Self.monday)
+        let loop = RepLoop(seconds: 62...68, leeway: 2)
+        for offset in [60.0, 120, 1320] {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 70, covering: .loop, over: loop, in: step,
+                at: Self.monday + offset)
+        }
+        try journal.finish(session, at: Self.monday + 1400, pausedSeconds: 0)
+
+        // Act
+        let tally = try journal.tally(of: step)
+
+        // Assert: two minutes, and at most five for the run after the break
+        #expect(tally.passages.map(\.minutes) == [7])
+    }
+
     @Test func aStepWithNothingPlayedHasNoLine() {
         // Arrange
         let tally = StepTally(clean: 0, missed: 0)
