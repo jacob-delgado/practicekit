@@ -12,11 +12,11 @@ Ear-training questions start on a different root each time they play.
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
-| Which note is the open low E string? | Dots: low E fret 0 | E | F; D; G; C | The open low E string is E. |
+| Which note is the open 6th string (the thickest)? |  | E | F; D; G; C | The open low E string is E. |
 | Which note is marked on the neck? | Dots: low E fret 1 | F | E; A; D; G | The open low E string is E; count up a half step a fret: F (1). So it's F. |
 | Which note is marked on the neck? | Dots: low E fret 3 | G | E; A; F; B | The open low E string is E; count up a half step a fret: F (1), F♯/G♭ (2), G (3). So it's G. |
 | Which note is marked on the neck? | Dots: low E fret 5 | A | G; C; F; B | The open low E string is E; count up a half step a fret: F (1), F♯/G♭ (2), G (3), G♯/A♭ (4), A (5). So it's A. |
-| Which note is the open A string? | Dots: A fret 0 | A | B; G; C; F | The open A string is A. |
+| Which note is the open 5th string? |  | A | B; G; C; F | The open A string is A. |
 | Which note is marked on the neck? | Dots: A fret 2 | B | D; G; C; A | The open A string is A; count up a half step a fret: A♯/B♭ (1), B (2). So it's B. |
 | Which note is marked on the neck? | Dots: A fret 3 | C | A; D; B; E | The open A string is A; count up a half step a fret: A♯/B♭ (1), B (2), C (3). So it's C. |
 | Which note is marked on the neck? | Dots: A fret 5 | D | C; F; B; E | The open A string is A; count up a half step a fret: A♯/B♭ (1), B (2), C (3), C♯/D♭ (4), D (5). So it's D. |
@@ -27,22 +27,22 @@ Ear-training questions start on a different root each time they play.
 |---|---|---|---|---|
 | Which note is marked on the neck? | Dots: low E fret 7 | B | G; C; A; D | Fret 12 on the low E string is E again, an octave up; count down a half step a fret: D♯/E♭ (11), D (10), C♯/D♭ (9), C (8), B (7). So it's B. |
 | Which note is marked on the neck? | Dots: A fret 7 | E | C; F; D; G | Fret 12 on the A string is A again, an octave up; count down a half step a fret: G♯/A♭ (11), G (10), F♯/G♭ (9), F (8), E (7). So it's E. |
-| Which note is the open D string? | Dots: D fret 0 | D | E; C; F; B | The open D string is D. |
+| Which note is the open 4th string? |  | D | E; C; F; B | The open D string is D. |
 | Which note is marked on the neck? | Dots: D fret 2 | E | G; C; F; D | The open D string is D; count up a half step a fret: D♯/E♭ (1), E (2). So it's E. |
 | Which note is marked on the neck? | Dots: D fret 3 | F | D; G; E; A | The open D string is D; count up a half step a fret: D♯/E♭ (1), E (2), F (3). So it's F. |
 | Which note is marked on the neck? | Dots: D fret 5 | G | F; B; E; A | The open D string is D; count up a half step a fret: D♯/E♭ (1), E (2), F (3), F♯/G♭ (4), G (5). So it's G. |
 | Which note is marked on the neck? | Dots: D fret 7 | A | F; B; G; C | Fret 12 on the D string is D again, an octave up; count down a half step a fret: C♯/D♭ (11), C (10), B (9), A♯/B♭ (8), A (7). So it's A. |
-| Which note is the open G string? | Dots: G fret 0 | G | A; F; B; E | The open G string is G. |
+| Which note is the open 3rd string? |  | G | A; F; B; E | The open G string is G. |
 | Which note is marked on the neck? | Dots: G fret 2 | A | C; F; B; G | The open G string is G; count up a half step a fret: G♯/A♭ (1), A (2). So it's A. |
 | Which note is marked on the neck? | Dots: G fret 4 | B | C; A; D; G | The open G string is G; count up a half step a fret: G♯/A♭ (1), A (2), A♯/B♭ (3), B (4). So it's B. |
 | Which note is marked on the neck? | Dots: G fret 5 | C | B; E; A; D | The open G string is G; count up a half step a fret: G♯/A♭ (1), A (2), A♯/B♭ (3), B (4), C (5). So it's C. |
 | Which note is marked on the neck? | Dots: G fret 7 | D | B; E; C; F | Fret 12 on the G string is G again, an octave up; count down a half step a fret: F♯/G♭ (11), F (10), E (9), D♯/E♭ (8), D (7). So it's D. |
-| Which note is the open B string? | Dots: B fret 0 | B | C; A; D; G | The open B string is B. |
+| Which note is the open 2nd string? |  | B | C; A; D; G | The open B string is B. |
 | Which note is marked on the neck? | Dots: B fret 1 | C | B; E; A; D | The open B string is B; count up a half step a fret: C (1). So it's C. |
 | Which note is marked on the neck? | Dots: B fret 3 | D | B; E; C; F | The open B string is B; count up a half step a fret: C (1), C♯/D♭ (2), D (3). So it's D. |
 | Which note is marked on the neck? | Dots: B fret 5 | E | D; G; C; F | The open B string is B; count up a half step a fret: C (1), C♯/D♭ (2), D (3), D♯/E♭ (4), E (5). So it's E. |
 | Which note is marked on the neck? | Dots: B fret 6 | F | A; D; G; E | The open B string is B; count up a half step a fret: C (1), C♯/D♭ (2), D (3), D♯/E♭ (4), E (5), F (6). So it's F. |
-| Which note is the open high E string? | Dots: high E fret 0 | E | F; D; G; C | The open high E string is E. |
+| Which note is the open 1st string (the thinnest)? |  | E | F; D; G; C | The open high E string is E. |
 | Which note is marked on the neck? | Dots: high E fret 1 | F | E; A; D; G | The open high E string is E; count up a half step a fret: F (1). So it's F. |
 | Which note is marked on the neck? | Dots: high E fret 3 | G | E; A; F; B | The open high E string is E; count up a half step a fret: F (1), F♯/G♭ (2), G (3). So it's G. |
 | Which note is marked on the neck? | Dots: high E fret 5 | A | G; C; F; B | The open high E string is E; count up a half step a fret: F (1), F♯/G♭ (2), G (3), G♯/A♭ (4), A (5). So it's A. |

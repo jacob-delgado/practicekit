@@ -1168,7 +1168,9 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
 - **Necks:** a chord's shape shown on the neck crosses the strings it
   leaves unplayed, as a chord box does. A neck starts at the nut whenever
   its dots reach down to fret 5, as the warm-up's does too; higher up, its
-  fret numbers say where it starts.
+  fret numbers say where it starts. A neck names its strings, so an open
+  string's note is asked by the string's number, as its flash card asks
+  it ("the open 6th string (the thickest)"), with no neck shown.
 - **Once a day:** Start uses up the day. Leaving the row, the window or the
   app, switching person or the Mac sleeping ends the quiz; questions not
   reached count as wrong in the score, but don't move the rating. The
