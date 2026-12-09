@@ -52,9 +52,8 @@ extension QuizBank {
     private static func intervalExplanation(_ semitones: Int, _ how: String) -> String {
         let cues =
             how == "going down" ? fallingCues : how == "played together" ? togetherCues : risingCues
-        let plural = semitones == 1 ? "" : "s"
         return
-            "\(intervalName(semitones)) \(how): \(semitones) semitone\(plural) (\(semitones) fret\(plural)), \(cues[semitones])."
+            "\(intervalName(semitones)) \(how): \(halfStepsAndFrets(semitones)), \(cues[semitones])."
     }
 
     private static var directions: [QuizQuestion] {
@@ -65,7 +64,8 @@ extension QuizBank {
                     rank: .beginner,
                     statement: "The second note is higher than the first.",
                     presentation: .sound(.melody([0, up ? size : -size])), isTrue: up,
-                    explanation: "The second note went \(up ? "up" : "down") \(size) semitones.")
+                    explanation:
+                        "The second note went \(up ? "up" : "down") \(halfStepsAndFrets(size)).")
             }
         }
     }
@@ -78,7 +78,7 @@ extension QuizBank {
                 isTrue: size == 0,
                 explanation: size == 0
                     ? "Both notes were the same pitch."
-                    : "The second note was \(size) semitone\(size == 1 ? "" : "s") higher.")
+                    : "The second note was \(halfStepsAndFrets(size)) higher.")
         }
     }
 
@@ -90,8 +90,9 @@ extension QuizBank {
                 statement: "This chord is \(word).",
                 presentation: .sound(.strum(major ? [0, 4, 7] : [0, 3, 7])), isTrue: isTrue,
                 explanation: major
-                    ? "It was major: its third is 4 semitones above the root, which sounds bright."
-                    : "It was minor: its third is 3 semitones above the root, which sounds darker.")
+                    ? "It was major: its third is \(halfStepsAndFrets(4)) above the root, which sounds bright."
+                    : "It was minor: its third is \(halfStepsAndFrets(3)) above the root, which sounds darker."
+            )
         }
     }
 
@@ -157,8 +158,8 @@ extension QuizBank {
                 statement: "This scale is \(word).",
                 presentation: .sound(.melody(major ? majorScale : minorScale)), isTrue: isTrue,
                 explanation: major
-                    ? "It was the major scale: its third note is 4 semitones up, bright like a major chord."
-                    : "It was the natural minor scale: its third note is only 3 semitones up, darker."
+                    ? "It was the major scale: its third note is \(halfStepsAndFrets(4)) up, bright like a major chord."
+                    : "It was the natural minor scale: its third note is only \(halfStepsAndFrets(3)) up, darker."
             )
         }
     }

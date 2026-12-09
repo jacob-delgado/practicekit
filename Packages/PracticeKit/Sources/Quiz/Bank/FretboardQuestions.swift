@@ -103,9 +103,8 @@ extension QuizBank {
             low.0 >= 3 && high.0 <= 2
             ? " Crossing from the G string to the B string moves a shape up a fret: those two strings are a major third apart, not a fourth."
             : ""
-        let unit = semitones == 1 ? "semitone" : "semitones"
         return
-            "\(lowName) (\(stringPhrase(low.0)), fret \(low.1)) up to \(highName) (\(stringPhrase(high.0)), fret \(high.1)) is \(semitones) \(unit): \(intervalName(semitones).lowercased()).\(gb)"
+            "\(lowName) (\(stringPhrase(low.0)), fret \(low.1)) up to \(highName) (\(stringPhrase(high.0)), fret \(high.1)) is \(halfSteps(semitones)): \(intervalName(semitones).lowercased()).\(gb)"
     }
 
     /// A note and the note `semitones` above it, spelled so the letters

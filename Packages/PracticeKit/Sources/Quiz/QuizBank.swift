@@ -27,6 +27,18 @@ public enum QuizBank {
         return sharp == flat ? sharp : "\(sharp)/\(flat)"
     }
 
+    /// "4 half steps", as a guitarist counts them: "semitone" is jargon to a
+    /// beginner.
+    static func halfSteps(_ count: Int) -> String {
+        count == 1 ? "1 half step" : "\(count) half steps"
+    }
+
+    /// "4 half steps (4 frets)": a count along one string, where each half
+    /// step is a fret.
+    static func halfStepsAndFrets(_ count: Int) -> String {
+        "\(halfSteps(count)) (\(count) fret\(count == 1 ? "" : "s"))"
+    }
+
     /// The interval of `semitones` (0 to 14): "Perfect fifth".
     static func intervalName(_ semitones: Int) -> String {
         let names = [
@@ -34,7 +46,7 @@ public enum QuizBank {
             "Perfect fourth", "Tritone", "Perfect fifth", "Minor sixth", "Major sixth",
             "Minor seventh", "Major seventh", "Octave", "Minor ninth", "Major ninth",
         ]
-        return names.indices.contains(semitones) ? names[semitones] : "\(semitones) semitones"
+        return names.indices.contains(semitones) ? names[semitones] : halfSteps(semitones)
     }
 
     /// Up to `count` entries of `pool` that differ from `answer` and each

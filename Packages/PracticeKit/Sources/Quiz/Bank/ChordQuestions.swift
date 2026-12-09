@@ -160,20 +160,20 @@ extension QuizBank {
         }
     }
 
-    /// How a quality is built, in semitones above the root.
+    /// How a quality is built, in half steps above the root.
     static func qualityRecipe(_ quality: ChordQuality) -> String {
         let recipes: [ChordQuality: String] = [
-            .major: "a major third (4 semitones) and a perfect fifth (7)",
-            .minor: "a minor third (3 semitones) and a perfect fifth (7)",
-            .dominant7: "a major triad with a minor seventh (10 semitones)",
-            .minor7: "a minor triad with a minor seventh (10 semitones)",
-            .major7: "a major triad with a major seventh (11 semitones)",
-            .minor7Flat5: "a minor third, a flat fifth (6 semitones) and a minor seventh",
-            .diminished: "a minor third (3 semitones) and a flat fifth (6)",
-            .sus2: "a major second (2 semitones) in place of the third, and a fifth",
-            .sus4: "a perfect fourth (5 semitones) in place of the third, and a fifth",
+            .major: "a major third (4 half steps) and a perfect fifth (7)",
+            .minor: "a minor third (3 half steps) and a perfect fifth (7)",
+            .dominant7: "a major triad with a minor seventh (10 half steps)",
+            .minor7: "a minor triad with a minor seventh (10 half steps)",
+            .major7: "a major triad with a major seventh (11 half steps)",
+            .minor7Flat5: "a minor third, a flat fifth (6 half steps) and a minor seventh",
+            .diminished: "a minor third (3 half steps) and a flat fifth (6)",
+            .sus2: "a major second (2 half steps) in place of the third, and a fifth",
+            .sus4: "a perfect fourth (5 half steps) in place of the third, and a fifth",
             .power: "the root and fifth only",
-            .sixth: "a major triad with a major sixth (9 semitones)",
+            .sixth: "a major triad with a major sixth (9 half steps)",
             .add9: "a major triad with the ninth (the second, an octave up) added",
         ]
         return recipes[quality] ?? ""

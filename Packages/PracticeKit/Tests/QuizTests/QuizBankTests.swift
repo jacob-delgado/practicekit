@@ -55,6 +55,34 @@ struct QuizBankTests {
         }
     }
 
+    /// "Semitone" is jargon to a beginner; a guitarist counts half steps,
+    /// a fret each.
+    @Test func noQuestionSaysSemitone() {
+        // Act & Assert
+        for question in QuizBank.all {
+            let words = ([question.prompt, question.explanation] + question.choices)
+                .joined(separator: " ")
+            #expect(!words.localizedCaseInsensitiveContains("semitone"), "\(question.id)")
+        }
+    }
+
+    @Test(arguments: [
+        ("ear.direction.up.4", "The second note went up 4 half steps (4 frets)."),
+        ("ear.same.1", "The second note was 1 half step (1 fret) higher."),
+        (
+            "ear.majorMinor.minor.true",
+            "It was minor: its third is 3 half steps (3 frets) above the root, which sounds darker."
+        ),
+    ])
+    func aBeginnerHearsHowManyHalfStepsAndFrets(id: String, explanation: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.rank == .beginner)
+        #expect(question.explanation == explanation)
+    }
+
     @Test func aChordShapeShownOnTheNeckKeepsTheStringsItMutes() throws {
         // Arrange
         let onTheNeck = QuizBank.all.compactMap { question -> ChordVoicing? in
