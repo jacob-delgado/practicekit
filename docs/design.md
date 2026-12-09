@@ -417,9 +417,11 @@ by the input and output latency; tempo and length lock once a loop exists.
   BPM), with the guitar off": a clean cold run at 72 is not the same day
   as one at full speed, and a tempo alone doesn't say how far from it),
   most clean in a row (not "streak",
-  which is the days') with how far from passing and the tempo it held
-  ("3 of 5, at 80 BPM": a count alone says neither; past 5, the best 5's
-  tempo, as Progress charts it: "8; the best 5 in a row at 70 BPM"),
+  which is the days') with the tempo it held and what passes ("3 at 80
+  BPM; 5 in a row passes": a count alone says neither, "3 of 5" reads as
+  a failing grade, and "2 to go" would be wrong, as the count starts
+  again next session; past 5, the best 5's tempo, as Progress charts it:
+  "8; the best 5 in a row at 70 BPM"),
   goals met, then
   Rough/OK/Good faces (how it went, not how hard the song is) for the
   session, each song practiced, and the lesson on a lesson day, plus Add a

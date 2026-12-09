@@ -16,7 +16,8 @@ final class SessionSummaryUITests: XCTestCase {
         // Act
         app.finishSession()
 
-        // Assert: how many, how far from passing, and at what tempo
-        XCTAssertTrue(app.sheets.staticTexts["3 of 5, at 120 BPM"].waitForExistence(timeout: 10))
+        // Assert: how many, at what tempo, and what passes
+        XCTAssertTrue(
+            app.sheets.staticTexts["3 at 120 BPM; 5 in a row passes"].waitForExistence(timeout: 10))
     }
 }
