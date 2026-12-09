@@ -1,3 +1,4 @@
+import Metronome
 import Practice
 import SwiftUI
 import Theory
@@ -15,6 +16,10 @@ struct MinuteDrillView: View {
     @Environment(MetronomeModel.self) private var metronome
     @State private var count = 0
     @State private var countEntry = CountField.Entry.closed
+    /// The click's settings as it counts the minute in, kept here: the
+    /// click lets go of them as the count-in ends, a moment before the
+    /// minute starts, and would show the bar a change made meanwhile.
+    @State private var countInSettings: MetronomeSettings?
 
     private static let clockFont = Font.system(size: 48, weight: .semibold).monospacedDigit()
 
@@ -23,7 +28,7 @@ struct MinuteDrillView: View {
             switch model.drill {
             case .none, .chosen(_, .ready):
                 howTo
-                Button("Start the Minute") { model.startDrill(countIn: metronome.leadIn()) }
+                Button("Start the Minute") { countedIn { model.startDrill(countIn: $0) } }
             case .chosen(_, .countingIn):
                 TimelineView(.periodic(from: .now, by: 0.05)) { context in
                     countIn(at: context.date)
@@ -46,7 +51,7 @@ struct MinuteDrillView: View {
                 counting
             case .chosen(_, .saved(let saved)):
                 Text(score.map { "Saved \(saved). \($0)." } ?? "Saved \(saved).")
-                Button("Another Minute") { model.startDrill(countIn: metronome.leadIn()) }
+                Button("Another Minute") { countedIn { model.startDrill(countIn: $0) } }
             }
         }
         // A count-in cut short, by Stop or a pause, takes its clicks along.
@@ -55,10 +60,17 @@ struct MinuteDrillView: View {
         }
     }
 
+    /// Starts the click's count-in, and `start` the minute after it.
+    private func countedIn(_ start: (_ countIn: TimeInterval) -> Void) {
+        let countIn = metronome.leadIn()
+        countInSettings = metronome.leadInSettings
+        start(countIn)
+    }
+
     /// The count-in's beat now, counted up as the click counts it, with
     /// the bar's beats: "3 of 4", which can't be read as a countdown.
     private func countIn(at date: Date) -> some View {
-        let settings = metronome.leadInSettings ?? metronome.settings
+        let settings = countInSettings ?? metronome.settings
         let beats = settings.leadInBars * settings.beatsPerBar
         let left = model.drill.countInRemaining(at: date) ?? 0
         let beatsLeft = Int((left * settings.tempoBPM / 60).rounded(.up))
@@ -102,7 +114,7 @@ struct MinuteDrillView: View {
         HStack {
             Button("Stop the Minute") { model.stopDrill() }
                 .help("End the minute without counting it")
-            Button("Restart the Minute") { model.restartDrill(countIn: metronome.leadIn()) }
+            Button("Restart the Minute") { countedIn { model.restartDrill(countIn: $0) } }
                 .help("Start the minute over, counted in")
                 // Nothing has been played yet to start over.
                 .disabled(model.isCountingIn)
