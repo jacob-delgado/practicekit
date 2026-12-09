@@ -6,19 +6,45 @@
 /// clean run is the whole song's only once the playing has covered most
 /// of it, else the passage played's, as a plain loop's run. A miss with
 /// no loop is the whole song's however far it got, since stopping is how
-/// a run of the song is missed. Its tempo is the slowest played, and it
-/// was played with the guitar off only if the guitar was silent all along,
-/// not as either stands when Clean is pressed.
+/// a run of the song is missed. Its tempo is the slowest played over that
+/// stretch, and it was played with the guitar off only if the guitar was
+/// silent all along, not as either stands when Clean is pressed: over that
+/// stretch's last pass, which starts again when the playing goes back to
+/// where the pass began (a loop's start, or the song started again), so
+/// slowing down to fix a passage, or checking the sound first, isn't the
+/// run's.
 public struct PlayedSinceLastRun: Equatable, Sendable {
     /// How much of the song, played with no loop, makes a run the whole
     /// song's: all but a long outro's fade, where Clean is pressed on the
     /// last chord, or a count-in; far more than a passage of it.
     public static let wholeSongShare = 0.75
 
-    /// How long a stretch was played over, in seconds of the song.
+    /// How long a stretch was played over, in seconds of the song, and
+    /// how its last pass sounded.
     private struct Share: Equatable, Sendable {
         var stretch: PlayedStretch
         var seconds: Double
+        /// Where the last pass began and how far it has played, in seconds
+        /// of the song.
+        var pass: ClosedRange<Double>
+        var sound: PlayedSound
+
+        /// Adds the song played from `start` to `end`, sounding as `sound`;
+        /// a pass begun again where the last one began, or before, forgets
+        /// how the last one sounded.
+        mutating func play(
+            from start: Double, to end: Double, sounding sound: PlayedSound, leeway: Double
+        ) {
+            seconds += end - start
+            let wentBack = start < pass.upperBound - 0.5
+            if wentBack, start <= pass.lowerBound + leeway {
+                pass = start...end
+                self.sound = sound
+            } else {
+                pass = pass.lowerBound...max(pass.upperBound, end)
+                self.sound.add(sound)
+            }
+        }
     }
 
     private let songSeconds: Double
@@ -26,11 +52,6 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
     private var shares: [Share] = []
     /// The parts of the song played with no loop, apart and in order.
     private var wholeSongPlayed: [ClosedRange<Double>] = []
-    /// The slowest the song played, in beats per minute; nil while its
-    /// tempo isn't known.
-    public private(set) var slowestBPM: Int?
-    /// Whether the song's guitar part was heard at any moment played.
-    public private(set) var heardTheGuitar = false
 
     /// Nothing played yet of a song `songSeconds` long, whose passages
     /// are the same while each edge moves less than `leeway` seconds.
@@ -43,7 +64,7 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
     /// was marked; nil when nothing has been played, which leaves it to
     /// the loop on now.
     public func covered(by rep: Rep) -> PlayedStretch? {
-        guard let most = shares.max(by: { $0.seconds < $1.seconds }) else { return nil }
+        guard let most = mostPlayed else { return nil }
         guard case .wholeSong = most.stretch, rep == .clean else { return most.stretch }
         let heard = wholeSongPlayed.reduce(0) { $0 + $1.upperBound - $1.lowerBound }
         if heard >= Self.wholeSongShare * songSeconds { return .wholeSong }
@@ -51,36 +72,39 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
         return .loop(LoopedPassage(seconds: first.lowerBound...last.upperBound, leeway: leeway))
     }
 
+    /// How the run sounded: the last pass over the stretch played
+    /// longest, which a run covers or, played with no loop, is a passage
+    /// of; nil when nothing has been played.
+    public var sound: PlayedSound? { mostPlayed?.sound }
+
     /// Notes the song played from `start` to `end`, in seconds of the
-    /// song, over `stretch`: time over the same stretch, or a plain loop
-    /// it saves as a section, adds up, named as it is now.
-    public mutating func played(from start: Double, to end: Double, over stretch: PlayedStretch) {
+    /// song, over `stretch`, sounding as `sound`: time over the same
+    /// stretch, or a plain loop it saves as a section, adds up, named as it
+    /// is now.
+    public mutating func played(
+        from start: Double, to end: Double, over stretch: PlayedStretch, sounding sound: PlayedSound
+    ) {
         guard end > start else { return }
         if let index = shares.firstIndex(where: {
             stretch.continues($0.stretch) || stretch.isSaved(from: $0.stretch)
         }) {
-            shares[index].seconds += end - start
+            shares[index].play(from: start, to: end, sounding: sound, leeway: leeway)
             shares[index].stretch = stretch
         } else {
-            shares.append(Share(stretch: stretch, seconds: end - start))
+            shares.append(
+                Share(stretch: stretch, seconds: end - start, pass: start...end, sound: sound))
         }
         if case .wholeSong = stretch { addWholeSong(start...end) }
-    }
-
-    /// Notes the song playing at `bpm`, nil when its tempo isn't known,
-    /// with its guitar part `heard` or silent.
-    public mutating func noteSound(tempoBPM bpm: Int?, guitarHeard heard: Bool) {
-        if let bpm { slowestBPM = min(slowestBPM ?? bpm, bpm) }
-        heardTheGuitar = heardTheGuitar || heard
     }
 
     /// Forgets what was played: a run was marked.
     public mutating func startAgain() {
         shares = []
         wholeSongPlayed = []
-        slowestBPM = nil
-        heardTheGuitar = false
     }
+
+    /// The stretch played longest.
+    private var mostPlayed: Share? { shares.max(by: { $0.seconds < $1.seconds }) }
 
     /// Adds `played` to the parts played with no loop, joining it to any
     /// it overlaps or follows within a moment, as the player's position
@@ -96,5 +120,29 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
             }
         }
         wholeSongPlayed = joined
+    }
+}
+
+/// How the song sounded as it played: its slowest tempo, and whether its
+/// guitar part was heard at any moment.
+public struct PlayedSound: Equatable, Sendable {
+    /// The slowest the song played, in beats per minute; nil while its
+    /// tempo isn't known.
+    public private(set) var slowestBPM: Int?
+    /// Whether the song's guitar part was heard at any moment.
+    public private(set) var heardTheGuitar: Bool
+
+    /// The song playing at `bpm`, nil when its tempo isn't known, with its
+    /// guitar part `heard` or silent.
+    public init(tempoBPM bpm: Int?, guitarHeard heard: Bool) {
+        slowestBPM = bpm
+        heardTheGuitar = heard
+    }
+
+    /// Adds `other`, played after: the slower tempo, and the guitar heard
+    /// if it was in either.
+    mutating func add(_ other: PlayedSound) {
+        if let bpm = other.slowestBPM { slowestBPM = min(slowestBPM ?? bpm, bpm) }
+        heardTheGuitar = heardTheGuitar || other.heardTheGuitar
     }
 }

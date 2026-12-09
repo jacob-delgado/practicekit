@@ -66,8 +66,9 @@ extension PlayerModel {
         if playedSinceRun == nil {
             playedSinceRun = PlayedSinceLastRun(songSeconds: durationSeconds, leeway: barSeconds)
         }
-        playedSinceRun?.played(from: start, to: end, over: loopCovers)
-        playedSinceRun?.noteSound(tempoBPM: playingTempoBPM, guitarHeard: !guitarIsSilent)
+        playedSinceRun?.played(
+            from: start, to: end, over: loopCovers,
+            sounding: PlayedSound(tempoBPM: playingTempoBPM, guitarHeard: !guitarIsSilent))
     }
 
     /// The rig the section playing calls for, when rigs follow sections.
