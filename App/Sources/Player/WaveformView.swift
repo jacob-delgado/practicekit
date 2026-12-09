@@ -201,6 +201,54 @@ struct WaveformView: View {
     .padding()
 }
 
+/// The times along a zoomed waveform, so where in the song it shows reads
+/// without hovering: a tick and a time every few seconds, as many as fit.
+/// VoiceOver has the position from the waveform's slider.
+struct TimeRuler: View {
+    let window: ClosedRange<Double>
+
+    var body: some View {
+        Canvas { context, size in
+            let span = window.upperBound - window.lowerBound
+            guard span > 0, size.width > 0 else { return }
+            let step = Self.step(span: span, width: size.width)
+            var tick = (window.lowerBound / step).rounded(.up) * step
+            while tick <= window.upperBound {
+                let x = CGFloat((tick - window.lowerBound) / span) * size.width
+                context.fill(
+                    Path(CGRect(x: x - 0.5, y: size.height - 4, width: 1, height: 4)),
+                    with: .color(.secondary))
+                context.draw(
+                    Text(WaveformView.clock(tick)).font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary),
+                    at: CGPoint(x: x, y: 0), anchor: .top)
+                tick += step
+            }
+        }
+        .frame(height: 18)
+        .accessibilityHidden(true)
+    }
+
+    /// Seconds between times: the fewest that leave each time 60 points.
+    static func step(span: Double, width: CGFloat) -> Double {
+        let fits = max(Double(width / 60), 1)
+        return [1, 2, 5, 10, 15, 30, 60, 120].first { span / $0 <= fits } ?? 300
+    }
+}
+
+#Preview("A loop, zoomed in 4×, with its times") {
+    VStack(spacing: 2) {
+        TimeRuler(window: 40...91)
+        WaveformView(
+            peaks: PlayerModel.previewStemPeaks[.other] ?? [],
+            durationSeconds: PlayerModel.previewSeconds, positionSeconds: 52, loop: 48...80,
+            seek: { _ in }, setLoop: { _ in }, window: 40...91
+        )
+    }
+    .frame(width: 720)
+    .padding()
+}
+
 #Preview("A loop, zoomed in 4×") {
     WaveformView(
         peaks: PlayerModel.previewStemPeaks[.other] ?? [],

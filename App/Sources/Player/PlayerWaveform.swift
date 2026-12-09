@@ -18,10 +18,16 @@ struct PlayerWaveform: View {
             // and a zoomed waveform scrolling under it, move smoothly.
             TimelineView(.animation(paused: !model.animatesPlayhead)) { _ in
                 let position = model.livePositionSeconds()
-                if model.showsStems {
-                    lanes(mixed: mixed, at: position)
-                } else {
-                    waveform(peaks: mixed, at: position, height: 120)
+                VStack(alignment: .leading, spacing: 2) {
+                    // Zoomed in, where in the song isn't seen at a glance.
+                    if let window = model.window(around: position) {
+                        TimeRuler(window: window)
+                    }
+                    if model.showsStems {
+                        lanes(mixed: mixed, at: position)
+                    } else {
+                        waveform(peaks: mixed, at: position, height: 120)
+                    }
                 }
             }
             controls
