@@ -99,27 +99,48 @@ struct TunerView: View {
     }
 }
 
-/// A scale from 50 cents flat to 50 sharp with the in-tune band in green
-/// and a needle at the reading.
+/// A scale from 50 cents flat to 50 sharp, ♭ and ♯ at its ends, with a
+/// needle at the reading. The in-tune band and the full-height middle mark
+/// show only once a note is heard: before that, nothing on it looks in
+/// tune.
 private struct Needle: View {
     let cents: Double?
 
     var body: some View {
+        HStack(spacing: 10) {
+            end("♭")
+            scale
+            end("♯")
+        }
+    }
+
+    /// An end of the scale, for the eye: VoiceOver reads the needle as
+    /// sharp or flat.
+    private func end(_ symbol: String) -> some View {
+        Text(symbol)
+            .font(.title.weight(.semibold))
+            .accessibilityHidden(true)
+    }
+
+    private var scale: some View {
         Canvas { context, size in
             let middle = size.width / 2
             let perCent = size.width / 100
-            let band = CGRect(
-                x: middle - TunerReading.inTuneCents * perCent, y: 0,
-                width: 2 * TunerReading.inTuneCents * perCent, height: size.height)
-            context.fill(
-                Path(roundedRect: band, cornerRadius: 4), with: .color(.green.opacity(0.3)))
+            if cents != nil {
+                let band = CGRect(
+                    x: middle - TunerReading.inTuneCents * perCent, y: 0,
+                    width: 2 * TunerReading.inTuneCents * perCent, height: size.height)
+                context.fill(
+                    Path(roundedRect: band, cornerRadius: 4), with: .color(.green.opacity(0.3)))
+            }
             for tick in stride(from: -50, through: 50, by: 10) {
+                let isTarget = tick == 0 && cents != nil
                 let x = middle + Double(tick) * perCent
-                let length = tick == 0 ? size.height : size.height * 0.4
+                let length = isTarget ? size.height : size.height * 0.4
                 var line = Path()
                 line.move(to: CGPoint(x: x, y: size.height - length))
                 line.addLine(to: CGPoint(x: x, y: size.height))
-                context.stroke(line, with: .color(.secondary), lineWidth: tick == 0 ? 2 : 1)
+                context.stroke(line, with: .color(.secondary), lineWidth: isTarget ? 2 : 1)
             }
             if let cents {
                 let x = middle + max(-50, min(50, cents)) * perCent
