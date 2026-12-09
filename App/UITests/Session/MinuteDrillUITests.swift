@@ -46,8 +46,12 @@ final class MinuteDrillUITests: XCTestCase {
         // Act: start
         app.buttons["Start the Minute"].click()
 
-        // Assert: counted in, with Stop and Restart
+        // Assert: counted in, each beat said with the bar's ("1 of 4"), with
+        // Stop and Restart
         XCTAssertTrue(app.staticTexts[Self.countingIn].waitForExistence(timeout: 5))
+        let beat = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Counting in, beat ' AND label ENDSWITH ' of 4'"))
+        XCTAssertTrue(beat.firstMatch.exists)
         XCTAssertTrue(app.buttons["Restart the Minute"].exists)
         try app.auditAccessibility()
 

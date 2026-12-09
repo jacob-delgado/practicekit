@@ -57,7 +57,8 @@ struct MinuteDrillView: View {
         }
     }
 
-    /// The count-in's beat now, counted up as the click counts it: "3".
+    /// The count-in's beat now, counted up as the click counts it, with
+    /// the bar's beats: "3 of 4", which can't be read as a countdown.
     private func countIn(at date: Date) -> some View {
         let settings = metronome.leadInSettings ?? metronome.settings
         let beats = settings.leadInBars * settings.beatsPerBar
@@ -65,9 +66,9 @@ struct MinuteDrillView: View {
         let beatsLeft = Int((left * settings.tempoBPM / 60).rounded(.up))
         let played = min(max(beats - beatsLeft, 0), beats - 1)
         let beat = played % settings.beatsPerBar + 1
-        return Text("\(beat)")
+        return Text("\(beat) of \(settings.beatsPerBar)")
             .font(Self.clockFont)
-            .accessibilityLabel("Counting in, beat \(beat)")
+            .accessibilityLabel("Counting in, beat \(beat) of \(settings.beatsPerBar)")
     }
 
     /// What a change is and its pace, which the click doesn't set, and

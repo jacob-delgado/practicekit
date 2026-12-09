@@ -622,7 +622,8 @@ suggestion the user takes is recorded.
   "Clean: every string of the new chord rings (those marked × stay
   silent)." The minute is counted in with the click's
   own count-in (its bars, at least one, at its tempo, beats shown as
-  they click), so the first change isn't lost; a click already running
+  they click with the bar's, "1 of 4", which can't be read as a
+  countdown), so the first change isn't lost; a click already running
   starts its bar over to count it in, and plays on after it. Start or
   stop the click during the count-in, or change its tempo, and the
   count-in plays on as it began: the change follows it. While it runs, *Stop the Minute* ends it without a
