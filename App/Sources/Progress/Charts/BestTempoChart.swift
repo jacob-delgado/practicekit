@@ -207,14 +207,14 @@ struct BestTempoChart: View {
         .sorted()
     }
 
-    /// "92 BPM; cold run clean at 80 BPM, with the guitar off", or either
+    /// "92 BPM; cold run clean at 80 BPM, with the song's guitar off", or either
     /// alone: `day`'s points; behind a section's, "the whole song at 72
     /// BPM".
     private func values(on day: Date) -> String {
         let held = model.bestTempos.first { $0.day == day }.map { "\($0.bpm) BPM" }
         let cold = model.coldRuns.first { $0.day == day }.map { point in
             "cold run \(point.isClean ? "clean" : "not clean") at \(point.bpm) BPM"
-                + (point.guitar == .silent ? ", with the guitar off" : "")
+                + (point.guitar == .silent ? ", with the song's guitar off" : "")
         }
         let whole = model.wholeSongTempos.first { $0.day == day }.map {
             "the whole song at \($0.bpm) BPM"
@@ -284,7 +284,7 @@ private enum ColdRunKind: CaseIterable {
     var name: String {
         switch self {
         case .clean: "Clean cold run"
-        case .withTheGuitarOff: "Clean cold run, guitar off"
+        case .withTheGuitarOff: "Clean cold run, song's guitar off"
         case .missed: "Cold run, not clean"
         }
     }

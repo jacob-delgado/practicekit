@@ -231,13 +231,14 @@ final class CoachUITests: XCTestCase {
 
         // Act
         app.buttons["Clean"].click()
-        let said = "Cold run: clean at full speed (120 BPM), with the guitar off"
+        let said = "Cold run: clean at full speed (120 BPM), with the song's guitar off"
         let coachSaysIt = app.staticTexts[said].waitForExistence(timeout: 5)
         app.stopSession()
 
         // Assert: the coach says it, then Session Saved
         XCTAssertTrue(coachSaysIt, said)
         XCTAssertTrue(
-            app.sheets.staticTexts["Clean at full speed (120 BPM), with the guitar off"].exists)
+            app.sheets.staticTexts["Clean at full speed (120 BPM), with the song's guitar off"]
+                .exists)
     }
 }

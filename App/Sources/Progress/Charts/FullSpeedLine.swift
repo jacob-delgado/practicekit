@@ -28,7 +28,7 @@ struct FullSpeedLine: View {
         case .ready:
             HStack(spacing: 12) {
                 TintedIconLabel.success(
-                    "You can play \(songName): full speed, \(inARow), and clean cold runs with the guitar off on \(coldRunDaysNeeded) days.",
+                    "You can play \(songName): full speed, \(inARow), and clean cold runs with the song's guitar off on \(coldRunDaysNeeded) days.",
                     systemImage: "checkmark.seal.fill")
                 if !isMarked {
                     Button("Mark as Able to Play", action: markAbleToPlay)
@@ -39,7 +39,7 @@ struct FullSpeedLine: View {
     }
 
     /// "Full speed, 5 clean in a row since Dec 6, and 1 of 2 cold runs
-    /// with the guitar off.": the day, so a cold run that day, which came
+    /// with the song's guitar off.": the day, so a cold run that day, which came
     /// before it, isn't taken as missing.
     private func reached(since: Date, coldRunDays days: Int) -> String {
         let day =
@@ -48,7 +48,7 @@ struct FullSpeedLine: View {
         let held = "Full speed, \(inARow) since \(day)"
         return days == 0
             ? "\(held)."
-            : "\(held), and \(days) of \(coldRunDaysNeeded) cold runs with the guitar off."
+            : "\(held), and \(days) of \(coldRunDaysNeeded) cold runs with the song's guitar off."
     }
 
     /// The step left: a cold run is the day's first play, so it can't
@@ -57,7 +57,7 @@ struct FullSpeedLine: View {
     private func next(coldRunDays days: Int) -> String {
         let left = coldRunDaysNeeded - days
         let step =
-            "the day's first play, the cold run, clean at full speed, with the guitar turned off so you play its part. A missed one starts the count again."
+            "the day's first play, the cold run, clean at full speed, with the song's guitar off so you play its part (No guitar, in the mixer). A missed one starts the count again."
         return left == 1
             ? "Last step, on another day: \(step)"
             : "Last step, on \(left) days after that: \(step)"
