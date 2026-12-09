@@ -63,7 +63,7 @@ struct SectionStrip: View {
             }
             Button("Rename…") { renaming = section }
             Picker("Rig", selection: rigBinding(section)) {
-                Text("Whatever Is On").tag(Int?.none)
+                Text("Keep the Rig That's On").tag(Int?.none)
                 ForEach(0..<4, id: \.self) { slot in
                     Text("Rig \(PlayModel.slotNames[slot])").tag(Int?.some(slot))
                 }
@@ -124,14 +124,14 @@ struct SectionActions: View {
             selection: Binding(
                 get: { section.rigSlot }, set: { model.setRig($0, for: section) })
         ) {
-            Text("Any").tag(Int?.none)
+            Text("Keep").tag(Int?.none)
             ForEach(0..<4, id: \.self) { slot in
                 Text(PlayModel.slotNames[slot]).tag(Int?.some(slot))
             }
         }
         .pickerStyle(.segmented)
         .fixedSize()
-        .help("The rig the Play window switches to for this section; Any leaves it as it is")
+        .help("The rig the Play window switches to for this section; Keep leaves the rig that's on")
     }
 }
 
