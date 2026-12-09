@@ -49,7 +49,9 @@ disagree, fix one of them in the same change.
 
 1. **Tuner** fills the window: the built-in tuner (note, flat/sharp needle,
    six strings, "I'll use my own tuner"). Buttons: *Skip* and *I'm in tune,
-   start playing*.
+   start playing*. *I'll use my own tuner* stops opening on the tuner, says
+   where to turn it back on (*Open on the tuner*, Settings › General), and
+   goes on as *Skip* does.
 2. **Play** opens with the person's current rig on.
 3. Today's session, Progress and everything else are one click away in the
    sidebar.

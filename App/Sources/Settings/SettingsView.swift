@@ -59,7 +59,7 @@ struct GeneralSettingsView: View {
     @AppStorage(AppSettings.appearance) private var appearance = Appearance.system
     @AppStorage(AppSettings.stepChime) private var playsStepChime = true
     @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
-    @AppStorage(AppSettings.opensOnTuner) private var opensOnTuner = true
+    @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
     @AppStorage(AppSettings.recordingInput) private var recordingInput = 0
 
     var body: some View {
