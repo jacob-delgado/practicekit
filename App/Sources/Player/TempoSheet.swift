@@ -31,6 +31,9 @@ struct TempoSheet: View {
     @State private var typing: Typing?
     /// A tempo typed that no song has, said until another is chosen.
     @State private var refused: Refused?
+    /// Whether the tempo chosen is being used, so a second Return in the
+    /// same moment doesn't save it twice.
+    @State private var isUsing = false
     /// The click's volume before the sheet opened, to put back.
     @State private var clickBefore: Float?
 
@@ -327,6 +330,9 @@ extension TempoSheet {
             refused = Refused(bpm: bpm)
         case .ended:
             typing = nil
+        case .submitted:
+            typing = nil
+            use()
         case .cancelled:
             if let typing {
                 choice = typing.choice
@@ -429,6 +435,8 @@ extension TempoSheet {
     }
 
     private func use() {
+        guard canUse, !isUsing else { return }
+        isUsing = true
         if let corrector, let choice {
             model.correctTempo(choice, savingWith: corrector, undoingWith: undoManager)
         } else if let corrector, model.isTempoEstimated {

@@ -36,6 +36,10 @@ struct TempoField: View {
         /// Return was pressed on this number, outside the range, or on
         /// something that isn't a number (nil); the field stays open.
         case refused(Double?)
+        /// Return set the tempo typed and closed the field: a page whose
+        /// Return does something with the tempo (Use) does it then, as an
+        /// open field takes Return before the page's default button.
+        case submitted
         /// The field closed, the tempo set as typed or chosen another way.
         case ended
         /// The field closed with the tempo as it was before.
@@ -120,7 +124,7 @@ struct TempoField: View {
             return
         }
         bpm = typed
-        close(.ended)
+        close(.submitted)
     }
 
     /// Clicking away: sets the tempo typed, or leaves it as it was when
