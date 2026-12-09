@@ -37,7 +37,7 @@ public struct PracticeRules: Equatable, Sendable, Codable {
     /// it from memory, a check: soon after, then further apart, so it is
     /// recalled just as it would start to fade. After the last, it joins
     /// the weekly review.
-    public var scaleCheckDays = [1, 3, 7]
+    public var scaleCheckDays = [1, 3, 7, 21]
     /// Days after a passed scale is missed from memory that it is played
     /// from memory again.
     public var daysToCheckAgainAfterMiss = 2

@@ -3,8 +3,8 @@ import Practice
 import Testing
 import Theory
 
-/// A passed scale played once from memory: on the 1st, 3rd and 7th day
-/// after it passes, again 2 days after a miss, then in the weekly turn;
+/// A passed scale played once from memory: on the 1st, 3rd, 7th and 21st
+/// day after it passes, again 2 days after a miss, then in the weekly turn;
 /// two misses in a row put it back on the path.
 struct ScaleChecksTests {
     private static var calendar: Calendar {
@@ -36,20 +36,23 @@ struct ScaleChecksTests {
         ScalePath.check(histories, on: day(days), calendar: calendar)
     }
 
-    @Test func theMethodChecksOnTheFirstThirdAndSeventhDaysAndTwoDaysAfterAMiss() {
+    @Test func theMethodChecksOnTheFirstThirdSeventhAndTwentyFirstDaysAndTwoDaysAfterAMiss() {
         // Act
         let rules = PracticeRules()
 
         // Assert
-        #expect(rules.scaleCheckDays == [1, 3, 7])
+        #expect(rules.scaleCheckDays == [1, 3, 7, 21])
         #expect(rules.daysToCheckAgainAfterMiss == 2)
         #expect(rules.missesToRelearn == 2)
     }
 
-    @Test(arguments: [(1, true), (2, false), (3, true), (4, false), (6, false), (7, true)])
+    @Test(arguments: [
+        (1, true), (2, false), (3, true), (4, false), (6, false), (7, true), (8, false),
+        (20, false), (21, true),
+    ])
     func playedCleanOnTimeAScaleIsCheckedOnItsCheckDays(day: Int, isDue: Bool) {
         // Arrange: each check before `day` played clean on its day
-        let played = [1, 3, 7].filter { $0 < day }.map { (day: $0, clean: true) }
+        let played = [1, 3, 7, 21].filter { $0 < day }.map { (day: $0, clean: true) }
         let history = Self.history(coldRuns: played)
 
         // Act
@@ -84,7 +87,7 @@ struct ScaleChecksTests {
         #expect(dayThree == Self.aMinor)
     }
 
-    @Test(arguments: [8, 9, 30])
+    @Test(arguments: [22, 23, 30])
     func aScalePastItsCheckDaysIsInTheWeeklyTurnWithoutBeingChecked(day: Int) {
         // Arrange: passed before checks were kept, so none were played
         let history = Self.history()
@@ -98,7 +101,7 @@ struct ScaleChecksTests {
         #expect(inTurn)
     }
 
-    @Test(arguments: [0, 1, 6, 7])
+    @Test(arguments: [0, 1, 6, 7, 20, 21])
     func aScaleInItsCheckDaysIsNotInTheWeeklyTurn(day: Int) {
         // Act
         let inTurn = Self.history().isInWeeklyTurn(on: Self.day(day), calendar: Self.calendar)
@@ -107,10 +110,10 @@ struct ScaleChecksTests {
         #expect(!inTurn)
     }
 
-    @Test(arguments: [(21, false), (22, true), (25, true)])
+    @Test(arguments: [(31, false), (32, true), (35, true)])
     func aMissIsPlayedFromMemoryAgainTwoDaysLater(day: Int, isDue: Bool) {
-        // Arrange: in the weekly turn, missed on its review on day 20
-        let history = Self.history(coldRuns: [(day: 20, clean: false)], reviewedOn: 20)
+        // Arrange: in the weekly turn, missed on its review on day 30
+        let history = Self.history(coldRuns: [(day: 30, clean: false)], reviewedOn: 30)
 
         // Act
         let check = Self.check([history], onDay: day)
@@ -124,11 +127,11 @@ struct ScaleChecksTests {
     @Test func aCleanRunAfterAMissPutsItBackInTheWeeklyTurn() {
         // Arrange
         let history = Self.history(
-            coldRuns: [(day: 20, clean: false), (day: 22, clean: true)], reviewedOn: 22)
+            coldRuns: [(day: 30, clean: false), (day: 32, clean: true)], reviewedOn: 32)
 
         // Act
-        let check = Self.check([history], onDay: 23)
-        let inTurn = history.isInWeeklyTurn(on: Self.day(23), calendar: Self.calendar)
+        let check = Self.check([history], onDay: 33)
+        let inTurn = history.isInWeeklyTurn(on: Self.day(33), calendar: Self.calendar)
 
         // Assert
         #expect(check == nil)

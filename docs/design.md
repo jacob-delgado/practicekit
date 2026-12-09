@@ -630,7 +630,9 @@ suggestion the user takes is recorded.
   The click moves to the part's tempo. *I Know This One* marks the whole
   scale passed for a player who can play it already, and *Undo* (or
   Edit › Undo) puts it back as it was. **From memory:** a passed scale
-  comes back on the 1st, 3rd and 7th day after it passes (*The method*):
+  comes back on the 1st, 3rd, 7th and 21st day after it passes (*The
+  method*), the last a check three weeks on before it joins the weekly
+  turn, where it may not come back for weeks more:
   the scale step opens with it, *From memory: A minor pentatonic,
   position 1*, with no neck, sound or how-to to lean on, played once up
   and down at one note a click with the click at 80 BPM and judged with
@@ -661,7 +663,7 @@ suggestion the user takes is recorded.
   end. *How to play it* is folded away in a review, so the first time's
   instructions don't read as the review's. Passing a scale says when it
   comes back, in plain words, naming it ("You'll play A minor
-  pentatonic (position 1) from memory in 1, 3 and 7 days, then in the
+  pentatonic (position 1) from memory in 1, 3, 7 and 21 days, then in the
   Wednesday review, in turn with your other passed scales."), then the
   path's next ("Next time: …", or for the path's
   last, that it was); a scale chosen off the path names the path's next
@@ -1303,7 +1305,7 @@ setting can change them. None are hard-coded in views.
 | Weekly target | 5 practice days |
 | Block | 12 weeks |
 | Scale gate | 80 BPM one per click; 60 BPM two per click; eyes-closed run |
-| Scale from memory | once on the 1st, 3rd and 7th day after a scale passes, each due until the next one's day (the last for its day), then in the weekly review; a miss, again 2 days later; 2 misses in a row put it back on the path, its first part (one note a click at 80 BPM) to pass again |
+| Scale from memory | once on the 1st, 3rd, 7th and 21st day after a scale passes, each due until the next one's day (the last for its day), then in the weekly review; a miss, again 2 days later; 2 misses in a row put it back on the path, its first part (one note a click at 80 BPM) to pass again |
 | Struggling: misses | 3 in a row |
 | Struggling: no progress | 5 practice days |
 | Flash cards | 3 Leitner boxes: 1, 3, 7 days |

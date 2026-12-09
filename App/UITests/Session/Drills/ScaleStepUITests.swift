@@ -89,7 +89,7 @@ final class ScaleStepUITests: XCTestCase {
         let after = app.staticTexts.matching(
             NSPredicate(
                 format: "value BEGINSWITH %@ AND value CONTAINS 'Next time: '",
-                "You'll play A minor pentatonic (position 1) from memory in 1, 3 and 7 days, then in the "
+                "You'll play A minor pentatonic (position 1) from memory in 1, 3, 7 and 21 days, then in the "
             ))
         XCTAssertTrue(after.firstMatch.waitForExistence(timeout: 5))
     }
