@@ -46,6 +46,9 @@ struct FixtureLibrary {
     /// Whether that song was held two days ago instead, and yesterday
     /// held only 10 BPM slower: a lower day after full speed.
     var heldSlowerYesterday = false
+    /// A song played on each of the six days before the test, clean but
+    /// never faster than `bpm`, if any: stuck at that tempo.
+    var stuckAt: (song: String, bpm: Int)?
 
     /// Scales passed before the test, as the app's UI-test hook passes them.
     enum ScalesPassed: String {
@@ -100,6 +103,9 @@ struct FixtureLibrary {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED"] =
                 "\(heldAtFullSpeed.song)@\(heldAtFullSpeed.bpm)"
                 + (playedAloneYesterday ? "@alone" : heldSlowerYesterday ? "@slower" : "")
+        }
+        if let stuckAt {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_STUCK_AT"] = "\(stuckAt.song)@\(stuckAt.bpm)"
         }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")

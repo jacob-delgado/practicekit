@@ -4,10 +4,12 @@
 
     /// Practice before today under UI test and in previews: a song held
     /// at its full speed, 5 clean in a row, on an earlier day, which takes
-    /// a day to reach, and maybe played alone since.
+    /// a day to reach, and maybe played alone since; or a song stuck at a
+    /// tempo for days.
     @MainActor
     enum UITestHistory {
         static let variable = "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED"
+        static let stuckVariable = "PRACTICEKIT_UI_TEST_STUCK_AT"
 
         /// A song held at `bpm`, 5 clean in a row, on an earlier day (its
         /// full speed, as a test asks for it), and what came the day after.
@@ -40,16 +42,45 @@
             return Held(path: String(parts[0]), bpm: bpm, after: after ?? .nothing)
         }
 
+        /// What a test can ask for: "Song 120@100", the song played on
+        /// each of the six days before, clean but never faster than 100 BPM.
+        private static var askedStuck: (path: String, bpm: Int)? {
+            guard let spec = ProcessInfo.processInfo.environment[stuckVariable] else { return nil }
+            let parts = spec.split(separator: "@")
+            guard parts.count == 2, let bpm = Int(parts[1]) else { return nil }
+            return (String(parts[0]), bpm)
+        }
+
         /// Records what the test asks for, before `date`, for the person
         /// who practices here, when they have practiced nothing yet: as
         /// the library opens, before Today reads it.
         static func practiceIfAsked(in journal: Journal, on date: Date) throws {
-            guard let asked,
+            guard asked != nil || askedStuck != nil,
                 let person = try journal.peopleAddingFirst(named: PeopleModel.firstName()).first,
                 try journal.sessions(for: person, in: DateInterval(start: .distantPast, end: date))
                     .isEmpty
             else { return }
-            try practice(asked, by: person, in: journal, before: date)
+            if let asked { try practice(asked, by: person, in: journal, before: date) }
+            if let askedStuck {
+                try practiceStuck(
+                    askedStuck.path, at: askedStuck.bpm, by: person, in: journal, before: date)
+            }
+        }
+
+        /// Records `person` playing the song at `path` on each of the six
+        /// days before `date`, 3 clean of 4 and never faster than `bpm`:
+        /// stuck there.
+        private static func practiceStuck(
+            _ path: String, at bpm: Int, by person: Person, in journal: Journal,
+            before date: Date
+        ) throws {
+            for days in (1...6).reversed() {
+                let session = try journal.startSession(
+                    for: person, plannedMinutes: 15, songPath: path,
+                    steps: [(kind: "song", minutes: 15)], at: noon(days, before: date))
+                let reps = [true, true, false, true].map { (clean: $0, coldRun: false) }
+                try play(session, reps: reps, at: bpm, in: journal)
+            }
         }
 
         /// Records `person` holding the song `held` at its full speed the
@@ -60,17 +91,16 @@
         static func practice(
             _ held: Held, by person: Person, in journal: Journal, before date: Date
         ) throws {
-            let day: TimeInterval = 86_400
             let fiveClean = Array(repeating: (clean: true, coldRun: false), count: 5)
             let holding = try journal.startSession(
                 for: person, plannedMinutes: 15, songPath: held.path,
                 steps: [(kind: "song", minutes: 15)],
-                at: date.addingTimeInterval(-(held.after == .nothing ? 1 : 2) * day))
+                at: noon(held.after == .nothing ? 1 : 2, before: date))
             try play(holding, reps: fiveClean, at: held.bpm, in: journal)
             guard held.after != .nothing else { return }
             let next = try journal.startSession(
                 for: person, plannedMinutes: 15, songPath: held.path,
-                steps: [(kind: "song", minutes: 15)], at: date.addingTimeInterval(-day))
+                steps: [(kind: "song", minutes: 15)], at: noon(1, before: date))
             switch held.after {
             case .nothing: return
             case .playedAlone:
@@ -79,6 +109,16 @@
                     in: journal)
             case .heldSlower: try play(next, reps: fiveClean, at: held.bpm - 10, in: journal)
             }
+        }
+
+        /// Noon `days` days before `date`'s day: a session's reps a minute
+        /// apart stay on its day whatever the time now, even near midnight.
+        private static func noon(_ days: Int, before date: Date) -> Date {
+            let calendar = Calendar.current
+            let day =
+                calendar.date(byAdding: .day, value: -days, to: calendar.startOfDay(for: date))
+                ?? date
+            return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
         }
 
         /// Plays `reps` in `session`'s step at `bpm`, a minute apart, and

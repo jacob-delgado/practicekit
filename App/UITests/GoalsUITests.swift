@@ -92,12 +92,13 @@ final class GoalsUITests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(songGoal.waitForExistence(timeout: 5))
 
-        // Act: drills only, and the drill's goal added
+        // Act: drills only, a scale chosen, and the drill's goal added
         app.buttons["Remove Song"].click()
+        app.checkBoxes["Scale"].click()
         let drillGoal = app.buttons.matching(
             NSPredicate(
-                format: "label BEGINSWITH 'Add the suggested goal: ' "
-                    + "AND label ENDSWITH ': 5 clean in a row'")
+                format: "label BEGINSWITH 'Add the suggested goal: Play ' "
+                    + "AND label ENDSWITH ', 5 times clean in a row'")
         ).firstMatch
         XCTAssertTrue(drillGoal.waitForExistence(timeout: 5))
         drillGoal.click()
@@ -106,6 +107,35 @@ final class GoalsUITests: XCTestCase {
         // clean run counted as it's played
         XCTAssertFalse(songGoal.exists)
         XCTAssertTrue(app.staticTexts["best run today: 0 of 5"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAStuckSongSuggestsATempoToRebuildFrom() throws {
+        // Arrange: Song 120 (120 BPM) played on each of six days, never
+        // clean faster than 100
+        let app = FixtureLibrary(songs: ["Song 120"], stuckAt: ("Song 120", 100)).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+
+        // Act: choose it
+        app.chooseSong("Song 120")
+
+        // Assert: the card's goal is the one suggestion, 10% of full speed
+        // under the tempo stuck at
+        let text = "Song 120: 5 clean in a row at 88 BPM, the whole song"
+        let add = app.buttons["Add as today's goal: \(text)"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        let suggested = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Add the suggested goal'"))
+        XCTAssertEqual(suggested.count, 0)
+
+        // Act: add it
+        add.click()
+
+        // Assert: a tempo goal, which the song's clean runs count toward
+        XCTAssertTrue(app.checkBoxes[text].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["best run today: 0 of 5"].exists)
+        try app.auditAccessibility()
     }
 
     @MainActor

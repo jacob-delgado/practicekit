@@ -18,11 +18,47 @@ struct GoalChoice: Hashable {
     }
 }
 
-/// A goal PracticeKit suggests: how it reads, and the drill whose clean
-/// run in a row it counts; no drill for a goal in words.
-struct SuggestedGoal: Equatable {
-    let text: String
-    let drill: PracticeItem?
+/// A goal PracticeKit suggests, as it reads and what checks it off.
+enum SuggestedGoal: Equatable {
+    /// A goal in words, ticked off by hand.
+    case inWords(String)
+    /// `count` clean runs in a row on `item`.
+    case cleanStreak(on: PracticeItem, count: Int, text: String)
+    /// The method's clean runs in a row on `item` at `bpm` or faster.
+    case tempo(on: PracticeItem, bpm: Int, text: String)
+
+    /// How it reads.
+    var text: String {
+        switch self {
+        case .inWords(let text), .cleanStreak(_, _, let text), .tempo(_, _, let text): text
+        }
+    }
+
+    /// The kind of goal it is kept as.
+    var kind: Goal.Kind {
+        switch self {
+        case .inWords: .text
+        case .cleanStreak: .streak
+        case .tempo: .tempo
+        }
+    }
+
+    /// The number that checks it off; nil for a goal in words.
+    var target: Int? {
+        switch self {
+        case .inWords: nil
+        case .cleanStreak(_, let count, _): count
+        case .tempo(_, let bpm, _): bpm
+        }
+    }
+
+    /// What its reps are of; nil for a goal in words.
+    var item: PracticeItem? {
+        switch self {
+        case .inWords: nil
+        case .cleanStreak(let item, _, _), .tempo(let item, _, _): item
+        }
+    }
 }
 
 /// Goals with a number: how they read, how far today has got, and checking
@@ -33,9 +69,15 @@ extension TodayModel {
     /// be for. The song chosen comes first, as the day's main work; then the
     /// rest in the plan's order. `songs` names the songs.
     func goalChoices(songs: [Song]) -> [GoalChoice] {
+        let choices = choices(from: offeredSteps, songs: songs)
+        return choices.filter(\.isSong) + choices.filter { !$0.isSong }
+    }
+
+    /// What `steps` work on, each once, in their order.
+    private func choices(from steps: [PracticeStep], songs: [Song]) -> [GoalChoice] {
         var seen = Set<PracticeItem>()
         let targets = targets(songs: songs)
-        let choices = offeredSteps.compactMap { step -> GoalChoice? in
+        return steps.compactMap { step -> GoalChoice? in
             guard
                 let item = PracticeItem(
                     step: step.kind, item: step.item(targets: targets), songPath: songPath),
@@ -44,23 +86,23 @@ extension TodayModel {
             else { return nil }
             return GoalChoice(item: item, name: name)
         }
-        return choices.filter(\.isSong) + choices.filter { !$0.isSong }
     }
 
     /// The suggestion shown when no goal is set: the method's own target,
-    /// on the hardest part of the song chosen or, with no song, a clean
-    /// run of the first drill `songs` would name: the day's scale or chord
-    /// changes. None with nothing to drill.
+    /// on the hardest part of the song chosen or, with no song, clean runs
+    /// of the first drill the plan has, or before there's a plan, of the
+    /// first chosen: the day's scale or chord changes, named as `songs`
+    /// name them. None with nothing to drill.
     func suggestedGoal(songs: [Song]) -> SuggestedGoal? {
         guard songPath == nil else {
-            return SuggestedGoal(
-                text: "Play the hardest part \(rules.cleanToPass) times clean in a row", drill: nil)
+            return .inWords("Play the hardest part \(rules.cleanToPass) times clean in a row")
         }
-        guard let drill = goalChoices(songs: songs).first(where: { !$0.isSong }) else {
-            return nil
-        }
-        return SuggestedGoal(
-            text: "\(drill.name): \(rules.cleanToPass) clean in a row", drill: drill.item)
+        let steps = draft?.steps.map(\.step) ?? focus.drills.map(PracticeStep.drill)
+        let planned = choices(from: steps, songs: songs)
+        guard let drill = planned.first(where: { !$0.isSong }) else { return nil }
+        return .cleanStreak(
+            on: drill.item, count: rules.cleanToPass,
+            text: "Play \(drill.name), \(rules.cleanToPass) times clean in a row")
     }
 
     /// Keeps the new goal's item among `choices`, the first when it isn't.
@@ -160,28 +202,44 @@ extension TodayModel {
         newGoalTarget = 0
     }
 
-    /// Adds a goal PracticeKit suggested, with one click: on a drill, a
-    /// clean streak its reps check off. Nothing when it is already today's.
+    /// Adds a goal PracticeKit suggested, with one click: on an item, one
+    /// its reps check off. Nothing when it is already today's.
     func addSuggested(_ goal: SuggestedGoal, for person: Person?) {
         guard let journal, let person, !goals.contains(where: { $0.text == goal.text }) else {
             return
         }
-        let (kind, target): (Goal.Kind, Int?) =
-            goal.drill == nil ? (.text, nil) : (.streak, rules.cleanToPass)
         let day = Date.now
         problems.attempt(.notSaved("your goal")) { [self] in
             try journal.addGoal(
-                goal.text, kind: kind, target: target, item: goal.drill?.key, source: .suggested,
-                for: person, on: day)
+                goal.text, kind: goal.kind, target: goal.target, item: goal.item?.key,
+                source: .suggested, for: person, on: day)
             refresh(for: person)
         }
     }
 
-    /// What "Not moving yet" suggests as today's goal, on a song of
-    /// `fullSpeed` BPM: slowing down by a share of it.
-    func rebuildGoal(fullSpeed: Int?) -> SuggestedGoal {
-        let down = rules.tempoDown(forFullSpeed: fullSpeed)
-        return SuggestedGoal(text: "Slow down \(down) BPM and loop a smaller part", drill: nil)
+    /// The tempo "Not moving yet" suggests looping the hardest bars at, on
+    /// a song of `fullSpeed` BPM: a share of it under the tempo stuck at.
+    func rebuildBPM(fullSpeed: Int?) -> Int? {
+        stuckTempo.map { max(1, $0.bpm - rules.tempoDown(forFullSpeed: fullSpeed)) }
+    }
+
+    /// What "Not moving yet" suggests as today's goal, on the song `name`
+    /// of `fullSpeed` BPM: clean runs of the part stuck at the tempo to
+    /// rebuild from, or with no tempo, slowing down by a share of it. The
+    /// runs are of the whole song or section, which its reps check off; a
+    /// loop's, the card's advice before them, don't count toward it.
+    func rebuildGoal(song name: String, fullSpeed: Int?) -> SuggestedGoal {
+        guard let songPath, let stuckTempo, let bpm = rebuildBPM(fullSpeed: fullSpeed) else {
+            let down = rules.tempoDown(forFullSpeed: fullSpeed)
+            return .inWords("Slow down \(down) BPM and loop the hardest bars")
+        }
+        let item =
+            stuckTempo.section.map { PracticeItem.section(id: $0.id) } ?? .song(path: songPath)
+        let part = stuckTempo.section.map { "\(name), \($0.name)" } ?? name
+        let whole = stuckTempo.section.map { "the whole \($0.name)" } ?? "the whole song"
+        return .tempo(
+            on: item, bpm: bpm,
+            text: "\(part): \(rules.cleanToPass) clean in a row at \(bpm) BPM, \(whole)")
     }
 
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying
