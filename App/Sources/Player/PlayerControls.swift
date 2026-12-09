@@ -167,7 +167,10 @@ extension PlayerControls {
         case .thinned(every: 3, from: _):
             "Count the clicks, not the quick notes between them: a song in 6/8 has 2 a bar, "
                 + "12/8 has 4."
-        case .split(into: 3): "Count the clicks: a waltz has 3 a bar."
+        case .split(into: 3):
+            [3, 6].contains(model.beatsPerBar)
+                ? "Count the clicks: a waltz has 3 a bar."
+                : "Count the clicks: a waltz has 3 a bar, so choose 3."
         default: nil
         }
     }

@@ -63,6 +63,14 @@ public enum ClickGrid: Equatable, Sendable {
         return abs(heard - (Double(bpm) * speed).rounded()) <= 1
     }
 
+    /// The beats in a bar for this grid, keeping `chosen` where it fits: a
+    /// beat found split in three is a waltz's bar heard once, so 3 or 6
+    /// clicks to the bar, never 2 or 4.
+    public func beatsInABar(fitting chosen: Int) -> Int {
+        guard case .split(into: 3) = self, chosen != 3, chosen != 6 else { return chosen }
+        return 3
+    }
+
     /// The grids that click at a whole share of the beats found.
     private static let shares: [ClickGrid] = [
         .thinned(every: 3), .thinned(every: 2), .split(into: 2), .split(into: 3),
