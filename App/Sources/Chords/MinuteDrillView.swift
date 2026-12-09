@@ -71,11 +71,7 @@ struct MinuteDrillView: View {
     /// the bar's beats: "3 of 4", which can't be read as a countdown.
     private func countIn(at date: Date) -> some View {
         let settings = countInSettings ?? metronome.settings
-        let beats = settings.leadInBars * settings.beatsPerBar
-        let left = model.drill.countInRemaining(at: date) ?? 0
-        let beatsLeft = Int((left * settings.tempoBPM / 60).rounded(.up))
-        let played = min(max(beats - beatsLeft, 0), beats - 1)
-        let beat = played % settings.beatsPerBar + 1
+        let beat = settings.leadInBeat(secondsLeft: model.drill.countInRemaining(at: date) ?? 0)
         return Text("\(beat) of \(settings.beatsPerBar)")
             .font(Self.clockFont)
             .accessibilityLabel("Counting in, beat \(beat) of \(settings.beatsPerBar)")
