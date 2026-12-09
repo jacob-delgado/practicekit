@@ -11,7 +11,13 @@ struct PlayerControls: View {
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
             GridRow {
-                Text("Speed").fontWeight(.medium)
+                // The widest label sets the column, so it doesn't jump as
+                // the click's rows come and go.
+                ZStack(alignment: .leading) {
+                    Text("Beats in a bar").fontWeight(.medium).hidden()
+                        .accessibilityHidden(true)
+                    Text("Speed").fontWeight(.medium)
+                }
                 Slider(value: $model.speed, in: SongSettings.speedRange, step: 0.05)
                     .accessibilityLabel("Speed")
                     .accessibilityValue("\(Int((model.speed * 100).rounded())) percent")
@@ -23,6 +29,9 @@ struct PlayerControls: View {
                     }
                 }
                 .monospacedDigit()
+                // Room for "100% · about 184 BPM", so the slider keeps
+                // its length as the numbers change.
+                .frame(minWidth: 150, alignment: .leading)
             }
             GridRow {
                 Text("Tempo").fontWeight(.medium)
@@ -54,13 +63,21 @@ struct PlayerControls: View {
             if model.hasBeats {
                 GridRow {
                     Text("Click").fontWeight(.medium)
-                    Toggle(
-                        "Click on the song's beats",
-                        isOn: Binding(
-                            get: { model.clickVolume > 0 },
-                            set: { model.clickVolume = $0 ? Click.songLevel : 0 })
-                    )
-                    .help("A click that follows the band, even where it speeds up or slows down")
+                    HStack(spacing: 16) {
+                        Toggle(
+                            clickWhose,
+                            isOn: Binding(
+                                get: { model.clickVolume > 0 },
+                                set: { model.clickVolume = $0 ? Click.songLevel : 0 })
+                        )
+                        // The row's label said too, as the box reads alone.
+                        .accessibilityLabel("Click \(clickWhose.lowercased())")
+                        .help(
+                            "Clicking twice a beat, or on every other? Correct the tempo in "
+                                + "Song Tempo… (⌥⌘B)")
+                        if model.clickVolume > 0 { clickVolume }
+                    }
+                    .gridCellColumns(2)
                 }
                 if model.clickVolume > 0 {
                     GridRow {
@@ -77,17 +94,17 @@ struct PlayerControls: View {
                                 .help(
                                     "Move the accent to the next click, so it falls on each "
                                         + "bar's first beat")
-                            Slider(value: $model.clickVolume, in: 0.05...1)
-                                .frame(maxWidth: 160)
-                                .accessibilityLabel("Click volume")
                         }
+                        .gridCellColumns(2)
                     }
-                    if clicksDottedBeats {
+                    if let countingCaption {
                         GridRow {
                             Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                             // Primary: the secondary gray fails the contrast
                             // audit at body size.
-                            Text("Count the clicks: 6/8 is 2, 12/8 is 4.")
+                            Text(countingCaption)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .gridCellColumns(2)
                         }
                     }
                 }
@@ -141,12 +158,38 @@ extension PlayerControls {
         return ("Check Tempo…", "Hear the tempo found against the song, then keep or correct it")
     }
 
-    /// Whether the click plays every third beat found, dotted beats: a
-    /// player who reads 6/8 on a tab and picks 6 would hear an accent
-    /// every third bar, so the row says how to count them.
-    fileprivate var clicksDottedBeats: Bool {
-        if case .thinned(every: 3, from: _) = model.clickGrid { return true }
-        return false
+    /// How to count the click when it doesn't click every beat found: on
+    /// every third, dotted beats, a player who reads 6/8 on a tab and picks
+    /// 6 would hear an accent every third bar; split in three, a waltz
+    /// found once a bar has three clicks to it. Nil otherwise.
+    fileprivate var countingCaption: String? {
+        switch model.clickGrid {
+        case .thinned(every: 3, from: _):
+            "Count the clicks, not the quick notes between them: a song in 6/8 has 2 a bar, "
+                + "12/8 has 4."
+        case .split(into: 3): "Count the clicks: a waltz has 3 a bar."
+        default: nil
+        }
+    }
+
+    /// "On the song's beats" once the tempo is confirmed and the click
+    /// plays it; until then, or when it can't, "On the beats found", as
+    /// the bar says.
+    fileprivate var clickWhose: String {
+        model.song.info.isTempoConfirmed && model.tempoTheClickMisses == nil
+            ? "On the song's beats" : "On the beats found"
+    }
+
+    /// The click's volume, beside it, between a quiet and a loud speaker.
+    fileprivate var clickVolume: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "speaker.fill").accessibilityHidden(true)
+            Slider(value: $model.clickVolume, in: 0.05...1)
+                .frame(minWidth: 100, maxWidth: 160)
+                .accessibilityLabel("Click volume")
+            Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
+        }
+        .foregroundStyle(.secondary)
     }
 
     /// "Standard", or the recording's tuning and capo: "E♭ standard (half
@@ -206,6 +249,16 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
     return model
 }
 
+/// `model`'s song with its tempo confirmed, so the click plays a share
+/// of the beats found.
+@MainActor
+private func confirmingTempo(of model: PlayerModel) {
+    let song = model.song
+    model.song = Song(
+        name: song.name, relativePath: song.relativePath, folder: song.folder, stems: song.stems,
+        info: song.info.confirmingTempo(), coverArt: nil)
+}
+
 #Preview("The click on, its accent moved") {
     let model = clicking(foundBPM: 92, savingIn: "Player Controls Accent")
     model.moveAccent()
@@ -217,10 +270,16 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
 #Preview("The click on every third beat found") {
     let model = clicking(foundBPM: 276, savingIn: "Player Controls Thirds")
     // Confirmed at 92, a third of the beats found, so the click thins them.
-    let song = model.song
-    model.song = Song(
-        name: song.name, relativePath: song.relativePath, folder: song.folder, stems: song.stems,
-        info: song.info.confirmingTempo(), coverArt: nil)
+    confirmingTempo(of: model)
+    return PlayerControls(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("A waltz found once a bar: the click split in three") {
+    let model = clicking(foundBPM: 30.7, savingIn: "Player Controls Waltz")
+    // Confirmed at 92, three times the bars found, so the click splits them.
+    confirmingTempo(of: model)
     return PlayerControls(model: model)
         .frame(width: 720)
         .padding()

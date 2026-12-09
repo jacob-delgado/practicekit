@@ -91,7 +91,7 @@ final class ClickUITests: XCTestCase {
         XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 10))
         bar(app).buttons["Start the Click"].click()
         app.outlines["Songs"].staticTexts["Song Long"].click()
-        let songClick = app.checkBoxes["Click on the song's beats"]
+        let songClick = app.checkBoxes["Click on the beats found"]
         XCTAssertTrue(songClick.waitForExistence(timeout: 30))
 
         // Act: play, so the song's beats take over; then pause
@@ -116,7 +116,7 @@ final class ClickUITests: XCTestCase {
 
         // Act: the song open, its beats found, not playing
         app.outlines["Songs"].staticTexts["Song Long"].click()
-        XCTAssertTrue(app.checkBoxes["Click on the song's beats"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.checkBoxes["Click on the beats found"].waitForExistence(timeout: 30))
 
         // Assert: one tempo on the bar, the song's
         let songs = bar(app).staticTexts.matching(
@@ -134,7 +134,7 @@ final class ClickUITests: XCTestCase {
         // metronome started from its window
         let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
         app.outlines["Songs"].staticTexts["Song Long"].click()
-        let songClick = app.checkBoxes["Click on the song's beats"]
+        let songClick = app.checkBoxes["Click on the beats found"]
         XCTAssertTrue(songClick.waitForExistence(timeout: 30))
         songClick.click()
         app.typeKey("m", modifierFlags: [.command, .shift])
