@@ -31,9 +31,11 @@ struct StorageSettingsView: View {
                 Toggle("Keep the Mac awake while importing", isOn: $keepAwake)
             }
             Section("Space Used") {
-                LabeledContent("Stems", value: songBytes(model.stemBytes))
-                LabeledContent("Practice mixes", value: songBytes(model.mixBytes))
-                LabeledContent("Separation model", value: modelSize)
+                // Plain words for what import and export make, where
+                // "stems" and "separation model" were audio jargon.
+                LabeledContent("Separated tracks", value: songBytes(model.stemBytes))
+                LabeledContent("Exported mixes", value: songBytes(model.mixBytes))
+                LabeledContent("Instrument separator", value: modelSize)
             }
             Section {
                 songs
@@ -41,7 +43,7 @@ struct StorageSettingsView: View {
                 Text("Songs")
             } footer: {
                 Text(
-                    "Deleting stems keeps the song in your library, but it can't play until you import it again. Deleting mixes removes only files Export can make again."
+                    "A song's separated tracks are its drums, bass, guitar and vocals, apart, which the player plays. Deleting them keeps the song in your library, but it can't play until you import it again. Deleting exported mixes removes only files Export can make again."
                 )
             }
             if let problem = model.problem {
@@ -59,7 +61,7 @@ struct StorageSettingsView: View {
             model.pending.map(Self.question) ?? "", isPresented: isConfirming,
             presenting: model.pending
         ) { deletion in
-            Button(deletion.part == .stems ? "Delete Stems" : "Delete Mixes", role: .destructive) {
+            Button(deletion.part == .stems ? "Delete Tracks" : "Delete Mixes", role: .destructive) {
                 model.delete(deletion)
             }
         } message: { deletion in
@@ -115,7 +117,7 @@ struct StorageSettingsView: View {
     }
 
     private static func question(_ deletion: StorageModel.Deletion) -> String {
-        "Delete the \(deletion.part == .stems ? "stems" : "practice mixes") of \(deletion.row.song.name)?"
+        "Delete the \(deletion.part == .stems ? "separated tracks" : "exported mixes") of \(deletion.row.song.name)?"
     }
 
     private static func consequence(of deletion: StorageModel.Deletion) -> String {
@@ -140,9 +142,9 @@ private struct SongStorageRow: View {
     var body: some View {
         LabeledContent {
             HStack {
-                Button("Delete Stems…") { delete(.stems) }
+                Button("Delete Tracks…") { delete(.stems) }
                     .disabled(row.storage.stems == 0)
-                    .accessibilityLabel("Delete Stems of \(row.song.name)")
+                    .accessibilityLabel("Delete Tracks of \(row.song.name)")
                 Button("Delete Mixes…") { delete(.mixes) }
                     .disabled(row.storage.mixes == 0)
                     .accessibilityLabel("Delete Mixes of \(row.song.name)")
@@ -155,13 +157,13 @@ private struct SongStorageRow: View {
 }
 
 extension SongStorageRow {
-    /// "Stems 140 MB, mixes 48 MB", or "No stems, no mixes".
+    /// "Tracks 140 MB, mixes 48 MB", or "No tracks, no mixes".
     fileprivate static func sizes(of storage: SongStorage) -> String {
-        let line = "\(part("stems", storage.stems)), \(part("mixes", storage.mixes))"
+        let line = "\(part("tracks", storage.stems)), \(part("mixes", storage.mixes))"
         return line.prefix(1).uppercased() + line.dropFirst()
     }
 
-    /// "stems 140 MB", or "no stems".
+    /// "tracks 140 MB", or "no tracks".
     private static func part(_ name: String, _ bytes: Int64) -> String {
         bytes == 0 ? "no \(name)" : "\(name) \(StorageSettingsView.bytes(bytes))"
     }

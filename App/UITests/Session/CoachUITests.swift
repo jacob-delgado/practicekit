@@ -162,8 +162,8 @@ final class CoachUITests: XCTestCase {
         // Act: Song A's separated tracks deleted in Settings
         app.typeKey(",", modifierFlags: .command)
         app.toolbars.buttons["Library"].click()
-        app.buttons["Delete Stems of Song A"].click()
-        app.buttons["Delete Stems"].click()
+        app.buttons["Delete Tracks of Song A"].click()
+        app.buttons["Delete Tracks"].click()
         app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
 
         // Assert: a way forward, and no run of a song that can't play

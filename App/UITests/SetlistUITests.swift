@@ -113,8 +113,8 @@ final class SetlistUITests: XCTestCase {
         // Act: Song B's separated tracks deleted in Settings
         app.typeKey(",", modifierFlags: .command)
         app.toolbars.buttons["Library"].click()
-        app.buttons["Delete Stems of Song B"].click()
-        app.buttons["Delete Stems"].click()
+        app.buttons["Delete Tracks of Song B"].click()
+        app.buttons["Delete Tracks"].click()
         app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
 
         // Assert: why it is dimmed, and a way to play it again
