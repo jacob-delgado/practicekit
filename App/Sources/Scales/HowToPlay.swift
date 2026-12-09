@@ -21,7 +21,8 @@ struct HowToPlay: View {
 
     private var lines: [String] {
         [shapeLine, handLine, movesLine, stretchLine].compactMap(\.self)
-            + [step.clickAdvice(during: part), Self.evennessLine] + [colorLine].compactMap(\.self)
+            + [Self.techniqueLine, step.clickAdvice(during: part), Self.evennessLine]
+            + [colorLine].compactMap(\.self)
             + [
                 Self.routine
             ]
@@ -82,6 +83,10 @@ struct HowToPlay: View {
         guard let last = clauses.last, clauses.count > 1 else { return clauses.first ?? "" }
         return clauses.dropLast().joined(separator: ", ") + " and " + last
     }
+
+    /// How each hand plays a note: the picking hand, then the fretting.
+    private static let techniqueLine =
+        "Pick down-up, alternating, starting down. One finger per fret, fingertips just behind the fret, fingers hovering close."
 
     private static let evennessLine =
         "Keep every note even: the same length and loudness, in time with the click."
