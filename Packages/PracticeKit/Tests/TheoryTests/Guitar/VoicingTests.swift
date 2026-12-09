@@ -34,7 +34,8 @@ struct VoicingTests {
 
     @Test(arguments: [
         ("C", "open", "Open chord"), ("G", "capo-3-E", "E shape, capo 3"),
-        ("C", "power-A", "C5 power chord"), ("F", "small", "Four-string shape"),
+        ("C", "power-A", "C5, from the A string"), ("B", "power", "B5, from the low E"),
+        ("F", "small", "Four-string shape"),
         ("F", "barre-E", "E-shape barre"), ("C", "barre-A", "A-shape barre"),
         ("G", "open-324", "Open chord, fingers 3-2-4"), ("G", "open", "Open chord, fingers 2-1-3"),
         ("Bm", "small", "Four-string shape"),
@@ -51,10 +52,10 @@ struct VoicingTests {
         ("F", "small", "First finger across fret 1, no full barre."),
         (
             "C", "power-A",
-            "Root, fifth and octave, from the A string. For rock rhythm when the full chord is too much."
+            "A power chord: root, fifth and octave. For rock rhythm when the full chord is too much."
         ),
-        ("A5", "power-A", "Root, fifth and octave, from the open A string."),
-        ("G5", "power", "Root, fifth and octave, from the low E string."),
+        ("A5", "power-A", "A power chord: root, fifth and octave, with the A string open."),
+        ("G5", "power", "A power chord: root, fifth and octave."),
         (
             "G", "open-324",
             "For changing to C: the ring and middle fingers keep their shape and move over one string."
