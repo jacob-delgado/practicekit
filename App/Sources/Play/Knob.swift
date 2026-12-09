@@ -3,8 +3,9 @@ import SwiftUI
 /// A knob from 0 (fully left, off) to 10, as on an amp (docs/design.md,
 /// *Play*). Turn it by dragging around it (the angle is absolute), by
 /// scrolling, or from the keyboard: arrows ±0.5, Page Up and Down ±2, Home
-/// and End. To VoiceOver it is a slider. With Sliders chosen it is drawn
-/// as one.
+/// and End. Its value shows under its name, as a number a teacher can
+/// read out ("Drive on 6"). To VoiceOver it is a slider. With Sliders
+/// chosen it is drawn as one.
 struct Knob: View {
     let label: String
     @Binding var value: Double
@@ -19,17 +20,25 @@ struct Knob: View {
                     .labelsHidden()
                     .frame(width: size * 1.6)
                 Text(label).font(.caption2)
+                reading.accessibilityHidden(true)
             }
             .accessibilityElement(children: .contain)
         } else {
             VStack(spacing: 3) {
                 dial
                 Text(label).font(.caption2.weight(.medium))
+                reading
             }
             .accessibilityRepresentation {
                 Slider(value: $value, in: 0...10, step: 0.5) { Text(label) }
             }
         }
+    }
+
+    /// "6" or "6.5": the slider says it to VoiceOver.
+    private var reading: some View {
+        Text(value, format: .number.precision(.fractionLength(0...1)))
+            .font(.caption2.monospacedDigit())
     }
 
     private var dial: some View {
