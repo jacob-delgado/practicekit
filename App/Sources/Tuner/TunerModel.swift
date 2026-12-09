@@ -40,10 +40,6 @@ final class TunerModel {
     var reference: Double { AppSettings.tuningPitchHertz }
     /// The tuning to tune to; a song's own when its player asks.
     var tuning = GuitarTuning.standard
-    /// The tuning's strings, low first.
-    var strings: [GuitarString] {
-        GuitarString.tuning(midi: tuning.midi, names: tuning.stringNames)
-    }
     private let source: any SampleSource
     /// Whether `source` may be heard: by default, whether the person allows
     /// the microphone, asked the first time.
@@ -86,13 +82,13 @@ final class TunerModel {
     }
 
     func pluck(_ string: GuitarString) {
-        tone.pluck(hertz: string.hertz * reference / 440)
+        tone.pluck(hertz: string.hertz(pitchOfA: reference))
     }
 
     private func show(_ hertz: Double?) {
         guard isListening else { return }
         if let hertz {
-            state = .listening(TunerReading(hertz: hertz, reference: reference, strings: strings))
+            state = .listening(TunerReading(hertz: hertz, pitchOfA: reference, tuning: tuning))
             quietBlocks = 0
         } else {
             quietBlocks += 1
@@ -132,7 +128,7 @@ extension TunerModel {
         model.tuning = tuning
         if allowed, case .string(let hertz) = signal {
             model.state = .listening(
-                TunerReading(hertz: hertz, reference: model.reference, strings: model.strings))
+                TunerReading(hertz: hertz, pitchOfA: model.reference, tuning: tuning))
         }
         return model
     }

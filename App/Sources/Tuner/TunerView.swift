@@ -69,7 +69,7 @@ struct TunerView: View {
 
     private var strings: some View {
         HStack(spacing: 12) {
-            ForEach(Array(model.strings.enumerated()), id: \.offset) { index, string in
+            ForEach(model.tuning.strings, id: \.number) { string in
                 Button {
                     model.pluck(string)
                 } label: {
@@ -83,17 +83,15 @@ struct TunerView: View {
                 }
                 .buttonStyle(.bordered)
                 .clipShape(.circle)
-                .accessibilityLabel(
-                    "Play the \(Self.spoken(string, isTop: index == model.strings.count - 1)) string"
-                )
+                .accessibilityLabel("Play the \(Self.spoken(string)) string")
             }
         }
     }
 
-    /// A string's name as VoiceOver reads it: the top string, written in
-    /// lowercase, is the high one ("high E♭" in E♭ standard).
-    private static func spoken(_ string: GuitarString, isTop: Bool) -> String {
-        isTop ? "high \(string.name.uppercased())" : string.name
+    /// A string's name as VoiceOver reads it: the top string is the high
+    /// one ("high E♭" in E♭ standard).
+    private static func spoken(_ string: GuitarString) -> String {
+        string.number == 1 ? "high \(string.note)" : string.note
     }
 }
 
