@@ -572,66 +572,108 @@ Every suggestion the user takes is recorded.
 - **Tempo** (#254): the song's tempo is its full speed (to the nearest
   BPM), which Progress, the Journal's block, reports and the coach
   measure runs against. Found on import, it reads "92 BPM, estimated"
-  (in the player's controls and the window's subtitle) until *Sounds
-  Right* confirms it, or *Song Tempo…* (⌥⌘B, or the tempo's button,
-  *Tap Along…* when none was found) corrects it. The sheet opens saying
-  the tempo is the beat Progress measures runs against, not how fast
-  the song plays (Speed does that), and lists the tempos numbers first,
-  slowest first, each saying what it is ("46 BPM, half: a slower
-  count"): *Half*, *Double*, *A third* or *Three times* (a song
-  whose beats each split in three, like a slow blues, where a tempo
-  finder counts the eighth notes), each shown with the tempo it gives
-  and offered only when that is 40–240 BPM (a song's beat, from a slow
-  ballad's to the metronome's fastest), or tapped along with the song
-  (*Play* on Space, *Tap Tempo* on T; a tempo once three gaps between taps
-  agree, so a stray or missed tap is left out rather than taken for
-  the beat, and steadier with each tap after, up to sixteen: the line
-  that best fits them all). A tap is taken back to full speed when the
-  song is slowed, so a novice taps what they hear, and only then
-  rounded to a whole BPM, once (94 tapped at 75% is 70.5, never 71
-  taken back to 95); a held key's repeats don't count, and a tempo
-  past 240 or under 40 is refused with a hint to tap once a beat. Taps
-  within about 8% of the tempo there is, or of what a correction
-  offered gives, choose that one rather than listing a near twin of
-  it ("Your taps match 184 BPM, double…", asking whether that's the
-  foot or the strums); any other is listed as *Tapped*. The hint says
-  when the taps have settled enough to stop. A tempo a tab or a chart
-  prints is typed: the tempo chosen sits between − and + (a BPM at a
-  time), and becomes a field when clicked; one a correction gives
-  chooses that correction, any other is listed as *Typed*. While it is
-  a field, Space, T, Return and Escape are the field's. Return uses the tempo
-  chosen, or confirms the one found. With a correction chosen, the
-  sheet says what it does: "Your best clean run, 90 BPM, becomes 45
-  BPM: still 98% of full speed. All 45 runs and tempo goals on this
-  song change to match." With no tempo found there is nothing to
-  choose: the sentence, *Not Now*, and *Use* once a tempo is tapped or
-  typed.
+  (in the player's controls and the window's subtitle) beside *Check
+  Tempo…*; once confirmed, *Change Tempo…*; with none found, "Not
+  found" and *Set Tempo…*. Each opens *Song Tempo* (⌥⌘B). The speed
+  reads "100% · 92 BPM", the tempo the speed plays the song at, "about"
+  while it is estimated.
+  The sheet opens saying the tempo is how many times a minute the foot
+  taps, that the click plays it and Progress measures runs against it,
+  and that it doesn't change how fast the song plays (Speed does). It
+  lists the tempos, numbers first, slowest first, each saying when it's
+  the one: the tempo there is ("92 BPM, estimated", or "as it is"); the
+  tempo found again once corrected ("93 BPM, as estimated");
+  corrections of the tempo found, each offered only when it gives
+  40–240 BPM (a song's beat, from a slow ballad's to the metronome's
+  fastest) and rounded once from the tempo found, so going back gives
+  it exactly: *half* ("if your foot lands on every other beat at 92"),
+  *double* ("if your foot lands twice each beat at 92, a half-time
+  feel"), *a third* ("every third beat at 120, as in a slow blues") and
+  *three times* ("a waltz found once a bar, or 6/8 counted in eighths");
+  and, always last, the person's own, tapped or typed ("104 BPM, your
+  own", or "Your own: tap along, or type it below"), so no row appears
+  above another while it's clicked. Under them the estimate says what
+  it may be off by ("twice or half the beat you'd tap your foot to")
+  and how to tell: with the song's beats found, the click plays the
+  tempo chosen while the sheet is open (turned on for it, and put back
+  after; a *Click* box beside Tap Tempo), "counting 1 2 3 4, the snare
+  usually hits on 2 and 4"; without, "Not sure? Tap along below."
+  *Tap along*: *Play* on Space, *Tap Tempo* on T; a tempo once three
+  gaps between taps agree, a stray or missed tap left out, steadier
+  with each tap up to sixteen (the line that best fits them all; the
+  metronome's Tap hears only the last five, to follow a player). A tap
+  is taken back to full speed when the song is slowed, so a novice taps
+  what they hear, and rounded once (94 tapped at 75% is 70.5, never 71
+  taken back to 95); a held key's repeats don't count, and a tempo past
+  240 or under 40 is refused with a hint to tap once a beat. Taps within
+  4% of a tempo listed choose it ("Your taps match 46 BPM, half", asking
+  of double or three times whether that's the foot or the strums);
+  within 15%, the hint says taps rush or drag and offers it ("104 BPM
+  is close to 92: taps often rush. Keep tapping, or choose 92 and
+  listen to its click"); any other fills the person's own row, chosen
+  only if it was, or if there is no tempo: taps rush, and Return
+  shouldn't take one. The hint keeps two lines and says when the taps
+  have settled enough to stop ("Choose it above to use it").
+  *From a tab or chart:* the tempo chosen sits between − and + (a BPM
+  at a time, from the tempo chosen), in a field that opens when
+  clicked. Typing chooses as it goes, so Return uses what is typed; a
+  number a correction gives chooses that correction. "88 bpm" reads in
+  any case. A tempo no song has is refused with a beep, the field
+  staying open, saying what to type ("Over 240 BPM: the tab likely
+  counts eighth notes. Type half: 150."). While the field is open,
+  Space, T and Escape are the field's; Escape puts back the tempo chosen
+  before. A tempo typed within 8% of one estimated says "The recording
+  measures 92 BPM. Tabs often round: keep 92 unless the click agrees
+  with 88." With no tempo, the field reads "Type BPM" and − and + wait
+  for one.
+  Return uses the tempo chosen (*Use 46 BPM*), or confirms the one
+  found (*Sounds Right*). The note under the form keeps three lines and
+  says what a choice does: "Nothing is lost: your best clean run, 90
+  BPM, becomes 45 BPM, still 98% of full speed. All 38 runs and tempo
+  goals on this song change to match." ("still" only when the share is
+  the same), or, with nothing chosen, "Choosing another tempo moves all
+  38 runs and tempo goals on this song to match." With no tempo found,
+  *Not Now*, and *Use Tempo* once one is tapped or typed.
   A correction moves, for everyone, the tempo of every run of the song
   (the steps that played it, and reviews of it) and the tempo goals on
-  it or its parts, with the song's `info.json` (`bpm`,
-  `bpm_confirmed`), in proportion between the old and new full speeds,
-  and never across full speed: a run below it stays below, one at it
-  stays at it. It is worked out from the song's files as saved (one
-  that can't be read is said, never saved over), every open player
-  takes it, and a session under way in any window moves its first runs
-  too. If the journal can't be saved, the song's tempo is put back; if
-  that fails as well, the person reads that the new tempo was saved but
-  its runs couldn't be moved to match, with Try Again, and the next
-  change to that song's tempo starts from the tempo its runs are at.
-  While the journal isn't open, the tempo can be confirmed but not
-  corrected or tapped, and the sheet says so with *Choose Library
-  Folder…*. Behind the sheet, the Playback menu's keys that change
-  what the song plays (Record, the loop, speed and key) do nothing.
-  Importing the song again never replaces a confirmed tempo with one
-  found afresh. Runs to the click keep theirs. The click on the song's
-  beats follows the tempo, straight after a correction: when the full
-  speed is about a third, half, twice or three times the tempo of the
-  beats found in the drums (within about 8%), it plays every third or
-  second beat found (from the beats struck hardest, *The click* above),
-  or splits each gap between them in two or three, the accent counting
-  clicks; otherwise it plays the beats as found. The bar's "Click: 92
-  BPM, on the song's beats" is the tempo it plays at, at the song's
-  speed. The chord lane and the tab follow the beats found.
+  it or its parts, with the song's `info.json` (`bpm`, `bpm_confirmed`,
+  and `bpm_found`, the tempo found, kept once confirmed), in proportion
+  between the old and new full speeds, and never across full speed: a
+  run below it stays below, one at it stays at it. It is worked out
+  from the song's files as saved (one that can't be read is said, never
+  saved over), every open player takes it, and a session under way in
+  any window moves its first runs played against the old full speed.
+  *Edit › Undo Change Song Tempo* puts the tempo back, estimated again
+  if it was, and the runs and goals exactly as they were (91 halved to
+  46 comes back as 91, not 92), moving any played since back too;
+  *Redo* saves it again. Undo goes when the song closes. If the journal
+  can't be saved, the song's tempo is put back; if that fails as well,
+  the person reads that the new tempo was saved but its runs couldn't
+  be moved to match, with Try Again, which moves only the runs from
+  before the new tempo was saved, and the next change to that song's
+  tempo starts from the tempo its runs are at (until the app quits).
+  While the journal isn't open, the warning comes first ("Your practice
+  journal couldn't open, so you can confirm this tempo but not change
+  it. Choosing your library folder again usually fixes it.") with
+  *Choose Library Folder…*; tapping still reads, to check the estimate.
+  Behind the sheet, the Playback menu's keys that change what the song
+  plays (Record, the loop, sections, speed, key, Hear Only, the other
+  sheets) do nothing. Importing the song again never replaces a
+  confirmed tempo with one found afresh; it keeps the new one as the
+  tempo found. Runs to the click keep theirs.
+  The click on the song's beats follows the confirmed tempo (or, while
+  the sheet is open, the tempo chosen): when that is about a third,
+  half, twice or three times the tempo of the beats found in the drums
+  (within about 8%), it plays every third or second beat found (from
+  the beats struck hardest, *The click* above), or splits each gap
+  between them in two or three, the accent counting clicks; otherwise,
+  and while the tempo is estimated (a second guess at the same beats),
+  it plays the beats as found. The bar's "Click: 92 BPM, on the song's
+  beats" is the tempo it plays at, at the song's speed; "on the beats
+  found" until the tempo is confirmed, adding "(your tempo: 104)" when
+  the click can't play the tempo confirmed, with a tooltip on
+  correcting a click twice or half as fast. The chord lane and the tab
+  follow the beats found.
 - **Groups:** *Working on*, *Can play*, *Want to learn*. **Status** per person
   and song: Want to learn → Working on → Able to play → Mastered. *Can play*
   holds Able to play and Mastered. Any play after reaching Can play is a
