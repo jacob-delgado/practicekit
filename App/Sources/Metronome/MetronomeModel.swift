@@ -10,27 +10,25 @@ import Observation
 final class MetronomeModel {
     var settings = MetronomeSettings() {
         didSet {
-            player?.settings = settings
+            // A lead-in keeps its own until it ends, so it lasts as long as
+            // what it counts in was promised.
+            if leadInSettings == nil { player?.settings = settings }
             if settings.sound == .spoken { prepareSpokenCount() }
         }
     }
-    /// Stopped, clicking, or unable to play and why. One value, so it is
-    /// never running without a sound device.
-    enum State: Equatable {
-        case stopped
-        case running
-        case unavailable(String)
-    }
-
-    private(set) var state = State.stopped
+    /// Stopped, clicking, or counting something in.
+    private(set) var click = ClickState.stopped
     private(set) var beat: Int?
+    /// The settings a lead-in under way counts by, until it ends; nil
+    /// with none under way.
+    private(set) var leadInSettings: MetronomeSettings?
 
-    var isRunning: Bool { state == .running }
+    /// Whether the person has the click running.
+    var isRunning: Bool { click.isRunning }
 
-    /// Why the metronome cannot play, if it cannot.
-    var problem: String? {
-        if case .unavailable(let problem) = state { problem } else { nil }
-    }
+    /// Why the metronome cannot play, if it cannot: no sound device, so it
+    /// never runs.
+    let problem: String?
     /// The speed trainer's count of clean runs in a row.
     private(set) var trainer = MetronomeTrainer()
     /// Whether Clean and Miss count now: the speed trainer is on and the
@@ -44,11 +42,11 @@ final class MetronomeModel {
     init(offline: Bool = false) {
         do {
             player = try MetronomePlayer(output: offline ? .offline : .speakers)
+            problem = nil
         } catch {
             player = nil
-            state = .unavailable(
+            problem =
                 "The metronome could not reach your speakers or headphones. Check Sound settings, then try again."
-            )
         }
     }
 
@@ -67,19 +65,17 @@ final class MetronomeModel {
         trainer.miss()
     }
 
+    /// Starts or stops the click; during a lead-in, whether it clicks on
+    /// after it, the lead-in counting on undisturbed.
     func toggle() {
         guard let player else { return }
-        switch state {
+        click = click.toggled()
+        switch click {
         case .running:
-            player.stop()
-            state = .stopped
-        case .stopped:
-            // A lead-in may have left its own settings in the player.
             player.settings = settings
             player.start()
-            state = .running
-        case .unavailable:
-            break
+        case .stopped: player.stop()
+        case .leadingIn: player.settings = click.playing(leadInSettings ?? settings)
         }
     }
 
@@ -154,7 +150,10 @@ final class MetronomeModel {
     /// the click can't play.
     func leadIn() -> TimeInterval {
         guard let player else { return 0 }
-        player.settings = isRunning ? settings.leadingIn : settings.leadInAlone
+        leadInSettings = settings
+        click = click.leadingIn()
+        player.settings = click.playing(settings)
+        // A fresh bar to count in from, a running click's too.
         player.start()
         let seconds = settings.leadInSeconds
         leadInEnd?.cancel()
@@ -176,6 +175,8 @@ final class MetronomeModel {
         guard let leadInEnd else { return }
         leadInEnd.cancel()
         self.leadInEnd = nil
+        leadInSettings = nil
+        click = click.leadInEnded()
         if !isRunning { player?.stop() }
         player?.settings = settings
     }
