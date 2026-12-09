@@ -149,7 +149,8 @@ final class DrillChoiceUITests: XCTestCase {
         let bridge = app.sheets.staticTexts.matching(
             NSPredicate(
                 format: "value BEGINSWITH %@",
-                "G Mixolydian is G major with F♯ lowered to F: the notes of C major."))
+                "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home."
+            ))
         XCTAssertTrue(bridge.firstMatch.exists)
         try app.auditAccessibility()
 

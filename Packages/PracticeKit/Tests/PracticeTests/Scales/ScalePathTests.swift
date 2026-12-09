@@ -445,10 +445,10 @@ struct GateProgressTests {
     }
 
     @Test(arguments: [
-        (7, Mode.mixolydian, "Your path brings it after G major."),
-        (1, Mode.mixolydian, "Your path drills it from G, after G major."),
-        (9, Mode.dorian, "Your path brings it after A natural minor."),
-        (2, Mode.dorian, "Your path drills it from A, after A natural minor."),
+        (7, Mode.mixolydian, "Your scale path reaches it after G major."),
+        (1, Mode.mixolydian, "Your scale path teaches Mixolydian on G, after G major."),
+        (9, Mode.dorian, "Your scale path reaches it after A natural minor."),
+        (2, Mode.dorian, "Your scale path teaches Dorian on A, after A natural minor."),
     ])
     func aModeSaysWhereThePathBringsIt(home: Int, mode: Mode, place: String) {
         // Act & Assert

@@ -652,7 +652,7 @@ suggestion the user takes is recorded.
   show *Fingers*, *Notes* or *Degrees*; a mode's changed note is a diamond,
   a shape as well as a color, and the step says how it reaches its parent
   key ("G Mixolydian is G major with F♯ lowered to F: the notes of C
-  major"). **How to play it** says it in words: for a mode, its home's
+  major, with G as home", wherever that sentence appears). **How to play it** says it in words: for a mode, its home's
   major or minor shape with the note changed; where the first finger
   starts, after how the hand sits and presses ("Thumb behind the neck.
   One finger per fret where the shape allows, fingertips just behind the
@@ -1263,8 +1263,9 @@ One page with no scrolling:
   sharing the click the same way, and *Practice G Mixolydian in Today*,
   which sets Today's scale to it, in the path's shape where the path has
   it so its runs count toward the path's gate. A line says where the path
-  brings a drilled mode: "Your path brings it after G major", or for
-  another home, "Your path drills it from G, after G major". Locrian is
+  brings a drilled mode: "Your scale path reaches it after G major", or
+  for another home, "Your scale path teaches Mixolydian on G, after G
+  major". Locrian is
   for understanding: it has no
   practice button. Going back to Keys shows the mode's parent key.
 - **Fretboard** under the circle for the chosen key or mode: notes, scale

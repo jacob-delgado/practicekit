@@ -349,9 +349,9 @@ extension ScalePath {
         path.first { $0.scale == scale } ?? ScaleStep(scale, .number(1))
     }
 
-    /// Where a drilled mode comes on `path`: "Your path brings it after G
-    /// major." for the path's own, else the home the path drills it from;
-    /// nil for a mode the path doesn't drill.
+    /// Where a drilled mode comes on `path`: "Your scale path reaches it
+    /// after G major." for the path's own, else the home the path teaches
+    /// it on; nil for a mode the path doesn't drill.
     public static func place(of modal: ModalScale, path: [ScaleStep] = beginner) -> String? {
         guard modal.mode.isDrilled, let type = modal.mode.scaleType,
             let drilled = path.first(where: { $0.scale.type == type })
@@ -359,7 +359,7 @@ extension ScalePath {
         let home = drilled.scale.notes[0]
         let shape = "\(home) \(modal.mode.isMajor ? "major" : "natural minor")"
         return drilled.scale.key == modal.home
-            ? "Your path brings it after \(shape)."
-            : "Your path drills it from \(home), after \(shape)."
+            ? "Your scale path reaches it after \(shape)."
+            : "Your scale path teaches \(modal.mode.name) on \(home), after \(shape)."
     }
 }

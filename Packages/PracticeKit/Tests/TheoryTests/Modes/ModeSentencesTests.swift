@@ -15,15 +15,25 @@ struct ModeSentencesTests {
         let tie = ModeGuide.bridge(of: try Self.scale("G♯", .dorian))
 
         // Assert
-        #expect(mixolydian == "G Mixolydian is G major with F♯ lowered to F: the notes of C major.")
-        #expect(dorian == "D Dorian is D minor with B♭ raised to B: the notes of C major.")
         #expect(
-            locrian
-                == "B Locrian is B minor with C♯ lowered to C and F♯ lowered to F: the notes of C major."
+            mixolydian
+                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home."
         )
         #expect(
-            flatHome == "D♭ Mixolydian is D♭ major with C lowered to C♭: the notes of G♭ major.")
-        #expect(tie == "G♯ Dorian is G♯ minor with E raised to E♯: the notes of F♯ major.")
+            dorian
+                == "D Dorian is D minor with B♭ raised to B: the notes of C major, with D as home.")
+        #expect(
+            locrian
+                == "B Locrian is B minor with C♯ lowered to C and F♯ lowered to F: the notes of C major, with B as home."
+        )
+        #expect(
+            flatHome
+                == "D♭ Mixolydian is D♭ major with C lowered to C♭: the notes of G♭ major, with D♭ as home."
+        )
+        #expect(
+            tie
+                == "G♯ Dorian is G♯ minor with E raised to E♯: the notes of F♯ major, with G♯ as home."
+        )
     }
 
     @Test(arguments: Mode.allCases)

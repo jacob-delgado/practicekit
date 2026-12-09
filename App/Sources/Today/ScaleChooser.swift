@@ -77,7 +77,7 @@ struct ScaleChooser: View {
             HStack {
                 Button(pathTitle) { done(.scale(.nextOnPath)) }
                     .help(
-                        "Your path brings each mode after the major or minor scale on its home, in the same shape."
+                        "Your scale path reaches each mode after the major or minor scale on its home, in the same shape."
                     )
                 Spacer()
                 Button("Cancel", role: .cancel) { done(nil) }
