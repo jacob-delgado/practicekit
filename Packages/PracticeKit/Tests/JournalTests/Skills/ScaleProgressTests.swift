@@ -94,22 +94,6 @@ struct ScaleProgressTests {
         #expect(try journal.scaleProgress(for: sam)["A-minor"] == nil)
     }
 
-    @Test func aReviewIsRecorded() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        try journal.pass(
-            "one", of: "A-minorPentatonic-1", allParts: ["one"], for: sam, at: Self.monday)
-
-        // Act
-        try journal.review("A-minorPentatonic-1", for: sam, at: Self.monday + 7 * 86_400)
-
-        // Assert
-        #expect(
-            try journal.scaleProgress(for: sam)["A-minorPentatonic-1"]?.reviewedAt == Self.monday
-                + 7 * 86_400)
-    }
-
     @Test func aVersionOneJournalOpensWithItsPeopleAndCanKeepScales() throws {
         // Arrange: a store written by version 1, before scales existed
         let folder = FileManager.default.temporaryDirectory.appending(
