@@ -180,7 +180,8 @@ extension PracticeProgress {
         /// Where a pass at `passedBPM` leaves an item that passed on
         /// `earlierDays` before today, each day's best tempo, on a song of
         /// `fullSpeedBPM`: up a step once it has passed at that tempo or
-        /// faster on the rules' days, never past full speed.
+        /// faster on the rules' days, never past full speed. The step is
+        /// ``PracticeRules/tempoUp(forFullSpeed:)``, a share of the song's.
         public init(
             passedBPM: Int, earlierDays: [Int], fullSpeedBPM: Int?,
             rules: PracticeRules = PracticeRules()
@@ -194,7 +195,7 @@ extension PracticeProgress {
                 if passedBPM >= top {
                     .fullSpeed
                 } else if days >= rules.daysToTempoUp {
-                    .up(toBPM: min(passedBPM + rules.tempoUp, top))
+                    .up(toBPM: min(passedBPM + rules.tempoUp(forFullSpeed: fullSpeedBPM), top))
                 } else {
                     .again
                 }
