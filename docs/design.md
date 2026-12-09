@@ -93,9 +93,8 @@ Two strips stay visible on every screen, and the bar holds the click:
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
 3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
    Playback menu), *Slower* and *Faster* by 5 BPM, *Tap*, and a light for
-   each beat of the bar, drawn as the Metronome window's are: an accent
-   larger and amber, a strong accent largest, a silent beat an empty
-   dashed ring, a gap between groups.
+   each beat of the bar, the Metronome window's lights drawn small, a
+   gap between groups.
    The tempo opens the Metronome window for the meter,
    accents and spoken count. Practicing to a click is how slow and right
    becomes fast and right, and beginners skip it because it's harder, so it
@@ -207,9 +206,12 @@ practice*, with *Count this as practice* and *Start today's session*.
 **Metronome** (also used in sessions and the song player):
 
 - Start/Stop, beat lights told apart by shape as well as color: an accent
-  a larger amber light, a strong accent the same inside a ring, a normal
-  beat blue, a silent beat an empty dashed ring. Each is outlined in gray,
-  so it stands out from the window at 3:1 whatever its color. A gap
+  a larger amber light, a strong accent larger still and marked ^ as a
+  score marks one, a normal beat blue, a silent beat an empty dashed
+  ring. Unlit, each is dimmed but keeps its color and is outlined in
+  gray, so it stands out from the window at 3:1 whatever its color; lit,
+  it is full and ringed, the only ring a light has, so a ring never
+  means two things nor looks like the focus ring. A gap
   parts the bar's groups, a new one starting on each accent after beat 1,
   so 7/8 as 2+2+3 shows as two, two and three lights.
 - BPM 30–240 with −/+, slider and *Tap tempo*.
