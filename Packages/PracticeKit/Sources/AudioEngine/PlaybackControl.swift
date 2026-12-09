@@ -38,10 +38,10 @@ public struct PlaybackControl: Equatable, Sendable {
     public var clickVolume: Float = 0
     /// How loud the takes play along: 0 is off.
     public var takeVolume: Float = 1
-    /// Beats in a bar, for which click is accented; the first beat found is
-    /// taken as a bar's first.
+    /// Beats in a bar, for which click is accented; the first click played
+    /// is taken as a bar's first.
     public var beatsPerBar = 4
-    /// Which of the beats found the click plays.
+    /// Which of the beats found the click plays, and from which.
     public var clickGrid = ClickGrid.asFound
     /// The register to hear on its own, or nil for the whole song.
     public var focus: FocusBand?

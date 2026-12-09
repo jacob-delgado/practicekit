@@ -33,6 +33,7 @@ extension PlayerModel {
         else { return }
         player.use(BeatList(frames: grid.beats.map { Int(($0 * rate).rounded()) }))
         hasBeats = true
+        beatStrengths = grid.strengths
         foundBeatsBPM = grid.tempoBPM
         chordLane.beats = grid.beats
         tabLane.beats = grid.beats
@@ -40,10 +41,11 @@ extension PlayerModel {
 
     /// Which of the beats found the click plays: those at the song's full
     /// speed when that is a third, half, twice or three times their tempo,
-    /// or else the beats as found. The chord lane and tab keep to the
-    /// beats found.
+    /// a thinned click from the beats struck hardest, or else the beats as
+    /// found. The chord lane and tab keep to the beats found.
     var clickGrid: ClickGrid {
         ClickGrid(fullSpeedBPM: song.info.fullSpeedBPM, foundBPM: foundBeatsBPM)
+            .startingOnStrongest(of: beatStrengths)
     }
 
     /// The click's tempo as it plays: the beats it plays at the current

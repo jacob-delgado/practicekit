@@ -26,14 +26,16 @@ public final class BeatList: Sendable {
 
 /// Which of a song's found beats its click plays, so the click keeps the
 /// song's full speed when the beats found in its drums come at a third,
-/// half, twice or three times it: every third or second beat found, or
-/// each gap between two split in two or three. The first beat found, taken
-/// as a bar's first, is always a click, and the bar's accent counts clicks.
+/// half, twice or three times it: every third or second beat found, from
+/// the one whose run of beats is struck hardest, or each gap between two
+/// split in two or three. The bar's accent counts clicks from the first
+/// played.
 public enum ClickGrid: Equatable, Sendable {
     /// Every beat found.
     case asFound
-    /// Every `every`th beat found, from the first.
-    case thinned(every: Int)
+    /// Every `every`th beat found, from beat `from` (0 is the first found),
+    /// one of the first `every`.
+    case thinned(every: Int, from: Int = 0)
     /// Each beat found and `into` − 1 more evenly between it and the next.
     case split(into: Int)
 
@@ -58,6 +60,21 @@ public enum ClickGrid: Equatable, Sendable {
     /// a share of it: a tempo finder's rounding, far from the next share.
     private static let leeway = 0.08
 
+    /// The grid thinned from whichever of its first beats begins the run
+    /// struck hardest on average, given each beat's onset `strengths`: the
+    /// first beat found is often a pickup or a fill, so starting there can
+    /// click every "and". The earliest wins a tie; a grid that clicks every
+    /// beat found is as it was.
+    public func startingOnStrongest(of strengths: [Double]) -> ClickGrid {
+        guard case .thinned(let every, _) = self, every > 1 else { return self }
+        let means = (0..<every).map { start in
+            let run = stride(from: start, to: strengths.count, by: every).map { strengths[$0] }
+            return run.isEmpty ? -Double.infinity : run.reduce(0, +) / Double(run.count)
+        }
+        let strongest = means.indices.max { means[$0] < means[$1] } ?? 0
+        return .thinned(every: every, from: strongest)
+    }
+
     /// The tempo the click plays at, for beats found at `foundBPM`.
     public func tempoBPM(ofFound foundBPM: Double) -> Double {
         foundBPM * multiple
@@ -73,7 +90,25 @@ public enum ClickGrid: Equatable, Sendable {
 
     /// Beats found to each one clicked.
     var beatsPerClick: Int {
-        if case .thinned(let every) = self { max(every, 1) } else { 1 }
+        if case .thinned(let every, _) = self { max(every, 1) } else { 1 }
+    }
+
+    /// The first beat found that is clicked: one of the first
+    /// ``beatsPerClick``.
+    private var firstClickedBeat: Int {
+        guard case .thinned(_, let from) = self else { return 0 }
+        return (from % beatsPerClick + beatsPerClick) % beatsPerClick
+    }
+
+    /// Whether beat `index` found is clicked.
+    func clicks(beat index: Int) -> Bool {
+        index >= firstClickedBeat && (index - firstClickedBeat).isMultiple(of: beatsPerClick)
+    }
+
+    /// Which click, counted from 0 at the first played, the click `part`
+    /// of the way from beat `index` found to the next is.
+    func clickNumber(beat index: Int, part: Int) -> Int {
+        (index - firstClickedBeat) / beatsPerClick * clicksPerBeat + part
     }
 }
 
@@ -133,7 +168,7 @@ struct SongClick {
         // that fall within it.
         var index = max(beats.firstIndex(atOrAfter: source.lowerBound) - 1, 0)
         while index < beats.frames.count, beats.frames[index] < source.upperBound {
-            if index.isMultiple(of: grid.beatsPerClick) {
+            if grid.clicks(beat: index) {
                 scheduleClicks(
                     ofBeat: index, in: source,
                     at: Placing(offset: inputOffset, block: block, delay: delay),
@@ -168,7 +203,7 @@ struct SongClick {
             let output = Int(
                 Double(input) * Double(placing.block.outputFrames)
                     / Double(placing.block.inputFrames))
-            let number = index / grid.beatsPerClick * grid.clicksPerBeat + part
+            let number = grid.clickNumber(beat: index, part: part)
             pending[pendingCount] = Pending(
                 framesFromNow: output + placing.delay,
                 accented: number % max(beatsPerBar, 1) == 0)
