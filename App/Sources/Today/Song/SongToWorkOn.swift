@@ -26,7 +26,10 @@ struct SongToWorkOn: View {
     }
 
     /// The card: choosing the song, and inside it, removing the one chosen,
-    /// so the card spans the page as the drill rows below it do.
+    /// so the card spans the page as the drill rows below it do. The
+    /// chevron ends the card, as on a row that opens something, with
+    /// Remove Song before it; the whole card but Remove Song chooses, up to
+    /// its edges.
     private var chooser: some View {
         HStack(spacing: 12) {
             Button(action: choose) {
@@ -42,8 +45,8 @@ struct SongToWorkOn: View {
                         }
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").accessibilityHidden(true)
                 }
+                .padding([.leading, .vertical], 12)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -54,8 +57,16 @@ struct SongToWorkOn: View {
                     .buttonStyle(.borderless)
                     .help("Work on drills only")
             }
+            // The card's button chooses for VoiceOver; the chevron is only
+            // more of it to click.
+            Image(systemName: "chevron.right")
+                .padding([.trailing, .vertical], 12)
+                .frame(maxHeight: .infinity)
+                .contentShape(.rect)
+                .onTapGesture(perform: choose)
+                .accessibilityHidden(true)
         }
-        .padding(12)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
     }
 
