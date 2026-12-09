@@ -558,14 +558,18 @@ Every suggestion the user takes is recorded.
 - **Tempo** (#254): the song's tempo is its full speed (to the nearest
   BPM), which Progress, the Journal's block, reports and the coach
   measure runs against. Found on import, it reads "92 BPM, estimated"
-  (in the player's controls and the window's subtitle) until *Looks
-  Right* confirms it, or *Song Tempo…* (⌥⌘B, or the tempo's button)
-  corrects it: *Half*, *Double*, *A third* or *Three times* (a song
+  (in the player's controls and the window's subtitle) until *Sounds
+  Right* confirms it, or *Song Tempo…* (⌥⌘B, or the tempo's button,
+  *Tap Along…* when none was found) corrects it. The sheet opens saying
+  the tempo is the beat Progress measures runs against, not how fast
+  the song plays (Speed does that), and lists the tempos numbers first,
+  slowest first, each saying what it is ("46 BPM, half: a slower
+  count"): *Half*, *Double*, *A third* or *Three times* (a song
   whose beats each split in three, like a slow blues, where a tempo
   finder counts the eighth notes), each shown with the tempo it gives
   and offered only when that is 40–240 BPM (a song's beat, from a slow
   ballad's to the metronome's fastest), or tapped along with the song
-  (*Play* on Space, *Tap* on T; a tempo once three gaps between taps
+  (*Play* on Space, *Tap Tempo* on T; a tempo once three gaps between taps
   agree, so a stray or missed tap is left out rather than taken for
   the beat, and steadier with each tap after, up to sixteen: the line
   that best fits them all). A tap is taken back to full speed when the
@@ -575,19 +579,31 @@ Every suggestion the user takes is recorded.
   past 240 or under 40 is refused with a hint to tap once a beat. Taps
   within about 8% of the tempo there is, or of what a correction
   offered gives, choose that one rather than listing a near twin of
-  it; any other is listed as *Tapped*. Return uses the tempo chosen,
-  or confirms the one found.
+  it ("Your taps match 184 BPM, double…", asking whether that's the
+  foot or the strums); any other is listed as *Tapped*. The hint says
+  when the taps have settled enough to stop. Return uses the tempo
+  chosen, or confirms the one found. With a correction chosen, the
+  sheet says what it does: "Your best clean run, 90 BPM, becomes 45
+  BPM: still 98% of full speed. All 45 runs and tempo goals on this
+  song change to match." With no tempo found there is nothing to
+  choose: the sentence, *Not Now*, and *Use Tapped Tempo* once there
+  are taps.
   A correction moves, for everyone, the tempo of every run of the song
   (the steps that played it, and reviews of it) and the tempo goals on
   it or its parts, with the song's `info.json` (`bpm`,
   `bpm_confirmed`), in proportion between the old and new full speeds,
   and never across full speed: a run below it stays below, one at it
-  stays at it. It is worked out from the song's files as saved, every
-  open player takes it, and a session under way moves its first runs
+  stays at it. It is worked out from the song's files as saved (one
+  that can't be read is said, never saved over), every open player
+  takes it, and a session under way in any window moves its first runs
   too. If the journal can't be saved, the song's tempo is put back; if
   that fails as well, the person reads that the new tempo was saved but
-  its runs couldn't be moved to match, with Try Again. While the
-  journal isn't open, the tempo can be confirmed but not corrected.
+  its runs couldn't be moved to match, with Try Again, and the next
+  change to that song's tempo starts from the tempo its runs are at.
+  While the journal isn't open, the tempo can be confirmed but not
+  corrected or tapped, and the sheet says so with *Choose Library
+  Folder…*. Behind the sheet, the Playback menu's keys that change
+  what the song plays (Record, the loop, speed and key) do nothing.
   Importing the song again never replaces a confirmed tempo with one
   found afresh. Runs to the click keep theirs. The click on the song's
   beats follows the tempo, straight after a correction: when the full
