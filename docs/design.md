@@ -105,9 +105,12 @@ Two strips stay visible on every screen, and the bar holds the click:
      song's tempo alone, paused or playing. A metronome the person started
      keeps clicking while the song is paused and hands over to the song's
      click when it plays, so two clicks never play at once.
-   - The song's click is turned on in the player's controls (*Click on
-     the song's beats*), where *Beats in a bar* (2, 3, 4 or 6) and the
-     click's volume appear. When it plays every second or third beat
+   - The song's click is turned on in the player's controls, its *Click*
+     row's box reading *On the beats found* until the tempo is confirmed
+     and clicked as it is, then *On the song's beats*, as the bar says;
+     turned on, its volume appears beside it (between two speakers) and
+     *Beats in a bar* (2, 3, 4 or 6) below. The row's labels keep the
+     widest one's width, so nothing jumps as these rows come and go. When it plays every second or third beat
      found (Song Tempo, below), it starts from whichever of the first two
      or three begins the run struck hardest on average: the first beat
      found is often a pickup or a fill, and counting from it would click
@@ -118,7 +121,9 @@ Two strips stay visible on every screen, and the bar holds the click:
      the bar; it is saved with the song. A click on every third beat
      found plays dotted beats, and a player who reads 6/8 and picks 6
      would hear an accent every third bar, so the row says "Count the
-     clicks: 6/8 is 2, 12/8 is 4."
+     clicks, not the quick notes between them: a song in 6/8 has 2 a
+     bar, 12/8 has 4."; one splitting each beat found in three, a waltz
+     found once a bar, says "Count the clicks: a waltz has 3 a bar."
    - The session's buttons never shrink for it: the click shows as much as
      fits, from everything (with the step's tempo in words) down to the
      tempo alone and then the start button alone, an icon filled while it
@@ -578,31 +583,41 @@ Every suggestion the user takes is recorded.
   reads "100% · 92 BPM", the tempo the speed plays the song at, "about"
   while it is estimated.
   The sheet opens saying the tempo is how many times a minute the foot
-  taps, that the click plays it and Progress measures runs against it,
-  and that it doesn't change how fast the song plays (Speed does). It
-  lists the tempos, numbers first, slowest first, each saying when it's
-  the one: the tempo there is ("92 BPM, estimated", or "as it is"); the
+  taps, that the click follows it when it can and Progress measures
+  runs against it, and that it doesn't change how fast the song plays
+  (Speed does). Under *Choose the beat* it lists the tempos, numbers
+  first, slowest first, each saying when it's the one: the tempo there
+  is ("92 BPM, estimated", or "confirmed"); the
   tempo found again once corrected ("93 BPM, as estimated");
   corrections of the tempo found, each offered only when it gives
   40–240 BPM (a song's beat, from a slow ballad's to the metronome's
   fastest) and rounded once from the tempo found, so going back gives
   it exactly: *half* ("if your foot lands on every other beat at 92"),
-  *double* ("if your foot lands twice each beat at 92, a half-time
-  feel"), *a third* ("every third beat at 120, as in a slow blues") and
-  *three times* ("a waltz found once a bar, or 6/8 counted in eighths");
-  and, always last, the person's own, tapped or typed ("104 BPM, your
-  own", or "Your own: tap along, or type it below"), so no row appears
-  above another while it's clicked. Under them the estimate says what
-  it may be off by ("twice or half the beat you'd tap your foot to")
-  and how to tell: with the song's beats found, the click plays the
-  tempo chosen while the sheet is open (turned on for it, as the sheet
-  opens or once the beats are found, and put back after; a *Click* box
-  beside Tap Tempo), "choose the tempo whose click lands with your
-  foot. Counting 1 2 3 4, the snare usually hits on 2 and 4"; without,
-  "Not sure? Tap along below." The click plays only the beats found or
-  a third, half, twice or three times them, within 8%, so for any other
-  tempo chosen the note says so ("The click can't play 104 BPM: it
-  plays the beats found, 92 BPM.").
+  *double* ("if your foot lands twice each beat at 92, as in fast
+  punk"), *a third* ("every third beat at 120, as in a slow blues") and
+  *three times* ("if your foot lands three times each beat at 60, as in
+  a waltz found once a bar"); and, always last, the person's own,
+  tapped or typed ("104 BPM, your own", or "Your own: tap along, or
+  type a tab's tempo below", which opens the field when chosen), so no
+  row appears above another while it's clicked. Under them the estimate
+  says what it may be off by ("twice or half the beat you'd tap your
+  foot to"), or a confirmed tempo that it was confirmed as that beat
+  ("If it isn't, choose another."), and how to tell: with the song's
+  beats found, the click plays the tempo chosen while the sheet is open
+  (turned on for it, as the sheet opens or once the beats are found,
+  and put back after; a *Click* box beside Tap Tempo), "Press Space to
+  play the song with the click, and choose the tempo whose click lands
+  with your foot. Counting 1 2 3 4, the snare usually hits on 2 and 4";
+  without, "Count 1 2 3 4 with the song (the snare usually hits on 2
+  and 4) and tap along below." Either adds "In a waltz, count 1 2 3."
+  when a third or three times is offered.
+  Under *Tap along*, with the beats found, a line says what the click
+  plays: "The click plays 46 BPM."; with the click off, "Tick Click to
+  hear the tempo chosen against the song."; and for a tempo the click
+  can't play (more than a BPM from the beats found or a third, half,
+  twice or three times them), what to make of it: "The drums' beats
+  come at 92 BPM, so the click can't play 104. If its click lands with
+  your foot, 104 is too fast: choose 92."
   *Tap along*: *Play* on Space, *Tap Tempo* on T; a tempo once three
   gaps between taps agree, a stray or missed tap left out, steadier
   with each tap up to sixteen (the line that best fits them all; the
@@ -611,28 +626,38 @@ Every suggestion the user takes is recorded.
   what they hear, and rounded once (94 tapped at 75% is 70.5, never 71
   taken back to 95); a held key's repeats don't count, and a tempo past
   240 or under 40 is refused with a hint to tap once a beat. Taps within
-  4% of a tempo listed choose it ("Your taps match 46 BPM, half", asking
-  of double or three times whether that's the foot or the strums);
-  within 15%, the hint says taps rush or drag and offers it ("104 BPM
-  is close to 92: taps often rush. Keep tapping, or choose 92 and
-  listen to its click"); any other fills the person's own row, chosen
+  4% of a tempo listed choose it ("Your taps match 46 BPM, half",
+  asking of double or three times whether that's the foot or the
+  strums, and of half or a third whether that's every beat or just the
+  snare); within 15%, the hint says taps rush or drag and offers it
+  ("104 BPM is close to 92: taps often rush. Keep tapping, or choose 92
+  and listen to its click", or "keep 92…" when it's chosen already);
+  any other fills the person's own row, chosen
   only if it was, or if there is no tempo: taps rush, and Return
   shouldn't take one. The hint keeps two lines and says when the taps
   have settled enough to stop ("Choose it above to use it").
-  *From a tab or chart:* the tempo chosen sits between − and + (a BPM
-  at a time, from the tempo chosen), in a field that opens when
-  clicked. Typing chooses as it goes, so Return uses what is typed; a
+  *Tempo chosen:* the tempo chosen sits between − and + (a BPM at a
+  time, from the tempo chosen), in a field that opens when clicked, or
+  when a digit is pressed, with that digit typed, so a tab's tempo is
+  typed straight off the keyboard. Typing chooses as it goes, so Return
+  uses what is typed; a
   number a correction gives chooses that correction. "88 bpm" reads in
   any case. A tempo no song has is refused with a beep, the field
   staying open, saying what to type ("Over 240 BPM: the tab likely
   counts eighth notes. Type half: 150."). While the field is open,
   Space, T and Escape are the field's; Escape puts back the tempo chosen
-  before. A tempo typed within 8% of one estimated says "The recording
-  measures 92 BPM, and the click plays the same beats for both. Tabs
-  often round: keep 92 unless you're sure of 88." With no tempo, the
-  field reads "Type BPM" and − and + wait for one.
+  before. A tempo typed within 8% of one estimated replaces what's
+  under the tempos: with the beats found and the click the same for
+  both, "The song's beats come at 92 BPM. A tab's tempo is often
+  rounded, a guess, or from another recording: choose 92 to match this
+  one."; otherwise "Estimated at 92 BPM by listening. A tab's tempo is
+  often rounded, a guess, or from another recording: keep 92 unless
+  you're sure of 88." With no tempo, the field is an empty box with BPM
+  after it, and − and + wait for one.
   Return uses the tempo chosen (*Use 46 BPM*), or confirms the one
-  found (*Sounds Right*). The note under the form keeps three lines and
+  found (*Sounds Right*); a confirmed tempo with nothing else chosen
+  has *Done* alone, which Escape closes too. The note under the form
+  keeps three lines and
   says what a choice does: "Nothing is lost: your best clean run, 90
   BPM, becomes 45 BPM, still 98% of full speed. All 38 runs and tempo
   goals on this song change to match." ("still" only when the share is
@@ -672,14 +697,17 @@ Every suggestion the user takes is recorded.
   The click on the song's beats follows the confirmed tempo (or, while
   the sheet is open, the tempo chosen): when that is about a third,
   half, twice or three times the tempo of the beats found in the drums
-  (within about 8%), it plays every third or second beat found (from
+  (within about 8%; narrower, a tempo confirmed at 44 on beats at 92
+  would click 92, not every other beat at 46), it plays every third or
+  second beat found (from
   the beats struck hardest, *The click* above), or splits each gap
   between them in two or three, the accent counting clicks; otherwise,
   and while the tempo is estimated (a second guess at the same beats),
   it plays the beats as found. The bar's "Click: 92 BPM, on the song's
   beats" is the tempo it plays at, at the song's speed; "on the beats
-  found" until the tempo is confirmed, adding "(your tempo: 104)" when
-  the click can't play the tempo confirmed, with a tooltip on
+  found" until the tempo is confirmed, adding "(your tempo: 88)" when
+  what the click plays, at the song's speed, is more than a BPM from
+  the tempo confirmed at that speed, with a tooltip on
   correcting a click twice or half as fast. The chord lane and the tab
   follow the beats found.
 - **Groups:** *Working on*, *Can play*, *Want to learn*. **Status** per person
