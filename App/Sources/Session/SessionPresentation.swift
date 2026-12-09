@@ -1,5 +1,6 @@
 import AppKit
 import Journal
+import Library
 import SwiftUI
 
 /// What a window does for its session on every screen: the Session menu's
@@ -10,6 +11,8 @@ struct SessionPresentation: ViewModifier {
     let today: TodayModel
     let person: Person?
     let player: PlayerModel?
+    /// The library's songs, where the summary finds the session's song.
+    let songs: [Song]
     @Binding var selection: SidebarItem?
     /// Whether a row is still there to return to (a song may be gone).
     let exists: (SidebarItem) -> Bool
@@ -55,11 +58,11 @@ struct SessionPresentation: ViewModifier {
                     get: { flow.session?.isEnded == true }, set: { _ in })
             ) {
                 if let session = flow.session {
-                    // The player shows the session's song as it ends.
-                    let song = player?.song
+                    // From the library, not the player: the session may end
+                    // on a step or a screen that doesn't show its song.
                     SessionSavedSheet(
                         model: session,
-                        song: song?.relativePath == session.record.songPath ? song : nil
+                        song: songs.first { $0.relativePath == session.record.songPath }
                     ) { close() }
                 }
             }

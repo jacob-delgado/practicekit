@@ -17,14 +17,15 @@ struct SessionSavedSheet: View {
     @State private var isAddingNote = false
     @FocusState private var isEditingNote: Bool
 
-    /// "12 min, 30 sec, loops included"; under a minute, not "0 sec",
-    /// which reads as nothing practiced. Time on a loop counts as any
-    /// other, which a student who spent it on one lick doubts.
+    /// "12 min, 30 sec", and after a loop was played, "(time on loops
+    /// counts)": it counts as any other, which a student who spent it on
+    /// one lick doubts. Under a minute, not "0 sec", which reads as
+    /// nothing practiced.
     private var time: String {
         guard model.elapsed >= 60 else { return "Under a minute" }
         let time = Duration.seconds(model.elapsed.rounded()).formatted(
             .units(allowed: [.minutes, .seconds]))
-        return "\(time), loops included"
+        return model.hasPlayedALoop ? "\(time) (time on loops counts)" : time
     }
 
     /// "Stopped after 7 of 15 minutes.", and before a minute, not "0 of
@@ -32,7 +33,7 @@ struct SessionSavedSheet: View {
     private var stopped: String {
         let planned = model.record.plannedMinutes
         guard model.elapsed >= 60 else {
-            return "Stopped after under a minute, of \(planned) planned."
+            return "Stopped after less than a minute of the \(planned) planned."
         }
         return "Stopped after \(Int((model.elapsed / 60).rounded())) of \(planned) minutes."
     }
@@ -56,7 +57,8 @@ struct SessionSavedSheet: View {
     private var songName: String? { model.songName }
 
     /// "Harbor Road: 3 at 80 of 92 BPM; 5 in a row passes": what it was
-    /// of, as it takes the longest across every step, and its tempo
+    /// of, as it takes the longest across every step, unless it is the
+    /// session's song, which the rest of the sheet is about; and its tempo
     /// against the song's full speed. A count alone doesn't say at what
     /// tempo, nor what passes, and "3 of 5" reads as a failing grade; not
     /// "2 to go", since the count starts again next session. Past 5, the
@@ -65,7 +67,8 @@ struct SessionSavedSheet: View {
     private var cleanRun: String {
         let target = model.rules.cleanToPass
         guard let run = model.longestCleanRun else { return "None" }
-        let item = model.itemName(ofStep: run.stepIndex).map { "\($0): " } ?? ""
+        let name = model.itemName(ofStep: run.stepIndex)
+        let item = name.flatMap { $0 == songName ? nil : "\($0): " } ?? ""
         guard let bpm = run.heldBPM else {
             return item
                 + (run.count < target
@@ -84,13 +87,21 @@ struct SessionSavedSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Session Saved").font(.system(.title2, design: .serif, weight: .bold))
+            // First: the news a student most wants, and rarely gets.
+            if let milestone = model.coldRunMilestone, let songName {
+                ColdRunMilestoneLine(
+                    milestone: milestone, songName: songName, markAbleToPlay: markAbleToPlay)
+            }
             if model.ending == .stopped {
                 Text("\(stopped) What you practiced is kept.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                 GridRow {
                     Text("Time")
-                    Text(time)
+                    // The values take the rest of the width, so a long one
+                    // wraps there rather than squeezing its label.
+                    Text(time).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 // Only a song has a cold run: the first play of the day. A
                 // later sitting's is its first run, an ordinary rep.
@@ -99,6 +110,7 @@ struct SessionSavedSheet: View {
                         Text(model.startsWithDaysColdRun ? "Cold run" : "First run")
                         // Wrapped, not cut short: the guitar comes last.
                         Text(firstRun).fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 // Not "streak": the app's streak is of practice days.
@@ -106,6 +118,7 @@ struct SessionSavedSheet: View {
                     Text("Most clean in a row")
                     // Wrapped, not cut short: what passes comes last.
                     Text(cleanRun).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if let goals = model.goalsToday {
                     GridRow {
@@ -113,10 +126,6 @@ struct SessionSavedSheet: View {
                         Text("\(goals.met) of \(goals.total)")
                     }
                 }
-            }
-            if let milestone = model.coldRunMilestone, let songName {
-                ColdRunMilestoneLine(
-                    milestone: milestone, songName: songName, markAbleToPlay: markAbleToPlay)
             }
             // One question: the song's when there is one, saved for the
             // session too; a lesson is rated on its day in the Journal.
@@ -186,20 +195,29 @@ private struct ColdRunMilestoneLine: View {
     let milestone: ColdRunMilestone
     let songName: String
     let markAbleToPlay: (() -> Void)?
+    /// Whether Mark as Able to Play was pressed here, so the sheet says it
+    /// was done rather than the button vanishing.
+    @State private var isMarked = false
 
     var body: some View {
         switch milestone {
         case .day(let day, let needed):
             TintedIconLabel.success(
-                "\(songName): played alone at full speed, \(day) of \(needed) days.")
+                "\(songName): clean cold run at full speed with the song's guitar off, day \(day) of \(needed)."
+            )
         case .songLearned:
             VStack(alignment: .leading, spacing: 8) {
                 TintedIconLabel.success(
-                    "That was the last step: you can play \(songName).",
+                    "That was the last cold run needed: you can play \(songName). Play it now and then so it stays.",
                     systemImage: "checkmark.seal.fill")
-                if let markAbleToPlay {
-                    Button("Mark as Able to Play", action: markAbleToPlay)
-                        .help("Move \(songName) to Able to Play")
+                if isMarked {
+                    TintedIconLabel.success("Marked as Able to Play")
+                } else if let markAbleToPlay {
+                    Button("Mark as Able to Play") {
+                        markAbleToPlay()
+                        isMarked = true
+                    }
+                    .help("Move \(songName) to Able to Play")
                 }
             }
         }

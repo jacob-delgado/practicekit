@@ -16,10 +16,13 @@ final class SessionSummaryUITests: XCTestCase {
         // Act
         app.finishSession()
 
-        // Assert: of what, how many, at what tempo, and what passes
+        // Assert: how many, at what tempo, and what passes; not the song's
+        // name, as the whole sheet is about it
+        let held = "3 at full speed (120 BPM); 5 in a row passes"
         XCTAssertTrue(
-            app.sheets.staticTexts["Song 120: 3 at full speed (120 BPM); 5 in a row passes"]
-                .waitForExistence(timeout: 10))
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", held, held)
+            ).firstMatch.waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -59,8 +62,37 @@ final class SessionSummaryUITests: XCTestCase {
         // Act
         app.sheets.buttons["Mark as Able to Play"].click()
 
-        // Assert: marked, so the button goes
+        // Assert: marked, and said so in place of the button
         XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].waitForNonExistence(timeout: 5))
+        let marked = app.sheets.staticTexts.matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@", "Marked as Able to Play",
+                "Marked as Able to Play"))
+        XCTAssertTrue(marked.firstMatch.exists)
+    }
+
+    @MainActor
+    func testASessionEndedAwayFromItsSongStillOffersToMarkIt() throws {
+        // Arrange: Song 120 played alone once already, today's cold run
+        // played alone at full speed, then Today shown
+        let app = FixtureLibrary(
+            songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), playedAloneYesterday: true
+        ).launch()
+        app.startSession("5 min", song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.buttons["Set Full Speed, Guitar Off"].click()
+        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
+        app.buttons["Clean"].click()
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Act: stopped there
+        app.groups["PlayerBar"].buttons["Stop Session"].click()
+        let stop = app.sheets.buttons["Stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.click()
+
+        // Assert: the song is still the summary's to mark
+        XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].waitForExistence(timeout: 5))
     }
 
     @MainActor

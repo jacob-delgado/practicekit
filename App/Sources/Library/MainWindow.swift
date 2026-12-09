@@ -81,7 +81,7 @@ struct MainWindow: View {
             .modifier(
                 SessionPresentation(
                     flow: sessions, today: today, person: people.current, player: player,
-                    selection: $library.selection,
+                    songs: library.songs, selection: $library.selection,
                     exists: { row in
                         guard case .song(let id) = row else { return true }
                         return library.songs.contains { $0.id == id && $0.isPlayable }
