@@ -224,15 +224,20 @@ struct SongInfoTests {
         let file = folder.url.appending(path: "info.json")
         let found = SongInfo(tempoBPM: 184, title: "Harbor Road")
         try found.save(to: file)
+        let halved = SongInfo(tempoBPM: 92, isTempoConfirmed: true, title: "Harbor Road")
+        var savedWhileFailing: SongInfo?
 
         // Act
         #expect(throws: JournalFull.self) {
-            try SongInfo(tempoBPM: 92, isTempoConfirmed: true, title: "Harbor Road").save(
-                to: file, over: found
-            ) { throw JournalFull() }
+            try halved.save(to: file, over: found) {
+                savedWhileFailing = SongInfo.load(from: file)
+                throw JournalFull()
+            }
         }
 
-        // Assert: the song and its runs still agree
+        // Assert: it was saved, then put back, so the song and its runs
+        // still agree
+        #expect(savedWhileFailing == halved)
         #expect(SongInfo.load(from: file) == found)
     }
 }
