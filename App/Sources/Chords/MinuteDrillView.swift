@@ -4,13 +4,15 @@ import Theory
 
 /// The one-minute changes drill on the chosen change: counted in with the
 /// click's count-in, so the first change isn't lost; the minute counted
-/// down, with Stop and Restart; then the clean changes counted and saved.
+/// down, with Stop and Restart; then the clean changes, stepped or typed,
+/// and saved.
 struct MinuteDrillView: View {
     @Bindable var model: ChordStepModel
     /// The change's last and best, said once a minute is saved.
     let score: String
     @Environment(MetronomeModel.self) private var metronome
     @State private var count = 0
+    @State private var isTypingCount = false
 
     private static let clockFont = Font.system(size: 48, weight: .semibold).monospacedDigit()
 
@@ -75,17 +77,24 @@ struct MinuteDrillView: View {
         }
     }
 
-    /// How many clean changes, and Save.
+    /// How many clean changes, stepped with − and + or typed, and Save.
     @ViewBuilder
     private var counting: some View {
         Text("Time. How many clean changes?").font(.headline)
         HStack {
             PlusMinus(
-                "Clean changes", value: $count, in: 0...300,
                 names: .init(fewer: "Fewer Clean Changes", more: "More Clean Changes"),
-                text: count == 1 ? "1 clean change" : "\(count) clean changes")
+                value: $count, range: 0...300
+            ) {
+                CountField(
+                    title: "Clean changes", count: $count, range: 0...300,
+                    text: count == 1 ? "1 clean change" : "\(count) clean changes",
+                    isEditing: $isTypingCount)
+            }
+            // While the count is typed, Return sets it; then Return saves.
             Button("Save") { model.saveDrill(count) }
                 .keyboardShortcut(.defaultAction)
+                .disabled(isTypingCount)
         }
     }
 }

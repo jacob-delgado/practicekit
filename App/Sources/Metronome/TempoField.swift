@@ -230,7 +230,7 @@ struct TempoField: View {
 }
 
 /// A field's box around a value that opens one when clicked.
-private struct FieldLook: ViewModifier {
+struct FieldLook: ViewModifier {
     let isOn: Bool
 
     func body(content: Content) -> some View {
