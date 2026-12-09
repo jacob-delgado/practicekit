@@ -4,11 +4,14 @@
 /// home the page shows.
 public struct TheoryLesson: Hashable, Sendable, Identifiable {
     /// Which chapter a lesson is in.
-    public enum Chapter: Hashable, Sendable {
+    public enum Chapter: Hashable, Sendable, CaseIterable, Identifiable {
         /// The circle of fifths and the keys.
         case keys
         /// The seven modes.
         case modes
+
+        /// The chapter itself.
+        public var id: Self { self }
     }
 
     /// Where a person is with a lesson.

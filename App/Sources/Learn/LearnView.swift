@@ -92,7 +92,7 @@ struct LearnView: View {
                 Picker(
                     "Show", selection: Binding(get: { model.showing }, set: { model.show($0) })
                 ) {
-                    ForEach(LearnModel.Showing.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(LearnModel.Showing.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .help("Keys, or the modes each key holds")

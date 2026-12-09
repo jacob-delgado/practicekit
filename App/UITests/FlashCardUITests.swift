@@ -48,4 +48,32 @@ final class FlashCardUITests: XCTestCase {
             ))
         XCTAssertTrue(question.firstMatch.waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testWhichModeCardsAreHeardAndAnswered() throws {
+        // Arrange
+        let app = openLearn()
+        app.radioButtons["Which Mode"].click()
+        // The deck is in an order of the day: by ear, on a home and sound
+        // drawn for the showing, or what makes a mode
+        let prompt = app.staticTexts.matching(
+            NSPredicate(
+                format: "value BEGINSWITH %@ OR value BEGINSWITH %@ OR label BEGINSWITH %@"
+                    + " OR label BEGINSWITH %@",
+                "Listen: a drone on ", "Which mode is ", "Listen: a drone on ", "Which mode is "))
+        XCTAssertTrue(prompt.firstMatch.waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Play the Sound"].click()
+        app.buttons["Show Answer"].click()
+
+        // Assert: a mode, with its home when heard, on the card (the
+        // home's draw is the unit tests')
+        let modes = "(Dorian|Mixolydian|Phrygian|Lydian|Ionian|Aeolian)"
+        let named = "([A-G][♯♭]? \(modes): .*)|Lydian|Mixolydian|Dorian|Phrygian|Locrian"
+        let answer = app.groups["Flash card"].staticTexts.matching(
+            NSPredicate(format: "value MATCHES %@ OR label MATCHES %@", named, named))
+        XCTAssertTrue(answer.firstMatch.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+    }
 }

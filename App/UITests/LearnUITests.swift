@@ -254,33 +254,6 @@ final class LearnUITests: XCTestCase {
     }
 
     @MainActor
-    func testWhichModeCardsAreHeardAndAnswered() throws {
-        // Arrange
-        let app = openMixolydian()
-        app.radioButtons["Which Mode"].click()
-        // The deck is in an order of the day: by ear, on a home and sound
-        // drawn for the showing, or what makes a mode
-        let prompt = app.staticTexts.matching(
-            NSPredicate(
-                format: "value BEGINSWITH %@ OR value BEGINSWITH %@ OR label BEGINSWITH %@"
-                    + " OR label BEGINSWITH %@",
-                "Listen: a drone on ", "Which mode is ", "Listen: a drone on ", "Which mode is "))
-        XCTAssertTrue(prompt.firstMatch.waitForExistence(timeout: 5))
-
-        // Act
-        app.buttons["Play the Sound"].click()
-        app.buttons["Show Answer"].click()
-
-        // Assert: a mode, on its home when heard, on the card
-        let modes = "(Dorian|Mixolydian|Phrygian|Lydian|Ionian|Aeolian)"
-        let named = "([A-G][♯♭]? \(modes): .*)|Lydian|Mixolydian|Dorian|Phrygian|Locrian"
-        let answer = app.groups["Flash card"].staticTexts.matching(
-            NSPredicate(format: "value MATCHES %@ OR label MATCHES %@", named, named))
-        XCTAssertTrue(answer.firstMatch.waitForExistence(timeout: 5))
-        try app.auditAccessibility()
-    }
-
-    @MainActor
     func testAModesLessonPlaysTheModeOverItsChords() throws {
         // Arrange
         let app = openLearn()
@@ -301,6 +274,49 @@ final class LearnUITests: XCTestCase {
         XCTAssertEqual(
             chords.value as? Int, 1, "the chords play: \(String(describing: chords.value))")
         try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testComingBackKeepsTheViewChosen() throws {
+        // Arrange: the page switched to Modes, then Today
+        let app = openLearn()
+        app.radioButtons["Modes"].click()
+        XCTAssertTrue(app.buttons["A Dorian, from G major's notes"].waitForExistence(timeout: 5))
+        app.outlines["Songs"].staticTexts["Today"].click()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+
+        // Act
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+
+        // Assert: Modes, as left
+        XCTAssertTrue(app.buttons["A Dorian, from G major's notes"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.radioButtons["Modes"].value as? Int, 1)
+    }
+
+    @MainActor
+    func testAModesLessonShowsModesAndTheViewMenuKeepsTheLesson() throws {
+        // Arrange: the page on Keys
+        let app = openLearn()
+        let lesson = app.buttons["2. Mixolydian: major with a flat 7th"]
+        XCTAssertTrue(lesson.waitForExistence(timeout: 5))
+        let text = text(beginning: "G Mixolydian is G major with F instead of F♯.", in: app)
+
+        // Act: the Modes chapter's lesson
+        lesson.click()
+
+        // Assert: the page shows the modes
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.radioButtons["Modes"].value as? Int, 1)
+
+        // Act: View › Keys
+        app.menuBars.menuBarItems["View"].click()
+        app.menuBars.menuItems["Keys"].click()
+
+        // Assert: keys shown, the lesson still chosen
+        XCTAssertEqual(app.radioButtons["Keys"].value as? Int, 1)
+        XCTAssertTrue(text.exists)
+        XCTAssertTrue(lesson.isSelected)
     }
 
     @MainActor
