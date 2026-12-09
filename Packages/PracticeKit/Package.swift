@@ -102,6 +102,8 @@ let package = Package(
         .target(name: "Reports", dependencies: ["Journal", "Practice"]),
         .testTarget(name: "ReportsTests", dependencies: ["Reports", "Journal"]),
         .target(name: "SongTempo", dependencies: ["Library", "Journal", "Practice"]),
+        .testTarget(
+            name: "SongTempoTests", dependencies: ["SongTempo", "Library", "Journal", "Practice"]),
         .target(name: "Updates", dependencies: [.product(name: "Sparkle", package: "Sparkle")]),
         // LAME 3.100's encoder, verbatim (ThirdParty/README.md); its
         // configuration is Config/lame/config.h. Nothing links it: the
