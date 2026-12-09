@@ -192,7 +192,7 @@ extension String {
 
 #Preview("The song's scale offered") {
     ScaleChooser(
-        initial: nil, pathTitle: "Next on My Path (A minor pentatonic, position 1)",
+        initial: nil, pathTitle: "Next on Your Path (A minor pentatonic, position 1)",
         songScale: SongScale(
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
             shift: .none)
@@ -202,7 +202,7 @@ extension String {
 #Preview("A mode chosen, with all still to do first") {
     ScaleChooser(
         initial: ScaleStep(Scale(key: PitchClass(1), type: .phrygian), .number(1)),
-        pathTitle: "Next on My Path (A minor pentatonic, position 1)",
+        pathTitle: "Next on Your Path (A minor pentatonic, position 1)",
         songScale: SongScale(
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
             shift: .none),
@@ -215,6 +215,6 @@ extension String {
 #Preview("A mode chosen") {
     ScaleChooser(
         initial: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .open),
-        pathTitle: "Next on My Path (A minor pentatonic, position 1)"
+        pathTitle: "Next on Your Path (A minor pentatonic, position 1)"
     ) { _ in }
 }
