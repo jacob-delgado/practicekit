@@ -29,8 +29,15 @@ struct ScaleView: View {
                         ColdRunResultLine(result: result, cleanToPass: model.rules.cleanToPass)
                     }
                     if let step = model.step {
-                        header(step)
-                        if model.showsTheScale { scale(step) }
+                        if model.showsTheScale {
+                            header(step)
+                            scale(step)
+                        } else {
+                            // Only its name, as the check before a step's
+                            // own work: the lines about a mode's notes
+                            // would give the run away.
+                            Text("From memory: \(step.title)").font(.pageTitle)
+                        }
                     }
                     content
                 }

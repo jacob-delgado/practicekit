@@ -647,7 +647,9 @@ suggestion the user takes is recorded.
   off it, so passed scales come back one at a time. The review is a
   minute counted in by the click at 80 BPM (*Start the Minute*, the
   metronome's count-in), held while the session is paused; its first run
-  is from memory, judged Clean or Miss before the neck shows, and the
+  is from memory, judged Clean or Miss before the neck shows (until then
+  the step is headed *From memory: …*, without the lines about the
+  scale's notes, which would give the run away), and the
   rest of the minute is played relaxed, with nothing to count at its
   end. *How to play it* is folded away in a review, so the first time's
   instructions don't read as the review's. Passing a scale says when it
