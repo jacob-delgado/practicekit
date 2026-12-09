@@ -198,6 +198,22 @@ struct SongInfoTests {
         #expect(SongInfo.load(from: file) == info)
     }
 
+    @Test func aFoundTempoNeverReplacesAConfirmedOne() throws {
+        // Arrange: the song imported again finds its tempo afresh
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = folder.url.appending(path: "info.json")
+        try SongInfo(tempoBPM: 92, isTempoConfirmed: true, title: "Harbor Road").save(to: file)
+
+        // Act
+        try SongInfo(tempoBPM: 184, title: "Harbor Road (Live)").save(to: file)
+
+        // Assert: the rest of what was found is saved
+        #expect(
+            SongInfo.load(from: file)
+                == SongInfo(tempoBPM: 92, isTempoConfirmed: true, title: "Harbor Road (Live)"))
+    }
+
     @Test func whatChangesWithATempoIsDoneOnceTheTempoIsSaved() throws {
         // Arrange
         let folder = try TemporaryFolder()
