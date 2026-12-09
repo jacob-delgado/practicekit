@@ -58,14 +58,16 @@ struct FretboardView: View {
         let showsFingers = notes.contains {
             $0.finger != nil && labels["\($0.string)-\($0.fret)"] == nil
         }
-        // Only a played open string: a faded one, outside a closed box, is
-        // one of the faded notes, which aren't played here.
+        // A played open string, and apart from it a faded one: outside a
+        // closed box, one of the faded notes, which aren't played here.
         let drawsOpenStrings = shownFrets.contains(0) && notes.contains { $0.fret == 0 }
+        let fadesOpenStrings = shownFrets.contains(0) && faded.contains { $0.fret == 0 }
         let shown: [(FretboardKey.Mark, Bool)] = [
             (.home, notes.contains(where: \.isRoot)), (.finger, showsFingers),
             (.makesTheMode(notes: modeNotes), !marked.isEmpty),
             (.added(to: pentatonic), !squared.isEmpty),
             (.openString, drawsOpenStrings), (.faded(fadedAre), !faded.isEmpty),
+            (.fadedOpenString(fadedAre), fadesOpenStrings),
         ]
         return shown.filter(\.1).map(\.0)
     }

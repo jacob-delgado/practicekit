@@ -15,6 +15,8 @@ struct FretboardKey: View {
         case added(to: String?)
         case openString
         case faded(Faded)
+        /// A faded ring: one of the faded notes on an open string.
+        case fadedOpenString(Faded)
 
         var words: String {
             switch self {
@@ -26,6 +28,9 @@ struct FretboardKey: View {
             case .openString: "Open string, played without fretting"
             case .faded(.otherPositions): "Faded: the scale in other positions, not played here"
             case .faded(.restOfTheScale): "Faded: more of the scale"
+            case .fadedOpenString(.otherPositions):
+                "Faded ring: an open string in another position, not played here"
+            case .fadedOpenString(.restOfTheScale): "Faded ring: more of the scale, an open string"
             }
         }
     }
@@ -86,6 +91,8 @@ struct FretboardKey: View {
         case .makesTheMode: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
         case .openString: Circle().strokeBorder(Color.accentColor, lineWidth: 2)
+        // As faded as the board draws a faded open string's ring.
+        case .fadedOpenString: Circle().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 2)
         case .faded: Circle().fill(Color.accentColor.opacity(0.25))
         }
     }
@@ -130,7 +137,8 @@ extension FretboardKey.Mark {
     /// Every mark, for the previews.
     fileprivate static let all: [Self] = [
         .home, .finger, .makesTheMode(notes: 1), .added(to: "G major pentatonic"), .openString,
-        .faded(.otherPositions), .faded(.restOfTheScale),
+        .faded(.otherPositions), .fadedOpenString(.otherPositions), .faded(.restOfTheScale),
+        .fadedOpenString(.restOfTheScale),
     ]
 }
 
