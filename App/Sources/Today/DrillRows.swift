@@ -82,7 +82,7 @@ struct DrillRows: View {
     }
 
     private var pathTitle: String {
-        model.pathScale.map { "Next on My Path (\($0.title))" } ?? "Next on My Path"
+        model.pathScale.map { "Next on Your Path (\($0.title))" } ?? "Next on Your Path"
     }
 
     private var scaleDetail: String {
