@@ -333,6 +333,7 @@ extension TempoSheet {
                 own = typing.own
             }
             typing = nil
+            refused = nil
         }
     }
 
