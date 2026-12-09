@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Where a drawn fretboard puts its neck and its notes: high E at the top,
