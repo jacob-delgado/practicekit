@@ -223,9 +223,13 @@ practice*, with *Count this as practice* and *Start today's session*.
   in, each group's first beat accented: 7/8 as *2+2+3*, *3+2+2* or
   *2+3+2*, 5/4 as *3+2* or *2+3*. It shows the preset the beats match, or
   *Custom* when they were set by hand.
-- Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1, 2 bars,
-  clicking every beat, the first accented and any the bar accents, so a
-  grouping is counted in as it is played.
+- Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1 (the
+  default, a bar to come in on) or 2 bars. It plays every click the
+  rhythm plays and the beats it leaves silent, the first accented and any
+  the bar accents, so a grouping is counted in as it is played; it adds
+  clicks, never holds one back, so a click a step starts, or one given
+  back, sounds from its first beat. The song's own click, on its found
+  beats, never counts in.
 - Gap click (2 bars on, 1 silent). Speed trainer: +N BPM after M clean runs
   in a row, up to a cap the user sets. It never steps up on its own: after
   each run the person presses Clean or Miss (Return or Delete, or a pedal,

@@ -81,19 +81,9 @@ public struct ClickTrack: Sendable {
         if !isSubdivision { lastBeat = Position(bar: bar, beat: beat) }
         guard let voices = sounds.voices(for: settings.sound) else { return }
         let words = settings.sound == .spoken ? spoken : nil
-        if bar < countIn {
-            // The count-in: every beat, no subdivisions; the first accented,
-            // and any the bar accents, so a grouping is counted in as it
-            // is played.
-            guard !isSubdivision else { return }
-            let isAccent = beat == 0 || settings.emphasis(ofBeat: beat) == .accent
-            play(
-                words?.word(forBeat: beat) ?? (isAccent ? voices.accent : voices.normal),
-                gain: words == nil || isAccent ? 1 : 0.8)
-            return
-        }
-        guard !settings.isGap(bar: bar - countIn) else { return }
-        let emphasis = settings.emphasis(ofBeat: beat)
+        let isCountIn = bar < countIn
+        guard isCountIn || !settings.isGap(bar: bar - countIn) else { return }
+        let emphasis = isCountIn ? countInEmphasis(ofBeat: beat) : settings.emphasis(ofBeat: beat)
         if isSubdivision {
             guard emphasis != .silent else { return }
             play(words?.word(forBeat: nil) ?? voices.subdivision, gain: words == nil ? 1 : 0.5)
@@ -105,6 +95,15 @@ public struct ClickTrack: Sendable {
             case .silent: return
             }
         }
+    }
+
+    /// How a beat of the count-in is played: it sounds, silent in the
+    /// rhythm or not, accented on 1 and wherever the bar accents, so a
+    /// grouping is counted in as it is played. With every click of the
+    /// rhythm too, the count-in only adds clicks to come in on, never holds
+    /// one back.
+    private func countInEmphasis(ofBeat beat: Int) -> BeatEmphasis {
+        beat == 0 || settings.emphasis(ofBeat: beat) == .accent ? .accent : .normal
     }
 
     /// Starts `samples` at this frame; a click's level is in its samples, a

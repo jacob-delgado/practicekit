@@ -66,9 +66,10 @@ public struct MetronomeSettings: Equatable, Sendable {
     }
     /// Speed trainer: the tempo it stops at.
     public var trainerCapBPM = 160.0
-    /// Bars counted in before the rhythm starts: 0, 1 or 2. Every beat of a
+    /// Bars counted in before the rhythm starts: 0, 1 or 2, one unless
+    /// changed, so a player has a bar to come in on. Every beat of a
     /// count-in clicks; the gap click counts from after it.
-    public var countInBars = 0 {
+    public var countInBars = 1 {
         didSet { countInBars = min(max(countInBars, 0), 2) }
     }
     private var emphasisBits: UInt16 = 0
