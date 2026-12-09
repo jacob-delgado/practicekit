@@ -67,11 +67,13 @@ final class TuningUITests: XCTestCase {
 
     @MainActor
     func testDeleteInTheTuningSheetCountsNoMiss() throws {
-        // Arrange: two misses in a row, one short of the coach's help
+        // Arrange: after the cold run, two misses in a row, one short of
+        // the coach's help
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: "Song A")
         XCTAssertTrue(app.buttons["It Wasn't"].waitForExistence(timeout: 10))
         app.buttons["It Wasn't"].click()
+        app.typeKey(.delete, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
         app.typeKey("t", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
