@@ -141,6 +141,7 @@ extension SessionModel {
     /// play it.
     func played(forRun rep: Rep) -> HowPlayed {
         guard run.step.kind.playsSong else { return HowPlayed() }
+        if let withClick = playedWithClick(atBPM: clickBPM) { return withClick }
         var played = songPlaying
         guard let since = runsPlayed?.takePlayed() else { return played }
         if let covered = since.covered(by: rep) { played.covering = covered }
