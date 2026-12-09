@@ -473,7 +473,8 @@ extension MainWindow {
                     importAgain: { imports.isChoosingFiles = true })
             } else {
                 TodayView(
-                    model: today, person: people.current, songs: library.songs, start: startSession)
+                    model: today, person: people.current, songs: library.songs, start: startSession,
+                    importSongs: { imports.isChoosingFiles = true })
             }
         case .play:
             PlayView(
