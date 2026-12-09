@@ -5,10 +5,13 @@ import Tuner
 
 /// The tuner (docs/design.md, *Guided step views*): the note, a needle from
 /// flat to sharp with an in-tune band, what to do, and the six strings to
-/// hear. `ownTuner`, when given, offers "I'll use my own tuner".
+/// hear. `ownTuner`, when given, offers "I'll use my own tuner". The pitch
+/// of A is set in Settings › Advanced; it shows here only when it isn't
+/// 440 Hz, so a pitch changed there is never forgotten.
 struct TunerView: View {
     @Bindable var model: TunerModel
     var ownTuner: (() -> Void)?
+    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var pitch = 440.0
 
     var body: some View {
         VStack(spacing: 20) {
@@ -24,16 +27,11 @@ struct TunerView: View {
             Text(model.reading?.advice ?? (model.isListening ? "Play one string" : " "))
                 .font(.title3)
             strings
-            HStack(spacing: 16) {
-                PlusMinus(
-                    "Tuning pitch", value: $model.reference, in: 430...450,
-                    names: .init(fewer: "Lower A", more: "Raise A"),
-                    text: "A = \(Int(model.reference)) Hz"
-                )
-                .fixedSize()
-                if let ownTuner {
-                    Button("I'll Use My Own Tuner", action: ownTuner)
-                }
+            if Int(pitch) != 440 {
+                Text("Tuning to A = \(Int(pitch)) Hz, as set in Settings › Advanced")
+            }
+            if let ownTuner {
+                Button("I'll Use My Own Tuner", action: ownTuner)
             }
         }
         .padding(24)
@@ -234,6 +232,11 @@ private struct Needle: View {
             .string(hertz: 77.78 * pow(2, -20.0 / 1_200)), tuning: .halfStepDown)
     )
     .frame(width: 560, height: 480)
+}
+
+#Preview("Tuning to A = 442 Hz, set in Settings") {
+    TunerView(model: .preview(.string(hertz: 110.5), pitch: 442))
+        .frame(width: 560, height: 480)
 }
 
 #Preview("Microphone not allowed") {

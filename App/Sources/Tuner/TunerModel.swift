@@ -35,8 +35,9 @@ final class TunerModel {
     var problem: InputProblem? {
         if case .unavailable(let problem) = state { problem } else { nil }
     }
-    /// The pitch of A; 440 Hz unless the person changes it.
-    var reference = 440.0
+    /// The pitch of A; 440 Hz unless the person changes it in Settings ›
+    /// Advanced.
+    var reference: Double { AppSettings.tuningPitchHertz }
     /// The tuning to tune to; a song's own when its player asks.
     var tuning = GuitarTuning.standard
     /// The tuning's strings, low first.
@@ -117,13 +118,15 @@ final class TunerModel {
 extension TunerModel {
     /// A tuner for previews in `tuning`, its reference strings silent, that
     /// hears `signal`; `allowed` false is a person who hasn't allowed the
-    /// microphone. A string's reading shows from the first frame, already
-    /// listening, so its input is never started: heard, the reading would
-    /// arrive a few blocks after listening starts, after Xcode has taken
-    /// its picture.
+    /// microphone; `pitch` is A's, set in the previews' settings. A
+    /// string's reading shows from the first frame, already listening, so
+    /// its input is never started: heard, the reading would arrive a few
+    /// blocks after listening starts, after Xcode has taken its picture.
     static func preview(
-        _ signal: SynthesizedInput.Signal, tuning: GuitarTuning = .standard, allowed: Bool = true
+        _ signal: SynthesizedInput.Signal, tuning: GuitarTuning = .standard, allowed: Bool = true,
+        pitch: Double = 440
     ) -> TunerModel {
+        UserDefaults.previews.set(pitch, forKey: AppSettings.tuningPitch)
         let model = TunerModel(
             source: SynthesizedInput(signal), silentReference: true, mayListen: { allowed })
         model.tuning = tuning
