@@ -82,7 +82,8 @@ public struct ClickTrack: Sendable {
         guard let voices = sounds.voices(for: settings.sound) else { return }
         let words = settings.sound == .spoken ? spoken : nil
         let isCountIn = bar < countIn
-        guard isCountIn || !settings.isGap(bar: bar - countIn) else { return }
+        guard isCountIn || (settings.afterCountIn == .rhythm && !settings.isGap(bar: bar - countIn))
+        else { return }
         let emphasis = isCountIn ? countInEmphasis(ofBeat: beat) : settings.emphasis(ofBeat: beat)
         if isSubdivision {
             guard emphasis != .silent else { return }

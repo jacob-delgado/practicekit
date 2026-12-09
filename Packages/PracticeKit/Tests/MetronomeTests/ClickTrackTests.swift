@@ -186,6 +186,22 @@ struct ClickTrackTests {
         #expect(louder == [0, 2, 4])
     }
 
+    @Test func aLeadInAloneCountsAGroupingInAsItIsPlayed() {
+        // Arrange: 7/8 at 240 eighths a minute, as 2+2+3, the click off
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(Meter(beats: 7, noteValue: 8))
+        settings.apply(.grouped(BeatGrouping([2, 2, 3])))
+
+        // Act
+        let clicks = Self.clicks(settings.leadInAlone, seconds: 2.5)
+
+        // Assert: one bar, its 1, 3 and 5 accented, then nothing
+        let louder = clicks.indices.filter { clicks[$0].peak > clicks[1].peak * 1.2 }
+        #expect(clicks.count == 7)
+        #expect(louder == [0, 2, 4])
+    }
+
     @Test func aNewMetronomeCountsInOneBar() {
         // Act
         let settings = MetronomeSettings()
