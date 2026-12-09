@@ -131,9 +131,9 @@ struct TempoSheet: View {
     }
 
     private func use() {
-        if let choice {
+        if let corrector, let choice {
             model.correctTempo(choice, savingWith: corrector)
-        } else if model.isTempoEstimated {
+        } else if let corrector, model.isTempoEstimated {
             model.confirmTempo(savingWith: corrector)
         }
         dismiss()

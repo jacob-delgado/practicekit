@@ -7,38 +7,68 @@ import Practice
 /// Saves a song's tempo, confirmed or corrected, everywhere it counts: in
 /// the song's info beside it and, for everyone, in the journal's runs and
 /// tempo goals at the old tempo, which move with it, so a run at half the
-/// old tempo is still half speed. Every window then reads its songs again,
-/// so Progress, the Journal and reports measure against the new tempo.
-/// Shared with the player through the environment.
+/// old tempo is still half speed. The library is then read again, so
+/// every window's player, Progress, the Journal and reports measure
+/// against the new tempo. Shared with the player through the environment.
 @MainActor
 @Observable
 final class TempoCorrector {
+    /// A change to a song's tempo, worked out from its files as saved and
+    /// kept as it is, so trying again after a failure saves the same
+    /// change rather than applying it twice.
+    struct Saving {
+        let song: Song
+        /// The song's info as it was saved before.
+        let previous: SongInfo
+        /// The info with its tempo changed.
+        let info: SongInfo
+        /// The keys goals and reviews name the song and its parts by.
+        let items: Set<String>
+
+        /// How the full speed changes; nil when it stays (confirmed as
+        /// found), so no run moves.
+        var change: FullSpeedChange? {
+            guard let old = previous.fullSpeedBPM, let new = info.fullSpeedBPM else { return nil }
+            return FullSpeedChange(from: old, to: new)
+        }
+    }
+
     @ObservationIgnored private let journal: Journal?
 
-    /// Corrects tempos in `journal`'s runs and goals; with none, in the
-    /// song's info alone.
+    /// Corrects tempos in `journal`'s runs and goals.
     init(journal: Journal?) {
         self.journal = journal
     }
 
-    /// Saves `info` as `song`'s, moving what the journal keeps at the old
-    /// tempo on the song and its `sections`. Both are saved or neither.
-    func save(_ info: SongInfo, for song: Song, sections: SongSections) throws {
-        try info.save(to: SongInfo.url(in: song.folder), over: song.info) {
-            guard let journal, let old = song.info.fullSpeedBPM, let new = info.fullSpeedBPM,
-                let change = FullSpeedChange(from: old, to: new)
-            else { return }
-            try journal.rescaleTempos(
-                ofSong: song.relativePath, items: Self.items(of: song, sections: sections),
-                by: change)
+    /// `song`'s tempo corrected by `correction`, or confirmed as it is when
+    /// nil, from its info and sections as saved now: another window may
+    /// have changed them since `song` was read. Nil for a correction that
+    /// needs a tempo the song hasn't got.
+    func saving(_ correction: TempoCorrection?, for song: Song) throws -> Saving? {
+        let previous = SongInfo.load(from: SongInfo.url(in: song.folder))
+        let info: SongInfo
+        if let correction {
+            guard let corrected = previous.correctingTempo(correction) else { return nil }
+            info = corrected
+        } else {
+            info = previous.confirmingTempo()
         }
-        NotificationCenter.default.post(name: .libraryChanged, object: nil)
+        let sections = try SongSections.load(from: song.folder)
+        return Saving(
+            song: song, previous: previous, info: info,
+            items: Set(
+                [PracticeItem.song(path: song.relativePath).key]
+                    + sections.all.map { PracticeItem.section(id: $0.id.uuidString).key }))
     }
 
-    /// The keys goals and reviews name `song` and its parts by.
-    private static func items(of song: Song, sections: SongSections) -> Set<String> {
-        Set(
-            [PracticeItem.song(path: song.relativePath).key]
-                + sections.all.map { PracticeItem.section(id: $0.id.uuidString).key })
+    /// Saves `saving`: the song's info, and the journal's runs and goals at
+    /// the old tempo moved with it. Both are saved or neither.
+    func save(_ saving: Saving) throws {
+        try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
+            guard let journal, let change = saving.change else { return }
+            try journal.rescaleTempos(
+                ofSong: saving.song.relativePath, items: saving.items, by: change)
+        }
+        NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
 }
