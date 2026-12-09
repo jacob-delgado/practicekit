@@ -14,12 +14,16 @@ public enum RepCoverage: Hashable, Sendable {
     case section(id: String, name: String)
     /// A loop over a stretch that isn't a section.
     case loop
+    /// The click alone, the song's separated tracks gone: practice of its
+    /// part, but not playing it with the song, so no tempo of the song's
+    /// and no cold run toward playing it alone.
+    case clickAlone
 
     /// Whether the two cover the same: a section by its identity, whatever
     /// it was called, so a section renamed mid-run is still one run's.
     public static func == (lhs: Self, rhs: Self) -> Bool {
         switch (lhs, rhs) {
-        case (.wholeSong, .wholeSong), (.loop, .loop): true
+        case (.wholeSong, .wholeSong), (.loop, .loop), (.clickAlone, .clickAlone): true
         case (.section(let left, _), .section(let right, _)): left == right
         default: false
         }
@@ -43,7 +47,7 @@ public final class CoveredRep {
     public var repID = UUID()
     /// Whose rep: a ``Person/id``.
     public var personID = UUID()
-    /// What it covered: "song", "section" or "loop".
+    /// What it covered: "song", "section", "loop" or "click".
     public var kind = "loop"
     /// The section, by identity, when it covered one.
     public var sectionID: String?
@@ -74,6 +78,7 @@ extension RepCoverage {
         case .wholeSong: "song"
         case .section: "section"
         case .loop: "loop"
+        case .clickAlone: "click"
         }
     }
 
@@ -84,6 +89,7 @@ extension RepCoverage {
         switch (kind, sectionID) {
         case ("song", _): self = .wholeSong
         case ("section", let id?): self = .section(id: id, name: sectionName ?? "")
+        case ("click", _): self = .clickAlone
         default: self = .loop
         }
     }

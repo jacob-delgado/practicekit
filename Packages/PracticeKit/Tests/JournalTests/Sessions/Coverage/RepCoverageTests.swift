@@ -275,6 +275,46 @@ struct RepCoverageTests {
         #expect(coldRuns["Song A"] == nil)
     }
 
+    @Test func runsToTheClickAloneHoldNoTempoOfTheSongs() throws {
+        // Arrange: five clean at full speed to the click, the song's tracks
+        // gone
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.play(
+            Array(repeating: 100, count: 5), covering: Array(repeating: .clickAlone, count: 5),
+            by: sam, in: journal)
+
+        // Act
+        let lines = try Self.lines(for: sam, in: journal)
+
+        // Assert
+        #expect(lines.songs["Song A"] == nil)
+        #expect(lines.sections["Song A"] == nil)
+    }
+
+    @Test func aColdRunToTheClickAloneIsntTheSongsNorOverALoop() throws {
+        // Arrange: the day's first run, clean at full speed to the click
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A",
+            steps: [.init(kind: "song", minutes: 10)], at: Self.noon)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: true, tempoBPM: 100, guitar: .silent, covering: .clickAlone,
+            in: step, at: Self.noon + 1)
+        try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
+        let days = DateInterval(start: Self.noon - Self.day, duration: 2 * Self.day)
+
+        // Act
+        let coldRuns = try journal.coldRuns(for: sam, in: days)
+        let overALoop = try journal.coldRunsOverALoop(for: sam, in: days)
+
+        // Assert
+        #expect(coldRuns["Song A"] == nil)
+        #expect(overALoop["Song A"] == nil)
+    }
+
     @Test func aVersionEighteenJournalOpensAndKeepsALoop() throws {
         // Arrange: a store written by version 18
         let folder = FileManager.default.temporaryDirectory.appending(

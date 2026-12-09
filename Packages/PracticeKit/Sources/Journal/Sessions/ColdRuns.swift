@@ -102,7 +102,7 @@ extension Journal {
     /// Each song's days in `interval` whose cold run was played over a
     /// section or a loop and none over the whole song, by song path, in
     /// order: no point on the song's line, but a day to say so for,
-    /// rather than say nothing.
+    /// rather than say nothing. One to the click alone is neither.
     public func coldRunsOverALoop(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [String: [Date]] {
@@ -114,10 +114,10 @@ extension Journal {
             for step in session.orderedSteps where step.playsTheSessionsSong {
                 for rep in step.orderedReps where rep.isColdRun {
                     let day = calendar.startOfDay(for: rep.playedAt)
-                    if coverages.of(rep, in: step) == .wholeSong {
-                        whole[song, default: []].insert(day)
-                    } else {
-                        looped[song, default: []].insert(day)
+                    switch coverages.of(rep, in: step) {
+                    case .wholeSong: whole[song, default: []].insert(day)
+                    case .section, .loop: looped[song, default: []].insert(day)
+                    case .clickAlone: continue
                     }
                 }
             }

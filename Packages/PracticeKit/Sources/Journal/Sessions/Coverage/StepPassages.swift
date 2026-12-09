@@ -118,6 +118,7 @@ extension Journal {
             case .wholeSong: .wholeSong
             case .section(_, let name): .section(name)
             case .loop: .loop(loop?.seconds)
+            case .clickAlone: .clickAlone
             }
         }
 

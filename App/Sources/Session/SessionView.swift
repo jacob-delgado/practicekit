@@ -109,13 +109,9 @@ struct SessionView: View {
             )
             .id(song.id)
         } else if let click = model.stepClickInstead {
-            instructions(
-                "Play \(what(focus)) along with the click, which starts at \(click.bpm) BPM. "
-                    + "Change its tempo in the bar below if you need to, and mark each run "
-                    + "as you would with the song."
-            )
-            // As the player tells the coach of a song it shows.
-            .task(id: focus) { model.showClickInstead() }
+            toTheClick(focus, startingAt: click.bpm)
+                // As the player tells the coach of a song it shows.
+                .task(id: focus) { model.showClickInstead() }
         } else {
             let listed = songs.first { $0.relativePath == focus.path }
             // Only a step that counts runs: Hear It is for listening.
@@ -128,6 +124,31 @@ struct SessionView: View {
                 missing(focus, orWithClick: clickAt != nil), importing: listed != nil,
                 clickAt: clickAt)
         }
+    }
+
+    /// What to do with the song's tracks gone and the click in their
+    /// place, and Import Again… to have them back.
+    private func toTheClick(_ focus: SongFocus, startingAt bpm: Int) -> some View {
+        VStack(spacing: 12) {
+            Text(model.practiceStep.title).font(.pageTitle)
+            Image(systemName: "metronome")
+                .font(.title)
+                .accessibilityHidden(true)
+            Text(
+                "Play \(what(focus)) to the click, starting at \(bpm) BPM. Change the tempo in "
+                    + "the bar below if you need to, and mark each run as you would with the "
+                    + "song. Runs to the click alone count for today, not toward playing the "
+                    + "song with its tracks."
+            )
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 420)
+            if songs.contains(where: { $0.relativePath == focus.path }) {
+                Button("Import Again…", action: importAgain)
+            }
+        }
+        .padding()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(model.practiceStep.title)
     }
 
     /// What of its song `focus` works on: "Harbor Road", "the Chorus of

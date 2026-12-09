@@ -414,12 +414,17 @@ by the input and output latency; tempo and length lock once a loop exists.
   too) show the song player. A song whose separated tracks are gone
   offers Import Again… and **Play It with the Click**, so the day's main
   step isn't lost: the click starts at the tempo last held on the song
-  (its full speed if none was), the person changes it in the bar, and
-  runs count at the click's tempo with the song's guitar off, as nothing
-  of it plays: a clean cold run at full speed to the click alone counts
-  toward playing the song alone, as it's harder than along with the
-  band. Only a step that counts runs offers it (not *Hear It*), and it
-  lasts until the song is imported again.
+  (never held, the tempo it was last played at; its full speed if it
+  never was), the person changes it in the bar, and runs count at the
+  click's tempo, kept as to the click alone: "Play Harbor Road to the
+  click, starting at 80 BPM.", under a metronome, with Import Again…
+  still beside it. They count for the day, its minutes and the step's
+  clean in a row, but not toward the song's held tempo, holding full
+  speed or playing it alone: with nothing of the song playing, they
+  aren't the song's, and the coach and Session Saved say "to the click
+  alone", never "with the song's guitar off". Only a step that counts
+  runs offers it (not *Hear It*), and it lasts until the song is
+  imported again.
 - **Timer:** the whole session's elapsed time runs in the step panel and the
   bottom bar; each step has its own countdown. A chime marks the end of a
   step; nothing advances without the user.
