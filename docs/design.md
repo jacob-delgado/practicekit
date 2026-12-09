@@ -1070,7 +1070,8 @@ suggestion the user takes is recorded.
   marked unconfirmed ("Chorus?", dashed) until *Looks right* or edited;
   under the sections, the one playing with its actions on the player, not
   only in its Control-click menu: *Loop*, *Looks Right*, *Rename…* and its
-  rig (*Any*, A to D), or with none playing, how to choose one; a
+  rig (*Keep*, the rig that's on, or A to D; "Any" read as a rig chosen
+  at random), or with none playing, how to choose one; a
   section's help gives its whole name, its times and that a click plays
   from it; hover shows the time; drag across the waveform to select a passage, then *Play
   selection*, *Loop*, *Save as section…*; with no loop, the line under the
