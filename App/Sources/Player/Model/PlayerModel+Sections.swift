@@ -58,6 +58,16 @@ extension PlayerModel {
         } ?? .loop(LoopedPassage(seconds: loop, leeway: barSeconds))
     }
 
+    /// Notes the song playing on from `start` to `end` over the loop as it
+    /// is; not a jump, back by a loop's end or a seek, or along by a seek.
+    func notePlayed(from start: Double, to end: Double) {
+        guard isPlaying, end > start, end - start < 1 else { return }
+        if playedSinceRun == nil {
+            playedSinceRun = PlayedSinceLastRun(songSeconds: durationSeconds, leeway: barSeconds)
+        }
+        playedSinceRun?.played(from: start, to: end, over: loopCovers)
+    }
+
     /// The rig the section playing calls for, when rigs follow sections.
     var sectionRigSlot: Int? { sections.rigSlot(at: positionSeconds) }
 
@@ -71,4 +81,15 @@ extension PlayerModel {
         else { return nil }
         return (next.name, slot)
     }
+}
+
+extension PlayerModel: RunsPlayed {
+    /// What a run marked `rep` covered of what was played since the last
+    /// run was marked, forgotten as it is read; nil when nothing was.
+    func takePlayedRun(markedAs rep: Rep) -> PlayedStretch? {
+        defer { playedSinceRun = nil }
+        return playedSinceRun?.covered(by: rep)
+    }
+
+    func forgetPlayed() { playedSinceRun = nil }
 }

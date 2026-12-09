@@ -247,6 +247,14 @@ final class SessionModel {
     /// Each line's best tempo held on each day before the session's, read
     /// once, until a correction of the song's tempo moves them.
     @ObservationIgnored var earlierBestDays: [TempoLine: [PracticeProgress.TempoLadder.Day]] = [:]
+    /// The player showing the step's song, which says what a run played
+    /// on it covered; nil while it shows another song or none. A player
+    /// newly handed over forgets what it played before: looping the
+    /// chorus before the session, or in a step with no song, is none of
+    /// this step's runs.
+    @ObservationIgnored weak var runsPlayed: (any RunsPlayed)? {
+        didSet { if runsPlayed !== oldValue { runsPlayed?.forgetPlayed() } }
+    }
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?
@@ -275,8 +283,11 @@ final class SessionModel {
             if run.canRecordRep { scales?.recordColdRun(rep) }
             return
         }
+        // Refused (paused, and pressed by a pedal, say), a run leaves what
+        // was played since the last for the next to cover.
+        guard run.canRecordRep else { return }
         let step = record.orderedSteps[run.index]
-        let played = run.step.kind.playsSong ? songPlaying : HowPlayed()
+        let played = played(forRun: rep)
         let recorded: RepCoach.Recorded
         do {
             recorded = try run.record(rep, over: played.covering)
@@ -329,6 +340,7 @@ final class SessionModel {
         do { try run.go(to: step, at: date) } catch { return Self.nothingToDo(error) }
         guard from != run.index else { return }
         now = date
+        runsPlayed?.forgetPlayed()
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         // While paused, at the moment the pause began: no activity falls
         // inside a pause, should the session be ended at launch instead.

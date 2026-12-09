@@ -4,6 +4,7 @@ import AudioEngine
 import Foundation
 import Library
 import Observation
+import Practice
 import SongTempo
 import Theory
 
@@ -121,6 +122,9 @@ final class PlayerModel {
     /// still to be found, so the click's bar follows the change once they
     /// are (``regrid(from:)``); nil otherwise.
     @ObservationIgnored var songAwaitingBeats: Song?
+    /// What has played since a session last marked a run, for what the
+    /// next run covered (PlayerModel+Sections.swift); nil until played.
+    @ObservationIgnored var playedSinceRun: PlayedSinceLastRun?
     /// How hard each beat found is struck, for which of them a thinned
     /// click starts from; set before ``foundBeatsBPM``.
     var beatStrengths: [Double] = []
@@ -493,7 +497,9 @@ extension PlayerModel {
     func refreshPosition() {
         guard let player else { return }
         advanceOfflinePlayback(player)
-        positionSeconds = Double(player.position) / player.sampleRate
+        let position = Double(player.position) / player.sampleRate
+        notePlayed(from: positionSeconds, to: position)
+        positionSeconds = position
         loopPass = player.completedLoopPasses + 1
         followRecording(player)
         if player.hasStoppedAfterPasses, isPlaying {
