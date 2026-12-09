@@ -35,7 +35,7 @@ extension ProgressModel {
     private func bestCleanTempo(
         recent: [PracticeSession], before: [PracticeSession]
     ) throws -> Measure {
-        let tempos = GettingBetter.bestCleanTempos(
+        let tempos = GettingBetter.sharesOfOwnAverage(
             recent: try bestCleanTempos(in: recent), before: try bestCleanTempos(in: before))
         return Measure(
             name: "Best clean tempo",
@@ -79,13 +79,21 @@ extension ProgressModel {
     private func chordChanges(of person: Person, in spans: Spans) throws -> Measure {
         let drills = try journal?.container.mainContext.fetch(FetchDescriptor<ChangeDrill>()) ?? []
         let mine = drills.filter { $0.personID == person.id }
-        let recent = mine.filter { $0.at >= spans.recent.start }.map { Double($0.count) }
-        let before = mine.filter { $0.at >= spans.before.start && $0.at < spans.before.end }
-            .map { Double($0.count) }
+        // Each pair against its own earlier drills: a hard new pair is
+        // slower, not a sign the old one slipped.
+        func byChange(_ drills: [ChangeDrill]) -> [String: [Int]] {
+            Dictionary(grouping: drills, by: \.change).mapValues { $0.map(\.count) }
+        }
+        let counts = GettingBetter.sharesOfOwnAverage(
+            recent: byChange(mine.filter { $0.at >= spans.recent.start }),
+            before: byChange(
+                mine.filter { $0.at >= spans.before.start && $0.at < spans.before.end }))
         return Measure(
             name: "Chord changes per minute",
-            trend: .compare(recent: recent, before: before),
-            evidence: "One-minute drills, \(recent.count) recent and \(before.count) earlier.")
+            trend: .compare(recent: counts.recent, before: counts.before),
+            evidence:
+                "One-minute drills of the same pairs, each against its own earlier drills, from \(counts.recent.count) recent and \(counts.before.count) earlier."
+        )
     }
 
     private func cardsRightFirstTime(of person: Person, in spans: Spans) throws -> Measure {
