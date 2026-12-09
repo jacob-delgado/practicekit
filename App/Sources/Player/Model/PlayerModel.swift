@@ -20,7 +20,7 @@ final class PlayerModel {
     /// replaces it (PlayerModel+Tempo.swift), and the library read again
     /// after a correction in any window does too (PlayerView). The click
     /// follows its tempo straight away.
-    var song: Song { didSet { player?.clickGrid = clickGrid } }
+    var song: Song { didSet { regrid() } }
     /// The song's separated tracks: a song without them has no player.
     let stems: StemFiles
     /// Where a save beside the song that fails is said, with Try Again.
@@ -115,7 +115,7 @@ final class PlayerModel {
     var hasBeats = false
     /// The tempo of the beats found in the drums, which the click plays
     /// at, or a share of (``clickGrid``); nil until they are found.
-    var foundBeatsBPM: Double? { didSet { player?.clickGrid = clickGrid } }
+    var foundBeatsBPM: Double? { didSet { regrid() } }
     /// How hard each beat found is struck, for which of them a thinned
     /// click starts from; set before ``foundBeatsBPM``.
     var beatStrengths: [Double] = []

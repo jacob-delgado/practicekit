@@ -246,6 +246,23 @@ struct ClickGridTests {
         #expect(canPlay == plays)
     }
 
+    @Test(arguments: [
+        (grid: ClickGrid.split(into: 3), chosen: 4, fits: 3),
+        (grid: ClickGrid.split(into: 3), chosen: 2, fits: 3),
+        (grid: ClickGrid.split(into: 3), chosen: 3, fits: 3),
+        (grid: ClickGrid.split(into: 3), chosen: 6, fits: 6),
+        (grid: ClickGrid.asFound, chosen: 4, fits: 4),
+        (grid: ClickGrid.thinned(every: 3), chosen: 2, fits: 2),
+        (grid: ClickGrid.split(into: 2), chosen: 4, fits: 4),
+    ])
+    func aClickSplitInThreeHasThreeOrSixToABar(grid: ClickGrid, chosen: Int, fits: Int) {
+        // Act
+        let beats = grid.beatsInABar(fitting: chosen)
+
+        // Assert
+        #expect(beats == fits)
+    }
+
     @Test func withNoTempoOrNoBeatsTheClickPlaysTheBeatsFound() {
         // Act
         let grids = [

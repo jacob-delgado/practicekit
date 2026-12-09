@@ -52,6 +52,27 @@ extension PlayerModel {
             .startingOnStrongest(of: beatStrengths)
     }
 
+    /// The click plays the beats its grid picks now that the song's tempo
+    /// or the beats found changed, its bar fitted to them.
+    func regrid() {
+        player?.clickGrid = clickGrid
+        fitBarToClick()
+    }
+
+    /// Puts the bar at 3 when the click splits each beat found in three: a
+    /// waltz heard once a bar, whose bars are 3 clicks (or 6), never 2 or
+    /// 4, with the accent back on the first click. Not for a tempo only
+    /// tried in Song Tempo, which may yet be cancelled.
+    private func fitBarToClick() {
+        let saved = ClickGrid(
+            fullSpeedBPM: song.info.isTempoConfirmed ? song.info.fullSpeedBPM : nil,
+            foundBPM: foundBeatsBPM)
+        let fitting = saved.beatsInABar(fitting: beatsPerBar)
+        guard fitting != beatsPerBar else { return }
+        beatsPerBar = fitting
+        accentOffset = 0
+    }
+
     /// The confirmed tempo at the current speed, when the click doesn't play
     /// it: it plays the beats found, or a share of them, more than a BPM
     /// off. Nil when it plays it, or the tempo isn't confirmed. Of the
