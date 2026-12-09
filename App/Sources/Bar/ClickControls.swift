@@ -157,9 +157,11 @@ private struct BeatLights: View {
         let size: CGFloat = emphasis == .strongAccent ? 13 : emphasis.isAccented ? 11 : 8
         Group {
             if let color = emphasis.lightColor {
+                // Unlit, dimmer but still its color, as the window's are,
+                // so the accents show while the click is stopped.
                 Circle()
-                    .strokeBorder(.secondary, lineWidth: beat == index ? 0 : 1.5)
-                    .background(Circle().fill(beat == index ? color : .clear))
+                    .fill(color.opacity(beat == index ? 1 : 0.4))
+                    .overlay(Circle().strokeBorder(.secondary, lineWidth: beat == index ? 0 : 1))
             } else {
                 // Its turn rings it solid, though it doesn't click.
                 Circle().strokeBorder(
