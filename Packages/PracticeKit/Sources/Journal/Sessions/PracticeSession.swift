@@ -121,12 +121,21 @@ extension SessionStep {
 
 extension PracticeSession {
     /// The tempo its song was last played at in it, in BPM: what its
-    /// rating was of. Nil without a song, or with no rep of it at a known
-    /// tempo.
+    /// rating was of. In the song's own step, not with eyes closed, which
+    /// is often played slower and isn't where the tempo climbs; eyes
+    /// closed only when no other step has one. Nil without a song, or
+    /// with no rep of it at a known tempo.
     public var songTempoBPM: Int? {
         guard songPath != nil else { return nil }
-        return orderedSteps.filter(\.playsTheSessionsSong).flatMap(\.orderedReps)
-            .filter { $0.tempoBPM != nil }.max { $0.playedAt < $1.playedAt }?.tempoBPM
+        let playing = orderedSteps.filter(\.playsTheSessionsSong)
+        return Self.lastTempo(in: playing.filter { $0.kind != "eyesClosed" })
+            ?? Self.lastTempo(in: playing)
+    }
+
+    /// The tempo of the last rep in `steps` that has one.
+    private static func lastTempo(in steps: [SessionStep]) -> Int? {
+        steps.flatMap(\.orderedReps).filter { $0.tempoBPM != nil }
+            .max { $0.playedAt < $1.playedAt }?.tempoBPM
     }
 }
 

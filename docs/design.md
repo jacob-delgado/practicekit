@@ -469,17 +469,20 @@ by the input and output latency; tempo and length lock once a loop exists.
   as Progress charts it: "Harbor Road: 8; the best 5 in a row at 70 of
   92 BPM"; only runs that could pass the step
   count, so a chorus looped in a whole-song step is none of them),
-  goals met; then
-  one question, how hard it felt: "How did Harbor Road feel at 80
-  BPM?", at the tempo the song was last played at, or "How did the
-  session feel?" without a song. Once answered, it says what that means
-  for next time, from that tempo: a step down when too hard, as the
-  method takes off when it falls apart ("Next time, start at 71 BPM.":
-  80 less a tenth of Harbor Road's 92), and the same otherwise, as the method moves it
-  up for passes on 2 days, not for how it felt ("Next time, stay at 80
-  BPM until 5 clean in a row.", "Next time, stay at 80 BPM: 5 clean in
-  a row there, on 2 days, moves it up."); not after a pass, whose next
-  tempo the coach said. It's saved for
+  goals met; then one question, how hard it felt: "How did Harbor Road feel at 80
+  BPM?", at the tempo the song was last played at in its own step (not
+  eyes closed, often played slower), or "How did the session feel?"
+  without a song. Once answered, it says what that means for next time,
+  from that tempo: a step down when too hard, as the method takes off
+  when it falls apart ("Next time, start at 71 BPM.": 80 less a tenth of
+  Harbor Road's 92), but where the session already came down to a clean
+  run under its fastest, that clean tempo, not a second step down; the
+  same otherwise, as the method moves it up for passes on 2 days, not
+  for how it felt ("Next time, stay at 80 BPM: 5 clean in a row there
+  on 2 different days moves it up."); at full speed, what's left ("Next
+  time, stay at full speed: what's left is the cold run with the song's
+  guitar off."); not after a step on the song passed, whose next tempo
+  the coach said. It's saved for
   the session and its song
   alike (three questions in a row, the session's, the song's and the
   lesson's, read as a form at the end of practice, when the song is
@@ -489,7 +492,10 @@ by the input and output latency; tempo and length lock once a loop exists.
   holds a word or a symbol, not both. In the control's own color, since
   hard isn't bad (deliberate practice should feel hard), and under it
   "About right is hard but
-  doable: some runs clean, some not. Skip it if you like." The journal reads it after what
+  doable: some runs clean, some not.", with "Skip it if you like." until
+  one is picked, and the next-time line under that; a lesson's, "About
+  right is new things to work on that you could start playing in the
+  lesson." The journal reads it after what
   was played, a rating being of that, at the tempo the question asked
   about: "Morning Light · felt about right at 80 BPM" on the day,
   "6:00 PM: 20 of 30 min planned on Morning Light. Felt about right at

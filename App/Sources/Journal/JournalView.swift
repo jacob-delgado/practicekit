@@ -297,7 +297,8 @@ private struct DayRow: View {
                     // isn't a session, and is often had away from the Mac.
                     FeelingChoice(
                         question: "How was the lesson?",
-                        choice: Binding(get: { feeling }, set: { $0.map(rateLesson) }))
+                        choice: Binding(get: { feeling }, set: { $0.map(rateLesson) }),
+                        aboutRightMeans: PracticeSession.Feeling.aboutRightLessonMeans)
                 }
                 Button(
                     lesson == .notMarked ? "Mark as Lesson Day" : "Unmark Lesson Day",

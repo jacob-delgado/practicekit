@@ -20,24 +20,61 @@ extension SessionModel {
         return coach.heldPassageLine(atBPM: slowest)
     }
 
-    /// The tempo the rating suggests for next time, from the one the song
-    /// was last played at, which the question names: a step down when it
-    /// felt too hard, as the method takes off when it falls apart; the
-    /// same otherwise, as the method moves it up for passes on separate
-    /// days, not for how it felt. Nil without a song tempo, and once a
-    /// step passed, as its ladder says the next tempo.
+    /// The tempo the rating suggests for next time, from the song step's
+    /// tempo, which the question names: a step down when it felt too
+    /// hard, as the method takes off when it falls apart; the same
+    /// otherwise, as the method moves it up for passes on separate days,
+    /// not for how it felt; at full speed, what's left. Nil without a
+    /// song tempo, and once a step on the song passed, as the coach said
+    /// its next tempo.
     func nextTempo(after feeling: PracticeSession.Feeling) -> String? {
-        guard ladders.isEmpty, let bpm = record.songTempoBPM else { return nil }
+        guard !hasPassedASongStep, let bpm = record.songTempoBPM else { return nil }
         let (inARow, days) = (rules.cleanToPass, rules.daysToTempoUp)
-        switch feeling {
-        case .tooHard:
-            let down = max(bpm - rules.tempoDown(forFullSpeed: sessionSongFullSpeedBPM), 1)
-            return "Next time, start at \(down) BPM."
-        case .aboutRight:
-            return "Next time, stay at \(bpm) BPM until \(inARow) clean in a row."
-        case .tooEasy:
-            return "Next time, stay at \(bpm) BPM: \(inARow) clean in a row there, "
-                + "on \(days) days, moves it up."
+        if feeling == .tooHard { return "Next time, start at \(tooHardStart(from: bpm)) BPM." }
+        if let atFullSpeed = stayAtFullSpeed(bpm) { return atFullSpeed }
+        return "Next time, stay at \(bpm) BPM: \(inARow) clean in a row there "
+            + "on \(days) different days moves it up."
+    }
+
+    /// Whether a step charting the song's runs passed this session.
+    private var hasPassedASongStep: Bool {
+        run.coaches.indices.contains { kinds[$0].chartsRuns && run.coaches[$0].hasPassed }
+    }
+
+    /// Where too hard starts next time: a tenth of full speed under
+    /// `bpm`; but where the session already came down to a clean run
+    /// under its fastest, and no faster than `bpm`, the tempo that felt
+    /// too hard, that clean tempo, not a second step down.
+    private func tooHardStart(from bpm: Int) -> Int {
+        let reps = record.orderedSteps.indices.filter { kinds[$0] == .song }
+            .flatMap { record.orderedSteps[$0].orderedReps }.filter { !$0.isColdRun }
+            .sorted { $0.playedAt < $1.playedAt }
+        if let clean = reps.last(where: \.isClean)?.tempoBPM,
+            let fastest = reps.compactMap(\.tempoBPM).max(), clean < fastest, clean <= bpm
+        {
+            return clean
+        }
+        return max(bpm - rules.tempoDown(forFullSpeed: sessionSongFullSpeedBPM), 1)
+    }
+
+    /// At full speed or past it, what's left: holding it, then the cold
+    /// runs with the song's guitar off; nil under full speed. Today's
+    /// last cold run needed leaves nothing but keeping it, as the sheet
+    /// above says.
+    private func stayAtFullSpeed(_ bpm: Int) -> String? {
+        guard let before = fullSpeedStage, let fullSpeed = sessionSongFullSpeedBPM, bpm >= fullSpeed
+        else { return nil }
+        let stage = coldRunMilestone == .songLearned ? .ready : before
+        switch stage {
+        case .belowFullSpeed:
+            return "Next time, stay at full speed: \(rules.cleanToPass) clean in a row there, "
+                + "then a clean cold run with the song's guitar off on "
+                + "\(rules.coldRunDaysToPass) different days."
+        case .atFullSpeed:
+            return "Next time, stay at full speed: what's left is the cold run "
+                + "with the song's guitar off."
+        case .ready:
+            return "Next time, play it at full speed now and then so it stays."
         }
     }
 
