@@ -1,0 +1,51 @@
+import XCTest
+
+/// Steps the Song Tempo suites share: opening the song whose tempo was
+/// found, and tapping along by key.
+extension XCUIApplication {
+    /// Opens Song 120, whose tempo was found on import, in the player of
+    /// `window` (the app's front window by default), and gives its tempo.
+    @MainActor
+    @discardableResult
+    func openSong120(in window: XCUIElement? = nil) -> XCUIElement {
+        let window = window ?? windows.firstMatch
+        window.outlines["Songs"].staticTexts["Song 120"].click()
+        let tempo = window.songTempo(reading: "120 BPM, estimated")
+        XCTAssertTrue(tempo.waitForExistence(timeout: 10))
+        return tempo
+    }
+
+    /// Presses T ten times, `seconds` apart on a clock rather than after
+    /// each key: a key's delivery stalls now and then, and the taps after
+    /// a stall catch up, so enough gaps still agree.
+    @MainActor
+    func tapTempo(every seconds: TimeInterval) {
+        let start = Date.now
+        for beat in 0..<10 {
+            Thread.sleep(until: start + Double(beat) * seconds)
+            typeKey("t", modifierFlags: [])
+        }
+    }
+}
+
+/// Reading a song's tempo, and choosing one in Song Tempo.
+extension XCUIElement {
+    /// The song's tempo in this element, once it reads `line`: "120 BPM".
+    @MainActor
+    func songTempo(reading line: String) -> XCUIElement {
+        buttons.matching(
+            NSPredicate(format: "label == 'Song Tempo' AND value == %@", line)
+        ).firstMatch
+    }
+
+    /// Chooses the tempo `line` reads in this sheet ("60 BPM, half: a
+    /// slower count") by its circle, where a person clicks: a grouped
+    /// form's radio row is as wide as the box, and its middle, between the
+    /// words and the circle, chooses nothing.
+    @MainActor
+    func chooseTempo(_ line: String) {
+        let row = radioButtons["Tempo, \(line)"]
+        row.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+            .withOffset(CGVector(dx: -8, dy: 0)).click()
+    }
+}
