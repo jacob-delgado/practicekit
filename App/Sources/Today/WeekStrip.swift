@@ -5,20 +5,24 @@ import SwiftUI
 
 /// Today's "This week": each day full, short, a rest day or still to come,
 /// lesson days marked, today ringed, and the practice days against the
-/// week's aim, with a key to the marks. Each mark differs by shape as well
-/// as color.
+/// week's aim beside the heading, with a key to the marks. Each mark
+/// differs by shape as well as color.
 struct WeekStrip: View {
     let model: TodayModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("This week").font(.headline)
+            HStack(alignment: .firstTextBaseline) {
+                Text("This week").font(.headline)
+                Text(
+                    "\(model.practicedDays.count) of the \(model.rules.weeklyDays) practice days to aim for"
+                )
+            }
             HStack(spacing: 12) {
                 ForEach(model.week, id: \.self) { day in
                     column(for: day)
                 }
             }
-            Text("\(model.practicedDays.count) of \(model.rules.weeklyDays) practice days")
             WeekKey(today: model.today)
         }
     }

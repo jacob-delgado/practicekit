@@ -113,7 +113,8 @@ final class SessionUITests: XCTestCase {
         // practice day
         XCTAssertTrue(passed)
         XCTAssertEqual(faces, ["Rough", "OK", "Good"])
-        XCTAssertTrue(app.staticTexts["1 of 5 practice days"].waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts["1 of the 5 practice days to aim for"].waitForExistence(timeout: 10))
     }
 
     @MainActor
