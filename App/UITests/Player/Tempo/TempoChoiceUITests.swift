@@ -195,6 +195,32 @@ final class TempoChoiceUITests: XCTestCase {
     }
 
     @MainActor
+    func testAConfirmedTempoHasDoneAloneAndEscapeCloses() throws {
+        // Arrange: Half used, so the tempo is confirmed
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.openSong120().click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        sheet.chooseTempo(Song120Tempo.half)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+
+        // Act: open it again
+        app.typeKey("b", modifierFlags: [.command, .option])
+
+        // Assert: nothing to cancel
+        XCTAssertTrue(sheet.buttons["Done"].waitForExistence(timeout: 10))
+        XCTAssertFalse(sheet.buttons["Cancel"].exists)
+
+        // Act: Escape
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: closed, the tempo kept
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.songTempo(reading: "60 BPM").exists)
+    }
+
+    @MainActor
     func testATypedTempoThatHalfGivesIsHalf() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song 120"]).launch()

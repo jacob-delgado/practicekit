@@ -82,6 +82,8 @@ struct TempoSheet: View {
         // its tempos (form).
         .presentationSizing(.fitted)
         .background { digitKeys }
+        // Done alone: Escape closes the sheet too.
+        .onExitCommand(perform: canCancel ? nil : { dismiss() })
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
         .onChange(of: model.hasBeats) { clickOn() }
@@ -206,8 +208,10 @@ struct TempoSheet: View {
     private var buttons: some View {
         HStack {
             Spacer()
-            Button(hasTempo ? "Cancel" : "Not Now") { dismiss() }
-                .keyboardShortcut(typing == nil ? .cancelAction : nil)
+            if canCancel {
+                Button(hasTempo ? "Cancel" : "Not Now") { dismiss() }
+                    .keyboardShortcut(typing == nil ? .cancelAction : nil)
+            }
             Button(action: use) { Text(useTitle).frame(minWidth: 96) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canUse)
@@ -482,6 +486,12 @@ extension TempoSheet {
         }
         guard hasTempo else { return "Use Tempo" }
         return model.isTempoEstimated ? "Sounds Right" : "Done"
+    }
+
+    /// Whether there is anything to cancel: not with a confirmed tempo and
+    /// nothing else chosen, where Done alone closes the sheet.
+    private var canCancel: Bool {
+        !(hasTempo && !model.isTempoEstimated && choice == nil)
     }
 
     /// The digits, while no field is open: one opens the tempo field with
