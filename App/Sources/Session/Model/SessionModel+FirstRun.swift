@@ -143,6 +143,8 @@ struct HowPlayed: Equatable {
     var fullSpeedBPM: Int?
     var guitar = GuitarPart.heard
     var covering = PlayedStretch.wholeSong
+    /// How long the whole song plays at the player's speed, once loaded.
+    var wholeRunSeconds: Double?
 
     /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM), with
     /// the guitar off".

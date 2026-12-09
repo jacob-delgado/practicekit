@@ -20,6 +20,15 @@ extension SessionModel {
         return coach.heldPassageLine(atBPM: slowest)
     }
 
+    /// "5 whole runs at 72 BPM take about 22 minutes, more than this
+    /// step's 4.", and what to do instead, while the song plays too long
+    /// at its speed for the runs that pass the step to fit its minutes.
+    var wholeRunsLine: String? {
+        guard run.step.kind.playsSong, let seconds = songPlaying.wholeRunSeconds else { return nil }
+        return coach.wholeRunsLine(
+            runSeconds: seconds, atBPM: songPlaying.tempoBPM, stepMinutes: run.step.minutes)
+    }
+
     /// Works the ladders out again from the tempos as they now stand, once
     /// a correction of the song's tempo has moved them: the step's pass,
     /// earlier days and full speed alike. Another passed step's is worked

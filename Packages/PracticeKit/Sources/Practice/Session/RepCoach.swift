@@ -49,7 +49,7 @@ public struct RepCoach: Equatable, Sendable {
     }
 
     /// What the coach takes.
-    private enum Runs: Equatable, Sendable {
+    enum Runs: Equatable, Sendable {
         /// Clean reps in a row until it passes: a warm-up, a scale.
         case reps
         /// The day's cold run first, then reps: a song.
@@ -107,7 +107,7 @@ public struct RepCoach: Equatable, Sendable {
     /// The help offered, if any.
     public private(set) var help = CoachHelp.hidden
     private let rules: PracticeRules
-    private let runs: Runs
+    let runs: Runs
     private let playsSong: Bool
     /// The full speed of the song the step plays, in BPM, when known: the
     /// help's slow down is a share of it.
