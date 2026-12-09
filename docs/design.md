@@ -446,7 +446,12 @@ by the input and output latency; tempo and length lock once a loop exists.
   as Progress charts it: "Harbor Road: 8; the best 5 in a row at 70 of
   92 BPM"; only runs that could pass the step
   count, so a chorus looped in a whole-song step is none of them),
-  goals met, then
+  goals met; a cold run that counts toward playing the song alone says
+  so here, as a novice rarely opens Progress, where it's charted
+  ("Harbor Road: played alone at full speed, 1 of 2 days."), and the
+  last of them that the song is learned, "That was the last step: you
+  can play Harbor Road.", with **Mark as Able to Play** while it's
+  neither that nor Mastered; then
   one question, how hard it felt: "How did Harbor Road feel at 80
   BPM?", at the tempo the song was last played at, or "How did the
   session feel?" without a song, saved for the session and its song

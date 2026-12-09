@@ -213,6 +213,35 @@ extension SessionModel {
     }
 }
 
+/// What the day's cold run did toward playing the song alone.
+enum ColdRunMilestone: Equatable {
+    /// A day of the cold run played alone at full speed: `day` of
+    /// `needed`.
+    case day(Int, of: Int)
+    /// The last of those days: the person can play the song.
+    case songLearned
+}
+
+extension SessionModel {
+    /// What this session's cold run did toward playing the song alone,
+    /// once it held full speed: clean at full speed or past it, with the
+    /// song's guitar off, a day of those the method asks for, or the last;
+    /// nil for a cold run that didn't count, or none.
+    var coldRunMilestone: ColdRunMilestone? {
+        guard let step = run.coaches.firstIndex(where: { $0.coldRun != nil }),
+            run.coaches[step].coldRun == .clean, case .whole = song(ofStep: step),
+            case .atFullSpeed(_, let days) = fullSpeedStage
+        else { return nil }
+        // As played: the whole song, not a loop, at its full speed then.
+        let played = howFirstRunPlayed(inStep: step)
+        guard played.covering == .wholeSong, played.guitar == .silent,
+            let bpm = played.tempoBPM, let fullSpeed = played.fullSpeedBPM, bpm >= fullSpeed
+        else { return nil }
+        let needed = rules.coldRunDaysToPass
+        return days + 1 >= needed ? .songLearned : .day(days + 1, of: needed)
+    }
+}
+
 /// A song's practice before a session: each day's tempo held for clean
 /// runs in a row, and each day's cold run.
 struct SongPracticed {

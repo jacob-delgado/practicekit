@@ -35,4 +35,30 @@ final class SessionSummaryUITests: XCTestCase {
         // Assert
         XCTAssertTrue(app.sheets.buttons["Done"].waitForNonExistence(timeout: 5))
     }
+
+    @MainActor
+    func testTheColdRunThatMakesTheSongLearnedOffersToMarkIt() throws {
+        // Arrange: Song 120 held at full speed, then played alone once;
+        // today's cold run played alone at full speed too
+        let app = FixtureLibrary(
+            songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), playedAloneYesterday: true
+        ).launch()
+        app.startSession("5 min", song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.buttons["Full Speed, No Guitar"].click()
+        XCTAssertTrue(app.buttons["Full Speed, No Guitar"].waitForNonExistence(timeout: 5))
+        app.buttons["Clean"].click()
+        app.finishSession()
+        let learned = "That was the last step: you can play Song 120."
+        XCTAssertTrue(
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", learned, learned)
+            ).firstMatch.waitForExistence(timeout: 5))
+
+        // Act
+        app.sheets.buttons["Mark as Able to Play"].click()
+
+        // Assert: marked, so the button goes
+        XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].waitForNonExistence(timeout: 5))
+    }
 }

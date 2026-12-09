@@ -7,7 +7,11 @@ import SwiftUI
 /// *Session*).
 struct SessionSavedSheet: View {
     let model: SessionModel
+    /// The session's song, to mark it Able to Play once it can be; nil
+    /// without one.
+    let song: Song?
     let close: () -> Void
+    @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
     @State private var feeling: PracticeSession.Feeling?
     @State private var note = ""
     @State private var isAddingNote = false
@@ -110,6 +114,10 @@ struct SessionSavedSheet: View {
                     }
                 }
             }
+            if let milestone = model.coldRunMilestone, let songName {
+                ColdRunMilestoneLine(
+                    milestone: milestone, songName: songName, markAbleToPlay: markAbleToPlay)
+            }
             // One question: the song's when there is one, saved for the
             // session too; a lesson is rated on its day in the Journal.
             FeelingChoice(question: question, choice: $feeling)
@@ -159,6 +167,41 @@ extension SessionSavedSheet {
         model.save(feeling: feeling, note: note)
         close()
     }
+
+    /// Moves the song to Able to Play, as Progress does, while it is
+    /// neither that nor Mastered; nil once it is, so no button shows.
+    private var markAbleToPlay: (() -> Void)? {
+        guard let song, let songStatus, songStatus.status(of: song)?.canPlay != true else {
+            return nil
+        }
+        return { songStatus.set(.ableToPlay, for: song) }
+    }
+}
+
+/// What the cold run did toward playing the song alone, said where the
+/// person sees it: a novice rarely opens Progress, where it is charted.
+private struct ColdRunMilestoneLine: View {
+    let milestone: ColdRunMilestone
+    let songName: String
+    let markAbleToPlay: (() -> Void)?
+
+    var body: some View {
+        switch milestone {
+        case .day(let day, let needed):
+            TintedIconLabel.success(
+                "\(songName): played alone at full speed, \(day) of \(needed) days.")
+        case .songLearned:
+            VStack(alignment: .leading, spacing: 8) {
+                TintedIconLabel.success(
+                    "That was the last step: you can play \(songName).",
+                    systemImage: "checkmark.seal.fill")
+                if let markAbleToPlay {
+                    Button("Mark as Able to Play", action: markAbleToPlay)
+                        .help("Move \(songName) to Able to Play")
+                }
+            }
+        }
+    }
 }
 
 #Preview("Finished, with a song") {
@@ -185,6 +228,30 @@ extension SessionSavedSheet {
         $0.stop()
     }
 }
+
+// The earlier days are recorded as UI tests record them, which only a
+// debug build has.
+#if DEBUG
+    #Preview("The cold run that makes the song learned") {
+        let library = PreviewLibrary.practiced()
+        let song = PreviewLibrary.typicalSong
+        // Still Working On, so it can be marked.
+        let status = SongStatusModel(journal: library.journal, problems: library.problems)
+        if let journal = library.journal, let person = library.person,
+            let fullSpeed = song.info.fullSpeedBPM
+        {
+            library.problems.attempt(.notSaved("the song's earlier days")) {
+                try journal.setStatus(.workingOn, of: song.relativePath, for: person)
+                try UITestHistory.practice(
+                    UITestHistory.Held(path: song.relativePath, bpm: fullSpeed, playedAlone: true),
+                    by: person, in: journal, before: .now)
+            }
+        }
+        status.refresh(for: library.person)
+        return savedPreview(library, song: song, guitar: .silent) { $0.finish() }
+            .environment(status)
+    }
+#endif
 
 #Preview("Drills only, a goal met") {
     let library = PreviewLibrary.practiced()
@@ -219,15 +286,16 @@ private func savedPreview(
 ) -> some View {
     let flow = SessionFlow.preview(library, song: song, drills: drills)
     if let session = flow.session {
-        // The preview's player loads no song, so how it plays is told
-        // here: at full speed.
-        let fullSpeed = song?.info.fullSpeedBPM
-        session.songPlaying = HowPlayed(
-            tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar)
         // The cold run where the plan has it, a step of its own or the
         // song's first; then the reps in the song's step.
         let practiced = session.kinds.firstIndex(of: .song) ?? session.kinds.firstIndex(of: .warmUp)
         session.go(to: practiced ?? 0)
+        // The preview's player loads no song, so how it plays is told
+        // here, on the step that shows it, as the player tells it: at
+        // full speed.
+        let fullSpeed = song?.info.fullSpeedBPM
+        session.songPlaying = HowPlayed(
+            tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar)
         session.record(.clean)
         if let reps = session.kinds.lastIndex(of: .song) { session.go(to: reps) }
         for rep in [Rep.miss, .clean, .clean, .clean] { session.record(rep) }
@@ -236,7 +304,7 @@ private func savedPreview(
     }
     return Group {
         if let session = flow.session {
-            SessionSavedSheet(model: session) {}
+            SessionSavedSheet(model: session, song: song) {}
         } else {
             Text(flow.problem ?? "The session didn't start.").padding()
         }
