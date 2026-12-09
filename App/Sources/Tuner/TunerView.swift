@@ -122,12 +122,10 @@ struct TunerView: View {
                 ) {
                     model.pick(string)
                 } content: {
-                    Label(string.name, systemImage: "speaker.wave.2.fill")
-                        .padding(.horizontal, 2)
-                        .background(
-                            model.target.choice == .auto && model.reading?.string == string
-                                ? Color.accentColor.opacity(0.3) : .clear,
-                            in: .capsule)
+                    // Numbered, as Drop D's two D strings look alike
+                    // otherwise. The string Auto finds is named under the
+                    // needle, not shaded here, a third look in one row.
+                    Label("\(string.number) \(string.name)", systemImage: "speaker.wave.2.fill")
                 }
             }
         }

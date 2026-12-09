@@ -20,11 +20,12 @@ struct GuitarTuningTests {
         #expect(inFlats == [.halfStepDown])
     }
 
+    /// Drop D keeps standard's high e, as chord boxes and tab write it.
     @Test(arguments: [
         (GuitarTuning.standard, "E A D G B e"), (.halfStepDown, "E♭ A♭ D♭ G♭ B♭ e♭"),
-        (.dadgad, "D A D G A d"), (.dropC, "C G C F A D"),
+        (.dadgad, "D A D G A d"), (.dropC, "C G C F A D"), (.dropD, "D A D G B e"),
     ])
-    func tabLowercasesTheTopStringOnlyWhenALowerOneSharesItsName(
+    func tabLowercasesTheTopStringWhenALowerOneSharesItsNameOrItIsE(
         tuning: GuitarTuning, names: String
     ) {
         // Act & Assert
