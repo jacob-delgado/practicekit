@@ -161,6 +161,9 @@ final class PlayerModel {
     /// which click the accent falls on.
     var bar = ClickBar() {
         didSet {
+            // Following a change of song calls the bar's mutating method
+            // whether or not it changes; only a change is saved.
+            guard bar != oldValue else { return }
             player?.beatsPerBar = bar.beats
             player?.accentOffset = bar.accentOffset
             saveSettings()
