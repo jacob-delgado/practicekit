@@ -47,8 +47,11 @@ struct NotesPanel: View {
                 ProgressView("Finding notes…")
                     .frame(maxWidth: .infinity, minHeight: 160)
             }
-            Text("A guide from the sound, not a transcription: check it by ear.")
-                .font(.caption)
+            Text(
+                "A guide from the sound, not a transcription: check it by ear. "
+                    + "Shaded rows are sharps and flats."
+            )
+            .font(.caption)
         }
     }
 
