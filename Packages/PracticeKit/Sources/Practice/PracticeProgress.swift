@@ -152,3 +152,78 @@ public enum PracticeProgress {
         }
     }
 }
+
+extension PracticeProgress {
+    /// Where a pass at a tempo leaves an item on the method's ladder
+    /// (docs/design.md, *The method*): a step up once it has passed on
+    /// enough separate days, until full speed.
+    public struct TempoLadder: Equatable, Sendable {
+        /// What to play next time.
+        public enum Next: Equatable, Sendable {
+            /// The same tempo, to pass it on another day.
+            case again
+            /// A step up, to `toBPM`.
+            case up(toBPM: Int)
+            /// Full speed again: the top of the ladder.
+            case fullSpeed
+        }
+
+        /// The tempo passed at, in BPM: the slowest of the clean run that
+        /// passed.
+        public let passedBPM: Int
+        /// The song's own tempo, when known: the top of the ladder.
+        public let fullSpeedBPM: Int?
+        /// What to play next time.
+        public let next: Next
+        private let daysToTempoUp: Int
+
+        /// Where a pass at `passedBPM` leaves an item that passed on
+        /// `earlierDays` before today, each day's best tempo, on a song of
+        /// `fullSpeedBPM`: up a step once it has passed at that tempo or
+        /// faster on the rules' days, never past full speed.
+        public init(
+            passedBPM: Int, earlierDays: [Int], fullSpeedBPM: Int?,
+            rules: PracticeRules = PracticeRules()
+        ) {
+            self.passedBPM = passedBPM
+            self.fullSpeedBPM = fullSpeedBPM
+            daysToTempoUp = rules.daysToTempoUp
+            let days = earlierDays.count { $0 >= passedBPM } + 1
+            let top = fullSpeedBPM ?? .max
+            next =
+                if passedBPM >= top {
+                    .fullSpeed
+                } else if days >= rules.daysToTempoUp {
+                    .up(toBPM: min(passedBPM + rules.tempoUp, top))
+                } else {
+                    .again
+                }
+        }
+
+        /// What the pass means, and how the ladder climbs: "That means
+        /// it's reliable at 80 BPM, not luck. A tempo passed on 2 separate
+        /// days steps up, until full speed (92 BPM)." The step's size goes
+        /// unsaid, as the next time says where it leads.
+        public var meaning: String {
+            guard next != .fullSpeed else {
+                return "That means it's reliable at full speed, not luck."
+            }
+            let passed =
+                daysToTempoUp > 1
+                ? "A tempo passed on \(daysToTempoUp) separate days" : "A tempo passed"
+            let top = fullSpeedBPM.map { ", until full speed (\($0) BPM)" } ?? ""
+            return
+                "That means it's reliable at \(passedBPM) BPM, not luck. \(passed) steps up\(top)."
+        }
+
+        /// The tempo to play next time: "Next time: 85 BPM."
+        public var nextTime: String {
+            switch next {
+            case .again: "Next time: \(passedBPM) BPM again."
+            case .up(let bpm) where bpm == fullSpeedBPM: "Next time: full speed (\(bpm) BPM)."
+            case .up(let bpm): "Next time: \(bpm) BPM."
+            case .fullSpeed: "Next time: full speed (\(fullSpeedBPM ?? passedBPM) BPM) again."
+            }
+        }
+    }
+}

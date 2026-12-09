@@ -48,6 +48,12 @@ struct CoachView: View {
                 }
                 if model.coach.hasPassed {
                     Text("Passed: \(model.coach.target) clean in a row.")
+                    if let ladder = model.ladder {
+                        Text(ladder.meaning)
+                        Text(ladder.nextTime).fontWeight(.semibold)
+                    } else {
+                        Text(Rep.passedMeans)
+                    }
                 }
                 if let countHeading {
                     Text(countHeading)
@@ -187,6 +193,20 @@ private struct HelpCard: View {
     }
 }
 
+#Preview("Passed at 80 of 92 BPM, with next time's tempo") {
+    coachPreview(on: .song) { session in
+        session.songPlaying = HowPlayed(tempoBPM: 80, fullSpeedBPM: 92)
+        for _ in 0...session.coach.target { session.record(.clean) }
+    }
+}
+
+#Preview("Passed at full speed") {
+    coachPreview(on: .song) { session in
+        session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+        for _ in 0...session.coach.target { session.record(.clean) }
+    }
+}
+
 #Preview("Passed, then the chorus looped") {
     coachPreview(on: .song) { session in
         for _ in 0...session.coach.target { session.record(.clean) }
@@ -238,6 +258,8 @@ extension Rep {
     static let cleanMeans = "\(cleanDefinition) Unsure? Call it a miss."
     /// The same beside the cold run's buttons, naming its miss.
     static let coldRunCleanMeans = "\(cleanDefinition) Unsure? Choose It Wasn't."
+    /// What a pass means, said under it where no tempo goes with it.
+    static let passedMeans = "That means it's reliable, not luck."
     /// Right notes, since a wrong chord played clearly isn't clean; muted
     /// ones muted, since a palm mute or a dead note is meant to stop.
     private static let cleanDefinition =
