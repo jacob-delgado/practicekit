@@ -37,6 +37,7 @@ final class MinuteDrillUITests: XCTestCase {
     }
 
     private static let countingIn = "Counting in: start after the count."
+    private static let countInBeat = "Counting in, beat [1-4] of 4"
     private static let howTo =
         "Strum once on each chord: A to D is one, back to A is two. Not in time: as fast as it stays clean. The click only counts you in."
     private static let cleanMeans =
@@ -44,23 +45,32 @@ final class MinuteDrillUITests: XCTestCase {
     private static let howMany = "Time's up. How many clean changes?"
 
     @MainActor
-    func testTheMinuteIsCountedInAndStopsWithoutACount() throws {
+    func testTheMinuteIsCountedInWithTheBarsBeats() throws {
         // Arrange
         let app = drillAToD(clickBPM: 30)
 
-        // Act: start
+        // Act
         app.buttons["Start the Minute"].click()
 
-        // Assert: counted in, each beat said with the bar's ("1 of 4"), with
-        // Stop, and Restart waiting for there to be something to restart
+        // Assert: counted in, each beat said with the bar's ("1 of 4"), and
+        // Restart waiting for there to be something to restart
         XCTAssertTrue(app.staticTexts[Self.countingIn].waitForExistence(timeout: 5))
         let beat = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'Counting in, beat ' AND label ENDSWITH ' of 4'"))
+            NSPredicate(
+                format: "label MATCHES %@ OR value MATCHES %@", Self.countInBeat, Self.countInBeat))
         XCTAssertTrue(beat.firstMatch.exists)
         XCTAssertFalse(app.buttons["Restart the Minute"].isEnabled)
         try app.auditAccessibility()
+    }
 
-        // Act: stop
+    @MainActor
+    func testTheMinuteStoppedWhileCountedInAsksNoCount() throws {
+        // Arrange: counting in, which an audit could outlast
+        let app = drillAToD(clickBPM: 30)
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(app.staticTexts[Self.countingIn].waitForExistence(timeout: 5))
+
+        // Act
         app.buttons["Stop the Minute"].click()
 
         // Assert: ready again, and no count asked once the minute would
@@ -270,8 +280,9 @@ final class MinuteDrillUITests: XCTestCase {
         // Assert: VoiceOver hears the seconds left, not "s"
         XCTAssertTrue(
             app.staticTexts["Held while the session is paused."].waitForExistence(timeout: 5))
+        let secondsLeft = "(5[0-9]|60) seconds left"
         let clock = app.staticTexts.matching(
-            NSPredicate(format: "label MATCHES '(5[0-9]|60) seconds left'"))
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", secondsLeft, secondsLeft))
         XCTAssertTrue(clock.firstMatch.exists)
     }
 }

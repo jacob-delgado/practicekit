@@ -270,12 +270,28 @@ final class DrillChoiceUITests: XCTestCase {
         // Assert: each in the shape beginners learn, the barre offered too
         XCTAssertTrue(app.staticTexts["Bm to F♯m"].waitForExistence(timeout: 10))
         for (chord, charts) in [("Bm", ["xx4432", "x24432"]), ("F♯m", ["xx4222", "244222"])] {
-            let ways = app.groups["Ways to play \(chord)"]
             for chart in charts {
-                let way = ways.buttons.matching(NSPredicate(format: "label CONTAINS %@", chart))
-                XCTAssertTrue(way.firstMatch.exists, "\(chord) \(chart)")
+                XCTAssertTrue(way(chart, toPlay: chord, in: app).exists, "\(chord) \(chart)")
             }
         }
         try app.auditAccessibility()
+    }
+
+    /// The way to play `chord` whose frets read `chart`, scrolled into the
+    /// window: the grid builds only the ways it shows, and a window with
+    /// scroll bars showing fits them one to a row.
+    private func way(
+        _ chart: String, toPlay chord: String, in app: XCUIApplication
+    )
+        -> XCUIElement
+    {
+        let ways = "Ways to play \(chord)"
+        let way = app.descendants(matching: .any)[ways].buttons
+            .matching(NSPredicate(format: "label CONTAINS %@", chart)).firstMatch
+        let page = app.scrollViews.containing(NSPredicate(format: "label == %@", ways)).firstMatch
+        for _ in 0..<10 where !way.exists {
+            page.scroll(byDeltaX: 0, deltaY: -400)
+        }
+        return way
     }
 }
