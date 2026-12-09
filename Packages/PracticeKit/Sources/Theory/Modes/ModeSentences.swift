@@ -1,7 +1,7 @@
 extension ModeGuide {
     /// How the mode turns major or minor on its home into its parent key's
     /// notes: "G Mixolydian is G major with F♯ lowered to F: the notes of C
-    /// major." None for major and minor themselves.
+    /// major, with G as home." None for major and minor themselves.
     public static func bridge(of scale: ModalScale) -> String? {
         let mode = scale.mode
         guard !mode.isYardstick else { return nil }
@@ -13,7 +13,7 @@ extension ModeGuide {
         }
         let yardstick = "\(scale.notes[0]) \(mode.isMajor ? "major" : "minor")"
         return
-            "\(scale.name) is \(yardstick) with \(moves.joined(separator: " and ")): the notes of \(scale.parent.name)."
+            "\(scale.name) is \(yardstick) with \(moves.joined(separator: " and ")): the notes of \(scale.parent.name), with \(scale.notes[0]) as home."
     }
 
     /// The mode in one line, as a chooser lists it under its name: "G major
