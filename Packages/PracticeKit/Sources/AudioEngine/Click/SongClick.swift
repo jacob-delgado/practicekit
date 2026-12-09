@@ -144,6 +144,36 @@ public enum ClickGrid: Equatable, Sendable {
     func clickNumber(beat index: Int, part: Int) -> Int {
         (index - firstClickedBeat) / beatsPerClick * clicksPerBeat + part
     }
+
+    /// Where the click plays on beats found at `beats` seconds, in order,
+    /// each with its number: what a drawing of the song's beats and bars
+    /// lines up with, so it agrees with the click heard. A beat split in
+    /// parts needs the next beat, so the last beat found has only itself.
+    public func clicks(onBeatsAt beats: [Double]) -> [Click] {
+        beats.indices.filter(clicks(beat:)).flatMap { index in
+            let next = index + 1 < beats.count ? beats[index + 1] : nil
+            let parts = next == nil ? 1 : clicksPerBeat
+            return (0..<parts).map { part in
+                let gap = (next ?? beats[index]) - beats[index]
+                return Click(
+                    seconds: beats[index] + gap * Double(part) / Double(clicksPerBeat),
+                    number: clickNumber(beat: index, part: part))
+            }
+        }
+    }
+
+    /// One click of a song's click: when it plays, and which it is.
+    public struct Click: Equatable, Sendable {
+        /// When it plays, in seconds from the song's start.
+        public let seconds: Double
+        /// Which click it is, counted from 0 at the first played.
+        public let number: Int
+
+        /// Whether it starts one of `bar`'s bars, as the click accents it.
+        public func startsABar(of bar: ClickBar) -> Bool {
+            ClickBar.accents(click: number, beats: bar.beats, accentOffset: bar.accentOffset)
+        }
+    }
 }
 
 /// The click that follows a song's own beats, rendered in the song's
@@ -275,7 +305,6 @@ extension PlaybackControl {
     /// Whether click `number`, counted from 0 at the first played, starts a
     /// bar: every ``beatsPerBar``th, from ``accentOffset`` around the bar.
     func accents(click number: Int) -> Bool {
-        let bar = max(beatsPerBar, 1)
-        return number % bar == (accentOffset % bar + bar) % bar
+        ClickBar.accents(click: number, beats: beatsPerBar, accentOffset: accentOffset)
     }
 }

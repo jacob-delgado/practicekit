@@ -1,4 +1,5 @@
 import Analysis
+import AudioEngine
 import Library
 import SwiftUI
 
@@ -57,7 +58,10 @@ struct NotesPanel: View {
 }
 
 /// The roll itself: a row per semitone, each note a bar, the play position
-/// a line.
+/// a line. Behind the notes, a faint line on each beat the click plays and
+/// a stronger one where it accents a bar, so a riff's rhythm reads against
+/// the song's pulse; every row is named where its name fits, else each C
+/// and the natural notes that fit between.
 private struct NoteRollCanvas: View {
     let model: PlayerModel
     let roll: NoteRoll
@@ -68,8 +72,17 @@ private struct NoteRollCanvas: View {
     var body: some View {
         let window = model.notesWindow
         let rows = Self.rows(for: roll)
+        let clicks = model.clickGrid.clicks(onBeatsAt: model.beatTimes)
+            .filter { window.contains($0.seconds) }
         Canvas { context, size in
-            draw(in: &context, size: size, window: window, rows: rows)
+            let layout = RollLayout(size: size, window: window, rows: rows, gutter: Self.gutter)
+            drawPulse(clicks, in: &context, layout: layout)
+            drawNames(in: &context, layout: layout)
+            drawNotes(in: &context, layout: layout)
+            let line = Path(
+                CGRect(
+                    x: layout.x(model.positionSeconds) - 0.5, y: 0, width: 1, height: size.height))
+            context.fill(line, with: .color(.primary))
         }
         .frame(height: Self.height)
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 6))
@@ -105,45 +118,71 @@ private struct NoteRollCanvas: View {
         return low...(low + max(range.upperBound - range.lowerBound, 12))
     }
 
-    private func draw(
-        in context: inout GraphicsContext, size: CGSize, window: ClosedRange<Double>,
-        rows: ClosedRange<Int>
+    /// A line on each beat the click plays, stronger where a bar starts.
+    private func drawPulse(
+        _ clicks: [ClickGrid.Click], in context: inout GraphicsContext, layout: RollLayout
     ) {
-        let span = max(window.upperBound - window.lowerBound, 0.001)
-        let width = size.width - Self.gutter
-        let rowHeight = size.height / CGFloat(rows.count)
-        func x(_ seconds: Double) -> CGFloat {
-            Self.gutter + CGFloat((seconds - window.lowerBound) / span) * width
-        }
-        func y(_ midi: Int) -> CGFloat {
-            CGFloat(rows.upperBound - midi) * rowHeight
-        }
-        // Each C heard, named in the gutter.
-        let shift = model.keyShift.semitones
-        for midi in rows where (midi + shift).isMultiple(of: 12) {
+        for click in clicks {
+            let startsABar = click.startsABar(of: model.bar)
+            let width: CGFloat = startsABar ? 1 : 0.5
             let line = Path(
-                CGRect(x: Self.gutter, y: y(midi) + rowHeight - 0.5, width: width, height: 0.5))
-            context.fill(line, with: .color(.secondary.opacity(0.4)))
+                CGRect(
+                    x: layout.x(click.seconds) - width / 2, y: 0, width: width,
+                    height: layout.size.height))
+            context.fill(line, with: .color(.primary.opacity(startsABar ? 0.35 : 0.12)))
+        }
+    }
+
+    /// Each row's note in the gutter where the names fit; where they
+    /// don't, each C, with a line under it, and the natural notes that fit
+    /// between, as a keyboard's white keys.
+    private func drawNames(in context: inout GraphicsContext, layout: RollLayout) {
+        let shift = model.keyShift.semitones
+        let fitsEvery = layout.rowHeight >= Self.nameHeight
+        var lastY = -CGFloat.infinity
+        for midi in layout.rows.reversed() {
+            let pitchClass = ((midi + shift) % 12 + 12) % 12
+            let isC = pitchClass == 0
+            if isC {
+                let line = Path(
+                    CGRect(
+                        x: Self.gutter, y: layout.y(midi) + layout.rowHeight - 0.5,
+                        width: layout.width, height: 0.5))
+                context.fill(line, with: .color(.secondary.opacity(0.4)))
+            }
+            let center = layout.y(midi) + layout.rowHeight / 2
+            let isNatural = [0, 2, 4, 5, 7, 9, 11].contains(pitchClass)
+            guard fitsEvery || isC || (isNatural && center - lastY >= Self.nameHeight) else {
+                continue
+            }
+            lastY = center
             context.draw(
                 Text(model.heardKey.name(ofNote: midi)).font(.caption2).foregroundStyle(.secondary),
-                at: CGPoint(x: 2, y: y(midi) + rowHeight / 2), anchor: .leading)
+                at: CGPoint(x: 2, y: center), anchor: .leading)
         }
+    }
+
+    /// The height a name in the gutter needs.
+    private static let nameHeight: CGFloat = 11
+
+    /// Each note in view a bar, full while it sounds.
+    private func drawNotes(in context: inout GraphicsContext, layout: RollLayout) {
         let position = model.positionSeconds
+        let window = layout.window
         for note in roll.notes where note.end > window.lowerBound && note.start < window.upperBound
         {
-            guard rows.contains(note.midi) else { continue }
+            guard layout.rows.contains(note.midi) else { continue }
+            let start = max(layout.x(note.start), Self.gutter)
             let rect = CGRect(
-                x: max(x(note.start), Self.gutter), y: y(note.midi) + 1,
-                width: max(x(note.end) - max(x(note.start), Self.gutter), 2),
-                height: max(rowHeight - 2, 2))
+                x: start, y: layout.y(note.midi) + 1,
+                width: max(layout.x(note.end) - start, 2),
+                height: max(layout.rowHeight - 2, 2))
             let sounding = note.start <= position && position < note.end
             let opacity = sounding ? 1 : 0.35 + 0.5 * Double(note.strength)
             context.fill(
                 Path(roundedRect: rect, cornerRadius: 2),
                 with: .color(.accentColor.opacity(opacity)))
         }
-        let line = Path(CGRect(x: x(position) - 0.5, y: 0, width: 1, height: size.height))
-        context.fill(line, with: .color(.primary))
     }
 
     /// The notes in view, for VoiceOver.
@@ -154,9 +193,30 @@ private struct NoteRollCanvas: View {
     }
 }
 
+/// Where the roll draws a time and a note.
+private struct RollLayout {
+    let size: CGSize
+    let window: ClosedRange<Double>
+    let rows: ClosedRange<Int>
+    let gutter: CGFloat
+
+    var width: CGFloat { size.width - gutter }
+    var rowHeight: CGFloat { size.height / CGFloat(rows.count) }
+
+    func x(_ seconds: Double) -> CGFloat {
+        let span = max(window.upperBound - window.lowerBound, 0.001)
+        return gutter + CGFloat((seconds - window.lowerBound) / span) * width
+    }
+
+    func y(_ midi: Int) -> CGFloat {
+        CGFloat(rows.upperBound - midi) * rowHeight
+    }
+}
+
 #Preview("The guitar's notes") {
     let model = PlayerModel.preview()
     model.noteRolls[.other] = PlayerModel.previewNoteRoll
+    model.beatTimes = PlayerModel.previewBeats
     return NotesPanel(model: model)
         .frame(width: 720)
         .padding()

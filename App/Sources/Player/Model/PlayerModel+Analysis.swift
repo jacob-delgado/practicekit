@@ -34,6 +34,7 @@ extension PlayerModel {
         player.use(BeatList(frames: grid.beats.map { Int(($0 * rate).rounded()) }))
         hasBeats = true
         beatStrengths = grid.strengths
+        beatTimes = grid.beats
         foundBeatsBPM = grid.tempoBPM
         chordLane.beats = grid.beats
         tabLane.beats = grid.beats

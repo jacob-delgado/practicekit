@@ -283,6 +283,38 @@ struct ClickGridTests {
         #expect(beats == fits)
     }
 
+    @Test(arguments: [
+        (
+            grid: ClickGrid.thinned(every: 2, from: 1), bar: ClickBar(beats: 2),
+            beats: [0, 0.5, 1, 1.5, 2, 2.5],
+            times: [0.5, 1.5, 2.5], barStarts: [true, false, true]
+        ),
+        (
+            grid: ClickGrid.split(into: 2), bar: ClickBar(beats: 4), beats: [0, 0.5, 1, 1.5, 2],
+            times: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
+            barStarts: [true, false, false, false, true, false, false, false, true]
+        ),
+        (
+            grid: ClickGrid.asFound, bar: ClickBar(beats: 3), beats: [0, 0.5, 1, 1.5, 2],
+            times: [0, 0.5, 1, 1.5, 2], barStarts: [true, false, false, true, false]
+        ),
+        (
+            grid: ClickGrid.asFound, bar: ClickBar(beats: 4, accentOffset: 1),
+            beats: [0, 0.5, 1, 1.5, 2, 2.5],
+            times: [0, 0.5, 1, 1.5, 2, 2.5], barStarts: [false, true, false, false, false, true]
+        ),
+    ])
+    func theClicksAreWhereTheyPlayAndSayWhichStartABar(
+        grid: ClickGrid, bar: ClickBar, beats: [Double], times: [Double], barStarts: [Bool]
+    ) {
+        // Act
+        let clicks = grid.clicks(onBeatsAt: beats)
+
+        // Assert
+        #expect(clicks.map(\.seconds) == times)
+        #expect(clicks.map { $0.startsABar(of: bar) } == barStarts)
+    }
+
     @Test func withNoTempoOrNoBeatsTheClickPlaysTheBeatsFound() {
         // Act
         let grids = [
