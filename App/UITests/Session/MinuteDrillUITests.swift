@@ -2,7 +2,7 @@ import XCTest
 
 /// The one-minute changes drill (docs/design.md, *Guided step views*):
 /// counted in with the click, so the first change isn't lost; stopped or
-/// started over while it runs.
+/// started over while it runs; its count stepped or typed.
 final class MinuteDrillUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -70,5 +70,84 @@ final class MinuteDrillUITests: XCTestCase {
         // Assert: not over when the first would have been, then over
         XCTAssertFalse(app.staticTexts[Self.howMany].waitForExistence(timeout: 6))
         XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testTheCleanChangesCanBeTyped() throws {
+        // Arrange: a minute over
+        let app = drillAToD()
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
+        let count = app.buttons["Clean changes"]
+
+        // Act: click the count, type 23 and Return
+        count.click()
+        let field = app.textFields["Clean changes"]
+        let opened = field.waitForExistence(timeout: 5)
+        try app.auditAccessibility()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("23\r")
+
+        // Assert: a field only once clicked; the count is what was typed
+        XCTAssertTrue(opened)
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertEqual(count.value as? String, "23")
+
+        // Act
+        app.buttons["Save"].click()
+
+        // Assert
+        let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 23.'"))
+        XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testADigitPressedOpensTheCountWithIt() throws {
+        // Arrange: a minute over, nothing clicked
+        let app = drillAToD()
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
+        let count = app.buttons["Clean changes"]
+
+        // Act: 2 and 3 open the field with them typed
+        app.typeKey("2", modifierFlags: [])
+        app.typeKey("3", modifierFlags: [])
+        let field = app.textFields["Clean changes"]
+        let opened = field.waitForExistence(timeout: 5)
+        let typed = expectation(for: NSPredicate(format: "value == '23'"), evaluatedWith: field)
+        wait(for: [typed], timeout: 5)
+
+        // Act: 4 types after them, and Return sets the count
+        app.typeKey("4", modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(opened)
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertEqual(count.value as? String, "234")
+    }
+
+    @MainActor
+    func testSteppingTheCountWhileItIsTypedLeavesTheTyping() throws {
+        // Arrange: a minute over, 23 typed in the count's field
+        let app = drillAToD()
+        app.buttons["Start the Minute"].click()
+        XCTAssertTrue(app.staticTexts[Self.howMany].waitForExistence(timeout: 10))
+        app.buttons["Clean changes"].click()
+        let field = app.textFields["Clean changes"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("23")
+
+        // Act: + while the field is open, then Return
+        app.buttons["More Clean Changes"].click()
+        let closed = field.waitForNonExistence(timeout: 5)
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the field gave way to +, and Return saved its 1, not the
+        // 23 typed
+        XCTAssertTrue(closed)
+        let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 1.'"))
+        XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
     }
 }

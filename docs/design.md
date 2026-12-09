@@ -560,7 +560,12 @@ Every suggestion the user takes is recorded.
   own count-in (its bars, at least one, at its tempo, beats shown as
   they click), so the first change isn't lost; a click already running
   plays on after it. While it runs, *Stop the Minute* ends it without a
-  count and *Restart the Minute* starts it over, counted in. The minute
+  count and *Restart the Minute* starts it over, counted in. The count
+  of clean changes is stepped with − and +, or typed: it is drawn as a
+  field, which opens when clicked or when a digit is pressed (typed in
+  it, and the next after it), as the tempo does, and takes the keyboard
+  only then, so Space and Return keep working until then; − or + while
+  it is open closes it on the count they set. The minute
   holds while the session is paused; a pause during the count-in starts
   it over. Two chords chosen on Today are drilled the same way, kept
   under no song, and chart with every other change in Progress. A song saved with
