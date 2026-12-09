@@ -32,6 +32,9 @@ struct FixtureLibrary {
     /// Whether every quiz question shows a chord box, which a day's quiz
     /// shows only now and then.
     var quizShowsChordBoxes = false
+    /// Whether every quiz question shows a chord's shape on the neck with a
+    /// string left unplayed, which a day's quiz shows only now and then.
+    var quizShowsMutedChordsOnTheNeck = false
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
     @MainActor
@@ -62,6 +65,9 @@ struct FixtureLibrary {
         }
         if quizShowsChordBoxes {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_QUIZ"] = "chord-boxes"
+        }
+        if quizShowsMutedChordsOnTheNeck {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_QUIZ"] = "muted-chords-on-the-neck"
         }
         if !imports.isEmpty {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_IMPORT"] = imports.joined(separator: ";")

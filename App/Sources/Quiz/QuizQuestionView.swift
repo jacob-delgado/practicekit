@@ -133,8 +133,8 @@ private struct Feedback: View {
     }
 }
 
-/// What goes with the prompt: a chord box, dots on the neck, or a sound
-/// to play (again with Space).
+/// What goes with the prompt: a chord box, a chord's shape or other dots
+/// on the neck, or a sound to play (again with Space).
 struct QuizPresentationView: View {
     let presentation: QuizQuestion.Presentation
     let replay: () -> Void
@@ -148,22 +148,19 @@ struct QuizPresentationView: View {
                 .accessibilityElement()
                 .accessibilityAddTraits(.isImage)
                 .accessibilityLabel("Chord box: \(Self.describe(chord.voicing.frets))")
+        case .chordOnNeck(let chord):
+            FretboardView(
+                notes: chord.voicing.dotsOnTheNeck, muted: chord.voicing.mutedStrings,
+                summary: Self.summary(chord.voicing)
+            )
+            .frame(maxWidth: 620)
         case .fretboard(let notes):
-            FretboardView(notes: notes, frets: Self.frets(for: notes), summary: Self.summary(notes))
+            FretboardView(notes: notes, summary: Self.summary(notes))
                 .frame(maxWidth: 620)
         case .sound:
             Button("Play Again", systemImage: "speaker.wave.2") { replay() }
                 .keyboardShortcut(.space, modifiers: [])
         }
-    }
-
-    /// Enough of the neck to show every dot with a fret or two around it.
-    static func frets(for notes: [FretNote]) -> ClosedRange<Int> {
-        let pressed = notes.map(\.fret).filter { $0 > 0 }
-        let top = max((pressed.max() ?? 0) + 1, 5)
-        if notes.contains(where: { $0.fret == 0 }) || (pressed.min() ?? 0) <= 2 { return 0...top }
-        let bottom = max((pressed.min() ?? 1) - 2, 0)
-        return bottom...max(top, bottom + 5)
     }
 
     private static let strings = ["high E", "B", "G", "D", "A", "low E"]
@@ -175,6 +172,20 @@ struct QuizPresentationView: View {
                 note.fret == 0
                     ? "open \(strings[note.string - 1]) string"
                     : "\(strings[note.string - 1]) string fret \(note.fret)"
+            }
+            .joined(separator: ", ")
+    }
+
+    /// "Neck with dots: low E string muted, A string fret 3, …": a chord's
+    /// shape, every string from the low E.
+    static func summary(_ voicing: Voicing) -> String {
+        "Neck with dots: "
+            + zip(strings.reversed(), voicing.frets).map { string, fret in
+                switch fret {
+                case nil: "\(string) string muted"
+                case 0: "open \(string) string"
+                case let fret?: "\(string) string fret \(fret)"
+                }
             }
             .joined(separator: ", ")
     }
@@ -223,6 +234,28 @@ struct QuizPresentationView: View {
         presentation: .fretboard([
             FretNote(string: 6, fret: 3, finger: nil), FretNote(string: 5, fret: 5, finger: nil),
         ]),
+        replay: {}
+    )
+    .frame(width: 712)
+    .padding()
+}
+
+#Preview("A chord's shape on the neck, a string muted") {
+    QuizPresentationView(
+        presentation: .chordOnNeck(
+            ChordLibrary.all.first { $0.name == "C" && $0.shape == .open } ?? ChordLibrary.all[0]),
+        replay: {}
+    )
+    .frame(width: 712)
+    .padding()
+}
+
+#Preview("A chord's shape up the neck, from fret 5") {
+    QuizPresentationView(
+        presentation: .chordOnNeck(
+            ChordLibrary.all.first {
+                $0.shape == .aShape && ($0.voicing.frets.compactMap(\.self).min() ?? 0) > 5
+            } ?? ChordLibrary.all[0]),
         replay: {}
     )
     .frame(width: 712)

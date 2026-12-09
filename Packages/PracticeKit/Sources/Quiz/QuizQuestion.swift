@@ -80,6 +80,9 @@ public struct QuizQuestion: Hashable, Sendable, Identifiable {
         case text
         /// A chord box.
         case chordDiagram(ChordVoicing)
+        /// A chord's shape as dots on the neck, the strings it leaves
+        /// unplayed crossed.
+        case chordOnNeck(ChordVoicing)
         /// Dots on the neck.
         case fretboard([FretNote])
         /// Something to hear.

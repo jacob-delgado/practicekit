@@ -33,6 +33,13 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_QUIZ"] == "chord-boxes"
         }
 
+        /// Whether the test asks for a quiz of chord shapes on the neck
+        /// that leave a string unplayed, and nothing else.
+        static var quizShowsMutedChordsOnTheNeck: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_QUIZ"]
+                == "muted-chords-on-the-neck"
+        }
+
         /// Whether the test makes a song's sound output fail to start.
         static var soundUnavailable: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"] == "unavailable"

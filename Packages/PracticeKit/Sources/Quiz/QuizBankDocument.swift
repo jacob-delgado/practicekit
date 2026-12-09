@@ -44,6 +44,13 @@ extension QuizBank {
         switch presentation {
         case .text: ""
         case .chordDiagram(let chord): "Chord box \(chord.voicing.chart)"
+        case .chordOnNeck(let chord):
+            "Dots: "
+                + chord.voicing.frets.enumerated().map { index, fret in
+                    let string = stringNames[5 - index]
+                    return fret.map { "\(string) fret \($0)" } ?? "\(string) muted"
+                }
+                .joined(separator: ", ")
         case .fretboard(let notes):
             "Dots: "
                 + notes.map { "\(stringNames[$0.string - 1]) fret \($0.fret)" }.joined(

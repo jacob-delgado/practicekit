@@ -349,13 +349,20 @@ extension QuizModel {
 }
 
 extension QuizModel {
-    /// The questions a quiz is drawn from: under UI test, chord boxes only
-    /// when the test asks, since a day's quiz shows one only now and then.
+    /// The questions a quiz is drawn from: under UI test, chord boxes or
+    /// chord shapes on the neck only when the test asks, since a day's quiz
+    /// shows one only now and then.
     fileprivate static var questions: [QuizQuestion] {
         #if DEBUG
             if UITestLibrary.quizShowsChordBoxes {
                 return QuizBank.all.filter {
                     if case .chordDiagram = $0.presentation { true } else { false }
+                }
+            }
+            if UITestLibrary.quizShowsMutedChordsOnTheNeck {
+                return QuizBank.all.filter {
+                    guard case .chordOnNeck(let chord) = $0.presentation else { return false }
+                    return !chord.voicing.mutedStrings.isEmpty
                 }
             }
         #endif

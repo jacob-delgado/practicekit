@@ -55,3 +55,73 @@ struct FretboardLayoutTests {
         #expect(found == nil)
     }
 }
+
+/// What a drawn neck shows besides its notes: the strings' names, how much
+/// of the neck, and where the inlays go.
+struct FretboardNeckTests {
+    /// A board the size the quiz and the warm-up draw.
+    private static let size = CGSize(width: 620, height: 200)
+
+    @Test func theStringsAreNamedLowToHighWithTheHighStringLowercase() {
+        // Act
+        let names = (1...6).reversed().map(Fretboard.stringName)
+
+        // Assert
+        #expect(names == ["E", "A", "D", "G", "B", "e"])
+    }
+
+    @Test func theNamesSitLeftOfAnOpenStringsRing() {
+        // Arrange
+        let layout = FretboardLayout(size: Self.size, frets: 0...5)
+        let open = FretNote(string: 1, fret: 0, finger: nil)
+
+        // Act
+        let ringLeft = layout.center(of: open, as: .shown).x - layout.radius(of: .shown)
+
+        // Assert
+        #expect(layout.stringNameX > 0)
+        #expect(layout.stringNameX + 6 < ringLeft)
+    }
+
+    @Test(arguments: [
+        [FretNote(string: 6, fret: 3, finger: nil)],
+        [FretNote(string: 5, fret: 5, finger: nil), FretNote(string: 4, fret: 7, finger: nil)],
+        [FretNote(string: 3, fret: 0, finger: nil), FretNote(string: 2, fret: 8, finger: nil)],
+        (5...8).map { FretNote(string: 3, fret: $0, finger: $0 - 4) },
+    ])
+    func aShapeReachingDownToFretFiveShowsTheNut(notes: [FretNote]) {
+        // Act
+        let frets = FretboardLayout.frets(showing: notes)
+
+        // Assert
+        #expect(frets.lowerBound == 0)
+        #expect(frets.upperBound > notes.map(\.fret).max() ?? 0)
+    }
+
+    @Test func aShapeHigherUpStartsTwoFretsBelowItsLowestDot() {
+        // Arrange
+        let notes = [
+            FretNote(string: 5, fret: 7, finger: 1), FretNote(string: 4, fret: 9, finger: 3),
+        ]
+
+        // Act
+        let frets = FretboardLayout.frets(showing: notes)
+
+        // Assert
+        #expect(frets.lowerBound == 5)
+        #expect(frets.upperBound >= 10)
+    }
+
+    @Test func aMutedStringIsCrossedBetweenTheNamesAndTheNeck() {
+        // Arrange: a shape up the neck, its low E muted
+        let layout = FretboardLayout(size: Self.size, frets: 5...10, muted: [6])
+
+        // Act
+        let cross = layout.mutedMark(on: 6)
+
+        // Assert
+        #expect(abs(cross.y - layout.y(string: 6)) < 0.01)
+        #expect(cross.x > layout.stringNameX + 6)
+        #expect(cross.x < layout.x(fretLine: 5) - layout.radius(of: .shown))
+    }
+}

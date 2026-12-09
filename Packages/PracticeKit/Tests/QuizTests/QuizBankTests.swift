@@ -55,6 +55,20 @@ struct QuizBankTests {
         }
     }
 
+    @Test func aChordShapeShownOnTheNeckKeepsTheStringsItMutes() throws {
+        // Arrange
+        let onTheNeck = QuizBank.all.compactMap { question -> ChordVoicing? in
+            guard case .chordOnNeck(let chord) = question.presentation else { return nil }
+            return chord
+        }
+
+        // Act: open A, x02220
+        let openA = try #require(onTheNeck.first { $0.name == "A" && $0.shape == .open })
+
+        // Assert
+        #expect(openA.voicing.mutedStrings == [6])
+    }
+
     @Test func everyLinkedCardExists() {
         // Arrange
         let cards = Set(Cards.all.map(\.id))

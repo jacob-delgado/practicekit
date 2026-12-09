@@ -62,3 +62,25 @@ struct VoicingTests {
         #expect(way.note == note)
     }
 }
+
+/// A chord's shape drawn as dots on the neck.
+struct VoicingOnTheNeckTests {
+    @Test func openCIsFiveDotsWithItsLowEMuted() throws {
+        // Arrange
+        let chord = try #require(Chord(symbol: "C"))
+        let open = try #require(ChordShapes.ways(toPlay: chord).first { $0.id == "open" })
+
+        // Act
+        let dots = open.dotsOnTheNeck
+        let muted = open.mutedStrings
+
+        // Assert
+        #expect(muted == [6])
+        #expect(
+            dots == [
+                FretNote(string: 5, fret: 3, finger: 3), FretNote(string: 4, fret: 2, finger: 2),
+                FretNote(string: 3, fret: 0, finger: nil), FretNote(string: 2, fret: 1, finger: 1),
+                FretNote(string: 1, fret: 0, finger: nil),
+            ])
+    }
+}

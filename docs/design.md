@@ -483,7 +483,9 @@ Every suggestion the user takes is recorded.
 - **Scale** (one scale at a time until it passes): key, type (major, natural
   minor, major/minor pentatonic, blues, and the modes Lydian, Mixolydian,
   Dorian and Phrygian), positions (open, frets 0–4, then numbered) on a
-  15-fret neck with notes outside the position faded. **Gate:** up and down
+  15-fret neck with notes outside the position faded. Every neck the app
+  draws names its strings at the left, E A D G B e from the low one, the
+  high string lowercase as tab writes it. **Gate:** up and down
   at one note per click at 80 BPM; two notes per click at 60 BPM; then eyes
   closed, relaxed and even, at any tempo; each part 5 clean in a row, and
   only runs at the part's tempo or faster count (the how-to says so beside
@@ -1028,6 +1030,10 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   question's plausible pool); keys 1 to 4, or T and F; Return for next;
   Space replays a sound. Straight after each answer: right, or the answer
   and why.
+- **Necks:** a chord's shape shown on the neck crosses the strings it
+  leaves unplayed, as a chord box does. A neck starts at the nut whenever
+  its dots reach down to fret 5, as the warm-up's does too; higher up, its
+  fret numbers say where it starts.
 - **Once a day:** Start uses up the day. Leaving the row, the window or the
   app, switching person or the Mac sleeping ends the quiz; questions not
   reached count as wrong in the score, but don't move the rating.
