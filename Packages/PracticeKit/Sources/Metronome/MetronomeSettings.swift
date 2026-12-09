@@ -9,13 +9,16 @@ public enum BeatEmphasis: UInt16, CaseIterable, Sendable {
 }
 
 /// A way to set every beat at once.
-public enum EmphasisPreset: Hashable, Sendable, CaseIterable {
+public enum EmphasisPreset: Hashable, Sendable {
     /// Beat 1 accented, the rest normal.
     case accentOnOne
     /// Every beat the same.
     case allEven
     /// Only the backbeat (2, and 4 in 4/4), the rest silent.
     case backbeat
+    /// The first beat of each group accented, the rest normal: 7/8 as
+    /// 2+2+3 accents 1, 3 and 5.
+    case grouped(BeatGrouping)
 }
 
 /// The sound of the clicks.
@@ -104,9 +107,11 @@ public struct MetronomeSettings: Equatable, Sendable {
         emphasisBits = (emphasisBits & ~(0b11 << shift)) | (emphasis.rawValue << shift)
     }
 
-    /// The presets this meter has: the backbeat only where there is one.
+    /// The presets this meter has: the backbeat only where there is one,
+    /// and an odd meter's groupings.
     public var presets: [EmphasisPreset] {
-        hasBackbeat ? EmphasisPreset.allCases : [.accentOnOne, .allEven]
+        [.accentOnOne, .allEven] + (hasBackbeat ? [.backbeat] : [])
+            + meter.groupings.map(EmphasisPreset.grouped)
     }
 
     /// Sets every beat as `preset` does.
@@ -117,6 +122,7 @@ public struct MetronomeSettings: Equatable, Sendable {
                 case .accentOnOne: beat == 0 ? .accent : .normal
                 case .allEven: .normal
                 case .backbeat: beat % 2 == 1 ? .normal : .silent
+                case .grouped(let grouping): grouping.startsGroup(beat) ? .accent : .normal
                 }
             setEmphasis(emphasis, ofBeat: beat)
         }

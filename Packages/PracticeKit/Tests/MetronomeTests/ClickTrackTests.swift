@@ -167,6 +167,23 @@ struct ClickTrackTests {
         #expect(clicks.map(\.frame) == [0, 12_000, 24_000, 36_000, 72_000, 84_000])
     }
 
+    @Test func aGroupingIsCountedInAsItIsPlayed() {
+        // Arrange: 7/8 at 240 eighths a minute, as 2+2+3, one bar counted in
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 240
+        settings.setMeter(Meter(beats: 7, noteValue: 8))
+        settings.apply(.grouped(BeatGrouping([2, 2, 3])))
+        settings.countInBars = 1
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 1.7)
+
+        // Assert: the count-in's 1, 3 and 5 accented, as the bar's are
+        let louder = clicks.indices.filter { clicks[$0].peak > clicks[1].peak * 1.2 }
+        #expect(clicks.count == 7)
+        #expect(louder == [0, 2, 4])
+    }
+
     @Test func theCountInIsAtMostTwoBars() {
         // Arrange
         var settings = MetronomeSettings()

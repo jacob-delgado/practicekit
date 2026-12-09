@@ -206,6 +206,7 @@ struct MetronomeView: View {
         case .accentOnOne: "Accent on 1"
         case .allEven: "All Even"
         case .backbeat: model.settings.meter.beats == 2 ? "2 Only" : "2 and 4 Only"
+        case .grouped(let grouping): grouping.name
         }
     }
 
@@ -300,6 +301,23 @@ private struct BeatLight: View {
 #Preview("Beats set by hand: 1 accented, 3 silent") {
     let model = MetronomeModel(offline: true)
     model.settings.setEmphasis(.silent, ofBeat: 2)
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
+}
+
+#Preview("7/8 grouped 2+2+3, clicking") {
+    let model = MetronomeModel(offline: true)
+    model.settings.setMeter(Meter(beats: 7, noteValue: 8))
+    model.settings.apply(.grouped(BeatGrouping([2, 2, 3])))
+    model.toggle()
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
+}
+
+#Preview("5/4 grouped 3+2") {
+    let model = MetronomeModel(offline: true)
+    model.settings.setMeter(Meter(beats: 5, noteValue: 4))
+    model.settings.apply(.grouped(BeatGrouping([3, 2])))
     return MetronomeView(model: model)
         .frame(width: 560, height: 780)
 }

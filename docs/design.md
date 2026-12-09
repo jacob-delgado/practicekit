@@ -219,9 +219,13 @@ practice*, with *Count this as practice* and *Start today's session*.
 - Per-beat emphasis (accent, normal, silent), set by clicking a beat's
   light, with presets in a segmented control: *Accent on 1*, *All Even*,
   and the backbeat alone in the meters that have one (*2 Only* in 2/4,
-  *2 and 4 Only* in 4/4). It shows the preset the beats match, or
+  *2 and 4 Only* in 4/4), and the groupings musicians count an odd meter
+  in, each group's first beat accented: 7/8 as *2+2+3*, *3+2+2* or
+  *2+3+2*, 5/4 as *3+2* or *2+3*. It shows the preset the beats match, or
   *Custom* when they were set by hand.
-- Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1, 2 bars.
+- Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1, 2 bars,
+  clicking every beat, the first accented and any the bar accents, so a
+  grouping is counted in as it is played.
 - Gap click (2 bars on, 1 silent). Speed trainer: +N BPM after M clean runs
   in a row, up to a cap the user sets. It never steps up on its own: after
   each run the person presses Clean or Miss (Return or Delete, or a pedal,
