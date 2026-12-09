@@ -24,16 +24,17 @@ struct TempoField: View {
     @State private var isEditing = false
     @State private var text = ""
     @State private var selection: TextSelection?
-    /// Whether the field opened on a digit pressed, so the next one types
-    /// after it rather than over it.
-    @State private var opensAfterTyped = false
+    /// The digits pressed to open the field, until the next is typed
+    /// after them: focus selects all, and on a slow Mac a digit pressed
+    /// at once can reach the field before its cursor moves past them.
+    @State private var typedToOpen: String?
     @FocusState private var isFocused: Bool
 
     /// A request to open the field, with what was typed to open it.
     struct Opening: Equatable {
         let id = UUID()
-        /// The digit pressed, typed into the field; nil opens it on the
-        /// tempo there is.
+        /// The digits pressed so far, typed into the field; nil opens it on
+        /// the tempo there is.
         let typed: String?
     }
 
@@ -96,8 +97,10 @@ struct TempoField: View {
         .onChange(of: opening) {
             guard let opening else { return }
             if isEditing, !isFocused, let typed = opening.typed {
-                // A digit pressed before the field has the keyboard.
-                text += typed
+                // Digits pressed before the field has the keyboard: the
+                // next types after them, not over them.
+                text = typed
+                typedToOpen = typed
             } else {
                 open(typing: opening.typed)
             }
@@ -119,9 +122,11 @@ struct TempoField: View {
                     onEdit(.focused)
                     // Focus selects all; a digit typed to open the field
                     // is kept, and the next types after it.
-                    if opensAfterTyped { selection = TextSelection(insertionPoint: text.endIndex) }
+                    if typedToOpen != nil {
+                        selection = TextSelection(insertionPoint: text.endIndex)
+                    }
                 }
-                .onChange(of: text) { onEdit(.typed(Self.number(in: text))) }
+                .onChange(of: text) { before, now in keepTypedToOpen(before, now) }
                 // Focus once the field is on screen: AppKit won't make a
                 // field first responder while it is still being added.
                 .task {
@@ -167,9 +172,23 @@ struct TempoField: View {
     private func open(typing typed: String? = nil) {
         guard !isEditing else { return }
         text = typed ?? bpm.map { "\(Int($0.rounded()))" } ?? ""
-        opensAfterTyped = typed != nil
+        // A cursor left from the last time would stop focus selecting all.
+        selection = nil
+        typedToOpen = typed
         isEditing = true
         onEdit(.began)
+    }
+
+    /// Reports the tempo as typed, first putting back the digits that
+    /// opened the field if the next one replaced them.
+    private func keepTypedToOpen(_ before: String, _ now: String) {
+        if let kept = typedToOpen, before == kept, now.count == 1, now != kept {
+            text = kept + now
+            selection = TextSelection(insertionPoint: text.endIndex)
+            return
+        }
+        if now != typedToOpen { typedToOpen = nil }
+        onEdit(.typed(Self.number(in: now)))
     }
 
     /// Return: sets the tempo typed, or refuses one outside the range.
