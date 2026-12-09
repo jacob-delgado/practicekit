@@ -28,7 +28,7 @@ struct MainWindow: View {
     /// The song opened from Play to play along with, guitar part off.
     @State private var playingAlong: Song.ID?
     @State private var songStatus: SongStatusModel
-    @State private var tempoCorrector: TempoCorrector
+    private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var reportSharing = ReportSharing()
     /// Whether this window opens on the tuner: the first window of a launch,
@@ -52,6 +52,7 @@ struct MainWindow: View {
         self.journal = journal
         let problems = open.problems
         self.problems = problems
+        tempoCorrector = open.tempoCorrector
         _people = State(initialValue: PeopleModel(journal: journal, problems: problems))
         _today = State(initialValue: TodayModel(journal: journal, problems: problems))
         _journalScreen = State(initialValue: JournalModel(journal: journal, problems: problems))
@@ -65,7 +66,6 @@ struct MainWindow: View {
         _play = State(initialValue: play)
         _looper = State(initialValue: LooperModel(play: play, offline: Self.isOffline))
         _songStatus = State(initialValue: SongStatusModel(journal: journal, problems: problems))
-        _tempoCorrector = State(initialValue: TempoCorrector(journal: journal))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )
