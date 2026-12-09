@@ -77,6 +77,9 @@ final class TodayModel {
     }
     /// What the plan showing was suggested for.
     @ObservationIgnored private var plannedFor: PlanInputs?
+    /// Whether the plan showing was suggested with the guitar tuned within
+    /// the hour, or due a tune.
+    @ObservationIgnored private var plannedTuning: SessionPlan.Tuning?
     /// The path's scale for today's scale drill: on day 7 a passed scale
     /// due for review, else the next on the path; what the step will show.
     private(set) var pathScale: ScaleStep?
@@ -174,13 +177,17 @@ final class TodayModel {
         let inputs = PlanInputs(
             focus: focus, minutes: minutes, sitting: sitting, songToday: songToday,
             launchTunedAt: launchTunedAt, rules: rules)
-        guard inputs != plannedFor || draft == nil else { return }
         let tuning = SessionPlan.Tuning(launchTunedAt: launchTunedAt, now: .now)
+        // The hour after tuning passing doesn't replace a plan the person
+        // edited; one as suggested is suggested again, opening by tuning.
+        let tuningLapsed = tuning != plannedTuning && draft?.isEdited == false
+        guard inputs != plannedFor || draft == nil || tuningLapsed else { return }
         do {
             let steps = try SessionPlan.suggest(
                 minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules,
                 songToday: songToday, tuning: tuning)
             show(.ready(PlanDraft(suggested: steps)), for: inputs)
+            plannedTuning = tuning
         } catch SessionPlan.Failure.tooShort(let minimum) {
             show(.waiting("A session is at least \(minimum) minutes."), for: nil)
         } catch {
