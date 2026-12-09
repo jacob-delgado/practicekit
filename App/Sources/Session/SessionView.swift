@@ -240,8 +240,7 @@ struct StepsPanel: View {
     }
 
     static func clock(_ seconds: Double) -> String {
-        let whole = Int(max(0, seconds.rounded()))
-        return String(format: "%d:%02d", whole / 60, whole % 60)
+        Duration.seconds(Int(max(0, seconds.rounded()))).formatted(.time(pattern: .minuteSecond))
     }
 
     static func spoken(_ seconds: Double) -> String {
