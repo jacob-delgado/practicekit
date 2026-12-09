@@ -27,16 +27,26 @@ final class WeekUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheWeekSaysWhatItsMarksMean() throws {
-        // Act
+    func testTheKeySaysWhatTheWeeksMarksMean() throws {
+        // Arrange: nothing practiced yet, so only today and the days to come
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-
-        // Assert: every mark in words, today's too
         let key = app.groups["Key to the week"]
         XCTAssertTrue(key.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["0 of the 5 practice days to aim for"].exists)
+        XCTAssertTrue(key.staticTexts["Today"].exists)
+        for unseen in ["Full day", "Short day", "Rest day", "Lesson day"] {
+            XCTAssertFalse(key.staticTexts[unseen].exists, "no \(unseen) in the week to explain")
+        }
+
+        // Act: today marked a lesson day, a full practice day
+        app.menuBars.menuBarItems["Session"].click()
+        app.menuItems["Mark Today as a Lesson Day"].click()
+
+        // Assert: the marks it shows are in the key, with what makes a day full
+        XCTAssertTrue(
+            app.staticTexts["1 of the 5 practice days to aim for"].waitForExistence(timeout: 5))
         for meaning in [
-            "Full day", "Short day", "Rest day", "To come", "Lesson day", "Today",
-            "A full day is 10 minutes or more, or a lesson.",
+            "Full day", "Lesson day", "Today", "A full day is 10 minutes or more, or a lesson.",
         ] {
             XCTAssertTrue(key.staticTexts[meaning].exists, "\(meaning) is in the key")
         }

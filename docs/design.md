@@ -364,9 +364,11 @@ by the input and output latency; tempo and length lock once a loop exists.
   ringed as Calendar marks it; a day before the first practice is blank,
   not a rest day. Beside the heading, "3 of the 5 practice days to aim
   for", the method's weekly target. A key under the days says what each
-  mark means (Full day, Short day, Rest day, To come, Lesson day, Today)
-  and that a full day is 10 minutes or more, or a lesson; every mark
-  differs by shape as well as color.
+  mark the week shows means (of Full day, Short day, Rest day, To come,
+  Lesson day; Today always), with "A full day is 10 minutes or more, or a
+  lesson." when a practice day shows, and "One rest day a week keeps your
+  streak." when a rest day does; every mark differs by shape as well as
+  color, and each day's help says what it was.
 
 ### Session
 
