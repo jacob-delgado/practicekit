@@ -58,11 +58,17 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// Every rep, the cold run included, in the order played; nil in a
         /// report from before they were kept.
         public var reps: [Rep]?
+        /// Its reps over something besides its own stretch of the song: a
+        /// section, a loop, or the whole song in a step on one part; nil
+        /// in a report from before they were kept.
+        public var passages: [StepTally.Passage]?
 
-        /// Its reps, their tempos and its chord changes, to say in a line.
+        /// Its reps, their tempos, what else they were over and its chord
+        /// changes, to say in a line.
         public var tally: StepTally {
             StepTally(
-                clean: clean, missed: missed, cleanTempos: cleanTempos, changes: changes ?? [])
+                clean: clean, missed: missed, cleanTempos: cleanTempos, changes: changes ?? [],
+                passages: passages ?? [])
         }
     }
 
@@ -72,13 +78,23 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public let isClean: Bool, isColdRun: Bool
         /// The tempo it was played at, if known.
         public let tempoBPM: Int?
+        /// What a warm rep was over besides the step's own stretch of the
+        /// song (a section, a loop, or the whole song in a step on one
+        /// part), said in the step's passages instead; nil for one over the
+        /// step's own, and in a report from before it was kept.
+        public let over: StepTally.Over?
 
-        /// A rep, clean or not, cold or not, at `tempoBPM`.
-        public init(isClean: Bool, isColdRun: Bool, tempoBPM: Int?) {
+        /// A rep, clean or not, cold or not, at `tempoBPM`, over `over`
+        /// besides the step's own stretch, if anything.
+        public init(isClean: Bool, isColdRun: Bool, tempoBPM: Int?, over: StepTally.Over? = nil) {
             self.isClean = isClean
             self.isColdRun = isColdRun
             self.tempoBPM = tempoBPM
+            self.over = over
         }
+
+        /// Whether it counts as the step's own: not over a passage.
+        var isOwn: Bool { over == nil }
     }
 
     /// A lesson day in the report.
@@ -221,13 +237,17 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 song: session.songPath.map { URL(filePath: $0).lastPathComponent },
                 steps: try session.orderedSteps.map { step in
                     let tally = try journal.tally(of: step)
+                    let passageOf = try journal.passageOfEachRep(in: step)
                     return Step(
                         kind: step.kind, plannedMinutes: step.plannedMinutes, clean: tally.clean,
                         missed: tally.missed, title: titles[step.order],
                         cleanTempos: tally.cleanTempos, changes: tally.changes,
                         reps: step.orderedReps.map {
-                            Rep(isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM)
-                        })
+                            Rep(
+                                isClean: $0.isClean, isColdRun: $0.isColdRun,
+                                tempoBPM: $0.tempoBPM,
+                                over: passageOf[$0.id])
+                        }, passages: tally.passages)
                 },
                 feeling: session.feelingValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))

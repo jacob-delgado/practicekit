@@ -469,7 +469,12 @@ rep). A cold run of one part of the song (a session on its chorus) is
 that part's, never the whole song's: it counts toward neither the chart's
 cold runs nor the step below. The summary names it the same way and says how it went, and
 so does the Journal: each song step's line starts with its cold run or
-first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed").
+first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed"). Those
+counts are of runs over the step's own stretch of the song; runs over
+anything else follow, each with its count, tempos and the minutes spent
+on it ("loop 1:02–1:08: 5 clean at 70 BPM, 1 missed, 8 min", a section
+by its name, or the whole song in a step on one part), and a shared
+report says the same.
 
 Runs in a row are back to back over the same stretch: the song playing
 over another stretch than the step's last run starts the count again,

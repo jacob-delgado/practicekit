@@ -1,9 +1,10 @@
 import Foundation
 
 /// What one step of a session came to, as the journal and a report say
-/// it: a song step's first run, its reps after the cold run, the tempos
-/// its clean reps were played at, and the minutes of chord changes timed
-/// while it was open.
+/// it: a song step's first run, its reps after the cold run over its own
+/// stretch of the song, the tempos its clean reps were played at, what
+/// else of the song its reps were over, and the minutes of chord changes
+/// timed while it was open.
 public struct StepTally: Codable, Equatable, Sendable {
     /// How a song step's first run went: the day's cold run, or a later
     /// sitting's first run, which counts as an ordinary rep.
@@ -36,6 +37,68 @@ public struct StepTally: Codable, Equatable, Sendable {
         }
     }
 
+    /// What of the song a step's reps were over besides its own: the
+    /// whole song, in a step on one part; a section; or a plain loop.
+    public enum Over: Codable, Equatable, Sendable {
+        /// The whole song.
+        case wholeSong
+        /// The section called this when played.
+        case section(String)
+        /// A plain loop over these seconds of the song; nil when not kept.
+        case loop(ClosedRange<Double>?)
+
+        /// "the whole song", "Chorus", "loop 1:02–1:08" or "a loop".
+        var said: String {
+            switch self {
+            case .wholeSong: "the whole song"
+            case .section(let name): name
+            case .loop(let seconds?):
+                "loop \(Self.clock(seconds.lowerBound))–\(Self.clock(seconds.upperBound))"
+            case .loop(nil): "a loop"
+            }
+        }
+
+        /// "1:02": whole seconds, as the player's clock reads them.
+        private static func clock(_ seconds: Double) -> String {
+            let whole = Int(max(seconds, 0))
+            return "\(whole / 60):" + String(format: "%02d", whole % 60)
+        }
+    }
+
+    /// A step's reps over something besides its own stretch of the song,
+    /// and the minutes spent on them: "loop 1:02–1:08: 5 clean at 70
+    /// BPM, 1 missed, 8 min".
+    public struct Passage: Codable, Equatable, Sendable {
+        /// What they were over.
+        public let over: Over
+        /// Clean reps, and missed.
+        public let clean: Int, missed: Int
+        /// The slowest and fastest tempo of the clean reps; nil when none
+        /// had a tempo.
+        public let cleanTempos: ClosedRange<Int>?
+        /// Minutes from the rep before each run of them to its last.
+        public let minutes: Int
+
+        /// `clean` and `missed` reps over `over`, the clean at
+        /// `cleanTempos`, in `minutes`.
+        public init(
+            over: Over, clean: Int, missed: Int, cleanTempos: ClosedRange<Int>?, minutes: Int
+        ) {
+            self.over = over
+            self.clean = clean
+            self.missed = missed
+            self.cleanTempos = cleanTempos
+            self.minutes = minutes
+        }
+
+        /// "Chorus: 5 clean at 70 BPM, 0 missed, 8 min".
+        public var line: String {
+            let time = minutes > 0 ? ", \(minutes) min" : ""
+            return
+                "\(over.said): \(clean) clean\(StepTally.tempoText(cleanTempos)), \(missed) missed\(time)"
+        }
+    }
+
     /// Clean reps.
     public let clean: Int
     /// Missed reps.
@@ -48,18 +111,22 @@ public struct StepTally: Codable, Equatable, Sendable {
     /// A song step's first run; nil for any other step, or a song step
     /// that had none.
     public let firstRun: FirstRun?
+    /// Reps over something besides the step's own stretch of the song, in
+    /// the order first played; none in a step that isn't on the song.
+    public let passages: [Passage]
 
     /// `clean` and `missed` reps, the clean ones at `cleanTempos`,
-    /// `changes`, and the `firstRun`.
+    /// `changes`, the `firstRun`, and `passages` besides.
     public init(
         clean: Int, missed: Int, cleanTempos: ClosedRange<Int>? = nil, changes: [Changes] = [],
-        firstRun: FirstRun? = nil
+        firstRun: FirstRun? = nil, passages: [Passage] = []
     ) {
         self.clean = clean
         self.missed = missed
         self.cleanTempos = cleanTempos
         self.changes = changes
         self.firstRun = firstRun
+        self.passages = passages
     }
 
     /// "cold run clean; 4 clean at 80–88 BPM, 1 missed; G→C: 18 then 21 in
@@ -71,13 +138,15 @@ public struct StepTally: Codable, Equatable, Sendable {
             parts.append("\(run) \(firstRun.isClean ? "clean" : "missed")")
         }
         if clean + missed > 0 {
-            parts.append("\(clean) clean\(tempoText), \(missed) missed")
+            parts.append("\(clean) clean\(Self.tempoText(cleanTempos)), \(missed) missed")
         }
+        parts += passages.map(\.line)
         parts += changeLines
         return parts.isEmpty ? nil : parts.joined(separator: "; ")
     }
 
-    private var tempoText: String {
+    /// " at 80–88 BPM", " at 88 BPM", or nothing without a tempo.
+    static func tempoText(_ cleanTempos: ClosedRange<Int>?) -> String {
         guard let cleanTempos else { return "" }
         let (slowest, fastest) = (cleanTempos.lowerBound, cleanTempos.upperBound)
         return slowest == fastest ? " at \(fastest) BPM" : " at \(slowest)–\(fastest) BPM"
@@ -101,14 +170,35 @@ public struct StepTally: Codable, Equatable, Sendable {
 
 extension Journal {
     /// What `step` came to: a song step's first run, its reps after the
-    /// cold run, and, for a chord changes step, the minutes of changes its
+    /// cold run over its own stretch of the song and those over anything
+    /// else, and, for a chord changes step, the minutes of changes its
     /// person timed between entering it and last leaving it (or the
     /// session's end), less those timed while a later chord changes step
     /// was open. `calendar` says which day a session was on.
     public func tally(of step: SessionStep, calendar: Calendar = .current) throws -> StepTally {
-        let reps = step.orderedReps.filter { !$0.isColdRun }
-        let tempos = reps.filter(\.isClean).compactMap(\.tempoBPM)
-        let cleanTempos = tempos.min().flatMap { slowest in tempos.max().map { slowest...$0 } }
+        try tally(of: step, coverages: try songCoverages(of: step), calendar: calendar)
+    }
+
+    /// What each step of `session` came to, in step order, as
+    /// ``tally(of:calendar:)`` says it, reading what its runs covered once.
+    public func tallies(
+        of session: PracticeSession, calendar: Calendar = .current
+    ) throws
+        -> [StepTally]
+    {
+        let coverages = try coverages(in: [session])
+        return try session.orderedSteps.map {
+            try tally(of: $0, coverages: coverages, calendar: calendar)
+        }
+    }
+
+    private func tally(
+        of step: SessionStep, coverages: Coverages?, calendar: Calendar
+    ) throws
+        -> StepTally
+    {
+        let (reps, passages) = try ownReps(of: step, coverages: coverages)
+        let cleanTempos = StepTally.cleanTempos(of: reps)
         var changes: [StepTally.Changes] = []
         if step.timesChanges, let person = step.session?.person, let start = step.startedAt,
             let end = step.endedAt ?? step.session?.endedAt, end > start
@@ -121,7 +211,7 @@ extension Journal {
         return StepTally(
             clean: reps.filter(\.isClean).count, missed: reps.filter { !$0.isClean }.count,
             cleanTempos: cleanTempos, changes: changes,
-            firstRun: try firstRun(of: step, calendar: calendar))
+            firstRun: try firstRun(of: step, calendar: calendar), passages: passages)
     }
 
     /// The run a step whose coach asks for one alone leads with: the

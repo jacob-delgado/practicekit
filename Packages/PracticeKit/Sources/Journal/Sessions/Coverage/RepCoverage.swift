@@ -112,7 +112,13 @@ struct Coverages {
     /// made smaller is a plain one and no loop is the whole song; for a
     /// rep from before that, the step's part, or the whole song.
     func of(_ rep: RepRecord, in step: SessionStep) -> RepCoverage {
-        looped[rep.id] ?? parts[PartStep(step)] ?? .wholeSong
+        looped[rep.id] ?? own(of: step)
+    }
+
+    /// What `step`, on the session's song, works on: its part, or the
+    /// whole song.
+    func own(of step: SessionStep) -> RepCoverage {
+        parts[PartStep(step)] ?? .wholeSong
     }
 
     /// `step`'s reps in stretches played back to back over the same of the
