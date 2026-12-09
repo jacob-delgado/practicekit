@@ -54,11 +54,12 @@ public struct FretboardLayout: Sendable {
 
     /// Room left of the first fret line, after the names: on a board from
     /// the nut, or with a string muted, the widest open string's ring or
-    /// cross (a dot's radius is at most 0.36 of a string gap) and its gap
-    /// to the neck.
+    /// cross with a home note's ring around it (a dot's radius is at most
+    /// 0.36 of a string gap), and its gap to the neck.
     private var leading: CGFloat {
         let marksBeforeTheNeck = frets.lowerBound == 0 || !muted.isEmpty
-        return namesWidth + (marksBeforeTheNeck ? max(inset, stringGap * 0.72 + 8) : 8)
+        let widest = stringGap * 0.36 * Self.homeRing * 2 + 10
+        return namesWidth + (marksBeforeTheNeck ? max(inset, widest) : 8)
     }
 
     private var fretWidth: CGFloat {
@@ -86,13 +87,22 @@ public struct FretboardLayout: Sendable {
         }
     }
 
+    /// How far out a home note's ring is drawn, in its dot's radii: the
+    /// ring marks home by its shape as well as its color.
+    public static let homeRing: CGFloat = 1.35
+
+    /// How far a drawn note reaches from its center: its dot, or the ring
+    /// around a home note's, line and all.
+    public func reach(of note: FretNote, as dot: Dot) -> CGFloat {
+        note.isRoot ? radius(of: dot) * Self.homeRing + 0.75 : radius(of: dot)
+    }
+
     /// Where a note is drawn: an open string just left of the nut line,
-    /// any other in the middle of its space.
+    /// with room for a home note's ring, any other in the middle of its
+    /// space.
     public func center(of note: FretNote, as dot: Dot) -> CGPoint {
-        let x =
-            note.fret == 0
-            ? x(fretLine: frets.lowerBound) - radius(of: dot) - 4 : x(space: note.fret)
-        return CGPoint(x: x, y: y(string: note.string))
+        let open = x(fretLine: frets.lowerBound) - radius(of: dot) * Self.homeRing - 4
+        return CGPoint(x: note.fret == 0 ? open : x(space: note.fret), y: y(string: note.string))
     }
 
     /// An inlay dot's radius.
@@ -125,7 +135,7 @@ public struct FretboardLayout: Sendable {
             !dots.contains { note, dot in
                 let center = center(of: note, as: dot)
                 return hypot(center.x - inlay.x, center.y - inlay.y)
-                    < radius(of: dot) + inlayRadius + gap
+                    < reach(of: note, as: dot) + inlayRadius + gap
             }
         }
     }

@@ -90,6 +90,22 @@ struct FretboardNeckTests {
         #expect(layout.stringNameX + 6 < ringLeft)
     }
 
+    @Test(arguments: [CGSize(width: 620, height: 160), CGSize(width: 620, height: 200)])
+    func anOpenHomeNotesRingClearsTheNamesAndTheNut(size: CGSize) {
+        // Arrange: home on the open low E, ringed
+        let layout = FretboardLayout(size: size, frets: 0...5)
+        let home = FretNote(string: 6, fret: 0, finger: nil, isRoot: true)
+
+        // Act
+        let center = layout.center(of: home, as: .shown)
+        let reach = layout.reach(of: home, as: .shown)
+
+        // Assert: clear of the names, and of the nut's 5-point line
+        #expect(reach > layout.radius(of: .shown))
+        #expect(center.x - reach > layout.stringNameX + 6)
+        #expect(center.x + reach < layout.x(fretLine: 0) - 2.5)
+    }
+
     @Test(arguments: [
         [FretNote(string: 6, fret: 3, finger: nil)],
         [FretNote(string: 5, fret: 5, finger: nil), FretNote(string: 4, fret: 7, finger: nil)],
