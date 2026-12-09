@@ -43,6 +43,16 @@ public struct GateCoach: Equatable, Sendable {
     }
 }
 
+extension GateCoach {
+    /// How far a part has counted, by what is left: "3 clean in a row, 2
+    /// to go", or "5 clean in a row to go" at none yet, since "3 of 5
+    /// clean" reads as three good runs out of five.
+    public static func count(clean: Int, of target: Int) -> String {
+        guard clean > 0 else { return "\(target) clean in a row to go" }
+        return "\(clean) clean in a row, \(target - clean) to go"
+    }
+}
+
 extension GatePart {
     /// The slowest click a clean run of this part counts at; nil when any
     /// tempo does. A mode's shape is played at 80 and at 60, so 60.

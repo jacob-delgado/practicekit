@@ -653,7 +653,10 @@ suggestion the user takes is recorded.
   played, at its tempo or faster to the click (one note a click at 80, two
   at 60, a mode's shape from 60; the eyes-closed run and the sound at any
   tempo); a miss or a slower run starts the count again, and the next
-  part starts from nothing. Each part shows its count ("3 of 5 clean").
+  part starts from nothing. Each part shows its count by what is left
+  ("3 clean in a row, 2 to go"; "5 clean in a row to go" at none yet),
+  since "3 of 5 clean" reads as three good runs out of five; VoiceOver
+  reads the same.
   The click moves to the part's tempo. *I Know This One* marks the whole
   scale passed for a player who can play it already, and *Undo* (or
   Edit › Undo) puts it back as it was. **From memory:** a passed scale
