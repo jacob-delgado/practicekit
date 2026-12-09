@@ -12,6 +12,30 @@ final class LoopUITests: XCTestCase {
         FixtureLibrary(songs: ["Song A", "Song B"], songsWithoutStems: ["Song C"]).launch()
     }
 
+    /// With no loop, the player says how to set one, which goes once one
+    /// is set.
+    @MainActor
+    func testWithNoLoopThePlayerSaysHowToLoop() throws {
+        // Arrange
+        let app = launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        let words = "To loop a part, drag across it, or press [ and ] as it plays."
+        let hint = app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", words, words)
+        ).firstMatch
+        let shown = hint.waitForExistence(timeout: 5)
+
+        // Act: end a loop a moment in
+        app.buttons["Play"].click()
+        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
+        app.typeKey("]", modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(shown)
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     func testALoopShowsItsPassAndCanStopAfterSome() throws {
         // Arrange

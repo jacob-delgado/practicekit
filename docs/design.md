@@ -983,7 +983,9 @@ suggestion the user takes is recorded.
 - **Player:** sections **suggested** from repeated parts of the audio and
   marked unconfirmed ("Chorus?", dashed) until *Looks right* or edited; hover
   shows the time; drag across the waveform to select a passage, then *Play
-  selection*, *Loop*, *Save as section…*; instruments on/off ("Off: you play
+  selection*, *Loop*, *Save as section…*; with no loop, the line under the
+  waveform says so ("To loop a part, drag across it, or press [ and ] as
+  it plays."); instruments on/off ("Off: you play
   this"); speed and key; metronome.
 - A banner says what is being recorded: *Practicing*, *Just playing*,
   *Revisiting a mastered song*, or *In today's session*.
