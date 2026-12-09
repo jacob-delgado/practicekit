@@ -182,7 +182,7 @@ extension PlayerControls {
     /// "Accent on click 2 of 4": where Move Accent has put the accent,
     /// counting from the first click played.
     fileprivate var accentPlace: String {
-        "Accent on click \(model.accentOffset + 1) of \(model.beatsPerBar)"
+        "Accent on click \(model.bar.accentPlace) of \(model.bar.beats)"
     }
 
     /// "On the song's beats" once the tempo is confirmed and the click

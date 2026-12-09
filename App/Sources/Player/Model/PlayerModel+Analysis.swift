@@ -53,24 +53,35 @@ extension PlayerModel {
     }
 
     /// The click plays the beats its grid picks now that the song's tempo
-    /// or the beats found changed, its bar fitted to them.
-    func regrid() {
+    /// changed from `old`'s, and its bar follows the change onto a waltz
+    /// or off one (``ClickBar/follow(from:to:)``): only as the tempo
+    /// changes, not as the song opens, so a bar chosen after stays. Before
+    /// the beats are found, which grid either tempo clicks isn't known
+    /// yet: the bar follows once they are.
+    func regrid(from old: Song) {
         player?.clickGrid = clickGrid
-        fitBarToClick()
+        guard foundBeatsBPM != nil else {
+            if songAwaitingBeats == nil { songAwaitingBeats = old }
+            return
+        }
+        bar.follow(from: savedGrid(of: old), to: savedGrid(of: song))
     }
 
-    /// Puts the bar at 3 when the click splits each beat found in three: a
-    /// waltz heard once a bar, whose bars are 3 clicks (or 6), never 2 or
-    /// 4, with the accent back on the first click. Not for a tempo only
-    /// tried in Song Tempo, which may yet be cancelled.
-    private func fitBarToClick() {
-        let saved = ClickGrid(
+    /// The click plays the beats just found, and its bar follows a change
+    /// of tempo made while they were still to be found.
+    func beatsFound() {
+        player?.clickGrid = clickGrid
+        guard foundBeatsBPM != nil, let old = songAwaitingBeats else { return }
+        songAwaitingBeats = nil
+        bar.follow(from: savedGrid(of: old), to: savedGrid(of: song))
+    }
+
+    /// The click's grid for `song`'s saved tempo: not one only tried in
+    /// Song Tempo, which may yet be cancelled.
+    private func savedGrid(of song: Song) -> ClickGrid {
+        ClickGrid(
             fullSpeedBPM: song.info.isTempoConfirmed ? song.info.fullSpeedBPM : nil,
             foundBPM: foundBeatsBPM)
-        let fitting = saved.beatsInABar(fitting: beatsPerBar)
-        guard fitting != beatsPerBar else { return }
-        beatsPerBar = fitting
-        accentOffset = 0
     }
 
     /// The confirmed tempo at the current speed, when the click doesn't play

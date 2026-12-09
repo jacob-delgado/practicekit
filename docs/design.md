@@ -120,15 +120,19 @@ Two strips stay visible on every screen, and the bar holds the click:
      it, and in the Playback menu) moves the accent on one click, around
      the bar; it is saved with the song, and beside the button the row
      says where the accent is ("Accent on click 2 of 4"), as a move
-     can't be heard while paused. A click on every third beat found
+     can't be heard while paused; a shorter bar keeps it within the bar,
+     as the click plays it. A click on every third beat found
      plays dotted beats, and a player who reads 6/8 and picks 6 would
      hear an accent every third bar, so the row says "Count the clicks,
      not the quick notes between them: usually 4 a bar, or 2 in a song
      in 6/8." A click splitting each beat found in three is a waltz heard
-     once a bar, 3 clicks to it (or 6), never 2 or 4: when the tempo or
-     the beats found make it so, *Beats in a bar* goes to 3, the accent
-     back on the first click, and the row says "Count the clicks: a waltz
-     has 3 a bar." (", so choose 3." if 2 or 4 is chosen again).
+     once a bar, 3 clicks to it (or 6), never 2 or 4: when a change of
+     the song's tempo makes it so (one made before the beats are found,
+     once they are), *Beats in a bar* goes to 3, the accent back on the
+     first click, and a change that takes the click off the waltz again
+     (Undo) puts back the bar there was; Redo fits it again. The row says
+     "Count the clicks: a waltz has 3 a bar." (", so choose 3." if 2 or 4
+     is chosen after, which stays chosen until the tempo changes).
    - The session's buttons never shrink for it: the click shows as much as
      fits, from everything (with the step's tempo in words) down to the
      tempo alone and then the start button alone, an icon filled while it

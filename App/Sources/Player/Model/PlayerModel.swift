@@ -21,7 +21,7 @@ final class PlayerModel {
     /// replaces it (PlayerModel+Tempo.swift), and the library read again
     /// after a correction in any window does too (PlayerView). The click
     /// follows its tempo straight away.
-    var song: Song { didSet { regrid() } }
+    var song: Song { didSet { regrid(from: oldValue) } }
     /// The song's separated tracks: a song without them has no player.
     let stems: StemFiles
     /// Where a save beside the song that fails is said, with Try Again.
@@ -116,7 +116,11 @@ final class PlayerModel {
     var hasBeats = false
     /// The tempo of the beats found in the drums, which the click plays
     /// at, or a share of (``clickGrid``); nil until they are found.
-    var foundBeatsBPM: Double? { didSet { regrid() } }
+    var foundBeatsBPM: Double? { didSet { beatsFound() } }
+    /// The song as it was before its tempo changed while its beats were
+    /// still to be found, so the click's bar follows the change once they
+    /// are (``regrid(from:)``); nil otherwise.
+    @ObservationIgnored var songAwaitingBeats: Song?
     /// How hard each beat found is struck, for which of them a thinned
     /// click starts from; set before ``foundBeatsBPM``.
     var beatStrengths: [Double] = []
@@ -153,28 +157,24 @@ final class PlayerModel {
         UserDefaults.standard.object(forKey: AppSettings.songVolume) as? Float ?? 1
     }
 
-    /// Beats in a bar, so the click accents the first.
-    var beatsPerBar = 4 {
+    /// The click's bar: its beats, so the click accents the first, and
+    /// which click the accent falls on.
+    var bar = ClickBar() {
         didSet {
-            player?.beatsPerBar = beatsPerBar
+            player?.beatsPerBar = bar.beats
+            player?.accentOffset = bar.accentOffset
             saveSettings()
         }
     }
 
-    /// How many clicks after the first played the accent falls, so it
-    /// lands on each bar's first beat (``moveAccent()``).
-    var accentOffset = 0 {
-        didSet {
-            player?.accentOffset = accentOffset
-            saveSettings()
-        }
+    /// Beats in a bar, as the person chooses them.
+    var beatsPerBar: Int {
+        get { bar.beats }
+        set { bar.choose(beats: newValue) }
     }
 
-    /// Moves the click's accent to the next click, around the bar: the
-    /// first click played is often not a bar's first beat.
-    func moveAccent() {
-        accentOffset = (accentOffset + 1) % max(beatsPerBar, 1)
-    }
+    /// Moves the click's accent to the next click, around the bar.
+    func moveAccent() { bar.moveAccent() }
 
     /// 1 is as recorded.
     var speed = 1.0 {
@@ -307,8 +307,8 @@ final class PlayerModel {
             player.speed = speed
             player.clickVolume = clickVolume
             player.volume = songVolume
-            player.beatsPerBar = beatsPerBar
-            player.accentOffset = accentOffset
+            player.beatsPerBar = bar.beats
+            player.accentOffset = bar.accentOffset
             player.focus = focus
             self.player = player
             peaks = decoded.peaks
