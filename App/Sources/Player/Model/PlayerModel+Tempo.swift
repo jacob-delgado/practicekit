@@ -18,27 +18,36 @@ extension PlayerModel {
     }
 
     /// Confirms the tempo as found, saving it with `corrector`.
-    func confirmTempo(savingWith corrector: TempoCorrector?) {
-        keep(song.info.confirmingTempo(), savingWith: corrector)
+    func confirmTempo(savingWith corrector: TempoCorrector) {
+        changeTempo(nil, savingWith: corrector)
     }
 
     /// Corrects the tempo by `correction`, saving it with `corrector`, which
-    /// moves the runs and goals at the old tempo with it. Nothing for a
-    /// correction that needs a tempo the song hasn't got.
-    func correctTempo(_ correction: TempoCorrection, savingWith corrector: TempoCorrector?) {
-        guard let info = song.info.correctingTempo(correction) else { return }
-        keep(info, savingWith: corrector)
+    /// moves the runs and goals at the old tempo with it.
+    func correctTempo(_ correction: TempoCorrection, savingWith corrector: TempoCorrector) {
+        changeTempo(correction, savingWith: corrector)
     }
 
-    /// Saves `info` with `corrector`, then plays the song with it. One that
-    /// can't be saved is said, to try again, and the song stays as it was.
-    private func keep(_ info: SongInfo, savingWith corrector: TempoCorrector?) {
-        let (song, sections) = (song, sections)
+    /// Works out the change from the song's files as saved, then saves it.
+    /// Either that can't be done is said, to try again; trying a failed
+    /// save again saves the change worked out the first time.
+    private func changeTempo(_ correction: TempoCorrection?, savingWith corrector: TempoCorrector) {
+        let song = song
         problems.attempt(.notSaved("\(song.name)'s tempo", of: song.folder)) { [weak self] in
-            try corrector?.save(info, for: song, sections: sections)
+            guard let saving = try corrector.saving(correction, for: song) else { return }
+            self?.save(saving, with: corrector)
+        }
+    }
+
+    /// Saves `saving` with `corrector`, then plays the song with its new
+    /// info. One that can't be saved is said, and the song stays as it was.
+    private func save(_ saving: TempoCorrector.Saving, with corrector: TempoCorrector) {
+        let song = saving.song
+        problems.attempt(.notSaved("\(song.name)'s tempo", of: song.folder)) { [weak self] in
+            try corrector.save(saving)
             self?.song = Song(
                 name: song.name, relativePath: song.relativePath, folder: song.folder,
-                stems: song.stems, info: info, coverArt: song.coverArt)
+                stems: song.stems, info: saving.info, coverArt: song.coverArt)
         }
     }
 }

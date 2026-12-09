@@ -100,8 +100,11 @@ extension PlayerControls {
                 .accessibilityLabel("Tempo: \(line)")
                 .help("Correct the song's tempo, its full speed (⌥⌘B)")
             if model.isTempoEstimated {
-                Button("Looks Right") { model.confirmTempo(savingWith: corrector) }
-                    .help("Keep the tempo found as the song's full speed")
+                Button("Looks Right") {
+                    if let corrector { model.confirmTempo(savingWith: corrector) }
+                }
+                .disabled(corrector == nil)
+                .help("Keep the tempo found as the song's full speed")
             }
         }
     }
