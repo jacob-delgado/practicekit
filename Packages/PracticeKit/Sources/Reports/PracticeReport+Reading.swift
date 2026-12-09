@@ -1,4 +1,5 @@
 import Foundation
+import Journal
 import Practice
 
 extension PracticeReport.Step {
@@ -6,8 +7,8 @@ extension PracticeReport.Step {
     /// cold run, then each clean and each missed rep's tempo over the
     /// step's own stretch of the song, then what else its reps were over,
     /// then its minutes of chord changes. "Cold run clean at 60 BPM ·
-    /// clean at 61, 63, 65, 65 BPM · missed at 67 BPM · loop 1:02–1:08: 5
-    /// clean at 70 BPM, 1 missed, 8 min"; from a report made before reps
+    /// clean at 61, 63, 65, 65 BPM · miss at 67 BPM · loop 1:02–1:08: 5
+    /// clean at 70 BPM, 1 miss, 8 min"; from a report made before reps
     /// were kept, its tally's line. Nil when nothing was played or timed.
     public var line: String? {
         guard let reps else { return tally.line }
@@ -15,8 +16,8 @@ extension PracticeReport.Step {
         let parts =
             reps.filter(\.isColdRun).map(Self.coldRun)
             + [
-                Self.say("clean", warm.filter(\.isClean)),
-                Self.say("missed", warm.filter { !$0.isClean }),
+                Self.say(clean: warm.filter(\.isClean)),
+                Self.say(misses: warm.filter { !$0.isClean }),
             ].compactMap { $0 }
             + tally.passages.map(\.line)
             + tally.changeLines
@@ -25,22 +26,35 @@ extension PracticeReport.Step {
             .joined(separator: " · ")
     }
 
-    /// "cold run clean at 60 BPM", or without a tempo "cold run missed".
+    /// "cold run clean at 60 BPM", or without a tempo "cold run not clean".
     private static func coldRun(_ rep: PracticeReport.Rep) -> String {
-        "cold run \(rep.isClean ? "clean" : "missed")"
+        "cold run \(rep.isClean ? "clean" : "not clean")"
             + (rep.tempoBPM.map { " at \($0) BPM" } ?? "")
     }
 
-    /// `reps` as `word` says them: "clean at 61, 63 BPM" when each has a
-    /// tempo, "2 clean" when none has, "2 clean, 1 at 70 BPM" between;
-    /// nil for none.
-    private static func say(_ word: String, _ reps: [PracticeReport.Rep]) -> String? {
+    /// Clean `reps`: "clean at 61, 63 BPM" when each has a tempo, "2
+    /// clean" when none has, "2 clean, 1 at 70 BPM" between; nil for none.
+    private static func say(clean reps: [PracticeReport.Rep]) -> String? {
+        say(reps, as: "clean", counted: { "\($0) clean" })
+    }
+
+    /// Reps not clean, as the button names them: "miss at 67 BPM",
+    /// "misses at 67, 70 BPM", "1 miss", "2 misses, 1 at 70 BPM".
+    private static func say(misses reps: [PracticeReport.Rep]) -> String? {
+        say(reps, as: reps.count == 1 ? "miss" : "misses", counted: { StepTally.misses($0) })
+    }
+
+    /// `reps` as `word` says their tempos, `counted` their number; nil for
+    /// none.
+    private static func say(
+        _ reps: [PracticeReport.Rep], as word: String, counted: (Int) -> String
+    ) -> String? {
         guard !reps.isEmpty else { return nil }
         let tempos = reps.compactMap(\.tempoBPM)
-        if tempos.isEmpty { return "\(reps.count) \(word)" }
+        if tempos.isEmpty { return counted(reps.count) }
         let list = "\(listing(tempos)) BPM"
         return tempos.count == reps.count
-            ? "\(word) at \(list)" : "\(reps.count) \(word), \(tempos.count) at \(list)"
+            ? "\(word) at \(list)" : "\(counted(reps.count)), \(tempos.count) at \(list)"
     }
 
     /// The tempos in the order played, three or more alike in a row as

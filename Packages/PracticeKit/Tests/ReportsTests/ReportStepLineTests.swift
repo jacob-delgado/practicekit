@@ -50,7 +50,7 @@ struct ReportStepLineTests {
         let line = report.sessions.first?.steps.first?.line
 
         // Assert
-        #expect(line == "Cold run clean at 60 BPM · clean at 61, 63, 65, 65 BPM · missed at 67 BPM")
+        #expect(line == "Cold run clean at 60 BPM · clean at 61, 63, 65, 65 BPM · miss at 67 BPM")
     }
 
     @Test func aLongRunAtOneTempoIsCountedOnce() throws {
@@ -63,7 +63,7 @@ struct ReportStepLineTests {
         let line = report.sessions.first?.steps.first?.line
 
         // Assert
-        #expect(line == "Cold run missed at 76 BPM · clean at 80 ×6 BPM")
+        #expect(line == "Cold run not clean at 76 BPM · clean at 80 ×6 BPM")
     }
 
     @Test func repsWithoutATempoAreCounted() throws {
@@ -76,7 +76,20 @@ struct ReportStepLineTests {
         let line = report.sessions.first?.steps.first?.line
 
         // Assert
-        #expect(line == "2 clean, 1 at 70 BPM · 1 missed")
+        #expect(line == "2 clean, 1 at 70 BPM · 1 miss")
+    }
+
+    @Test func twoMissesAreSaidAsMisses() throws {
+        // Arrange
+        let report = try Self.report(ofReps: [
+            Self.clean(at: 61), Self.missed(at: 67), Self.missed(at: 70),
+        ])
+
+        // Act
+        let line = report.sessions.first?.steps.first?.line
+
+        // Assert
+        #expect(line == "Clean at 61 BPM · misses at 67, 70 BPM")
     }
 
     @Test func aSessionSaysItsSongsFullSpeed() throws {

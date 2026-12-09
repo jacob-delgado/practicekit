@@ -236,7 +236,7 @@ struct PracticeReportTests {
 
         // Assert
         let reported = try #require(report.sessions.first?.steps.first)
-        #expect(reported.tally.line == "2 clean at 80–88 BPM, 0 missed; G→C: 21 in a minute")
+        #expect(reported.tally.line == "2 clean at 80–88 BPM, 0 misses; G→C: 21 in a minute")
     }
 
     @Test func aReportSaysWhatLoopAStepsRunsWereOver() throws {
@@ -269,7 +269,7 @@ struct PracticeReportTests {
         let reported = try #require(opened.sessions.first?.steps.first)
         #expect(
             reported.line
-                == "Clean at 70 BPM · loop 1:02–1:08: 2 clean at 76 BPM, 0 missed, 2 min")
+                == "Clean at 70 BPM · loop 1:02–1:08: 2 clean at 76 BPM, 0 misses, 2 min")
         #expect(opened.tempoTrends().first?.bests == [70])
     }
 
@@ -303,7 +303,7 @@ struct PracticeReportTests {
         // Assert: the steps' lines say what those reports kept
         #expect(read.sessions.count == 2)
         #expect(read.sessions.allSatisfy { $0.ending == nil })
-        #expect(read.sessions.first?.steps.first?.line == "1 clean, 1 missed")
+        #expect(read.sessions.first?.steps.first?.line == "1 clean, 1 miss")
     }
 
     @Test func aReportFromBeforeRecordingsStillOpens() throws {

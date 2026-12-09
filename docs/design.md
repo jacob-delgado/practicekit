@@ -485,10 +485,12 @@ rep). A cold run of one part of the song (a session on its chorus) is
 that part's, never the whole song's: it counts toward neither the chart's
 cold runs nor the step below. The summary names it the same way and says how it went, and
 so does the Journal: each song step's line starts with its cold run or
-first run ("cold run clean; 4 clean at 80–88 BPM, 1 missed"). Those
+first run ("cold run not clean; 4 clean at 80–88 BPM, 1 miss": a run
+not clean is a miss, the button's word, never "missed", which reads as
+skipped). Those
 counts are of runs over the step's own stretch of the song; runs over
 anything else follow, each with its count, tempos and the minutes spent
-on it ("loop 1:02–1:08: 5 clean at 70 BPM, 1 missed, 8 min", or a
+on it ("loop 1:02–1:08: 5 clean at 70 BPM, 1 miss, 8 min", or a
 section by its name), and a shared report says the same. In a step on
 one part, the whole song's runs are the step's own, as the coach passes
 it on them.
@@ -1102,8 +1104,10 @@ suggestion the user takes is recorded.
   song worked on longest in between, even one with no figure, ends
   them.
 - **Right:** days newest first, each **collapsible**. Collapsed: date,
-  *Lesson* badge, minutes against plan, a colored dot and words for how it
-  felt, goals met, songs. Expanded: summary, key numbers, goals, what
+  *Lesson* badge, minutes against plan first and then the runs ("22 of
+  30 min · 14 clean, 3 misses": showing up is the habit a novice
+  controls, and the 12-week block measures it), a colored dot and words
+  for how it felt, goals met, songs. Expanded: summary, key numbers, goals, what
   happened (time-stamped), the person's notes ("What broke, and what fixed
   it"), teacher comments, and *Mark as Lesson Day* (or *Unmark Lesson
   Day*); on a lesson day, above it, "How was the lesson?" with the same
@@ -1373,7 +1377,7 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   own journal. Each session says its song's full speed and how it felt
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
   teacher judges readiness to move up by: "Cold run clean at 60 BPM · clean
-  at 61, 63, 65, 65 BPM · missed at 67 BPM" (three or more alike in a row
+  at 61, 63, 65, 65 BPM · miss at 67 BPM" (three or more alike in a row
   as "80 ×6"). Each take is heard under its session (the last on its song
   that began that day before it), as "Take, 3:41 PM"; a take no session
   claims is listed under *Recordings*. At the top, *Best Clean Tempo Each

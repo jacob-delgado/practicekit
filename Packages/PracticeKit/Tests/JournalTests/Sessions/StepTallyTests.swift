@@ -20,9 +20,9 @@ struct StepTallyTests {
     }
 
     @Test(arguments: [
-        (StepTally(clean: 4, missed: 1, cleanTempos: 80...88), "4 clean at 80–88 BPM, 1 missed"),
-        (StepTally(clean: 3, missed: 0, cleanTempos: 88...88), "3 clean at 88 BPM, 0 missed"),
-        (StepTally(clean: 0, missed: 2), "0 clean, 2 missed"),
+        (StepTally(clean: 4, missed: 1, cleanTempos: 80...88), "4 clean at 80–88 BPM, 1 miss"),
+        (StepTally(clean: 3, missed: 0, cleanTempos: 88...88), "3 clean at 88 BPM, 0 misses"),
+        (StepTally(clean: 0, missed: 2), "0 clean, 2 misses"),
         (
             StepTally(
                 clean: 0, missed: 0,
@@ -33,7 +33,7 @@ struct StepTallyTests {
             StepTally(
                 clean: 2, missed: 1,
                 changes: [.init(change: "G→C", count: 21), .init(change: "C→D", count: 15)]),
-            "2 clean, 1 missed; G→C: 21 in a minute; C→D: 15 in a minute"
+            "2 clean, 1 miss; G→C: 21 in a minute; C→D: 15 in a minute"
         ),
     ])
     func aTallyReadsAsALine(tally: StepTally, line: String) {
@@ -47,11 +47,11 @@ struct StepTallyTests {
     @Test(arguments: [
         (
             StepTally.FirstRun(isDaysColdRun: true, isClean: true),
-            "cold run clean; 4 clean, 1 missed"
+            "cold run clean; 4 clean, 1 miss"
         ),
         (
             StepTally.FirstRun(isDaysColdRun: false, isClean: false),
-            "first run missed; 4 clean, 1 missed"
+            "first run not clean; 4 clean, 1 miss"
         ),
     ])
     func aSongStepsLineLeadsWithItsFirstRun(firstRun: StepTally.FirstRun, line: String) {
@@ -97,7 +97,7 @@ struct StepTallyTests {
                 StepTally.FirstRun(isDaysColdRun: true, isClean: true),
                 StepTally.FirstRun(isDaysColdRun: false, isClean: false),
             ])
-        #expect(tallies[1].line == "first run missed; 1 clean at 80 BPM, 1 missed")
+        #expect(tallies[1].line == "first run not clean; 1 clean at 80 BPM, 1 miss")
     }
 
     @Test func aSongStepInALaterStretchMarksItsFirstRunAndEyesClosedNone() throws {
@@ -155,7 +155,7 @@ struct StepTallyTests {
         // Assert
         #expect(
             said
-                == "4 clean at 80–88 BPM, 1 missed; Chorus: 5 clean at 70 BPM, 0 missed, 8 min; loop 1:02–1:08: 5 clean at 70–72 BPM, 1 missed, 3 min; the whole song: 1 clean, 0 missed"
+                == "4 clean at 80–88 BPM, 1 miss; Chorus: 5 clean at 70 BPM, 0 misses, 8 min; loop 1:02–1:08: 5 clean at 70–72 BPM, 1 miss, 3 min; the whole song: 1 clean, 0 misses"
         )
     }
 
