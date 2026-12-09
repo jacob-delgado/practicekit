@@ -146,6 +146,23 @@ jobs:
           name: ui-test-results-${{ matrix.shard }}
           path: tmp/DerivedData.noindex/Logs/Test/*.xcresult
           retention-days: 7
+      # The seconds each class took, to refresh scripts/ui-test-seconds.txt
+      # from; a measure that fails never fails the run.
+      - name: Measure the UI test classes
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          seconds="$(scripts/ui-test-seconds.sh tmp/DerivedData.noindex/Logs/Test/*.xcresult)"
+          printf '%s\n' "${seconds}" | tee "tmp/ui-test-seconds-${SHARD}.txt"
+        env:
+          SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ui-test-seconds-${{ matrix.shard }}
+          path: tmp/ui-test-seconds-${{ matrix.shard }}.txt
+          if-no-files-found: ignore
+          retention-days: 7
       # Each part covers only its screens; ui-coverage checks them together.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
