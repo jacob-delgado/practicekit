@@ -14,8 +14,9 @@ final class LessonDayUITests: XCTestCase {
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Journal"].click()
         let today = Date.now.formatted(.dateTime.month(.wide).day())
-        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(today):"))
-            .firstMatch
+        let cell = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):")
+        ).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.rightClick()
         app.menuItems["Mark as Lesson Day"].click()
@@ -58,8 +59,9 @@ final class LessonDayUITests: XCTestCase {
 
         // Assert: the day is a lesson day, and can be unmarked
         let today = Date.now.formatted(.dateTime.month(.wide).day())
-        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(today):"))
-            .firstMatch
+        let cell = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):")
+        ).firstMatch
         XCTAssertTrue(app.buttons["Unmark Lesson Day"].waitForExistence(timeout: 5))
         XCTAssertTrue(cell.label.hasSuffix("lesson day"), cell.label)
     }

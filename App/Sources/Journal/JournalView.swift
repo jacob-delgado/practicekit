@@ -158,8 +158,10 @@ struct JournalView: View {
 }
 
 /// A calendar day: its number, a mark for a full or short practice day, and
-/// a mark for a lesson. Clicking a day with practice opens it below;
-/// Control-clicking marks or unmarks a lesson day.
+/// a mark for a lesson. Today's number is in a filled circle, as a
+/// calendar marks it; a day still to come has no practice mark, where an
+/// empty ring read as a day missed. Clicking a day with practice opens it
+/// below; Control-clicking marks or unmarks a lesson day.
 private struct DayCell: View {
     let date: Date
     let day: JournalDay?
@@ -173,11 +175,14 @@ private struct DayCell: View {
             if day != nil || quizTaken { open() }
         } label: {
             VStack(spacing: 2) {
-                Text(date.formatted(.dateTime.day()))
+                number
                 HStack(spacing: 2) {
+                    // Hidden, not left out, so every row keeps its height.
                     Image(systemName: symbol)
                         .foregroundStyle(
-                            day == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green))
+                            day == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green)
+                        )
+                        .opacity(isToCome ? 0 : 1)
                     if isLesson {
                         Image(systemName: "graduationcap.fill").foregroundStyle(.purple)
                     }
@@ -192,7 +197,7 @@ private struct DayCell: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            "\(date.formatted(.dateTime.month(.wide).day())): \(meaning)\(isLesson ? ", lesson day" : "")\(quizTaken ? ", daily quiz" : "")"
+            "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(meaning)\(isLesson ? ", lesson day" : "")\(quizTaken ? ", daily quiz" : "")"
         )
         .accessibilityHint(day == nil && !quizTaken ? "" : "Opens the day")
         .contextMenu {
@@ -200,6 +205,24 @@ private struct DayCell: View {
         }
         .accessibilityAction(
             named: isLesson ? "Unmark Lesson Day" : "Mark as Lesson Day", toggleLesson)
+    }
+
+    @ViewBuilder private var number: some View {
+        let text = Text(date.formatted(.dateTime.day()))
+        if isToday {
+            text.fontWeight(.bold).foregroundStyle(.white)
+                .frame(minWidth: 22, minHeight: 22)
+                .background(Circle().fill(Color.accentColor))
+        } else {
+            text.frame(minHeight: 22)
+        }
+    }
+
+    private var isToday: Bool { Calendar.current.isDateInToday(date) }
+
+    /// A day after today, which can't have been practiced yet.
+    private var isToCome: Bool {
+        date > Calendar.current.startOfDay(for: .now) && !isToday
     }
 
     private var symbol: String {
@@ -214,7 +237,7 @@ private struct DayCell: View {
         switch day?.kind {
         case .full: "practiced"
         case .short: "short practice"
-        case nil: "no practice"
+        case nil: isToCome ? "still to come" : "no practice"
         }
     }
 }
