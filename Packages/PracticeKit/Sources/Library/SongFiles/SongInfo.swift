@@ -124,8 +124,27 @@ public struct SongInfo: Equatable, Sendable {
     /// disagree; if that fails too, ``Disagreement`` says they do.
     public func save(to url: URL, over previous: SongInfo, alongside: () throws -> Void) throws {
         try save(to: url)
+        try Self.doing(alongside, orPuttingBack: previous, at: url)
+    }
+
+    /// Puts the info back at `url` as it was before `current` was saved
+    /// over it, estimated again if it was, as an undo does; then does
+    /// `alongside` (the journal's runs moved back). If that fails, `current`
+    /// is put back before the failure is passed on, or ``Disagreement``
+    /// says it couldn't be.
+    public func putBack(to url: URL, over current: SongInfo, alongside: () throws -> Void) throws {
+        try putBack(at: url)
+        try Self.doing(alongside, orPuttingBack: current, at: url)
+    }
+
+    /// Does `change`; if it fails, puts `previous` back at `url` before
+    /// passing the failure on, or throws ``Disagreement`` when that fails
+    /// too.
+    private static func doing(
+        _ change: () throws -> Void, orPuttingBack previous: SongInfo, at url: URL
+    ) throws {
         do {
-            try alongside()
+            try change()
         } catch let changeFailure {
             do {
                 try previous.putBack(at: url)
