@@ -65,9 +65,32 @@ public final class LibraryProblems {
         }
     }
 
+    /// Work that saved one thing but couldn't do what goes with it, nor
+    /// undo the first: thrown by the work, it is said in place of the
+    /// problem the work was attempted as, and Try Again redoes the work.
+    public struct PartlySaved: Error {
+        /// What was saved: "Harbor Road's new tempo".
+        public let saved: String
+        /// What couldn't be done with it: "move the runs played at its old
+        /// tempo to match".
+        public let notDone: String
+
+        /// `saved` was saved, but `notDone` couldn't be done.
+        public init(saved: String, notDone: String) {
+            self.saved = saved
+            self.notDone = notDone
+        }
+    }
+
     private struct Failed {
         let problem: Problem
         let work: @MainActor () throws -> Void
+        /// What the work saved before it failed, when it says so.
+        var partly: PartlySaved?
+
+        var sentence: String {
+            partly.map { "Saved \($0.saved), but couldn't \($0.notDone)." } ?? problem.sentence
+        }
     }
 
     /// Work that failed, oldest first; a read, or a save of a subject, only
@@ -104,7 +127,7 @@ public final class LibraryProblems {
             }
             .joined(separator: " ")
         }
-        return latest.problem.sentence
+        return latest.sentence
             + " Check that your Mac has free space and your library's drive is connected, "
             + "then try again."
     }
@@ -130,7 +153,7 @@ public final class LibraryProblems {
             try work()
             return true
         } catch {
-            failed.append(Failed(problem: problem, work: work))
+            failed.append(Failed(problem: problem, work: work, partly: error as? PartlySaved))
             return false
         }
     }

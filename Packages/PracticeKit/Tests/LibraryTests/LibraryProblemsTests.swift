@@ -33,6 +33,25 @@ struct LibraryProblemsTests {
         #expect(problems.canTryAgain)
     }
 
+    @Test func workSavedOnlyInPartSaysWhatWasSavedAndWhatWasnt() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.attempt(.notSaved("Harbor Road's tempo", of: "Harbor Road")) {
+            throw LibraryProblems.PartlySaved(
+                saved: "Harbor Road's new tempo",
+                notDone: "move the runs played at its old tempo to match")
+        }
+
+        // Assert
+        #expect(
+            problems.message?.hasPrefix(
+                "Saved Harbor Road's new tempo, but couldn't move the runs played at its old "
+                    + "tempo to match. ") == true)
+        #expect(problems.canTryAgain)
+    }
+
     @Test func aFailedReadSaysWhatCouldNotBeRead() {
         // Arrange
         let problems = LibraryProblems()
