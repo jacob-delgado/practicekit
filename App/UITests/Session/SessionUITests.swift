@@ -48,15 +48,15 @@ final class SessionUITests: XCTestCase {
         // Act: start
         app.toolbars.buttons["Start Session"].click()
 
-        // Assert: said with the cold run, naming its miss
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["\(clean) Unsure? Choose It Wasn't."].exists)
+        // Assert: said with the cold run
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["\(clean) Unsure? Call it a miss."].exists)
 
         // Act: the cold run
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
 
         // Assert: said with the reps after it
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Clean in a row"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["\(clean) Unsure? Call it a miss."].exists)
     }
 
@@ -96,10 +96,10 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
 
         // Act: cold run, five clean, finish and rate it
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         let passed = app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5)
         app.finishSession()
@@ -121,8 +121,8 @@ final class SessionUITests: XCTestCase {
         // Arrange: a first sitting on Song A, its cold run played
         let app = launchToday()
         app.startSession()
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         app.stopSession()
         let firstNamesTheColdRun = app.sheets.staticTexts["Cold run"].exists
         app.sheets.buttons["Done"].click()
@@ -133,7 +133,7 @@ final class SessionUITests: XCTestCase {
             "First run: play it once, straight through. Today's cold run came earlier; this one counts toward 5 clean in a row."
         ]
         .waitForExistence(timeout: 10)
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
         app.stopSession()
 
         // Assert: asked for, and saved as, the sitting's first run
@@ -160,8 +160,8 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["It Wasn't"].waitForExistence(timeout: 10))
-        app.buttons["It Wasn't"].click()
+        XCTAssertTrue(app.buttons["Miss"].waitForExistence(timeout: 10))
+        app.buttons["Miss"].click()
         for _ in 0..<3 { app.typeKey(.delete, modifierFlags: []) }
         XCTAssertTrue(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 5))
 
@@ -264,7 +264,7 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        let clean = app.buttons["It Was Clean"]
+        let clean = app.buttons["Clean"]
         XCTAssertTrue(clean.waitForExistence(timeout: 10))
 
         // Act: pause from the keyboard, then press Return
@@ -289,8 +289,8 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
 
         // Act
         app.buttons["I'm Stuck"].click()
@@ -309,8 +309,8 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         app.buttons["I'm Stuck"].click()
 
         // Act

@@ -130,8 +130,8 @@ final class PlanUITests: XCTestCase {
         // Arrange: a first sitting on Song A, its cold run played
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession()
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         app.stopSession()
         app.sheets.buttons["Done"].click()
 

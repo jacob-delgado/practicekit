@@ -18,14 +18,14 @@ struct CoachView: View {
                         : "First run: play it once, straight through. Today's cold run came earlier; this one counts toward \(model.coach.target) clean in a row."
                 )
                 // Above the buttons it decides.
-                Text(Rep.coldRunCleanMeans)
+                Text(Rep.cleanMeans)
                 if model.coldRunIsOverALoop {
                     TintedIconLabel.problem(
                         "Today's cold run is the whole song: clear the loop first.")
                     Button("Clear Loop") { player?.setLoop(nil) }
                         .help("Clear Loop (\\)")
                 }
-                RunButtons(clean: "It Was Clean", miss: "It Wasn't") { model.record($0) }
+                RunButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             } else if model.coach.isDone {
                 ColdRunDone(model: model)
@@ -64,7 +64,7 @@ struct CoachView: View {
                         .help("Name the loop as a section, so its runs are charted (⌥⌘S)")
                 }
                 Text(Rep.cleanMeans)
-                RunButtons(clean: "Clean", miss: "Miss") { model.record($0) }
+                RunButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             }
             // A step with nothing left to play has nothing to help with.
@@ -132,12 +132,10 @@ private struct FirstRunLine: View {
     }
 }
 
-/// Clean and Miss, each with its key beside it, since a hand on the
-/// guitar reaches for a key, not the pointer: in a row, or one under the
-/// other where a row doesn't fit.
+/// Clean and Miss, the cold run's too, each with its key beside it, since
+/// a hand on the guitar reaches for a key, not the pointer: in a row, or
+/// one under the other where a row doesn't fit.
 private struct RunButtons: View {
-    let clean: String
-    let miss: String
     let record: (Rep) -> Void
 
     var body: some View {
@@ -150,14 +148,14 @@ private struct RunButtons: View {
     @ViewBuilder
     private var buttons: some View {
         HStack(spacing: 4) {
-            Button(clean) { record(.clean) }
-                .help("\(clean) (Return)")
+            Button("Clean") { record(.clean) }
+                .help("Clean (Return)")
                 .accessibilityHint("Or press Return.")
             KeyCap(symbol: "↩", key: "Return")
         }
         HStack(spacing: 4) {
-            Button(miss) { record(.miss) }
-                .help("\(miss) (Delete)")
+            Button("Miss") { record(.miss) }
+                .help("Miss (Delete)")
                 .accessibilityHint("Or press Delete.")
             KeyCap(symbol: "⌫", key: "Delete")
         }
@@ -353,8 +351,6 @@ private func coachPreview(
 extension Rep {
     /// What counts as clean, said beside Clean and Miss wherever they are.
     static let cleanMeans = "\(cleanDefinition) Unsure? Call it a miss."
-    /// The same beside the cold run's buttons, naming its miss.
-    static let coldRunCleanMeans = "\(cleanDefinition) Unsure? Choose It Wasn't."
     /// What a pass says, under it where no tempo goes with it: a day's
     /// pass could be a good day, so it claims no more than today.
     static let passedMeans = "Not luck today."

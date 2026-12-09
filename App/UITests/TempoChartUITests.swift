@@ -21,9 +21,9 @@ final class TempoChartUITests: XCTestCase {
         app.sheets.buttons["Done"].click()
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Good: the session"].click()
@@ -62,7 +62,7 @@ final class TempoChartUITests: XCTestCase {
         let mute = app.switches["Mute Guitar & Other"]
         XCTAssertTrue(mute.waitForExistence(timeout: 5))
         mute.click()
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Done"].click()
@@ -92,8 +92,8 @@ final class TempoChartUITests: XCTestCase {
         // song
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession("5 min", song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.loopSection("Chorus")
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
@@ -129,8 +129,8 @@ final class TempoChartUITests: XCTestCase {
         // charted
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession("5 min", song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.loopSection("Chorus")
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
@@ -160,8 +160,8 @@ final class TempoChartUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 90", "Song 120"]).launch()
         for song in ["Song 90", "Song 120"] {
             app.startSession("5 min", song: song)
-            XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-            app.buttons["It Was Clean"].click()
+            XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+            app.buttons["Clean"].click()
             for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
             app.finishSession()
             app.sheets.buttons["Done"].click()

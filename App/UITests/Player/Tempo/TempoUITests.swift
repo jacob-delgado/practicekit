@@ -96,7 +96,7 @@ final class TempoUITests: XCTestCase {
         app.startSession(song: "Song 120")
         XCTAssertTrue(
             app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
         let before = "Cold run: clean at full speed (120 BPM)"
         XCTAssertTrue(app.staticTexts[before].waitForExistence(timeout: 5), before)
         app.typeKey("b", modifierFlags: [.command, .option])
@@ -120,8 +120,8 @@ final class TempoUITests: XCTestCase {
         // the coach's help
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
-        XCTAssertTrue(app.buttons["It Wasn't"].waitForExistence(timeout: 10))
-        app.buttons["It Wasn't"].click()
+        XCTAssertTrue(app.buttons["Miss"].waitForExistence(timeout: 10))
+        app.buttons["Miss"].click()
         app.typeKey(.delete, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
         app.typeKey("b", modifierFlags: [.command, .option])
@@ -179,7 +179,7 @@ final class TempoUITests: XCTestCase {
         let today = Date.now.formatted(.dateTime.month().day())
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Done"].click()

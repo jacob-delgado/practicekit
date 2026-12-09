@@ -108,7 +108,7 @@ final class GoalsUITests: XCTestCase {
         // Act: a session, the cold run then five clean at the song's 120 BPM
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
         for _ in 0..<6 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.buttons["Done"].click()

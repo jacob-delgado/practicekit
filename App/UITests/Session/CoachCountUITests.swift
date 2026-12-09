@@ -10,8 +10,8 @@ final class CoachCountUITests: XCTestCase {
     private func loopingTheOpening(of song: String) -> XCUIApplication {
         let app = FixtureLibrary(songs: [song]).launch()
         app.startSession(song: song)
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         loopTheOpening(in: app)
         XCTAssertTrue(
             app.staticTexts["Clean in a row: a loop, which isn't charted"].waitForExistence(
@@ -54,8 +54,8 @@ final class CoachCountUITests: XCTestCase {
         // song
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession(song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
         XCTAssertTrue(dots(3, in: app).waitForExistence(timeout: 5))
 
@@ -104,7 +104,7 @@ final class CoachCountUITests: XCTestCase {
         // Arrange: Song Parts 120's cold run due
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession(song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
 
         // Act
         app.loopSection("Chorus")
@@ -120,7 +120,7 @@ final class CoachCountUITests: XCTestCase {
         // Arrange: Song Parts 120's cold run due, its chorus looped
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession(song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
         app.loopSection("Chorus")
         let warning = "Today's cold run is the whole song: clear the loop first."
         XCTAssertTrue(app.staticTexts[warning].waitForExistence(timeout: 5))
@@ -228,7 +228,7 @@ final class CoachCountUITests: XCTestCase {
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 15))
-        app.buttons["It Was Clean"].click()
+        app.buttons["Clean"].click()
         XCTAssertTrue(app.staticTexts["Clean in a row"].waitForExistence(timeout: 5))
 
         // Act: Clear Loop, by its key
@@ -245,8 +245,8 @@ final class CoachCountUITests: XCTestCase {
         // song
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession(song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
-        app.buttons["It Was Clean"].click()
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
 
