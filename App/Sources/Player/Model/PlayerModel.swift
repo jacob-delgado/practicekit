@@ -110,6 +110,9 @@ final class PlayerModel {
     /// The tempo of the beats found in the drums, which the click plays
     /// at, or a share of (``clickGrid``); nil until they are found.
     var foundBeatsBPM: Double? { didSet { player?.clickGrid = clickGrid } }
+    /// How hard each beat found is struck, for which of them a thinned
+    /// click starts from; set before ``foundBeatsBPM``.
+    var beatStrengths: [Double] = []
     /// The takes recorded along with this song, oldest first.
     var takes: [TakeFiles.Kept] = []
     /// The takes whose sound couldn't be read, to delete.

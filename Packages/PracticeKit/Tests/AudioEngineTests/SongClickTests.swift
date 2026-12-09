@@ -115,6 +115,26 @@ struct SongClickTests {
         #expect(zip(onsets.dropFirst(), onsets).allSatisfy { $0 - $1 == 44_100 })
     }
 
+    @Test func aThinnedClickPlaysTheBeatsFromWhereItStarts() throws {
+        // Arrange: five beats found half a second apart, clicked every
+        // other one from the first, and from the second
+        let beats = [22_050, 44_100, 66_150, 88_200, 110_250]
+        var fromFirst = Self.control(speed: 1)
+        fromFirst.clickGrid = .thinned(every: 2)
+        var fromSecond = fromFirst
+        fromSecond.clickGrid = .thinned(every: 2, from: 1)
+
+        // Act
+        let first = Self.onsets(try Self.renderer(seconds: 4, beats: beats), fromFirst, blocks: 300)
+        let second = Self.onsets(
+            try Self.renderer(seconds: 4, beats: beats), fromSecond, blocks: 300)
+
+        // Assert: the second and fourth beats, each a beat after the
+        // first and third
+        #expect(first.count == 3)
+        #expect(second == first.dropLast().map { $0 + 22_050 })
+    }
+
     @Test func beatsFoundAtHalfTheTempoClickBetweenToo() throws {
         // Arrange: beats a second apart, the song at twice their tempo
         let renderer = try Self.renderer(seconds: 4, beats: [22_050, 66_150, 110_250])
@@ -192,6 +212,42 @@ struct ClickGridTests {
 
         // Assert
         #expect(grids == [.asFound, .asFound])
+    }
+
+    @Test(arguments: [
+        (strengths: [0.2, 1.0, 0.3, 0.9, 0.1], every: 2, from: 1),
+        (strengths: [1, 2, 5, 1, 2, 5, 1], every: 3, from: 2),
+        (strengths: [4, 1, 1, 4, 1, 1], every: 3, from: 0),
+        (strengths: [2, 2, 2, 2], every: 2, from: 0),
+        (strengths: [], every: 2, from: 0),
+    ])
+    func aThinnedClickStartsOnTheStrongestBeats(strengths: [Double], every: Int, from: Int) {
+        // Act
+        let grid = ClickGrid.thinned(every: every).startingOnStrongest(of: strengths)
+
+        // Assert: from the first of the strongest, the earliest on a tie
+        #expect(grid == .thinned(every: every, from: from))
+    }
+
+    @Test func theStrongestBeatsAreTheStrongestOnAverage() {
+        // Arrange: three soft beats on the first and two loud on the
+        // second, the first stronger in total
+        let strengths = [0.5, 0.7, 0.5, 0.7, 0.5]
+
+        // Act
+        let grid = ClickGrid.thinned(every: 2).startingOnStrongest(of: strengths)
+
+        // Assert
+        #expect(grid == .thinned(every: 2, from: 1))
+    }
+
+    @Test(arguments: [ClickGrid.asFound, .split(into: 2), .split(into: 3)])
+    func aClickOnEveryBeatFoundStartsOnTheFirst(grid: ClickGrid) {
+        // Act
+        let started = grid.startingOnStrongest(of: [0.1, 3, 0.1, 3])
+
+        // Assert
+        #expect(started == grid)
     }
 
     @Test(arguments: [
