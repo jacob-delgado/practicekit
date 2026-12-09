@@ -52,6 +52,9 @@ struct ShareReportSheet: View {
     /// when they couldn't be read, so nothing is shared until the person
     /// can choose which notes to keep private.
     @State private var daysWithNotes: [DayNotes]? = []
+    /// Whether the days chosen hold a session, read with the notes; true
+    /// until read, so the sheet doesn't open saying there's nothing.
+    @State private var hasSessions = true
     /// The last lesson day, read with the days with notes.
     @State private var lastLesson: Date?
     /// The Share button's view, for the share picker to point at.
@@ -122,6 +125,10 @@ struct ShareReportSheet: View {
                     Button("Try Again") { readDays() }
                 }
             }
+            if isEmpty {
+                Text("No practice or recordings in these days yet, so there's nothing to share.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let problem { TintedIconLabel.problem(problem) }
             HStack {
                 Spacer()
@@ -131,10 +138,10 @@ struct ShareReportSheet: View {
                 // it; services that can't take a folder aren't offered.
                 Button("Share…") { share() }
                     .background(ShareAnchor(view: $shareAnchor))
-                    .disabled(daysWithNotes == nil)
+                    .disabled(daysWithNotes == nil || isEmpty)
                 Button("Save Report…") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(daysWithNotes == nil)
+                    .disabled(daysWithNotes == nil || isEmpty)
             }
         }
         .padding(20)
@@ -163,6 +170,7 @@ struct ShareReportSheet: View {
             ).max()
             lastLesson = lesson
             let sessions = try journal.sessions(for: person, in: interval(lastLesson: lesson))
+            hasSessions = !sessions.isEmpty
             let byDay = Dictionary(
                 grouping: sessions.filter { !$0.note.isEmpty },
                 by: { Calendar.current.startOfDay(for: $0.startedAt) })
@@ -202,6 +210,11 @@ struct ShareReportSheet: View {
     }
 
     /// The takes recorded in these days, with their songs.
+    /// Nothing to send: no session and no take in the days chosen.
+    private var isEmpty: Bool {
+        daysWithNotes != nil && !hasSessions && takesInRange.isEmpty
+    }
+
     private var takesInRange: [ReportDraft.Take] {
         findTakes(songs, interval)
     }

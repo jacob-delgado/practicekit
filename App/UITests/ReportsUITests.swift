@@ -23,6 +23,29 @@ final class ReportsUITests: XCTestCase {
         XCTAssertTrue(app.menuBars.menuBarItems["File"].exists)
     }
 
+    /// Days with no practice make no report, and the sheet says so, where
+    /// it used to save an empty one.
+    @MainActor
+    func testDaysWithNoPracticeMakeNoReport() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+
+        // Act
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+
+        // Assert
+        let note = "No practice or recordings in these days yet, so there's nothing to share."
+        XCTAssertTrue(
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", note, note)
+            ).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.sheets.buttons["Save Report…"].isEnabled)
+        XCTAssertFalse(app.sheets.buttons["Share…"].isEnabled)
+        app.sheets.buttons["Cancel"].click()
+    }
+
     @MainActor
     func testARecordedTakeCanGoAlongWithTheReport() throws {
         // Arrange: a take of Song A, recorded today
