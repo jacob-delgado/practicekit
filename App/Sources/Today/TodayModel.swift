@@ -198,8 +198,11 @@ final class TodayModel {
             launchTunedAt: launchTunedAt, rules: rules)
         let tuning = SessionPlan.Tuning(launchTunedAt: launchTunedAt, now: .now)
         // The hour after tuning passing doesn't replace a plan the person
-        // edited; one as suggested is suggested again, opening by tuning.
-        let tuningLapsed = tuning != plannedTuning && draft?.isEdited == false
+        // edited, or is editing in Edit Plan, whose edits the plan as
+        // suggested doesn't show yet; one as suggested is suggested again,
+        // opening by tuning, once the sheet closes.
+        let tuningLapsed =
+            tuning != plannedTuning && draft?.isEdited == false && !isEditingPlan
         guard inputs != plannedFor || draft == nil || tuningLapsed else { return }
         do {
             let steps = try SessionPlan.suggest(

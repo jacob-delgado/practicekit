@@ -60,7 +60,9 @@ struct TodayView: View {
             \.lessonToday,
             LessonToday(isLesson: model.isLessonToday, toggle: model.toggleLessonToday)
         )
-        .sheet(isPresented: $model.isEditingPlan) {
+        // Closed, the plan catches up with the hour after tuning, which
+        // waits while it is being edited.
+        .sheet(isPresented: $model.isEditingPlan, onDismiss: model.replan) {
             if let draft = model.draft {
                 EditPlanSheet(
                     draft: draft, offered: model.offeredSteps, detail: detail,
