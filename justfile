@@ -20,8 +20,8 @@ coverage_min_regions := "70"
 # The app's own code (App/Sources), as the UI tests exercise it.
 app_coverage_min_lines := "80"
 xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data
-# A hung UI test fails on its own after five minutes, with a spindump.
-ui_test_flags := "-test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300"
+# A hung UI test fails on its own after three minutes, with a spindump.
+ui_test_flags := "-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180"
 testshape := "swift run --quiet --package-path Tools/TestShape testshape"
 # Swift files the format, lint and test-shape gates read: tracked, and not
 # spike code or vendored sources.
@@ -97,9 +97,9 @@ test-cover:
     scripts/package-coverage.sh {{ package }}/.build/out/Products/Debug > tmp/package-coverage.json
     scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
-# A test that runs past five minutes has hung: it fails on its own, with a
-# spindump of the app in the result bundle, instead of holding the whole run
-# until the job's limit.
+# A test that runs past three minutes has hung (the slowest takes about
+# one on CI): it fails on its own, with a spindump of the app in the result
+# bundle, instead of holding the whole run until the job's limit.
 #
 # UI tests, including Apple's accessibility audit
 test-ui: check-launch
