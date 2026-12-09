@@ -114,7 +114,7 @@ extension QuizBank {
 
     private static func majorOrMinorChord(_ mood: Mood, played: ChordPlayed) -> QuizQuestion {
         let notes = [0, mood.third, 7]
-        return QuizQuestion(
+        var question = QuizQuestion(
             id: "ear.majorMinor.\(mood.rawValue.lowercased())\(played == .broken ? ".broken" : "")",
             topic: .earTraining, rank: .beginner, prompt: "Is this chord major or minor?",
             presentation: .sound(played == .broken ? .melody(notes) : .strum(notes)),
@@ -123,6 +123,10 @@ extension QuizBank {
                 ? "It was major: its third is \(halfStepsAndFrets(4)) above the root, which sounds bright."
                 : "It was minor: its third is \(halfStepsAndFrets(3)) above the root, which sounds darker."
         )
+        question.contrast = QuizQuestion.Contrast(
+            title: "Hear Major, Then Minor",
+            sound: .chords(Mood.allCases.map { [0, $0.third, 7] }))
+        return question
     }
 
     /// How an interval question plays its two notes.

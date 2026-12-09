@@ -224,6 +224,13 @@ final class QuizModel {
         sounds.play(sound, root: question.root)
     }
 
+    /// Plays what the current question sets its answer beside, if it has
+    /// a contrast to hear.
+    func playContrast() {
+        guard let question = current, let contrast = question.item.question.contrast else { return }
+        sounds.play(contrast.sound, root: question.root)
+    }
+
     /// The current question's time to answer by `now`.
     private func secondsToAnswer(at now: Date) -> Double {
         QuizScoring.secondsToAnswer(shownAt: shownAt, lastPlayedAt: lastPlayedAt, answeredAt: now)

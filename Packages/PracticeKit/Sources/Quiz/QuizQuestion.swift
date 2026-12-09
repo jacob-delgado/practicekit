@@ -62,6 +62,8 @@ public enum QuizSound: Hashable, Sendable {
     case strum([Int])
     /// The key's I, IV, V, I (major) or i, iv, V, i (minor), then one note.
     case cadenceThenNote(minor: Bool, note: Int)
+    /// Chords strummed one after another.
+    case chords([[Int]])
 }
 
 /// One question of the Daily Quiz, with its right answer and why.
@@ -111,6 +113,19 @@ public struct QuizQuestion: Hashable, Sendable, Identifiable {
     public let explanation: String
     /// The flash card that asks the same thing, if any.
     public let cardID: String?
+    /// What to hear once it is missed, if anything: the answer beside
+    /// what it was taken for.
+    public internal(set) var contrast: Contrast?
+
+    /// Something to hear after a miss that sets the answer beside what it
+    /// was taken for, as a teacher plays both: the same chord major, then
+    /// minor.
+    public struct Contrast: Hashable, Sendable {
+        /// Its button: "Hear Major, Then Minor".
+        public let title: String
+        /// What it plays, on the question's root.
+        public let sound: QuizSound
+    }
 
     /// The right answer.
     public var answer: String { choices[0] }
