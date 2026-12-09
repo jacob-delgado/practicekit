@@ -22,7 +22,10 @@ final class ScaleModel {
         let at: Date
     }
 
-    enum Mode: Equatable {
+    indirect enum Mode: Equatable {
+        /// A passed scale, `step`, due to be played once from memory
+        /// before the step's own work, `then`.
+        case checking(ScaleStep, then: Mode)
         /// Working through `step`'s gate.
         case learning(ScaleStep, gate: GateCoach)
         /// Just passed every part of `step`; `known` holds what Undo puts
@@ -52,9 +55,6 @@ final class ScaleModel {
     }
 
     private(set) var mode = Mode.pathDone(review: nil)
-    /// A passed scale due to be played once from memory before the step's
-    /// own work; nil once played, or with none due.
-    private(set) var check: ScaleStep?
     /// How the last run from memory went: the check's, or the review's.
     private(set) var coldRunResult: ColdRunResult?
     private(set) var problem: String?
@@ -86,12 +86,22 @@ final class ScaleModel {
         return 60
     }
 
-    /// The scale shown, if any.
-    var step: ScaleStep? {
+    /// The scale the step works on, if any; while a check comes first,
+    /// the one after it.
+    var step: ScaleStep? { Self.step(of: mode) }
+
+    private static func step(of mode: Mode) -> ScaleStep? {
         switch mode {
+        case .checking(_, let then): step(of: then)
         case .learning(let step, _), .passed(let step, _, _), .review(let step, _, _): step
         case .pathDone, .failed: nil
         }
+    }
+
+    /// The passed scale to play once from memory before the step's own
+    /// work, while it is due.
+    var check: ScaleStep? {
+        if case .checking(let step, _) = mode { step } else { nil }
     }
 
     /// The part of the gate being played; none in a review or once passed.
@@ -102,7 +112,7 @@ final class ScaleModel {
     /// The click's tempo: the part being played's, if it has one; from
     /// memory, the tempo the scale passed at.
     var clickTempo: Int? {
-        if let check { return check.reviewPart.tempoBPM }
+        if case .checking(let step, _) = mode { return step.reviewPart.tempoBPM }
         if case .review(let step, _, _) = mode { return step.reviewPart.tempoBPM }
         return partBeingPlayed?.tempoBPM
     }
@@ -110,18 +120,15 @@ final class ScaleModel {
     /// Whether the next Clean or Miss judges a run from memory: the
     /// check's, or the review's first.
     var awaitsColdRun: Bool {
-        if check != nil { return true }
-        if case .review(_, _, nil) = mode { return true }
-        return false
+        switch mode {
+        case .checking, .review(_, _, nil): true
+        default: false
+        }
     }
 
     /// Whether the step shows the scale's neck, sound and how-to: not
     /// while it is to be played from memory.
-    var showsTheScale: Bool {
-        if check != nil { return false }
-        if case .review(_, _, nil) = mode { return false }
-        return true
-    }
+    var showsTheScale: Bool { !awaitsColdRun }
 
     /// Counts a run of the part being played, at `tempoBPM` (nil with the
     /// click off); the coach's fifth clean in a row passes it.
@@ -211,7 +218,6 @@ final class ScaleModel {
             mode = .failed("Your scale progress couldn't be read.")
             return
         }
-        check = ScalePath.check(histories, on: date, rules: rules)
         func learning(_ step: ScaleStep) -> Mode {
             self.learning(step, partsPassed: progress[step.id]?.partsPassed ?? [])
         }
@@ -229,7 +235,9 @@ final class ScaleModel {
             mode = .pathDone(review: ScalePath.seenLongestAgo(histories, on: date, rules: rules))
         }
         // A review's own first run is from memory: no check of it first.
-        if case .review(let step, _, _) = mode, step == check { check = nil }
+        guard let check = ScalePath.check(histories, on: date, rules: rules) else { return }
+        if case .review(let step, _, _) = mode, step == check { return }
+        mode = .checking(check, then: mode)
     }
 
     /// `step`'s gate, with `partsPassed` passed.
@@ -245,9 +253,9 @@ extension ScaleModel {
     /// Judges the run from memory awaited: the check's, which then gives
     /// way to the step's work, or the review's first.
     func recordColdRun(_ rep: Rep, at date: Date = .now) {
-        if let check {
+        if case .checking(let check, let then) = mode {
             guard let result = saveColdRun(rep, of: check, at: date) else { return }
-            self.check = nil
+            mode = then
             coldRunResult = result
             relearnIfSlipped(result)
             return
