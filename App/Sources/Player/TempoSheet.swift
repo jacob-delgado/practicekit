@@ -79,6 +79,10 @@ struct TempoSheet: View {
         }
         .padding(20)
         .frame(width: 520)
+        // As tall as it asks, not the height a sheet offers by default,
+        // which comes from its window: a screen too short for it scrolls
+        // its tempos (form).
+        .presentationSizing(.fitted)
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
         .onChange(of: model.hasBeats) { clickOn() }
@@ -94,7 +98,19 @@ struct TempoSheet: View {
         + "plays it, and Progress measures your runs against it. It doesn't change how fast "
         + "the song plays: Speed does that."
 
+    /// The form at its full height while the screen has room for it; on
+    /// one too short (1024 by 768, or a small Mac at Larger Text) the
+    /// tempos scroll instead, so the buttons stay on the screen. A form
+    /// that scrolls asks for less than its rows' height, so it can't size
+    /// the sheet.
     private var form: some View {
+        ViewThatFits(in: .vertical) {
+            rows.scrollDisabled(true).fixedSize(horizontal: false, vertical: true)
+            rows
+        }
+    }
+
+    private var rows: some View {
         Form {
             Section {
                 if !canCorrect { journalNotOpen }
@@ -114,8 +130,6 @@ struct TempoSheet: View {
             }
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// The tempos listed, then the person's own, always last, so no row
@@ -457,49 +471,74 @@ extension TempoSheet {
 
 #Preview("A tempo found on import") {
     TempoSheet(model: .preview()).environment(TempoCorrector.preview)
+        .sizedAsPresented()
 }
 
 #Preview("Beats found: the click plays the tempo chosen") {
     TempoSheet(model: .withBeats()).environment(TempoCorrector.preview)
+        .sizedAsPresented()
 }
 
 #Preview("Beats found: a tempo of your own the click can't play") {
     TempoSheet(model: .withBeats(), choice: .tapped(bpm: 104)).environment(TempoCorrector.preview)
+        .sizedAsPresented()
 }
 
 #Preview("Half chosen, with runs to move") {
     TempoSheet(model: .preview(), choice: .halve, moves: .init(bestClean: 90, moved: 38))
         .environment(TempoCorrector.preview)
+        .sizedAsPresented()
 }
 
 #Preview("Tapped along, matching nothing listed") {
     TempoSheet(model: .preview(), choice: .tapped(bpm: 104)).environment(TempoCorrector.preview)
+        .sizedAsPresented()
 }
 
 #Preview("Typed from a tab, near the estimate") {
     TempoSheet(model: .preview(), choice: .typed(bpm: 88)).environment(TempoCorrector.preview)
+        .sizedAsPresented()
 }
 
 #Preview("Corrected to half: the estimate offered back") {
     TempoSheet(model: .preview(PreviewLibrary.halvedTempoSong))
         .environment(TempoCorrector.preview)
+        .sizedAsPresented()
 }
 
 #Preview("A tempo confirmed") {
     TempoSheet(model: .preview(PreviewLibrary.confirmedTempoSong))
         .environment(TempoCorrector.preview)
+        .sizedAsPresented()
 }
 
 #Preview("No tempo found") {
     TempoSheet(model: .preview(PreviewLibrary.noTempoSong)).environment(TempoCorrector.preview)
+        .sizedAsPresented()
 }
 
 #Preview("The journal not open") {
     TempoSheet(model: .preview()).environment(TempoCorrector(journal: nil))
+        .sizedAsPresented()
 }
 
 #Preview("Tapping along a slowed song") {
     TempoSheet(model: .slowed()).environment(TempoCorrector.preview)
+        .sizedAsPresented()
+}
+
+#Preview("On a screen too short for it: the tempos scroll") {
+    // As on a 1024 by 768 screen, or a small one at Larger Text.
+    TempoSheet(model: .withBeats()).environment(TempoCorrector.preview)
+        .frame(height: 560)
+}
+
+extension View {
+    /// A preview of the sheet at the height it takes on a screen with
+    /// room: a preview offers less, which scrolls its tempos.
+    fileprivate func sizedAsPresented() -> some View {
+        fixedSize(horizontal: false, vertical: true)
+    }
 }
 
 extension PlayerModel {
