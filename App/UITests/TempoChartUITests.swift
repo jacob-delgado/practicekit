@@ -76,7 +76,8 @@ final class TempoChartUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
         chart.hover()
-        let note = "Pointed at \(today): 120 BPM; cold run clean at 120 BPM, with the guitar off"
+        let note =
+            "Pointed at \(today): 120 BPM; cold run clean at 120 BPM, with the song's guitar off"
         XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
         let said = "Last step, on 2 days after that:"
         let next = app.staticTexts.matching(

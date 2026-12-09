@@ -164,10 +164,11 @@ struct HowPlayed: Equatable {
     var wholeRunSeconds: Double?
 
     /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM), with
-    /// the guitar off".
+    /// the song's guitar off": the song's, not the one in the person's
+    /// hands, which they'd otherwise turn down.
     func said(_ rep: Rep) -> String {
         rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
-            + (guitar == .silent ? ", with the guitar off" : "")
+            + (guitar == .silent ? ", with the song's guitar off" : "")
     }
 }
 

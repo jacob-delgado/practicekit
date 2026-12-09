@@ -431,7 +431,7 @@ by the input and output latency; tempo and length lock once a loop exists.
   a student who spent the time on one lick doubts it counted), cold run (or a later sitting's first
   run) with its tempo against the song's full speed, and the guitar if
   it was off ("Clean at 72 of 92 BPM", "Not clean, at full speed (92
-  BPM), with the guitar off": a clean cold run at 72 is not the same day
+  BPM), with the song's guitar off": a clean cold run at 72 is not the same day
   as one at full speed, and a tempo alone doesn't say how far from it),
   most clean in a row (not "streak",
   which is the days') with the tempo it held and what passes ("3 at 80
@@ -506,8 +506,9 @@ a success line behind a green check when clean, and under a cold run that
 wasn't, "That's normal for a cold run: it shows what to work on today.",
 since a novice rarely plays it clean and Clean's bar stays where it is; a cold run's set
 apart from the count, which it isn't one of ("Cold run: clean at 72 of 92 BPM", "at full speed (92
-BPM)", or "at 96 BPM, past full speed (92)", adding ", with the guitar off" when the
-guitar part was silent: off for playing along, muted or turned all the way
+BPM)", or "at 96 BPM, past full speed (92)", adding ", with the song's guitar off" when the
+guitar part was silent (the song's, always: "the guitar" alone reads as the
+one in the person's hands, which a novice would turn down instead): off for playing along, muted or turned all the way
 down in the mixer, or other parts soloed; the journal keeps that with the
 rep). Until the first run after it, the heading over the dots says the
 count comes next, "Next: 5 clean in a row", as five empty dots under a
@@ -1250,24 +1251,24 @@ suggestion the user takes is recorded.
   has no point, as it isn't the song's, but its hover and the values
   under the chart say "cold run played over part of the song" (a loop
   or a section alike). Its legend names each kind charted in the primary color
-  ("Clean cold run", "Clean cold run, guitar off", "Cold run, not
+  ("Clean cold run", "Clean cold run, song's guitar off", "Cold run, not
   clean"); hovering a day says both ("Dec 3: 92 BPM; cold run clean at 80
-  BPM, with the guitar off"); the goal line, gray as a reference, says
+  BPM, with the song's guitar off"); the goal line, gray as a reference, says
   its tempo ("Full speed, 76 BPM"). Once the whole song holds full speed
   the chart says so, then the step left, which only another day's first
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
   step, on 2 days after that: the day's first play, the cold run, clean
-  at full speed, with the guitar turned off so you play its part. A
-  missed one starts the count again." A cold
+  at full speed, with the song's guitar off so you play its part (No
+  guitar, in the mixer). A missed one starts the count again." A cold
   run counts after the day full speed was first held, never that day's,
   which came before it, so the line names that day. A missed cold run at
   full speed with the guitar off starts the days again, so the latest
   must be clean; one slower or with the guitar heard neither counts nor
   starts them again. One counted, it says
-  "…, and 1 of 2 cold runs with the guitar off." and asks for one more on
+  "…, and 1 of 2 cold runs with the song's guitar off." and asks for one more on
   another day. Both done, it says so behind a seal, "You can play
   Morning Light: full speed, 5 clean in a row, and clean cold runs with
-  the guitar off on 2 days.", with a **Mark as Able to Play** button
+  the song's guitar off on 2 days.", with a **Mark as Able to Play** button
   until the song is marked; the button reads the song's status as it
   is, so a song marked Mastered meanwhile is never moved back; minutes per day
   against the usual plan; clean reps
