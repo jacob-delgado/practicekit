@@ -16,11 +16,11 @@ struct WeekStrip: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("This week").font(.headline)
                 Text(
-                    "\(model.practicedDays.count) of the \(model.rules.weeklyDays) practice days to aim for"
+                    "\(model.week.practicedDays) of the \(model.rules.weeklyDays) practice days to aim for"
                 )
             }
             HStack(spacing: 12) {
-                ForEach(model.week, id: \.self) { day in
+                ForEach(model.week.days, id: \.self) { day in
                     column(for: day)
                 }
             }
@@ -29,13 +29,13 @@ struct WeekStrip: View {
     }
 
     /// The kinds of day this week shows, in the key's order.
-    private var shownKinds: [DayKind] {
-        let shown = Set(model.week.map(dayKind))
-        return DayKind.allCases.filter(shown.contains)
+    private var shownKinds: [PracticeWeek.Mark] {
+        let shown = Set(model.week.days.map(model.week.mark))
+        return PracticeWeek.Mark.allCases.filter(shown.contains)
     }
 
     private func column(for day: Date) -> some View {
-        let kind = dayKind(day)
+        let kind = model.week.mark(of: day)
         let lesson = model.lessonDays.contains(day)
         let isToday = Calendar.current.isDate(day, inSameDayAs: model.today)
         let name = day.formatted(.dateTime.weekday(.wide))
@@ -49,7 +49,7 @@ struct WeekStrip: View {
                 .foregroundStyle(kind.isPractice ? .green : .secondary)
                 .opacity(kind.symbol == nil ? 0 : 1)
                 .accessibilityHidden(true)
-            Image(systemName: DayKind.lessonSymbol)
+            Image(systemName: PracticeWeek.Mark.lessonSymbol)
                 .font(.caption2)
                 .foregroundStyle(.purple)
                 .opacity(lesson ? 1 : 0)
@@ -60,26 +60,14 @@ struct WeekStrip: View {
         .accessibilityAddTraits(.isStaticText)
         .help(said)
     }
-
-    /// What `day` was or will be. A past day with no practice is a rest
-    /// day once the person has practiced; before that, it is blank.
-    private func dayKind(_ day: Date) -> DayKind {
-        if model.fullDays.contains(day) { return .full }
-        if model.practicedDays.contains(day) { return .short }
-        guard day < model.today else { return .ahead }
-        return model.firstPracticeDay.map { day > $0 } == true ? .rest : .beforeStart
-    }
 }
 
-/// A day of the week: a full or short practice day, a rest day (past,
-/// with no practice), one still to come, or one before the first practice.
-private enum DayKind: CaseIterable {
-    case full, short, rest, ahead, beforeStart
-
-    static let lessonSymbol = "graduationcap.fill"
+/// How the week strip draws and says each kind of day.
+extension PracticeWeek.Mark {
+    fileprivate static let lessonSymbol = "graduationcap.fill"
 
     /// Its mark; none before the first practice.
-    var symbol: String? {
+    fileprivate var symbol: String? {
         switch self {
         case .full: "checkmark.circle.fill"
         case .short: "circle.lefthalf.filled"
@@ -89,10 +77,10 @@ private enum DayKind: CaseIterable {
         }
     }
 
-    var isPractice: Bool { self == .full || self == .short }
+    fileprivate var isPractice: Bool { self == .full || self == .short }
 
     /// What VoiceOver reads for a day of this kind.
-    var description: String {
+    fileprivate var description: String {
         switch self {
         case .full: "a full practice day"
         case .short: "a short practice day"
@@ -103,7 +91,7 @@ private enum DayKind: CaseIterable {
     }
 
     /// What the key says the mark means; a blank day needs no key.
-    var meaning: String? {
+    fileprivate var meaning: String? {
         switch self {
         case .full: "Full day"
         case .short: "Short day"
@@ -137,7 +125,7 @@ private struct WeekdayLetter: View {
 private struct WeekKey: View {
     let today: Date
     /// The kinds of day the week shows, in the key's order.
-    let kinds: [DayKind]
+    let kinds: [PracticeWeek.Mark]
     /// Whether the week has a lesson day.
     let hasLesson: Bool
 
@@ -181,7 +169,7 @@ private struct WeekKey: View {
     private var otherEntries: some View {
         if hasLesson {
             entry("Lesson day") {
-                Image(systemName: DayKind.lessonSymbol).foregroundStyle(.purple)
+                Image(systemName: PracticeWeek.Mark.lessonSymbol).foregroundStyle(.purple)
             }
         }
         entry("Today") { WeekdayLetter(day: today, isToday: true) }

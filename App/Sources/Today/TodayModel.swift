@@ -113,17 +113,10 @@ final class TodayModel {
     var targets: [UUID: Int] = [:]
     /// Today's practice, as the goals measure it.
     var todayTotals = PracticeProgress.DayTotals(steps: [], minutes: 0)
-    private(set) var week: [Date] = []
-    private(set) var practicedDays: Set<Date> = []
-    /// The practiced days that were full (``JournalDay/fullDayMinutes`` or
-    /// more); the rest of them were short.
-    private(set) var fullDays: Set<Date> = []
-    /// The start of today, to tell rest days (past, not practiced) from days
-    /// still to come.
+    /// This week's days and what each was or will be.
+    private(set) var week = PracticeWeek.empty
+    /// The start of today, which the week strip rings.
     private(set) var today = Date.now
-    /// The first day the person practiced, if they have: a past day since
-    /// with no practice is a rest day, and one before it is blank.
-    private(set) var firstPracticeDay: Date?
     /// The method with the person's Settings applied (a break or not).
     var rules: PracticeRules { AppSettings.rules }
     /// The journal, or nil when it couldn't be opened.
@@ -278,14 +271,16 @@ final class TodayModel {
         try checkGoals(of: person, journal: journal, now: now)
         suggestions = try journal.pendingSuggestions(for: person)
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: now) else { return }
-        week = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
-        let practice = try journal.practiceDays(for: person, in: interval)
-        practicedDays = Set(practice.keys)
-        fullDays = Set(practice.filter { $0.value == .full }.keys)
-        firstPracticeDay = try journal.practiceDays(
-            for: person, in: DateInterval(start: .distantPast, end: now)
-        ).keys.min()
         today = calendar.startOfDay(for: now)
+        week = PracticeWeek(
+            days: (0..<7).compactMap {
+                calendar.date(byAdding: .day, value: $0, to: interval.start)
+            },
+            practice: try journal.practiceDays(for: person, in: interval),
+            firstPracticeDay: try journal.practiceDays(
+                for: person, in: DateInterval(start: .distantPast, end: now)
+            ).keys.min(),
+            today: today)
         lessonDays = try journal.lessonDays(for: person, in: interval)
         let passed = try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }
         let lastSeen = passed.compactMapValues { $0.reviewedAt ?? $0.passedAt }
