@@ -330,7 +330,7 @@ extension Journal {
         for record in new {
             let run = ScaleColdRun(
                 personID: record.personID, scaleID: record.scaleID, at: record.playedAt,
-                clean: record.isClean)
+                clean: record.isClean, relearnedPart: record.relearnedPart)
             run.id = record.id
             context.insert(run)
         }
