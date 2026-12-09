@@ -223,6 +223,33 @@ struct BestTimesTests {
     }
 }
 
+extension BestTimesTests {
+    /// A hard scale only ever played at night and an easy song only in
+    /// the morning say what was played, not when practice goes better.
+    @Test func eachRepIsReadAgainstItsOwnItemsUsualShare() throws {
+        // Arrange: Thursday 1 January 1970, 09:00 and 20:00 UTC
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let morning = Date(timeIntervalSince1970: 9 * 3_600)
+        let evening = Date(timeIntervalSince1970: 20 * 3_600)
+        let easy = PracticeItem.section(id: "verse")
+        let hard = PracticeItem.scale(id: "A-minorPentatonic-1")
+        let reps = [
+            BestTimes.Rep(at: morning, isClean: true, item: easy),
+            BestTimes.Rep(at: morning, isClean: true, item: easy),
+            BestTimes.Rep(at: evening, isClean: false, item: hard),
+            BestTimes.Rep(at: evening, isClean: false, item: hard),
+        ]
+
+        // Act
+        let grid = BestTimes.grid(reps, calendar: calendar)
+
+        // Assert: both as clean as their items usually are, so alike
+        let thursday = try #require(grid[5])
+        #expect(thursday[.morning] == thursday[.evening])
+    }
+}
+
 struct PaceCountTests {
     @Test func stepsAreCountedByPace() {
         // Act

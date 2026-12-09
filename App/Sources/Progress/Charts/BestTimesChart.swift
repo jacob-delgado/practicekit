@@ -3,7 +3,8 @@ import Practice
 import SwiftUI
 
 /// When the person plays cleanest: each weekday and part of the day, darker
-/// for a larger share of clean reps (one hue, light to dark) and gray where
+/// the cleaner its reps went for what was played (`BestTimes.grid`; one
+/// hue, light to dark) and gray where
 /// there was no practice, with the values listed for anyone who would
 /// rather read them. Shown once there are three slots with reps, as "What
 /// we noticed" waits for.
@@ -67,8 +68,23 @@ struct BestTimesChart: View {
         }
     }
 
-    /// The scale, with its unit, and what gray means.
+    /// The scale, with its unit, what gray means, and that each rep is
+    /// read against its piece.
     private var legend: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            scale
+            Text(
+                "Each piece against how clean it usually goes, so a hard one doesn't mark down the time you play it."
+            )
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.caption)
+        // The text color itself: `.primary` here is the chart's blue.
+        .foregroundStyle(Color.primary)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var scale: some View {
         HStack(spacing: 16) {
             HStack(spacing: 6) {
                 Text("0%")
@@ -85,10 +101,6 @@ struct BestTimesChart: View {
                 Text("No practice")
             }
         }
-        .font(.caption)
-        // The text color itself: `.primary` here is the chart's blue.
-        .foregroundStyle(Color.primary)
-        .accessibilityElement(children: .combine)
     }
 
     /// The slot's cell, colored by its share of clean reps.

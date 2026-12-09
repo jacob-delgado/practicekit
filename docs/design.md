@@ -1121,7 +1121,9 @@ suggestion the user takes is recorded.
   against the usual plan; clean reps
   over a rolling 5 sessions with events marked; how sessions felt by week;
   chord changes per minute per pair; best times to practice (day × time of
-  day, blank where no practice); flash cards (reviewed, right first time,
+  day, blank where no practice; each rep read against how clean its piece
+  usually goes, so a hard piece doesn't mark down the time it's played);
+  flash cards (reviewed, right first time,
   Leitner boxes); songs and scales by stage.
 - **What we noticed:** plain findings, each with its evidence: what changed
   after slowing down, breaks versus cold runs, late nights, before and after a
