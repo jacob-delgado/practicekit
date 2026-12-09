@@ -1325,9 +1325,9 @@ suggestion the user takes is recorded.
   its tempo ("Full speed, 76 BPM"). Once the whole song holds full speed
   the chart says so, then the step left, which only another day's first
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
-  step, on 2 days after that: the day's first play, the cold run, clean
-  at full speed, with the song's guitar off so you play its part (No
-  guitar, in the mixer). A missed one starts the count again." A cold
+  step: on 2 later days, make your cold run (the day's first play) clean
+  at full speed with the song's guitar off (No guitar in the mixer). A
+  miss starts the 2 days over." A cold
   run counts after the day full speed was first held, never that day's,
   which came before it, so the line names that day. A missed cold run at
   full speed with the guitar off starts the days again, so the latest

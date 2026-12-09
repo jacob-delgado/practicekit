@@ -40,7 +40,7 @@ final class TempoChartUITests: XCTestCase {
         XCTAssertTrue(chart.exists)
         XCTAssertTrue(app.descendants(matching: .any)["Clean cold run"].exists, "in the legend")
         XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
-        let said = "Last step, on 2 days after that: the day's first play"
+        let said = "Last step: on 2 later days, make your cold run (the day's first play)"
         let next = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))
         XCTAssertTrue(next.firstMatch.exists, said)
@@ -79,7 +79,7 @@ final class TempoChartUITests: XCTestCase {
         let note =
             "Pointed at \(today): 120 BPM; cold run clean at 120 BPM, with the song's guitar off"
         XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
-        let said = "Last step, on 2 days after that:"
+        let said = "Last step: on 2 later days,"
         let next = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))
         XCTAssertTrue(next.firstMatch.exists, said)
