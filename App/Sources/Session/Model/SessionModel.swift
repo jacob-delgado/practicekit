@@ -45,9 +45,6 @@ final class SessionModel {
         else { return nil }
         return (goals.filter(\.isDone).count, goals.count)
     }
-    /// Whether the session is on one of the person's lesson days, so the
-    /// summary asks how the lesson went.
-    private(set) var isLessonDay = false
     /// Whether the session's first run is the day's cold run, for the
     /// summary to name it.
     private(set) var startsWithDaysColdRun = true
@@ -103,9 +100,6 @@ final class SessionModel {
             problems.attempt(.notSaved("the start of the first step")) {
                 try journal.enter(first, at: date)
             }
-        }
-        problems.attempt(.notRead("whether today is a lesson day")) { [self] in
-            isLessonDay = try journal.lesson(on: date, for: person) != nil
         }
         if let songPath {
             problems.attempt(.notRead("whether today's cold run is played")) { [self] in
@@ -544,26 +538,15 @@ extension SessionModel {
         wakeLock.hold(false)
     }
 
-    /// Saves how the session felt, and how its song and (on a lesson day)
-    /// the lesson felt.
-    func save(
-        feeling: PracticeSession.Feeling?, note: String, song: PracticeSession.Feeling? = nil,
-        lesson: PracticeSession.Feeling? = nil
-    ) {
+    /// Saves how the session felt, and the same for its song when it has
+    /// one: one question asks about both.
+    func save(feeling: PracticeSession.Feeling?, note: String) {
         problems.attempt(.notSaved("how the session felt", of: record.id)) { [journal, record] in
             try journal.rate(record, feeling: feeling, note: note)
         }
-        guard let person = record.person else { return }
-        if let song, let path = record.songPath {
-            problems.attempt(.notSaved("how the song went", of: record.id)) { [journal, record] in
-                try journal.rate(song: path, in: record, for: person, feeling: song)
-            }
-        }
-        if let lesson {
-            problems.attempt(.notSaved("how the lesson went", of: record.id)) { [journal, record] in
-                try journal.rateLesson(
-                    on: record.startedAt, for: person, feeling: lesson, note: "")
-            }
+        guard let feeling, let person = record.person, let path = record.songPath else { return }
+        problems.attempt(.notSaved("how the song felt", of: record.id)) { [journal, record] in
+            try journal.rate(song: path, in: record, for: person, feeling: feeling)
         }
     }
 }

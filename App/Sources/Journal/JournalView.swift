@@ -54,6 +54,7 @@ struct JournalView: View {
                                 help: model.help, sessionDetails: model.details,
                                 quiz: model.quiz(date),
                                 toggleLesson: { model.toggleLesson(day.day, for: person) },
+                                rateLesson: { model.rateLesson(day.day, $0, for: person) },
                                 isExpanded: Binding(
                                     get: { model.expanded.contains(day.day) },
                                     set: { open in
@@ -261,6 +262,8 @@ private struct DayRow: View {
     let quiz: QuizScoring.Day?
     /// Marks the day as a lesson day, or unmarks it.
     let toggleLesson: () -> Void
+    /// Saves how hard the day's lesson felt.
+    let rateLesson: (PracticeSession.Feeling) -> Void
     @Binding var isExpanded: Bool
 
     var body: some View {
@@ -281,6 +284,13 @@ private struct DayRow: View {
                     Label(
                         "\(comment.author) on the day: \(comment.text)", systemImage: "text.bubble"
                     )
+                }
+                if let lesson {
+                    // Rated here, on its day, not after practice: a lesson
+                    // isn't a session, and is often had away from the Mac.
+                    FeelingChoice(
+                        question: "How was the lesson?", subject: "the lesson",
+                        choice: Binding(get: { lesson }, set: { $0.map(rateLesson) }))
                 }
                 Button(
                     lesson == nil ? "Mark as Lesson Day" : "Unmark Lesson Day", action: toggleLesson
@@ -434,6 +444,17 @@ private struct QuizDayRow: View {
 #Preview("Every day open") {
     let library = PreviewLibrary.practiced()
     let model = JournalModel.preview(library)
+    model.expandAll()
+    return JournalView(model: model, person: library.person, songs: PreviewLibrary.songs)
+        .frame(width: 760, height: 900)
+}
+
+#Preview("A lesson day, rated, open") {
+    let library = PreviewLibrary.practiced()
+    let model = JournalModel.preview(library)
+    if let day = model.entryDates.first {
+        model.rateLesson(day, .aboutRight, for: library.person)
+    }
     model.expandAll()
     return JournalView(model: model, person: library.person, songs: PreviewLibrary.songs)
         .frame(width: 760, height: 900)

@@ -103,16 +103,16 @@ final class SessionUITests: XCTestCase {
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         let passed = app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5)
         app.finishSession()
-        let faces = ["Too Hard", "About Right", "Too Easy"].filter {
-            app.sheets.buttons["\($0): the session"].exists
+        let ratings = ["Too Hard", "About Right", "Too Easy"].filter {
+            app.sheets.buttons["\($0): Song A"].exists
         }
-        app.sheets.buttons["About Right: the session"].click()
+        app.sheets.buttons["About Right: Song A"].click()
         app.sheets.buttons["Done"].click()
 
         // Assert: passed, rated by how it went, and today now counts as a
         // practice day
         XCTAssertTrue(passed)
-        XCTAssertEqual(faces, ["Too Hard", "About Right", "Too Easy"])
+        XCTAssertEqual(ratings, ["Too Hard", "About Right", "Too Easy"])
         XCTAssertTrue(
             app.staticTexts["1 of the 5 practice days to aim for"].waitForExistence(timeout: 10))
     }

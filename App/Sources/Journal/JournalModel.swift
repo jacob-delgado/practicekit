@@ -174,6 +174,18 @@ final class JournalModel {
         }
     }
 
+    /// Saves how hard the lesson on `date` felt, keeping its note.
+    func rateLesson(_ date: Date, _ feeling: PracticeSession.Feeling, for person: Person?) {
+        guard let journal, let person else { return }
+        let day = calendar.startOfDay(for: date)
+        problems.attempt(.notSaved("how the lesson felt", of: day)) { [self] in
+            let note = try journal.lesson(on: date, for: person, calendar: calendar)?.note ?? ""
+            try journal.rateLesson(
+                on: date, for: person, feeling: feeling, note: note, calendar: calendar)
+            refresh(for: person)
+        }
+    }
+
     /// How the lesson on `date` went, if it was rated.
     func lessonFeeling(_ date: Date) -> PracticeSession.Feeling? {
         lessonFeelings[calendar.startOfDay(for: date)]

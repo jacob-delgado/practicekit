@@ -9,8 +9,6 @@ struct SessionSavedSheet: View {
     let model: SessionModel
     let close: () -> Void
     @State private var feeling: PracticeSession.Feeling?
-    @State private var songFeeling: PracticeSession.Feeling?
-    @State private var lessonFeeling: PracticeSession.Feeling?
     @State private var note = ""
     @State private var isAddingNote = false
     @FocusState private var isEditingNote: Bool
@@ -39,6 +37,22 @@ struct SessionSavedSheet: View {
     private var firstRun: String {
         guard let said = model.firstRunSaid else { return "Not played" }
         return said.prefix(1).uppercased() + said.dropFirst()
+    }
+
+    /// "How did Harbor Road feel at 80 BPM?", at the tempo it was last
+    /// played at; "How did the session feel?" without a song.
+    private var question: String {
+        guard let name = songName else { return "How did the session feel?" }
+        let tempo = model.record.songTempoBPM.map { " at \($0) BPM" } ?? ""
+        return "How did \(name) feel\(tempo)?"
+    }
+
+    /// What the rating is of, read after the chosen word: the song, or
+    /// the session.
+    private var subject: String { songName ?? "the session" }
+
+    private var songName: String? {
+        model.record.songPath.map { URL(filePath: $0).lastPathComponent }
     }
 
     /// "3 at 80 BPM; 5 in a row passes": a count alone doesn't say at what
@@ -91,17 +105,9 @@ struct SessionSavedSheet: View {
                     }
                 }
             }
-            FeelingChoice(
-                question: "How did the session feel?", subject: "the session", choice: $feeling)
-            if let song = model.record.songPath {
-                let name = URL(filePath: song).lastPathComponent
-                FeelingChoice(
-                    question: "How did \(name) feel?", subject: name, choice: $songFeeling)
-            }
-            if model.isLessonDay {
-                FeelingChoice(
-                    question: "How was the lesson?", subject: "the lesson", choice: $lessonFeeling)
-            }
+            // One question: the song's when there is one, saved for the
+            // session too; a lesson is rated on its day in the Journal.
+            FeelingChoice(question: question, subject: subject, choice: $feeling)
             // A button that opens the field, not a field on the sheet: a
             // field there takes the focus (most of all as the stop question
             // closes), and with it Return (Done).
@@ -117,13 +123,12 @@ struct SessionSavedSheet: View {
             } else {
                 Button("Add a Note…") { isAddingNote = true }
             }
-            // One button: a face left unpicked is a rating skipped, so a
+            // One button: a rating left unpicked is skipped, so a
             // Skip beside Done did the same as Done until one was picked.
             HStack {
                 Spacer()
                 Button("Done") {
-                    model.save(
-                        feeling: feeling, note: note, song: songFeeling, lesson: lessonFeeling)
+                    model.save(feeling: feeling, note: note)
                     close()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -133,94 +138,6 @@ struct SessionSavedSheet: View {
         .frame(width: 420)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Session Saved")
-    }
-}
-
-/// A question answered with a face.
-private struct FeelingChoice: View {
-    let question: String
-    /// What is rated, for VoiceOver: "About Right: the session".
-    let subject: String
-    @Binding var choice: PracticeSession.Feeling?
-
-    var body: some View {
-        Text(question).font(.headline)
-            .fixedSize(horizontal: false, vertical: true)
-        HStack(spacing: 16) {
-            ForEach(PracticeSession.Feeling.allCases, id: \.self) { option in
-                FeelingButton(feeling: option, isChosen: choice == option, subject: subject) {
-                    choice = option
-                }
-            }
-        }
-        Text(PracticeSession.Feeling.aboutRightMeans)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// Too Hard, About Right or Too Easy: a word and a gauge of its own, in
-/// one neutral color, since hard isn't bad.
-struct FeelingButton: View {
-    let feeling: PracticeSession.Feeling
-    let isChosen: Bool
-    /// What is rated, read after the word; empty when there is one question.
-    var subject = ""
-    let choose: () -> Void
-
-    var body: some View {
-        Button(action: choose) {
-            VStack(spacing: 4) {
-                FeelingSymbol(feeling: feeling)
-                    .font(.system(size: 30))
-                Text(feeling.word)
-            }
-            .padding(8)
-            .background(
-                isChosen ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(
-            subject.isEmpty ? feeling.word : "\(feeling.word): \(subject)"
-        )
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-}
-
-extension PracticeSession.Feeling {
-    /// How hard it felt, in a word: "Too Hard", "About Right", "Too Easy".
-    var word: String {
-        switch self {
-        case .tooHard: "Too Hard"
-        case .aboutRight: "About Right"
-        case .tooEasy: "Too Easy"
-        }
-    }
-
-    /// The word as it reads inside a sentence: "Felt about right."
-    var wordInSentence: String { word.lowercased() }
-
-    /// What to aim for, said under the choice: hard is where practice
-    /// works, so about right isn't easy.
-    static let aboutRightMeans = "About right is hard but doable: some runs clean, some not."
-}
-
-/// A gauge whose needle says how hard it felt, low for too easy and high
-/// for too hard: a shape for each, in the text's color, so no color says
-/// it alone and none reads as good or bad.
-struct FeelingSymbol: View {
-    let feeling: PracticeSession.Feeling
-
-    var body: some View {
-        Image(systemName: Self.symbol(feeling))
-            .accessibilityHidden(true)
-    }
-
-    private static func symbol(_ feeling: PracticeSession.Feeling) -> String {
-        switch feeling {
-        case .tooHard: "gauge.with.dots.needle.100percent"
-        case .aboutRight: "gauge.with.dots.needle.50percent"
-        case .tooEasy: "gauge.with.dots.needle.0percent"
-        }
     }
 }
 

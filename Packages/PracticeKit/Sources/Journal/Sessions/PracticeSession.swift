@@ -119,6 +119,17 @@ extension SessionStep {
     }
 }
 
+extension PracticeSession {
+    /// The tempo its song was last played at in it, in BPM: what its
+    /// rating was of. Nil without a song, or with no rep of it at a known
+    /// tempo.
+    public var songTempoBPM: Int? {
+        guard songPath != nil else { return nil }
+        return orderedSteps.filter(\.playsTheSessionsSong).flatMap(\.orderedReps)
+            .filter { $0.tempoBPM != nil }.max { $0.playedAt < $1.playedAt }?.tempoBPM
+    }
+}
+
 /// One try at an item: clean or not, and whether it was the cold run.
 @Model
 public final class RepRecord {
