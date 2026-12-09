@@ -62,12 +62,20 @@ final class TempoCorrector {
     }
 
     /// Saves `saving`: the song's info, and the journal's runs and goals at
-    /// the old tempo moved with it. Both are saved or neither.
+    /// the old tempo moved with it. Both are saved or neither; when the
+    /// info can't be put back either, the failure says the song has its new
+    /// tempo and its runs the old, for Try Again to make them agree.
     func save(_ saving: Saving) throws {
-        try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
-            guard let journal, let change = saving.change else { return }
-            try journal.rescaleTempos(
-                ofSong: saving.song.relativePath, items: saving.items, by: change)
+        do {
+            try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
+                guard let journal, let change = saving.change else { return }
+                try journal.rescaleTempos(
+                    ofSong: saving.song.relativePath, items: saving.items, by: change)
+            }
+        } catch is SongInfo.Disagreement {
+            throw LibraryProblems.PartlySaved(
+                saved: "\(saving.song.name)'s new tempo",
+                notDone: "move the runs played at its old tempo to match")
         }
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
