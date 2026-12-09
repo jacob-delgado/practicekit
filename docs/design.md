@@ -554,23 +554,36 @@ Every suggestion the user takes is recorded.
   band's capo, the person's); *Retune* opens the tuner on the song's tuning. Drop
   and open tunings can only be retuned to. The easiest capo for the
   song's key is suggested with its shapes. Export shifts by the tuning.
-- **Tempo** (#254): the song's tempo is its full speed, which Progress,
-  the Journal's block, reports and the coach measure runs against. Found
-  on import, it reads "92 BPM, estimated" (in the player's controls and
-  the window's subtitle) until *Looks Right* confirms it, or *Song
-  Tempo…* (⌥⌘B, or the tempo's button) corrects it: *Half*, *Double*, *A
-  third* or *Three times* (for 6/8 and 12/8, where a tempo finder counts
-  the eighth notes), each shown with the tempo it gives, or tapped along
-  with the song (*Play* on Space, *Tap* on T; a tempo once three gaps
-  between taps agree, so a stray or missed tap is left out rather than
-  taken for the beat). Return uses the tempo chosen, or confirms the
-  one found. A correction moves, for everyone, the tempo of every run of
-  the song (the steps that played it, and reviews of it) and the tempo
-  goals on it or its parts, with the song's `info.json` (`bpm`,
-  `bpm_confirmed`), so a run at half speed stays half speed; if the
-  journal can't be saved, the song's tempo is put back. Runs to the
-  click keep theirs. The click on the song's beats, the chord lane and
-  the tab follow the beats found in the drums, not this tempo.
+- **Tempo** (#254): the song's tempo is its full speed (to the nearest
+  BPM), which Progress, the Journal's block, reports and the coach
+  measure runs against. Found on import, it reads "92 BPM, estimated"
+  (in the player's controls and the window's subtitle) until *Looks
+  Right* confirms it, or *Song Tempo…* (⌥⌘B, or the tempo's button)
+  corrects it: *Half*, *Double*, *A third* or *Three times* (a song
+  whose beats each split in three, like a slow blues, where a tempo
+  finder counts the eighth notes), each shown with the tempo it gives
+  and offered only when that is 30–300 BPM, or tapped along with the
+  song (*Play* on Space, *Tap* on T; a tempo once three gaps between
+  taps agree, so a stray or missed tap is left out rather than taken
+  for the beat). A tap is taken back to full speed when the song is
+  slowed, so a novice taps what they hear; a held key's repeats don't
+  count, and a tempo past 300 or under 30 is refused with a hint to tap
+  once a beat. Return uses the tempo chosen, or confirms the one found.
+  A correction moves, for everyone, the tempo of every run of the song
+  (the steps that played it, and reviews of it) and the tempo goals on
+  it or its parts, with the song's `info.json` (`bpm`,
+  `bpm_confirmed`), in proportion between the old and new full speeds,
+  and never across full speed: a run below it stays below, one at it
+  stays at it. It is worked out from the song's files as saved, every
+  open player takes it, and a session under way moves its first runs
+  too. If the journal can't be saved, the song's tempo is put back; if
+  that fails as well, the person reads that the new tempo was saved but
+  its runs couldn't be moved to match, with Try Again. While the
+  journal isn't open, the tempo can be confirmed but not corrected.
+  Importing the song again never replaces a confirmed tempo with one
+  found afresh. Runs to the click keep theirs. The click on the song's
+  beats, the chord lane and the tab follow the beats found in the
+  drums, not this tempo.
 - **Groups:** *Working on*, *Can play*, *Want to learn*. **Status** per person
   and song: Want to learn → Working on → Able to play → Mastered. *Can play*
   holds Able to play and Mastered. Any play after reaching Can play is a
