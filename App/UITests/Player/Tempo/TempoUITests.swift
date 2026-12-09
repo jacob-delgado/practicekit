@@ -14,18 +14,23 @@ final class TempoUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
 
         // Act: open the song
-        app.openSong120()
+        let check = app.openSong120()
 
-        // Assert: estimated, with the way to confirm it
-        XCTAssertTrue(app.buttons["Tempo Sounds Right"].exists)
+        // Assert: estimated, with the way to check it, and the speed's
+        // tempo "about" it
+        XCTAssertTrue(check.exists)
+        XCTAssertTrue(app.staticTexts["about 120 BPM"].exists)
         try app.auditAccessibility()
 
-        // Act: confirm
-        app.buttons["Tempo Sounds Right"].click()
+        // Act: check it, and keep it
+        check.click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        sheet.buttons["Sounds Right"].click()
 
         // Assert: confirmed, and kept when the song opens again
         XCTAssertTrue(app.songTempo(reading: "120 BPM").waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Tempo Sounds Right"].exists)
+        XCTAssertTrue(app.buttons["Change Tempo…"].exists)
         app.outlines["Songs"].staticTexts["Progress"].click()
         app.outlines["Songs"].staticTexts["Song 120"].click()
         XCTAssertTrue(app.songTempo(reading: "120 BPM").waitForExistence(timeout: 10))
@@ -42,16 +47,17 @@ final class TempoUITests: XCTestCase {
         // Act
         app.typeKey("b", modifierFlags: [.command, .option])
 
-        // Assert: no correction or tap to choose, saying why with the way
-        // to the library folder; the tempo found can still be kept
+        // Assert: no correction to choose, saying why with the way to the
+        // library folder; the tempo found can still be checked by tapping
+        // and kept
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
-        XCTAssertFalse(sheet.radioButtons["Tempo, 60 BPM, half: a slower count"].isEnabled)
-        XCTAssertFalse(sheet.buttons["Tap Tempo"].isEnabled)
-        XCTAssertTrue(
-            sheet.staticTexts[
-                "Your practice journal didn't open, so the tempo can't change yet."
-            ].exists)
+        XCTAssertFalse(sheet.radioButtons["Tempo, \(Song120Tempo.half)"].isEnabled)
+        XCTAssertTrue(sheet.buttons["Tap Tempo"].isEnabled)
+        let why =
+            "Your practice journal couldn't open, so you can confirm this tempo but not "
+            + "change it. Choosing your library folder again usually fixes it."
+        XCTAssertTrue(sheet.staticTexts[why].exists, why)
         XCTAssertTrue(sheet.buttons["Choose Library Folder…"].isEnabled)
         XCTAssertTrue(sheet.buttons["Sounds Right"].isEnabled)
         try app.auditAccessibility()
@@ -72,7 +78,7 @@ final class TempoUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
 
         // Act: halve it in the front window
-        sheet.chooseTempo("60 BPM, half: a slower count")
+        sheet.chooseTempo(Song120Tempo.half)
         sheet.buttons["Use 60 BPM"].click()
 
         // Assert: the window behind plays it at 60 too
@@ -95,7 +101,7 @@ final class TempoUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
 
         // Act
-        sheet.chooseTempo("60 BPM, half: a slower count")
+        sheet.chooseTempo(Song120Tempo.half)
         sheet.buttons["Use 60 BPM"].click()
 
         // Assert: the coach, then Session Saved, say the tempo kept
@@ -131,21 +137,35 @@ final class TempoUITests: XCTestCase {
 
     @MainActor
     func testPlaybackKeysDontActOnTheSongBehindSongTempo() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.openSong120()
+        // Arrange: a song with sections, Song Tempo open over it
+        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
+        app.outlines["Songs"].staticTexts["Song Parts"].click()
+        XCTAssertTrue(app.buttons["Set Tempo…"].waitForExistence(timeout: 10))
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
 
-        // Act: Record, Slower and Set Loop Start's keys, then close it
+        // Act: Record, Slower, Set Loop Start, Loop Section, Next Section
+        // and Hear Only Lows' keys, then close it
         for key in ["r", "-", "["] { app.typeKey(key, modifierFlags: []) }
-        sheet.buttons["Cancel"].click()
+        app.typeKey("l", modifierFlags: .command)
+        app.typeKey(.rightArrow, modifierFlags: [.command, .option])
+        app.typeKey("1", modifierFlags: [.command, .control])
+        sheet.buttons["Not Now"].click()
 
-        // Assert: not recording, at full speed, with no loop
+        // Assert: not recording, at full speed, with no loop, the whole
+        // song heard (at the mixer's end, which the form draws only in
+        // view)
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Stop Recording"].exists)
         XCTAssertFalse(app.buttons["Clear Loop"].exists)
+        app.buttons["Show Mixer"].click()
+        let mixer = app.scrollViews.containing(.radioGroup, identifier: "Drums speaker").firstMatch
+        XCTAssertTrue(mixer.waitForExistence(timeout: 5))
+        mixer.scroll(byDeltaX: 0, deltaY: -3_000)
+        let wholeSong = app.radioButtons.matching(
+            NSPredicate(format: "label == 'Hear only, Whole Song' AND value == 1"))
+        XCTAssertTrue(wholeSong.firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -165,7 +185,7 @@ final class TempoUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
 
         // Act
-        sheet.chooseTempo("60 BPM, half: a slower count")
+        sheet.chooseTempo(Song120Tempo.half)
         sheet.buttons["Use 60 BPM"].click()
 
         // Assert: the song's tempo is 60, and so are its runs, which are
@@ -179,5 +199,30 @@ final class TempoUITests: XCTestCase {
         chart.hover()
         let note = "Pointed at \(today): 60 BPM; cold run clean at 60 BPM"
         XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
+    }
+
+    @MainActor
+    func testUndoPutsAChangedTempoAndItsRunsBack() throws {
+        // Arrange: Song 120 halved
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.openSong120().click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        sheet.chooseTempo(Song120Tempo.half)
+        sheet.buttons["Use 60 BPM"].click()
+        XCTAssertTrue(app.songTempo(reading: "60 BPM").waitForExistence(timeout: 5))
+
+        // Act: Edit › Undo
+        app.menuBars.menuBarItems["Edit"].click()
+        app.menuBars.menuItems["Undo Change Song Tempo"].click()
+
+        // Assert: estimated at 120 again
+        XCTAssertTrue(app.songTempo(reading: Song120Tempo.found).waitForExistence(timeout: 5))
+
+        // Act: Redo
+        app.typeKey("z", modifierFlags: [.command, .shift])
+
+        // Assert
+        XCTAssertTrue(app.songTempo(reading: "60 BPM").waitForExistence(timeout: 5))
     }
 }
