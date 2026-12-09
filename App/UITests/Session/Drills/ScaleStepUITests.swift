@@ -88,8 +88,8 @@ final class ScaleStepUITests: XCTestCase {
         // then in the weekly review
         let after = app.staticTexts.matching(
             NSPredicate(
-                format: "value BEGINSWITH 'Next time: ' AND value CONTAINS %@",
-                "You'll play it from memory in 1, 3 and 7 days, then on review "
+                format: "value BEGINSWITH %@ AND value CONTAINS 'Next time: '",
+                "You'll play A minor pentatonic (position 1) from memory in 1, 3 and 7 days, then in the "
             ))
         XCTAssertTrue(after.firstMatch.waitForExistence(timeout: 5))
     }
@@ -117,7 +117,7 @@ final class ScaleStepUITests: XCTestCase {
         let clean = app.staticTexts.matching(
             NSPredicate(
                 format: "value == %@",
-                "Clean from memory: A minor pentatonic, position 1 stays passed."))
+                "Clean from memory: A minor pentatonic (position 1) stays passed."))
         XCTAssertTrue(clean.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["E minor pentatonic"].exists)
         XCTAssertTrue(
@@ -213,7 +213,7 @@ final class ScaleStepUITests: XCTestCase {
         let clean = app.staticTexts.matching(
             NSPredicate(
                 format: "value == %@",
-                "Clean from memory: A minor pentatonic, position 1 stays passed."))
+                "Clean from memory: A minor pentatonic (position 1) stays passed."))
         XCTAssertTrue(clean.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(Self.fretboard(in: app).exists)
 

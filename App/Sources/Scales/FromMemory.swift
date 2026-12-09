@@ -109,21 +109,23 @@ struct ReviewMinuteView: View {
 /// How the last run from memory went, and what comes of it.
 struct ColdRunResultLine: View {
     let result: ScaleModel.ColdRunResult
+    /// The clean runs in a row that pass a part, for a slipped scale's.
+    let cleanToPass: Int
 
     var body: some View {
         Group {
             switch result {
             case .clean(let step):
-                TintedIconLabel.success("Clean from memory: \(step.title) stays passed.")
+                TintedIconLabel.success("Clean from memory: \(step.titleInASentence) stays passed.")
             case .missed(let step, let again):
                 TintedIconLabel(
                     title:
-                        "Missed from memory: you'll play \(step.title) from memory again on \(again.formatted(.dateTime.weekday(.wide))).",
+                        "Missed from memory: you'll play \(step.titleInASentence) from memory again on \(again.formatted(.dateTime.weekday(.wide))).",
                     systemImage: "arrow.counterclockwise.circle.fill", tint: .orange)
             case .slipped(let step):
                 TintedIconLabel(
                     title:
-                        "Missed from memory again: \(step.title) goes back on your path, to pass its first part again at \(step.reviewPart.tempoBPM ?? 80) BPM.",
+                        "Missed twice in a row: \(step.titleInASentence) comes back for a refresher. Play the part below \(cleanToPass) clean in a row and it's passed again.",
                     systemImage: "arrow.uturn.backward.circle.fill", tint: .orange)
             }
         }
@@ -145,9 +147,10 @@ extension ScaleStep {
 
 #Preview("How a run from memory went") {
     VStack(alignment: .leading, spacing: 12) {
-        ColdRunResultLine(result: .clean(.aMinor))
-        ColdRunResultLine(result: .missed(.aMinor, again: .now.addingTimeInterval(2 * 86_400)))
-        ColdRunResultLine(result: .slipped(.aMinor))
+        ColdRunResultLine(result: .clean(.aMinor), cleanToPass: 5)
+        ColdRunResultLine(
+            result: .missed(.aMinor, again: .now.addingTimeInterval(2 * 86_400)), cleanToPass: 5)
+        ColdRunResultLine(result: .slipped(.aMinor), cleanToPass: 5)
     }
     .frame(width: 652, alignment: .leading)
     .padding(24)
