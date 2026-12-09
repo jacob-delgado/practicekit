@@ -21,10 +21,12 @@ struct PlayedSinceLastRunTests {
         // Arrange: the chorus three times over, then the loop cleared for a
         // few seconds of the bridge
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
-        for _ in 0..<3 { played.played(from: 60, to: 80, over: Self.chorus) }
+        for _ in 0..<3 {
+            played.played(from: 60, to: 80, over: Self.chorus, sounding: Self.silent(80))
+        }
 
         // Act
-        played.played(from: 80, to: 85, over: .wholeSong)
+        played.played(from: 80, to: 85, over: .wholeSong, sounding: Self.silent(80))
 
         // Assert
         #expect(played.covered(by: .clean) == Self.chorus)
@@ -35,7 +37,7 @@ struct PlayedSinceLastRunTests {
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
 
         // Act
-        played.played(from: 0, to: 30, over: .wholeSong)
+        played.played(from: 0, to: 30, over: .wholeSong, sounding: Self.silent(80))
 
         // Assert: a passage of the song, as a plain loop's run is
         #expect(played.covered(by: .clean) == .loop(LoopedPassage(seconds: 0...30, leeway: 2)))
@@ -46,7 +48,7 @@ struct PlayedSinceLastRunTests {
         var played = PlayedSinceLastRun(songSeconds: 210, leeway: 2)
 
         // Act
-        played.played(from: 0, to: 70, over: .wholeSong)
+        played.played(from: 0, to: 70, over: .wholeSong, sounding: Self.silent(80))
 
         // Assert: a miss of the song, not a run over a passage of it; a
         // clean run that short would be the passage's
@@ -57,12 +59,16 @@ struct PlayedSinceLastRunTests {
     @Test func aLoopSavedAsASectionWhilePlayingIsTheSectionsRun() {
         // Arrange: a riff looped for 8 seconds while its name is typed
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
-        played.played(from: 60, to: 64, over: .loop(LoopedPassage(seconds: 60...66, leeway: 2)))
-        played.played(from: 62, to: 66, over: .loop(LoopedPassage(seconds: 60...66, leeway: 2)))
+        played.played(
+            from: 60, to: 64, over: .loop(LoopedPassage(seconds: 60...66, leeway: 2)),
+            sounding: Self.silent(80))
+        played.played(
+            from: 62, to: 66, over: .loop(LoopedPassage(seconds: 60...66, leeway: 2)),
+            sounding: Self.silent(80))
 
         // Act: saved as Riff, then played once
         let riff = PlayedStretch.section(id: "riff", name: "Riff", loop: 60...66)
-        played.played(from: 60, to: 66, over: riff)
+        played.played(from: 60, to: 66, over: riff, sounding: Self.silent(80))
 
         // Assert
         #expect(played.covered(by: .clean) == riff)
@@ -75,7 +81,7 @@ struct PlayedSinceLastRunTests {
         // Act: in steps, as the player reads its position, missing the
         // last few seconds' fade
         for start in stride(from: 0.0, to: 185, by: 0.5) {
-            played.played(from: start, to: start + 0.5, over: .wholeSong)
+            played.played(from: start, to: start + 0.5, over: .wholeSong, sounding: Self.silent(80))
         }
 
         // Assert
@@ -86,7 +92,7 @@ struct PlayedSinceLastRunTests {
         // Arrange: a 3:30 song played to its last chord, 25 seconds of fade
         // still to come
         var played = PlayedSinceLastRun(songSeconds: 210, leeway: 2)
-        played.played(from: 0, to: 185, over: .wholeSong)
+        played.played(from: 0, to: 185, over: .wholeSong, sounding: Self.silent(80))
 
         // Act
         let covered = played.covered(by: .clean)
@@ -98,10 +104,10 @@ struct PlayedSinceLastRunTests {
     @Test func playingTheSameStretchTwiceCountsItOnce() {
         // Arrange: the first half twice over is still half the song
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
-        played.played(from: 0, to: 100, over: .wholeSong)
+        played.played(from: 0, to: 100, over: .wholeSong, sounding: Self.silent(80))
 
         // Act
-        played.played(from: 0, to: 100, over: .wholeSong)
+        played.played(from: 0, to: 100, over: .wholeSong, sounding: Self.silent(80))
 
         // Assert
         #expect(played.covered(by: .clean) == .loop(LoopedPassage(seconds: 0...100, leeway: 2)))
@@ -110,7 +116,7 @@ struct PlayedSinceLastRunTests {
     @Test func aRunMarkedStartsTheCountAgain() {
         // Arrange
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
-        played.played(from: 60, to: 80, over: Self.chorus)
+        played.played(from: 60, to: 80, over: Self.chorus, sounding: Self.silent(80))
 
         // Act
         played.startAgain()
@@ -119,16 +125,16 @@ struct PlayedSinceLastRunTests {
         #expect(played.covered(by: .clean) == nil)
     }
 
-    @Test func aRunIsAtTheSlowestTempoPlayed() {
+    @Test func aRunIsAtTheSlowestTempoOfItsPass() {
         // Arrange
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
 
         // Act: played at 70, then sped up to 80 before the mark
-        played.noteSound(tempoBPM: 70, guitarHeard: false)
-        played.noteSound(tempoBPM: 80, guitarHeard: false)
+        played.played(from: 0, to: 10, over: .wholeSong, sounding: Self.silent(70))
+        played.played(from: 10, to: 20, over: .wholeSong, sounding: Self.silent(80))
 
         // Assert
-        #expect(played.slowestBPM == 70)
+        #expect(played.sound?.slowestBPM == 70)
     }
 
     @Test func aSongWithNoTempoGivesTheRunNone() {
@@ -136,23 +142,23 @@ struct PlayedSinceLastRunTests {
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
 
         // Act
-        played.noteSound(tempoBPM: nil, guitarHeard: false)
+        played.played(from: 0, to: 10, over: .wholeSong, sounding: Self.silent(nil))
 
         // Assert
-        #expect(played.slowestBPM == nil)
+        #expect(played.sound?.slowestBPM == nil)
     }
 
     @Test func theGuitarHeardAMomentIsARunWithTheGuitar() {
         // Arrange
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
-        played.noteSound(tempoBPM: 80, guitarHeard: false)
+        played.played(from: 0, to: 10, over: .wholeSong, sounding: Self.silent(80))
 
         // Act: unmuted for a moment, then muted again before the mark
-        played.noteSound(tempoBPM: 80, guitarHeard: true)
-        played.noteSound(tempoBPM: 80, guitarHeard: false)
+        played.played(from: 10, to: 11, over: .wholeSong, sounding: Self.heard(80))
+        played.played(from: 11, to: 20, over: .wholeSong, sounding: Self.silent(80))
 
         // Assert
-        #expect(played.heardTheGuitar)
+        #expect(played.sound?.heardTheGuitar == true)
     }
 
     @Test func theGuitarOffThroughoutIsARunWithoutIt() {
@@ -160,24 +166,84 @@ struct PlayedSinceLastRunTests {
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
 
         // Act
-        played.noteSound(tempoBPM: 80, guitarHeard: false)
-        played.noteSound(tempoBPM: 80, guitarHeard: false)
+        played.played(from: 0, to: 10, over: .wholeSong, sounding: Self.silent(80))
+        played.played(from: 10, to: 20, over: .wholeSong, sounding: Self.silent(80))
 
         // Assert
-        #expect(!played.heardTheGuitar)
+        #expect(played.sound?.heardTheGuitar == false)
     }
 
     @Test func aRunMarkedForgetsTheTempoAndTheGuitar() {
         // Arrange
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
-        played.noteSound(tempoBPM: 70, guitarHeard: true)
+        played.played(from: 0, to: 10, over: .wholeSong, sounding: Self.heard(70))
 
         // Act
         played.startAgain()
-        played.noteSound(tempoBPM: 80, guitarHeard: false)
+        played.played(from: 10, to: 20, over: .wholeSong, sounding: Self.silent(80))
 
         // Assert
-        #expect(played.slowestBPM == 80)
-        #expect(!played.heardTheGuitar)
+        #expect(played.sound == Self.silent(80))
+    }
+
+    @Test func aPassageLoopedSlowlyLeavesTheSongsRunAtItsOwnTempo() {
+        // Arrange: the chorus looped twice at 60, with the guitar heard
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        for _ in 0..<2 {
+            played.played(from: 60, to: 80, over: Self.chorus, sounding: Self.heard(60))
+        }
+
+        // Act: then the whole song through at 80, the guitar off
+        played.played(from: 0, to: 200, over: .wholeSong, sounding: Self.silent(80))
+
+        // Assert
+        #expect(played.covered(by: .clean) == .wholeSong)
+        #expect(played.sound == Self.silent(80))
+    }
+
+    @Test func theSongStartedAgainForgetsTheSoundChecked() {
+        // Arrange: ten seconds with the guitar heard, to check the sound
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        played.played(from: 0, to: 10, over: .wholeSong, sounding: Self.heard(80))
+
+        // Act: back to the start, the guitar off, and the song through
+        played.played(from: 0, to: 200, over: .wholeSong, sounding: Self.silent(80))
+
+        // Assert
+        #expect(played.sound?.heardTheGuitar == false)
+    }
+
+    @Test func aLoopsLastPassGivesTheRunItsTempo() {
+        // Arrange: the chorus once at 60
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        played.played(from: 60, to: 80, over: Self.chorus, sounding: Self.silent(60))
+
+        // Act: around again at 80
+        played.played(from: 60, to: 80, over: Self.chorus, sounding: Self.silent(80))
+
+        // Assert
+        #expect(played.sound?.slowestBPM == 80)
+    }
+
+    @Test func goingBackMidSongKeepsHowThePassSounded() {
+        // Arrange: the first half with the guitar heard
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        played.played(from: 0, to: 100, over: .wholeSong, sounding: Self.heard(80))
+
+        // Act: back ten seconds to play a bar again, slower, the guitar off
+        // from there
+        played.played(from: 90, to: 200, over: .wholeSong, sounding: Self.silent(70))
+
+        // Assert: one pass, at its slowest, the guitar heard in it
+        #expect(played.sound?.slowestBPM == 70)
+        #expect(played.sound?.heardTheGuitar == true)
+    }
+
+    private static func silent(_ bpm: Int?) -> PlayedSound {
+        PlayedSound(tempoBPM: bpm, guitarHeard: false)
+    }
+
+    private static func heard(_ bpm: Int?) -> PlayedSound {
+        PlayedSound(tempoBPM: bpm, guitarHeard: true)
     }
 }
