@@ -78,15 +78,24 @@ final class CoachCountUITests: XCTestCase {
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
         XCTAssertTrue(dots(3, in: app).waitForExistence(timeout: 5))
 
-        // Act: the loop's end, then its start, five beats later: past a bar
-        for _ in 0..<5 { app.typeKey(.rightArrow, modifierFlags: [.option, .shift]) }
-        for _ in 0..<5 { app.typeKey(.rightArrow, modifierFlags: .option) }
+        // Act: the loop's end, then its start, five beats later: past a
+        // bar. By the menu: a synthesized Option can stay down for the
+        // Return after it, which then isn't Clean.
+        for item in Array(repeating: "Loop End Later", count: 5)
+            + Array(repeating: "Loop Start Later", count: 5)
+        {
+            app.menuBars.menuBarItems["Playback"].click()
+            app.menuBars.menuItems[item].click()
+        }
         let startsAgain = dots(0, in: app).waitForExistence(timeout: 5)
-        for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
+        app.typeKey(.return, modifierFlags: [])
+        let first = dots(1, in: app).waitForExistence(timeout: 10)
+        app.typeKey(.return, modifierFlags: [])
 
         // Assert: two in a row over the passage it moved to, not five
         XCTAssertTrue(startsAgain)
-        XCTAssertTrue(dots(2, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(first)
+        XCTAssertTrue(dots(2, in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Passed: 5 clean in a row."].exists)
     }
 
@@ -222,8 +231,8 @@ final class CoachCountUITests: XCTestCase {
         app.buttons["It Was Clean"].click()
         XCTAssertTrue(app.staticTexts["Clean in a row"].waitForExistence(timeout: 5))
 
-        // Act
-        app.buttons["Clear Loop"].click()
+        // Act: Clear Loop, by its key
+        app.typeKey("\\", modifierFlags: [])
 
         // Assert: the count is the whole song's, charted as the song's
         XCTAssertTrue(
