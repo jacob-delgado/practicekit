@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The line under the waveform: where the song is, its length, and while
-/// a loop is on, its range, the pass, when to stop and Clear Loop. On one
+/// a loop is on, its range, the pass, when to stop and Clear Loop; with
+/// none, how to set one, which a beginner had no way to guess. On one
 /// line where it fits; where it doesn't, as beside a session's steps, the
 /// loop goes on a line of its own, then splits over two, so Clear Loop
 /// keeps its whole width rather than squeezing to a sliver.
@@ -18,6 +19,8 @@ struct LoopRow: View {
                     pass
                     stopAfter
                     clearLoop
+                } else {
+                    howToLoop
                 }
                 Spacer()
                 length
@@ -28,6 +31,8 @@ struct LoopRow: View {
                     HStack {
                         range(loop); pass; stopAfter; clearLoop
                     }
+                } else {
+                    howToLoop
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
@@ -39,6 +44,8 @@ struct LoopRow: View {
                     HStack {
                         stopAfter; clearLoop
                     }
+                } else {
+                    howToLoop.fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -66,6 +73,11 @@ struct LoopRow: View {
             "Loop \(WaveformView.preciseClock(loop.lowerBound))–\(WaveformView.preciseClock(loop.upperBound))"
         )
         .fixedSize()
+    }
+
+    private var howToLoop: some View {
+        Text("To loop a part, drag across it, or press [ and ] as it plays.")
+            .font(.callout)
     }
 
     private var pass: some View {
