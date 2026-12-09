@@ -158,11 +158,11 @@ struct TodayView: View {
     private var goals: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Today's goals").font(.headline)
-            if model.goals.isEmpty {
+            if model.goals.isEmpty, let suggested = model.suggestedGoal {
                 HStack {
-                    Text("Suggested by PracticeKit: \(model.suggestedGoal).")
-                    Button("Add It") { model.addSuggested(model.suggestedGoal, for: person) }
-                        .accessibilityLabel("Add the suggested goal: \(model.suggestedGoal)")
+                    Text("Suggested by PracticeKit: \(suggested).")
+                    Button("Add It") { model.addSuggested(suggested, for: person) }
+                        .accessibilityLabel("Add the suggested goal: \(suggested)")
                 }
             }
             ForEach(model.goals) { goal in
