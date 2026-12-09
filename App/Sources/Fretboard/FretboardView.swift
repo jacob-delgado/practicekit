@@ -3,8 +3,9 @@ import SwiftUI
 import Theory
 
 /// A guitar neck seen from the player: high E at the top, frets left to
-/// right, with a dot for each fretted note and the finger number inside it.
-/// Used by the warm-up now and the scale step next.
+/// right, the strings named at the left (E A D G B e, low to high), with a
+/// dot for each fretted note and the finger number inside it, and a cross
+/// on a string a chord leaves unplayed.
 struct FretboardView: View {
     let notes: [FretNote]
     /// More of the scale, drawn faded for reference.
@@ -12,7 +13,12 @@ struct FretboardView: View {
     /// What the faded notes are, for the key.
     var fadedAre = FretboardKey.Faded.restOfTheScale
     /// The frets drawn; the first is the fret line left of the first space.
-    var frets: ClosedRange<Int> = 3...9
+    /// Nil draws enough for the notes: from the nut when they reach down to
+    /// fret 5.
+    var frets: ClosedRange<Int>?
+    /// Strings a chord leaves unplayed, crossed where an open string's ring
+    /// would be.
+    var muted: Set<Int> = []
     /// What VoiceOver reads for the whole board.
     let summary: String
     /// Text drawn in a note instead of its finger ("G", "5"), by
@@ -53,7 +59,7 @@ struct FretboardView: View {
         }
         // Only a played open string: a faded one, outside a closed box, is
         // one of the faded notes, which aren't played here.
-        let drawsOpenStrings = frets.contains(0) && notes.contains { $0.fret == 0 }
+        let drawsOpenStrings = shownFrets.contains(0) && notes.contains { $0.fret == 0 }
         let shown: [(FretboardKey.Mark, Bool)] = [
             (.home, notes.contains(where: \.isRoot)), (.finger, showsFingers),
             (.makesTheMode(notes: modeNotes), !marked.isEmpty),
@@ -63,16 +69,25 @@ struct FretboardView: View {
         return shown.filter(\.1).map(\.0)
     }
 
+    /// The frets drawn: those asked for, or enough for the notes.
+    private var shownFrets: ClosedRange<Int> { frets ?? FretboardLayout.frets(showing: notes) }
+
+    private func neckLayout(_ size: CGSize) -> FretboardLayout {
+        FretboardLayout(size: size, frets: shownFrets, muted: muted)
+    }
+
     private var board: some View {
         Canvas { context, size in
-            let layout = FretboardLayout(size: size, frets: frets)
+            let layout = neckLayout(size)
             drawNeck(in: &context, layout)
-            for note in faded where frets.contains(note.fret) {
+            drawStringNames(in: &context, layout)
+            for note in faded where shownFrets.contains(note.fret) {
                 drawNote(note, in: &context, layout, as: .faded)
             }
-            for note in notes where frets.contains(note.fret) {
+            for note in notes where shownFrets.contains(note.fret) {
                 drawNote(note, in: &context, layout, as: .shown)
             }
+            for string in muted { drawMuted(string, in: &context, layout) }
         }
         .overlay {
             if play != nil {
@@ -80,8 +95,9 @@ struct FretboardView: View {
                     Color.clear
                         .contentShape(Rectangle())
                         .onTapGesture { location in
-                            let layout = FretboardLayout(size: geometry.size, frets: frets)
-                            if let note = layout.note(at: location, shown: notes, faded: faded) {
+                            if let note = neckLayout(geometry.size).note(
+                                at: location, shown: notes, faded: faded)
+                            {
                                 play?(note)
                             }
                         }
@@ -95,6 +111,7 @@ struct FretboardView: View {
     }
 
     private func drawNeck(in context: inout GraphicsContext, _ layout: FretboardLayout) {
+        let frets = layout.frets
         let neck = CGRect(
             x: layout.x(fretLine: frets.lowerBound), y: layout.y(string: 1),
             width: layout.x(fretLine: frets.upperBound) - layout.x(fretLine: frets.lowerBound),
@@ -128,6 +145,32 @@ struct FretboardView: View {
             context.stroke(
                 line, with: .color(.primary.opacity(0.6)), lineWidth: 0.8 + CGFloat(string) * 0.25)
         }
+    }
+
+    /// Each string's name at its left end, as tab names them: E A D G B e
+    /// from the low string up.
+    private func drawStringNames(in context: inout GraphicsContext, _ layout: FretboardLayout) {
+        for string in 1...6 {
+            context.draw(
+                Text(Fretboard.stringName(string)).font(.caption).foregroundStyle(.secondary),
+                at: CGPoint(x: layout.stringNameX, y: layout.y(string: string)))
+        }
+    }
+
+    /// A cross where a muted string's open ring would be, as a chord chart
+    /// marks a string not played.
+    private func drawMuted(
+        _ string: Int, in context: inout GraphicsContext, _ layout: FretboardLayout
+    ) {
+        let center = layout.mutedMark(on: string)
+        let arm = layout.radius(of: .shown) * 0.6
+        var cross = Path()
+        cross.move(to: CGPoint(x: center.x - arm, y: center.y - arm))
+        cross.addLine(to: CGPoint(x: center.x + arm, y: center.y + arm))
+        cross.move(to: CGPoint(x: center.x - arm, y: center.y + arm))
+        cross.addLine(to: CGPoint(x: center.x + arm, y: center.y - arm))
+        context.stroke(
+            cross, with: .color(.primary), style: StrokeStyle(lineWidth: 2, lineCap: .round))
     }
 
     /// Where the inlay dots of `fret` sit across the neck: one in the

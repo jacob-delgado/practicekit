@@ -107,6 +107,20 @@ public struct Voicing: Hashable, Sendable, Identifiable {
         return frets.contains { ($0 ?? 0) > 9 } ? marks.joined(separator: "-") : marks.joined()
     }
 
+    /// The shape as dots on a neck, low string first: each played string's
+    /// fret, as `frets` counts it, with its finger.
+    public var dotsOnTheNeck: [FretNote] {
+        frets.enumerated().compactMap { index, fret in
+            fret.map { FretNote(string: 6 - index, fret: $0, finger: fingers[index]) }
+        }
+    }
+
+    /// The strings not played, numbered as a neck numbers them (6 is the
+    /// low E).
+    public var mutedStrings: Set<Int> {
+        Set(frets.enumerated().filter { $0.element == nil }.map { 6 - $0.offset })
+    }
+
     /// The sounding pitches in hertz, low string first, for hearing it.
     public var hertz: [Double] {
         zip(Fretboard.openStrings.reversed(), frets).compactMap { open, fret in

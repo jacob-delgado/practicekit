@@ -2,8 +2,9 @@ import CoreGraphics
 import Foundation
 
 /// Where a drawn fretboard puts its neck and its notes: high E at the top,
-/// frets left to right, as a player looking down at the neck sees it.
-/// Drawing and clicking both ask it, so they agree on where a note is.
+/// frets left to right, as a player looking down at the neck sees it, with
+/// the strings named at the left. Drawing and clicking both ask it, so they
+/// agree on where a note is.
 public struct FretboardLayout: Sendable {
     /// How a note is drawn: full size, or smaller and faded for reference.
     public enum Dot: Sendable {
@@ -15,11 +16,29 @@ public struct FretboardLayout: Sendable {
     public let size: CGSize
     /// The frets drawn; the first is the fret line left of the first space.
     public let frets: ClosedRange<Int>
+    /// The strings a chord leaves unplayed, crossed left of the neck.
+    public let muted: Set<Int>
 
-    /// The layout of a board `size` big showing `frets`.
-    public init(size: CGSize, frets: ClosedRange<Int>) {
+    /// The layout of a board `size` big showing `frets`, with the strings
+    /// in `muted` crossed.
+    public init(size: CGSize, frets: ClosedRange<Int>, muted: Set<Int> = []) {
         self.size = size
         self.frets = frets
+        self.muted = muted
+    }
+
+    /// Enough of the neck to show every one of `notes` with a fret or two
+    /// around it: from the nut whenever they reach down to fret 5, as a
+    /// chord chart starts from it, so the hand finds them from there;
+    /// higher up, from two frets below the lowest, its fret numbers saying
+    /// where on the neck it starts.
+    public static func frets(showing notes: [FretNote]) -> ClosedRange<Int> {
+        let pressed = notes.map(\.fret).filter { $0 > 0 }
+        let top = max((pressed.max() ?? 0) + 1, 5)
+        guard let lowest = pressed.min(), lowest > 5, !notes.contains(where: { $0.fret == 0 })
+        else { return 0...top }
+        let bottom = lowest - 2
+        return bottom...max(top, bottom + 5)
     }
 
     /// Room under the neck for the fret numbers, clear of the dots.
@@ -27,11 +46,19 @@ public struct FretboardLayout: Sendable {
 
     private var inset: CGFloat { 24 }
 
-    /// Room left of the first fret line: on a board from the nut, the
-    /// widest open string's ring (a dot's radius is at most 0.36 of a
-    /// string gap) and its gap to the nut.
+    /// Room at the far left for the strings' names.
+    private var namesWidth: CGFloat { 18 }
+
+    /// Where the strings' names are centered across, each on its string.
+    public var stringNameX: CGFloat { namesWidth / 2 }
+
+    /// Room left of the first fret line, after the names: on a board from
+    /// the nut, or with a string muted, the widest open string's ring or
+    /// cross (a dot's radius is at most 0.36 of a string gap) and its gap
+    /// to the neck.
     private var leading: CGFloat {
-        frets.lowerBound == 0 ? max(inset, stringGap * 0.72 + 8) : inset
+        let marksBeforeTheNeck = frets.lowerBound == 0 || !muted.isEmpty
+        return namesWidth + (marksBeforeTheNeck ? max(inset, stringGap * 0.72 + 8) : 8)
     }
 
     private var fretWidth: CGFloat {
@@ -66,6 +93,11 @@ public struct FretboardLayout: Sendable {
             note.fret == 0
             ? x(fretLine: frets.lowerBound) - radius(of: dot) - 4 : x(space: note.fret)
         return CGPoint(x: x, y: y(string: note.string))
+    }
+
+    /// Where a muted string's cross goes: where its open ring would.
+    public func mutedMark(on string: Int) -> CGPoint {
+        center(of: FretNote(string: string, fret: 0, finger: nil), as: .shown)
     }
 
     /// The note nearest `point`, among those drawn, if a click there is

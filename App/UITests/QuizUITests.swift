@@ -145,6 +145,26 @@ final class QuizUITests: XCTestCase {
     }
 
     @MainActor
+    func testAChordShapeOnTheNeckNamesTheStringItMutes() throws {
+        // Arrange: a quiz of chord shapes on the neck, each leaving a string
+        // unplayed, which a day's quiz shows now and then
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.quizShowsMutedChordsOnTheNeck = true
+        let app = openQuiz(library)
+
+        // Act
+        app.buttons["Start Today's Quiz"].click()
+
+        // Assert: a picture VoiceOver reads string by string, the muted one
+        // named, which the audit passes
+        let neck = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Neck with dots: '"))
+            .firstMatch
+        XCTAssertTrue(neck.waitForExistence(timeout: 5))
+        XCTAssertTrue(neck.label.contains("string muted"), neck.label)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
     func testTheQuizPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openQuiz()

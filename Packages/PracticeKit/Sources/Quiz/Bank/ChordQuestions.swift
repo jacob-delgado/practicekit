@@ -71,12 +71,6 @@ extension QuizBank {
             .compactMap(\.self) + sameRoot.dropFirst(2) + roots.dropFirst().dropLast()
     }
 
-    private static func dots(_ voicing: Voicing) -> [FretNote] {
-        voicing.frets.enumerated().compactMap { index, fret in
-            fret.map { FretNote(string: 6 - index, fret: $0, finger: voicing.fingers[index]) }
-        }
-    }
-
     /// The notes of a chord as written: "C E G".
     static func spelled(_ chord: Chord) -> String {
         Spelling.chord(root: chord.rootName, quality: chord.quality).joined(separator: " ")
@@ -90,7 +84,7 @@ extension QuizBank {
             return QuizQuestion(
                 id: "chords.shape.\(entry.id)", topic: .chords, rank: rank(of: entry),
                 prompt: "What chord is this?",
-                presentation: asDots ? .fretboard(dots(entry.voicing)) : .chordDiagram(entry),
+                presentation: asDots ? .chordOnNeck(entry) : .chordDiagram(entry),
                 answer: entry.name, others: others(entry.name, from: wrong, count: 5),
                 explanation: "Reading \(shownAs) low string to high: \(soundingNames(entry)). "
                     + chordReason(entry))
