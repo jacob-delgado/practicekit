@@ -4,7 +4,7 @@ import Testing
 
 /// The method's last steps: 5 clean in a row at full speed, then a clean
 /// cold run of the whole song at full speed with the guitar off, on two
-/// different days after that.
+/// different days after that, with no missed one since.
 struct FullSpeedStageTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
 
@@ -59,6 +59,50 @@ struct FullSpeedStageTests {
 
         // Assert
         #expect(stage == .atFullSpeed(since: Self.day(0), coldRunDays: 1))
+    }
+
+    @Test func aMissedColdRunAtFullSpeedStartsTheCountAgain() {
+        // Arrange: clean, missed twice, then clean, all at full speed with
+        // the guitar off
+        let held = [DayTempo(day: Self.day(0), bpm: 92)]
+        let coldRuns = [
+            Self.cold(1, 92), Self.cold(2, 92, clean: false), Self.cold(3, 92, clean: false),
+            Self.cold(4, 92),
+        ]
+
+        // Act
+        let stage = Self.stage(held: held, coldRuns: coldRuns)
+
+        // Assert: only the clean one since the misses counts
+        #expect(stage == .atFullSpeed(since: Self.day(0), coldRunDays: 1))
+    }
+
+    @Test func theLatestColdRunAtFullSpeedMustBeClean() {
+        // Arrange: two clean days, then a miss
+        let held = [DayTempo(day: Self.day(0), bpm: 92)]
+        let coldRuns = [Self.cold(1, 92), Self.cold(2, 92), Self.cold(3, 92, clean: false)]
+
+        // Act
+        let stage = Self.stage(held: held, coldRuns: coldRuns)
+
+        // Assert
+        #expect(stage == .atFullSpeed(since: Self.day(0), coldRunDays: 0))
+    }
+
+    @Test func aSlowerOrAccompaniedColdRunNeitherCountsNorStartsItAgain() {
+        // Arrange: clean days around a missed run with the guitar heard and
+        // a slower one, missed
+        let held = [DayTempo(day: Self.day(0), bpm: 92)]
+        let coldRuns = [
+            Self.cold(1, 92), Self.cold(2, 92, clean: false, guitar: .heard),
+            Self.cold(3, 80, clean: false), Self.cold(4, 92),
+        ]
+
+        // Act
+        let stage = Self.stage(held: held, coldRuns: coldRuns)
+
+        // Assert
+        #expect(stage == .ready)
     }
 
     @Test func theDaysCountFromTheFirstDayFullSpeedWasHeld() {
