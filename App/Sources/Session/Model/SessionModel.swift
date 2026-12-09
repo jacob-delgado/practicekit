@@ -266,6 +266,10 @@ final class SessionModel {
     /// step, where ``songPlaying`` has the song showing now, another's in
     /// a review and none in a drill.
     private(set) var sessionSongFullSpeedBPM: Int?
+    /// Whether a run was marked over a loop or a section: Session Saved
+    /// then says the time on it counts, which a student who spent it on
+    /// one lick doubts.
+    private(set) var hasPlayedALoop = false
     /// How each step's first run was played, by step, once played; said
     /// at the tempo kept now (SessionModel+FirstRun.swift).
     var firstRuns: [Int: FirstRun] = [:]
@@ -323,6 +327,7 @@ final class SessionModel {
         } catch {
             return Self.nothingToDo(error)
         }
+        if played.covering != .wholeSong { hasPlayedALoop = true }
         let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
         let date = Date.now
         let songPath = run.step.kind.playsSong ? song(ofStep: run.index)?.path : nil

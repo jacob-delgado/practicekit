@@ -438,10 +438,18 @@ by the input and output latency; tempo and length lock once a loop exists.
   session? What you practiced is kept." (Stop, or Keep Practicing with Esc
   or ⌘. again; a pedal's second press stops), and keeps the time and reps so
   far. On the last step Next becomes **Finish and Save**.
-- Either opens **Session saved**: whether it stopped early ("Stopped after 7
-  of 15 minutes", or "after under a minute, of 15 planned"), total time
-  ("Under a minute", not "0 sec"; "12 min, 30 sec, loops included", as
-  a student who spent the time on one lick doubts it counted), cold run (or a later sitting's first
+- Either opens **Session saved**: first, under its title, a cold run that
+  counts toward playing the song alone, as a novice rarely opens Progress,
+  where it's charted ("Harbor Road: clean cold run at full speed with the
+  song's guitar off, day 1 of 2."), and the last of them that the song is
+  learned, "That was the last cold run needed: you can play Harbor Road.
+  Play it now and then so it stays.", with **Mark as Able to Play** while
+  it's neither that nor Mastered, which once pressed says "Marked as Able
+  to Play"; whether it stopped early ("Stopped after 7 of 15 minutes", or
+  "after less than a minute of the 15 planned"), total time ("Under a
+  minute", not "0 sec"; "12 min, 30 sec", and after a run over a loop,
+  "(time on loops counts)", as a student who spent the time on one lick
+  doubts it counted), cold run (or a later sitting's first
   run) with its tempo against the song's full speed, and the guitar if
   it was off ("Clean at 72 of 92 BPM", "Not clean, at full speed (92
   BPM), with the song's guitar off": a clean cold run at 72 is not the same day
@@ -454,18 +462,14 @@ by the input and output latency; tempo and length lock once a loop exists.
   which is the days') with what it was of, the tempo it held against
   the song's full speed, and what passes ("Harbor Road: 3 at 80 of 92
   BPM; 5 in a row passes": it takes the longest across every step, so
-  the song or drill is named, and a count alone says neither tempo nor
+  a drill or a section is named, though not the session's song, and a
+  count alone says neither tempo nor
   pass, "3 of 5" reads as a failing grade, and "2 to go" would be wrong,
   as the count starts again next session; past 5, the best 5's tempo,
   as Progress charts it: "Harbor Road: 8; the best 5 in a row at 70 of
   92 BPM"; only runs that could pass the step
   count, so a chorus looped in a whole-song step is none of them),
-  goals met; a cold run that counts toward playing the song alone says
-  so here, as a novice rarely opens Progress, where it's charted
-  ("Harbor Road: played alone at full speed, 1 of 2 days."), and the
-  last of them that the song is learned, "That was the last step: you
-  can play Harbor Road.", with **Mark as Able to Play** while it's
-  neither that nor Mastered; then
+  goals met; then
   one question, how hard it felt: "How did Harbor Road feel at 80
   BPM?", at the tempo the song was last played at, or "How did the
   session feel?" without a song. Once answered, it says what that means
