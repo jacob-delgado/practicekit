@@ -20,6 +20,8 @@ struct BlockView: View {
     let inARow: Int
     /// The library's songs, for their names and full speeds.
     let songs: [Song]
+    /// Folded until opened, then kept open: read once, it's in the way.
+    @AppStorage(AppSettings.showsBlockKey, store: AppSettings.store) private var showsKey = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -41,9 +43,14 @@ struct BlockView: View {
             }
             .font(.caption)
             .fixedSize(horizontal: false, vertical: true)
-            // Each cell reads its figures out in full to VoiceOver.
-            BlockLegend(weeks: weeks.count, goalDays: goalDays, inARow: inARow)
-                .accessibilityHidden(true)
+            DisclosureGroup("What the Weeks Show", isExpanded: $showsKey) {
+                // Each cell reads its figures out in full to VoiceOver.
+                BlockLegend(weeks: weeks.count, goalDays: goalDays, inARow: inARow)
+                    .accessibilityHidden(true)
+                    .padding(.top, 4)
+                    // A disclosure group centers content narrower than itself.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 
@@ -344,6 +351,12 @@ private struct DaysBar: View {
     )
     .frame(width: 632)
     .padding()
+}
+
+#Preview("What the weeks show, opened") {
+    BlockLegend(weeks: 12, goalDays: previewGoalDays, inARow: 5)
+        .frame(width: 632)
+        .padding()
 }
 
 /// The days a week the sample person means to practice.

@@ -23,6 +23,8 @@ enum AppSettings {
     static let settingsPane = "settingsPane"
     /// Today's second sittings waiting, by person (``SecondSittings``).
     static let secondSittings = "secondSittings"
+    /// Whether the journal shows what its block's weeks show.
+    static let showsBlockKey = "showsBlockKey"
     /// The pitch of A the tuner tunes to, in hertz (Settings › Advanced).
     static let tuningPitch = "tuningPitch"
     /// The pitches of A offered: 440 Hz, the standard, and a little either
