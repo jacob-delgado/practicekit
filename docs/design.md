@@ -130,9 +130,11 @@ Two strips stay visible on every screen, and the bar holds the click:
      the song's tempo makes it so (one made before the beats are found,
      once they are), *Beats in a bar* goes to 3, the accent back on the
      first click, and a change that takes the click off the waltz again
-     (Undo) puts back the bar there was; Redo fits it again. The row says
-     "Count the clicks: a waltz has 3 a bar." (", so choose 3." if 2 or 4
-     is chosen after, which stays chosen until the tempo changes).
+     (Undo) puts back the bar there was while the song stays open; once
+     it is reopened, the bar of 3 stays until chosen again. Redo fits it
+     again. The row says "Count the clicks: a waltz has 3 a bar." (", so
+     choose 3." if 2 or 4 is chosen after, which stays chosen until a
+     change of tempo puts the click on a waltz again).
    - The session's buttons never shrink for it: the click shows as much as
      fits, from everything (with the step's tempo in words) down to the
      tempo alone and then the start button alone, an icon filled while it
