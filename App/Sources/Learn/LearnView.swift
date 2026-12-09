@@ -152,7 +152,8 @@ struct LearnView: View {
     }
 
     private var neckTitle: some View {
-        Text("\(shownName) on the neck").font(.headline)
+        Text("\(shownName) on the neck").font(.title3.weight(.semibold))
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var neckPicker: some View {
