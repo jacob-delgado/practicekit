@@ -812,8 +812,8 @@ suggestion the user takes is recorded.
   (in the player's controls and the window's subtitle) beside *Check
   Tempo…*; once confirmed, *Change Tempo…*; with none found, "Not
   found" and *Set Tempo…*. Each opens *Song Tempo* (⌥⌘B). The speed
-  reads "100% · 92 BPM", the tempo the speed plays the song at, "about"
-  while it is estimated.
+  goes from 25% to 125%, and reads "100% · 92 BPM", the tempo the speed
+  plays the song at, "about" while it is estimated.
   The sheet opens saying the tempo is how many times a minute the foot
   taps, that the click follows it when it can and Progress measures
   runs against it, and that it doesn't change how fast the song plays

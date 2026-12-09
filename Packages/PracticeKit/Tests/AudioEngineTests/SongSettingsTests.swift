@@ -113,8 +113,10 @@ struct SongSettingsTests {
         #expect(loaded.beatsPerBar == 4)
     }
 
-    @Test(arguments: [(0.0, 0.5), (9.0, 1.25), (-2.0, 0.5)])
-    func aSavedSpeedOutsideTheSlidersRangeReadsWithinIt(saved: Double, read: Double) throws {
+    /// Down to a quarter: a beginner learning a fast passage note by note
+    /// needs slower than half.
+    @Test(arguments: [(0.0, 0.25), (9.0, 1.25), (-2.0, 0.25), (0.3, 0.3)])
+    func aSavedSpeedReadsWithinTheSlidersRange(saved: Double, read: Double) throws {
         // Arrange: a hand-edited file
         let json = Data(#"{"speed": \#(saved)}"#.utf8)
 

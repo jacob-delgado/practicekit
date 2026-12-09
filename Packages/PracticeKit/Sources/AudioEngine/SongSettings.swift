@@ -23,9 +23,10 @@ public struct SongSettings: Equatable, Sendable, Codable {
     /// lands on each bar's first beat (Move Accent).
     public var accentOffset = 0
 
-    /// The speeds the player's slider offers; a saved speed outside them
-    /// (a hand-edited or damaged file) reads as the nearest.
-    public static let speedRange = 0.5...1.25
+    /// The speeds the player's slider offers, down to a quarter for a fast
+    /// passage learned note by note; a saved speed outside them (a
+    /// hand-edited or damaged file) reads as the nearest.
+    public static let speedRange = 0.25...1.25
 
     /// The defaults: everything as recorded.
     public init() {}
