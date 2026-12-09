@@ -110,7 +110,10 @@ struct ClickControls: View {
         let whose =
             song.song.info.isTempoConfirmed && missed == nil
             ? "on the song's beats" : "on the beats found"
-        let beats = tempo + whose + (missed.map { " (song's tempo: \($0))" } ?? "")
+        // At a slower speed the two can round to one number: then it says
+        // nothing more.
+        let songs = missed.flatMap { $0 == song.clickTempoBPM ? nil : " (song's tempo: \($0))" }
+        let beats = tempo + whose + (songs ?? "")
         return Text(song.clickVolume > 0 ? "Click: \(beats)" : "Click off (\(beats))")
             .monospacedDigit()
             .help(

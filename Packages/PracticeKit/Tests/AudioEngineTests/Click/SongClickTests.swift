@@ -227,20 +227,21 @@ struct ClickGridTests {
     }
 
     @Test(arguments: [
-        (tempo: 92, found: 91.6, speed: 1.0, plays: true),
-        (tempo: 91, found: 91.6, speed: 1.0, plays: true),
-        (tempo: 46, found: 92, speed: 1.0, plays: true),
-        (tempo: 88, found: 92, speed: 1.0, plays: false),
-        (tempo: 104, found: 92, speed: 1.0, plays: false),
-        (tempo: 138, found: 92, speed: 1.0, plays: false),
-        (tempo: 90, found: 92, speed: 0.5, plays: true),
-        (tempo: 88, found: 92, speed: 0.5, plays: false),
+        (tempo: 92, found: 91.6, plays: true),
+        (tempo: 91, found: 91.6, plays: true),
+        (tempo: 46, found: 92, plays: true),
+        (tempo: 93, found: 92, plays: true),
+        (tempo: 93, found: 91.6, plays: false),
+        (tempo: 90, found: 92, plays: false),
+        (tempo: 88, found: 92, plays: false),
+        (tempo: 104, found: 92, plays: false),
+        (tempo: 138, found: 92, plays: false),
     ])
-    func theClickPlaysATempoOnlyWithinABPMOfTheBeatsOrAShareOfThemAtTheSpeed(
-        tempo: Int, found: Double, speed: Double, plays: Bool
+    func theClickPlaysATempoOnlyWithinABPMOfTheBeatsOrAShareOfThem(
+        tempo: Int, found: Double, plays: Bool
     ) {
         // Act
-        let canPlay = ClickGrid.canPlay(tempo, onBeatsAt: found, atSpeed: speed)
+        let canPlay = ClickGrid.canPlay(tempo, onBeatsAt: found)
 
         // Assert
         #expect(canPlay == plays)
