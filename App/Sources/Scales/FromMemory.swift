@@ -1,3 +1,4 @@
+import Metronome
 import Practice
 import SwiftUI
 import Theory
@@ -31,6 +32,10 @@ struct ReviewMinuteView: View {
     /// The first run, from memory, once judged.
     let coldRun: Rep?
     @Environment(MetronomeModel.self) private var metronome
+    /// The click's settings as it counts the minute in, kept here: the
+    /// click lets go of them as the count-in ends, a moment before the
+    /// minute starts, and would show the bar a change made meanwhile.
+    @State private var countInSettings: MetronomeSettings?
 
     private static let clockFont = Font.system(size: 48, weight: .semibold).monospacedDigit()
 
@@ -60,8 +65,12 @@ struct ReviewMinuteView: View {
     private var clock: some View {
         switch minute {
         case .ready:
-            Button("Start the Minute") { model.startReview(countIn: metronome.leadIn()) }
-                .help("The click counts you in, then a minute runs")
+            Button("Start the Minute") {
+                let countIn = metronome.leadIn()
+                countInSettings = metronome.leadInSettings
+                model.startReview(countIn: countIn)
+            }
+            .help("The click counts you in, then a minute runs")
         case .countingIn:
             TimelineView(.periodic(from: .now, by: 0.05)) { context in
                 countIn(at: context.date)
@@ -85,17 +94,14 @@ struct ReviewMinuteView: View {
         }
     }
 
-    /// The count-in's beat now, counted up as the click counts it: "3".
+    /// The count-in's beat now, counted up as the click counts it, with
+    /// the bar's beats: "3 of 4", which can't be read as a countdown.
     private func countIn(at date: Date) -> some View {
-        let settings = metronome.leadInSettings ?? metronome.settings
-        let beats = settings.leadInBars * settings.beatsPerBar
-        let left = minute.countInRemaining(at: date) ?? 0
-        let beatsLeft = Int((left * settings.tempoBPM / 60).rounded(.up))
-        let played = min(max(beats - beatsLeft, 0), beats - 1)
-        let beat = played % settings.beatsPerBar + 1
-        return Text("\(beat)")
+        let settings = countInSettings ?? metronome.settings
+        let beat = settings.leadInBeat(secondsLeft: minute.countInRemaining(at: date) ?? 0)
+        return Text("\(beat) of \(settings.beatsPerBar)")
             .font(Self.clockFont)
-            .accessibilityLabel("Counting in, beat \(beat)")
+            .accessibilityLabel("Counting in, beat \(beat) of \(settings.beatsPerBar)")
     }
 }
 

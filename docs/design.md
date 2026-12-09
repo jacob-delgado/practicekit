@@ -658,7 +658,8 @@ suggestion the user takes is recorded.
   offers *Review Now* on the one played longest ago, or any scale through
   Choose Scale on Today. A teacher can send a different order. The scale
   is not tied to the song's key. A scale chosen on Today runs through the
-  same gate, and once passed is a minute's review.
+  same gate, and once passed is a minute's review, counted in as the
+  chord changes' minute is ("1 of 4").
 - **Chord changes,** in two tabs. *1. Choose shapes:* the song's key first,
   "Key: G Mixolydian (probably)", with *Confirm Key* and *Change Key…* (home
   note; major, minor, Mixolydian or Dorian). The guess weighs the song's
