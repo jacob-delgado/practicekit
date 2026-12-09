@@ -63,6 +63,11 @@ struct PreviewLibrary {
     static let stemsDeletedSong = song("Old Demo", tempoBPM: nil, artist: nil, isPlayable: false)
     /// The typical song with its tempo confirmed.
     static let confirmedTempoSong = typicalSong(with: typicalSong.info.confirmingTempo())
+    /// The typical song, found at 92 BPM and corrected to half.
+    static let halvedTempoSong = typicalSong(
+        with: SongInfo(
+            tempoBPM: 46, isTempoConfirmed: true, foundTempoBPM: 92, title: typicalSong.name,
+            artist: typicalSong.info.artist))
     /// The typical song with no tempo found.
     static let noTempoSong = typicalSong(
         with: SongInfo(title: typicalSong.name, artist: typicalSong.info.artist))

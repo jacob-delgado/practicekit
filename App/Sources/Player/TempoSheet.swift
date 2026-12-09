@@ -4,9 +4,9 @@ import Library
 import Metronome
 import SwiftUI
 
-/// Song Tempo: the song's full speed, kept as found or corrected by half,
-/// double, a third or three times, tapped along as the song plays, or
-/// typed as a tab prints it (docs/design.md, *Songs*). Return uses what is
+/// Song Tempo: the song's full speed, kept as it is, corrected to the
+/// tempo found or a share of it, tapped along as the song plays, or typed
+/// as a tab prints it (docs/design.md, *Songs*). Return uses what is
 /// chosen.
 struct TempoSheet: View {
     @Bindable var model: PlayerModel
@@ -16,16 +16,18 @@ struct TempoSheet: View {
     @AppStorage(AppSettings.settingsPane) private var settingsPane = SettingsView.Pane.general
     /// The correction chosen; nil keeps the tempo there is.
     @State private var choice: TempoCorrection?
+    /// A tempo of the person's own, tapped or typed, that nothing listed
+    /// gives; nil before there is one.
+    @State private var own: TempoCorrection?
     /// What the taps so far came to; nil before there were enough.
     @State private var heard: TapReading?
     /// What a correction moves, once read; nil while it can't be.
     @State private var moves: TempoCorrector.Moves?
     @State private var tapper = TapTempo(minimumTaps: TempoSheet.tapsNeeded)
-    /// The tempo last typed or stepped to that nothing listed gives.
-    @State private var typedBPM: Int?
-    /// Whether the tempo is a field being typed in, whose keys the sheet's
-    /// own (Space, T, Return, Escape) give way to.
-    @State private var isTypingTempo = false
+    /// The tempo being typed; nil while it isn't.
+    @State private var typing: Typing?
+    /// A tempo typed that no song has, said until another is chosen.
+    @State private var refused: Refused?
 
     /// The taps a tempo is taken from: a few steady beats.
     static let tapsNeeded = 4
@@ -33,12 +35,19 @@ struct TempoSheet: View {
     static let tapsSteady = 8
 
     /// The sheet for `model`'s song, opening with `choice` chosen (a tapped
-    /// tempo as if just tapped), which only a preview asks for.
-    init(model: PlayerModel, choice: TempoCorrection? = nil) {
+    /// tempo as if just tapped) and `moves` read, which only a preview
+    /// asks for.
+    init(model: PlayerModel, choice: TempoCorrection? = nil, moves: TempoCorrector.Moves? = nil) {
         self.model = model
         _choice = State(initialValue: choice)
-        if case .tapped(let bpm) = choice { _heard = State(initialValue: .differs(bpm: bpm)) }
-        if case .typed(let bpm) = choice { _typedBPM = State(initialValue: bpm) }
+        _moves = State(initialValue: moves)
+        switch choice {
+        case .tapped(let bpm):
+            _own = State(initialValue: choice)
+            _heard = State(initialValue: .differs(bpm: bpm))
+        case .typed: _own = State(initialValue: choice)
+        default: break
+        }
     }
 
     var body: some View {
@@ -46,18 +55,12 @@ struct TempoSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Song Tempo").font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text(
-                    "The beat Progress measures your runs against. It doesn't change how fast "
-                        + "the song plays: Speed does that."
-                )
-                .fixedSize(horizontal: false, vertical: true)
+                Text(Self.intro).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, Self.formInset)
             form
             VStack(alignment: .leading, spacing: 12) {
-                if let moveNote {
-                    Text(moveNote).fixedSize(horizontal: false, vertical: true)
-                }
+                if canCorrect { noteArea }
                 buttons
             }
             .padding(.horizontal, Self.formInset)
@@ -71,15 +74,28 @@ struct TempoSheet: View {
     /// line up with their edges.
     static let formInset: CGFloat = 20
 
+    private static let intro =
+        "The song's tempo at full speed: how many times a minute your foot taps. The click "
+        + "plays it, and Progress measures your runs against it. It doesn't change how fast "
+        + "the song plays: Speed does that."
+
     private var form: some View {
         Form {
-            Section("Tempo") {
-                tempoRows
+            Section {
                 if !canCorrect { journalNotOpen }
+                if !listed.isEmpty { picker }
+                typeRow
+            } header: {
+                Text("Tempo")
+            } footer: {
+                Text(words.explanation).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section("Tap along") {
                 tapRow
-                if let speedNote { Text(speedNote) }
+                // Two lines kept, so nothing moves as the hint grows.
+                Text(tapHint).lineLimit(2, reservesSpace: true)
+                if let speedNote = words.speedNote { Text(speedNote) }
             }
         }
         .formStyle(.grouped)
@@ -87,64 +103,49 @@ struct TempoSheet: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The tempos to choose between, or, with nothing to choose, why.
-    @ViewBuilder private var tempoRows: some View {
-        if choices.count > 1 {
-            Picker("Tempo", selection: $choice) {
-                ForEach(choices, id: \.self) { choice in
-                    Text(label(choice)).tag(choice)
-                }
+    /// The tempos listed, then the person's own, always last, so no row
+    /// appears above another while it is clicked.
+    private var picker: some View {
+        Picker("Tempo", selection: row) {
+            ForEach(listed, id: \.self) { listed in
+                Text(words.label(listed)).tag(Row.listed(listed))
             }
-            .pickerStyle(.radioGroup)
-            .labelsHidden()
-            .disabled(!canCorrect)
+            Text(words.ownLabel).tag(Row.own)
         }
-        Text(explanation).fixedSize(horizontal: false, vertical: true)
-        typeRow
+        .pickerStyle(.radioGroup)
+        .labelsHidden()
+        .disabled(!canCorrect)
     }
 
     /// The tempo chosen, a BPM slower or faster, or typed as a tab or a
-    /// chart prints it.
+    /// chart prints it. With no tempo yet, only typed.
     private var typeRow: some View {
         HStack {
-            Text("Printed on a tab? Click the tempo to type it.")
-                .fixedSize(horizontal: false, vertical: true)
+            Text("From a tab or chart:")
             Spacer()
             PlusMinus(
-                names: .init(fewer: "Lower Tempo", more: "Raise Tempo"), value: chosenBPM,
-                range: TempoCorrection.songTempos
+                names: .init(fewer: "Lower Tempo", more: "Raise Tempo"), value: steppedBPM,
+                range: chosenTempo == nil ? Self.noTempo : TempoCorrection.songTempos
             ) {
-                TempoField(bpm: chosenBPM, range: TempoCorrection.songTempos) {
-                    isTypingTempo = $0
-                }
+                TempoField(
+                    optional: typedBPM, range: TempoCorrection.songTempos, look: .field,
+                    onEdit: edited)
             }
             .fixedSize()
         }
         .disabled(!canCorrect)
     }
 
-    /// The tempo chosen, in BPM; setting it chooses what gives it.
-    private var chosenBPM: Binding<Double> {
-        Binding {
-            let tempo = model.song.info.fullSpeedBPM
-            return Double(choice.flatMap(songTempo.tempo(of:)) ?? tempo ?? Self.unknownTempo)
-        } set: { bpm in
-            let typed = songTempo.choice(typing: Int(bpm.rounded()))
-            if case .typed(let bpm) = typed { typedBPM = bpm }
-            choice = typed
-        }
-    }
-
-    /// Where typing starts for a song with no tempo: a middling one.
-    private static let unknownTempo = 100
-
-    /// Why nothing can change, with the way to open the journal.
+    /// Why the tempo can't change, with the way to open the journal.
     private var journalNotOpen: some View {
-        HStack {
+        VStack(alignment: .leading, spacing: 8) {
             TintedIconLabel(
-                title: "Your practice journal didn't open, so the tempo can't change yet.",
+                title: "Your practice journal couldn't open, so "
+                    + (hasTempo
+                        ? "you can confirm this tempo but not change it."
+                        : "a tempo can't be set yet.")
+                    + " Choosing your library folder again usually fixes it.",
                 systemImage: "exclamationmark.triangle.fill", tint: .yellow)
-            Spacer()
             Button("Choose Library Folder…") {
                 dismiss()
                 settingsPane = .library
@@ -153,30 +154,37 @@ struct TempoSheet: View {
         }
     }
 
+    /// Three lines kept for what a choice does, so the buttons stay put.
+    private var noteArea: some View {
+        ZStack(alignment: .topLeading) {
+            Text("\n\n").hidden().accessibilityHidden(true)
+            if let note = words.note(refused: refused.map(\.bpm), moves: moves) { Text(note) }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var buttons: some View {
         HStack {
             Spacer()
             Button(hasTempo ? "Cancel" : "Not Now") { dismiss() }
-                .keyboardShortcut(isTypingTempo ? nil : .cancelAction)
+                .keyboardShortcut(typing == nil ? .cancelAction : nil)
             Button(action: use) { Text(useTitle).frame(minWidth: 96) }
-                .keyboardShortcut(isTypingTempo ? nil : .defaultAction)
+                .keyboardShortcut(.defaultAction)
                 .disabled(!canUse)
         }
     }
 
     /// Play and Tap Tempo, by Space and T, so the hands stay on the
-    /// guitar, and how the tapping is going.
+    /// guitar.
     private var tapRow: some View {
         HStack(spacing: 12) {
             Button(
                 model.isPlaying ? "Pause" : "Play",
                 systemImage: model.isPlaying ? "pause.fill" : "play.fill"
             ) { model.togglePlay() }
-            .keyboardShortcut(isTypingTempo ? nil : KeyboardShortcut(.space, modifiers: []))
+            .keyboardShortcut(typing == nil ? KeyboardShortcut(.space, modifiers: []) : nil)
             Button("Tap Tempo", systemImage: "hand.tap", action: tap)
-                .keyboardShortcut(isTypingTempo ? nil : KeyboardShortcut("t", modifiers: []))
-                .disabled(!canCorrect)
-            if canCorrect { Text(tapHint).fixedSize(horizontal: false, vertical: true) }
+                .keyboardShortcut(typing == nil ? KeyboardShortcut("t", modifiers: []) : nil)
         }
         .onChange(of: model.speed) {
             tapper = TapTempo(minimumTaps: Self.tapsNeeded)
@@ -186,6 +194,27 @@ struct TempoSheet: View {
 }
 
 extension TempoSheet {
+    /// A row of the tempos to choose between.
+    private enum Row: Hashable {
+        /// The tempo there is (nil) or a correction offered.
+        case listed(TempoCorrection?)
+        /// The person's own tempo.
+        case own
+    }
+
+    /// The tempo field while it is typed in: what was chosen before, to
+    /// put back on Escape, and whether what's typed is a song's tempo.
+    private struct Typing {
+        let choice: TempoCorrection?
+        let own: TempoCorrection?
+        var isATempo = true
+    }
+
+    /// A tempo typed that no song has; nil when it wasn't a number.
+    private struct Refused {
+        let bpm: Double?
+    }
+
     private var hasTempo: Bool { model.song.info.tempoBPM != nil }
 
     /// The song's tempo and the one found, which corrections are of.
@@ -194,114 +223,111 @@ extension TempoSheet {
     /// Whether a tempo can be chosen: the journal is open to move the runs.
     private var canCorrect: Bool { corrector?.canCorrect == true }
 
-    /// The tempo there is, each correction it can take and a tempo tapped
-    /// or typed that matches none of them, slowest first.
-    private var choices: [TempoCorrection?] {
-        let tempo = model.song.info.fullSpeedBPM
-        var listed: [TempoCorrection?] = hasTempo ? [nil] : []
-        listed += songTempo.offered
-        switch heard {
-        case .differs(let bpm), .near(_, let bpm): listed.append(.tapped(bpm: bpm))
-        default: break
-        }
-        if let typedBPM { listed.append(.typed(bpm: typedBPM)) }
-        return listed.sorted {
-            ($0.flatMap(songTempo.tempo(of:)) ?? tempo ?? 0)
-                < ($1.flatMap(songTempo.tempo(of:)) ?? tempo ?? 0)
+    /// What the sheet says, as things stand.
+    private var words: TempoWords {
+        TempoWords(
+            tempo: songTempo, isEstimated: model.isTempoEstimated, hasBeats: model.hasBeats,
+            canCorrect: canCorrect, choice: choice, own: own, speed: model.speed)
+    }
+
+    private var tapHint: String { words.tapHint(taps: tapper.tapCount, heard: heard) }
+
+    /// The tempo chosen, in whole BPM; nil with none found and none chosen.
+    private var chosenTempo: Int? {
+        choice.flatMap(songTempo.tempo(of:)) ?? songTempo.fullSpeed
+    }
+
+    /// The tempo there is and each correction it can take, slowest first.
+    private var listed: [TempoCorrection?] {
+        let listed: [TempoCorrection?] = (hasTempo ? [nil] : []) + songTempo.offered
+        return listed.sorted { tempo(of: $0) < tempo(of: $1) }
+    }
+
+    private func tempo(of listed: TempoCorrection?) -> Int {
+        (listed.flatMap(songTempo.tempo(of:)) ?? songTempo.fullSpeed) ?? 0
+    }
+
+    /// Which row is chosen; the person's own only once there is one.
+    private var row: Binding<Row> {
+        Binding {
+            if let own, choice == own { .own } else { .listed(choice) }
+        } set: { row in
+            switch row {
+            case .listed(let listed): choice = listed
+            case .own: if let own { choice = own }
+            }
+            refused = nil
         }
     }
 
-    /// "46 BPM, half: a slower count", "92 BPM, as found".
-    private func label(_ choice: TempoCorrection?) -> String {
-        let tempo = model.song.info.fullSpeedBPM
-        guard let choice else {
-            return "\(tempo.map(Self.shown) ?? "No tempo"), "
-                + (model.isTempoEstimated ? "as found" : "as it is")
-        }
-        let bpm = songTempo.tempo(of: choice).map(Self.shown) ?? ""
-        return switch choice {
-        case .asFound: "\(bpm), as found"
-        case .halve: "\(bpm), half: a slower count"
-        case .double: "\(bpm), double: a faster count"
-        case .third: "\(bpm), a third: for a slow blues or 6/8 found in eighths"
-        case .triple: "\(bpm), three times: for a fast waltz found once a bar"
-        case .tapped: "\(bpm), tapped"
-        case .typed: "\(bpm), typed"
+    /// The tempo between − and +, stepped a BPM at a time.
+    private var steppedBPM: Binding<Double> {
+        Binding {
+            Double(chosenTempo ?? Self.unknownTempo)
+        } set: { bpm in
+            choose(typing: Int(bpm.rounded()))
         }
     }
 
-    private var explanation: String {
-        guard hasTempo else {
-            return "No tempo was found in this song. Play it and press T each time your foot "
-                + "lands, or type the tempo a tab prints: Progress measures your runs against it."
+    /// The tempo the field shows and sets; nil before there is one.
+    private var typedBPM: Binding<Double?> {
+        Binding {
+            chosenTempo.map(Double.init)
+        } set: { bpm in
+            if let bpm { choose(typing: Int(bpm.rounded())) }
         }
-        guard model.isTempoEstimated else {
-            return "The beat you'd tap your foot to. If it isn't, choose another or tap along."
-        }
-        return "Found by listening, so it can be twice or half the beat you'd tap your foot "
-            + "to. Not sure? Play the song and press T each time your foot lands."
     }
 
-    /// What the correction chosen does to the runs: the best clean run's
-    /// tempo before and after, in the slider's terms, once it is read.
-    private var moveNote: String? {
-        guard let choice, canCorrect else { return nil }
-        let everything = "runs and tempo goals on this song change to match"
-        guard let moves else {
-            return "All \(everything): a run at 75% of full speed stays at 75%."
+    /// Where − and + sit with no tempo yet: both off, as there is nothing
+    /// to step from.
+    private static let noTempo = Double(unknownTempo)...Double(unknownTempo)
+    private static let unknownTempo = 100
+
+    /// Chooses what typing `bpm` gives: the tempo there is, one listed, or
+    /// a tempo of one's own.
+    private func choose(typing bpm: Int) {
+        let chosen = songTempo.choice(typing: bpm)
+        if case .typed = chosen { own = chosen }
+        choice = chosen
+        refused = nil
+    }
+
+    /// Follows the tempo field: what's typed is chosen as it's typed, so
+    /// Return uses it; Escape puts back what was chosen before.
+    private func edited(_ edit: TempoField.Edit) {
+        switch edit {
+        case .began:
+            typing = Typing(choice: choice, own: own)
+        case .typed(let bpm):
+            refused = nil
+            guard let bpm, TempoCorrection.songTempos.contains(bpm.rounded()) else {
+                typing?.isATempo = false
+                return
+            }
+            typing?.isATempo = true
+            choose(typing: Int(bpm.rounded()))
+        case .refused(let bpm):
+            refused = Refused(bpm: bpm)
+        case .ended:
+            typing = nil
+        case .cancelled:
+            if let typing {
+                choice = typing.choice
+                own = typing.own
+            }
+            typing = nil
         }
-        guard moves.moved > 0 else { return nil }
-        let all = "All \(moves.moved) \(everything)."
-        guard let best = moves.bestClean, let old = model.song.info.fullSpeedBPM,
-            let new = songTempo.tempo(of: choice), let change = FullSpeedChange(from: old, to: new)
-        else { return all }
-        let share = Int((Double(best) / Double(old) * 100).rounded())
-        return "Your best clean run, \(best) BPM, becomes \(change.moved(best)) BPM: still "
-            + "\(share)% of full speed. " + all
     }
 
     /// Reads what a correction moves. One that can't be read leaves the
     /// note saying it without numbers: the correction still works, and
     /// saying why would only get in the way.
     private func readMoves() {
+        guard moves == nil else { return }
         do {
             moves = try corrector?.moves(ofSong: model.song)
         } catch {
             moves = nil
-        }
-    }
-
-    /// What the speed does to a tempo tapped, when the song isn't playing
-    /// at full speed.
-    private var speedNote: String? {
-        guard model.speed != 1 else { return nil }
-        return "Tap what you hear at \(Int((model.speed * 100).rounded()))%: it's worked out "
-            + "for full speed."
-    }
-
-    private var tapHint: String {
-        let taps = tapper.tapCount
-        switch heard {
-        case nil:
-            guard taps > 0 else { return "Press T each time your foot lands." }
-            let left = Self.tapsNeeded - taps
-            // Taps that don't agree yet give no tempo, however many.
-            guard left > 0 else { return "Tap steadily, each time your foot lands." }
-            return left == 1 ? "1 more tap" : "\(left) more taps"
-        case .tooFast:
-            return "Too fast for a song's beat: tap once a beat, as your foot would."
-        case .tooSlow:
-            return "Too slow for a song's beat: tap once a beat, as your foot would."
-        case .matchesTempo:
-            return "Your taps match \(label(nil))."
-        case .matches(let correction):
-            let faster = [.double, .triple].contains(correction)
-            return "Your taps match \(label(correction))."
-                + (faster ? " Sure that's your foot, not the strums?" : "")
-        case .differs(let bpm), .near(_, let bpm):
-            return taps >= Self.tapsSteady
-                ? "\(Self.shown(bpm)) from \(taps) taps: steady, you can stop."
-                : "\(Self.shown(bpm)) so far: keep tapping to steady it."
         }
     }
 
@@ -312,12 +338,19 @@ extension TempoSheet {
         defer { announce() }
         guard let bpm = tapper.tap(at: Self.time(of: event)) else { return }
         heard = songTempo.reading(tapped: bpm, atSpeed: model.speed)
+        guard canCorrect else { return }
         switch heard {
         case .matchesTempo: choice = nil
         case .matches(let correction): choice = correction
-        case .differs(let bpm), .near(_, let bpm): choice = .tapped(bpm: bpm)
+        case .differs(let bpm), .near(_, let bpm):
+            let ownWasChosen = own != nil && choice == own
+            own = .tapped(bpm: bpm)
+            // Taps rush: with a tempo listed, Return shouldn't take a
+            // tempo of the taps' own until it's chosen.
+            if !hasTempo || ownWasChosen { choice = own }
         case .tooFast, .tooSlow, nil: break
         }
+        refused = nil
     }
 
     /// Says how the tapping is going after each tap, for someone who can't
@@ -339,15 +372,17 @@ extension TempoSheet {
     /// What Return does: use the tempo chosen, or confirm the one found.
     private var useTitle: String {
         if let bpm = choice.flatMap(songTempo.tempo(of:)) {
-            return "Use \(Self.shown(bpm))"
+            return "Use \(TempoWords.shown(bpm))"
         }
         guard hasTempo else { return "Use Tempo" }
         return model.isTempoEstimated ? "Sounds Right" : "Done"
     }
 
-    /// Whether Return does anything: a tempo to use, or one to keep.
+    /// Whether Return does anything: a tempo to use, or one to keep, and
+    /// not while what's typed is no tempo.
     private var canUse: Bool {
-        choice == nil ? hasTempo : canCorrect
+        guard typing?.isATempo != false else { return false }
+        return choice == nil ? hasTempo : canCorrect
     }
 
     private func use() {
@@ -359,29 +394,28 @@ extension TempoSheet {
         dismiss()
     }
 
-    /// "92 BPM".
-    private static func shown(_ bpm: Int) -> String { "\(bpm) BPM" }
 }
 
 #Preview("A tempo found on import") {
     TempoSheet(model: .preview()).environment(TempoCorrector.preview)
 }
 
-#Preview("Half chosen") {
-    TempoSheet(model: .preview(), choice: .halve).environment(TempoCorrector.preview)
-}
-
 #Preview("Half chosen, with runs to move") {
-    TempoSheet(model: .preview(), choice: .halve)
-        .environment(TempoCorrector(journal: PreviewLibrary.practiced().journal))
+    TempoSheet(model: .preview(), choice: .halve, moves: .init(bestClean: 90, moved: 38))
+        .environment(TempoCorrector.preview)
 }
 
 #Preview("Tapped along, matching nothing listed") {
     TempoSheet(model: .preview(), choice: .tapped(bpm: 104)).environment(TempoCorrector.preview)
 }
 
-#Preview("Typed from a tab") {
+#Preview("Typed from a tab, near the estimate") {
     TempoSheet(model: .preview(), choice: .typed(bpm: 88)).environment(TempoCorrector.preview)
+}
+
+#Preview("Corrected to half: the estimate offered back") {
+    TempoSheet(model: .preview(PreviewLibrary.halvedTempoSong))
+        .environment(TempoCorrector.preview)
 }
 
 #Preview("A tempo confirmed") {
