@@ -178,6 +178,12 @@ public final class PracticePlayer {
         set { control.beatsPerBar = newValue }
     }
 
+    /// Which of the song's beats the click plays.
+    public var clickGrid: ClickGrid {
+        get { control.clickGrid }
+        set { control.clickGrid = newValue }
+    }
+
     /// Hands the takes to play along to the audio thread. A list handed
     /// over is kept until the audio thread has taken a later one, so it
     /// never frees one when it moves to the next; lists it has moved past

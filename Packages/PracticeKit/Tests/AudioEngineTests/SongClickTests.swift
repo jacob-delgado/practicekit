@@ -20,10 +20,10 @@ struct SongClickTests {
         return renderer
     }
 
-    /// The output frames where a click starts, over `blocks` blocks.
-    private static func onsets(
+    /// The left channel of `blocks` blocks.
+    private static func render(
         _ renderer: PracticeRenderer, _ control: PlaybackControl, blocks: Int
-    ) -> [Int] {
+    ) -> [Float] {
         var left = [Float](repeating: 0, count: block)
         var right = [Float](repeating: 0, count: block)
         var output: [Float] = []
@@ -36,11 +36,35 @@ struct SongClickTests {
             }
             output += left
         }
-        return output.indices.filter { output[$0] != 0 && ($0 == 0 || output[$0 - 1] == 0) }
+        return output
+    }
+
+    /// The output frames where a click starts, over `blocks` blocks.
+    private static func onsets(
+        _ renderer: PracticeRenderer, _ control: PlaybackControl, blocks: Int
+    ) -> [Int] {
+        onsets(in: render(renderer, control, blocks: blocks))
+    }
+
+    private static func onsets(in output: [Float]) -> [Int] {
+        output.indices.filter { output[$0] != 0 && ($0 == 0 || output[$0 - 1] == 0) }
             .reduce(into: [Int]()) { found, frame in
                 if let last = found.last, frame - last < 2_000 { return }
                 found.append(frame)
             }
+    }
+
+    /// Whether each click over `blocks` blocks is accented: louder than
+    /// the rest.
+    private static func accents(
+        _ renderer: PracticeRenderer, _ control: PlaybackControl, blocks: Int
+    ) -> [Bool] {
+        let output = render(renderer, control, blocks: blocks)
+        let peaks = onsets(in: output).map { start in
+            output[start..<min(start + 1_000, output.count)].map(abs).max() ?? 0
+        }
+        let loudest = peaks.max() ?? 0
+        return peaks.map { $0 > loudest * 0.85 }
     }
 
     private static func control(speed: Double) -> PlaybackControl {
@@ -76,6 +100,58 @@ struct SongClickTests {
         #expect(abs((onsets.last ?? 0) - (onsets.first ?? 0) - 88_200) <= 1)
     }
 
+    @Test func beatsFoundAtTwiceTheTempoClickEveryOtherOne() throws {
+        // Arrange: beats half a second apart, the song at half their tempo
+        let renderer = try Self.renderer(
+            seconds: 4, beats: [22_050, 44_100, 66_150, 88_200, 110_250])
+        var control = Self.control(speed: 1)
+        control.clickGrid = .thinned(every: 2)
+
+        // Act
+        let onsets = Self.onsets(renderer, control, blocks: 300)
+
+        // Assert: the first, third and fifth beat, a second apart
+        #expect(onsets.count == 3)
+        #expect(zip(onsets.dropFirst(), onsets).allSatisfy { $0 - $1 == 44_100 })
+    }
+
+    @Test func beatsFoundAtHalfTheTempoClickBetweenToo() throws {
+        // Arrange: beats a second apart, the song at twice their tempo
+        let renderer = try Self.renderer(seconds: 4, beats: [22_050, 66_150, 110_250])
+        var control = Self.control(speed: 1)
+        control.clickGrid = .split(into: 2)
+
+        // Act
+        let onsets = Self.onsets(renderer, control, blocks: 300)
+
+        // Assert: each beat and halfway to the next, none past the last
+        #expect(onsets.count == 5)
+        #expect(zip(onsets.dropFirst(), onsets).allSatisfy { abs($0 - $1 - 22_050) <= 1 })
+    }
+
+    @Test(arguments: [
+        (grid: ClickGrid.split(into: 2), beatsPerBar: 4, accents: [true, false, false, false]),
+        (grid: .thinned(every: 2), beatsPerBar: 3, accents: [true, false, false]),
+    ])
+    func theBarsAccentCountsTheClicks(
+        grid: ClickGrid, beatsPerBar: Int, accents: [Bool]
+    ) throws {
+        // Arrange: five beats found, half a second apart
+        let renderer = try Self.renderer(
+            seconds: 4, beats: [22_050, 44_100, 66_150, 88_200, 110_250])
+        var control = Self.control(speed: 1)
+        control.clickGrid = grid
+        control.beatsPerBar = beatsPerBar
+
+        // Act
+        let heard = Self.accents(renderer, control, blocks: 300)
+
+        // Assert: a bar's first click accented, from the first beat found
+        let bars = (heard.count + beatsPerBar - 1) / beatsPerBar
+        #expect(heard == Array(Array(repeating: accents, count: bars).joined().prefix(heard.count)))
+        #expect(heard.count == (grid == .thinned(every: 2) ? 3 : 9))
+    }
+
     @Test func aClickAtNoVolumeIsSilent() throws {
         // Arrange
         let renderer = try Self.renderer(seconds: 2, beats: [4_410, 48_510])
@@ -84,5 +160,49 @@ struct SongClickTests {
 
         // Act & Assert
         #expect(Self.onsets(renderer, control, blocks: 150).isEmpty)
+    }
+}
+
+struct ClickGridTests {
+    @Test(arguments: [
+        (fullSpeed: 92, found: 184.0, grid: ClickGrid.thinned(every: 2)),
+        (fullSpeed: 92, found: 276, grid: .thinned(every: 3)),
+        (fullSpeed: 92, found: 47, grid: .split(into: 2)),
+        (fullSpeed: 92, found: 30.5, grid: .split(into: 3)),
+        (fullSpeed: 92, found: 91.6, grid: .asFound),
+        (fullSpeed: 92, found: 120, grid: .asFound),
+        (fullSpeed: 92, found: 170, grid: .asFound),
+    ])
+    func theClickPlaysTheBeatsFoundAtTheSongsTempo(
+        fullSpeed: Int, found: Double, grid: ClickGrid
+    ) {
+        // Act
+        let derived = ClickGrid(fullSpeedBPM: fullSpeed, foundBPM: found)
+
+        // Assert
+        #expect(derived == grid)
+    }
+
+    @Test func withNoTempoOrNoBeatsTheClickPlaysTheBeatsFound() {
+        // Act
+        let grids = [
+            ClickGrid(fullSpeedBPM: nil, foundBPM: 184),
+            ClickGrid(fullSpeedBPM: 92, foundBPM: nil),
+        ]
+
+        // Assert
+        #expect(grids == [.asFound, .asFound])
+    }
+
+    @Test(arguments: [
+        (grid: ClickGrid.asFound, tempo: 184.0), (grid: .thinned(every: 2), tempo: 92),
+        (grid: .thinned(every: 3), tempo: 61.33), (grid: .split(into: 3), tempo: 552),
+    ])
+    func theClicksTempoIsTheFoundBeatsAsPlayed(grid: ClickGrid, tempo: Double) {
+        // Act
+        let played = grid.tempoBPM(ofFound: 184)
+
+        // Assert
+        #expect(abs(played - tempo) < 0.01)
     }
 }
