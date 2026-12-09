@@ -48,7 +48,7 @@ struct JournalView: View {
                             DayRow(
                                 day: day, songs: songs,
                                 lesson: model.isLessonDay(day.day)
-                                    ? .some(model.lessonFeeling(day.day)) : nil,
+                                    ? .marked(model.lessonFeeling(day.day)) : .notMarked,
                                 comments: model.comments,
                                 dayComments: model.dayComments[day.day] ?? [],
                                 help: model.help, sessionDetails: model.details,
@@ -243,13 +243,20 @@ private struct DayCell: View {
     }
 }
 
+/// Whether a day is a lesson day, and how the lesson went.
+enum LessonMark: Equatable {
+    /// Not a lesson day.
+    case notMarked
+    /// A lesson day: how the lesson felt, nil until it is rated.
+    case marked(PracticeSession.Feeling?)
+}
+
 /// A day that opens to show its sessions.
 private struct DayRow: View {
     let day: JournalDay
     let songs: [Song]
-    /// On a lesson day, how the lesson went (nil inside when not rated);
-    /// nil on other days.
-    let lesson: PracticeSession.Feeling??
+    /// Whether the day is a lesson day, and how the lesson went.
+    let lesson: LessonMark
     /// Reviewers' comments, by session.
     let comments: [UUID: [ReportComment]]
     /// Reviewers' comments on the day as a whole.
@@ -285,16 +292,16 @@ private struct DayRow: View {
                         "\(comment.author) on the day: \(comment.text)", systemImage: "text.bubble"
                     )
                 }
-                if let lesson {
+                if case .marked(let feeling) = lesson {
                     // Rated here, on its day, not after practice: a lesson
                     // isn't a session, and is often had away from the Mac.
                     FeelingChoice(
                         question: "How was the lesson?", subject: "the lesson",
-                        choice: Binding(get: { lesson }, set: { $0.map(rateLesson) }))
+                        choice: Binding(get: { feeling }, set: { $0.map(rateLesson) }))
                 }
                 Button(
-                    lesson == nil ? "Mark as Lesson Day" : "Unmark Lesson Day", action: toggleLesson
-                )
+                    lesson == .notMarked ? "Mark as Lesson Day" : "Unmark Lesson Day",
+                    action: toggleLesson)
             }
             .padding(.leading, 8)
             .padding(.top, 6)
@@ -305,9 +312,9 @@ private struct DayRow: View {
                 HStack {
                     Text(day.day.formatted(.dateTime.weekday(.wide).month().day()))
                         .fontWeight(.medium)
-                    if let lesson {
+                    if case .marked(let feeling) = lesson {
                         Label(
-                            lesson.map { "Lesson felt \($0.wordInSentence)." } ?? "Lesson",
+                            feeling.map { "Lesson felt \($0.wordInSentence)." } ?? "Lesson",
                             systemImage: "graduationcap.fill")
                     }
                     Spacer()
