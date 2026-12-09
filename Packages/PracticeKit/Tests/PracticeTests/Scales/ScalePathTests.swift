@@ -397,6 +397,39 @@ struct GateProgressTests {
         #expect(progress == GateProgress(step: Self.second, partsPassed: 0))
     }
 
+    @Test func aScaleThatSlippedShowsItsPartsLeftUntilPassedAgain() {
+        // Arrange: the first scale passed the week before, its first part
+        // put back to pass again on the week's first day
+        let passes = Self.passes(
+            [.oneNotePerClick, .twoNotesPerClick, .eyesClosed], of: Self.first,
+            at: Self.week.start - Self.day)
+        let slip = GatePass(
+            scaleID: Self.first.id, part: GatePart.oneNotePerClick.rawValue, at: Self.week.start)
+
+        // Act
+        let progress = ScalePath.gateProgress(in: Self.week, passes: passes, slips: [slip])
+
+        // Assert: still the first, at 2 of 3, not the next at 0
+        #expect(progress == GateProgress(step: Self.first, partsPassed: 2))
+    }
+
+    @Test func aSlippedPartPassedAgainCountsAgain() {
+        // Arrange: slipped on the week's first day, passed again the next
+        let passes =
+            Self.passes(
+                [.oneNotePerClick, .twoNotesPerClick, .eyesClosed], of: Self.first,
+                at: Self.week.start - Self.day)
+            + Self.passes([.oneNotePerClick], of: Self.first, at: Self.week.start + Self.day)
+        let slip = GatePass(
+            scaleID: Self.first.id, part: GatePart.oneNotePerClick.rawValue, at: Self.week.start)
+
+        // Act
+        let progress = ScalePath.gateProgress(in: Self.week, passes: passes, slips: [slip])
+
+        // Assert
+        #expect(progress == GateProgress(step: Self.first, partsPassed: 3))
+    }
+
     @Test func aScaleIsPracticedInThePathsOwnShape() {
         // Arrange
         let gMixolydian = Scale(key: PitchClass(7), type: .mixolydian)

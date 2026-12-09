@@ -50,12 +50,15 @@ struct ScaleColdRunTests {
             of: "Am-1", relearning: "one", for: sam, at: Self.monday + 3 * Self.aDay)
 
         // Assert: passed no longer, its other parts kept, both misses kept,
-        // and when each part first passed kept for the Journal
+        // the last with the part it put back, and when each part first
+        // passed kept for the Journal
         let progress = try #require(try journal.scaleProgress(for: sam)["Am-1"])
         #expect(progress.passedAt == nil)
         #expect(progress.reviewedAt == nil)
         #expect(Set(progress.partsPassed) == ["two", "eyesClosed"])
-        #expect(try journal.scaleColdRuns(for: sam)["Am-1"]?.map(\.isClean) == [false, false])
+        let runs = try journal.scaleColdRuns(for: sam)["Am-1"]
+        #expect(runs?.map(\.isClean) == [false, false])
+        #expect(runs?.map(\.relearnedPart) == [nil, "one"])
         #expect(Set(try journal.gatePartPasses(for: sam).map(\.part)) == Self.gate)
     }
 

@@ -18,13 +18,20 @@ public final class ScaleColdRun {
     public var playedAt = Date.distantPast
     /// Whether it was clean.
     public var isClean = false
+    /// The part of its gate a miss that slipped put back to pass again;
+    /// nil for any other run.
+    public var relearnedPart: String?
 
-    /// `person`'s run of `scaleID` from memory at `date`, clean or not.
-    public init(personID: UUID, scaleID: String, at date: Date, clean: Bool) {
+    /// `person`'s run of `scaleID` from memory at `date`, clean or not;
+    /// a slip puts `relearnedPart` back to pass again.
+    public init(
+        personID: UUID, scaleID: String, at date: Date, clean: Bool, relearnedPart: String? = nil
+    ) {
         self.personID = personID
         self.scaleID = scaleID
         playedAt = date
         isClean = clean
+        self.relearnedPart = relearnedPart
     }
 }
 
@@ -36,12 +43,17 @@ public struct ColdRunPlayed: Equatable, Sendable {
     public let at: Date
     /// Whether it was clean.
     public let isClean: Bool
+    /// The part a miss that slipped put back to pass again; nil for any
+    /// other run.
+    public let relearnedPart: String?
 
-    /// A run of `scaleID` played `at`, clean or not.
-    public init(scaleID: String, at: Date, isClean: Bool) {
+    /// A run of `scaleID` played `at`, clean or not, a slip putting
+    /// `relearnedPart` back.
+    public init(scaleID: String, at: Date, isClean: Bool, relearnedPart: String? = nil) {
         self.scaleID = scaleID
         self.at = at
         self.isClean = isClean
+        self.relearnedPart = relearnedPart
     }
 }
 
@@ -73,7 +85,10 @@ extension Journal {
     public func recordSlip(
         of scaleID: String, relearning part: String, for person: Person, at date: Date
     ) throws {
-        context.insert(ScaleColdRun(personID: person.id, scaleID: scaleID, at: date, clean: false))
+        context.insert(
+            ScaleColdRun(
+                personID: person.id, scaleID: scaleID, at: date, clean: false,
+                relearnedPart: part))
         if let progress = try scaleProgress(for: person)[scaleID] {
             progress.partsPassed.removeAll { $0 == part }
             progress.passedAt = nil
@@ -90,7 +105,9 @@ extension Journal {
                 predicate: #Predicate { $0.personID == id }, sortBy: [SortDescriptor(\.playedAt)]))
         return Dictionary(
             grouping: runs.map {
-                ColdRunPlayed(scaleID: $0.scaleID, at: $0.playedAt, isClean: $0.isClean)
+                ColdRunPlayed(
+                    scaleID: $0.scaleID, at: $0.playedAt, isClean: $0.isClean,
+                    relearnedPart: $0.relearnedPart)
             },
             by: \.scaleID)
     }

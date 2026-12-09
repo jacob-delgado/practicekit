@@ -271,7 +271,8 @@ public struct GatePass: Equatable, Sendable {
     public let scaleID: String
     /// The part, as ``GatePart``'s raw value.
     public let part: String
-    /// When it was first passed.
+    /// When it passed: first, or again after a slip; or, as a slip, when
+    /// it was put back to pass again.
     public let at: Date
 
     /// `part` of `scaleID`, passed `at`.
@@ -302,13 +303,23 @@ extension ScalePath {
     /// The scale worked on in `week`, with its gate's parts passed by the
     /// week's end: the scale of the week's last pass, or with none that
     /// week, the first on `path` not passed by then. Nil once every scale
-    /// is passed.
+    /// is passed. A part put back to pass again by a slip, in `slips`,
+    /// isn't passed from then until it passes again.
     public static func gateProgress(
-        in week: DateInterval, passes: [GatePass], path: [ScaleStep] = beginner
+        in week: DateInterval, passes: [GatePass], slips: [GatePass] = [],
+        path: [ScaleStep] = beginner
     ) -> GateProgress? {
         let byEnd = passes.filter { $0.at < week.end }
+        let slipsByEnd = slips.filter { $0.at < week.end }
         func passedParts(of step: ScaleStep) -> Set<String> {
-            Set(byEnd.filter { $0.scaleID == step.id }.map(\.part))
+            func last(_ events: [GatePass], of part: String) -> Date? {
+                events.filter { $0.scaleID == step.id && $0.part == part }.map(\.at).max()
+            }
+            return Set(
+                Set(byEnd.filter { $0.scaleID == step.id }.map(\.part)).filter { part in
+                    guard let slipped = last(slipsByEnd, of: part) else { return true }
+                    return (last(byEnd, of: part) ?? .distantPast) > slipped
+                })
         }
         let worked: ScaleStep? =
             if let last = byEnd.filter({ $0.at >= week.start }).max(by: { $0.at < $1.at }) {

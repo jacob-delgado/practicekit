@@ -32,9 +32,10 @@ public final class ScaleProgress {
     }
 }
 
-/// When a person first passed one part of a scale's gate, for the
-/// Journal's block (docs/design.md, *Journal*). Kept beside
-/// ``ScaleProgress``, which names the parts but not when.
+/// When a person passed one part of a scale's gate, for the Journal's
+/// block (docs/design.md, *Journal*): first, and again after a slip from
+/// memory put it back. Kept beside ``ScaleProgress``, which names the
+/// parts but not when.
 @Model
 public final class GatePartPass {
     /// The identity.

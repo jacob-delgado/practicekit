@@ -152,6 +152,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
     /// A run of a passed scale from memory.
     public struct ScaleColdRunRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, scaleID: String, playedAt: Date, isClean: Bool
+        let relearnedPart: String?
     }
 
     /// What a person lets PracticeKit look up online.
@@ -478,7 +479,7 @@ extension Journal {
         archive.scaleColdRuns = try context.fetch(FetchDescriptor<ScaleColdRun>()).map {
             .init(
                 id: $0.id, personID: $0.personID, scaleID: $0.scaleID, playedAt: $0.playedAt,
-                isClean: $0.isClean)
+                isClean: $0.isClean, relearnedPart: $0.relearnedPart)
         }
     }
 

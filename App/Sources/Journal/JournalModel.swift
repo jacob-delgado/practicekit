@@ -143,10 +143,13 @@ final class JournalModel {
         let passes = try journal.gatePartPasses(for: person).map {
             GatePass(scaleID: $0.scaleID, part: $0.part, at: $0.at)
         }
+        let slips = try journal.scaleColdRuns(for: person).values.joined().compactMap { run in
+            run.relearnedPart.map { GatePass(scaleID: run.scaleID, part: $0, at: run.at) }
+        }
         return weeks.filter(\.practicedScales).reduce(into: [:]) { scales, week in
             guard let end = calendar.date(byAdding: .day, value: 7, to: week.start) else { return }
             scales[week.number] = ScalePath.gateProgress(
-                in: DateInterval(start: week.start, end: end), passes: passes)
+                in: DateInterval(start: week.start, end: end), passes: passes, slips: slips)
         }
     }
 
