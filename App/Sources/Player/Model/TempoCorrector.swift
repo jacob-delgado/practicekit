@@ -87,12 +87,35 @@ final class TempoCorrector {
         } else {
             info = saved.confirmingTempo()
         }
-        let sections = try SongSections.load(from: song.folder)
         return Saving(
             song: song, previous: disagreeing[song.relativePath] ?? saved, info: info,
-            items: Set(
-                [PracticeItem.song(path: song.relativePath).key]
-                    + sections.all.map { PracticeItem.section(id: $0.id.uuidString).key }))
+            items: try items(of: song))
+    }
+
+    /// What a correction of `song`'s tempo moves, said before one is
+    /// chosen: everyone's best clean run on it, and how many runs and
+    /// tempo goals move. Nil while the journal isn't open.
+    struct Moves: Equatable {
+        /// The best clean run's tempo; nil with no clean run.
+        let bestClean: Int?
+        /// The runs with a tempo, and the tempo goals.
+        let moved: Int
+    }
+
+    func moves(ofSong song: Song) throws -> Moves? {
+        guard let journal else { return nil }
+        let items = try items(of: song)
+        return Moves(
+            bestClean: try journal.bestCleanTempo(ofSongAt: song.relativePath, items: items),
+            moved: try journal.tempoValuesMoved(bySongAt: song.relativePath, items: items))
+    }
+
+    /// The keys goals and reviews name the song and its parts by.
+    private func items(of song: Song) throws -> Set<String> {
+        let sections = try SongSections.load(from: song.folder)
+        return Set(
+            [PracticeItem.song(path: song.relativePath).key]
+                + sections.all.map { PracticeItem.section(id: $0.id.uuidString).key })
     }
 
     /// Saves `saving`: the song's info, and the journal's runs and goals at
