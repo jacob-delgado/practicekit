@@ -1,8 +1,8 @@
 import AudioEngine
 import SwiftUI
 
-/// A stompbox: its own finish, an LED, one row of knobs, a name plate and
-/// an ON/OFF footswitch (docs/design.md, *Play*).
+/// A stompbox: its own finish, an LED with On or Off beside it, one row of
+/// knobs, a name plate and a footswitch (docs/design.md, *Play*).
 struct PedalView: View {
     let name: String
     let finish: (Color, Color)
@@ -11,11 +11,18 @@ struct PedalView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Circle()
-                .fill(isOn ? Color.red : Color(white: 0.25))
-                .frame(width: 9, height: 9)
-                .shadow(color: isOn ? .red : .clear, radius: 4)
-                .accessibilityHidden(true)
+            // The light shows the state, as on a real pedal, its word
+            // beside it; VoiceOver hears it from the footswitch.
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(isOn ? Color.red : Color(white: 0.25))
+                    .frame(width: 9, height: 9)
+                    .shadow(color: isOn ? .red : .clear, radius: 4)
+                Text(isOn ? "On" : "Off")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.9))
+            }
+            .accessibilityHidden(true)
             HStack(spacing: 8) {
                 ForEach(Array(knobs.enumerated()), id: \.offset) { _, knob in
                     Knob(label: knob.0, value: knob.1, size: 34)
@@ -26,18 +33,28 @@ struct PedalView: View {
                 .font(.system(.headline, design: .rounded).weight(.heavy))
                 .foregroundStyle(.white.opacity(0.9))
                 .accessibilityHidden(true)
+            // A plain metal footswitch, with no state word on it, as on a
+            // real pedal: a word there read as what pressing it does.
             Button {
                 isOn.toggle()
             } label: {
-                Text(isOn ? "ON" : "OFF")
-                    .font(.caption2.weight(.bold))
-                    .frame(width: 46, height: 26)
-                    .background(Color(white: 0.75), in: .rect(cornerRadius: 5))
-                    .foregroundStyle(.black)
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(white: 0.88), Color(white: 0.55)], startPoint: .top,
+                            endPoint: .bottom)
+                    )
+                    .overlay(Circle().stroke(Color(white: 0.3), lineWidth: 1))
+                    .frame(width: 30, height: 30)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(name.capitalized) pedal")
-            .accessibilityValue(isOn ? "On" : "Off")
+            .help("Turn \(name.capitalized) \(isOn ? "Off" : "On")")
+            .accessibilityRepresentation {
+                // A checkbox, which keeps its name on itself: a switch here
+                // comes through on some macOS builds as a text beside a
+                // switch with no name.
+                Toggle("\(name.capitalized) pedal", isOn: $isOn).toggleStyle(.checkbox)
+            }
         }
         .padding(12)
         .background(
