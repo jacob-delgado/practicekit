@@ -105,6 +105,9 @@ final class PlayerModel {
     var isShowingTuning = false
     /// Whether the Song Tempo sheet is open.
     var isShowingTempo = false
+    /// The tempo chosen in Song Tempo while it is open, for the click to
+    /// play so it can be heard against the song; nil keeps the song's.
+    var tempoTried: Int? { didSet { player?.clickGrid = clickGrid } }
     /// Whether the song's beats were found, so it can have a click.
     var hasBeats = false
     /// The tempo of the beats found in the drums, which the click plays
