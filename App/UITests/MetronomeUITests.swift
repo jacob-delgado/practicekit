@@ -99,6 +99,18 @@ final class MetronomeUITests: XCTestCase {
     }
 
     @MainActor
+    func testAnAccentedBeatsLightIsLargerNotOnlyAnotherColor() throws {
+        // Act
+        let app = openMetronome()
+
+        // Assert
+        let window = app.windows["Metronome"]
+        let accent = window.buttons["Beat 1: accent"]
+        XCTAssertTrue(accent.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(accent.frame.width, window.buttons["Beat 2: normal"].frame.width)
+    }
+
+    @MainActor
     func testTheMetronomePassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openMetronome()

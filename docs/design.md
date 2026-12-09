@@ -203,7 +203,9 @@ practice*, with *Count this as practice* and *Start today's session*.
 
 **Metronome** (also used in sessions and the song player):
 
-- Start/Stop, beat lights (accent amber, normal blue).
+- Start/Stop, beat lights told apart by shape as well as color: an accent
+  a larger amber light, a normal beat blue, a silent beat an empty dashed
+  ring.
 - BPM 30–240 with −/+, slider and *Tap tempo*.
 - Time signature: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 12/8 (a slow blues or
   ballad).
