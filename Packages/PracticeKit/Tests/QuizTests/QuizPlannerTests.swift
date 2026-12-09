@@ -125,9 +125,26 @@ struct QuizPlannerTests {
             for: QuizSlot(topic: .keysAndScales, isReview: false), standing: .start)
 
         // Assert
-        let expected = item.question.format == .trueFalse ? 2 : 4
+        let expected = item.question.format == .choice ? 4 : 2
         #expect(item.choices.count == expected)
         #expect(item.choices[item.answerIndex] == item.question.answer)
+    }
+
+    @Test func twoAnswersComeInTheOrderTheQuestionAsksThem() {
+        // Arrange
+        let question = QuizQuestion(
+            id: "two", topic: .earTraining, rank: .beginner,
+            prompt: "Is the second note higher or lower?", answer: "Lower", either: "Higher",
+            or: "Lower", explanation: "It went down.")
+        var planner = Self.planner(bank: [question])
+
+        // Act
+        let item = planner.next(
+            for: QuizSlot(topic: .earTraining, isReview: false), standing: .start)
+
+        // Assert
+        #expect(item.choices == ["Higher", "Lower"])
+        #expect(item.answerIndex == 1)
     }
 
     @Test func theSeedIsTheSameOnEveryLaunch() {

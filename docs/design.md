@@ -1159,9 +1159,11 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   long-unseen questions. At most three never-seen questions a day while
   familiar ones wait; flash cards learned to box 2 count as seen, and a
   quiz answer moves its flash card's box.
-- **Answers:** True/False or four choices (three wrong ones drawn from each
-  question's plausible pool); keys 1 to 4, or T and F; Return for next;
-  Space replays a sound. Straight after each answer: right, or the answer
+- **Answers:** True/False for a claim to judge; the two answers a question
+  names, in its order, when it asks which ("Is the second note higher or
+  lower?": Higher, Lower), so the answer reads as the question asks; or
+  four choices (three wrong ones drawn from each question's plausible
+  pool); keys 1 to 4, or T and F; Return for next; Space replays a sound. Straight after each answer: right, or the answer
   and why.
 - **Necks:** a chord's shape shown on the neck crosses the strings it
   leaves unplayed, as a chord box does. A neck starts at the nut whenever

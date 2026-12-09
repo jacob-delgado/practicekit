@@ -254,8 +254,7 @@ final class QuizModel {
     ) throws -> [Asked] {
         try journal.quizAnswers(for: person, in: day).compactMap { answer in
             guard let question = Self.bank[answer.questionID] else { return nil }
-            let choices =
-                question.format == .trueFalse ? ["True", "False"] : Array(question.choices)
+            let choices = question.fixedChoices ?? Array(question.choices)
             let item = QuizItem(
                 question: question, choices: choices,
                 answerIndex: choices.firstIndex(of: question.answer) ?? 0, isReview: false)

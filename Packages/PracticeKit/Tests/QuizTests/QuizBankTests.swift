@@ -12,7 +12,7 @@ struct QuizBankTests {
         #expect(Set(ids).count == ids.count)
     }
 
-    @Test func multipleChoiceHasAtLeastThreeDifferentWrongChoicesAndTrueFalseHasTwo() {
+    @Test func multipleChoiceHasAtLeastThreeDifferentWrongChoicesAndTheRestTwo() {
         // Act & Assert
         for question in QuizBank.all {
             switch question.format {
@@ -22,8 +22,45 @@ struct QuizBankTests {
                     distinct && question.choices.count >= 4, "\(question.id): \(question.choices)")
             case .trueFalse:
                 #expect(Set(question.choices) == ["True", "False"], "\(question.id)")
+            case .either(let first, let second):
+                #expect(Set(question.choices) == [first, second], "\(question.id)")
             }
         }
+    }
+
+    /// A question that asks which of two things it heard takes the answer
+    /// in its own words: "Higher", not "True".
+    @Test(arguments: [
+        ("ear.direction.up.2", "Is the second note higher or lower?", "Higher", "Lower"),
+        ("ear.direction.down.4", "Is the second note higher or lower?", "Lower", "Higher"),
+        ("ear.same.0", "Are the two notes the same or different?", "Same", "Different"),
+        ("ear.same.1", "Are the two notes the same or different?", "Different", "Same"),
+        ("ear.majorMinor.minor", "Is this chord major or minor?", "Minor", "Major"),
+        ("ear.majorMinor.major.broken", "Is this chord major or minor?", "Major", "Minor"),
+        ("ear.scaleMood.major", "Is this scale major or minor?", "Major", "Minor"),
+        ("ear.scaleMood.minor.down", "Is this scale major or minor?", "Minor", "Major"),
+    ])
+    func aQuestionOfTwoAnswersTakesThemInItsOwnWords(
+        id: String, prompt: String, answer: String, other: String
+    ) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(question.prompt == prompt)
+        #expect(question.choices == [answer, other])
+    }
+
+    /// Major or minor comes up as often as when it was four true-or-false
+    /// claims: each chord and scale is heard two ways, never twice alike.
+    @Test(arguments: ["ear.majorMinor.", "ear.scaleMood."])
+    func majorOrMinorIsHeardFourWays(prefix: String) {
+        // Act
+        let questions = QuizBank.all.filter { $0.id.hasPrefix(prefix) }
+
+        // Assert
+        #expect(questions.count == 4)
+        #expect(Set(questions.map(\.presentation)).count == 4)
     }
 
     @Test func everyQuestionSaysWhy() {
@@ -70,7 +107,7 @@ struct QuizBankTests {
         ("ear.direction.up.4", "The second note went up 4 half steps (4 frets)."),
         ("ear.same.1", "The second note was 1 half step (1 fret) higher."),
         (
-            "ear.majorMinor.minor.true",
+            "ear.majorMinor.minor",
             "It was minor: its third is 3 half steps (3 frets) above the root, which sounds darker."
         ),
     ])
