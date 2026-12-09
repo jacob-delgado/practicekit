@@ -146,7 +146,9 @@ struct MinuteDrillView: View {
 
 /// The drill on G to C, on an in-memory journal, after `setUp`.
 @MainActor
-private func minutePreview(setUp: (ChordStepModel) -> Void) -> some View {
+private func minutePreview(
+    score: String? = "Last 18, best 21", setUp: (ChordStepModel) -> Void
+) -> some View {
     let library = PreviewLibrary.empty()
     let gToC = ChordChange(
         from: Chord(root: PitchClass(7), quality: .major),
@@ -161,7 +163,7 @@ private func minutePreview(setUp: (ChordStepModel) -> Void) -> some View {
         }
     if let model { setUp(model) }
     return VStack(alignment: .leading, spacing: 16) {
-        if let model { MinuteDrillView(model: model, score: "Last 18, best 21") }
+        if let model { MinuteDrillView(model: model, score: score) }
     }
     .environment(MetronomeModel(offline: true))
     .frame(width: 600, alignment: .leading)
@@ -192,6 +194,13 @@ private func minutePreview(setUp: (ChordStepModel) -> Void) -> some View {
     minutePreview { model in
         model.startDrill(at: .now.addingTimeInterval(-18))
         model.hold()
+    }
+}
+
+#Preview("A change's first minute over, with no last or best") {
+    minutePreview(score: nil) { model in
+        model.startDrill(at: .now.addingTimeInterval(-61))
+        model.tick()
     }
 }
 
