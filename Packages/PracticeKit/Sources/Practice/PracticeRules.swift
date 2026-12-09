@@ -8,6 +8,9 @@ public struct PracticeRules: Equatable, Sendable, Codable {
     /// full speed with the guitar off, before the person can play it: one
     /// could be luck, as one clean rep could.
     public var coldRunDaysToPass = 2
+    /// Separate days an item passes at a tempo, or faster, before its
+    /// tempo goes up: one day's pass could be a good day.
+    public var daysToTempoUp = 2
     /// Misses in a row before the coach offers help.
     public var missesBeforeHelp = 3
     /// Practice days without a faster tempo before the coach says so.

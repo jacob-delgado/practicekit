@@ -68,6 +68,29 @@ final class CoachUITests: XCTestCase {
     }
 
     @MainActor
+    func testAPassSaysWhatItMeansAndTheTempoForNextTime() throws {
+        // Arrange: Song 120 slowed to 95% (114 BPM), its cold run played
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(
+            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+        app.typeKey("-", modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
+        app.buttons["It Was Clean"].click()
+
+        // Act: five clean in a row, on the first day it's played
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+
+        // Assert: what passing means, the ladder, and the tempo to play next
+        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts[
+                "That means it's reliable at 114 BPM, not luck. A tempo passed on 2 separate days steps up, until full speed (120 BPM)."
+            ].exists)
+        XCTAssertTrue(app.staticTexts["Next time: 114 BPM again."].exists)
+    }
+
+    @MainActor
     func testASongThatCanNoLongerPlayTakesNoRunsAndOffersItsImport() throws {
         // Arrange: a session on Song A's step
         let app = FixtureLibrary(songs: ["Song A"]).launch()
