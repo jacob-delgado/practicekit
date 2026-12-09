@@ -65,7 +65,7 @@ struct TunerView: View {
     @ViewBuilder private var tunesTo: some View {
         TuningChooser(tuning: $model.tuning)
         if !model.pitchOfA.isStandard {
-            Text("Tuning to A = \(Int(model.pitchOfA.hertz)) Hz, as set in Settings › Advanced")
+            Text("Tuning to A = \(model.pitchOfA.shownHertz) Hz, as set in Settings › Advanced")
         }
     }
 
