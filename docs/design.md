@@ -771,7 +771,8 @@ suggestion the user takes is recorded.
   each instrument, the chords, tab, notes and lyrics, as the View menu
   does, so a beginner finds them on the player; they wrap where the
   player is narrow. Zoom ⌘+ / ⌘− up to 16x, ⌘0 for the whole song;
-  zoomed, the window follows the play position. Clicks and drags seek
+  zoomed, the window follows the play position, with a ruler of times
+  above it (a tick every few seconds, as many as fit). Clicks and drags seek
   and loop in every lane.
 - **Chords** (#1): *Show Chords* (⌃⌘C) puts the chords in time above the
   waveform, scrolling with the song, with the chord now and the next one
