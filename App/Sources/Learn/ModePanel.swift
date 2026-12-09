@@ -210,7 +210,8 @@ private struct Ladder: View {
             } label: {
                 VStack(spacing: 0) {
                     Text(mode.name).fontWeight(.semibold)
-                    Text(ModeGuide.ladderLabel(mode)).font(.caption)
+                    Text(ModeGuide.feel(of: mode)).font(.caption)
+                    Text(ModeGuide.ladderLabel(mode)).font(.caption).fontWeight(.semibold)
                 }
                 .lineLimit(1)
                 .padding(.horizontal, 6).padding(.vertical, 4)
@@ -224,11 +225,16 @@ private struct Ladder: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(
-                "\(ModalScale(home: modal.home, mode: mode).name), \(ModeGuide.feel(of: mode))"
-            )
+            .accessibilityLabel(rungName(mode))
             .accessibilityAddTraits(isShown ? .isSelected : [])
         }
+    }
+
+    /// "G Mixolydian, bluesy major. One step darker than G Ionian: F♯
+    /// becomes F.": all a rung shows, said as a sentence.
+    private func rungName(_ mode: Mode) -> String {
+        let scale = ModalScale(home: modal.home, mode: mode)
+        return "\(scale.name), \(ModeGuide.feel(of: mode)). \(ModeGuide.darkerStep(of: scale))"
     }
 }
 
