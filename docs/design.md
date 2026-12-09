@@ -509,7 +509,9 @@ apart from the count, which it isn't one of ("Cold run: clean at 72 of 92 BPM", 
 BPM)", or "at 96 BPM, past full speed (92)", adding ", with the guitar off" when the
 guitar part was silent: off for playing along, muted or turned all the way
 down in the mixer, or other parts soloed; the journal keeps that with the
-rep). A cold run of one part of the song (a session on its chorus) is
+rep). Until the first run after it, the heading over the dots says the
+count comes next, "Next: 5 clean in a row", as five empty dots under a
+clean cold run read as if it didn't count. A cold run of one part of the song (a session on its chorus) is
 that part's, never the whole song's: it counts toward neither the chart's
 cold runs nor the step below. The summary names it the same way and says how it went, and
 so does the Journal: each song step's line starts with its cold run or
