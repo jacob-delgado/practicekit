@@ -445,7 +445,13 @@ day's cold run due and a loop on, the coach warns "Today's cold run is
 the whole song: clear the loop first.", as a run over a loop isn't the
 song's cold run, with a *Clear Loop* button beside it that clears it.
 
-Clean and Miss are Return and Delete, or a pedal. Beside them, wherever
+Clean and Miss are Return and Delete, or a pedal. In the coach, each of
+its two buttons (the cold run's too) shows its key beside it, on a key
+cap ("↩ Return", "⌫ Delete"), not only in its help: a hand on the
+guitar reaches for a key, not the pointer. The cap is a faint fill, not
+an outline, which would read as a small button; VoiceOver skips it, and
+the button's hint says the key ("Or press Return."). The two sit in a
+row, or one under the other where a row doesn't fit. Beside them, wherever
 they appear (the coach, above the buttons it decides; the metronome's
 speed trainer), one line says what counts: "Clean: right notes, each
 clear (muted ones muted), no stray strings, in time, no stops. Unsure?

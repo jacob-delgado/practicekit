@@ -25,13 +25,8 @@ struct CoachView: View {
                     Button("Clear Loop") { player?.setLoop(nil) }
                         .help("Clear Loop (\\)")
                 }
-                HStack {
-                    Button("It Was Clean") { model.record(.clean) }
-                        .help("It Was Clean (Return)")
-                    Button("It Wasn't") { model.record(.miss) }
-                        .help("It Wasn't (Delete)")
-                }
-                .disabled(!model.canRecordRep)
+                RunButtons(clean: "It Was Clean", miss: "It Wasn't") { model.record($0) }
+                    .disabled(!model.canRecordRep)
             } else {
                 if let firstRun = model.stepFirstRunLine {
                     Group {
@@ -72,13 +67,8 @@ struct CoachView: View {
                         .help("Name the loop as a section, so its runs are charted (⌥⌘S)")
                 }
                 Text(Rep.cleanMeans)
-                HStack {
-                    Button("Clean") { model.record(.clean) }
-                        .help("Clean (Return)")
-                    Button("Miss") { model.record(.miss) }
-                        .help("Miss (Delete)")
-                }
-                .disabled(!model.canRecordRep)
+                RunButtons(clean: "Clean", miss: "Miss") { model.record($0) }
+                    .disabled(!model.canRecordRep)
             }
             if let help = model.help {
                 HelpCard(help: help, dismiss: model.dismissHelp) { suggestion in
@@ -104,6 +94,55 @@ struct CoachView: View {
     private var countHeading: String? {
         if let countsFor = model.countsFor { return "Clean in a row: \(countsFor)" }
         return model.coach.hasPassed ? nil : "Clean in a row"
+    }
+}
+
+/// Clean and Miss, each with its key beside it, since a hand on the
+/// guitar reaches for a key, not the pointer: in a row, or one under the
+/// other where a row doesn't fit.
+private struct RunButtons: View {
+    let clean: String
+    let miss: String
+    let record: (Rep) -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack { buttons }
+            VStack(alignment: .leading) { buttons }
+        }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        HStack(spacing: 4) {
+            Button(clean) { record(.clean) }
+                .help("\(clean) (Return)")
+                .accessibilityHint("Or press Return.")
+            KeyCap(symbol: "↩", key: "Return")
+        }
+        HStack(spacing: 4) {
+            Button(miss) { record(.miss) }
+                .help("\(miss) (Delete)")
+                .accessibilityHint("Or press Delete.")
+            KeyCap(symbol: "⌫", key: "Delete")
+        }
+    }
+}
+
+/// A key as the keyboard marks it ("↩ Return"), on a faint fill: an
+/// outline would read as a small button. VoiceOver skips it, as the
+/// button's hint says the key.
+private struct KeyCap: View {
+    let symbol: String
+    let key: String
+
+    var body: some View {
+        Text("\(symbol) \(key)")
+            .font(.caption)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(.quaternary, in: .rect(cornerRadius: 4))
+            .accessibilityHidden(true)
     }
 }
 
@@ -138,6 +177,10 @@ private struct HelpCard: View {
 
 #Preview("Cold run first") {
     coachPreview(on: .song)
+}
+
+#Preview("Cold run first, wide enough for the keys in a row") {
+    coachPreview(on: .song, width: 400)
 }
 
 #Preview("Cold run due, a loop on") {
@@ -231,10 +274,12 @@ private struct HelpCard: View {
 }
 
 /// The coach on the first `kind` step of a session of `minutes` on a song
-/// with a warm-up, after `act`, as wide as the current step's card.
+/// with a warm-up, after `act`, as wide as the current step's card unless
+/// `width` says otherwise.
 @MainActor
 private func coachPreview(
-    on kind: StepKind, minutes: Int = 15, _ act: (SessionModel) -> Void = { _ in }
+    on kind: StepKind, minutes: Int = 15, width: CGFloat = 244,
+    _ act: (SessionModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
     let flow = SessionFlow.preview(library, minutes: minutes, song: PreviewLibrary.typicalSong)
@@ -249,7 +294,7 @@ private func coachPreview(
             Text(flow.problem ?? "The session didn't start.")
         }
     }
-    .frame(width: 244, alignment: .leading)
+    .frame(width: width, alignment: .leading)
     .padding()
 }
 

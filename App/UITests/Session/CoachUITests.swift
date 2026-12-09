@@ -52,6 +52,29 @@ final class CoachUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheRunButtonsKeyCapsAreNoElementsOfTheirOwn() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+
+        // Act: a session on Song A's step
+        app.startSession(song: "Song A")
+
+        // Assert: the cold run's buttons, their keys said in the buttons'
+        // hints rather than read out as text beside them
+        XCTAssertTrue(app.buttons["It Was Clean"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["↩ Return"].exists)
+        XCTAssertFalse(app.staticTexts["⌫ Delete"].exists)
+
+        // Act: the cold run played, by its key
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: Clean and Miss, the same
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["↩ Return"].exists)
+        XCTAssertFalse(app.staticTexts["⌫ Delete"].exists)
+    }
+
+    @MainActor
     func testFeelingTenseOffersItsHelp() throws {
         // Arrange: a session on Song A's step, its cold run played
         let app = FixtureLibrary(songs: ["Song A"]).launch()
