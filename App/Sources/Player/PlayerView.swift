@@ -101,10 +101,8 @@ struct PlayerView: View {
             // Undo of an older change to the song's tempo, made here or in
             // another window, has nothing left to put back.
             .onChange(of: corrector?.lastCorrection) { _, correction in
-                guard let correction, correction.songPath == model.song.relativePath,
-                    correction.id != model.tempoUndoable
-                else { return }
-                undoManager?.removeAllActions(withTarget: model)
+                model.tempoEditor?.endUndo(
+                    after: correction, ofSong: model.song.relativePath, on: undoManager)
             }
             .onChange(of: librarySong) { _, song in
                 if let song { model.song = song }
@@ -134,6 +132,9 @@ struct PlayerView: View {
                 model.saveNow()
                 // Undo can't show what it changed once the song is closed.
                 undoManager?.removeAllActions(withTarget: model)
+                if let editor = model.tempoEditor {
+                    undoManager?.removeAllActions(withTarget: editor)
+                }
             }
             .onReceive(
                 NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
