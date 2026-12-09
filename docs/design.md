@@ -1131,7 +1131,9 @@ suggestion the user takes is recorded.
   out as "Chorus alone 5 clean in a row at 72 of 92 BPM, the whole song
   not yet"), so section work isn't a lost week nor a clean song; a week
   of plain loops alone has the song's time but no figure. The legend,
-  at callout size, says what parentheses and no figure mean. Weeks
+  at callout size, says what parentheses and no figure mean; it folds
+  under What the Weeks Show, closed until opened and then kept open,
+  as once read it's in the way. Weeks
   that hit the goal circled. Under the weeks, a line for each figure
   names what it is about, by its weeks, since a figure alone can't say
   a new scale began and reads as ground lost: "A minor pentatonic,
