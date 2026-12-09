@@ -282,6 +282,13 @@ final class CoachCountUITests: XCTestCase {
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 15))
+        let prompt =
+            "Cold run first: play the Chorus of Song Parts once, before practicing it. "
+            + "A miss is normal: it shows what to work on today."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", prompt, prompt)
+            ).firstMatch.exists, "the cold run asked of the chorus")
         app.buttons["Clean"].click()
         XCTAssertTrue(app.staticTexts["Clean in a row"].waitForExistence(timeout: 5))
 

@@ -27,6 +27,19 @@ extension SessionModel {
         return howFirstRunPlayed(inStep: step).said(first)
     }
 
+    /// What the cold run asks for: "Cold run first: play Harbor Road once,
+    /// before practicing it.", or "the Chorus of Harbor Road" on a step on
+    /// the chorus, whose cold run is the chorus's. It names the song, not
+    /// warming up, since it comes right after the warm-up, which warms the
+    /// hands and not the song; and it says a miss is normal before one can
+    /// feel like failing.
+    var coldRunPrompt: String {
+        let song = songName ?? "the song"
+        let played = stepSong?.part.map { "the \($0.name) of \(song)" } ?? song
+        return "Cold run first: play \(played) once, before practicing it. "
+            + "A miss is normal: it shows what to work on today."
+    }
+
     /// How the step's first run went, as played, once played: "Cold run:
     /// clean at 72 of 92 BPM", or a later sitting's "First run: …".
     var stepFirstRunLine: String? {
