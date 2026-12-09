@@ -104,9 +104,9 @@ final class SessionUITests: XCTestCase {
         let passed = app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5)
         app.finishSession()
         let ratings = ["Too Hard", "About Right", "Too Easy"].filter {
-            app.sheets.buttons["\($0): Song A"].exists
+            app.sheets.radioButtons[$0].exists
         }
-        app.sheets.buttons["About Right: Song A"].click()
+        app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Done"].click()
 
         // Assert: passed, rated by how it went, and today now counts as a

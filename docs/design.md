@@ -441,10 +441,12 @@ by the input and output latency; tempo and length lock once a loop exists.
   session feel?" without a song, saved for the session and its song
   alike (three questions in a row, the session's, the song's and the
   lesson's, read as a form at the end of practice, when the song is
-  what was worked on). Too Hard, About Right or Too Easy, each a
-  word with a gauge of its own, its needle low for too easy and high for
-  too hard, in one neutral color, since hard isn't bad (deliberate
-  practice should feel hard), and under them "About right is hard but
+  what was worked on). Too Hard, About Right or Too Easy, as the
+  segments of one control, a Mac's standard way to pick one of a few,
+  which shows the choice at a glance; words alone, since a segment
+  holds a word or a symbol, not both. In the control's own color, since
+  hard isn't bad (deliberate practice should feel hard), and under it
+  "About right is hard but
   doable: some runs clean, some not." The journal reads it after what
   was played, a rating being of that, at the tempo the question asked
   about: "Morning Light · felt about right at 80 BPM" on the day,
@@ -1616,8 +1618,9 @@ Each item below is planned work. None of it exists yet.
 
 - Accent: light `#2B66A8`, dark `#7AAEEB`.
 - How hard it felt: never red or green, as hard isn't bad. The rating
-  draws each choice in the text's color with a gauge of its own and its
-  word. Charted on the blue ramp, darker for harder (too hard, about
+  is a segmented control in the system's colors; the journal shows each
+  rating with a gauge, its needle low for too easy and high for too
+  hard, in the text's color. Charted on the blue ramp, darker for harder (too hard, about
   right, too easy): light `#1D4677`, `#4A7FBF`, `#86AFDD`; dark
   `#3B70B3`, `#6A9FD9`, `#A9CBEF`, each step at least 15 apart in OKLab
   (×100) from the next.

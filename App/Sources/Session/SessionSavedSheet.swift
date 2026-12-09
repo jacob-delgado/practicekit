@@ -47,10 +47,6 @@ struct SessionSavedSheet: View {
         return "How did \(name) feel\(tempo)?"
     }
 
-    /// What the rating is of, read after the chosen word: the song, or
-    /// the session.
-    private var subject: String { songName ?? "the session" }
-
     private var songName: String? {
         model.record.songPath.map { URL(filePath: $0).lastPathComponent }
     }
@@ -107,7 +103,7 @@ struct SessionSavedSheet: View {
             }
             // One question: the song's when there is one, saved for the
             // session too; a lesson is rated on its day in the Journal.
-            FeelingChoice(question: question, subject: subject, choice: $feeling)
+            FeelingChoice(question: question, choice: $feeling)
             // A button that opens the field, not a field on the sheet: a
             // field there takes the focus (most of all as the stop question
             // closes), and with it Return (Done).

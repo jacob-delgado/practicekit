@@ -2,53 +2,26 @@ import Journal
 import SwiftUI
 
 /// How hard a session, a song or a lesson felt, asked with a question:
-/// Too Hard, About Right or Too Easy, and what about right means.
+/// Too Hard, About Right or Too Easy as segments, and what about right
+/// means. Words only: a segment shows a word or a symbol, not both, and the
+/// word says it plainly; the journal shows each rating's gauge.
 struct FeelingChoice: View {
     let question: String
-    /// What is rated, for VoiceOver: "About Right: the session".
-    let subject: String
     @Binding var choice: PracticeSession.Feeling?
 
     var body: some View {
         Text(question).font(.headline)
             .fixedSize(horizontal: false, vertical: true)
-        HStack(spacing: 16) {
+        Picker(question, selection: $choice) {
             ForEach(PracticeSession.Feeling.allCases, id: \.self) { option in
-                FeelingButton(feeling: option, isChosen: choice == option, subject: subject) {
-                    choice = option
-                }
+                Text(option.word).tag(Optional(option))
             }
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
         Text(PracticeSession.Feeling.aboutRightMeans)
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// Too Hard, About Right or Too Easy: a word and a gauge of its own, in
-/// one neutral color, since hard isn't bad.
-struct FeelingButton: View {
-    let feeling: PracticeSession.Feeling
-    let isChosen: Bool
-    /// What is rated, read after the word; empty when there is one question.
-    var subject = ""
-    let choose: () -> Void
-
-    var body: some View {
-        Button(action: choose) {
-            VStack(spacing: 4) {
-                FeelingSymbol(feeling: feeling)
-                    .font(.system(size: 30))
-                Text(feeling.word)
-            }
-            .padding(8)
-            .background(
-                isChosen ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(
-            subject.isEmpty ? feeling.word : "\(feeling.word): \(subject)"
-        )
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
 
@@ -93,9 +66,7 @@ struct FeelingSymbol: View {
 #Preview("A session's rating, About Right chosen") {
     @Previewable @State var choice: PracticeSession.Feeling? = .aboutRight
     VStack(alignment: .leading, spacing: 8) {
-        FeelingChoice(
-            question: "How did Harbor Road feel at 80 BPM?", subject: "Harbor Road",
-            choice: $choice)
+        FeelingChoice(question: "How did Harbor Road feel at 80 BPM?", choice: $choice)
     }
     .padding()
     .frame(width: 420, alignment: .leading)
