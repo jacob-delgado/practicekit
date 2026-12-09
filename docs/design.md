@@ -260,8 +260,9 @@ by the input and output latency; tempo and length lock once a loop exists.
 - **What do you want to work on?** A song, drills, or both; nothing chosen
   is no plan.
   - *Song to work on today* (optional): the whole widget, including its
-    cover art, opens a picker of every playable song and its parts; with
-    none, the picker says why. Time counts toward that song only. *Remove
+    cover art, opens a picker of every playable song and its parts. With
+    none that can play, the widget says why and offers *Import Songs…*, and
+    that drills need no song. Time counts toward that song only. *Remove
     Song* goes back to drills only.
   - Drills: *Warm-up* (today's exercise); *Scale*, the next on the path or
     one chosen (*Choose Scale…* opens a sheet with both). The sheet fits the

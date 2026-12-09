@@ -9,14 +9,17 @@ final class LibraryWindowUITests: XCTestCase {
     }
 
     @MainActor
-    func testWithNoSongsTodayAsksForAnImport() throws {
+    func testWithNoSongsTodayOffersAnImport() throws {
         // Act
         let app = try XCTUnwrap(library).launch()
 
-        // Assert
+        // Assert: a way forward, not a song row that can't be chosen
+        let song = app.groups["Song to work on today"]
+        XCTAssertTrue(song.waitForExistence(timeout: 10))
         XCTAssertTrue(
-            app.buttons["Song to work on today: import a song to practice with"].waitForExistence(
-                timeout: 10))
+            song.staticTexts["Import a song to practice with it. The drills below don't need one."]
+                .exists)
+        XCTAssertTrue(song.buttons["Import Songs…"].isEnabled)
     }
 
     @MainActor

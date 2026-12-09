@@ -10,6 +10,8 @@ struct TodayView: View {
     let person: Person?
     let songs: [Song]
     let start: () -> Void
+    /// Opens the import panel, for a library with no song to work on.
+    let importSongs: () -> Void
     /// Read so the planned steps redraw when Settings turns the break on or off.
     @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
     @State private var isPickingSong = false
@@ -80,57 +82,16 @@ struct TodayView: View {
         step.detail(targets: model.targets(songs: songs), on: .now, songs: songs)
     }
 
-    private var chosenSong: Song? { songs.first { $0.relativePath == model.songPath } }
-
-    /// What to work on: a song or a part, drills, or both.
+    /// What to work on: a song or a section, drills, or both.
     private var workOn: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What do you want to work on?").font(.headline)
             Text("A song, drills, or both.")
-            HStack(alignment: .center) {
-                songWidget
-                if model.songPath != nil {
-                    Button("Remove Song", systemImage: "xmark.circle") { model.clearSong() }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .help("Work on drills only")
-                }
-            }
+            SongToWorkOn(
+                model: model, songs: songs, choose: { isPickingSong = true },
+                importSongs: importSongs)
             DrillRows(model: model)
         }
-    }
-
-    private var songWidget: some View {
-        Button {
-            isPickingSong = true
-        } label: {
-            HStack(spacing: 16) {
-                CoverArtView(url: chosenSong?.coverArt, fallbackSymbol: "music.note", size: 64)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Song to work on today").font(.headline)
-                    Text(
-                        chosenName
-                            ?? (songs.isEmpty
-                                ? "Import a song to practice with" : "Choose a song (optional)"))
-                }
-                Spacer()
-                Image(systemName: "chevron.right").accessibilityHidden(true)
-            }
-            .padding(12)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
-        .disabled(songs.isEmpty)
-        .accessibilityLabel(
-            "Song to work on today: \(chosenName ?? (songs.isEmpty ? "import a song to practice with" : "none chosen"))"
-        )
-    }
-
-    /// "Song A" or "Song A, Chorus".
-    private var chosenName: String? {
-        guard let name = chosenSong?.name else { return nil }
-        return model.focus.song?.part.map { "\(name), \($0.name)" } ?? name
     }
 
     private var length: some View {
@@ -232,7 +193,9 @@ struct TodayView: View {
     }
 
     /// The chosen song's full speed, which the method's steps are a share of.
-    private var fullSpeed: Int? { chosenSong?.info.fullSpeedBPM }
+    private var fullSpeed: Int? {
+        songs.first { $0.relativePath == model.songPath }?.info.fullSpeedBPM
+    }
 
     private var rebuildGoal: String { model.rebuildGoal(fullSpeed: fullSpeed) }
 
@@ -270,6 +233,76 @@ struct TodayView: View {
         case .teacher: "from your teacher"
         case .suggested: "suggested by PracticeKit"
         }
+    }
+}
+
+/// Today's song to work on: the one chosen, or a way to choose one; with
+/// none that can play, Import Songs… instead of a row that can't be chosen.
+private struct SongToWorkOn: View {
+    let model: TodayModel
+    let songs: [Song]
+    /// Opens the song picker.
+    let choose: () -> Void
+    let importSongs: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center) {
+            if songs.contains(where: \.isPlayable) { chooser } else { importer }
+            if model.songPath != nil {
+                Button("Remove Song", systemImage: "xmark.circle") { model.clearSong() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Work on drills only")
+            }
+        }
+    }
+
+    private var chooser: some View {
+        Button(action: choose) {
+            HStack(spacing: 16) {
+                CoverArtView(url: chosenSong?.coverArt, fallbackSymbol: "music.note", size: 64)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Song to work on today").font(.headline)
+                    Text(chosenName ?? "Choose a song (optional)")
+                }
+                Spacer()
+                Image(systemName: "chevron.right").accessibilityHidden(true)
+            }
+            .padding(12)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .accessibilityLabel("Song to work on today: \(chosenName ?? "none chosen")")
+    }
+
+    private var importer: some View {
+        HStack(spacing: 16) {
+            CoverArtView(url: nil, fallbackSymbol: "music.note", size: 64)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Song to work on today").font(.headline)
+                Text(
+                    songs.isEmpty
+                        ? "Import a song to practice with it. The drills below don't need one."
+                        : "No song can play yet: import one, or open a song in the sidebar and import it again."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button("Import Songs…", action: importSongs)
+        }
+        .padding(12)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Song to work on today")
+    }
+
+    private var chosenSong: Song? { songs.first { $0.relativePath == model.songPath } }
+
+    /// "Song A" or "Song A, Chorus".
+    private var chosenName: String? {
+        guard let name = chosenSong?.name else { return nil }
+        return model.focus.song?.part.map { "\(name), \($0.name)" } ?? name
     }
 }
 
@@ -384,6 +417,12 @@ struct SongPickerSheet: View {
     return todayPreview(TodayModel.preview(library), library, songs: [])
 }
 
+#Preview("Songs, but none can play") {
+    let library = PreviewLibrary.empty()
+    return todayPreview(
+        TodayModel.preview(library), library, songs: [PreviewLibrary.stemsDeletedSong])
+}
+
 #Preview("Songs and their parts") {
     SongPickerSheet(
         songs: PreviewLibrary.playableSongs, choose: { _, _ in },
@@ -405,8 +444,10 @@ struct SongPickerSheet: View {
 private func todayPreview(
     _ model: TodayModel, _ library: PreviewLibrary, songs: [Song]
 ) -> some View {
-    TodayView(model: model, person: library.person, songs: songs, start: {})
-        .frame(width: 760, height: 900)
+    TodayView(
+        model: model, person: library.person, songs: songs, start: {}, importSongs: {}
+    )
+    .frame(width: 760, height: 900)
 }
 
 /// Two goals for today, one done, and a teacher's suggestion waiting for
