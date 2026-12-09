@@ -92,14 +92,16 @@ extension Journal {
     /// since was kept at the new tempo already (as when the new tempo was
     /// saved but its runs could only move on a later try). Everything
     /// is read before anything changes, so a read that fails changes
-    /// nothing.
+    /// nothing. Returns what moved, as it was, for ``restoreTempos(_:)``.
+    @discardableResult
     public func rescaleTempos(
         ofSong songPath: String, items: Set<String>, by change: FullSpeedChange,
         recordedBefore date: Date
-    ) throws {
+    ) throws -> MovedTempos {
         let reps = try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
             .filter { $0.playedAt < date }
         let goals = try tempoGoals(on: items).filter { goal, _ in goal.createdAt < date }
+        let before = MovedTempos(runs: reps, goals: goals)
         for rep in reps {
             rep.tempoBPM = rep.tempoBPM.map(change.moved)
         }
@@ -107,6 +109,33 @@ extension Journal {
             let tempo = change.moved(target.value)
             goal.text = goal.text.replacing("at \(target.value) BPM", with: "at \(tempo) BPM")
             target.value = tempo
+        }
+        try commit()
+        return before
+    }
+
+    /// Puts back exactly what a correction moved (`moved`, from
+    /// ``rescaleTempos(ofSong:items:by:recordedBefore:)``), in one save.
+    /// A run or goal deleted since is skipped, not an error, and one
+    /// recorded since is left as it is. Everything is read before anything
+    /// changes, so a read that fails changes nothing.
+    public func restoreTempos(_ moved: MovedTempos) throws {
+        let runIDs = Array(moved.runTempos.keys)
+        let runs = try context.fetch(
+            FetchDescriptor<RepRecord>(predicate: #Predicate { runIDs.contains($0.id) }))
+        let goalIDs = Array(moved.goalTempos.keys)
+        let goals = try context.fetch(
+            FetchDescriptor<Goal>(predicate: #Predicate { goalIDs.contains($0.id) }))
+        let targets = try context.fetch(
+            FetchDescriptor<GoalTarget>(predicate: #Predicate { goalIDs.contains($0.goalID) }))
+        for run in runs {
+            run.tempoBPM = moved.runTempos[run.id] ?? run.tempoBPM
+        }
+        for goal in goals {
+            goal.text = moved.goalTempos[goal.id]?.text ?? goal.text
+        }
+        for target in targets {
+            target.value = moved.goalTempos[target.goalID]?.target ?? target.value
         }
         try commit()
     }

@@ -1,0 +1,156 @@
+import Foundation
+import Journal
+import Testing
+
+/// Undoing a correction of a song's tempo puts back exactly what it moved,
+/// which moving it back by the opposite change doesn't: 91 halves to 46,
+/// which doubles to 92.
+@MainActor
+struct SongTempoUndoTests {
+    private static let day = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Harbor Road and its verse, as goals and reviews name them.
+    private static let harborRoad: Set<String> = ["song:Harbor Road", "section:verse"]
+
+    /// Harbor Road found at 184 and halved.
+    private static var halving: FullSpeedChange {
+        get throws { try #require(FullSpeedChange(from: 184, to: 92)) }
+    }
+
+    private struct DiskFull: Error {}
+
+    /// A disk that can fill up: saves fail while it is full.
+    private final class Disk {
+        var isFull = false
+    }
+
+    /// A finished session on Harbor Road in which `person` played the whole
+    /// song clean at each of `tempos`.
+    private static func practice(
+        _ journal: Journal, _ person: Person, tempos: [Int]
+    ) throws -> PracticeSession {
+        let session = try journal.startSession(
+            for: person, plannedMinutes: 20, songPath: "Harbor Road",
+            steps: [.init(kind: "song", minutes: 10)], at: day)
+        for (index, tempo) in tempos.enumerated() {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: tempo, in: session.orderedSteps[0],
+                at: day + Double(index + 1))
+        }
+        try journal.finish(session, at: day + 1_200, pausedSeconds: 0)
+        return session
+    }
+
+    /// `person`'s goal of five clean in a row through Harbor Road at
+    /// `tempo`.
+    private static func tempoGoal(
+        _ journal: Journal, _ person: Person, at tempo: Int
+    ) throws -> Goal {
+        try journal.addGoal(
+            "Harbor Road: 5 clean in a row at \(tempo) BPM", kind: .tempo, target: tempo,
+            item: "song:Harbor Road", source: .person, for: person, on: day)
+    }
+
+    /// The session's rep tempos, in order.
+    private static func tempos(_ session: PracticeSession) -> [Int?] {
+        session.orderedSteps.flatMap { $0.orderedReps.map(\.tempoBPM) }
+    }
+
+    @Test func undoingAHalvingPutsBackAnOddTempoExactly() throws {
+        // Arrange: 91 halves to 46, which would double back to 92
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.practice(journal, sam, tempos: [184, 91])
+        let moved = try journal.rescaleTempos(
+            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            recordedBefore: .now)
+
+        // Act
+        try journal.restoreTempos(moved)
+
+        // Assert
+        #expect(Self.tempos(session) == [184, 91])
+    }
+
+    @Test func undoingPutsBackATempoGoalsWordsAndTarget() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let goal = try Self.tempoGoal(
+            journal, try journal.addPerson(named: "Sam", role: .student), at: 91)
+        let moved = try journal.rescaleTempos(
+            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            recordedBefore: .now)
+
+        // Act
+        try journal.restoreTempos(moved)
+
+        // Assert
+        #expect(try journal.targets(of: [goal])[goal.id] == 91)
+        #expect(goal.text == "Harbor Road: 5 clean in a row at 91 BPM")
+    }
+
+    @Test func aRunPlayedAfterTheCorrectionKeepsItsTempoOnUndo() throws {
+        // Arrange: a run at 184 halved to 92, then one played at the new 92
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let before = try Self.practice(journal, sam, tempos: [184])
+        let moved = try journal.rescaleTempos(
+            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            recordedBefore: .now)
+        let after = try Self.practice(journal, sam, tempos: [92])
+
+        // Act
+        try journal.restoreTempos(moved)
+
+        // Assert
+        #expect(Self.tempos(before) == [184])
+        #expect(Self.tempos(after) == [92])
+    }
+
+    @Test func undoingAfterARunAndGoalWereDeletedPutsBackTheRest() throws {
+        // Arrange: Sam's and Ana's runs and goals moved, then Ana removed
+        // with everything that is hers
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let ana = try journal.addPerson(named: "Ana", role: .student)
+        let samsRuns = try Self.practice(journal, sam, tempos: [91])
+        let samsGoal = try Self.tempoGoal(journal, sam, at: 91)
+        _ = try Self.practice(journal, ana, tempos: [91])
+        _ = try Self.tempoGoal(journal, ana, at: 91)
+        let moved = try journal.rescaleTempos(
+            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            recordedBefore: .now)
+        try journal.remove(ana)
+
+        // Act
+        try journal.restoreTempos(moved)
+
+        // Assert
+        #expect(Self.tempos(samsRuns) == [91])
+        #expect(try journal.targets(of: [samsGoal])[samsGoal.id] == 91)
+        #expect(samsGoal.text == "Harbor Road: 5 clean in a row at 91 BPM")
+    }
+
+    @Test func anUndoThatCantBeSavedLeavesTheCorrection() throws {
+        // Arrange
+        let disk = Disk()
+        let journal = try Journal(url: nil) { context in
+            if disk.isFull { throw DiskFull() }
+            try context.save()
+        }
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.practice(journal, sam, tempos: [91])
+        let goal = try Self.tempoGoal(journal, sam, at: 91)
+        let moved = try journal.rescaleTempos(
+            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            recordedBefore: .now)
+        disk.isFull = true
+
+        // Act
+        #expect(throws: DiskFull.self) { try journal.restoreTempos(moved) }
+
+        // Assert
+        #expect(Self.tempos(session) == [46])
+        #expect(try journal.targets(of: [goal])[goal.id] == 46)
+        #expect(goal.text == "Harbor Road: 5 clean in a row at 46 BPM")
+    }
+}
