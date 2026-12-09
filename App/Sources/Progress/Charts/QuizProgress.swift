@@ -1,7 +1,8 @@
 import Quiz
 import SwiftUI
 
-/// Progress's Daily Quiz card: each topic's rating over the range.
+/// Progress's Daily Quiz card: each topic's rating over the range, once
+/// it holds two days of quizzes.
 struct QuizProgress: View {
     let ratings: [RatingPoint]
     let standings: [QuizTopic: QuizStanding]
@@ -9,8 +10,8 @@ struct QuizProgress: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Daily Quiz ratings").font(.headline)
-            if ratings.isEmpty {
-                Text("Not enough practice yet to draw this.")
+            if Set(ratings.map(\.day)).count < 2 {
+                Text("Not enough yet: these charts start with your second day of quizzes.")
             } else {
                 QuizRatingCharts(points: ratings, standings: standings)
             }
@@ -36,6 +37,14 @@ struct QuizProgress: View {
             )
         })
     return QuizProgress(ratings: ratings, standings: standings)
+        .frame(width: 812)
+        .padding()
+}
+
+#Preview("One day of quizzes") {
+    let today = Calendar.current.startOfDay(for: .now)
+    let ratings = QuizTopic.allCases.map { RatingPoint(day: today, topic: $0, rating: 824) }
+    return QuizProgress(ratings: ratings, standings: [:])
         .frame(width: 812)
         .padding()
 }

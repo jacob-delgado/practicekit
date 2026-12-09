@@ -1051,7 +1051,8 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   longest, perfect 10s), each topic's rating chart with today's change, the
   last 30 days' score, points and time, and every question with its answer
   and why. Progress shows the rating charts too; the Journal shows each
-  day's quiz.
+  day's quiz. A chart needs two days to draw a line: with one day or none
+  it says "Not enough yet" and when it will start.
 
 ### Reports
 

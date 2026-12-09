@@ -72,28 +72,37 @@ private struct Summary: View {
     }
 }
 
-/// Score, points and time for each of the last 30 days.
+/// Score, points and time for each of the last 30 days, once there are
+/// two days to set side by side.
 private struct LastThirtyDays: View {
     let days: [QuizScoring.Day]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Last 30 days").font(.title3.weight(.semibold))
-            bars("Score", value: \.score, unit: "right", domain: 0...10)
-            bars("Points", value: \.points, unit: "points", domain: nil)
-            ChartCard(title: "Time", isEmpty: days.isEmpty) {
-                Chart(days, id: \.day) { day in
-                    BarMark(
-                        x: .value("Day", day.day, unit: .day),
-                        y: .value("Minutes", day.seconds / 60))
-                }
-                .chartYAxisLabel("Minutes")
-            } values: {
-                ForEach(days, id: \.day) { day in
-                    Text(
-                        "\(day.day.formatted(date: .abbreviated, time: .omitted)): \(Summary.duration(day.seconds))"
-                    )
-                }
+            if days.count < 2 {
+                Text("Not enough yet: these charts start with your second day of quizzes.")
+            } else {
+                bars("Score", value: \.score, unit: "right", domain: 0...10)
+                bars("Points", value: \.points, unit: "points", domain: nil)
+                time
+            }
+        }
+    }
+
+    private var time: some View {
+        ChartCard(title: "Time", isEmpty: false) {
+            Chart(days, id: \.day) { day in
+                BarMark(
+                    x: .value("Day", day.day, unit: .day),
+                    y: .value("Minutes", day.seconds / 60))
+            }
+            .chartYAxisLabel("Minutes")
+        } values: {
+            ForEach(days, id: \.day) { day in
+                Text(
+                    "\(day.day.formatted(date: .abbreviated, time: .omitted)): \(Summary.duration(day.seconds))"
+                )
             }
         }
     }
@@ -102,7 +111,7 @@ private struct LastThirtyDays: View {
         _ title: String, value: KeyPath<QuizScoring.Day, Int>, unit: String,
         domain: ClosedRange<Int>?
     ) -> some View {
-        ChartCard(title: title, isEmpty: days.isEmpty) {
+        ChartCard(title: title, isEmpty: false) {
             Chart(days, id: \.day) { day in
                 BarMark(
                     x: .value("Day", day.day, unit: .day), y: .value(title, day[keyPath: value]))
