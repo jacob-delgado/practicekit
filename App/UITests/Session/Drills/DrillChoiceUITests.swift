@@ -37,7 +37,9 @@ final class DrillChoiceUITests: XCTestCase {
         // Assert: the step is that scale
         XCTAssertTrue(app.staticTexts["F major"].waitForExistence(timeout: 10))
         let place = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Position 3.' OR label BEGINSWITH 'Position 3.'"))
+            NSPredicate(
+                format: "value BEGINSWITH %@ OR label BEGINSWITH %@",
+                "Position 3, frets 5 to 10.", "Position 3, frets 5 to 10."))
         XCTAssertTrue(place.firstMatch.exists)
 
         // Act: finish, and open the journal
