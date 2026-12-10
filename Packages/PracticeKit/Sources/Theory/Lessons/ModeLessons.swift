@@ -8,12 +8,7 @@ extension TheoryLesson {
             oneNoteChanged(mixolydian),
             mixolydianLesson(mixolydian),
             dorianLesson(dorian),
-            TheoryLesson(
-                id: "modes.song-by-one-chord", chapter: .modes,
-                title: "Find a song’s mode by one chord",
-                text:
-                    "Find home first: the chord the song keeps coming back to, and whether it’s major or minor. Then look for the chord that holds the note that makes the mode. In a major song, a major ♭VII means Mixolydian and a major II means Lydian. In a minor song, a major IV means Dorian and a ♭II means Phrygian, while a ♭VII is plain minor. Many songs mix; “mostly Mixolydian” is a fine answer.",
-                hear: nil),
+            songByOneChord(home: home),
             brightestAndDarkest(home: home),
             TheoryLesson(
                 id: "modes.locrian", chapter: .modes, title: "Locrian, explained",
@@ -22,6 +17,25 @@ extension TheoryLesson {
                 hear: nil),
             family(mixolydian),
         ]
+    }
+
+    /// The chord that gives each mode away, named on `home` as its major or
+    /// minor writes it: Dorian and Phrygian have a ♭VII too, so plain minor
+    /// is told by its ♭VI and minor iv.
+    private static func songByOneChord(home: PitchClass) -> TheoryLesson {
+        let major = ModalScale(home: home, mode: .ionian).notes[0]
+        let minor = ModalScale(home: home, mode: .aeolian).notes
+        func chord(_ mode: Mode, _ degree: Int) -> String {
+            let written = mode.isMajor ? major : minor[0]
+            let name = ModalScale(home: home, mode: mode, writtenAs: written).chords()[degree].name
+            return "\(["A", "E", "F"].contains(name.prefix(1)) ? "an" : "a") \(name) chord"
+        }
+        return TheoryLesson(
+            id: "modes.song-by-one-chord", chapter: .modes,
+            title: "Find a song’s mode by one chord",
+            text:
+                "Find home first: the chord the song keeps coming back to, and whether it’s major or minor. Then look for the chord that holds the note that makes the mode. In a major song on \(major), \(chord(.mixolydian, 6)) (♭VII, a whole step below home) means Mixolydian, and \(chord(.lydian, 1)) (II, a whole step above) means Lydian. In a minor song on \(minor[0]), \(chord(.dorian, 3)) (IV) means Dorian, and \(chord(.phrygian, 1)) (♭II, a half step above) means Phrygian; \(chord(.aeolian, 5)) (♭VI) beside \(minor[3]) minor (iv), with neither of those, is plain minor. Many songs mix; “mostly Mixolydian” is a fine answer.",
+            hear: nil)
     }
 
     private static func oneNoteChanged(_ mixolydian: ModalScale) -> TheoryLesson {

@@ -67,11 +67,33 @@ struct ModeLessonsTests {
         // Act
         let rules = try #require(Self.onG.first { $0.id == "modes.song-by-one-chord" })
 
-        // Assert: a ♭VII in a minor song is plain minor, not Mixolydian
+        // Assert: each chord named on home, and plain minor told by its ♭VI
+        // and minor iv, as Dorian and Phrygian have a ♭VII too
         #expect(
             rules.text.contains(
-                "In a major song, a major ♭VII means Mixolydian and a major II means Lydian. In a minor song, a major IV means Dorian and a ♭II means Phrygian, while a ♭VII is plain minor."
+                "In a major song on G, an F chord (♭VII, a whole step below home) means Mixolydian, and an A chord (II, a whole step above) means Lydian. In a minor song on G, a C chord (IV) means Dorian, and an A♭ chord (♭II, a half step above) means Phrygian; an E♭ chord (♭VI) beside C minor (iv), with neither of those, is plain minor."
             ))
+    }
+
+    @Test func theChordRulesNameTheChordsOnABlackKeyHome() throws {
+        // Act
+        let rules = try #require(
+            TheoryLesson.modes(home: PitchClass(6)).first { $0.id == "modes.song-by-one-chord" })
+
+        // Assert: by letter from F♯, as F♯ major and minor write it
+        #expect(rules.text.contains("an E chord (♭VII, a whole step below home)"))
+        #expect(rules.text.contains("a G♯ chord (II, a whole step above)"))
+        #expect(rules.text.contains("a G chord (♭II, a half step above)"))
+    }
+
+    @Test func theChordRulesNeedNoDoubleSharpOrFlatOnAnyHome() {
+        // Act
+        let texts = (0..<12).flatMap { TheoryLesson.modes(home: PitchClass($0)) }
+            .filter { $0.id == "modes.song-by-one-chord" }.map(\.text)
+
+        // Assert
+        #expect(texts.count == 12)
+        #expect(!texts.joined().contains { "𝄪𝄫".contains($0) })
     }
 
     @Test func locrianSaysWhatItLowers() throws {
