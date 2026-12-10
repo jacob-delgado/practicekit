@@ -44,30 +44,73 @@ public struct Song: Equatable, Sendable, Identifiable {
 /// writes. Hidden folders (the scratch space of an interrupted separation or
 /// render) are never songs and are not searched.
 public enum LibraryScanner {
-    /// Every song in the library, sorted by name. A library folder that does
-    /// not exist yet is empty.
+    /// The songs of the library, and the folders in it that couldn't be
+    /// opened, whose songs aren't listed.
+    public struct Scan: Equatable, Sendable {
+        /// Every song found, sorted by name.
+        public let songs: [Song]
+        /// The folders that couldn't be opened, relative to the library,
+        /// in the order found: none when every one could.
+        public let unopenedFolders: [String]
+    }
+
+    /// Reads the library at `location`, skipping a folder in it that can't
+    /// be opened. Throws when the library's own folder can't be. A library
+    /// folder that does not exist yet is empty.
+    public static func scan(
+        in location: LibraryLocation, fileManager: FileManager = .default
+    ) throws -> Scan {
+        let root = location.folder
+        guard fileManager.fileExists(atPath: root.path(percentEncoded: false)) else {
+            return Scan(songs: [], unopenedFolders: [])
+        }
+        var unopened: [URL] = []
+        let folders = songFolders(
+            in: root, listing: try children(of: root, fileManager: fileManager),
+            unopened: &unopened, fileManager: fileManager)
+        let songs = folders.map { song(at: $0, root: root, fileManager: fileManager) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return Scan(
+            songs: songs, unopenedFolders: unopened.map { relativePath(of: $0, under: root) })
+    }
+
+    /// Every song in the library, sorted by name, leaving out the songs of
+    /// a folder that can't be opened (``scan(in:fileManager:)`` names it).
     public static func songs(
         in location: LibraryLocation, fileManager: FileManager = .default
     ) throws -> [Song] {
-        guard fileManager.fileExists(atPath: location.folder.path(percentEncoded: false)) else {
-            return []
-        }
-        return try songFolders(under: location.folder, fileManager: fileManager)
-            .map { song(at: $0, root: location.folder, fileManager: fileManager) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        try scan(in: location, fileManager: fileManager).songs
     }
 
     private static let markers = ["stems", "mixes", "info.json"]
 
-    private static func songFolders(under folder: URL, fileManager: FileManager) throws -> [URL] {
-        let children = try fileManager.contentsOfDirectory(
+    private static func children(of folder: URL, fileManager: FileManager) throws -> [URL] {
+        try fileManager.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: [.isDirectoryKey],
             options: [.skipsHiddenFiles])
+    }
+
+    /// The song folders at or under `folder`, which holds `children`. A
+    /// folder under it that can't be opened goes in `unopened`, and the
+    /// rest are still searched.
+    private static func songFolders(
+        in folder: URL, listing children: [URL], unopened: inout [URL], fileManager: FileManager
+    ) -> [URL] {
         let names = Set(children.map(\.lastPathComponent))
         if !names.isDisjoint(with: markers) { return [folder] }
-        return try children.filter(isDirectory).flatMap {
-            try songFolders(under: $0, fileManager: fileManager)
+        var found: [URL] = []
+        for child in children.filter(isDirectory) {
+            let listing: [URL]
+            do {
+                listing = try Self.children(of: child, fileManager: fileManager)
+            } catch {
+                unopened.append(child)
+                continue
+            }
+            found += songFolders(
+                in: child, listing: listing, unopened: &unopened, fileManager: fileManager)
         }
+        return found
     }
 
     /// Whether `url` is a folder. One gone since its folder was listed, or
@@ -80,11 +123,16 @@ public enum LibraryScanner {
         }
     }
 
-    private static func song(at folder: URL, root: URL, fileManager: FileManager) -> Song {
+    /// `folder`'s path under `root`: "sub/19 Warning".
+    private static func relativePath(of folder: URL, under root: URL) -> String {
         let rootPath = root.standardizedFileURL.path(percentEncoded: false)
         let path = folder.standardizedFileURL.path(percentEncoded: false)
-        let relative = String(path.dropFirst(rootPath.count)).trimmingCharacters(
+        return String(path.dropFirst(rootPath.count)).trimmingCharacters(
             in: CharacterSet(charactersIn: "/"))
+    }
+
+    private static func song(at folder: URL, root: URL, fileManager: FileManager) -> Song {
+        let relative = relativePath(of: folder, under: root)
         return Song(
             name: folder.lastPathComponent,
             relativePath: relative,

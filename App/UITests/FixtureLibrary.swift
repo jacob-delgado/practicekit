@@ -23,6 +23,8 @@ struct FixtureLibrary {
     /// Whether the library's journal can't be opened: a file stands where
     /// its folder would go.
     var journalWontOpen = false
+    /// A folder of songs in the library the app may not open, if any.
+    var lockedFolder: String?
     /// Whether the app is refused the microphone, as System Settings'
     /// Privacy pane can refuse it.
     var microphoneRefused = false
@@ -101,6 +103,7 @@ struct FixtureLibrary {
                 + songsWithoutStems.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
             "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen ? "unopenable" : nil,
+            "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused ? "refused" : nil,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,
             "PRACTICEKIT_UI_TEST_QUIZ": quiz,

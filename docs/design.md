@@ -1087,6 +1087,10 @@ suggestion the user takes is recorded.
 
 ### Songs
 
+- **The songs listed** are every song folder in the library. A folder that
+  can't be opened (its permissions changed, say) is left out, and a banner
+  names it, with *Show in Finder* and *Try Again*; the rest are listed. A
+  backup names it among what it left out.
 - **Waveform** (#31): the mix, or with *Show Each Instrument* (⇧⌘L) a
   lane for what you hear (following mute and solo) above a lane per stem,
   a stem not heard drawn faint. Under it, beside zoom, checkboxes show

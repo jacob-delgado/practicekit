@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// What couldn't be done in the library folder, its journal or the files
@@ -11,7 +12,7 @@ public final class LibraryProblems {
     /// Something that couldn't be done, named for the person.
     public struct Problem: Hashable {
         fileprivate enum Kind: Hashable {
-            case notSaved, notRead, songFileNotRead, other
+            case notSaved, notRead, songFileNotRead, notListed, other
         }
 
         fileprivate let kind: Kind
@@ -42,6 +43,9 @@ public final class LibraryProblems {
             Problem(kind: .songFileNotRead, what: what)
         }
 
+        /// The library's songs couldn't be listed.
+        public static var songsNotListed: Problem { Problem(kind: .notListed, what: "your songs") }
+
         /// `action` couldn't be done: "remove your goal".
         public static func couldNot(_ action: String) -> Problem {
             Problem(kind: .other, what: action)
@@ -52,7 +56,7 @@ public final class LibraryProblems {
         /// counts; any other save carries what was done at its moment (a
         /// rep, an answer), so every one is kept.
         fileprivate var isReplacedByLater: Bool {
-            kind == .notRead || kind == .songFileNotRead || subject != nil
+            kind == .notRead || kind == .songFileNotRead || kind == .notListed || subject != nil
         }
 
         fileprivate var sentence: String {
@@ -60,6 +64,7 @@ public final class LibraryProblems {
             case .notSaved: "Couldn't save \(what)."
             case .notRead: "Couldn't read \(what) from your journal."
             case .songFileNotRead: "Couldn't read \(what)."
+            case .notListed: "Couldn't list \(what)."
             case .other: "Couldn't \(what)."
             }
         }
@@ -82,14 +87,54 @@ public final class LibraryProblems {
         }
     }
 
+    /// Folders in the library that couldn't be opened as it was read, so
+    /// their songs aren't listed: thrown by the work that read it, they
+    /// are said, the first shown in Finder, and Try Again reads it again.
+    public struct FoldersNotOpened: Error {
+        /// The folders, relative to the library: "Old/Locked".
+        public let folders: [String]
+        /// The library's folder.
+        public let library: URL
+
+        /// `folders`, relative to `library`, couldn't be opened.
+        public init(_ folders: [String], in library: URL) {
+            self.folders = folders
+            self.library = library
+        }
+
+        fileprivate var sentence: String {
+            let names = folders.map { "“\($0)”" }
+            guard folders.count > 1 else {
+                return "Couldn't open the folder \(names.joined()) in your library, so its songs "
+                    + "aren't listed."
+            }
+            return "Couldn't open \(folders.count) folders in your library, "
+                + "\(names.formatted(.list(type: .and))), so their songs aren't listed."
+        }
+
+        fileprivate var advice: String {
+            "Check that you can open \(folders.count > 1 ? "them" : "it") in Finder, then try again."
+        }
+    }
+
     private struct Failed {
         let problem: Problem
         let work: @MainActor () throws -> Void
         /// What the work saved before it failed, when it says so.
         var partly: PartlySaved?
+        /// The folders a read of the library couldn't open, when it says so.
+        var unopened: FoldersNotOpened?
 
         var sentence: String {
-            partly.map { "Saved \($0.saved), but couldn't \($0.notDone)." } ?? problem.sentence
+            if let unopened { return unopened.sentence }
+            return partly.map { "Saved \($0.saved), but couldn't \($0.notDone)." }
+                ?? problem.sentence
+        }
+
+        var advice: String {
+            if let unopened { return unopened.advice }
+            return "Check that your Mac has free space and your library's drive is connected, "
+                + "then try again."
         }
     }
 
@@ -127,9 +172,16 @@ public final class LibraryProblems {
             }
             .joined(separator: " ")
         }
-        return latest.sentence
-            + " Check that your Mac has free space and your library's drive is connected, "
-            + "then try again."
+        return latest.sentence + " " + latest.advice
+    }
+
+    /// A folder of the library to show in Finder, as one that couldn't be
+    /// opened is what's said; nil otherwise.
+    public var folderToShow: URL? {
+        guard let unopened = failed.last?.unopened, let first = unopened.folders.first else {
+            return nil
+        }
+        return unopened.library.appending(path: first)
     }
 
     /// Whether trying again could help: there is failed work to redo.
@@ -153,7 +205,10 @@ public final class LibraryProblems {
             try work()
             return true
         } catch {
-            failed.append(Failed(problem: problem, work: work, partly: error as? PartlySaved))
+            failed.append(
+                Failed(
+                    problem: problem, work: work, partly: error as? PartlySaved,
+                    unopened: error as? FoldersNotOpened))
             return false
         }
     }

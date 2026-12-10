@@ -76,6 +76,27 @@ struct LibraryBackupTests {
         #expect(songA?.files.keys.sorted() == ["info.json"])
     }
 
+    @Test func aFolderThatCantBeOpenedIsLeftOutAndNamed() throws {
+        // Arrange: a folder of songs that can't be opened
+        let root = Self.folder()
+        let locked = root.appending(path: "Old").path(percentEncoded: false)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked)
+            try? FileManager.default.removeItem(at: root)
+        }
+        try Self.write(#"{"bpm": 92}"#, "Old/Song A/info.json", in: root)
+        try Self.write(#"{"bpm": 120}"#, "Song B/info.json", in: root)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked)
+        let journal = try Journal(url: nil)
+
+        // Act
+        let backup = try LibraryBackup(library: LibraryLocation(folder: root), journal: journal)
+
+        // Assert: the rest is backed up, and the folder is named
+        #expect(backup.leftOut == ["Old"])
+        #expect(backup.songs.map(\.relativePath) == ["Song B"])
+    }
+
     @Test func restoringKeepsNewerFilesAndAddsNothingTwice() throws {
         // Arrange
         let root = Self.folder()

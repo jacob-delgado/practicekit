@@ -60,8 +60,9 @@ public struct LibraryBackup: Codable, Sendable {
     }
     private var savedRigs: [String: String]?
     /// The songs, by folder relative to the library, with a file that
-    /// couldn't be read as the backup was made, and so isn't in it. Said
-    /// when the backup is made; never written into it.
+    /// couldn't be read as the backup was made, and the folders that
+    /// couldn't be opened, so aren't in it. Said when the backup is made;
+    /// never written into it.
     public private(set) var leftOut: [String] = []
 
     private enum CodingKeys: String, CodingKey {
@@ -77,8 +78,9 @@ public struct LibraryBackup: Codable, Sendable {
     ) throws {
         createdAt = date
         savedRigs = rigs
-        var leftOut: [String] = []
-        songs = try LibraryScanner.songs(in: library).compactMap { song in
+        let scan = try LibraryScanner.scan(in: library)
+        var leftOut = scan.unopenedFolders
+        songs = scan.songs.compactMap { song in
             var files: [String: String] = [:]
             for name in Self.songFileNames {
                 do {

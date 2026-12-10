@@ -63,6 +63,13 @@
                 try? Data().write(to: folder.appending(path: ".practicekit"))
             }
             for song in names(parts.first) { write(song, in: folder) }
+            // A folder of songs that can't be opened: no one may read it.
+            if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_FOLDER"] {
+                let lockedFolder = folder.appending(path: locked, directoryHint: .isDirectory)
+                write("Locked Song", in: lockedFolder)
+                try? FileManager.default.setAttributes(
+                    [.posixPermissions: 0], ofItemAtPath: lockedFolder.path(percentEncoded: false))
+            }
             for song in names(parts.dropFirst().first) {
                 let mixes = folder.appending(path: "\(song)/mixes")
                 try? FileManager.default.createDirectory(
@@ -180,7 +187,16 @@
                 let modified =
                     (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?
                     .contentModificationDate ?? now
-                if modified < launched { try? manager.removeItem(at: item) }
+                guard modified < launched else { continue }
+                // A locked folder is opened up again, to be removed.
+                for child
+                    in (try? manager.contentsOfDirectory(at: item, includingPropertiesForKeys: nil))
+                    ?? []
+                {
+                    try? manager.setAttributes(
+                        [.posixPermissions: 0o755], ofItemAtPath: child.path(percentEncoded: false))
+                }
+                try? manager.removeItem(at: item)
             }
         }
 

@@ -46,13 +46,13 @@ struct MainWindow: View {
         _isTuningFirst = State(
             initialValue: AppSettings.opensOnTunerAtLaunch && !Self.tunedThisLaunch)
         Self.tunedThisLaunch = true
-        let library = LibraryModel(location: open.location)
+        let problems = open.problems
+        self.problems = problems
+        let library = LibraryModel(location: open.location, problems: problems)
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
         let journal = open.journal
         self.journal = journal
-        let problems = open.problems
-        self.problems = problems
         tempoCorrector = open.tempoCorrector
         _people = State(initialValue: PeopleModel(journal: journal, problems: problems))
         _today = State(initialValue: TodayModel(journal: journal, problems: problems))

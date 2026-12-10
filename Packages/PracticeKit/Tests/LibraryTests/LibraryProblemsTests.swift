@@ -1,3 +1,4 @@
+import Foundation
 import Library
 import Observation
 import Synchronization
@@ -345,5 +346,60 @@ struct LibraryProblemsTests {
 
         // Assert
         #expect(!changed.withLock { $0 })
+    }
+}
+
+/// A read of the library that couldn't open some of its folders.
+extension LibraryProblemsTests {
+    @Test func aFolderThatCouldNotBeOpenedIsNamedAndShown() throws {
+        // Arrange
+        let problems = LibraryProblems()
+        let library = URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory)
+
+        // Act: the library read, but for one folder
+        problems.attempt(.songsNotListed) {
+            throw LibraryProblems.FoldersNotOpened(["Old/Locked"], in: library)
+        }
+
+        // Assert: said with where to look, to read again
+        #expect(
+            problems.message
+                == "Couldn't open the folder “Old/Locked” in your library, so its songs aren't "
+                + "listed. Check that you can open it in Finder, then try again.")
+        #expect(problems.folderToShow == library.appending(path: "Old/Locked"))
+        #expect(problems.canTryAgain)
+    }
+
+    @Test func foldersThatCouldNotBeOpenedAreNamedTogether() {
+        // Arrange
+        let problems = LibraryProblems()
+        let library = URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory)
+
+        // Act
+        problems.attempt(.songsNotListed) {
+            throw LibraryProblems.FoldersNotOpened(["Old", "Shared"], in: library)
+        }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't open 2 folders in your library, “Old” and “Shared”, so their songs "
+                + "aren't listed. Check that you can open them in Finder, then try again.")
+    }
+
+    @Test func theLibraryReadInFullClearsTheFoldersNotOpened() {
+        // Arrange
+        let problems = LibraryProblems()
+        let library = URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory)
+        problems.attempt(.songsNotListed) {
+            throw LibraryProblems.FoldersNotOpened(["Old"], in: library)
+        }
+
+        // Act: read again, every folder opened
+        problems.attempt(.songsNotListed) {}
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(problems.folderToShow == nil)
     }
 }

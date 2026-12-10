@@ -23,6 +23,25 @@ final class LibraryWindowUITests: XCTestCase {
     }
 
     @MainActor
+    func testAFolderThatCantBeOpenedIsNamedAndTheRestListed() throws {
+        // Act: a library with a song, and a folder of songs locked away
+        let app = FixtureLibrary(songs: ["Song A"], lockedFolder: "Old Songs").launch()
+
+        // Assert: the song listed, the folder named with where to look
+        let banner = app.descendants(matching: .any)["Library problem"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        let named = NSPredicate(
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
+            "Couldn't open the folder “Old Songs” in your library",
+            "Couldn't open the folder “Old Songs” in your library")
+        XCTAssertTrue(banner.staticTexts.matching(named).firstMatch.exists)
+        XCTAssertTrue(banner.buttons["Show in Finder"].exists)
+        XCTAssertTrue(banner.buttons["Try Again"].exists)
+        XCTAssertTrue(app.outlines["Songs"].staticTexts["Song A"].exists)
+        XCTAssertFalse(app.outlines["Songs"].staticTexts["Locked Song"].exists)
+    }
+
+    @MainActor
     func testMainWindowPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = try XCTUnwrap(library).launch()

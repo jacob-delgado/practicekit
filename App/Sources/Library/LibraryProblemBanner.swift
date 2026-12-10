@@ -2,9 +2,9 @@ import Library
 import SwiftUI
 
 /// Says what couldn't be done in the library, and offers the way out:
-/// Try Again for failed work, and the library folder's setting for a
-/// journal that didn't open. Shown in every window above the player bar;
-/// nothing when all is well.
+/// Try Again for failed work, a folder that couldn't be opened in Finder,
+/// and the library folder's setting for a journal that didn't open. Shown
+/// in every window above the player bar; nothing when all is well.
 struct LibraryProblemBanner: View {
     let problems: LibraryProblems
     /// Shows the Library pane, where the library folder is chosen, when the
@@ -56,6 +56,9 @@ struct LibraryProblemBanner: View {
     /// Try Again for failed work; the library folder for a journal that
     /// didn't open, which stays said until it opens.
     @ViewBuilder private var buttons: some View {
+        if let folder = problems.folderToShow {
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+        }
         if problems.canTryAgain {
             Button("Try Again") { problems.tryAgain() }
         }
@@ -102,6 +105,15 @@ private func failedSave() -> LibraryProblems {
 #Preview("A save that failed, dark") {
     bannerPreview(failedSave())
         .preferredColorScheme(.dark)
+}
+
+#Preview("A folder that couldn't be opened") {
+    let problems = LibraryProblems()
+    problems.attempt(.songsNotListed) {
+        throw LibraryProblems.FoldersNotOpened(
+            ["Old Songs"], in: URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory))
+    }
+    return bannerPreview(problems)
 }
 
 #Preview("A damaged file set aside") {
