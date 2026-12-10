@@ -10,8 +10,8 @@ import Theory
 struct MinuteDrillView: View {
     @Bindable var model: ChordStepModel
     /// The change's last and best ("Last 18, best 21"), nil before its
-    /// first minute: said beside the count, to measure it against, and
-    /// once it is saved.
+    /// first minute: said beside the count, to measure it against. Once
+    /// it is saved the change's row above says it.
     let score: String?
     @Environment(MetronomeModel.self) private var metronome
     @State private var count = 0
@@ -54,7 +54,7 @@ struct MinuteDrillView: View {
             case .chosen(_, .counting):
                 counting
             case .chosen(_, .saved(let saved)):
-                Text(score.map { "Saved \(saved). \($0)." } ?? "Saved \(saved).")
+                Text("Saved \(saved).")
                 Button("Another Minute") { countedIn { model.startDrill(countIn: $0) } }
             }
         }
