@@ -233,12 +233,16 @@ struct RunThroughOutcome: View {
         .environment(status)
     }
 
-    /// A review of `song` last week in `library` that stopped.
+    /// A review of `song` last week in `library` that stopped, the song
+    /// learned the day before.
     @MainActor
     private func stoppedReview(of song: Song, in library: PreviewLibrary) {
         guard let journal = library.journal, let person = library.person else { return }
         let lastWeek = Date.now.addingTimeInterval(-7 * 86_400)
         library.problems.attempt(.notSaved("the preview's earlier review")) {
+            // Learned before it, so the review counts.
+            try journal.setStatus(
+                .ableToPlay, of: song.relativePath, for: person, at: lastWeek - 86_400)
             let session = try journal.startSession(
                 for: person, plannedMinutes: 10, songPath: nil,
                 steps: [
