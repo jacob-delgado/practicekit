@@ -96,7 +96,7 @@ private struct Summary: View {
 
     private var pointsRule: some View {
         Text(
-            "A right answer earns 10 points at Beginner up to 50 at Expert, and 50% more within 10 seconds, 25% more within 20, timed for a sound from the last time you play it. Speed adds bonus points but never lowers your rating."
+            "A right answer earns 10 points at Beginner up to 50 at Expert, and 50% more within 10 seconds, 25% more within 20. For a question you hear, the seconds count from the last time you play its sound. Speed adds bonus points but never lowers your rating."
         )
         .font(.callout)
         .fixedSize(horizontal: false, vertical: true)

@@ -11,7 +11,8 @@ extension TheoryLesson {
         let keysDone = keys.allSatisfy { done.contains($0.id) }
         let foundations = ScalePath.modesFoundations
         let scalesDone = foundations.filter { passedScales.contains($0.id) }
-        let open = " They're open now; this is only advice."
+        // Not "open now", beside scales named for their open position.
+        let open = " You can start the modes now; this is only advice."
         guard keysDone || !scalesDone.isEmpty else {
             return "Best after \(listing(withKeys: true, scales: foundations))." + open
         }
