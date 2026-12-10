@@ -19,12 +19,11 @@ struct HearIt: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.headline)
             Text(advice)
-            // In a row when they fit, else one under another: never cut off.
-            ViewThatFits(in: .horizontal) {
-                HStack { sounds }.fixedSize()
-                VStack(alignment: .leading) { sounds }
-            }
-            .toggleStyle(.button)
+            // Checkboxes, which say what plays, above the button that
+            // plays the scale over it, as Theory's mode panel has them.
+            VStack(alignment: .leading, spacing: 6) { backing }
+                .toggleStyle(.checkbox)
+            comparison
             if let problem = listener.problem { TintedIconLabel.problem(problem) }
         }
         .accessibilityElement(children: .contain)
@@ -32,8 +31,7 @@ struct HearIt: View {
         .modifier(SharesTheClick(listener: listener, metronome: metronome))
     }
 
-    @ViewBuilder
-    private var sounds: some View {
+    private var comparison: some View {
         Button(
             listener.sound == .comparison ? "Stop the Scale" : comparisonTitle,
             systemImage: listener.sound == .comparison ? "stop.fill" : "play.fill"
@@ -41,6 +39,11 @@ struct HearIt: View {
             change(to: listener.sound.togglingComparison())
         }
         .help(comparisonHelp)
+    }
+
+    /// What plays under the scale: a mode's backing chords, and a drone.
+    @ViewBuilder
+    private var backing: some View {
         if let chords {
             Toggle("Backing chords: \(chords)", isOn: toggle(\.hasChords) { $0.togglingChords() })
                 .help("Loops until you stop it, with its own click")
