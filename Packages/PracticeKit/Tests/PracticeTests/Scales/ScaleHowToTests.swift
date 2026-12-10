@@ -87,4 +87,98 @@ struct ScaleHowToTests {
         // Assert
         #expect(said == "today")
     }
+
+    @Test(arguments: [
+        ("A", ScaleType.dorian, 1, "Play A natural minor's position 1 with F♯ in place of each F."),
+        (
+            "C", .lydian, 1,
+            "Play C major's position 1 with F♯ in place of each F; the higher F♯ is on the B string, fret 7, not the G string's fret 11."
+        ),
+        (
+            "A", .phrygian, 1,
+            "Play A natural minor's position 1 with B♭ in place of each B; the middle B♭ is on the D string, fret 8, not the G string's fret 3."
+        ),
+    ])
+    func aModeSaysWhereItsChangedNotesAre(
+        key: String, type: ScaleType, position: Int, line: String
+    ) throws {
+        // Arrange
+        let step = try Self.step(key, type, .number(position))
+
+        // Act
+        let lines = Self.lines(of: step)
+
+        // Assert: one dot a fret over, unless the note sits on another string
+        #expect(lines.first == line)
+    }
+
+    @Test func aModeBuiltOnAPassedShapeSaysItIsBuiltOnIt() throws {
+        // Arrange
+        let phrygian = try Self.step("A", .phrygian, .number(1))
+        let minor = try Self.step("A", .naturalMinor, .number(1))
+
+        // Act
+        let lines = Self.lines(of: phrygian, passed: [minor.id: Self.today - 20 * 86_400])
+
+        // Assert: not the same shape, as one note moves string
+        #expect(
+            lines.first
+                == "Built on your A natural minor (position 1), passed Nov 20, with B♭ in place of each B; the middle B♭ is on the D string, fret 8, not the G string's fret 3."
+        )
+    }
+
+    @Test func aModeOnASharpHomeNamesItsMinorAsItSpellsHome() throws {
+        // Arrange: D♯ Phrygian, whose minor the chooser writes E♭ minor
+        let phrygian = try Self.step("D♯", .phrygian, .number(1))
+
+        // Act
+        let lines = Self.lines(of: phrygian)
+
+        // Assert
+        #expect(
+            lines.first?.hasPrefix(
+                "Play D♯ natural minor (the same as E♭ natural minor) in position 1 with E in place of each E♯ (played as F)"
+            ) == true)
+    }
+
+    @Test func aModeOnAPassedMinorWrittenOtherwiseSaysItsNotesAsPlayed() throws {
+        // Arrange: E♭ natural minor passed, D♯ Phrygian played
+        let phrygian = try Self.step("D♯", .phrygian, .number(1))
+        let minor = try Self.step("E♭", .naturalMinor, .number(1))
+
+        // Act
+        let lines = Self.lines(of: phrygian, passed: [minor.id: Self.today - 20 * 86_400])
+
+        // Assert: E♭ minor has an F where D♯ Phrygian has E
+        #expect(
+            lines.first?.hasPrefix(
+                "Built on your E♭ natural minor (position 1), passed Nov 20, with E in place of each F"
+            )
+                == true)
+    }
+
+    @Test func aModeAnOctaveFromItsMajorSaysHowFar() throws {
+        // Arrange
+        let lydian = try Self.step("D♭", .lydian, .number(3))
+
+        // Act
+        let lines = Self.lines(of: lydian)
+
+        // Assert
+        #expect(
+            lines.first?.hasPrefix(
+                "Play D♭ major's position 3, 12 frets higher, with G in place of each G♭")
+                == true)
+    }
+
+    @Test func aNoteWrittenOnAWhiteKeysNeighborSaysWhereItIsPlayed() throws {
+        // Arrange
+        let dorian = try Self.step("G♯", .dorian, .number(1))
+
+        // Act
+        let lines = Self.lines(of: dorian)
+
+        // Assert
+        #expect(lines.contains { $0.hasPrefix("Over the drone, listen for E♯ (played as F):") })
+    }
 }

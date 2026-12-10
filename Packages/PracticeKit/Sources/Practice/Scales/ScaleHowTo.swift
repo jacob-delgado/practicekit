@@ -46,18 +46,71 @@ public struct ScaleHowTo: Sendable {
         date.dayName(today: today, calendar: calendar)
     }
 
-    /// A mode is its home's major or minor in the same shape, a note
-    /// changed: the person's own, with the day it passed, once passed.
+    /// A mode as its home's major or minor in the same position, each
+    /// changed note a fret over, and any that sits on another string named
+    /// there: the person's own once passed, the same shape only when no
+    /// note moves string.
     private var shapeLine: String? {
         guard let mode = step.scale.type.mode, let yardstick = step.yardstick else { return nil }
-        let changes = ModalScale(home: step.scale.key, mode: mode).changes
-            .map { "\($0.note) in place of each \($0.instead)" }
-            .joined(separator: " and ")
+        let shape = Fretboard.modeShape(of: step.scale, against: yardstick.scale, in: step.position)
+        let farther =
+            shape.frets == 0
+            ? "" : ", \(abs(shape.frets)) frets \(shape.frets > 0 ? "higher" : "lower")"
+        let moves = shape.moved.map(movedClause).joined()
         guard let passedOn = passed[yardstick.id] else {
-            return "Play \(yardstick.scale.name)'s \(yardstick.placeName) with \(changes)."
+            let modal = ModalScale(home: step.scale.key, mode: mode)
+            let changes = modal.changes.map { (note: $0.note, instead: $0.instead) }
+            return
+                "Play \(yardstickName(modal, yardstick: yardstick))\(farther.isEmpty ? "" : farther + ",") with "
+                + "\(said(changes))\(moves)."
         }
-        return "Same shape as your \(yardstick.titleInASentence), passed \(day(passedOn)), "
-            + "with \(changes)."
+        let lead = shape.moved.isEmpty ? "Same shape as" : "Built on"
+        return "\(lead) your \(yardstick.titleInASentence), passed \(day(passedOn))\(farther), "
+            + "with \(said(changes(against: yardstick.scale)))\(moves)."
+    }
+
+    /// "C major's position 1", or where the chooser writes the major or
+    /// minor with its home's other name, "D♯ natural minor (the same as E♭
+    /// natural minor) in position 1", so the changes read in one spelling.
+    private func yardstickName(_ modal: ModalScale, yardstick: ScaleStep) -> String {
+        let spelled =
+            "\(modal.notes[0]) \(yardstick.scale.type == .major ? "major" : "natural minor")"
+        guard yardstick.scale.notes.first != modal.notes[0] else {
+            return "\(spelled)'s \(yardstick.placeName)"
+        }
+        return "\(spelled) (the same as \(yardstick.scale.name)) in \(yardstick.placeName)"
+    }
+
+    /// The notes `known`, as written, has where the mode has others.
+    private func changes(against known: Scale) -> [(note: String, instead: String)] {
+        zip(zip(step.scale.pitchClasses, step.scale.notes), zip(known.pitchClasses, known.notes))
+            .filter { $0.0.0 != $0.1.0 }
+            .map { (note: $0.0.1, instead: $0.1.1) }
+    }
+
+    /// "F♯ in place of each F", "E in place of each E♯ (played as F)".
+    private func said(_ changes: [(note: String, instead: String)]) -> String {
+        changes.map {
+            "\(ModeGuide.played($0.note)) in place of each \(ModeGuide.played($0.instead))"
+        }
+        .joined(separator: " and ")
+    }
+
+    /// "; the higher F♯ is on the B string, fret 7, not the G string's fret
+    /// 11".
+    private func movedClause(_ moved: ModeShape.Moved) -> String {
+        let which =
+            switch (moved.occurrence, moved.count) {
+            case (_, 1): "the"
+            case (1, 2): "the lower"
+            case (2, 2): "the higher"
+            case (1, _): "the lowest"
+            case (moved.count, _): "the highest"
+            default: "the middle"
+            }
+        return "; \(which) \(noteName(string: moved.string, fret: moved.fret)) is on the "
+            + "\(Self.name(moved.string)) string, fret \(moved.fret), not the "
+            + "\(Self.name(moved.insteadString)) string's fret \(moved.insteadFret)"
     }
 
     /// "Same shape as your A minor pentatonic (box 2), passed Nov 20, 5
@@ -170,7 +223,7 @@ public struct ScaleHowTo: Sendable {
     private var colorLine: String? {
         guard let mode = step.scale.type.mode else { return nil }
         let modal = ModalScale(home: step.scale.key, mode: mode)
-        let notes = modal.changes.map(\.note)
+        let notes = modal.changes.map { ModeGuide.played($0.note) }
         guard !notes.isEmpty else { return nil }
         let them = notes.count == 1 ? "it is the note that makes" : "they are the notes that make"
         return

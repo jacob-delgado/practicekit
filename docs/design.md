@@ -795,9 +795,19 @@ suggestion the user takes is recorded.
   a shape as well as a color, and the step says how it reaches its parent
   key ("G Mixolydian is G major with F♯ lowered to F: the notes of C
   major, with G as home", wherever that sentence appears). **How to play it** says it in words: for a mode, its home's
-  major or minor shape with the note changed, as the person's own once
-  it has passed ("Same shape as your A natural minor (position 1),
-  passed Nov 20, with F♯ in place of each F."); a shape passed before,
+  major or minor in the same position with each changed note a fret
+  over, naming any that sits on another string ("Play C major's
+  position 1 with F♯ in place of each F; the higher F♯ is on the B
+  string, fret 7, not the G string's fret 11."), the major or minor
+  spelled as the mode spells home, with how the chooser writes it ("D♯
+  natural minor (the same as E♭ natural minor) in position 1"), a note
+  written on a white key's neighbor with where it is played ("E♯
+  (played as F)"), as is every such note the step names; as the
+  person's own once it has passed, the same shape only when no note
+  moves string ("Same shape as your A natural minor (position 1),
+  passed Nov 20, with F♯ in place of each F.", "Built on your A natural
+  minor (position 1), …; the middle B♭ is on the D string, fret 8, not
+  the G string's fret 3."); a shape passed before,
   named the same way, with where it sits from there ("Same shape as your
   A minor pentatonic (box 2), passed Nov 20, 5 frets lower.", on the
   same frets with another home, or at the nut), the first passed of
