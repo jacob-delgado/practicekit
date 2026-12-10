@@ -10,13 +10,15 @@ struct PersonSong: Hashable {
 extension SongProgress {
     /// Where this song is, with another record of it taken in: `status`
     /// as of `date`. The later word on where it is stands, and it first
-    /// reached Can play the earlier time either says.
-    func takeLater(_ status: Status, at date: Date, canPlaySince other: Date?) {
-        if date > changedAt {
-            statusValue = status.rawValue
-            changedAt = date
-        }
+    /// reached Can play the earlier time either says. Returns whether the
+    /// other record was the later word.
+    @discardableResult
+    func takeLater(_ status: Status, at date: Date, canPlaySince other: Date?) -> Bool {
         canPlaySince = [canPlaySince, other].compactMap(\.self).min()
+        guard date > changedAt else { return false }
+        statusValue = status.rawValue
+        changedAt = date
+        return true
     }
 }
 

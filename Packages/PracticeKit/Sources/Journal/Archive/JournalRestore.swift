@@ -10,10 +10,11 @@ extension Journal {
 
     /// Adds what `archive` holds and this journal does not: records are
     /// matched by identity, so restoring the same backup twice, or onto the
-    /// journal it came from, adds nothing. A backup from before the
-    /// seven-note scales' numbered positions were rebuilt brings no
-    /// progress on them, as the journal forgot its own. Returns how many
-    /// records were added.
+    /// journal it came from, adds nothing. A song both have placed, under
+    /// different records, goes where it was moved later. A backup from
+    /// before the seven-note scales' numbered positions were rebuilt brings
+    /// no progress on them, as the journal forgot its own. Returns how many
+    /// records were added, or moved a song.
     @discardableResult
     public func restore(_ backup: JournalArchive) throws -> Int {
         guard backup.version <= JournalArchive.currentVersion else {
@@ -104,9 +105,12 @@ extension Journal {
 
     /// A person's songs, each placed once: where the journal has placed
     /// one already, the later word on where it is stands
-    /// (``SongProgress/takeLater(_:at:canPlaySince:)``).
+    /// (``SongProgress/takeLater(_:at:canPlaySince:)``), counted as
+    /// restored.
     private func restoreSongs(_ archive: JournalArchive, people: [UUID: Person]) throws -> Int {
         var added = 0
+        let dated = Set(
+            archive.canPlayEntries.map { PersonSong(personID: $0.personID, songPath: $0.songPath) })
         let progress = try context.fetch(FetchDescriptor<SongProgress>())
         let progressIDs = Set(progress.map(\.id))
         var placed = Dictionary(
@@ -119,7 +123,8 @@ extension Journal {
             let song = PersonSong(personID: person.id, songPath: record.songPath)
             let status = SongProgress.Status(rawValue: record.status) ?? .wantToLearn
             if let known = placed[song] {
-                known.takeLater(status, at: record.changedAt, canPlaySince: record.canPlaySince)
+                let isLater = try take(record, as: status, into: known, dated: dated.contains(song))
+                added += isLater ? 1 : 0
                 continue
             }
             let restored = SongProgress(
@@ -413,6 +418,24 @@ extension Journal {
             context.insert(run)
         }
         return new.count
+    }
+
+    /// Takes `record`, a backup's place for a song the journal has placed
+    /// as `known`, in `status`; returns whether it was the later word.
+    /// Moved into Can play from outside it by a backup from before the
+    /// date was kept (`dated` false), it came then: an earlier date here
+    /// was from an earlier time there.
+    private func take(
+        _ record: JournalArchive.SongProgressRecord, as status: SongProgress.Status,
+        into known: SongProgress, dated: Bool
+    ) throws -> Bool {
+        let couldPlay = known.status.canPlay
+        let isLater = known.takeLater(
+            status, at: record.changedAt, canPlaySince: record.canPlaySince)
+        if isLater, !couldPlay, status.canPlay, !dated, let personID = known.person?.id {
+            try noteCanPlay(record.songPath, for: personID, at: record.changedAt)
+        }
+        return isLater
     }
 
     /// When songs came into Can play: one date a person's song, the later

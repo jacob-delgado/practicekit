@@ -257,6 +257,30 @@ struct SongProgressTests {
         #expect(try journal.time(on: "Song A", for: sam).revisits == 1)
     }
 
+    @Test func aSongRestoredIntoCanPlayCountsFromItsMoveThere() throws {
+        // Arrange: Song A able to play here, then back to Working On; a
+        // backup from before Can play was dated, of Song A placed apart
+        // and able to play since later
+        let first = try Journal(url: nil)
+        let sam = try first.addPerson(named: "Sam", role: .student)
+        try first.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 300)
+        var backup = try first.archive()
+        backup.canPlayEntries = []
+        var withoutSongs = backup
+        withoutSongs.songProgress = []
+        let journal = try Journal(url: nil)
+        try journal.restore(withoutSongs)
+        let person = try #require(try journal.people().first)
+        try journal.setStatus(.ableToPlay, of: "Song A", for: person, at: Self.start)
+        try journal.setStatus(.workingOn, of: "Song A", for: person, at: Self.start + 100)
+
+        // Act
+        try journal.restore(backup)
+
+        // Assert: in Can play since the backup's move, not the first time
+        #expect(try journal.canPlayDates(for: person) == ["Song A": Self.start + 300])
+    }
+
     @Test func aRestoredSongAlreadyPlacedKeepsWhenItFirstCouldBePlayed() throws {
         // Arrange: played in Working On, after the backup's able to play
         let apart = try Self.songPlacedApart(backupSeconds: 0)
