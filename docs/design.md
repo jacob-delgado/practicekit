@@ -826,10 +826,15 @@ suggestion the user takes is recorded.
   row stand."). The next part starts from nothing. Each part shows its
   count by what is left ("3 clean in a row, 2 to go"; "5 clean in a row
   to go" at none yet), since "3 of 5 clean" reads as three good runs out
-  of five; VoiceOver reads the same.
+  of five; VoiceOver reads the same. A passed part says the day it
+  passed ("Passed today", "Passed Dec 1").
   The click moves to the part's tempo. *I Know This One* marks the whole
   scale passed for a player who can play it already, and *Undo* (or
-  Edit › Undo) puts it back as it was. **From memory:** a passed scale
+  Edit › Undo) puts it back as it was. Under the gate, *Your scale
+  path* shows where a scale on the path sits: the one before it, it, and
+  the three after, each passed (on its day), *Today*, *Next* or not yet,
+  and that each passed scale comes back from memory, then in the weekly
+  review. **From memory:** a passed scale
   comes back on the 1st, 3rd, 7th and 21st day after it passes (*The
   method*), the last a check three weeks on before it joins the weekly
   turn, where it may not come back for weeks more:

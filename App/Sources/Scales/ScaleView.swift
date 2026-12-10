@@ -195,7 +195,9 @@ struct ScaleView: View {
                         model.pass(part)
                     }
                 } else {
-                    GateRow(title: step.describe(part), state: Self.state(of: part, in: gate))
+                    GateRow(
+                        title: step.describe(part),
+                        state: Self.state(of: part, in: gate, passedOn: model.partsPassedOn[part]))
                 }
             }
             if let heldRun = model.heldRun {
@@ -203,6 +205,9 @@ struct ScaleView: View {
             }
             Button("I Know This One", action: know)
                 .help("Mark the whole scale passed, if you can play it already. You can undo this.")
+            if !model.pathStretch.isEmpty {
+                ScalePathCard(rows: model.pathStretch)
+            }
         case .passed(let step, let next, let known):
             TintedIconLabel.success("You passed \(step.title).", systemImage: "checkmark.seal.fill")
                 .font(.headline)
@@ -265,8 +270,10 @@ extension ScaleView {
     }
 
     /// Where `part` stands in `gate`.
-    fileprivate static func state(of part: GatePart, in gate: GateCoach) -> GateRow.State {
-        if gate.passed.contains(part) { return .passed }
+    fileprivate static func state(
+        of part: GatePart, in gate: GateCoach, passedOn day: Date?
+    ) -> GateRow.State {
+        if gate.passed.contains(part) { return .passed(on: day) }
         return part == gate.current ? .now(clean: gate.streak, of: gate.target) : .next
     }
 
@@ -288,7 +295,8 @@ extension ScaleView {
 /// One part of the gate: what to play, and how far the coach has counted.
 private struct GateRow: View {
     enum State: Equatable {
-        case passed
+        /// Passed, on that day if the journal kept it.
+        case passed(on: Date?)
         /// Being played: `clean` in a row of the `of` that pass it.
         case now(clean: Int, of: Int)
         case next
@@ -299,13 +307,13 @@ private struct GateRow: View {
 
     var body: some View {
         HStack {
-            Image(systemName: state == .passed ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(state == .passed ? .green : .secondary)
+            Image(systemName: isPassed ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(isPassed ? .green : .secondary)
                 .accessibilityHidden(true)
             Text(title)
             Spacer()
             switch state {
-            case .passed: Text("Passed")
+            case .passed(let day): Text(Self.passed(on: day))
             case .now(let clean, let target):
                 Text(GateCoach.count(clean: clean, of: target)).monospacedDigit()
             case .next: EmptyView()
@@ -320,11 +328,20 @@ private struct GateRow: View {
 
     private var label: String {
         switch state {
-        case .passed: "Passed: \(title)."
+        case .passed(let day): "\(Self.passed(on: day)): \(title)."
         case .now(let clean, let target):
             "Now: \(title). \(GateCoach.count(clean: clean, of: target))."
         case .next: "Next: \(title)."
         }
+    }
+
+    private var isPassed: Bool {
+        if case .passed = state { true } else { false }
+    }
+
+    /// "Passed today", "Passed Dec 1", or "Passed" before the journal kept when.
+    private static func passed(on day: Date?) -> String {
+        day.map { "Passed \(ScalePathCard.day($0))" } ?? "Passed"
     }
 }
 
