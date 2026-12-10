@@ -26,12 +26,9 @@ struct ModePanelTests {
     }
 
     @Test func aStepThatRewritesHomeSaysSo() throws {
-        // Arrange: a black-key home whose next step darker is written the
-        // other way (F♯ Ionian, then G♭ Mixolydian)
-        let all = (0..<12).flatMap { home in
-            Mode.allCases.map { ModalScale(home: PitchClass(home), mode: $0) }
-        }
-        let darker = try #require(all.first { $0.darkerStep?.rewritesHome == true })
+        // Arrange: C♯ Ionian, one step darker than D♭ Lydian, as C♯ Lydian
+        // would need a double sharp
+        let darker = try #require(Key(named: "C♯")).mode(.ionian)
 
         // Act
         let words = ModeGuide.darkerStep(of: darker)
@@ -85,7 +82,7 @@ struct ModePanelTests {
             "F♯",
             [
                 "B Lydian", "F♯ Ionian", "C♯ Mixolydian", "G♯ Dorian", "D♯ Aeolian",
-                "A♯ Phrygian", "E♯ Locrian",
+                "A♯ Phrygian", "F Locrian",
             ]
         ),
         (
@@ -97,7 +94,7 @@ struct ModePanelTests {
         ),
     ])
     func aFamilyIsSpelledAsItsKeyIs(key: String, names: [String]) throws {
-        // Arrange
+        // Arrange: F♯ major's Locrian is F, as E♯ minor would need F𝄪
         let parent = try #require(Key(named: key))
 
         // Act

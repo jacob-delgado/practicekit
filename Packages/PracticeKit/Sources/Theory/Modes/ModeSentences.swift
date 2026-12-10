@@ -44,8 +44,7 @@ extension ModeGuide {
 
     /// Why a mode on a black key is written as it is, against its other
     /// name: "Written C♯, not D♭: 5 sharps instead of 7 flats." When both
-    /// need as many, the circle's name is kept and the other is offered.
-    /// None on a white key.
+    /// need as many, the other is offered. None on a white key.
     public static func respelling(of scale: ModalScale) -> String? {
         let sharpName = scale.home.name(flats: false)
         let flatName = scale.home.name(flats: true)
@@ -141,20 +140,26 @@ extension Key {
     /// major, F Lydian, C Ionian, G Mixolydian, D Dorian, A Aeolian, E
     /// Phrygian and B Locrian, which run clockwise round the circle. Each
     /// is spelled as the key is, so G♭ major's are C♭ Lydian to F Locrian
-    /// and F♯ major's B Lydian to E♯ Locrian, never a mix of the two.
+    /// and F♯ major's B Lydian to A♯ Phrygian, but never with a double
+    /// sharp or flat said of it: F♯ major's Locrian is F Locrian.
     public var modes: [ModalScale] { Mode.allCases.map(mode) }
 
     /// The key's mode `mode`, on its degree of the key and spelled as the
-    /// key is: G major's Ionian is G Ionian, its Lydian C Lydian.
+    /// key is: G major's Ionian is G Ionian, its Lydian C Lydian. Where its
+    /// major or minor, spelled from that home, would need a double sharp or
+    /// flat, it is written as the mode on its own is: F♯ major's Locrian is
+    /// F Locrian, as E♯ minor would need F𝄪.
     public func mode(_ mode: Mode) -> ModalScale {
         let rotations: [Mode: Int] = [
             .ionian: 0, .dorian: 1, .phrygian: 2, .lydian: 3, .mixolydian: 4, .aeolian: 5,
             .locrian: 6,
         ]
         let degree = rotations[mode] ?? 0
-        return ModalScale(
-            home: PitchClass(tonic.value + Mode.ionian.intervals[degree]), mode: mode,
-            writtenAs: spelledScale[degree])
+        let home = PitchClass(tonic.value + Mode.ionian.intervals[degree])
+        let spelled = ModalScale(home: home, mode: mode, writtenAs: spelledScale[degree])
+        let yardstick = ModalScale(home: home, mode: mode.yardstick, writtenAs: spelled.notes[0])
+        return yardstick.notes.contains(where: Spelling.isDouble)
+            ? ModalScale(home: home, mode: mode) : spelled
     }
 }
 
