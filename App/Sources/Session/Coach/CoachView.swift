@@ -40,11 +40,8 @@ struct CoachView: View {
                 }
                 // Above the buttons it decides.
                 Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
-                if model.coldRunIsOverALoop {
-                    TintedIconLabel.problem(
-                        "Today's cold run is the whole song: clear the loop first.")
-                    Button("Clear Loop") { player?.setLoop(nil) }
-                        .help("Clear Loop (\\)")
+                if let warning = model.wholeRunLoopWarning {
+                    ClearTheLoop(warning: warning, player: player)
                 }
                 MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)

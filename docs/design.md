@@ -664,7 +664,14 @@ and a run through one part slipped in it. Paused, it takes
 no answer. The journal keeps how it ended and where, beside the run.
 Rated, the coach says what it means: clean, "You still know Harbor
 Road. Go on with Next Step (⌘→)." (a play-through's says only the
-second sentence); kept going, "You kept going: that's the skill.";
+second sentence), but only when the run was the test, played as the
+band plays it: with the band, start to finish (or its one part), at full
+speed, with the song's guitar off, in the band's key. Clean but not
+that, it names what was left out: "Clean as you played it. Next review,
+play it at full speed: that's how you know you still have it.". Before
+a run of the whole song, a loop on is a problem, as for the cold run:
+"This run is the whole song: clear the loop first.", with **Clear
+Loop**; kept going, "You kept going: that's the skill.";
 stopped, "Normal for a song you haven't played in a while." (a
 play-through: "a song you're still learning"). After a miss, "Only that
 first run counts. Loop the Bridge a little slower, playing into it from
