@@ -132,6 +132,25 @@ final class ReviewUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Clean"].exists && app.buttons["Miss"].exists)
     }
 
+    @MainActor
+    func testAMissOnAnotherScreenIsAnsweredFromThere() throws {
+        // Arrange: on the review, then over to Play, as a pedal leaves it
+        let app = launchToTheReview()
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+
+        // Act: Miss, and once the question takes answers, Return
+        app.typeKey(.delete, modifierFlags: [])
+        _ = XCTWaiter.wait(
+            for: [XCTestExpectation(description: "the question takes answers")], timeout: 1)
+        app.typeKey(.return, modifierFlags: [])
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: it kept going
+        XCTAssertTrue(
+            app.staticTexts["You kept going: that's the skill."].waitForExistence(timeout: 5))
+    }
+
     /// The label or value of a text beginning `prefix`, as macOS reports
     /// either.
     private static func text(beginning prefix: String) -> NSPredicate {
