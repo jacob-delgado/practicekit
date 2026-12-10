@@ -51,28 +51,38 @@ extension ModeGuide {
     }
 
     /// Why a mode on a black key is written as it is, against its other
-    /// name: "Written C♯, not D♭: 5 sharps instead of 7 flats." When both
-    /// need as many the other is offered, as it is for a white key written
-    /// with a flat or sharp (C♭ Lydian, also written B Lydian). None for a
-    /// white key written plainly.
+    /// name: "Written C♯, not D♭: C♯ Dorian has 5 sharps, D♭ Dorian 7
+    /// flats." When both need as many the other is offered, as it is for a
+    /// white key written with a flat or sharp (C♭ Lydian, also written B
+    /// Lydian). None for a white key written plainly.
     public static func respelling(of scale: ModalScale) -> String? {
-        let sharpName = scale.home.name(flats: false)
-        let flatName = scale.home.name(flats: true)
-        let written = scale.notes[0]
+        let named = { (home: String) in "\(home) \(scale.mode.name)" }
+        return respelling(of: scale, named: named, counted: named)
+    }
+
+    /// Why a scale whose sharps or flats are those of `parent` is written
+    /// as it is: `named` names it from a home ("G♭ major pentatonic"), and
+    /// `counted` the scale whose sharps or flats are counted ("G♭ major").
+    static func respelling(
+        of parent: ModalScale, named: (String) -> String, counted: (String) -> String
+    ) -> String? {
+        let sharpName = parent.home.name(flats: false)
+        let flatName = parent.home.name(flats: true)
+        let written = parent.notes[0]
         guard let other = [sharpName, flatName].first(where: { $0 != written }) else {
             return nil
         }
-        let otherNotes = ModalScale(home: scale.home, mode: scale.mode, writtenAs: other).notes
+        let otherNotes = ModalScale(home: parent.home, mode: parent.mode, writtenAs: other).notes
         if otherNotes.contains(where: Spelling.isDouble) {
             let double = other == sharpName ? "sharp" : "flat"
             return
-                "Written \(written), not \(other): \(other) \(scale.mode.name) would need a double \(double)."
+                "Written \(written), not \(other): \(counted(other)) would need a double \(double)."
         }
-        let these = Accidentals(scale.notes)
+        let these = Accidentals(parent.notes)
         let those = Accidentals(otherNotes)
         return these.count < those.count
-            ? "Written \(written), not \(other): \(these) instead of \(those)."
-            : "Also written \(other) \(scale.mode.name), with \(those) instead of \(these)."
+            ? "Written \(written), not \(other): \(counted(written)) has \(these), \(counted(other)) \(those)."
+            : "Also written \(named(other)), with \(those) instead of \(these)."
     }
 }
 

@@ -70,7 +70,7 @@ struct ModeSentencesTests {
             of: try #require(Key(named: "G♭")).mode(.lydian))
 
         // Assert: "fewer" only when it is
-        #expect(fewer == "Written C♯, not D♭: 5 sharps instead of 7 flats.")
+        #expect(fewer == "Written C♯, not D♭: C♯ Dorian has 5 sharps, D♭ Dorian 7 flats.")
         #expect(tie == "Also written C♯ Mixolydian, with 6 sharps instead of 6 flats.")
         #expect(double == "Written E♭, not D♯: D♯ Lydian would need a double sharp.")
         #expect(whiteKey == nil)
