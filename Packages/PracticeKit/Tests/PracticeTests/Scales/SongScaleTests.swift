@@ -51,7 +51,7 @@ struct SongScaleTests {
         // Act & Assert
         #expect(
             offered.line(practicing: practiced)
-                == "Harbor Road is in G Mixolydian: next time, Choose Scale on Today offers it.")
+                == "Harbor Road is in G Mixolydian: Choose Scale… offers it.")
     }
 
     @Test(arguments: [
