@@ -371,6 +371,32 @@ struct GateWordsTests {
         )
     }
 
+    @Test func aModeOnASharpHomeNamesItsMinorAsItSpellsHome() throws {
+        // Arrange: D♯ Phrygian, whose minor the chooser writes E♭ minor
+        let phrygian = ScaleStep(
+            Scale(key: try #require(PitchClass(name: "D♯")), type: .phrygian), .number(1))
+
+        // Act
+        let ear = phrygian.describe(.ear)
+        let sound = phrygian.describe(.sound)
+
+        // Assert: one home, and E♯ said as it's played
+        #expect(ear.hasPrefix("Ear: tell D♯ natural minor from D♯ Phrygian over a drone"))
+        #expect(sound.contains("lean on E over"))
+    }
+
+    @Test func aModesSoundSaysWhereANoteOnAWhiteKeysNeighborIsPlayed() throws {
+        // Arrange
+        let dorian = ScaleStep(
+            Scale(key: try #require(PitchClass(name: "G♯")), type: .dorian), .number(1))
+
+        // Act
+        let sound = dorian.describe(.sound)
+
+        // Assert
+        #expect(sound.contains("lean on E♯ (played as F) over"))
+    }
+
     @Test func aScalesPartsSayWhatToPlay() {
         // Arrange
         let step = ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))

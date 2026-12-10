@@ -163,15 +163,17 @@ extension ScaleStep {
         let home = modal.notes.first ?? ""
         switch part {
         case .sound:
-            let notes = modal.changes.map(\.note).joined(separator: " and ")
+            let notes = modal.changes.map { ModeGuide.played($0.note) }.joined(separator: " and ")
             let homeChord =
                 ModeGuide.backing(of: ModalScale(home: scale.key, mode: mode)).first?.symbol ?? home
             return
                 "Sound: one minute over the backing chords and the drone: lean on \(notes) over the \(homeChord) chord; end each phrase on \(home)."
         case .ear:
-            let plain = Scale(key: scale.key, type: yardstick)
+            // Home as the mode spells it, not as the chooser writes the
+            // major or minor (E♭ for D♯), so the two plainly share it.
+            let plain = "\(home) \(yardstick == .major ? "major" : "natural minor")"
             return
-                "Ear: tell \(plain.name) from \(scale.name) over a drone, \(EarCheck.needed) of 5 right. The app checks it."
+                "Ear: tell \(plain) from \(scale.name) over a drone, \(EarCheck.needed) of 5 right. The app checks it."
         default:
             return part.title
         }

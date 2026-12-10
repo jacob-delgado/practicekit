@@ -23,8 +23,15 @@ struct Hearable: Equatable {
         home = scale.key
         line = Line(name: scale.name, intervals: scale.type.intervals)
         let mode = scale.type.mode
-        yardstick = mode?.yardstick.scaleType.map {
-            Line(name: Scale(key: scale.key, type: $0).name, intervals: $0.intervals)
+        // Home as the mode spells it: "Hear D♯ Natural Minor, Then D♯
+        // Phrygian", not E♭ minor as the chooser writes it.
+        yardstick = mode.flatMap { mode in
+            mode.yardstick.scaleType.map {
+                let home = ModalScale(home: scale.key, mode: mode).notes[0]
+                return Line(
+                    name: "\(home) \($0 == .major ? "major" : "natural minor")",
+                    intervals: $0.intervals)
+            }
         }
         backing = mode.map { ModeGuide.backing(of: ModalScale(home: scale.key, mode: $0)) } ?? []
     }
