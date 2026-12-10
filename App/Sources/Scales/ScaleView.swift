@@ -129,6 +129,7 @@ struct ScaleView: View {
         let highest = max(Fretboard.lastFret, notes.inPosition.map(\.fret).max() ?? 0)
         let frets = notes.inPosition.map(\.fret)
         let marked = Self.notesThatMakeTheMode(of: step.scale)
+        let box = step.pentatonicBox
         return VStack(alignment: .leading, spacing: 8) {
             // "Show:", as a label before a control reads on a Mac and on
             // the player; VoiceOver hears the picker's own name once.
@@ -150,7 +151,14 @@ struct ScaleView: View {
                 marked: Set(
                     notes.inPosition.filter { marked.contains(Self.pitch(of: $0)) }
                         .map { "\($0.string)-\($0.fret)" }),
-                modeNotes: marked.count, showsKey: true
+                modeNotes: marked.count,
+                squared: Set(
+                    notes.inPosition.filter { note in
+                        box.map { !$0.step.scale.contains(Self.pitch(of: note)) } ?? false
+                    }
+                    .map { "\($0.string)-\($0.fret)" }),
+                pentatonic: box.map { "\($0.step.scale.name)'s \($0.step.placeName)" },
+                showsKey: true
             )
         }
     }
