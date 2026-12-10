@@ -116,30 +116,32 @@ struct LoopPart: View {
 
 /// Sets the song up as a review's run through was played, for its run
 /// once more after the part it slipped in held: the loop cleared, or for
-/// a run over one part, back on it; at the run's tempo, `bpm`; the
-/// song's guitar off for a review. Gone once it is. What was played
-/// before is forgotten.
+/// a run over one part, back on it; at the run's tempo, `bpm`, when the
+/// song's is known; the song's guitar off for a review. Gone once it is.
+/// What was played before is forgotten.
 struct SetUpOnceMore: View {
     let player: PlayerModel
     let part: SongFocus.Part?
-    let bpm: Int
+    let bpm: Int?
     let guitarOff: Bool
 
     var body: some View {
         let loop = part.map { LoopPart.loop(of: $0, on: player) }
         let isSet =
-            LoopPart.isLooping(player, over: loop) && player.playingTempoBPM == bpm
+            LoopPart.isLooping(player, over: loop)
+            && (bpm == nil || player.playingTempoBPM == bpm)
             && (!guitarOff || player.guitarIsSilent)
         if !isSet {
             let what = part.map { "the \($0.name)" } ?? "the Whole Song"
-            Button("Play \(what) at \(bpm) BPM") {
+            let tempo = bpm.map { " at \($0) BPM" } ?? ""
+            Button("Play \(what)\(tempo)") {
                 player.setLoop(loop)
-                player.play(atBPM: bpm)
+                if let bpm { player.play(atBPM: bpm) }
                 if guitarOff { player.turnGuitarOff() }
                 player.forgetPlayed()
             }
             .help(
-                "Clear the loop and play \(what) at \(bpm) BPM, as the run was"
+                "Clear the loop and play \(what)\(tempo), as the run was"
                     + (guitarOff ? ", with the song's guitar off" : ""))
         }
     }
