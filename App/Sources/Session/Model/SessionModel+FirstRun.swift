@@ -373,25 +373,25 @@ extension SongPracticed {
             .filter { $0.songPath == path }.compactMap(\.songTempoBPM).last
     }
 
-    /// What `person` practiced of the review's song at `path` before
-    /// `date`, with how its reviews ended.
+    /// This practice of the song at `path`, with how `person`'s reviews
+    /// of it before `date` ended.
     @MainActor
-    init(
-        reviewOf path: String, for person: Person, in journal: Journal, before date: Date,
-        inARow: Int
-    ) throws {
-        try self.init(of: path, for: person, in: journal, before: date, inARow: inARow)
+    func withReviews(
+        of path: String, for person: Person, in journal: Journal, before date: Date
+    ) throws -> SongPracticed {
         let item = PracticeItem.song(path: path).key
         let runs = try journal.reviewRuns(for: person).filter {
             $0.item == item && $0.playedAt < date
         }
-        reviewsStoppedInARow =
+        var practiced = self
+        practiced.reviewsStoppedInARow =
             ReviewTarget.LearnedSong(
                 path: path, runs: Journal.songReviews(among: runs),
                 learnedAt: try journal.statusDates(for: person)[path]
             ).stoppedInARow
-        lastSlippedPartID = runs.last?.slippedIn?.id
-        lastReviewedPartID = runs.last?.part?.id
+        practiced.lastSlippedPartID = runs.last?.slippedIn?.id
+        practiced.lastReviewedPartID = runs.last?.part?.id
+        return practiced
     }
 }
 
