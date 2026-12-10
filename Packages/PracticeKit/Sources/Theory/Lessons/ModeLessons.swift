@@ -53,7 +53,7 @@ extension TheoryLesson {
         let home = mixolydian.notes[0]
         let change = mixolydian.changes.first
         let bridge = ModeGuide.bridge(of: mixolydian) ?? ""
-        let chords = ModeGuide.backing(home: mixolydian.home, mode: .mixolydian).map(\.explained)
+        let chords = ModeGuide.backing(of: mixolydian).map(\.explained)
         return TheoryLesson(
             id: "modes.mixolydian", chapter: .modes, title: "Mixolydian: major with a flat 7th",
             text:
@@ -66,7 +66,7 @@ extension TheoryLesson {
     private static func dorianLesson(_ dorian: ModalScale) -> TheoryLesson {
         let home = dorian.notes[0]
         let bridge = ModeGuide.bridge(of: dorian) ?? ""
-        let chords = ModeGuide.backing(home: dorian.home, mode: .dorian).map(\.explained)
+        let chords = ModeGuide.backing(of: dorian).map(\.explained)
         return TheoryLesson(
             id: "modes.dorian", chapter: .modes, title: "Dorian: minor with a raised 6th",
             text:

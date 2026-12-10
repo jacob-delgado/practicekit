@@ -80,7 +80,7 @@ struct ModePanel: View {
     }
 
     private var chords: some View {
-        let giveaway = ModeGuide.backing(home: modal.home, mode: modal.mode).dropFirst().first
+        let giveaway = ModeGuide.backing(of: modal).dropFirst().first
             .map { $0.chord.root }
         return VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {

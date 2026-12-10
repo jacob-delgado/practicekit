@@ -85,7 +85,7 @@ extension Cards {
                     "chords",
                     .chordsOverDrone(
                         homeMIDI: 36 + hearing.home.value,
-                        ModeGuide.backing(home: hearing.home, mode: mode))
+                        ModeGuide.backing(of: ModalScale(home: hearing.home, mode: mode)))
                 )
             }
         return Card(
@@ -148,7 +148,7 @@ extension Cards {
 
     /// Home and the backing chords: which mode, and what gives it away.
     private static func chordsCard(_ modal: ModalScale, id: String) -> Card {
-        let backing = ModeGuide.backing(home: modal.home, mode: modal.mode)
+        let backing = ModeGuide.backing(of: modal)
         let names = backing.map {
             $0.symbol.split(separator: "/").first.map(String.init) ?? $0.symbol
         }

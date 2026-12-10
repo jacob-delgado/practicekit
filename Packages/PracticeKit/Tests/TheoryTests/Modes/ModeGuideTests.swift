@@ -8,7 +8,8 @@ struct ModeGuideTests {
     func eachBackingFitsOnlyItsOwnMode(mode: Mode) {
         // Act
         let fits = Self.everyHome.map { home -> (Bool, [Mode]) in
-            let backing = ModeGuide.backing(home: home, mode: mode).flatMap(\.chord.pitches)
+            let backing = ModeGuide.backing(of: ModalScale(home: home, mode: mode)).flatMap(
+                \.chord.pitches)
             let fitting = Mode.allCases.filter { other in
                 Set(backing).isSubset(of: ModalScale(home: home, mode: other).pitches)
             }
@@ -20,11 +21,26 @@ struct ModeGuideTests {
         #expect(wrong.isEmpty, "\(mode): \(wrong)")
     }
 
+    @Test func aBackingIsSpelledAsItsScaleIs() throws {
+        // Arrange: G♭ Ionian as G♭ major writes it, and C♭ Lydian, its
+        // Lydian, where the scale chooser writes F♯ Ionian and B Lydian
+        let flats = try #require(Key(named: "G♭"))
+
+        // Act
+        let ionian = ModeGuide.backing(of: flats.mode(.ionian)).map(\.symbol)
+        let lydian = ModeGuide.giveaway(of: flats.mode(.lydian))
+
+        // Assert
+        #expect(ionian == ["G♭", "C♭/G♭", "D♭/G♭"])
+        #expect(lydian?.hasPrefix("The diamond marks the D♭ chord:") == true)
+    }
+
     @Test func homeTakesTwoBarsAndTheColorChordSitsBesideIt() throws {
         // Act
         let mixolydian = ModeGuide.backing(
-            home: try #require(PitchClass(name: "G")), mode: .mixolydian)
-        let lydian = ModeGuide.backing(home: try #require(PitchClass(name: "G")), mode: .lydian)
+            of: ModalScale(home: try #require(PitchClass(name: "G")), mode: .mixolydian))
+        let lydian = ModeGuide.backing(
+            of: ModalScale(home: try #require(PitchClass(name: "G")), mode: .lydian))
 
         // Assert: G for two bars, then F over a G bass, a step below; A a step above
         #expect(mixolydian.map(\.bars) == [2, 2])
@@ -36,7 +52,7 @@ struct ModeGuideTests {
     @Test func onlyASlashChordIsExplainedInWords() throws {
         // Act
         let backing = ModeGuide.backing(
-            home: try #require(PitchClass(name: "G")), mode: .mixolydian)
+            of: ModalScale(home: try #require(PitchClass(name: "G")), mode: .mixolydian))
 
         // Assert: G is read as it is; F/G is said
         #expect(backing.map(\.slashExplained) == [nil, "F/G, an F chord over G in the bass"])

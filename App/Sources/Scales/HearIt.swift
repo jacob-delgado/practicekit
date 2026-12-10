@@ -59,7 +59,7 @@ struct HearIt: View {
                 "Hear it up and down over a steady \(home), a drone, then play it over the drone alone, ending each run on \(home)."
         }
         let notes = mode.changes.map(\.note).joined(separator: " and ")
-        let homeChord = ModeGuide.backing(home: mode.home, mode: mode.mode).first?.symbol ?? home
+        let homeChord = ModeGuide.backing(of: mode).first?.symbol ?? home
         return
             "Play the backing chords and let \(notes) ring over the \(homeChord) chord: that is the sound of \(mode.mode.name). Then play the scale over them, landing on \(notes)."
     }

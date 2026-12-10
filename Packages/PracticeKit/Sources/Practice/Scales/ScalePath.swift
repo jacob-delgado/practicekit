@@ -153,7 +153,8 @@ extension ScaleStep {
         switch part {
         case .sound:
             let notes = modal.changes.map(\.note).joined(separator: " and ")
-            let homeChord = ModeGuide.backing(home: scale.key, mode: mode).first?.symbol ?? home
+            let homeChord =
+                ModeGuide.backing(of: ModalScale(home: scale.key, mode: mode)).first?.symbol ?? home
             return
                 "Sound: one minute over the backing chords and the drone, landing on \(notes) over the \(homeChord) chord, ending each phrase on \(home)."
         case .ear:

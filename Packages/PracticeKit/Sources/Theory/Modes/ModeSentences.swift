@@ -121,7 +121,7 @@ extension ModeGuide {
             return
                 "The \(scale.mode.isMajor ? "major" : "natural minor") scale: the yardstick the other modes are heard against."
         }
-        guard let chord = backing(home: scale.home, mode: scale.mode).dropFirst().first else {
+        guard let chord = backing(of: scale).dropFirst().first else {
             return nil
         }
         let held = scale.changes.filter { change in
