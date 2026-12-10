@@ -1,3 +1,4 @@
+import Foundation
 import Journal
 import Practice
 
@@ -25,13 +26,44 @@ extension SessionModel {
         review.flatMap { reviewSongsBefore[$0.path] } ?? SongPracticed()
     }
 
+    /// How long a question shows before it takes an answer: a second
+    /// press meant for the run, a moment late, isn't an answer to a
+    /// question not yet read.
+    static let answerDelay: TimeInterval = 0.4
+
+    /// Notes when a question about the run through appears, or that none
+    /// is showing, after a mark or an answer.
+    func noteQuestion() {
+        questionAskedAt = run.runThrough?.isAsking == true ? .now : nil
+    }
+
+    /// Whether the question showing takes an answer yet
+    /// (``answerDelay``).
+    var takesAnswers: Bool {
+        // Read so a view asking looks again once answers open.
+        _ = answersOpened
+        return questionAskedAt.map { Date.now.timeIntervalSince($0) >= Self.answerDelay } ?? true
+    }
+
+    /// Waits out the moment a question takes no answer, then has the
+    /// views showing it look again; cancelled, as the question moved on,
+    /// the next one waits its own.
+    func openAnswers() async {
+        do {
+            try await Task.sleep(for: .seconds(Self.answerDelay))
+        } catch {
+            return
+        }
+        answersOpened += 1
+    }
+
     /// Whether `rep`'s key does anything now: marks a run, or answers the
-    /// run through's question. Asked where it slipped, only Miss does: it
-    /// skips saying.
+    /// run through's question, once it takes answers. Asked where it
+    /// slipped, only Miss does: it skips saying.
     func canMark(_ rep: Rep) -> Bool {
         switch run.runThrough?.phase {
-        case .askingIfItKeptGoing: run.isRunning
-        case .askingWhereItSlipped: run.isRunning && rep == .miss
+        case .askingIfItKeptGoing: run.isRunning && takesAnswers
+        case .askingWhereItSlipped: run.isRunning && takesAnswers && rep == .miss
         default: canRecordRep
         }
     }
@@ -49,6 +81,7 @@ extension SessionModel {
     /// Answers the run through's question with a mark: Clean kept going
     /// and Miss stopped; asked where it slipped, Miss skips saying.
     func answerRunThrough(with rep: Rep) {
+        guard takesAnswers else { return }
         switch run.runThrough?.phase {
         case .askingIfItKeptGoing: answer(.ended(rep == .clean ? .keptGoing : .stopped))
         case .askingWhereItSlipped where rep == .miss: answer(.slipped(in: nil))

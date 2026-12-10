@@ -83,6 +83,11 @@ final class SessionModel {
     /// where a play-through was left off, where its last run slipped, and
     /// how its earlier reviews ended.
     private(set) var reviewSongsBefore: [String: SongPracticed] = [:]
+    /// When the review's question showing appeared; nil while none is.
+    @ObservationIgnored var questionAskedAt: Date?
+    /// How many times a question has started taking answers, so what
+    /// reads whether it takes them looks again.
+    var answersOpened = 0
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
 
@@ -684,8 +689,12 @@ extension SessionModel {
     /// button, a key or a pedal); asked how a review's missed run ended,
     /// the mark is the answer.
     func record(_ rep: Rep) {
+        // A held key repeats far faster than anyone marks a run, or answers
+        // a question: only a press counts.
+        if let event = NSApp.currentEvent, event.type == .keyDown, event.isARepeat { return }
         if run.runThrough?.isAsking == true { return answerRunThrough(with: rep) }
         mark(rep)
+        noteQuestion()
     }
 
     /// Gives the review's run through `answer`, among the song's parts
@@ -705,6 +714,7 @@ extension SessionModel {
         } catch {
             return Self.nothingToDo(error)
         }
+        noteQuestion()
         keepRunThrough()
     }
 }
