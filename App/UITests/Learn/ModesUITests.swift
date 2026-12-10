@@ -207,7 +207,13 @@ final class ModesUITests: XCTestCase {
         app.radioButtons["Keys"].click()
 
         // Assert: back to the notes, C major's
-        XCTAssertTrue(app.staticTexts["Orange: C, home."].waitForExistence(timeout: 5))
+        let board = app.images.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
+                "Fretboard: the notes of C major", "Fretboard: the notes of C major")
+        ).firstMatch
+        XCTAssertTrue(board.waitForExistence(timeout: 5))
+        XCTAssertTrue("\(board.label) \(board.value ?? "")".contains("showing notes"))
         XCTAssertFalse(app.radioButtons["Targets"].exists)
     }
 

@@ -115,15 +115,15 @@ public struct NeckChart: Sendable {
     }
 
     /// What `view`'s marks mean; for targets, naming `chord` while the
-    /// backing chords play.
-    public func legend(_ view: View, over chord: ModeGuide.BackingChord? = nil) -> String {
+    /// backing chords play. Nil for a key's notes, whose only mark, home,
+    /// the key under the neck already names.
+    public func legend(_ view: View, over chord: ModeGuide.BackingChord? = nil) -> String? {
         switch view {
         case .notes:
-            let diamond =
-                changes.count > 1
-                ? " Diamonds: \(changedNamed), what make it \(modeName)."
-                : " Diamond: \(changedNamed), what makes it \(modeName)."
-            return "Orange: \(names[0]), home." + (changes.isEmpty ? "" : diamond)
+            guard !changes.isEmpty else { return nil }
+            return changes.count > 1
+                ? "Diamonds: \(changedNamed), what make it \(modeName)."
+                : "Diamond: \(changedNamed), what makes it \(modeName)."
         case .degrees:
             // A degree said in words is also named as its dot is marked.
             let marked = changes.filter { $0.said != $0.degree }
