@@ -67,6 +67,11 @@ final class TodayModel {
     var launchTunedAt: Date? {
         didSet { replan() }
     }
+    /// How long the review's run through takes, once read: the plan gives
+    /// the review that long where it can (TodayModel+PlanTargets.swift).
+    var reviewLength: RunThroughLength? {
+        didSet { if reviewLength != oldValue { replan() } }
+    }
     /// What a plan is suggested from; the same again keeps the plan as is.
     /// It holds when the guitar was tuned, not whether that was within the
     /// hour: the hour passing alone doesn't replace a plan and its edits.
@@ -76,6 +81,7 @@ final class TodayModel {
         let sitting: Sitting
         let songToday: SessionPlan.SongToday
         let launchTunedAt: Date?
+        let reviewLength: RunThroughLength?
         let rules: PracticeRules
     }
     /// What the plan showing was suggested for.
@@ -96,7 +102,9 @@ final class TodayModel {
     private(set) var recentSongPaths: [String] = []
     /// Each song's tempo held, whole and section by section, for a
     /// section that has risen while the song's line stays flat.
-    private var heldLines: HeldTempoLines?
+    private(set) var heldLines: HeldTempoLines?
+    /// Each song's tempo when last practiced in its own step, by path.
+    private(set) var lastSongTempos: [String: Int] = [:]
     /// The songs the person can play: what a review is of first.
     private(set) var learnedSongs: [ReviewTarget.LearnedSong] = []
     /// The song to work on, by its folder relative to the library.
@@ -208,7 +216,7 @@ final class TodayModel {
         // chosen) keep the plan and the person's edits to it.
         let inputs = PlanInputs(
             focus: focus, minutes: minutes, sitting: sitting, songToday: songToday,
-            launchTunedAt: launchTunedAt, rules: rules)
+            launchTunedAt: launchTunedAt, reviewLength: reviewLength, rules: rules)
         let tuning = SessionPlan.Tuning(launchTunedAt: launchTunedAt, now: .now)
         // The hour after tuning passing doesn't replace a plan the person
         // edited, or is editing in Edit Plan, whose edits the plan as
@@ -220,7 +228,7 @@ final class TodayModel {
         do {
             let steps = try SessionPlan.suggest(
                 minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules,
-                songToday: songToday, tuning: tuning)
+                songToday: songToday, tuning: tuning, reviewLength: reviewLength)
             show(.ready(PlanDraft(suggested: steps)), for: inputs)
             plannedTuning = tuning
         } catch SessionPlan.Failure.tooShort(let minimum) {
@@ -339,6 +347,7 @@ final class TodayModel {
         recentSongPaths = sessions.reversed().compactMap(\.songPath).filter {
             seen.insert($0).inserted
         }
+        lastSongTempos = Self.lastTempos(in: sessions)
         // Read by person, not over every rep of `sessions`: Today loads
         // often, and a person's marks are one fetch each.
         heldLines = try journal.heldTempoLines(
@@ -354,16 +363,6 @@ final class TodayModel {
         guard let songPath else { return nil }
         let fullSpeed = songs.first { $0.relativePath == songPath }?.info.fullSpeedBPM
         return heldLines?.sectionAhead(ofSong: songPath, by: rules.tempoUp, fullSpeedBPM: fullSpeed)
-    }
-
-    /// What the plan's open steps stand for: the path's scale, and the
-    /// review, of a song in `songs` that can still play.
-    func targets(songs: [Song]) -> PlanTargets {
-        let playable = Set(songs.filter(\.isPlayable).map(\.relativePath))
-        let reviews = ReviewTarget.inOrder(
-            learned: learnedSongs.filter { playable.contains($0.path) },
-            recentSongs: recentSongPaths.filter(playable.contains), todaysSong: songPath)
-        return PlanTargets(pathScale: pathScale, review: reviews.first)
     }
 
     /// Accepts or declines a reviewer's suggestion.
