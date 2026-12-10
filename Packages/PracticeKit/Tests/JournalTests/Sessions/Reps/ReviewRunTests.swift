@@ -217,4 +217,35 @@ struct ReviewRunTests {
         #expect(try journal.archive().runThroughs.count == 1)
         #expect(try journal.reviewRuns(for: ana).map(\.ending) == [.stopped])
     }
+
+    @Test func aRatingWaitsForItsRunToBeSaved() throws {
+        // Arrange: the run's save failed, as on a full disk, then the
+        // disk was freed
+        let disk = Disk()
+        let journal = try Journal(url: nil) { context in
+            if disk.isFull { throw CocoaError(.fileWriteOutOfSpace) }
+            try context.save()
+        }
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review("song:Song B", by: sam, in: journal)
+        disk.isFull = true
+        #expect(throws: CocoaError.self) {
+            try journal.recordRep(
+                clean: false, coldRun: false, tempoBPM: 92, guitar: .heard, in: step,
+                at: Self.noon + 60)
+        }
+        disk.isFull = false
+
+        // Act & Assert: said, to be tried again once the run is saved
+        #expect(throws: ReviewRun.Failure.runNotSaved) {
+            try journal.keepRunThrough(
+                ReviewRun.Rating(kind: .review, ending: .stopped), in: step)
+        }
+    }
+}
+
+/// A disk that fills up and is freed.
+@MainActor
+private final class Disk {
+    var isFull = false
 }
