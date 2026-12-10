@@ -314,7 +314,7 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 
 | Prompt | Answer |
 | --- | --- |
-| Listen: a drone on A, then a scale over it. Which mode? | A Dorian: minor with F♯, the ♮6 |
+| Listen: a drone on A, then a scale over it. Which mode? | A Dorian: minor with F♯, the raised 6th |
 | Listen: a drone on A, then a scale over it. Which mode? | A Mixolydian: major with G, the ♭7 |
 | Listen: a drone on A, then a scale over it. Which mode? | A Phrygian: minor with B♭, the ♭2 |
 | Listen: a drone on A, then a scale over it. Which mode? | A Lydian: major with D♯, the ♯4 |
@@ -327,7 +327,7 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | --- | --- |
 | Which mode is major with a sharp 4th? | Lydian |
 | Which mode is major with a flat 7th? | Mixolydian |
-| Which mode is minor with a natural 6th? | Dorian |
+| Which mode is minor with a raised 6th? | Dorian |
 | Which mode is minor with a flat 2nd? | Phrygian |
 | Which mode is minor with a flat 2nd and a flat 5th? | Locrian |
 
@@ -343,9 +343,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes C Mixolydian different from C major? | B♭ instead of B (the ♭7) |
 | C Mixolydian has the same notes as which major key? | F major |
 | Home C, chords C – B♭. Which mode? | C Mixolydian: the B♭ chord holds B♭, the ♭7. |
-| Which note makes C Dorian different from C minor? | A instead of A♭ (the ♮6) |
+| Which note makes C Dorian different from C minor? | A instead of A♭ (the raised 6th) |
 | C Dorian has the same notes as which major key? | B♭ major |
-| Home C, chords Cm – F. Which mode? | C Dorian: the F chord holds A, the ♮6. |
+| Home C, chords Cm – F. Which mode? | C Dorian: the F chord holds A, the raised 6th. |
 | What is C Aeolian better known as? | C natural minor |
 | C Aeolian has the same notes as which major key? | E♭ major |
 | Home C, chords Cm – A♭ – B♭. Which mode? | C Aeolian: plain natural minor. |
@@ -363,9 +363,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes D♭ Mixolydian different from D♭ major? | C♭ instead of C (the ♭7) |
 | D♭ Mixolydian has the same notes as which major key? | G♭ major |
 | Home D♭, chords D♭ – C♭. Which mode? | D♭ Mixolydian: the C♭ chord holds C♭, the ♭7. |
-| Which note makes C♯ Dorian different from C♯ minor? | A♯ instead of A (the ♮6) |
+| Which note makes C♯ Dorian different from C♯ minor? | A♯ instead of A (the raised 6th) |
 | C♯ Dorian has the same notes as which major key? | B major |
-| Home C♯, chords C♯m – F♯. Which mode? | C♯ Dorian: the F♯ chord holds A♯, the ♮6. |
+| Home C♯, chords C♯m – F♯. Which mode? | C♯ Dorian: the F♯ chord holds A♯, the raised 6th. |
 | What is C♯ Aeolian better known as? | C♯ natural minor |
 | C♯ Aeolian has the same notes as which major key? | E major |
 | Home C♯, chords C♯m – A – B. Which mode? | C♯ Aeolian: plain natural minor. |
@@ -383,9 +383,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes D Mixolydian different from D major? | C instead of C♯ (the ♭7) |
 | D Mixolydian has the same notes as which major key? | G major |
 | Home D, chords D – C. Which mode? | D Mixolydian: the C chord holds C, the ♭7. |
-| Which note makes D Dorian different from D minor? | B instead of B♭ (the ♮6) |
+| Which note makes D Dorian different from D minor? | B instead of B♭ (the raised 6th) |
 | D Dorian has the same notes as which major key? | C major |
-| Home D, chords Dm – G. Which mode? | D Dorian: the G chord holds B, the ♮6. |
+| Home D, chords Dm – G. Which mode? | D Dorian: the G chord holds B, the raised 6th. |
 | What is D Aeolian better known as? | D natural minor |
 | D Aeolian has the same notes as which major key? | F major |
 | Home D, chords Dm – B♭ – C. Which mode? | D Aeolian: plain natural minor. |
@@ -403,9 +403,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes E♭ Mixolydian different from E♭ major? | D♭ instead of D (the ♭7) |
 | E♭ Mixolydian has the same notes as which major key? | A♭ major |
 | Home E♭, chords E♭ – D♭. Which mode? | E♭ Mixolydian: the D♭ chord holds D♭, the ♭7. |
-| Which note makes E♭ Dorian different from E♭ minor? | C instead of C♭ (the ♮6) |
+| Which note makes E♭ Dorian different from E♭ minor? | C instead of C♭ (the raised 6th) |
 | E♭ Dorian has the same notes as which major key? | D♭ major |
-| Home E♭, chords E♭m – A♭. Which mode? | E♭ Dorian: the A♭ chord holds C, the ♮6. |
+| Home E♭, chords E♭m – A♭. Which mode? | E♭ Dorian: the A♭ chord holds C, the raised 6th. |
 | What is E♭ Aeolian better known as? | E♭ natural minor |
 | E♭ Aeolian has the same notes as which major key? | G♭ major |
 | Home E♭, chords E♭m – C♭ – D♭. Which mode? | E♭ Aeolian: plain natural minor. |
@@ -423,9 +423,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes E Mixolydian different from E major? | D instead of D♯ (the ♭7) |
 | E Mixolydian has the same notes as which major key? | A major |
 | Home E, chords E – D. Which mode? | E Mixolydian: the D chord holds D, the ♭7. |
-| Which note makes E Dorian different from E minor? | C♯ instead of C (the ♮6) |
+| Which note makes E Dorian different from E minor? | C♯ instead of C (the raised 6th) |
 | E Dorian has the same notes as which major key? | D major |
-| Home E, chords Em – A. Which mode? | E Dorian: the A chord holds C♯, the ♮6. |
+| Home E, chords Em – A. Which mode? | E Dorian: the A chord holds C♯, the raised 6th. |
 | What is E Aeolian better known as? | E natural minor |
 | E Aeolian has the same notes as which major key? | G major |
 | Home E, chords Em – C – D. Which mode? | E Aeolian: plain natural minor. |
@@ -443,9 +443,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes F Mixolydian different from F major? | E♭ instead of E (the ♭7) |
 | F Mixolydian has the same notes as which major key? | B♭ major |
 | Home F, chords F – E♭. Which mode? | F Mixolydian: the E♭ chord holds E♭, the ♭7. |
-| Which note makes F Dorian different from F minor? | D instead of D♭ (the ♮6) |
+| Which note makes F Dorian different from F minor? | D instead of D♭ (the raised 6th) |
 | F Dorian has the same notes as which major key? | E♭ major |
-| Home F, chords Fm – B♭. Which mode? | F Dorian: the B♭ chord holds D, the ♮6. |
+| Home F, chords Fm – B♭. Which mode? | F Dorian: the B♭ chord holds D, the raised 6th. |
 | What is F Aeolian better known as? | F natural minor |
 | F Aeolian has the same notes as which major key? | A♭ major |
 | Home F, chords Fm – D♭ – E♭. Which mode? | F Aeolian: plain natural minor. |
@@ -463,9 +463,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes F♯ Mixolydian different from F♯ major? | E instead of E♯ (the ♭7) |
 | F♯ Mixolydian has the same notes as which major key? | B major |
 | Home F♯, chords F♯ – E. Which mode? | F♯ Mixolydian: the E chord holds E, the ♭7. |
-| Which note makes F♯ Dorian different from F♯ minor? | D♯ instead of D (the ♮6) |
+| Which note makes F♯ Dorian different from F♯ minor? | D♯ instead of D (the raised 6th) |
 | F♯ Dorian has the same notes as which major key? | E major |
-| Home F♯, chords F♯m – B. Which mode? | F♯ Dorian: the B chord holds D♯, the ♮6. |
+| Home F♯, chords F♯m – B. Which mode? | F♯ Dorian: the B chord holds D♯, the raised 6th. |
 | What is F♯ Aeolian better known as? | F♯ natural minor |
 | F♯ Aeolian has the same notes as which major key? | A major |
 | Home F♯, chords F♯m – D – E. Which mode? | F♯ Aeolian: plain natural minor. |
@@ -483,9 +483,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes G Mixolydian different from G major? | F instead of F♯ (the ♭7) |
 | G Mixolydian has the same notes as which major key? | C major |
 | Home G, chords G – F. Which mode? | G Mixolydian: the F chord holds F, the ♭7. |
-| Which note makes G Dorian different from G minor? | E instead of E♭ (the ♮6) |
+| Which note makes G Dorian different from G minor? | E instead of E♭ (the raised 6th) |
 | G Dorian has the same notes as which major key? | F major |
-| Home G, chords Gm – C. Which mode? | G Dorian: the C chord holds E, the ♮6. |
+| Home G, chords Gm – C. Which mode? | G Dorian: the C chord holds E, the raised 6th. |
 | What is G Aeolian better known as? | G natural minor |
 | G Aeolian has the same notes as which major key? | B♭ major |
 | Home G, chords Gm – E♭ – F. Which mode? | G Aeolian: plain natural minor. |
@@ -503,9 +503,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes A♭ Mixolydian different from A♭ major? | G♭ instead of G (the ♭7) |
 | A♭ Mixolydian has the same notes as which major key? | D♭ major |
 | Home A♭, chords A♭ – G♭. Which mode? | A♭ Mixolydian: the G♭ chord holds G♭, the ♭7. |
-| Which note makes G♯ Dorian different from G♯ minor? | E♯ instead of E (the ♮6) |
+| Which note makes G♯ Dorian different from G♯ minor? | E♯ instead of E (the raised 6th) |
 | G♯ Dorian has the same notes as which major key? | F♯ major |
-| Home G♯, chords G♯m – C♯. Which mode? | G♯ Dorian: the C♯ chord holds E♯, the ♮6. |
+| Home G♯, chords G♯m – C♯. Which mode? | G♯ Dorian: the C♯ chord holds E♯, the raised 6th. |
 | What is G♯ Aeolian better known as? | G♯ natural minor |
 | G♯ Aeolian has the same notes as which major key? | B major |
 | Home G♯, chords G♯m – E – F♯. Which mode? | G♯ Aeolian: plain natural minor. |
@@ -523,9 +523,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes A Mixolydian different from A major? | G instead of G♯ (the ♭7) |
 | A Mixolydian has the same notes as which major key? | D major |
 | Home A, chords A – G. Which mode? | A Mixolydian: the G chord holds G, the ♭7. |
-| Which note makes A Dorian different from A minor? | F♯ instead of F (the ♮6) |
+| Which note makes A Dorian different from A minor? | F♯ instead of F (the raised 6th) |
 | A Dorian has the same notes as which major key? | G major |
-| Home A, chords Am – D. Which mode? | A Dorian: the D chord holds F♯, the ♮6. |
+| Home A, chords Am – D. Which mode? | A Dorian: the D chord holds F♯, the raised 6th. |
 | What is A Aeolian better known as? | A natural minor |
 | A Aeolian has the same notes as which major key? | C major |
 | Home A, chords Am – F – G. Which mode? | A Aeolian: plain natural minor. |
@@ -543,9 +543,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes B♭ Mixolydian different from B♭ major? | A♭ instead of A (the ♭7) |
 | B♭ Mixolydian has the same notes as which major key? | E♭ major |
 | Home B♭, chords B♭ – A♭. Which mode? | B♭ Mixolydian: the A♭ chord holds A♭, the ♭7. |
-| Which note makes B♭ Dorian different from B♭ minor? | G instead of G♭ (the ♮6) |
+| Which note makes B♭ Dorian different from B♭ minor? | G instead of G♭ (the raised 6th) |
 | B♭ Dorian has the same notes as which major key? | A♭ major |
-| Home B♭, chords B♭m – E♭. Which mode? | B♭ Dorian: the E♭ chord holds G, the ♮6. |
+| Home B♭, chords B♭m – E♭. Which mode? | B♭ Dorian: the E♭ chord holds G, the raised 6th. |
 | What is B♭ Aeolian better known as? | B♭ natural minor |
 | B♭ Aeolian has the same notes as which major key? | D♭ major |
 | Home B♭, chords B♭m – G♭ – A♭. Which mode? | B♭ Aeolian: plain natural minor. |
@@ -563,9 +563,9 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note makes B Mixolydian different from B major? | A instead of A♯ (the ♭7) |
 | B Mixolydian has the same notes as which major key? | E major |
 | Home B, chords B – A. Which mode? | B Mixolydian: the A chord holds A, the ♭7. |
-| Which note makes B Dorian different from B minor? | G♯ instead of G (the ♮6) |
+| Which note makes B Dorian different from B minor? | G♯ instead of G (the raised 6th) |
 | B Dorian has the same notes as which major key? | A major |
-| Home B, chords Bm – E. Which mode? | B Dorian: the E chord holds G♯, the ♮6. |
+| Home B, chords Bm – E. Which mode? | B Dorian: the E chord holds G♯, the raised 6th. |
 | What is B Aeolian better known as? | B natural minor |
 | B Aeolian has the same notes as which major key? | D major |
 | Home B, chords Bm – G – A. Which mode? | B Aeolian: plain natural minor. |

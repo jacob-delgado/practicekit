@@ -19,6 +19,15 @@ public struct ModalScale: Hashable, Sendable {
             self.note = note
             self.instead = instead
         }
+
+        /// The degree as a sentence says it: "♭7", "♯4", but "raised 6th"
+        /// for Dorian's "♮6", whose natural sign beside a sharp note (F♯
+        /// Dorian's D♯) would read as a contradiction.
+        public var said: String {
+            guard degree.hasPrefix("♮"), let number = Int(degree.dropFirst()) else { return degree }
+            let ordinals = [1: "1st", 2: "2nd", 3: "3rd"]
+            return "raised " + (ordinals[number] ?? "\(number)th")
+        }
     }
 
     /// How one step darker changes things: one note lowered a half step,
@@ -105,6 +114,15 @@ public struct ModalScale: Hashable, Sendable {
         return zip(mode.intervals, major).enumerated().map { index, pair in
             let offset = pair.0 - pair.1
             return (offset < 0 ? "♭" : offset > 0 ? "♯" : "") + "\(index + 1)"
+        }
+    }
+
+    /// Each note's degree as the neck marks it: against major, but a
+    /// changed note as its change names it, Dorian's 6th "♮6" against
+    /// minor's ♭6, not major's plain "6".
+    public var markedDegrees: [String] {
+        zip(notes, degrees).map { note, degree in
+            changes.first { $0.note == note }?.degree ?? degree
         }
     }
 

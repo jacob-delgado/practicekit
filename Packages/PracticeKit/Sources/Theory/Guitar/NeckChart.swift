@@ -72,7 +72,7 @@ public struct NeckChart: Sendable {
         views = View.allCases
         pitches = modal.pitches
         names = modal.notes
-        degrees = modal.degrees
+        degrees = modal.markedDegrees
         homeChord = modal.chords()[0].name
         mode = modal.mode
         changes = modal.changes
@@ -109,9 +109,13 @@ public struct NeckChart: Sendable {
                 : " Diamond: \(changedNamed), what makes it \(modeName)."
             return "Orange: \(names[0]), home." + (changes.isEmpty ? "" : diamond)
         case .degrees:
+            // A degree said in words is also named as its dot is marked.
+            let marked = changes.filter { $0.said != $0.degree }
+                .map { ", marked \($0.degree)" }.joined()
             let diamond =
                 changes.count > 1
-                ? " The diamonds are \(changedNamed)." : " The diamond is \(changedNamed)."
+                ? " The diamonds are \(changedNamed)\(marked)."
+                : " The diamond is \(changedNamed)\(marked)."
             return "Degrees against major: 1 is home." + (changes.isEmpty ? "" : diamond)
         case .homeChord:
             let start = "The home chord, \(homeChord), where it sits"
@@ -139,9 +143,9 @@ public struct NeckChart: Sendable {
 
     private var modeName: String { mode?.name ?? "" }
 
-    /// "F, the ♭7", or "C, the ♭2 and F, the ♭5".
+    /// "F, the ♭7", "C, the ♭2 and F, the ♭5", or "E, the raised 6th".
     private var changedNamed: String {
-        changes.map { "\($0.note), the \($0.degree)" }.joined(separator: " and ")
+        changes.map { "\($0.note), the \($0.said)" }.joined(separator: " and ")
     }
 
     private var pentatonicLegend: String {
@@ -155,7 +159,7 @@ public struct NeckChart: Sendable {
         guard !changes.isEmpty else { return box + " It adds \(squaresNamed), the squares." }
         let diamonds = changes.count > 1 ? "the diamonds" : "the diamond"
         let makes = changes.count > 1 ? "make" : "makes"
-        let degreesNamed = changes.map(\.degree).joined(separator: " and ")
+        let degreesNamed = changes.map(\.said).joined(separator: " and ")
         return box
             + " It adds \(squaresNamed), \(squares.count > 1 ? "the squares" : "a square"), and \(changedNotes.joined(separator: " and ")), \(diamonds): the \(degreesNamed) that \(makes) it \(modeName)."
     }
@@ -181,6 +185,7 @@ public struct NeckChart: Sendable {
 
     private func label(degree: Int, in view: View, mark: Mark) -> String {
         switch view {
+        // A changed note as the legend and the diamond name it.
         case .degrees: degrees[degree]
         // The chord's 3rd and 5th as the scale has them: ♭3 in Dorian, ♭5 in Locrian.
         case .homeChord:

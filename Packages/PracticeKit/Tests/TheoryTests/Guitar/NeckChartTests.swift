@@ -51,6 +51,19 @@ struct NeckChartTests {
         #expect(Self.lowE(3, in: dots)?.label == "1")
     }
 
+    @Test func dorians6thIsMarkedOneWayOnItsDotAndInWordsInItsLegend() {
+        // Arrange: G Dorian, whose E is minor's E♭ raised
+        let dorian = NeckChart(ModalScale(home: Self.gHome, mode: .dorian))
+
+        // Act
+        let dots = dorian.dots(.degrees)
+        let legend = dorian.legend(.degrees)
+
+        // Assert: E on the low string at fret 0, its dot as the diamond's
+        #expect(Self.lowE(0, in: dots)?.label == "♮6")
+        #expect(legend.hasSuffix("The diamond is E, the raised 6th, marked ♮6."))
+    }
+
     @Test func theHomeChordShowsItsNotesAndTheNoteThatMakesTheMode() {
         // Act
         let dots = Self.mixolydian.dots(.homeChord)

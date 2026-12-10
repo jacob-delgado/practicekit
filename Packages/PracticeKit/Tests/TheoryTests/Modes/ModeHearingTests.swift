@@ -29,7 +29,7 @@ struct ModeHearingTests {
         // Assert: D Dorian's i–IV over a drone on D
         #expect(heard.id == dorian.id)
         #expect(heard.prompt == "Listen: a drone on D, then chords over it. Which mode?")
-        #expect(heard.answer == "D Dorian: minor with B, the ♮6")
+        #expect(heard.answer == "D Dorian: minor with B, the raised 6th")
         #expect(
             heard.sound
                 == .chordsOverDrone(
