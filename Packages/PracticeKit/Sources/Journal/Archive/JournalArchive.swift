@@ -6,8 +6,10 @@ import SwiftData
 public struct JournalArchive: Codable, Equatable, Sendable {
     /// This format's version; raised when a field changes meaning. In
     /// version 2 a seven-note scale's numbered position is a rebuilt
-    /// shape, so a version 1 backup's progress on one is on another.
-    public static let currentVersion = 2
+    /// shape, so a version 1 backup's progress on one is on another. In
+    /// version 3 a review step's first rep is its run through, with how a
+    /// missed one ended beside it, which an older app would drop.
+    public static let currentVersion = 3
 
     /// A person.
     public struct PersonRecord: Codable, Equatable, Sendable {
