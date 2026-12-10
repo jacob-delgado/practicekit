@@ -64,12 +64,15 @@ extension TodayModel {
         return ReviewRunSource(stem: stems.url(for: .drums), speed: speed)
     }
 
-    /// Reads how long each run through from `sources` takes.
+    /// Reads how long each run through from `sources` takes; dropped once
+    /// cancelled, as the plan's reviews have changed since and a newer
+    /// read is under way.
     func readReviewLengths(from sources: [ReviewRunSource?]) async {
         var lengths: [RunThroughLength?] = []
         for source in sources {
             lengths.append(await Self.length(of: source))
         }
+        guard !Task.isCancelled else { return }
         reviewLengths = lengths
     }
 
