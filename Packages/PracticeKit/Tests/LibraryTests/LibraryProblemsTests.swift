@@ -461,3 +461,36 @@ extension LibraryProblemsTests {
         #expect(problems.toShowInFinder.isEmpty)
     }
 }
+
+/// Work done over again, as a song's tuning is set from transpose.txt each
+/// time the song opens.
+@MainActor
+struct LibraryProblemsRepeatedWorkTests {
+    private static let rules = URL(filePath: "/Users/sam/Music/PracticeKit/transpose.txt")
+
+    @Test func workThatFailedTwiceIsSaidOnce() {
+        // Arrange
+        let problems = LibraryProblems()
+        let problem = LibraryProblems.Problem.couldNot("set Song A's tuning", of: Self.rules)
+        problems.attempt(problem) { throw CocoaError(.fileReadNoPermission) }
+
+        // Act
+        problems.attempt(problem) { throw CocoaError(.fileReadNoPermission) }
+
+        // Assert
+        #expect(problems.message?.components(separatedBy: "Couldn't set").count == 2)
+    }
+
+    @Test func workThatWorksLaterIsNoLongerSaid() {
+        // Arrange
+        let problems = LibraryProblems()
+        let problem = LibraryProblems.Problem.couldNot("set Song A's tuning", of: Self.rules)
+        problems.attempt(problem) { throw CocoaError(.fileReadNoPermission) }
+
+        // Act
+        problems.attempt(problem) {}
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+}

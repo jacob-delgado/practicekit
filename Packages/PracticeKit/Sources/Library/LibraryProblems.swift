@@ -56,6 +56,14 @@ public final class LibraryProblems {
             Problem(kind: .other, what: action)
         }
 
+        /// `action`, done with `subject`, couldn't be done: "set Harbor
+        /// Road's tuning" from transpose.txt. A later attempt of the same
+        /// replaces this one, so work done each time a song opens is said
+        /// once, and no more once it works.
+        public static func couldNot(_ action: String, of subject: some Hashable) -> Problem {
+            Problem(kind: .other, what: action, subject: AnyHashable(subject))
+        }
+
         /// Whether a later attempt stands in for this one. A read reads
         /// afresh, and a save of a subject sets it anew, so only the latest
         /// counts; any other save carries what was done at its moment (a

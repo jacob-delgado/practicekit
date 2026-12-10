@@ -26,7 +26,8 @@ extension PlayerModel {
         for _ in 0..<depth { library.deleteLastPathComponent() }
         let song = song
         let problem = LibraryProblems.Problem.couldNot(
-            "find \(song.name)'s tuning in your library's transpose.txt")
+            "set \(song.name)'s tuning from your library's transpose.txt",
+            of: library.appending(path: "transpose.txt"))
         problems.attempt(problem) { [weak self] in
             let tuning = try SongTuning.resolve(
                 songFolder: song.folder, relativePath: song.relativePath, libraryFolder: library)
