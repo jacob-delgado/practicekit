@@ -30,6 +30,13 @@ public struct StereoDestination {
         self.left = left
         self.right = right
     }
+
+    /// The same buffers from frame `frames` on; no copy is made.
+    func dropping(_ frames: Int) -> StereoDestination {
+        StereoDestination(
+            left: UnsafeMutableBufferPointer(rebasing: left[frames...]),
+            right: UnsafeMutableBufferPointer(rebasing: right[frames...]))
+    }
 }
 
 /// Mixes the four stems into stereo according to ``MixSettings``.

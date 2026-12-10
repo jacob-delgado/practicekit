@@ -7,11 +7,16 @@ public struct SeekRequest: Equatable, Sendable {
     public let frame: Int
     /// Increases with every new request.
     public let generation: Int
+    /// Clicks to count in with before the song plays from `frame`, once
+    /// it plays; nil plays it at once.
+    public let countIn: CountIn?
 
-    /// A request to jump to `frame`, numbered `generation`.
-    public init(frame: Int, generation: Int) {
+    /// A request to jump to `frame`, numbered `generation`, counting in
+    /// with `countIn` first.
+    public init(frame: Int, generation: Int, countIn: CountIn? = nil) {
         self.frame = frame
         self.generation = generation
+        self.countIn = countIn
     }
 }
 
