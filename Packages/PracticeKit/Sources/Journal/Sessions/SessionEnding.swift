@@ -174,6 +174,24 @@ extension Journal {
         return Dictionary(details.map { ($0.order, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// Keeps that step `order` of `person`'s `session` worked on `title`
+    /// (`item` by identity) after all: a scale changed in its step.
+    public func change(
+        stepAt order: Int, of session: PracticeSession, to title: String, item: String?,
+        for person: Person
+    ) throws {
+        if let detail = try details(of: session)[order] {
+            detail.title = title
+            detail.item = item
+        } else {
+            context.insert(
+                StepDetail(
+                    sessionID: session.id, personID: person.id, order: order, title: title,
+                    item: item))
+        }
+        try commit()
+    }
+
     /// Ends every session started before `cutoff` that never ended (the app
     /// quit or crashed mid-session) as interrupted, at the last moment it
     /// shows activity: a step entered or left, a rep, or its start. What
