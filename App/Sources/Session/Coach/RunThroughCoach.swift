@@ -32,7 +32,7 @@ struct RunThroughCoach: View {
             Text("Did you keep going to the end?").fontWeight(.semibold)
                 .accessibilityAddTraits(.isHeader)
             Text(
-                "Kept going: wrong notes or chords, but you stayed with the band. Stopped: you stopped, or lost your place and sat out."
+                "Kept going: wrong notes or chords, but you stayed with the band. Stopped: you stopped, or lost your place and sat out. Came back in at the next chord? That's Kept Going."
             )
             .fixedSize(horizontal: false, vertical: true)
             MarkButtons(clean: model.markTitle(.clean), miss: model.markTitle(.miss)) {

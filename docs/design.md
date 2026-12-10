@@ -650,7 +650,9 @@ nothing a listener would notice. Unsure? Call it a miss." A miss asks how it end
 two keys, as a page-turner pedal sends no others: "Did you keep going to
 the end?", **Kept Going** (Return) or **Stopped** (Delete), with what
 each means ("Kept going: wrong notes or chords, but you stayed with the
-band. Stopped: you stopped, or lost your place and sat out."); the
+band. Stopped: you stopped, or lost your place and sat out. Came back in
+at the next chord? That's Kept Going.", which the run's prompt asks
+for), and no help buttons under it, which would read as answers; the
 Session menu's Clean and Miss take those names while it asks, and
 neither is a default button, as both are the person's call. Then "Where
 did it slip?" lists the song's confirmed sections as buttons, two of the
