@@ -673,7 +673,7 @@ play it at full speed: that's how you know you still have it.". Before
 a run of the whole song, a loop on is a problem, as for the cold run:
 "This run is the whole song: clear the loop first.", with **Clear
 Loop**; kept going, "You kept going: that's the skill.";
-stopped, "Normal: songs slip between reviews. That's what they catch." (a
+stopped, "Normal: songs fade between reviews. That's what they catch." (a
 play-through: "a song you're still learning"). After a miss, "Only that
 first run counts. Loop the Bridge a little slower, playing into it from
 the bar before, to 3 clean in a row; then play Harbor Road through once
@@ -700,8 +700,8 @@ miss. Loop the Bridge again to 3 clean in a row, then play Harbor Road
 through once more."); a clean one ends the step's runs ("Once more:
 clean. Go on with Next Step (⌘→)."). The journal and a report say it
 after the reps: "then once more: clean at 92 BPM". A learned song
-whose review stopped, as the one before it did, is slipping: "Harbor Road
-is slipping: it stopped in its last 2 reviews. Move it back to Working
+whose review stopped, as the one before it did, is fading: "Harbor Road
+is fading: it stopped in its last 2 reviews. Move it back to Working
 On?", with **Move to Working On**, and once moved, "Harbor Road is
 back in Working On." The coach, the journal and a report say the run
 alike, on its own, first, in the words of the buttons that rated it:
@@ -1934,7 +1934,7 @@ then the one reviewed longest ago. With none, it is a *Play-through* of
 the song practiced most recently that isn't today's, which isn't learned
 yet, so isn't a review; with no other song, of today's song. Only a run
 through the whole of a learned song since it reached Able to Play or
-Mastered counts as its review, for which comes first and for slipping:
+Mastered counts as its review, for which comes first and for fading:
 a play-through, a run over one part, and the reviews from before a
 song was moved back to Working On and learned again don't. A passed
 scale is never the review: the scale step brings passed scales back from

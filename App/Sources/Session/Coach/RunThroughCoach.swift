@@ -86,7 +86,7 @@ struct RunThroughCoach: View {
 }
 
 /// How a rated run through went, and what comes after it: for a learned
-/// song slipping away, a move back to Working On.
+/// song fading, a move back to Working On.
 struct RunThroughOutcome: View {
     let model: SessionModel
     @FocusedValue(\.player) private var player
@@ -117,9 +117,9 @@ struct RunThroughOutcome: View {
                     LeftOffTempo(player: player, bpm: bpm, why: "a little slower than the run")
                 }
             }
-            if let slipping = model.slippingLine, let player, let songStatus {
+            if let fading = model.fadingLine, let player, let songStatus {
                 if songStatus.status(of: player.song)?.canPlay == true {
-                    Text(slipping).fixedSize(horizontal: false, vertical: true)
+                    Text(fading).fixedSize(horizontal: false, vertical: true)
                     Button("Move to Working On") { songStatus.set(.workingOn, for: player.song) }
                         .help("Move \(player.song.name) back to Working On in your songs")
                 } else {

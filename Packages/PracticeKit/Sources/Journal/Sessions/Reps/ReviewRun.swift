@@ -181,7 +181,7 @@ public struct ReviewRun: Equatable, Sendable {
     }
 
     /// Whether it reviewed the whole of a learned song: what says the
-    /// song was kept up, or is slipping.
+    /// song was kept up, or is fading.
     public var isWholeReview: Bool { kind == .review && part == nil }
 }
 

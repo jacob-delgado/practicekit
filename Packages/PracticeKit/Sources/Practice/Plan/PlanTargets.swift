@@ -103,8 +103,8 @@ public struct ReviewTarget: Hashable, Sendable {
         public var stoppedLastTime: Bool { stoppedInARow > 0 }
 
         /// Whether it stopped often enough in a row under `rules` that it
-        /// is worth working on again: a learned song slipping away.
-        public func isSlipping(rules: PracticeRules) -> Bool {
+        /// is worth working on again: a learned song fading.
+        public func isFading(rules: PracticeRules) -> Bool {
             stoppedInARow >= rules.stopsToMoveBack
         }
     }

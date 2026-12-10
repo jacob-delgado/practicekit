@@ -292,7 +292,7 @@ extension SessionModel {
             } ?? "You still know \(reviewedName). Go on with Next Step (⌘→)."
         case .clean: "Go on with Next Step (⌘→)."
         case .keptGoing: "You kept going: that's the skill."
-        case .stopped where isReview: "Normal: songs slip between reviews. That's what they catch."
+        case .stopped where isReview: "Normal: songs fade between reviews. That's what they catch."
         case .stopped: "Normal for a song you're still learning."
         }
     }
@@ -387,25 +387,25 @@ extension SessionModel {
     }
 
     /// Whether a learned song's review stopped as often in a row as
-    /// makes it slipping, with the reviews before it: then it is offered
+    /// makes it fading, with the reviews before it: then it is offered
     /// back to Working On.
-    var reviewIsSlipping: Bool {
+    var reviewIsFading: Bool {
         guard let review, review.kind == .review,
             case .rated(.stopped, _) = run.runThrough?.phase
         else { return false }
         let song = ReviewTarget.LearnedSong(
             path: review.path, lastReviewed: now,
             stoppedInARow: reviewSongBefore.reviewsStoppedInARow + 1)
-        return song.isSlipping(rules: rules)
+        return song.isFading(rules: rules)
     }
 
-    /// Why a slipping song is offered back to Working On: "Harbor Road is
-    /// slipping: it stopped in its last 2 reviews. Move it back to Working
+    /// Why a fading song is offered back to Working On: "Harbor Road is
+    /// fading: it stopped in its last 2 reviews. Move it back to Working
     /// On?"; nil while it isn't.
-    var slippingLine: String? {
-        guard reviewIsSlipping else { return nil }
+    var fadingLine: String? {
+        guard reviewIsFading else { return nil }
         let reviews = reviewSongBefore.reviewsStoppedInARow + 1
-        return "\(reviewSongName) is slipping: it stopped in its last \(reviews) reviews. Move "
+        return "\(reviewSongName) is fading: it stopped in its last \(reviews) reviews. Move "
             + "it back to Working On?"
     }
 
