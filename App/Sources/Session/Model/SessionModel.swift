@@ -447,7 +447,7 @@ extension SessionModel {
     /// Works on `choice` in the scale step for the rest of the session,
     /// and keeps it as what the step was, for the report.
     func chooseScale(_ choice: Drill.ScaleChoice) {
-        guard let scales, let person = record.person, run.step.kind == .scale else { return }
+        guard let scales, run.step.kind == .scale else { return }
         scales.choose(choice)
         // Unread, the step says so and the journal keeps what it was.
         if case .failed = scales.mode { return }
@@ -455,7 +455,7 @@ extension SessionModel {
         details[run.index] = title
         let item = scales.step?.id
         problems.attempt(.notSaved("the scale chosen")) { [journal, record, index = run.index] in
-            try journal.change(stepAt: index, of: record, to: title, item: item, for: person)
+            try journal.change(stepAt: index, of: record, to: title, item: item)
         }
     }
 }
