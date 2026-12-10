@@ -29,7 +29,10 @@ struct MinuteDrillView: View {
             switch model.drill {
             case .none, .chosen(_, .ready):
                 howTo
+                // The next step, made to stand out; not the default
+                // button, as Return is Clean in a session.
                 Button("Start the Minute") { countedIn { model.startDrill(countIn: $0) } }
+                    .buttonStyle(.borderedProminent)
             case .chosen(_, .countingIn):
                 TimelineView(.periodic(from: .now, by: 0.05)) { context in
                     countIn(at: context.date)

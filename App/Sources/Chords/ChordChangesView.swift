@@ -319,15 +319,18 @@ private struct ChangesTab: View {
 
     @ViewBuilder
     private func drill(_ change: ChordChange) -> some View {
-        HStack(spacing: 24) {
-            if let first = model.chords.voicing(for: change.from) {
-                box(change.from, first)
+        // The change's sound under its two boxes, as part of them.
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 24) {
+                if let first = model.chords.voicing(for: change.from) {
+                    box(change.from, first)
+                }
+                Image(systemName: "arrow.right").accessibilityHidden(true)
+                if let second = model.chords.voicing(for: change.to) {
+                    box(change.to, second)
+                }
             }
-            Image(systemName: "arrow.right").accessibilityHidden(true)
-            if let second = model.chords.voicing(for: change.to) {
-                box(change.to, second)
-            }
-            Button("Hear the Change") { model.hear(change) }
+            Button("Hear the Change", systemImage: "speaker.wave.2") { model.hear(change) }
         }
         MinuteDrillView(model: model, score: lastAndBest(change))
     }
