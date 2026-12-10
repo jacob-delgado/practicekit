@@ -84,7 +84,10 @@ struct ReviewMinuteView: View {
     private var clock: some View {
         switch minute {
         case .ready:
+            // As the chord drill's minute starts: large, not prominent,
+            // since Return is Clean.
             Button("Start the Minute") { countedIn { model.startReview(countIn: $0) } }
+                .controlSize(.large)
                 .help("The click counts you in, then a minute runs")
         case .countingIn:
             TimelineView(.periodic(from: .now, by: 0.05)) { context in
