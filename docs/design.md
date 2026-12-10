@@ -802,8 +802,11 @@ suggestion the user takes is recorded.
   A minor pentatonic (box 2), passed Nov 20, 5 frets lower.", on the
   same frets with another home, or at the nut), the first passed of
   any that match and never itself, while a shape not yet passed is
-  only "the major's", never "your"; where the first finger
-  starts, after how the hand sits and presses ("Thumb behind the neck.
+  only "the major's", never "your"; the first note and the finger that
+  plays it, and where the first finger rests when it isn't that one, as
+  the fret under it may be one the scale doesn't play there ("Start on
+  G, fret 3 on the low E string, with your second finger; your first
+  finger rests over fret 2."), after how the hand sits and presses ("Thumb behind the neck.
   One finger per fret where the shape allows, fingertips just behind the
   fret, pressing only hard enough to ring, fingers hovering close."),
   where the first finger reaches back a fret for one note ("Your first

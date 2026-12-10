@@ -27,7 +27,7 @@ struct ScaleHowToTests {
         ScaleHowTo(step: step, passed: passed, today: today, calendar: calendar).lines
     }
 
-    @Test func aPositionSaysWhereTheFirstFingerStarts() throws {
+    @Test func aPositionSaysItsFirstNoteAndTheFingerThatPlaysIt() throws {
         // Arrange
         let boxOne = try Self.step("A", .minorPentatonic, .number(1))
 
@@ -35,7 +35,34 @@ struct ScaleHowToTests {
         let lines = Self.lines(of: boxOne)
 
         // Assert
-        #expect(lines.contains("Start with your first finger at fret 5 on the low E string."))
+        #expect(lines.contains("Start on A, fret 5 on the low E string, with your first finger."))
+    }
+
+    @Test(arguments: [
+        (
+            "G", ScaleType.majorPentatonic, 1,
+            "G, fret 3 on the low E string, with your second finger; your first finger rests over fret 2."
+        ),
+        (
+            "A", .minorPentatonic, 2,
+            "C, fret 8 on the low E string, with your second finger; your first finger rests over fret 7."
+        ),
+        (
+            "G", .mixolydian, 1,
+            "G, fret 3 on the low E string, with your second finger; your first finger rests over fret 2."
+        ),
+    ])
+    func aFirstNoteUnderAnotherFingerSaysWhereTheFirstRests(
+        key: String, type: ScaleType, position: Int, start: String
+    ) throws {
+        // Arrange
+        let step = try Self.step(key, type, .number(position))
+
+        // Act
+        let lines = Self.lines(of: step)
+
+        // Assert: never a fret the scale doesn't play there
+        #expect(lines.contains("Start on \(start)"))
     }
 
     @Test func aShapePassedIsNamedWithItsDay() throws {
