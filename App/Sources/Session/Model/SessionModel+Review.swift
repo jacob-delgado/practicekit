@@ -90,6 +90,34 @@ extension SessionModel {
         }
     }
 
+    /// The run through as the journal and a report say it, in the words
+    /// of the buttons that rated it: "Once through at full speed (92 BPM),
+    /// the song's guitar off: miss, stopped, slipped in the Bridge"; nil
+    /// before it is played, and on any other step.
+    var runThroughLine: String? {
+        guard let rating = runThroughRating else { return nil }
+        let line =
+            StepTally.RunThrough(
+                rating, tempoBPM: stepFirstRunBPM, isGuitarOff: stepFirstRunWasGuitarOff
+            ).line
+        return line.prefix(1).uppercased() + line.dropFirst()
+    }
+
+    /// What VoiceOver says as the run through moves on, for someone who
+    /// can't see the question appear: the question and its keys, then
+    /// how it went. Nil before the run.
+    var runThroughAnnouncement: String? {
+        switch run.runThrough?.phase {
+        case .awaitingRun, nil: nil
+        case .askingIfItKeptGoing:
+            "Did you keep going to the end? Return: Kept Going. Delete: Stopped."
+        case .askingWhereItSlipped:
+            "Where did it slip first? Choose the part, or press Delete to skip."
+        case .rated:
+            [runThroughLine, runThroughOutcome].compactMap { $0 }.joined(separator: ". ")
+        }
+    }
+
     /// The run through as the journal keeps it: a review or a
     /// play-through, of the song or one part, at the song's full speed,
     /// and how it went so far; nil before it is played.
