@@ -57,8 +57,11 @@ struct FretboardKey: View {
     let marks: [Mark]
 
     var body: some View {
+        // One row where it fits, two columns where they do, else one: a
+        // single column under a wide board left it a tall list.
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 16) { entries }
+            HStack(spacing: 20) { entries }
+            twoColumns
             VStack(alignment: .leading, spacing: 4) { entries }
         }
         .font(.callout)
@@ -67,15 +70,30 @@ struct FretboardKey: View {
     }
 
     private var entries: some View {
-        ForEach(marks, id: \.self) { mark in
-            HStack(spacing: 6) {
-                // One width for every swatch, so the words line up.
-                symbol(of: mark).frame(width: swatchesWidth, alignment: .leading)
-                    .accessibilityHidden(true)
-                // Wraps when stacked: the longest row must not set how
-                // narrow the screen can be.
-                Text(mark.words).fixedSize(horizontal: false, vertical: true)
+        ForEach(marks, id: \.self) { entry($0) }
+    }
+
+    private var twoColumns: some View {
+        let half = (marks.count + 1) / 2
+        return Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 4) {
+            ForEach(0..<half, id: \.self) { row in
+                GridRow {
+                    entry(marks[row]).fixedSize()
+                    if row + half < marks.count { entry(marks[row + half]).fixedSize() }
+                }
             }
+        }
+    }
+
+    private func entry(_ mark: Mark) -> some View {
+        HStack(spacing: 6) {
+            // One width for every swatch, so the words line up, each
+            // centered in it rather than left with a gap after it.
+            symbol(of: mark).frame(width: swatchesWidth)
+                .accessibilityHidden(true)
+            // Wraps when stacked: the longest row must not set how
+            // narrow the screen can be.
+            Text(mark.words).fixedSize(horizontal: false, vertical: true)
         }
     }
 
