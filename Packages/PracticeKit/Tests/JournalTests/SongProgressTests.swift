@@ -244,16 +244,19 @@ struct SongProgressTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = try Self.storePlacingSongATwice(in: folder)
 
-        // Act
+        // Act: open
         let journal = try Journal(url: url)
 
-        // Assert: placed once, where it was last put, counting from when
-        // it could first be played
+        // Assert: placed once, where it was last put
         let sam = try #require(try journal.people().first)
         #expect(try journal.archive().songProgress.count == 1)
         #expect(try journal.statuses(for: sam) == ["Song A": .workingOn])
+
+        // Act: played, then able to play again
         try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 60, seconds: 60)
         try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 200)
+
+        // Assert: revisits count from when it could first be played
         #expect(try journal.time(on: "Song A", for: sam).revisits == 1)
     }
 
