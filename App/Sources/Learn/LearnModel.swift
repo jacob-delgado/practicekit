@@ -129,9 +129,11 @@ final class LearnModel {
         if !neckChart.views.contains(neckView) { neckView = .notes }
     }
 
-    /// Makes `home` home, keeping the mode, and plays its chord.
-    func chooseHome(_ home: PitchClass) {
-        choose(ModalScale(home: home, mode: modal.mode))
+    /// Shows `key`'s family of modes, from its own major (G Ionian for G
+    /// major), and plays its chord: a note on the Modes circle is a key,
+    /// as on the Keys circle.
+    func chooseFamily(_ key: Key) {
+        choose(key.mode(.ionian))
     }
 
     /// Shows `mode` on the same home, and plays its chord.

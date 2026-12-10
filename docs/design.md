@@ -1401,8 +1401,16 @@ read as written.
   numerals mean: upper case major, lower case minor, ° diminished.
 - **Modes: the key's family on the circle.** An arc covers the seven notes
   of one major key, each captioned with the mode it starts (F Lydian, C
-  Ionian, G Mixolydian…); choosing one moves home and keeps the notes. The
-  center names home, the mode and whose notes they are. Beside it: the
+  Ionian, G Mixolydian…); choosing one moves home and keeps the notes. A
+  note on the circle is a key, as on the Keys circle: it shows that key's
+  family, from its Ionian (the D beside "Dorian" shows D major's modes).
+  The center names home, the mode and the key it shares its notes with
+  ("shares its notes with C major", not "C major's notes": the parent
+  key is a spelling shortcut, not the sound). Under the circle: "Around
+  the arc the notes stay and home moves: one place clockwise is one mode
+  darker. Along the row of modes home stays and one note moves: one mode
+  darker shares its notes with the key one step counterclockwise."
+  Beside it: the
   mode's name and feel, what it is, and a ladder of the seven modes on the
   same home, brighter to darker, each one note lower than the last (*One
   step darker than G Ionian: F♯ becomes F.*), each rung labeled with the

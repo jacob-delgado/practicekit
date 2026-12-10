@@ -80,13 +80,20 @@ public struct ModalScale: Hashable, Sendable {
             ?? pitch.name(flats: parent.usesFlats)
     }
 
-    /// `pitch` written as a home on the mode circle: as this scale writes
-    /// it when it is one of its notes, so the family on the arc reads as
-    /// its key does (C♯ and G♯ beside C♯ Phrygian, never D♭ and A♭); any
-    /// other as this mode on that home writes its own.
-    public func homeName(_ pitch: PitchClass) -> String {
-        pitches.firstIndex(of: pitch).map { notes[$0] }
-            ?? ModalScale(home: pitch, mode: mode).notes[0]
+    /// `pitch` as the mode circle writes it: as this scale writes it when
+    /// it is one of its notes, so the family on the arc reads as its key
+    /// does (C♯ and G♯ beside C♯ Phrygian, never D♭ and A♭); any other as
+    /// the circle of fifths writes its key, which the note shows.
+    public func circleName(_ pitch: PitchClass) -> String {
+        pitches.firstIndex(of: pitch).map { notes[$0] } ?? Key(pitch).tonicName
+    }
+
+    /// The major key whose modes the note `pitch` on the mode circle
+    /// shows: the key written as the note is (``circleName(_:)``), where
+    /// that has a key signature; else the circle's own, A♭ major for G♯.
+    public func familyKey(at pitch: PitchClass) -> Key {
+        let name = circleName(pitch)
+        return Key.all.first { $0.tonicName == name } ?? Key(pitch)
     }
 
     /// Whether its third is minor: Dorian, Aeolian, Phrygian, Locrian.

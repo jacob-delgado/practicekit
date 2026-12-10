@@ -79,6 +79,23 @@ final class ModesUITests: XCTestCase {
     }
 
     @MainActor
+    func testANoteOnTheCircleShowsItsKeysFamily() throws {
+        // Arrange: E Phrygian, which shares its notes with C major
+        let app = openLearn()
+        app.buttons["C major"].click()
+        app.radioButtons["Modes"].click()
+        let phrygian = app.buttons["E Phrygian, which shares its notes with C major"]
+        XCTAssertTrue(phrygian.waitForExistence(timeout: 5))
+        phrygian.click()
+
+        // Act: the D beside "Dorian"
+        app.buttons["Show the modes of D major"].click()
+
+        // Assert: D major's family from its Ionian, not D Phrygian
+        XCTAssertTrue(app.staticTexts["D Ionian on the neck"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testBackToKeysShowsTheModesParentKey() throws {
         // Arrange: E Phrygian, which shares its notes with C major
         let app = openLearn()

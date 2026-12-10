@@ -173,25 +173,37 @@ struct ModalScaleTests {
         #expect(locrian == nil)
     }
 
-    @Test func aHomeInTheFamilyIsWrittenAsTheFamilyWritesIt() throws {
+    @Test func aNoteInTheFamilyIsWrittenOnTheCircleAsTheFamilyWritesIt() throws {
         // Arrange: C♯ Phrygian, whose notes are A major's
         let phrygian = ModalScale(home: try #require(PitchClass(name: "C♯")), mode: .phrygian)
 
         // Act
-        let names = [1, 8, 6].map { phrygian.homeName(PitchClass($0)) }
+        let names = [1, 8, 6].map { phrygian.circleName(PitchClass($0)) }
 
         // Assert: C♯ and G♯ as A major writes them, F♯ as it is
         #expect(names == ["C♯", "G♯", "F♯"])
     }
 
-    @Test func aHomeOutsideTheFamilyIsWrittenAsItsModeWouldBe() throws {
-        // Arrange: G Mixolydian, whose notes are C major's
-        let mixolydian = ModalScale(home: try #require(PitchClass(name: "G")), mode: .mixolydian)
+    @Test func aNoteOutsideTheFamilyIsWrittenOnTheCircleAsItsKeyIs() throws {
+        // Arrange: C Dorian, whose notes are B♭ major's
+        let dorian = ModalScale(home: try #require(PitchClass(name: "C")), mode: .dorian)
 
-        // Act: E♭ and D♭ aren't C major's; Mixolydian on them is written so
-        let names = [3, 1].map { mixolydian.homeName(PitchClass($0)) }
+        // Act: D♭ and F♯ aren't B♭ major's
+        let names = [1, 6].map { dorian.circleName(PitchClass($0)) }
 
-        // Assert
-        #expect(names == ["E♭", "D♭"])
+        // Assert: as the circle of fifths writes their keys, never C♯ as
+        // C♯ Dorian would be
+        #expect(names == ["D♭", "F♯"])
+    }
+
+    @Test func aNoteOnTheCircleShowsTheKeyWrittenAsItIsWhereThereIsOne() throws {
+        // Arrange: C♯ Phrygian, whose notes are A major's
+        let phrygian = ModalScale(home: try #require(PitchClass(name: "C♯")), mode: .phrygian)
+
+        // Act
+        let keys = [1, 8, 6].map { phrygian.familyKey(at: PitchClass($0)).name }
+
+        // Assert: C♯ major has a key signature; G♯ major has none, so A♭'s
+        #expect(keys == ["C♯ major", "A♭ major", "F♯ major"])
     }
 }
