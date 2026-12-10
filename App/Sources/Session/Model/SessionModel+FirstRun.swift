@@ -387,7 +387,7 @@ extension SongPracticed {
         practiced.reviewsStoppedInARow =
             ReviewTarget.LearnedSong(
                 path: path, runs: Journal.songReviews(among: runs),
-                learnedAt: try journal.statusDates(for: person)[path]
+                learnedAt: try journal.canPlayDates(for: person)[path]
             ).stoppedInARow
         practiced.lastSlippedPartID = runs.last?.slippedIn?.id
         practiced.lastReviewedPartID = runs.last?.part?.id
