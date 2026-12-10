@@ -44,7 +44,10 @@ struct ScaleChooser: View {
     private var shapes: [ScalePosition] {
         let count = scale.type.intervals.count == 7 ? 7 : 5
         return ([.open] + (1...count).map(ScalePosition.number))
-            .sorted { Self.frets(scale, $0).lowerBound < Self.frets(scale, $1).lowerBound }
+            .sorted {
+                Fretboard.frets(of: scale, in: $0).lowerBound
+                    < Fretboard.frets(of: scale, in: $1).lowerBound
+            }
     }
 
     var body: some View {
@@ -134,7 +137,7 @@ struct ScaleChooser: View {
 
     /// What is chosen: its notes, and what it is or how it differs.
     private var preview: some View {
-        let frets = Self.frets(scale, step.position)
+        let frets = Fretboard.frets(of: scale, in: step.position)
         let mode = scale.type.mode.map { ModalScale(home: scale.key, mode: $0) }
         let heard = mode.flatMap { ModeGuide.heardIn($0.mode) }.map { "Heard in \($0)." }
         let advice = Self.modes.contains(type) ? modesStillToDo : nil
@@ -177,13 +180,8 @@ struct ScaleChooser: View {
         ModeGuide.brief(of: ModalScale(home: key, mode: mode))
     }
 
-    private static func frets(_ scale: Scale, _ shape: ScalePosition) -> ClosedRange<Int> {
-        let frets = Fretboard.notes(of: scale, in: shape).inPosition.map(\.fret)
-        return (frets.min() ?? 0)...(frets.max() ?? 0)
-    }
-
     private static func fretsLabel(_ scale: Scale, _ shape: ScalePosition) -> String {
-        let range = frets(scale, shape)
+        let range = Fretboard.frets(of: scale, in: shape)
         return shape == .open ? "Open" : "\(range.lowerBound)–\(range.upperBound)"
     }
 }

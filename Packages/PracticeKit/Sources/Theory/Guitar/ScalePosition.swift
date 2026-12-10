@@ -42,6 +42,12 @@ public enum Fretboard {
         PitchClass(openStrings[string - 1] + fret)
     }
 
+    /// The frets `scale`'s notes in `position` span, open strings included.
+    public static func frets(of scale: Scale, in position: ScalePosition) -> ClosedRange<Int> {
+        let frets = notes(of: scale, in: position).inPosition.map(\.fret)
+        return (frets.min() ?? 0)...(frets.max() ?? 0)
+    }
+
     /// The scale's notes in `position`, fingered, and the rest of its notes
     /// on frets 0 to 15 for reference (shown faded).
     public static func notes(
