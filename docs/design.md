@@ -914,7 +914,9 @@ suggestion the user takes is recorded.
   *Choose Scale…*. The step has its own *Choose Scale…* beside the
   scale's name (not while a scale is played from memory first), the
   same sheet as Today's: the step works on the scale chosen from its
-  start, and the session's step and its report name that scale. A
+  start, and the session's step and its report name that scale; chosen
+  after runs of another, they name both ("F major, position 3, then D
+  Dorian, position 1") and credit neither with the runs. A
   teacher can send a different order. The path
   is not tied to the song's key; beside it, once the song's key is
   confirmed, Today and Choose Scale offer the song's own scale as the

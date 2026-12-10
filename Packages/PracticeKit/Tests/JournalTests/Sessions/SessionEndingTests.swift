@@ -103,6 +103,47 @@ struct SessionEndingTests {
         #expect(details[1]?.item == "D-dorian-1")
     }
 
+    @Test func aStepChangedAfterItsRunsKeepsBothOnNoOneItem() throws {
+        // Arrange: F major's runs played in the scale step
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.session(
+            journal, for: sam,
+            steps: [
+                .init(kind: "tune", minutes: 1),
+                .init(kind: "scale", minutes: 4, title: "F major, position 3", item: "F-major-3"),
+            ])
+        let step = try #require(session.orderedSteps.last)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.noon + 120)
+
+        // Act: changed in the step to D Dorian
+        try journal.change(
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1", for: sam)
+
+        // Assert: F major's run isn't D Dorian's
+        let details = try journal.details(of: session)
+        #expect(details[1]?.title == "F major, position 3, then D Dorian, position 1")
+        #expect(details[1]?.item == nil)
+    }
+
+    @Test func aStepPlannedWithoutATitleChangedAfterItsRunsIsOnNoOneItem() throws {
+        // Arrange: runs of the path's scale, in a step planned without one
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.session(journal, for: sam)
+        let step = try #require(session.orderedSteps.last)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.noon + 120)
+
+        // Act
+        try journal.change(
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1", for: sam)
+
+        // Assert
+        #expect(try journal.details(of: session)[1]?.item == nil)
+    }
+
     @Test func aStepPlannedWithoutATitleKeepsTheOneItWasGiven() throws {
         // Arrange: a scale step whose kind said it all
         let journal = try Journal(url: nil)

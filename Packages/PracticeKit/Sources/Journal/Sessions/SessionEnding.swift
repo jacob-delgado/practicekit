@@ -175,19 +175,29 @@ extension Journal {
     }
 
     /// Keeps that step `order` of `person`'s `session` worked on `title`
-    /// (`item` by identity) after all: a scale changed in its step.
+    /// (`item` by identity) after all: a scale changed in its step. Once
+    /// the step has runs, they stay what they were played on: the step
+    /// becomes "F major, position 3, then D Dorian, position 1", on no one
+    /// item.
     public func change(
         stepAt order: Int, of session: PracticeSession, to title: String, item: String?,
         for person: Person
     ) throws {
+        let steps = session.orderedSteps
+        let hasRuns = steps.indices.contains(order) && !steps[order].orderedReps.isEmpty
         if let detail = try details(of: session)[order] {
-            detail.title = title
-            detail.item = item
+            if hasRuns, detail.title != title {
+                detail.title = "\(detail.title), then \(title)"
+                detail.item = nil
+            } else {
+                detail.title = title
+                detail.item = item
+            }
         } else {
             context.insert(
                 StepDetail(
                     sessionID: session.id, personID: person.id, order: order, title: title,
-                    item: item))
+                    item: hasRuns ? nil : item))
         }
         try commit()
     }

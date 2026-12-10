@@ -449,6 +449,8 @@ extension SessionModel {
     func chooseScale(_ choice: Drill.ScaleChoice) {
         guard let scales, let person = record.person, run.step.kind == .scale else { return }
         scales.choose(choice)
+        // Unread, the step says so and the journal keeps what it was.
+        if case .failed = scales.mode { return }
         let title = scales.step?.title ?? "Your scale path"
         details[run.index] = title
         let item = scales.step?.id
