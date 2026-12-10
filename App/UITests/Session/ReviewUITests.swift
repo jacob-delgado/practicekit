@@ -132,6 +132,110 @@ final class ReviewUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Clean"].exists && app.buttons["Miss"].exists)
     }
 
+    /// The label or value of a text beginning `prefix`, as macOS reports
+    /// either.
+    private static func text(beginning prefix: String) -> NSPredicate {
+        NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", prefix, prefix)
+    }
+
+    @MainActor
+    func testAStoppedRunAsksWhereThenLoopsThePartThenTheSongOnceMore() throws {
+        // Arrange: the play-through of a song with a verse and a chorus
+        // marked, with the time to play it whole
+        let app = FixtureLibrary(songs: ["Song Long Parts"]).launch()
+        app.chooseSong("Song Long Parts")
+        app.chooseDrill("Warm-up")
+        app.chooseDrill("Scale")
+        app.chooseDrill("Chord changes")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        let prompt = app.staticTexts.matching(Self.text(beginning: "Play Song Long Parts once"))
+        for _ in 0..<12 where !prompt.firstMatch.waitForExistence(timeout: 1) {
+            app.typeKey(.rightArrow, modifierFlags: .command)
+        }
+        XCTAssertTrue(prompt.firstMatch.exists)
+
+        // Act: Miss, and it stopped
+        app.typeKey(.delete, modifierFlags: [])
+        waitToAnswer(app.buttons["Stopped"])
+        app.typeKey(.delete, modifierFlags: [])
+
+        // Assert: asked where, each part a button and a key
+        XCTAssertTrue(app.staticTexts["Where did it slip?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Verse"].exists && app.buttons["Chorus"].exists)
+        app.menuBars.menuBarItems["Session"].click()
+        XCTAssertTrue(app.menuItems["Verse"].exists && app.menuItems["Chorus"].exists)
+        app.typeKey(.escape, modifierFlags: [])
+        waitToAnswer(app.buttons["Chorus"])
+        try app.auditAccessibility()
+
+        // Act: 2, the Chorus
+        app.typeKey("2", modifierFlags: [])
+
+        // Assert: the run says where it slipped, and the loop is offered
+        let line = NSPredicate(
+            format: "label CONTAINS %@ OR value CONTAINS %@", "slipped in the Chorus",
+            "slipped in the Chorus")
+        XCTAssertTrue(app.staticTexts.matching(line).firstMatch.waitForExistence(timeout: 5))
+        let loop = app.buttons.matching(Self.text(beginning: "Loop the Chorus")).firstMatch
+        XCTAssertTrue(loop.exists)
+
+        // Act: the loop, held 3 clean in a row
+        loop.click()
+        for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
+
+        // Assert: the song once more, set up as the run was
+        let onceMore = app.staticTexts.matching(
+            Self.text(beginning: "3 clean in a row on the Chorus: it holds."))
+        XCTAssertTrue(onceMore.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.buttons.matching(Self.text(beginning: "Play the Whole Song")).firstMatch.exists)
+        try app.auditAccessibility()
+
+        // Act: clean once more
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the step is done
+        XCTAssertTrue(
+            app.staticTexts["Once more: clean. Go on with Next Step (⌘→)."]
+                .waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testALearnedSongStoppedAgainIsOfferedBackToWorkingOn() throws {
+        // Arrange: Song B learned, its last review stopped; a session on
+        // Song A, on to Song B's review
+        let app = FixtureLibrary(songs: ["Song A", "Song B"], reviewStopped: "Song B").launch()
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        let prompt = app.staticTexts.matching(
+            Self.text(beginning: "Play Song B once with the band"))
+        for _ in 0..<6 where !prompt.firstMatch.waitForExistence(timeout: 1) {
+            app.typeKey(.rightArrow, modifierFlags: .command)
+        }
+        XCTAssertTrue(prompt.firstMatch.exists)
+
+        // Act: Miss, and it stopped again
+        app.typeKey(.delete, modifierFlags: [])
+        waitToAnswer(app.buttons["Stopped"])
+        app.typeKey(.delete, modifierFlags: [])
+
+        // Assert: offered back to Working On
+        let fading =
+            "Song B is fading: it stopped in its last 2 reviews. Move it back to Working On?"
+        XCTAssertTrue(app.staticTexts[fading].waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+
+        // Act
+        app.buttons["Move to Working On"].click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Song B is back in Working On."].waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testACleanRunIsAllTheReviewAsks() throws {
         // Arrange

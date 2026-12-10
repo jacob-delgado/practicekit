@@ -1,15 +1,17 @@
 #if DEBUG
     import Foundation
     import Journal
+    import Practice
 
     /// Practice before today under UI test and in previews: a song held
     /// at its full speed, 5 clean in a row, on an earlier day, which takes
     /// a day to reach, and maybe played alone since; or a song stuck at a
-    /// tempo for days.
+    /// tempo for days; or a learned song whose review stopped.
     @MainActor
     enum UITestHistory {
         static let variable = "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED"
         static let stuckVariable = "PRACTICEKIT_UI_TEST_STUCK_AT"
+        static let reviewStoppedVariable = "PRACTICEKIT_UI_TEST_REVIEW_STOPPED"
 
         /// A song held at `bpm`, 5 clean in a row, on an earlier day (its
         /// full speed, or under it, as a test asks for it), and what came
@@ -52,11 +54,17 @@
             return (String(parts[0]), bpm)
         }
 
+        /// What a test can ask for: "Song B", a song learned a week
+        /// before, whose review the day before stopped.
+        private static var askedReviewStopped: String? {
+            ProcessInfo.processInfo.environment[reviewStoppedVariable]
+        }
+
         /// Records what the test asks for, before `date`, for the person
         /// who practices here, when they have practiced nothing yet: as
         /// the library opens, before Today reads it.
         static func practiceIfAsked(in journal: Journal, on date: Date) throws {
-            guard asked != nil || askedStuck != nil,
+            guard asked != nil || askedStuck != nil || askedReviewStopped != nil,
                 let person = try journal.peopleAddingFirst(named: PeopleModel.firstName()).first,
                 try journal.sessions(for: person, in: DateInterval(start: .distantPast, end: date))
                     .isEmpty
@@ -66,6 +74,31 @@
                 try practiceStuck(
                     askedStuck.path, at: askedStuck.bpm, by: person, in: journal, before: date)
             }
+            if let askedReviewStopped {
+                try reviewStopped(askedReviewStopped, by: person, in: journal, before: date)
+            }
+        }
+
+        /// Records the song at `path` learned by `person` a week before
+        /// `date`, and its review the day before, which stopped: one more
+        /// stop makes it fading.
+        private static func reviewStopped(
+            _ path: String, by person: Person, in journal: Journal, before date: Date
+        ) throws {
+            try journal.setStatus(.ableToPlay, of: path, for: person, at: noon(7, before: date))
+            let review = SessionStep.Plan(
+                kind: "review", minutes: 4, title: path, item: PracticeItem.song(path: path).key)
+            let session = try journal.startSession(
+                for: person, plannedMinutes: 4, songPath: nil, steps: [review],
+                at: noon(1, before: date))
+            guard let step = session.orderedSteps.first else { return }
+            try journal.recordRep(
+                clean: false, coldRun: false, tempoBPM: 120, guitar: .silent, in: step,
+                at: session.startedAt.addingTimeInterval(60))
+            try journal.keepRunThrough(ReviewRun.Rating(kind: .review, ending: .stopped), in: step)
+            try journal.end(
+                session, as: .finished, at: session.startedAt.addingTimeInterval(4 * 60),
+                pausedSeconds: 0, stepSeconds: [4 * 60])
         }
 
         /// Records `person` playing the song at `path` on each of the six
