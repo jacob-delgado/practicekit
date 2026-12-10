@@ -170,6 +170,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let rating: ReviewRun.Rating, onceMoreRepIDs: [UUID]
     }
 
+    /// When a song last came into Can play.
+    public struct CanPlayEntryRecord: Codable, Equatable, Sendable {
+        let id: UUID, personID: UUID, songPath: String, enteredAt: Date
+    }
+
     /// A run of a passed scale from memory.
     public struct ScaleColdRunRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, scaleID: String, playedAt: Date, isClean: Bool
@@ -203,6 +208,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedLoopedReps = "loopedReps"
         case savedKeyShiftedReps = "keyShiftedReps"
         case savedRunThroughs = "runThroughs"
+        case savedCanPlayEntries = "canPlayEntries"
     }
 
     /// The format's version.
@@ -329,6 +335,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedRunThroughs = newValue }
     }
     private var savedRunThroughs: [RunThroughRecord]?
+    /// When each song last came into Can play. Empty in a backup made
+    /// before it was kept.
+    public var canPlayEntries: [CanPlayEntryRecord] {
+        get { savedCanPlayEntries ?? [] }
+        set { savedCanPlayEntries = newValue }
+    }
+    private var savedCanPlayEntries: [CanPlayEntryRecord]?
     /// The runs of passed scales from memory. Empty in a backup made
     /// before they were kept.
     public var scaleColdRuns: [ScaleColdRunRecord] {
@@ -346,7 +359,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
             + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
             + guitarOffReps.count + coveredReps.count + loopedReps.count + scaleColdRuns.count
-            + keyShiftedReps.count + runThroughs.count
+            + keyShiftedReps.count + runThroughs.count + canPlayEntries.count
     }
 }
 
@@ -552,6 +565,9 @@ extension Journal {
             .init(
                 id: $0.id, repID: $0.repID, personID: $0.personID, item: $0.item,
                 playedAt: $0.playedAt, rating: $0.rating, onceMoreRepIDs: $0.onceMoreRepIDs)
+        }
+        archive.canPlayEntries = try context.fetch(FetchDescriptor<CanPlayEntry>()).map {
+            .init(id: $0.id, personID: $0.personID, songPath: $0.songPath, enteredAt: $0.enteredAt)
         }
     }
 }

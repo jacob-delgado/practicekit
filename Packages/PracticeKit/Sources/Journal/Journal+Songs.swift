@@ -23,21 +23,9 @@ extension Journal {
             all.map { ($0.songPath, $0.changedAt) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// When each song `person` can play reached Can play, by song path:
-    /// what its reviews count from.
-    public func canPlayDates(for person: Person) throws -> [String: Date] {
-        let personID = person.id
-        let all = try context.fetch(FetchDescriptor<SongProgress>()).filter {
-            $0.person?.id == personID && $0.status.canPlay
-        }
-        return Dictionary(
-            all.compactMap { progress in progress.canPlaySince.map { (progress.songPath, $0) } },
-            uniquingKeysWith: { first, _ in first })
-    }
-
-    /// Moves `songPath` to `status` for `person`: into Can play from
-    /// outside it, says it can be played from `date`; within Can play,
-    /// keeps when it got there.
+    /// Moves `songPath` to `status` for `person`, keeping when it first
+    /// reached Can play; into Can play from outside it, notes when it came
+    /// (``canPlayDates(for:)``).
     public func setStatus(
         _ status: SongProgress.Status, of songPath: String, for person: Person, at date: Date = .now
     ) throws {
@@ -46,15 +34,16 @@ extension Journal {
             FetchDescriptor<SongProgress>(predicate: #Predicate { $0.songPath == songPath })
         )
         .first { $0.person?.id == personID }
+        let couldPlay = existing?.status.canPlay ?? false
         if let progress = existing {
-            let couldPlay = progress.status.canPlay && progress.canPlaySince != nil
             progress.statusValue = status.rawValue
             progress.changedAt = date
-            if status.canPlay, !couldPlay { progress.canPlaySince = date }
+            if status.canPlay, progress.canPlaySince == nil { progress.canPlaySince = date }
         } else {
             context.insert(
                 SongProgress(person: person, songPath: songPath, status: status, at: date))
         }
+        if status.canPlay, !couldPlay { try noteCanPlay(songPath, for: personID, at: date) }
         try commit()
     }
 
