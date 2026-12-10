@@ -67,6 +67,32 @@ extension SessionModel {
         }
     }
 
+    /// How the review's song is set up for its run, before it: a review
+    /// as it would be played for a listener; a play-through where it was
+    /// left off.
+    var runThroughSetUp: String? {
+        guard runThrough?.phase == .awaitingRun else { return nil }
+        if review?.kind == .review {
+            return "Play it as you would for a listener: at full speed, with the song's guitar off."
+        }
+        return runThroughLeftOffBPM.map { "Play it at \($0) BPM, where you left off." }
+    }
+
+    /// The tempo a play-through's song was left off at, to play its run
+    /// at: the last it held clean in a row, or else the last it was played
+    /// at. Nil for a review, played at full speed, for today's song, which
+    /// plays as this session left it, and once the run is played.
+    var runThroughLeftOffBPM: Int? {
+        guard runThrough?.phase == .awaitingRun, let review, review.kind == .playThrough,
+            review.path != songPath
+        else { return nil }
+        return reviewSongBefore.held.last?.bpm ?? reviewSongBefore.lastTempoBPM
+    }
+
+    /// The tempo the step's first run asks for, where its song was left
+    /// off: a cold run's, or a play-through's.
+    var leftOffBPM: Int? { coldRunLeftOffBPM ?? runThroughLeftOffBPM }
+
     /// The current step's name: "Review", or "Play-through" for a review
     /// of a song not learned yet.
     var stepTitle: String { practiceStep.title(review: review) }

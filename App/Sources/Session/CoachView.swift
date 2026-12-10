@@ -1,3 +1,4 @@
+import Library
 import Practice
 import SwiftUI
 
@@ -31,10 +32,12 @@ struct CoachView: View {
                 )
                 if let canCount = model.coldRunCanCount {
                     Text(canCount).fixedSize(horizontal: false, vertical: true)
-                    fullSpeedNoGuitar
+                    if let player { FullSpeedGuitarOff(player: player) }
                     recordForTheTeacher
                 }
-                leftOffTempo
+                if let player, let bpm = model.coldRunLeftOffBPM {
+                    LeftOffTempo(player: player, bpm: bpm)
+                }
                 // Above the buttons it decides.
                 Text(model.practiceStep.cleanMeans)
                 if model.coldRunIsOverALoop {
@@ -135,32 +138,6 @@ struct CoachView: View {
         }
     }
 
-    /// Sets the song up for a cold run that can count: full speed, in the
-    /// band's key, and the song's guitar off for the person to play; gone
-    /// once it is, however it was set. What was played before it is
-    /// forgotten: a few bars heard slower, with the guitar, are none of the
-    /// cold run.
-    @ViewBuilder
-    private var fullSpeedNoGuitar: some View {
-        if let player, player.speed != 1 || !player.guitarIsSilent || player.keyShift != .none {
-            Button("Set Full Speed, Guitar Off") {
-                player.speed = 1
-                player.keyShift = .none
-                player.turnGuitarOff()
-                player.forgetPlayed()
-            }
-            .help(
-                "Play at full speed, in the song's own key, with the song's guitar off (No guitar in the mixer, which turns off keys and pads too)"
-            )
-        } else if player != nil {
-            // Said, not only in the help: the person hears less of the song.
-            Text(Self.guitarOff)
-        }
-    }
-
-    /// What is off once set up: the "other" stem holds keys and pads too.
-    static let guitarOff = "The song's guitar is off, and keys and pads with it."
-
     /// Once set up for a cold run that can count, a take of it for the
     /// teacher, armed here and started by Play: from the top, counted in,
     /// as a lesson starts. The take stops as the run is marked, and the
@@ -194,21 +171,6 @@ struct CoachView: View {
     /// song's beats are found to count in on.
     static let armedLineWithoutCountIn =
         "Press Play: the song plays from the top as you're recorded."
-
-    /// Sets the song to the tempo the cold run asks for, where it was left
-    /// off; gone once it plays at it, however it was set. What was played
-    /// before is forgotten, as a few bars heard at another tempo are none
-    /// of the cold run.
-    @ViewBuilder
-    private var leftOffTempo: some View {
-        if let player, let bpm = model.coldRunLeftOffBPM, player.playingTempoBPM != bpm {
-            Button("Set \(bpm) BPM") {
-                player.play(atBPM: bpm)
-                player.forgetPlayed()
-            }
-            .help("Play the song at \(bpm) BPM, where you left off")
-        }
-    }
 
     /// What the dots count: "Clean in a row", saying what for while it
     /// isn't the step's own ("Clean in a row: Chorus alone"), and that it
@@ -478,19 +440,19 @@ private struct HelpCard: View {
     }
 }
 
-/// The coach on the first `kind` step of a session of `minutes` on a song
+/// The coach on the first `kind` step of a session of `minutes` on `song`
 /// with `drills`, the library first `prepared`, after `act`, as wide as
 /// the current step's card unless `width` says otherwise.
 @MainActor
 func coachPreview(
-    on kind: StepKind, minutes: Int = 15, drills: [Drill.Slot] = [.warmUp],
-    width: CGFloat = 244, _ act: (SessionModel) -> Void = { _ in },
+    on kind: StepKind, minutes: Int = 15, song: Song = PreviewLibrary.typicalSong,
+    drills: [Drill.Slot] = [.warmUp], width: CGFloat = 244,
+    _ act: (SessionModel) -> Void = { _ in },
     prepared: (PreviewLibrary) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
     prepared(library)
-    let flow = SessionFlow.preview(
-        library, minutes: minutes, song: PreviewLibrary.typicalSong, drills: drills)
+    let flow = SessionFlow.preview(library, minutes: minutes, song: song, drills: drills)
     if let session = flow.session {
         session.go(to: session.kinds.firstIndex(of: kind) ?? 0)
         act(session)

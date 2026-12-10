@@ -7,11 +7,22 @@ import SwiftUI
 struct RunThroughCoach: View {
     let model: SessionModel
     let runThrough: RunThrough
+    @FocusedValue(\.player) private var player
 
     var body: some View {
         switch runThrough.phase {
         case .awaitingRun:
             Text(model.runThroughPrompt).fixedSize(horizontal: false, vertical: true)
+            if let setUp = model.runThroughSetUp {
+                Text(setUp).fixedSize(horizontal: false, vertical: true)
+            }
+            if let player {
+                if model.review?.kind == .review {
+                    FullSpeedGuitarOff(player: player)
+                } else if let bpm = model.runThroughLeftOffBPM {
+                    LeftOffTempo(player: player, bpm: bpm)
+                }
+            }
             // Above the buttons it decides.
             Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
             MarkButtons { model.record($0) }
@@ -78,6 +89,7 @@ struct RunThroughOutcome: View {
             }
         }
     }
+
 }
 
 #if DEBUG
@@ -123,6 +135,12 @@ struct RunThroughOutcome: View {
             session.record(.miss)
             session.runThroughSlipped(in: previewParts.songParts[2])
         }
+    }
+
+    #Preview("Review of a learned song, to set up") {
+        // A session on another song reviews the one the library can play.
+        coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong)
+            .focusedSceneValue(\.player, PlayerModel.preview())
     }
 
     #Preview("Review clean") {

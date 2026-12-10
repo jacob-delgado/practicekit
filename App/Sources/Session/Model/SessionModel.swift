@@ -78,6 +78,9 @@ final class SessionModel {
     /// The song's practice before this session, read as it starts: how
     /// far it is past full speed.
     private(set) var songBefore = SongPracticed()
+    /// The review's song's practice before this session, when it isn't
+    /// the session's song: where a play-through was left off.
+    private(set) var reviewSongBefore = SongPracticed()
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
 
@@ -126,17 +129,6 @@ final class SessionModel {
         }
         readSongBefore()
         wakeLock.hold(true)
-    }
-
-    /// Reads the song's practice before this session: as it starts, and
-    /// again once a correction of its tempo moves the tempos it was held at.
-    func readSongBefore() {
-        guard let songPath, let person = record.person else { return }
-        problems.attempt(.notRead("how far this song is past full speed")) { [self] in
-            songBefore = try SongPracticed(
-                of: songPath, for: person, in: journal, before: record.startedAt,
-                inARow: rules.cleanToPass)
-        }
     }
 
     /// What a move the run refused needs: nothing. The run refuses one it
@@ -702,5 +694,29 @@ extension SessionModel {
             return Self.nothingToDo(error)
         }
         keepRunThrough()
+    }
+}
+
+/// What was practiced before the session, read as it starts.
+extension SessionModel {
+    /// Reads the song's practice before this session, and the review's
+    /// song's: as it starts, and again once a correction of a tempo moves
+    /// the tempos it was held at.
+    func readSongBefore() {
+        guard let person = record.person else { return }
+        if let songPath {
+            problems.attempt(.notRead("how far this song is past full speed")) { [self] in
+                songBefore = try SongPracticed(
+                    of: songPath, for: person, in: journal, before: record.startedAt,
+                    inARow: rules.cleanToPass)
+            }
+        }
+        if let review, review.path != songPath {
+            problems.attempt(.notRead("where the review's song was left off")) { [self] in
+                reviewSongBefore = try SongPracticed(
+                    of: review.path, for: person, in: journal, before: record.startedAt,
+                    inARow: rules.cleanToPass)
+            }
+        }
     }
 }
