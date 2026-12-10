@@ -51,8 +51,7 @@ struct ScaleChooser: View {
     /// out where a numbered one plays the same notes (F♯ major
     /// pentatonic's, which is its box 1), so no two segments are one shape.
     private static func shapes(of scale: Scale) -> [ScalePosition] {
-        let count = scale.type.intervals.count == 7 ? 7 : 5
-        let numbered = (1...count).map(ScalePosition.number)
+        let numbered = ScalePosition.numbered
         let open = places(of: scale, in: .open)
         let openIsABox = numbered.contains { places(of: scale, in: $0) == open }
         return ((openIsABox ? [] : [.open]) + numbered)

@@ -47,7 +47,7 @@ private struct HowToPlayLines: View {
     }
 
     private var lines: [String] {
-        [shapeLine].compactMap(\.self) + [Self.frettingLine, handLine]
+        [shapeLine].compactMap(\.self) + [Self.frettingLine, handLine] + reachLines
             + [movesLine, stretchLine].compactMap(\.self)
             + [Self.pickingLine, step.clickAdvice(during: part), Self.evennessLine]
             + [colorLine].compactMap(\.self)
@@ -80,6 +80,17 @@ private struct HowToPlayLines: View {
         }
         return
             "Start with your first finger at fret \(hand.start) on the \(Self.name(hand.startString)) string."
+    }
+
+    /// "Your first finger reaches back to fret 4 for B on the G string.":
+    /// one note a fret behind, the hand staying where it is.
+    private var reachLines: [String] {
+        hand.reaches.map { reach in
+            let pitch = Fretboard.pitch(string: reach.string, fret: reach.fret)
+            let note = zip(step.scale.pitchClasses, step.scale.notes).first { $0.0 == pitch }?.1
+            return "Your first finger reaches back to fret \(reach.fret) for \(note ?? "the note") "
+                + "on the \(Self.name(reach.string)) string."
+        }
     }
 
     private var movesLine: String? {
@@ -163,6 +174,10 @@ private func howToPlayPreview(
 
 #Preview("G Mixolydian, position 1") {
     howToPlayPreview(Scale(key: PitchClass(7), type: .mixolydian), .number(1))
+}
+
+#Preview("A natural minor, position 1: a reach back") {
+    howToPlayPreview(Scale(key: PitchClass(9), type: .naturalMinor), .number(1))
 }
 
 #Preview("A minor pentatonic, position 1: not a mode") {

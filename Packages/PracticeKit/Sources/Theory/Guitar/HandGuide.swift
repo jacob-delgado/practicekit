@@ -17,12 +17,29 @@ public struct HandGuide: Hashable, Sendable {
         }
     }
 
+    /// The first finger reaching back a fret for one string's lowest note,
+    /// the hand staying where it is.
+    public struct Reach: Hashable, Sendable {
+        /// The string, 1 (high E) to 6 (low E).
+        public let string: Int
+        /// The fret the first finger reaches back to.
+        public let fret: Int
+
+        /// A reach back to `fret` on `string`.
+        public init(string: Int, fret: Int) {
+            self.string = string
+            self.fret = fret
+        }
+    }
+
     /// The lowest string with a fretted note, where the hand starts.
     public let startString: Int
     /// The fret under the first finger on that string.
     public let start: Int
     /// The moves, from the low strings to the high.
     public let moves: [Move]
+    /// Where the first finger reaches back a fret, low strings first.
+    public let reaches: [Reach]
     /// The strings, low to high, whose three notes span two whole steps.
     public let stretches: [Int]
     /// The fingers the position uses, first finger first: in the open
@@ -44,10 +61,18 @@ extension Fretboard {
         let start = places.first?.fret ?? 1
         let startString = places.first?.string ?? 6
         var moves: [HandGuide.Move] = []
+        var reaches: [HandGuide.Reach] = []
         var hand = start
-        for place in places.dropFirst() where place.fret != hand {
-            moves.append(HandGuide.Move(string: place.string, frets: place.fret - hand))
-            hand = place.fret
+        for (index, place) in places.enumerated().dropFirst() where place.fret != hand {
+            // A fret back for one string, the next back where it was, is the
+            // first finger reaching, not the hand moving.
+            let next = places.dropFirst(index + 1).first
+            if place.fret == hand - 1, next.map({ $0.fret == hand }) ?? true {
+                reaches.append(HandGuide.Reach(string: place.string, fret: place.fret))
+            } else {
+                moves.append(HandGuide.Move(string: place.string, frets: place.fret - hand))
+                hand = place.fret
+            }
         }
         let stretches = (1...6).reversed().filter { string in
             let frets = notes.filter { $0.string == string }.map(\.fret).sorted()
@@ -55,8 +80,8 @@ extension Fretboard {
         }
         let fingers = Set(notes.compactMap(\.finger)).sorted()
         return HandGuide(
-            startString: startString, start: start, moves: moves, stretches: stretches,
-            fingers: fingers)
+            startString: startString, start: start, moves: moves, reaches: reaches,
+            stretches: stretches, fingers: fingers)
     }
 }
 

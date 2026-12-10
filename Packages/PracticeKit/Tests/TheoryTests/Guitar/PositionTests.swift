@@ -12,7 +12,7 @@ struct PositionTests {
 
     private static let cases: [Case] = (0..<12).flatMap { key in
         ScaleType.allCases.flatMap { type in
-            ([ScalePosition.open] + (1...7).map(ScalePosition.number)).map {
+            ([ScalePosition.open] + ScalePosition.numbered).map {
                 Case(scale: Scale(key: PitchClass(key), type: type), position: $0)
             }
         }
@@ -119,51 +119,88 @@ struct PositionTests {
         #expect(frets == 12...15)
     }
 
-    @Test func aNumberedPositionIsAnUnbrokenRunUpTheScale() {
+    @Test func aNumberedPositionMissesNoNoteOfItsRun() {
         // Act
         let numbered = Self.cases.filter { $0.position != .open && $0.scale.type != .blues }
 
-        // Assert: three notes a string for seven-note scales, two for a
-        // pentatonic, each the next note of the scale from the one before
+        // Assert: two notes a string for a pentatonic, two or three for a
+        // seven-note scale, and every note of the scale from the lowest to
+        // the highest
         for each in numbered {
             let notes = Fretboard.notes(of: each.scale, in: each.position).inPosition
-            let perString = each.scale.type.intervals.count == 7 ? 3 : 2
-            let strings = Self.strings(notes)
-            #expect(strings.allSatisfy { $0.count == perString }, "\(each.testDescription)")
-            let run = strings.reversed().flatMap { $0 }.map {
-                Fretboard.midi(string: $0.string, fret: $0.fret)
+            let perString = each.scale.type.intervals.count == 7 ? 2...3 : 2...2
+            #expect(
+                Self.strings(notes).allSatisfy { perString.contains($0.count) },
+                "\(each.testDescription)")
+            let pitches = Set(notes.map { Fretboard.midi(string: $0.string, fret: $0.fret) })
+            let low = pitches.min() ?? 0, high = pitches.max() ?? 0
+            let missing = (low...high).filter {
+                each.scale.contains(PitchClass($0)) && !pitches.contains($0)
             }
-            let steps = zip(run, run.dropFirst()).map { next in
-                (1...4).first { each.scale.contains(PitchClass(next.0 + $0)) } == next.1 - next.0
-            }
-            #expect(steps.allSatisfy { $0 }, "\(each.testDescription) \(run)")
+            #expect(missing.isEmpty, "\(each.testDescription) misses \(missing)")
         }
     }
 
-    @Test func aSevenNoteStringIsFingeredOneTwoFourOrOneThreeFour() {
+    @Test func aSevenNotePositionIsItsPentatonicBoxWithTheOtherTwoNotes() {
         // Act
         let numbered = Self.cases.filter {
             $0.position != .open && $0.scale.type.intervals.count == 7
         }
 
-        // Assert: span at most four frets; half-whole and whole-whole are
-        // 1-2-4, whole-half 1-3-4; a string from an open note counts from fret 1
+        // Assert: box N of the major or minor pentatonic on its home, every
+        // note of it, one finger a fret; a string stretching two whole steps
+        // is fingers 1, 2 and 4
         for each in numbered {
-            for string in Self.strings(
-                Fretboard.notes(of: each.scale, in: each.position).inPosition)
-            {
-                let frets = string.map(\.fret), fingers = string.map(\.finger)
-                #expect(frets[2] - frets[0] <= 4, "\(each.testDescription) \(frets)")
-                guard frets[0] > 0 else {
-                    #expect(
-                        fingers == frets.map { $0 == 0 ? nil : $0 },
-                        "\(each.testDescription) \(frets)")
-                    continue
+            let notes = Fretboard.notes(of: each.scale, in: each.position).inPosition
+            let isMajor = [ScaleType.major, .lydian, .mixolydian].contains(each.scale.type)
+            let pentatonic = Scale(
+                key: each.scale.key, type: isMajor ? .majorPentatonic : .minorPentatonic)
+            let box = Fretboard.notes(of: pentatonic, in: each.position).inPosition
+            let places = Set(notes.map { [$0.string, $0.fret] })
+            #expect(
+                box.allSatisfy { places.contains([$0.string, $0.fret]) },
+                "\(each.testDescription)")
+            for string in Self.strings(notes) {
+                let frets = string.map(\.fret), fingers = string.compactMap(\.finger)
+                #expect((frets.last ?? 0) - (frets.first ?? 0) <= 4, "\(each.testDescription)")
+                if frets.count == 3, frets[2] - frets[0] == 4 {
+                    #expect(fingers == [1, 2, 4], "\(each.testDescription) \(frets)")
                 }
-                let middle = frets[1] - frets[0] == 1 ? 2 : frets[2] - frets[1] == 1 ? 3 : 2
-                #expect(fingers == [1, middle, 4], "\(each.testDescription) \(frets) → \(fingers)")
             }
         }
+    }
+
+    /// The shapes a teacher draws, low E string first: A natural minor
+    /// from the fifth fret, the first finger reaching back for the G
+    /// string's B; A Dorian the same with F♯ a fret above each F; C major
+    /// from the seventh.
+    @Test(arguments: [
+        (
+            "A", ScaleType.naturalMinor,
+            [[5, 7, 8], [5, 7, 8], [5, 7], [4, 5, 7], [5, 6, 8], [5, 7, 8]]
+        ),
+        ("A", .dorian, [[5, 7, 8], [5, 7, 9], [5, 7], [4, 5, 7], [5, 7, 8], [5, 7, 8]]),
+        ("A", .phrygian, [[5, 6, 8], [5, 7, 8], [5, 7, 8], [5, 7], [5, 6, 8], [5, 6, 8]]),
+        ("C", .major, [[8, 10], [7, 8, 10], [7, 9, 10], [7, 9, 10], [8, 10], [7, 8, 10]]),
+        ("C", .lydian, [[8, 10], [7, 9, 10], [7, 9, 10], [7, 9], [7, 8, 10], [7, 8, 10]]),
+    ])
+    func positionOneIsTheShapeATeacherDraws(key: String, type: ScaleType, frets: [[Int]]) throws {
+        // Arrange
+        let scale = Scale(key: try #require(PitchClass(name: key)), type: type)
+
+        // Act
+        let notes = Fretboard.notes(of: scale, in: .number(1)).inPosition
+
+        // Assert
+        #expect(Self.strings(notes).reversed().map { $0.map(\.fret) } == frets)
+    }
+
+    @Test func everyScaleHasFiveNumberedPositions() {
+        // Act
+        let numbered = ScalePosition.numbered
+
+        // Assert
+        #expect(numbered == (1...5).map(ScalePosition.number))
     }
 
     @Test func theOpenPositionMissesNoNoteOfItsRun() {

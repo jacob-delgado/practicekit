@@ -6,19 +6,30 @@ struct HandGuideTests {
         Scale(key: try #require(PitchClass(name: "G")), type: .mixolydian)
     }
 
-    @Test func aBoxSaysWhereTheHandStartsMovesAndStretches() throws {
+    @Test func aPositionSaysWhereTheHandStartsReachesAndStretches() throws {
         // Act
         let hand = Fretboard.hand(for: try Self.mixolydian(), in: .number(1))
 
-        // Assert: first finger at fret 3 on the low E; up a fret for the G
-        // string and again for the B; two whole steps on the low E, A and D
+        // Assert: first finger at fret 2 from the low E; on the high E it
+        // reaches back to fret 1 for F and stretches two whole steps
         #expect(hand.startString == 6)
-        #expect(hand.start == 3)
-        #expect(
-            hand.moves == [
-                HandGuide.Move(string: 3, frets: 1), HandGuide.Move(string: 2, frets: 1),
-            ])
-        #expect(hand.stretches == [6, 5, 4])
+        #expect(hand.start == 2)
+        #expect(hand.moves.isEmpty)
+        #expect(hand.reaches == [HandGuide.Reach(string: 1, fret: 1)])
+        #expect(hand.stretches == [1])
+    }
+
+    @Test func theFirstFingerReachesBackAFretForOneNote() throws {
+        // Arrange
+        let aMinor = Scale(key: try #require(PitchClass(name: "A")), type: .naturalMinor)
+
+        // Act
+        let hand = Fretboard.hand(for: aMinor, in: .number(1))
+
+        // Assert: B on the G string at fret 4, the hand staying at fret 5
+        #expect(hand.start == 5)
+        #expect(hand.reaches == [HandGuide.Reach(string: 3, fret: 4)])
+        #expect(hand.moves.isEmpty)
     }
 
     @Test func boxThreeMovesUpAFretForTheBString() throws {
@@ -62,18 +73,19 @@ struct HandGuideTests {
         // note on that string sits under the finger the board shows
         for home in 0..<12 {
             let scale = Scale(key: PitchClass(home), type: type)
-            for position in [ScalePosition.open] + (1...5).map(ScalePosition.number) {
+            for position in [ScalePosition.open] + ScalePosition.numbered {
                 let hand = Fretboard.hand(for: scale, in: position)
                 let notes = Fretboard.notes(of: scale, in: position).inPosition
                 var at = hand.start
                 for string in (1...6).reversed() {
                     at += hand.moves.first { $0.string == string }?.frets ?? 0
+                    let reach = hand.reaches.first { $0.string == string }?.fret
                     let fretted = notes.filter { $0.string == string && $0.fret > 0 }.min {
                         $0.fret < $1.fret
                     }
                     if let fretted, let finger = fretted.finger {
                         #expect(
-                            fretted.fret - finger + 1 == at,
+                            fretted.fret - finger + 1 == reach ?? at,
                             "\(scale.name) \(position.name) string \(string)")
                     }
                 }
