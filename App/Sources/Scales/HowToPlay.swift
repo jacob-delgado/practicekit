@@ -106,7 +106,7 @@ private struct HowToPlayLines: View {
     /// 3": one finger a fret, only those the position uses, each named in
     /// full so "third" can't be read as a fret.
     private static func fretsLine(_ fingers: [Int]) -> String {
-        let names = ["first", "second", "third", "pinky"]
+        let names = ["first", "second", "third", "little"]
         let clauses = fingers.map { finger in
             let your = finger == fingers.first ? "Your" : "your"
             return "\(your) \(names[min(max(finger, 1), 4) - 1]) finger plays fret \(finger)"
