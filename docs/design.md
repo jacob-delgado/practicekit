@@ -2000,7 +2000,9 @@ the last; or else the first ("This step has time for one part of Harbor
 Road: the Bridge, where it slipped last time. Play it once with the
 band, its guitar off, at full speed (92 BPM), from the bar before.";
 "…: the Chorus, after the Verse you played last time."; "…: the
-Verse."), with **Loop the Bridge** to set it up. A miss then doesn't ask where it slipped. A song with no parts
+Verse."), with one button to set it up: **Set Up the Bridge** loops it
+at full speed with the song's guitar off; for a play-through, **Loop the
+Bridge at 80 BPM** loops it where the song was left off. A miss then doesn't ask where it slipped. A song with no parts
 marked plays whole, over its minutes.
 
 | Length | Steps and weights |

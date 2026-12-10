@@ -3,11 +3,14 @@ import SwiftUI
 
 /// Sets the song up for a run that tests it, as a cold run that can count
 /// or a review: full speed, in the band's key, and the song's guitar off
-/// for the person to play; gone once it is, however it was set, a line in
-/// its place saying what is off. What was played before is forgotten: a
-/// few bars heard slower, with the guitar, are none of the run.
+/// for the person to play, and for a review of one part, `part`, that
+/// part looped as ``LoopPart`` loops it; gone once it is, however it was
+/// set, a line in its place saying what is off. What was played before
+/// is forgotten: a few bars heard slower, with the guitar, are none of
+/// the run.
 struct FullSpeedGuitarOff: View {
     let player: PlayerModel
+    var part: SongFocus.Part?
 
     /// What is off once it is set, said, not only in the help, as the
     /// person hears less of the song: the "other" stem holds keys and pads
@@ -15,15 +18,23 @@ struct FullSpeedGuitarOff: View {
     static let guitarOff = "The song's guitar is off, and keys and pads with it."
 
     var body: some View {
-        if player.speed != 1 || !player.guitarIsSilent || player.keyShift != .none {
-            Button("Set Full Speed, Guitar Off") {
+        let loop = part.map { LoopPart.loop(of: $0, on: player) }
+        let isLooped = loop.map { LoopPart.isLooping(player, over: $0) } ?? true
+        if player.speed != 1 || !player.guitarIsSilent || player.keyShift != .none || !isLooped {
+            Button(
+                part.map { "Set Up the \($0.name)" }
+                    ?? "Set Full Speed, Guitar Off"
+            ) {
+                if let loop { player.setLoop(loop) }
                 player.speed = 1
                 player.keyShift = .none
                 player.turnGuitarOff()
                 player.forgetPlayed()
             }
             .help(
-                "Play at full speed, in the song's own key, with the song's guitar off (No guitar in the mixer, which turns off keys and pads too)"
+                (part.map { "Loop the \($0.name) from a bar before it to a bar after, and play it" }
+                    ?? "Play")
+                    + " at full speed, in the song's own key, with the song's guitar off (No guitar in the mixer, which turns off keys and pads too)"
             )
         } else {
             Text(Self.guitarOff).fixedSize(horizontal: false, vertical: true)

@@ -15,13 +15,16 @@ struct RunThroughCoach: View {
         switch runThrough.phase {
         case .awaitingRun:
             Text(model.runThroughPrompt).fixedSize(horizontal: false, vertical: true)
+            // One button sets the run up: a part is looped as it sets the
+            // tempo, not by a second button beside it.
             if let player {
                 if model.review?.kind == .review {
-                    FullSpeedGuitarOff(player: player)
+                    FullSpeedGuitarOff(player: player, part: model.reviewPart)
+                } else if let part = model.reviewPart {
+                    LoopPart(player: player, part: part, bpm: model.runThroughLeftOffBPM)
                 } else if let bpm = model.runThroughLeftOffBPM {
                     LeftOffTempo(player: player, bpm: bpm)
                 }
-                if let part = model.reviewPart { LoopPart(player: player, part: part) }
             }
             // Above the buttons it decides.
             Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
