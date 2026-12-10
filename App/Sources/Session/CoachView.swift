@@ -26,6 +26,7 @@ struct CoachView: View {
                 if let canCount = model.coldRunCanCount {
                     Text(canCount).fixedSize(horizontal: false, vertical: true)
                     fullSpeedNoGuitar
+                    recordForTheTeacher
                 }
                 leftOffTempo
                 // Above the buttons it decides.
@@ -131,6 +132,26 @@ struct CoachView: View {
             .help(
                 "Play at full speed with the song's guitar off (No guitar in the mixer, which turns off keys and pads too)"
             )
+        }
+    }
+
+    /// Once set up for a cold run that can count, a take of it for the
+    /// teacher: a beginner grades their own Clean generously, and the
+    /// claim that the song is learned rests on this run. The take stops
+    /// as the run is marked, and the next report lists it under the
+    /// session.
+    @ViewBuilder
+    private var recordForTheTeacher: some View {
+        if let player, player.speed == 1, player.guitarIsSilent {
+            if !player.isRecording {
+                Button("Record This Run for Your Teacher") { player.recordTheRun() }
+                    .help(
+                        "Plays the song and records you along with it; the take stops when you mark the run"
+                    )
+            } else if player.recordingIsTheRuns {
+                Text("Recording this run: it stops when you mark it, and your next report has it.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
