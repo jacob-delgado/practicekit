@@ -2,15 +2,17 @@ import Charts
 import Quiz
 import SwiftUI
 
-/// After today's quiz: the score, points, time and streak, each topic's
-/// rating and today's change, the last 30 days, and every question with
-/// its answer and why.
+/// After today's quiz: the score, points, time and streak, every question
+/// with its answer and why, then each topic's rating and today's change
+/// and the last 30 days. The questions come before the charts: they are
+/// what a learner acts on.
 struct QuizResults: View {
     let model: QuizModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             Summary(model: model)
+            QuestionList(asked: model.asked)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Your rating in each topic").font(.title3.weight(.semibold))
                 Text("It rises with right answers, more for hard ones, and falls with misses.")
@@ -28,7 +30,6 @@ struct QuizResults: View {
                 )
             }
             LastThirtyDays(days: model.summary.recentDays, daysEver: model.summary.quizDays)
-            QuestionList(asked: model.asked)
         }
     }
 }
@@ -95,7 +96,7 @@ private struct Summary: View {
 
     private var pointsRule: some View {
         Text(
-            "A right answer earns 10 points at Beginner up to 50 at Expert, and 50% more within 10 seconds, 25% more within 20, timed for a sound from the last time you play it. Taking your time never costs anything."
+            "A right answer earns 10 points at Beginner up to 50 at Expert, and 50% more within 10 seconds, 25% more within 20, timed for a sound from the last time you play it. Speed adds bonus points but never lowers your rating."
         )
         .font(.callout)
         .fixedSize(horizontal: false, vertical: true)
