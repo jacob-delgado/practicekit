@@ -312,7 +312,7 @@ final class SessionModel {
     }
     /// What the step's player showed as it closed, as the person went to
     /// another screen: a run marked there is taken as played so
-    /// (SessionModel+FirstRun.swift).
+    /// (SessionModel+Played.swift).
     @ObservationIgnored var stepShown: StepShown?
     /// The capo on the person's guitar, from the player showing the
     /// session's song in standard tuning; nil otherwise. The song's chord
