@@ -14,7 +14,7 @@ final class DrillChoiceUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
 
-        // Act: F major, position 3 (frets 5 to 10), for five minutes
+        // Act: F major, position 3 (frets 5 to 8), for five minutes
         app.buttons["Choose Scale…"].click()
         XCTAssertTrue(
             app.sheets.radioGroups.matching(identifier: "Key").firstMatch.waitForExistence(
@@ -24,10 +24,10 @@ final class DrillChoiceUITests: XCTestCase {
             NSPredicate(format: "label BEGINSWITH %@", "Major (Ionian)")
         )
         .firstMatch.click()
-        app.pick("5–10", in: "Position")
+        app.pick("5–8", in: "Position")
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
-                NSPredicate(format: "value BEGINSWITH %@", "F major: position 3, frets 5 to 10")
+                NSPredicate(format: "value BEGINSWITH %@", "F major: position 3, frets 5 to 8")
             ).firstMatch.exists)
         try app.auditAccessibility()
 
@@ -48,7 +48,7 @@ final class DrillChoiceUITests: XCTestCase {
         let place = app.staticTexts.matching(
             NSPredicate(
                 format: "value BEGINSWITH %@ OR label BEGINSWITH %@",
-                "Position 3, frets 5 to 10.", "Position 3, frets 5 to 10."))
+                "Position 3, frets 5 to 8.", "Position 3, frets 5 to 8."))
         XCTAssertTrue(place.firstMatch.exists)
 
         // Act: finish, and open the journal
@@ -224,8 +224,8 @@ final class DrillChoiceUITests: XCTestCase {
         try app.auditAccessibility()
     }
 
-    /// G major's shape with F, the hand moving up a fret at the G string
-    /// and again at the B; picked and fretted as any scale; then to the
+    /// G major's shape with F, the first finger reaching back a fret for
+    /// it on the high E; picked and fretted as any scale; then to the
     /// click, evenly, listening for F.
     @MainActor
     private func assertHowToPlaysGMixolydian(_ howTo: XCUIElement) {
@@ -233,7 +233,7 @@ final class DrillChoiceUITests: XCTestCase {
             howTo.staticTexts["Play G major's position 1 with F in place of each F♯."].exists)
         XCTAssertTrue(
             howTo.staticTexts[
-                "Move your hand up 1 fret for the G string, then up 1 fret for the B string."
+                "Your first finger reaches back to fret 1 for F on the high E string."
             ]
             .exists)
         XCTAssertTrue(howTo.staticTexts["Alternate your pick: down, up, down, up."].exists)

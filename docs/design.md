@@ -755,7 +755,15 @@ suggestion the user takes is recorded.
   Dorian and Phrygian), positions (open, frets 0–4, then numbered from
   the root on the low E, so position 1 can sit above position 3, and
   never with an open string, a box that would reach the nut played an
-  octave up, A minor pentatonic's box 4 at frets 12 to 15; the
+  octave up, A minor pentatonic's box 4 at frets 12 to 15; five for
+  every scale: a pentatonic's boxes, and a seven-note scale's its major
+  or minor pentatonic's box with its two other notes, one finger a fret,
+  each in the box where it fits, for a mode on the string where its
+  major or minor has the note it changes, so one dot moves a fret, or
+  else the first finger reaching back a fret or the little finger one
+  up: A natural minor's position 1 at frets 4 to 8, B on the G string's
+  fourth fret, and A Dorian's the same with F♯ a fret above each F;
+  the
   step's header names the frets: "Position 1 (box 1), frets 5 to 8.", a
   pentatonic's or the blues scale's position also named as players call
   it, a box) on a 15-fret neck with notes outside the position faded, an
@@ -784,8 +792,11 @@ suggestion the user takes is recorded.
   starts, after how the hand sits and presses ("Thumb behind the neck.
   One finger per fret where the shape allows, fingertips just behind the
   fret, pressing only hard enough to ring, fingers hovering close."),
-  where the hand moves up for a string, and which strings stretch two
-  whole steps (fingers 1, 2 and 4); in the open position, which finger
+  where the first finger reaches back a fret for one note ("Your first
+  finger reaches back to fret 4 for B on the G string."), where the
+  hand moves up or back for a string (up a fret for box 3's B string),
+  and which strings stretch two whole steps (fingers 1, 2 and 4); in
+  the open position, which finger
   plays each fret ("your second finger plays fret 2 and your third finger
   plays fret 3"), and where it is position 1's shape at the nut (E minor
   pentatonic's), that the nut does the first finger's job; how to pick

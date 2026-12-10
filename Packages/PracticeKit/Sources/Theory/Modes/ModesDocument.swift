@@ -76,7 +76,7 @@ public enum ModesDocument {
         }
         let positions = ModesDocument.homes.flatMap { home in
             Mode.allCases.compactMap(\.scaleType).filter { $0.mode != nil }.flatMap { type in
-                ([ScalePosition.open] + (1...7).map(ScalePosition.number)).map {
+                ([ScalePosition.open] + ScalePosition.numbered).map {
                     Position(scale: Scale(key: home, type: type), position: $0)
                 }
             }

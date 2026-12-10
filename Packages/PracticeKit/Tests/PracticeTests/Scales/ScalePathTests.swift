@@ -60,7 +60,12 @@ struct ScalePathTests {
         #expect(ScaleStep(id: gMajor.id) == gMajor)
     }
 
-    @Test(arguments: ["", "9-minorPentatonic", "x-major-1", "9-flamenco-1", "9-major-high"])
+    /// Every scale has five positions; a seven-note scale's sixth and
+    /// seventh, from before they were built on the boxes, name none.
+    @Test(arguments: [
+        "", "9-minorPentatonic", "x-major-1", "9-flamenco-1", "9-major-high", "9-naturalMinor-6",
+        "0-major-7", "9-minorPentatonic-0",
+    ])
     func anIDThatNamesNoScaleReadsAsNone(id: String) {
         // Act & Assert
         #expect(ScaleStep(id: id) == nil)

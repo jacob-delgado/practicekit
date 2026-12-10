@@ -51,7 +51,7 @@ public struct ScaleStep: Hashable, Sendable {
         let position: ScalePosition
         if parts[2] == "open" {
             position = .open
-        } else if let number = Int(parts[2]) {
+        } else if let number = Int(parts[2]), ScalePosition.numbered.contains(.number(number)) {
             position = .number(number)
         } else {
             return nil

@@ -88,34 +88,6 @@ struct FretboardTests {
         #expect(notes.filter { $0.string == 6 }.map(\.fret) == [8, 10])
     }
 
-    @Test func aSevenNoteScalePlaysThreeNotesPerString() throws {
-        // Act
-        let notes = Fretboard.notes(
-            of: Scale(key: try #require(PitchClass(name: "G")), type: .major), in: .number(1)
-        ).inPosition
-
-        // Assert
-        #expect(notes.count == 18)
-        #expect(notes.filter { $0.string == 6 }.map(\.fret) == [3, 5, 7])
-    }
-
-    @Test func aSevenNoteScaleIsFingeredStringByString() throws {
-        // Act
-        let notes = Fretboard.notes(
-            of: Scale(key: try #require(PitchClass(name: "G")), type: .major), in: .number(1)
-        ).inPosition
-
-        // Assert: each string starts on the index; whole-whole and
-        // half-whole are 1-2-4, whole-half is 1-3-4
-        let fingers = (1...6).map { string in
-            notes.filter { $0.string == string }.sorted { $0.fret < $1.fret }.map(\.finger)
-        }
-        #expect(fingers[5] == [1, 2, 4])  // low E: G A B, frets 3 5 7
-        #expect(fingers[3] == [1, 2, 4])  // D: F♯ G A, frets 4 5 7
-        #expect(fingers[1] == [1, 3, 4])  // B: E F♯ G, frets 5 7 8
-        #expect(fingers[0] == [1, 3, 4])  // high E: A B C, frets 5 7 8
-    }
-
     @Test func noStringAsksOneFingerForTwoFrets() throws {
         // Act
         let all = (0..<12).flatMap { key in
