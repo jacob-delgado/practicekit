@@ -27,6 +27,22 @@ struct TakeRecordingTests {
         #expect(same == [0.1, 0.2, 0.3])
     }
 
+    @Test(arguments: [1.0, 0.5])
+    func aTakeBegunBeforeTheSongKeepsWhatAnswersTheSong(speed: Double) {
+        // Arrange: a second of playing, its first quarter second before the
+        // song, as a take recorded from a count-in's first click is
+        let samples = (0..<44_100).map(Float.init)
+        let early = 11_024
+
+        // Act
+        let take = Take(samples: samples, sourceStart: -Int(Double(early) * speed), speed: speed)
+
+        // Assert: it starts with the song, on the sample that answers it
+        #expect(take.sourceStart == 0)
+        #expect(take.samples.first == Float(early))
+        #expect(take.samples.count == samples.count - early)
+    }
+
     @Test func aRecordingStartsWhereTheSongIs() throws {
         // Arrange: offline, a second into the song
         let rate = 44_100.0

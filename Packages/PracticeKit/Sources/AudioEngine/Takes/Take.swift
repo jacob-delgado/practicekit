@@ -15,11 +15,14 @@ public final class Take: Sendable, Identifiable {
     public let speed: Double
 
     /// A take of `samples`, recorded at `speed` from song frame
-    /// `sourceStart`.
+    /// `sourceStart`. One begun before the song, as one recorded from a
+    /// count-in's first click is, keeps only what answers the song: from
+    /// the sample played against its first frame.
     public init(samples: [Float], sourceStart: Int, speed: Double, id: UUID = UUID()) {
+        let early = sourceStart < 0 ? Int((Double(-sourceStart) / speed).rounded()) : 0
         self.id = id
-        self.samples = samples
-        self.sourceStart = sourceStart
+        self.samples = Array(samples.dropFirst(early))
+        self.sourceStart = max(0, sourceStart)
         self.speed = speed
     }
 
