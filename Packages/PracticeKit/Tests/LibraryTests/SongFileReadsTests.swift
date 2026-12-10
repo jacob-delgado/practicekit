@@ -1,0 +1,191 @@
+import Foundation
+import Library
+import Testing
+
+/// A screen's reads of a song's files: one it couldn't read is never saved
+/// over, and Try Again reads it again, however the person got there.
+@MainActor
+struct SongFileReadsTests {
+    private static let sections = URL(filePath: "/Users/sam/Music/PracticeKit/Song A/sections.json")
+    private static let settings = URL(filePath: "/Users/sam/Music/PracticeKit/Song A/practice.json")
+
+    /// A screen whose sections couldn't be read until `isAway` is false.
+    private final class Drive {
+        var isAway = true
+    }
+
+    private static func unreadSections(
+        _ problems: LibraryProblems, drive: Drive = Drive()
+    ) -> SongFileReads {
+        let reads = SongFileReads(problems: problems)
+        reads.read("Song A's sections", file: sections) {
+            if drive.isAway { throw SongFile.Failure.unreadable }
+        }
+        return reads
+    }
+
+    @Test func aFileThatCouldntBeReadIsSaidOnceTheScreenSaysSo() {
+        // Arrange
+        let problems = LibraryProblems()
+        let reads = Self.unreadSections(problems)
+        #expect(problems.message == nil)
+
+        // Act
+        reads.sayUnread()
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't read Song A's sections, so what was saved isn't shown; it's still in "
+                + "the song's folder. Check that your library's drive is connected and that you "
+                + "can open the file in Finder, then click Try Again.")
+        #expect(problems.toShowInFinder == [Self.sections])
+    }
+
+    @Test func aChangeOverAFileThatCouldntBeReadIsRefusedAndSaid() {
+        // Arrange
+        let problems = LibraryProblems()
+        let reads = Self.unreadSections(problems)
+
+        // Act
+        let allowed = reads.allowsChange(to: Self.sections, .isNotMade)
+
+        // Assert
+        #expect(!allowed)
+        #expect(
+            problems.message
+                == "Your change to Song A's sections wasn't saved: what was saved before couldn't "
+                + "be read, and saving would have erased it. Check that your library's drive is "
+                + "connected and that you can open the file in Finder, click Try Again, then make "
+                + "your change again.")
+        #expect(problems.toShowInFinder == [Self.sections])
+    }
+
+    @Test func aChangeToAnotherFileOfTheSongIsAllowed() {
+        // Arrange
+        let problems = LibraryProblems()
+        let reads = Self.unreadSections(problems)
+
+        // Act & Assert
+        #expect(reads.allowsChange(to: Self.settings, .isNotMade))
+    }
+
+    @Test func tryAgainOnARefusedChangeReadsTheFileEvenAfterTheReadWasDismissed() {
+        // Arrange: the read's failure dismissed, a change refused, and the
+        // drive back
+        let problems = LibraryProblems()
+        let drive = Drive()
+        let reads = Self.unreadSections(problems, drive: drive)
+        reads.sayUnread()
+        problems.dismiss()
+        _ = reads.allowsChange(to: Self.sections, .isNotMade)
+        drive.isAway = false
+
+        // Act
+        problems.tryAgain()
+
+        // Assert: read, so a change may be made
+        #expect(problems.message == nil)
+        #expect(reads.allowsChange(to: Self.sections, .isNotMade))
+    }
+
+    @Test func anotherScreensReadDoesntVouchForAFileThisOneCouldntRead() {
+        // Arrange: this screen couldn't read the sections; another could
+        let problems = LibraryProblems()
+        let reads = Self.unreadSections(problems)
+        let other = SongFileReads(problems: problems)
+
+        // Act
+        other.read("Song A's sections", file: Self.sections) {}
+
+        // Assert
+        #expect(!reads.allowsChange(to: Self.sections, .isNotMade))
+    }
+
+    @Test func aRefusedChangeTriedAgainThatStillCantReadSaysTheRead() {
+        // Arrange
+        let problems = LibraryProblems()
+        let reads = Self.unreadSections(problems)
+        _ = reads.allowsChange(to: Self.sections, .isNotMade)
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(
+            problems.message?.hasPrefix(
+                "Still couldn't read Song A's sections, so what was saved isn't shown") == true)
+        #expect(!reads.allowsChange(to: Self.sections, .isNotMade))
+    }
+
+    @Test func aChangeThatLastsUntilTheSongIsLeftIsSaidOnce() {
+        // Arrange: a fader moved, its refusal said and dismissed
+        let problems = LibraryProblems()
+        let reads = Self.unreadSections(problems)
+        var saved = false
+        reads.save("Song A's sections", file: Self.sections, ifUnread: .lastsUntilLeft) {
+            saved = true
+        }
+        let said = problems.message
+        problems.dismiss()
+
+        // Act: moved again
+        reads.save("Song A's sections", file: Self.sections, ifUnread: .lastsUntilLeft) {
+            saved = true
+        }
+
+        // Assert
+        #expect(!saved)
+        #expect(
+            said
+                == "Your change to Song A's sections lasts only until you leave the song: what was "
+                + "saved before couldn't be read, and saving would have erased it. Check that "
+                + "your library's drive is connected and that you can open the file in Finder, "
+                + "then click Try Again to put back what was saved.")
+        #expect(problems.message == nil)
+    }
+
+    @Test func aFileReadSavesThroughTheNotice() {
+        // Arrange
+        let problems = LibraryProblems()
+        let reads = SongFileReads(problems: problems)
+        reads.read("Song A's sections", file: Self.sections) {}
+        var saved = false
+
+        // Act
+        let worked = reads.save("Song A's sections", file: Self.sections) { saved = true }
+
+        // Assert
+        #expect(saved && worked)
+    }
+
+    @Test func aDamagedFileSetAsideIsSaidAndCanBeChanged() {
+        // Arrange
+        let problems = LibraryProblems()
+        let reads = SongFileReads(problems: problems)
+        reads.read("Song A's sections", file: Self.sections) {
+            throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
+        }
+
+        // Act
+        reads.sayUnread()
+
+        // Assert
+        #expect(problems.message?.hasSuffix("as sections.damaged.json.") == true)
+        #expect(reads.allowsChange(to: Self.sections, .isNotMade))
+    }
+
+    @Test func aReadIsSaidOnlyOnce() {
+        // Arrange: said, then dismissed
+        let problems = LibraryProblems()
+        let reads = Self.unreadSections(problems)
+        reads.sayUnread()
+        problems.dismiss()
+
+        // Act: the screen says what it couldn't read again
+        reads.sayUnread()
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+}

@@ -23,9 +23,19 @@ final class ChordLane {
     private(set) var problem: String?
     /// The song's beats in seconds, once found, which a draft follows.
     @ObservationIgnored var beats: [Double] = []
+    /// The player's reads of the song's files: chords it couldn't read are
+    /// never saved over or removed.
+    private let reads: SongFileReads
 
-    init(folder: URL) {
+    init(folder: URL, reads: SongFileReads) {
         self.folder = folder
+        self.reads = reads
+    }
+
+    /// Whether the chords may be changed: not while they couldn't be read,
+    /// which is said, as a change would erase them.
+    private var mayChange: Bool {
+        reads.allowsChange(to: ChordTimeline.url(in: folder), .isNotMade)
     }
 
     /// Reads the chords kept beside the song.
@@ -35,7 +45,7 @@ final class ChordLane {
 
     /// Finds a first draft from the guitar and bass, replacing what's here.
     func findDraft(stems: StemFiles, key: KeyEstimate?, tuningOffset: Double) async {
-        guard !isFinding else { return }
+        guard !isFinding, mayChange else { return }
         isFinding = true
         defer { isFinding = false }
         let beats = beats
@@ -71,6 +81,7 @@ final class ChordLane {
 
     /// Starts `chord` at `time`.
     func add(_ chord: Chord, at time: Double) {
+        guard mayChange else { return }
         var timeline = timeline ?? ChordTimeline()
         timeline.add(chord, at: time)
         keep(timeline)
@@ -78,6 +89,7 @@ final class ChordLane {
 
     /// Removes every chord.
     func clear() {
+        guard mayChange else { return }
         do {
             try ChordTimeline.remove(from: folder)
             timeline = nil

@@ -13,6 +13,8 @@ public final class LibraryProblems {
     public struct Problem: Hashable {
         fileprivate enum Kind: Hashable {
             case notSaved, notRead, songFileNotRead, notListed, other
+            /// A change refused over a song file that couldn't be read.
+            case refused(SongFileReads.RefusedChange)
         }
 
         fileprivate let kind: Kind
@@ -37,14 +39,17 @@ public final class LibraryProblems {
             Problem(kind: .notRead, what: what)
         }
 
-        /// `what`, one of a song's files, couldn't be read: "the song's
-        /// sections".
-        fileprivate static func songFileNotRead(_ what: String) -> Problem {
-            Problem(kind: .songFileNotRead, what: what)
+        /// `what`, one of a song's files, `file`, couldn't be read:
+        /// "Harbor Road's sections".
+        static func songFileNotRead(_ what: String, file: URL) -> Problem {
+            Problem(kind: .songFileNotRead, what: what, subject: AnyHashable(file))
         }
 
-        /// The library's songs couldn't be listed.
-        public static var songsNotListed: Problem { Problem(kind: .notListed, what: "your songs") }
+        /// The library's songs couldn't be listed by `reader`, a window's
+        /// list: each window's is tried again.
+        public static func songsNotListed(by reader: some Hashable) -> Problem {
+            Problem(kind: .notListed, what: "your songs", subject: AnyHashable(reader))
+        }
 
         /// `action` couldn't be done: "remove your goal".
         public static func couldNot(_ action: String) -> Problem {
@@ -56,22 +61,59 @@ public final class LibraryProblems {
         /// counts; any other save carries what was done at its moment (a
         /// rep, an answer), so every one is kept.
         fileprivate var isReplacedByLater: Bool {
-            kind == .notRead || kind == .songFileNotRead || kind == .notListed || subject != nil
+            kind == .notRead || kind == .notListed || subject != nil
         }
 
-        /// The file a save writes, when its subject is one.
-        fileprivate var savedFile: URL? {
-            guard kind == .notSaved else { return nil }
-            return subject?.base as? URL
-        }
-
-        fileprivate var sentence: String {
+        /// The song file it couldn't read, or wouldn't save over.
+        fileprivate var songFile: URL? {
             switch kind {
-            case .notSaved: "Couldn't save \(what)."
-            case .notRead: "Couldn't read \(what) from your journal."
-            case .songFileNotRead: "Couldn't read \(what)."
-            case .notListed: "Couldn't list \(what)."
-            case .other: "Couldn't \(what)."
+            case .songFileNotRead, .refused: subject?.base as? URL
+            case .notSaved, .notRead, .notListed, .other: nil
+            }
+        }
+
+        /// What trying it again does: a refused change reads its file
+        /// again, as nothing can be saved over it until it is read.
+        fileprivate var retried: Problem {
+            guard case .refused = kind, let songFile else { return self }
+            return .songFileNotRead(what, file: songFile)
+        }
+
+        /// The sentence, beginning "Still" when it failed `again`.
+        fileprivate func sentence(again: Bool) -> String {
+            let couldnt = again ? "Still couldn't" : "Couldn't"
+            return switch kind {
+            case .notSaved: "\(couldnt) save \(what)."
+            case .notRead: "\(couldnt) read \(what) from your journal."
+            case .songFileNotRead:
+                "\(couldnt) read \(what), so what was saved isn't shown; it's still in the "
+                    + "song's folder."
+            case .refused(.isNotMade):
+                "Your change to \(what) wasn't saved: what was saved before couldn't be read, "
+                    + "and saving would have erased it."
+            case .refused(.lastsUntilLeft):
+                "Your change to \(what) lasts only until you leave the song: what was saved "
+                    + "before couldn't be read, and saving would have erased it."
+            case .notListed: "\(couldnt) list \(what)."
+            case .other: "\(couldnt) \(what)."
+            }
+        }
+
+        /// What to do about it.
+        fileprivate var advice: String {
+            let canOpen =
+                "Check that your library's drive is connected and that you can open the file "
+                + "in Finder"
+            return switch kind {
+            case .songFileNotRead: "\(canOpen), then click Try Again."
+            case .refused(.isNotMade): "\(canOpen), click Try Again, then make your change again."
+            case .refused(.lastsUntilLeft):
+                "\(canOpen), then click Try Again to put back what was saved."
+            case .notRead, .notListed:
+                "Check that your library's drive is connected, then try again."
+            case .notSaved, .other:
+                "Check that your Mac has free space and your library's drive is connected, "
+                    + "then try again."
             }
         }
     }
@@ -108,19 +150,28 @@ public final class LibraryProblems {
             self.library = library
         }
 
-        fileprivate var sentence: String {
+        fileprivate func sentence(again: Bool) -> String {
+            let couldnt = again ? "Still couldn't" : "Couldn't"
             let names = folders.map { "“\($0)”" }
+            let kept = "They haven't been deleted, and your practice with them is kept."
             guard folders.count > 1 else {
-                return "Couldn't open the folder \(names.joined()) in your library, so its songs "
-                    + "aren't listed."
+                return "\(couldnt) open the folder \(names.joined()) in your library, so any "
+                    + "songs in it aren't listed. \(kept)"
             }
-            return "Couldn't open \(folders.count) folders in your library, "
-                + "\(names.formatted(.list(type: .and))), so their songs aren't listed."
+            return "\(couldnt) open \(folders.count) folders in your library, "
+                + "\(names.formatted(.list(type: .and))), so any songs in them aren't listed. "
+                + kept
         }
 
         fileprivate var advice: String {
-            "Check that you can open \(folders.count > 1 ? "them" : "it") in Finder, then try again."
+            let them = folders.count > 1 ? "them" : "it"
+            return "Check that you can open \(them) in Finder. If Finder can't either, select "
+                + "\(them), choose File > Get Info and give yourself Read & Write, then click "
+                + "Try Again."
         }
+
+        /// The folders, to show in Finder.
+        fileprivate var urls: [URL] { folders.map { library.appending(path: $0) } }
     }
 
     private struct Failed {
@@ -130,26 +181,17 @@ public final class LibraryProblems {
         var partly: PartlySaved?
         /// The folders a read of the library couldn't open, when it says so.
         var unopened: FoldersNotOpened?
-        /// Whether it was a save over a song file that couldn't be read,
-        /// refused, so it is never done.
-        var isOverUnread = false
+        /// Whether it failed when tried again.
+        var isAgain = false
 
         var sentence: String {
-            if let unopened { return unopened.sentence }
-            if isOverUnread {
-                return "Didn't save \(problem.what): its file couldn't be read, and saving now "
-                    + "would replace what's in it."
-            }
-            return partly.map { "Saved \($0.saved), but couldn't \($0.notDone)." }
-                ?? problem.sentence
+            if let unopened { return unopened.sentence(again: isAgain) }
+            return partly.map {
+                "Saved \($0.saved), but \(isAgain ? "still couldn't" : "couldn't") \($0.notDone)."
+            } ?? problem.sentence(again: isAgain)
         }
 
-        var advice: String {
-            if let unopened { return unopened.advice }
-            if isOverUnread { return "Try again to read it, then make your change again." }
-            return "Check that your Mac has free space and your library's drive is connected, "
-                + "then try again."
-        }
+        var advice: String { unopened?.advice ?? problem.advice }
     }
 
     /// Work that failed, oldest first; a read, or a save of a subject, only
@@ -166,10 +208,6 @@ public final class LibraryProblems {
 
     /// The song files set aside, each said until dismissed.
     private var setAside: [SetAside] = []
-    /// A song's files that couldn't be read, not since read: a save over
-    /// one would replace what's in it with what the screen shows, all
-    /// it has without it. Set as screens are made, so no view watches it.
-    @ObservationIgnored private var unreadFiles: Set<URL> = []
 
     /// Nothing has gone wrong.
     public init() {}
@@ -193,57 +231,84 @@ public final class LibraryProblems {
         return latest.sentence + " " + latest.advice
     }
 
-    /// A folder of the library to show in Finder, as one that couldn't be
-    /// opened is what's said; nil otherwise.
-    public var folderToShow: URL? {
-        guard let unopened = failed.last?.unopened, let first = unopened.folders.first else {
-            return nil
-        }
-        return unopened.library.appending(path: first)
+    /// What to show in Finder, as what's said is there: the folders of the
+    /// library that couldn't be opened, or the song file that couldn't be
+    /// read; none otherwise.
+    public var toShowInFinder: [URL] {
+        guard !isNotOpened, let latest = failed.last else { return [] }
+        if let unopened = latest.unopened { return unopened.urls }
+        return latest.problem.songFile.map { [$0] } ?? []
     }
 
     /// Whether trying again could help: there is failed work to redo.
     public var canTryAgain: Bool { !isNotOpened && !failed.isEmpty }
 
-    /// Runs `work`, unless it saves over a song file that couldn't be read
-    /// (``readSongFile(_:file:_:)``), which is refused and said. If it
-    /// throws, says `problem` and keeps `work` to try again. A read, or a
-    /// save of a subject, replaces an earlier failure of the same problem,
-    /// which it fixes if it works; any other failed save is kept until it
-    /// is saved.
+    /// Runs `work`. If it throws, says `problem` and keeps `work` to try
+    /// again. A read, or a save of a subject, replaces an earlier failure
+    /// of the same problem, which it fixes if it works; any other failed
+    /// save is kept until it is saved.
     /// Returns whether it worked, for a caller that must not keep stale
     /// data.
     @discardableResult
     public func attempt(_ problem: Problem, _ work: @escaping @MainActor () throws -> Void) -> Bool
     {
-        // Only a failure to clear changes `failed`: any change redraws every
-        // view showing the notice, and work runs as views are made.
-        if problem.isReplacedByLater, failed.contains(where: { $0.problem == problem }) {
-            failed.removeAll { $0.problem == problem }
-        }
-        // Refused for good, not kept to try again: once the file is read,
-        // what it holds stands, and this change was made without it.
-        if let file = problem.savedFile, unreadFiles.contains(file) {
-            failed.append(Failed(problem: problem, work: {}, isOverUnread: true))
-            return false
-        }
+        attempt(problem, work, isAgain: false)
+    }
+
+    @discardableResult
+    private func attempt(
+        _ problem: Problem, _ work: @escaping @MainActor () throws -> Void, isAgain: Bool
+    ) -> Bool {
+        clear(problem)
         do {
             try work()
             return true
         } catch {
-            failed.append(
-                Failed(
-                    problem: problem, work: work, partly: error as? PartlySaved,
-                    unopened: error as? FoldersNotOpened))
+            say(problem, failedWith: error, retry: work, isAgain: isAgain)
             return false
         }
     }
 
-    /// Redoes every failed work, oldest first; what fails again is said again.
+    /// Stops saying an earlier failure `problem` replaces. Only a failure
+    /// to clear changes `failed`: any change redraws every view showing
+    /// the notice, and work runs as views are made.
+    private func clear(_ problem: Problem) {
+        if problem.isReplacedByLater, failed.contains(where: { $0.problem == problem }) {
+            failed.removeAll { $0.problem == problem }
+        }
+    }
+
+    /// Says `problem`, whose work failed with `error`; Try Again runs
+    /// `retry`.
+    func say(
+        _ problem: Problem, failedWith error: any Error,
+        retry: @escaping @MainActor () throws -> Void, isAgain: Bool = false
+    ) {
+        clear(problem)
+        failed.append(
+            Failed(
+                problem: problem, work: retry, partly: error as? PartlySaved,
+                unopened: error as? FoldersNotOpened, isAgain: isAgain))
+    }
+
+    /// Says that a change to `what`, kept in `file`, was refused, as
+    /// `refused` says, because the file couldn't be read; Try Again runs
+    /// `readAgain`, said as the read if it fails.
+    func refuse(
+        _ what: String, over file: URL, _ refused: SongFileReads.RefusedChange,
+        readAgain: @escaping @MainActor () throws -> Void
+    ) {
+        let problem = Problem(kind: .refused(refused), what: what, subject: AnyHashable(file))
+        clear(problem)
+        failed.append(Failed(problem: problem, work: readAgain))
+    }
+
+    /// Redoes every failed work, oldest first; what fails again is said
+    /// again, beginning "Still".
     public func tryAgain() {
         let redo = failed
         failed = []
-        for item in redo { attempt(item.problem, item.work) }
+        for item in redo { attempt(item.problem.retried, item.work, isAgain: true) }
     }
 
     /// Whether what is said can be put away: not while the journal isn't
@@ -264,55 +329,34 @@ public final class LibraryProblems {
     }
 
     /// Says that reading `what`, one of a song's files, `file`, failed with
-    /// `error` as a screen was set up, before it could run the read through
-    /// here. Try Again runs `retry`.
+    /// `error`, read where its failure couldn't be said at once: off the
+    /// main actor. Try Again runs `retry`. One damaged and set aside
+    /// (``SongFile/Failure/damaged(setAside:)``) is said once.
     public func songFileFailed(
         _ what: String, file: URL, _ error: any Error,
         retry: @escaping @MainActor () throws -> Void
     ) {
-        var failure: (any Error)? = error
-        readSongFile(what, file: file) {
-            if let first = failure {
-                failure = nil
-                throw first
-            }
-            try retry()
+        if case SongFile.Failure.damaged(let name) = error {
+            return noteDamaged(what, keptAs: name)
         }
+        say(.songFileNotRead(what, file: file), failedWith: error, retry: retry)
     }
 
-    /// Runs `read`, which reads one of a song's files, `file`: `what`
-    /// names it, "the song's sections". One that can't be read is said, to
-    /// try again, and until it is read no save over it runs: a save made
-    /// as ``Problem/notSaved(_:of:)`` of the file is refused and said. One
-    /// damaged and set aside (``SongFile/Failure/damaged(setAside:)``) is
-    /// said once, and the song goes on as if it had never been saved.
+    /// Runs `read`, which reads one of a song's files, `file`, to change it
+    /// and save it back at once: `what` names it, "the song's key". One that
+    /// can't be read is said, to try again. One damaged and set aside is
+    /// said once, and the work goes on as if it had never been saved. A
+    /// screen that keeps what it read uses ``SongFileReads``.
     public func readSongFile(
         _ what: String, file: URL, _ read: @escaping @MainActor () throws -> Void
     ) {
-        attempt(.songFileNotRead(what)) { [weak self] in
-            // Read, what it sets may be saved, as it is what the file holds.
-            self?.unreadFiles.remove(file)
+        attempt(.songFileNotRead(what, file: file)) { [weak self] in
             do {
                 try read()
             } catch SongFile.Failure.damaged(let name) {
                 self?.noteDamaged(what, keptAs: name)
-            } catch {
-                self?.unreadFiles.insert(file)
-                throw error
             }
         }
-    }
-
-    /// Notes that `file`, one of a song's files, was read since it couldn't
-    /// be, by a screen made again: a save over it runs again.
-    public func noteRead(_ file: URL) {
-        unreadFiles.remove(file)
-    }
-
-    /// Whether `file`, one of a song's files, couldn't be read and hasn't
-    /// been since: a screen saving it on its own must not.
-    public func isUnread(_ file: URL) -> Bool {
-        unreadFiles.contains(file)
     }
 
     /// Says that `what`, one of a song's files, was damaged and set aside

@@ -45,6 +45,9 @@ final class ChordStepModel {
     private(set) var yourCapo = 0
     private let journal: Journal
     private let problems: LibraryProblems
+    /// The song's files this step read, and those it couldn't, which it
+    /// never saves over.
+    private let reads: SongFileReads
     private let person: Person
     @ObservationIgnored private let tone: ReferenceTone
 
@@ -68,6 +71,7 @@ final class ChordStepModel {
     ) {
         self.journal = journal
         self.problems = problems
+        reads = SongFileReads(problems: problems)
         self.person = person
         self.source = source
         tone = ReferenceTone(silent: silent)
@@ -86,25 +90,31 @@ final class ChordStepModel {
     /// couldn't be read.
     private func readFiles(of song: Song) {
         let (folder, name) = (song.folder, song.name)
-        let settings = SongSettings.url(in: folder)
-        problems.readSongFile("\(name)'s settings", file: settings) { [weak self] in
+        reads.read("\(name)'s settings", file: SongSettings.url(in: folder)) { [weak self] in
             let keyShift = try SongSettings.load(from: folder).keyShift
             self?.keyShift = keyShift
         }
-        problems.readSongFile("\(name)'s chords", file: SongChords.url(in: folder)) { [weak self] in
+        reads.read("\(name)'s chords", file: SongChords.url(in: folder)) { [weak self] in
             guard let self else { return }
             chords = try SongChords.load(from: folder).transposed(by: keyShift)
         }
-        problems.readSongFile("\(name)'s key", file: SongKey.url(in: folder)) { [weak self] in
+        reads.read("\(name)'s key", file: SongKey.url(in: folder)) { [weak self] in
             let songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
             self?.songKey = songKey
         }
-        problems.readSongFile(
-            "the chords found in \(song.name)", file: ChordTimeline.url(in: folder)
-        ) { [weak self] in
+        let foundFile = ChordTimeline.url(in: folder)
+        reads.read("the chords found in \(name)", file: foundFile) { [weak self] in
             let found = try ChordTimeline.load(from: folder)?.changes.map(\.chord) ?? []
             self?.found = found
         }
+        reads.sayUnread()
+    }
+
+    /// Whether the song's chords may be changed: not while they couldn't
+    /// be read, which is said, as saving would erase them.
+    private var mayChangeChords: Bool {
+        guard let song else { return true }
+        return reads.allowsChange(to: SongChords.url(in: song.folder), .isNotMade)
     }
 
     /// Reads how many clean changes the person has made of each change.
@@ -165,6 +175,7 @@ final class ChordStepModel {
                 }
             return false
         }
+        guard mayChangeChords else { return false }
         chords.setProgression(parsed.compactMap { $0 })
         chordsProblem = nil
         problem = nil
@@ -179,8 +190,9 @@ final class ChordStepModel {
 
     /// Plays `chord` the way `voicing` does, and remembers it for the song.
     func choose(_ voicing: Voicing, for chord: Chord) {
-        chords.choose(voicing.id, for: chord)
         tone.strum(hertz: voicing.hertz)
+        guard mayChangeChords else { return }
+        chords.choose(voicing.id, for: chord)
         save()
     }
 
@@ -216,6 +228,7 @@ final class ChordStepModel {
 
     /// Plays every chord behind a capo on `fret`, or none for 0.
     func useCapo(_ fret: Int) {
+        guard mayChangeChords else { return }
         chords.useCapo(fret)
         save()
     }
@@ -296,16 +309,9 @@ final class ChordStepModel {
 
     private func save() {
         guard let song else { return }
-        // The chords on show are all it has of a file it couldn't read.
-        guard !problems.isUnread(SongChords.url(in: song.folder)) else {
-            problem =
-                "Your change wasn't saved: the song's chords couldn't be read, and "
-                + "saving now would replace them. Try again to read them, then make your "
-                + "change again."
-            return
-        }
         do {
             try chords.transposed(by: keyShift.reversed).save(to: song.folder)
+            problem = nil
         } catch {
             problem = "The chords could not be saved beside the song."
         }
@@ -353,7 +359,7 @@ extension ChordStepModel {
 
     /// Takes the suggested chords as the song's progression.
     func useSuggestion() {
-        guard let suggestion else { return }
+        guard let suggestion, mayChangeChords else { return }
         chords.setProgression(suggestion)
         problem = nil
         save()
@@ -363,10 +369,10 @@ extension ChordStepModel {
     /// it: saved as the recording has it.
     func chooseKey(_ scale: ModalScale) {
         guard let song else { return }
+        let file = SongKey.url(in: song.folder)
+        guard reads.allowsChange(to: file, .isNotMade) else { return }
         songKey.chosen = scale.shifted(by: keyShift.reversed)
         let (chosen, folder) = (songKey, song.folder)
-        problems.attempt(.notSaved("\(song.name)'s key", of: SongKey.url(in: folder))) {
-            try chosen.save(to: folder)
-        }
+        reads.save("\(song.name)'s key", file: file) { try chosen.save(to: folder) }
     }
 }

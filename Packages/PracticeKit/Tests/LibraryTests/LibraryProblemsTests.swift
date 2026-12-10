@@ -105,8 +105,9 @@ struct LibraryProblemsTests {
         // Act
         problems.tryAgain()
 
-        // Assert
-        #expect(problems.message?.hasPrefix("Couldn't save your goal.") == true)
+        // Assert: said as still failing, so the click is seen to have
+        // tried
+        #expect(problems.message?.hasPrefix("Still couldn't save your goal.") == true)
     }
 
     @Test func tryingAgainRedoesEveryFailedWork() {
@@ -351,55 +352,112 @@ struct LibraryProblemsTests {
 
 /// A read of the library that couldn't open some of its folders.
 extension LibraryProblemsTests {
+    private static let library = URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory)
+
     @Test func aFolderThatCouldNotBeOpenedIsNamedAndShown() throws {
         // Arrange
         let problems = LibraryProblems()
-        let library = URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory)
 
         // Act: the library read, but for one folder
-        problems.attempt(.songsNotListed) {
-            throw LibraryProblems.FoldersNotOpened(["Old/Locked"], in: library)
+        problems.attempt(.songsNotListed(by: "the window")) {
+            throw LibraryProblems.FoldersNotOpened(["Old/Locked"], in: Self.library)
         }
 
         // Assert: said with where to look, to read again
         #expect(
             problems.message
-                == "Couldn't open the folder “Old/Locked” in your library, so its songs aren't "
-                + "listed. Check that you can open it in Finder, then try again.")
-        #expect(problems.folderToShow == library.appending(path: "Old/Locked"))
+                == "Couldn't open the folder “Old/Locked” in your library, so any songs in it "
+                + "aren't listed. They haven't been deleted, and your practice with them is "
+                + "kept. Check that you can open it in Finder. If Finder can't either, select "
+                + "it, choose File > Get Info and give yourself Read & Write, then click Try "
+                + "Again.")
+        #expect(problems.toShowInFinder == [Self.library.appending(path: "Old/Locked")])
         #expect(problems.canTryAgain)
     }
 
-    @Test func foldersThatCouldNotBeOpenedAreNamedTogether() {
+    @Test func foldersThatCouldNotBeOpenedAreNamedAndShownTogether() {
         // Arrange
         let problems = LibraryProblems()
-        let library = URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory)
 
         // Act
-        problems.attempt(.songsNotListed) {
-            throw LibraryProblems.FoldersNotOpened(["Old", "Shared"], in: library)
+        problems.attempt(.songsNotListed(by: "the window")) {
+            throw LibraryProblems.FoldersNotOpened(["Old", "Shared"], in: Self.library)
         }
 
         // Assert
         #expect(
-            problems.message
-                == "Couldn't open 2 folders in your library, “Old” and “Shared”, so their songs "
-                + "aren't listed. Check that you can open them in Finder, then try again.")
+            problems.message?.hasPrefix(
+                "Couldn't open 2 folders in your library, “Old” and “Shared”, so any songs in "
+                    + "them aren't listed.") == true)
+        #expect(
+            problems.toShowInFinder == [
+                Self.library.appending(path: "Old"), Self.library.appending(path: "Shared"),
+            ])
     }
 
     @Test func theLibraryReadInFullClearsTheFoldersNotOpened() {
         // Arrange
         let problems = LibraryProblems()
-        let library = URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory)
-        problems.attempt(.songsNotListed) {
-            throw LibraryProblems.FoldersNotOpened(["Old"], in: library)
+        problems.attempt(.songsNotListed(by: "the window")) {
+            throw LibraryProblems.FoldersNotOpened(["Old"], in: Self.library)
         }
 
         // Act: read again, every folder opened
-        problems.attempt(.songsNotListed) {}
+        problems.attempt(.songsNotListed(by: "the window")) {}
 
         // Assert
         #expect(problems.message == nil)
-        #expect(problems.folderToShow == nil)
+        #expect(problems.toShowInFinder.isEmpty)
+    }
+
+    @Test func tryingAgainReadsEveryWindowsSongsAgain() {
+        // Arrange: two windows couldn't open a folder
+        let problems = LibraryProblems()
+        var read: [String] = []
+        for window in ["first", "second"] {
+            var isFirst = true
+            problems.attempt(.songsNotListed(by: window)) {
+                if isFirst {
+                    isFirst = false
+                    throw LibraryProblems.FoldersNotOpened(["Old"], in: Self.library)
+                }
+                read.append(window)
+            }
+        }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(read == ["first", "second"])
+        #expect(problems.message == nil)
+    }
+
+    @Test func aFolderThatStillCantBeOpenedSaysSo() {
+        // Arrange
+        let problems = LibraryProblems()
+        problems.attempt(.songsNotListed(by: "the window")) {
+            throw LibraryProblems.FoldersNotOpened(["Old"], in: Self.library)
+        }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Still couldn't open the folder “Old”") == true)
+    }
+
+    @Test func nothingIsShownInFinderBesideTheJournalNotOpening() {
+        // Arrange: a folder couldn't be opened
+        let problems = LibraryProblems()
+        problems.attempt(.songsNotListed(by: "the window")) {
+            throw LibraryProblems.FoldersNotOpened(["Old"], in: Self.library)
+        }
+
+        // Act: and the journal didn't open
+        problems.noteNotOpened()
+
+        // Assert: what's said is the journal, which no folder helps
+        #expect(problems.toShowInFinder.isEmpty)
     }
 }

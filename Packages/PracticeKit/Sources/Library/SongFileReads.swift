@@ -1,0 +1,130 @@
+import Foundation
+
+/// The song files one screen read, and the ones it couldn't: it never
+/// saves over one of those, as all it has of the file is what it shows in
+/// its place, and saving that would erase what the file holds. Each screen
+/// keeps its own, so another screen of the song, or one SwiftUI made and
+/// dropped, never vouches for a file this one couldn't read. What couldn't
+/// be read is said in the window's notice, where Try Again reads it again.
+@MainActor
+public final class SongFileReads {
+    /// What a change refused over a file that couldn't be read does
+    /// meanwhile.
+    public enum RefusedChange: Sendable {
+        /// It isn't made, to be made again once the file is read: a new
+        /// section. Said each time.
+        case isNotMade
+        /// It lasts until the person leaves the song, and isn't kept: a
+        /// fader's, which plays as it moves. Said once until the file is
+        /// read.
+        case lastsUntilLeft
+    }
+
+    /// A file that couldn't be read, and how to read it.
+    private struct Unread {
+        let what: String
+        let error: any Error
+        let read: @MainActor () throws -> Void
+        var isSaid = false
+        var isLastingChangeSaid = false
+    }
+
+    private let problems: LibraryProblems
+    /// The files that couldn't be read, in the order they failed.
+    private var unread: [(file: URL, state: Unread)] = []
+    /// Files damaged and set aside as they were read, to say.
+    private var setAside: [(what: String, name: String)] = []
+
+    /// Reads that say what fails in `problems`.
+    public init(problems: LibraryProblems) {
+        self.problems = problems
+    }
+
+    /// Reads `file`, one of a song's files, with `read`: `what` names it,
+    /// "Harbor Road's sections". One that can't be read is kept unread, and
+    /// one damaged is set aside, the song going on as if it had never been
+    /// saved; both are said by ``sayUnread()``, as a screen made in a view's
+    /// initializer can't touch the window's notice.
+    public func read(_ what: String, file: URL, _ read: @escaping @MainActor () throws -> Void) {
+        let earlier = take(file)
+        do {
+            try read()
+        } catch SongFile.Failure.damaged(let name) {
+            setAside.append((what, name))
+        } catch {
+            var state = Unread(what: what, error: error, read: read)
+            state.isLastingChangeSaid = earlier?.isLastingChangeSaid ?? false
+            unread.append((file, state))
+        }
+    }
+
+    /// Says the files that couldn't be read and haven't been said, and
+    /// those set aside; Try Again reads each again.
+    public func sayUnread() {
+        for (what, name) in setAside { problems.noteDamaged(what, keptAs: name) }
+        setAside = []
+        for index in unread.indices where !unread[index].state.isSaid {
+            unread[index].state.isSaid = true
+            let (file, state) = unread[index]
+            let problem = LibraryProblems.Problem.songFileNotRead(state.what, file: file)
+            problems.say(problem, failedWith: state.error) { [weak self] in
+                try self?.readAgain(file)
+            }
+        }
+    }
+
+    /// Whether `file` couldn't be read, and hasn't been since.
+    public func isUnread(_ file: URL) -> Bool {
+        unread.contains { $0.file == file }
+    }
+
+    /// Whether a change to `file` may be made and saved: not to one that
+    /// couldn't be read. A refused change is said, as `refused` says, and
+    /// Try Again reads the file again.
+    public func allowsChange(to file: URL, _ refused: RefusedChange) -> Bool {
+        guard let index = unread.firstIndex(where: { $0.file == file }) else { return true }
+        let state = unread[index].state
+        if refused == .lastsUntilLeft {
+            guard !state.isLastingChangeSaid else { return false }
+            unread[index].state.isLastingChangeSaid = true
+        }
+        problems.refuse(state.what, over: file, refused) { [weak self] in
+            try self?.readAgain(file)
+        }
+        return false
+    }
+
+    /// Saves `file` with `save` through the window's notice, unless it
+    /// couldn't be read: then the change is refused, as `refused` says.
+    /// `what` names the file. Returns whether it saved.
+    @discardableResult
+    public func save(
+        _ what: String, file: URL, ifUnread refused: RefusedChange = .isNotMade,
+        _ save: @escaping @MainActor () throws -> Void
+    ) -> Bool {
+        guard allowsChange(to: file, refused) else { return false }
+        return problems.attempt(.notSaved(what, of: file), save)
+    }
+
+    /// Reads `file` again, if it is still unread: one read is no longer
+    /// unread, one damaged is set aside and said, and one that still can't
+    /// be read throws.
+    private func readAgain(_ file: URL) throws {
+        guard let state = take(file) else { return }
+        do {
+            try state.read()
+        } catch SongFile.Failure.damaged(let name) {
+            problems.noteDamaged(state.what, keptAs: name)
+        } catch {
+            unread.append((file, state))
+            throw error
+        }
+    }
+
+    /// Takes `file` off the files unread, as it is read: what the read
+    /// sets may be saved, as it is what the file holds.
+    private func take(_ file: URL) -> Unread? {
+        guard let index = unread.firstIndex(where: { $0.file == file }) else { return nil }
+        return unread.remove(at: index).state
+    }
+}

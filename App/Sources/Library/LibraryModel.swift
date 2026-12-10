@@ -68,7 +68,7 @@ final class LibraryModel {
     /// and a library that can't be read at all is said; Try Again reads
     /// it again.
     func reload() {
-        problems.attempt(.songsNotListed) { [weak self] in
+        problems.attempt(.songsNotListed(by: ObjectIdentifier(self))) { [weak self] in
             guard let self else { return }
             let scan = try LibraryScanner.scan(in: location)
             songs = scan.songs
