@@ -114,7 +114,7 @@ struct LearnView: View {
                 )
                 .frame(width: circleSize, height: circleSize)
                 Text(
-                    "Around the arc the notes stay and home moves: one place clockwise is one mode darker. Along the row of modes home stays and one note moves: one mode darker shares its notes with the key one step counterclockwise."
+                    "Around the arc the notes stay and home moves: one place clockwise is one mode darker. Along the row of modes home stays and one note moves: each step darker lowers one note, so it shares its notes with the key one step counterclockwise, which has one sharp fewer or one flat more."
                 )
                 .font(.callout)
                 .frame(width: circleSize)
