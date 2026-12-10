@@ -11,7 +11,7 @@ extension ModeGuide {
         let moves = zip(scale.changes, raises).map { change, raised in
             "\(change.instead) \(raised ? "raised" : "lowered") to \(change.note)"
         }
-        let yardstick = "\(scale.notes[0]) \(mode.isMajor ? "major" : "minor")"
+        let yardstick = yardstick(of: scale)
         return
             "\(scale.name) is \(yardstick) with \(moves.joined(separator: " and ")): the notes of \(scale.parent.name), with \(scale.notes[0]) as home."
     }
@@ -24,10 +24,22 @@ extension ModeGuide {
         case .ionian: return "The everyday bright scale."
         case .aeolian: return "The everyday dark scale."
         default:
-            let yardstick = "\(scale.notes[0]) \(scale.mode.isMajor ? "major" : "minor")"
+            let yardstick = yardstick(of: scale)
             let changes = scale.changes.map { "\($0.note), not \($0.instead)" }
             return "\(yardstick) with \(changes.joined(separator: " and "))."
         }
+    }
+
+    /// The mode's major or minor, spelled as the mode spells home: "D♯
+    /// minor", and "(the same as E♭ minor)" after it where the scale
+    /// chooser writes that major or minor the other way, so the line never
+    /// names a key the chooser doesn't show without saying which it is.
+    private static func yardstick(of scale: ModalScale) -> String {
+        let quality = scale.mode.isMajor ? "major" : "minor"
+        let spelled = "\(scale.notes[0]) \(quality)"
+        let written = Scale(key: scale.home, type: scale.mode.isMajor ? .major : .naturalMinor)
+        guard let tonic = written.notes.first, tonic != scale.notes[0] else { return spelled }
+        return "\(spelled) (the same as \(tonic) \(quality))"
     }
 
     /// Why a mode on a black key is written as it is, against its other

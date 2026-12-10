@@ -36,7 +36,7 @@ In words:
 - A Lydian is A major with D raised to D♯: the notes of E major, with A as home.
 - E Lydian is E major with A raised to A♯: the notes of B major, with E as home.
 - B Lydian is B major with E raised to E♯: the notes of F♯ major, with B as home.
-- G♭ Lydian is G♭ major with C♭ raised to C: the notes of D♭ major, with G♭ as home. Written G♭, not F♯: 5 flats instead of 7 sharps.
+- G♭ Lydian is G♭ major (the same as F♯ major) with C♭ raised to C: the notes of D♭ major, with G♭ as home. Written G♭, not F♯: 5 flats instead of 7 sharps.
 - D♭ Lydian is D♭ major with G♭ raised to G: the notes of A♭ major, with D♭ as home. Written D♭, not C♯: C♯ Lydian would need a double sharp.
 - A♭ Lydian is A♭ major with D♭ raised to D: the notes of E♭ major, with A♭ as home. Written A♭, not G♯: G♯ Lydian would need a double sharp.
 - E♭ Lydian is E♭ major with A♭ raised to A: the notes of B♭ major, with E♭ as home. Written E♭, not D♯: D♯ Lydian would need a double sharp.
@@ -211,7 +211,7 @@ In words:
 - F♯ Phrygian is F♯ minor with G♯ lowered to G: the notes of D major, with F♯ as home. Written F♯, not G♭: G♭ Phrygian would need a double flat.
 - C♯ Phrygian is C♯ minor with D♯ lowered to D: the notes of A major, with C♯ as home. Written C♯, not D♭: D♭ Phrygian would need a double flat.
 - G♯ Phrygian is G♯ minor with A♯ lowered to A: the notes of E major, with G♯ as home. Written G♯, not A♭: A♭ Phrygian would need a double flat.
-- D♯ Phrygian is D♯ minor with E♯ lowered to E: the notes of B major, with D♯ as home. Written D♯, not E♭: 5 sharps instead of 7 flats.
+- D♯ Phrygian is D♯ minor (the same as E♭ minor) with E♯ lowered to E: the notes of B major, with D♯ as home. Written D♯, not E♭: 5 sharps instead of 7 flats.
 - B♭ Phrygian is B♭ minor with C lowered to C♭: the notes of G♭ major, with B♭ as home. Also written A♯ Phrygian, with 6 sharps instead of 6 flats.
 - F Phrygian is F minor with G lowered to G♭: the notes of D♭ major, with F as home.
 
@@ -247,6 +247,6 @@ In words:
 - F♯ Locrian is F♯ minor with G♯ lowered to G and C♯ lowered to C: the notes of G major, with F♯ as home. Written F♯, not G♭: G♭ Locrian would need a double flat.
 - C♯ Locrian is C♯ minor with D♯ lowered to D and G♯ lowered to G: the notes of D major, with C♯ as home. Written C♯, not D♭: D♭ Locrian would need a double flat.
 - G♯ Locrian is G♯ minor with A♯ lowered to A and D♯ lowered to D: the notes of A major, with G♯ as home. Written G♯, not A♭: A♭ Locrian would need a double flat.
-- D♯ Locrian is D♯ minor with E♯ lowered to E and A♯ lowered to A: the notes of E major, with D♯ as home. Written D♯, not E♭: E♭ Locrian would need a double flat.
-- A♯ Locrian is A♯ minor with B♯ lowered to B and E♯ lowered to E: the notes of B major, with A♯ as home. Written A♯, not B♭: 5 sharps instead of 7 flats.
+- D♯ Locrian is D♯ minor (the same as E♭ minor) with E♯ lowered to E and A♯ lowered to A: the notes of E major, with D♯ as home. Written D♯, not E♭: E♭ Locrian would need a double flat.
+- A♯ Locrian is A♯ minor (the same as B♭ minor) with B♯ lowered to B and E♯ lowered to E: the notes of B major, with A♯ as home. Written A♯, not B♭: 5 sharps instead of 7 flats.
 - F Locrian is F minor with G lowered to G♭ and C lowered to C♭: the notes of G♭ major, with F as home.
