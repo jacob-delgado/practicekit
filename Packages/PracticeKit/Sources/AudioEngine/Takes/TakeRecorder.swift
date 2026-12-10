@@ -64,7 +64,8 @@ final class TakeRecorder {
     }
 
     /// Stops and returns what was recorded, placed against the song; nil
-    /// when nothing was heard or the song was not playing.
+    /// when nothing was heard, the song was not playing, or it was stopped
+    /// before the song began (in a count-in).
     func stop(
         anchor: TakeAnchor?, inputLatency: Double, outputLatency: Double, songRate: Double
     ) -> Recording? {
@@ -77,6 +78,8 @@ final class TakeRecorder {
         let start = TakeAnchor.sourceStart(
             capturedAt: first, inputLatency: inputLatency, outputLatency: outputLatency,
             anchor: placing)
+        let songFrames = Double(samples.count) * songRate / capture.sampleRate * placing.speed
+        guard Double(start) + songFrames > 0 else { return nil }
         return Recording(
             samples: samples, sampleRate: capture.sampleRate, songRate: songRate,
             sourceStart: start, speed: placing.speed)
