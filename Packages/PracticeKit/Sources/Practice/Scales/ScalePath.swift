@@ -73,7 +73,7 @@ public enum GatePart: String, CaseIterable, Sendable {
     /// one already passed with a note changed.
     case shape
     /// A mode's sound: a minute over its backing chords and a drone,
-    /// landing on the note that makes it.
+    /// leaning on the note that makes it and ending on home.
     case sound
     /// Telling a mode from its home's major or minor by ear, graded by the
     /// app: 4 of 5 right.
@@ -156,7 +156,7 @@ extension ScaleStep {
             let homeChord =
                 ModeGuide.backing(of: ModalScale(home: scale.key, mode: mode)).first?.symbol ?? home
             return
-                "Sound: one minute over the backing chords and the drone, landing on \(notes) over the \(homeChord) chord, ending each phrase on \(home)."
+                "Sound: one minute over the backing chords and the drone: lean on \(notes) over the \(homeChord) chord; end each phrase on \(home)."
         case .ear:
             let plain = Scale(key: scale.key, type: yardstick)
             return
