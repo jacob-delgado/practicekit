@@ -268,7 +268,8 @@ struct RunThroughOutcome: View {
             try journal.recordRep(
                 clean: false, coldRun: false, tempoBPM: 92, in: step, at: lastWeek + 60)
             try journal.keepRunThrough(
-                ReviewRun.Rating(kind: .review, ending: .stopped), in: step)
+                ReviewRun.Rating(kind: .review, ending: .stopped), ofRunAt: lastWeek + 60,
+                in: step)
         }
     }
 

@@ -34,7 +34,7 @@ struct ReviewRunTests {
         try journal.recordRep(
             clean: clean, coldRun: false, tempoBPM: tempoBPM, guitar: guitar, in: step,
             at: start + 60)
-        try journal.keepRunThrough(rating, in: step)
+        try journal.keepRunThrough(rating, ofRunAt: start + 60, in: step)
     }
 
     @Test func aMissIsKeptAsSoonAsItIsMarked() throws {
@@ -66,9 +66,9 @@ struct ReviewRunTests {
 
         // Act
         rating.ending = .stopped
-        try journal.keepRunThrough(rating, in: step)
+        try journal.keepRunThrough(rating, ofRunAt: Self.noon + 60, in: step)
         rating.slippedIn = Self.bridge
-        try journal.keepRunThrough(rating, in: step)
+        try journal.keepRunThrough(rating, ofRunAt: Self.noon + 60, in: step)
 
         // Assert
         let runs = try journal.reviewRuns(for: sam)
@@ -219,8 +219,8 @@ struct ReviewRunTests {
     }
 
     @Test func aRatingWaitsForItsRunToBeSaved() throws {
-        // Arrange: the run's save failed, as on a full disk, then the
-        // disk was freed
+        // Arrange: the run through's save failed, as on a full disk; the
+        // disk freed, a run after it was saved
         let disk = Disk()
         let journal = try Journal(url: nil) { context in
             if disk.isFull { throw CocoaError(.fileWriteOutOfSpace) }
@@ -235,11 +235,16 @@ struct ReviewRunTests {
                 at: Self.noon + 60)
         }
         disk.isFull = false
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 84, guitar: .heard, in: step,
+            at: Self.noon + 300)
 
-        // Act & Assert: said, to be tried again once the run is saved
+        // Act & Assert: said, to be tried again once the run through is
+        // saved, and not kept with the later run
         #expect(throws: ReviewRun.Failure.runNotSaved) {
             try journal.keepRunThrough(
-                ReviewRun.Rating(kind: .review, ending: .stopped), in: step)
+                ReviewRun.Rating(kind: .review, ending: .stopped), ofRunAt: Self.noon + 60,
+                in: step)
         }
     }
 }
