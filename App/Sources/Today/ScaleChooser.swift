@@ -1,3 +1,4 @@
+import AudioEngine
 import Practice
 import SwiftUI
 import Theory
@@ -18,6 +19,8 @@ struct ScaleChooser: View {
     @State private var key: PitchClass
     @State private var type: ScaleType
     @State private var position: ScalePosition
+    @Environment(ScaleListener.self) private var listener
+    @Environment(MetronomeModel.self) private var metronome
 
     init(
         initial: ScaleStep?, pathTitle: String, songScale: SongScale? = nil,
@@ -95,6 +98,29 @@ struct ScaleChooser: View {
         .onChange(of: type) {
             if !shapes.contains(position) { position = .number(1) }
         }
+        // What plays follows the choice, so it is always what is heard.
+        .onChange(of: scale) {
+            if listener.sound == .comparison { hear(.comparison) }
+        }
+        .modifier(SharesTheClick(listener: listener, metronome: metronome))
+    }
+
+    /// The chosen scale up and down over a steady home note, a mode after
+    /// its home's major or minor: heard before it is chosen.
+    private var hearButton: some View {
+        let hearing = listener.sound == .comparison
+        let heard = Hearable(scale).heard.map(\.name).joined(separator: ", then ")
+        return Button(
+            hearing ? "Stop the Scale" : "Hear the Scale",
+            systemImage: hearing ? "stop.fill" : "play.fill"
+        ) {
+            hear(hearing ? .silent : .comparison)
+        }
+        .help("\(heard.capitalizedFirst), up and down over a steady \(scale.notes.first ?? "")")
+    }
+
+    private func hear(_ sound: StepSound) {
+        listener.play(sound, of: Hearable(scale), click: metronome)
     }
 
     /// The scales chosen in one click, together: the song's and the path's
@@ -146,7 +172,11 @@ struct ScaleChooser: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(step.title.capitalizedFirst): frets \(frets.lowerBound) to \(frets.upperBound)")
                 .fontWeight(.semibold)
-            Text("Notes: \(scale.notes.joined(separator: " "))")
+            HStack(alignment: .firstTextBaseline) {
+                Text("Notes: \(scale.notes.joined(separator: " "))")
+                Spacer()
+                hearButton
+            }
             if !about.isEmpty { Text(about) }
             if let advice { Text(advice).padding(.top, 4) }
         }
@@ -198,6 +228,8 @@ extension String {
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
             shift: .none)
     ) { _ in }
+    .environment(ScaleListener(offline: true))
+    .environment(MetronomeModel(offline: true))
 }
 
 #Preview("A mode chosen, with all still to do first") {
@@ -209,6 +241,8 @@ extension String {
             shift: .none),
         modesStillToDo: TheoryLesson.modesStillToDo(done: [], passedScales: [])
     ) { _ in }
+    .environment(ScaleListener(offline: true))
+    .environment(MetronomeModel(offline: true))
     // As a sheet takes it: its ideal height.
     .fixedSize()
 }
@@ -218,4 +252,6 @@ extension String {
         initial: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .open),
         pathTitle: "Next on Your Path (A minor pentatonic, position 1)"
     ) { _ in }
+    .environment(ScaleListener(offline: true))
+    .environment(MetronomeModel(offline: true))
 }
