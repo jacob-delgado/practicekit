@@ -125,6 +125,13 @@ struct SongProgressTests {
         // Assert
         #expect(try journal.time(on: "Song A", for: sam).revisits == 1)
     }
+}
+
+/// A song's place and its Can play date, from backups made before and
+/// after the date was kept, and on more than one Mac.
+@MainActor
+struct SongProgressRestoreTests {
+    private static let start = Date(timeIntervalSince1970: 1_796_342_400)
 
     @Test func aSongThatCouldBePlayedBeforeItsDateWasKeptCountsFromItsLastChange() throws {
         // Arrange: a backup from before the date was kept, of a song able
