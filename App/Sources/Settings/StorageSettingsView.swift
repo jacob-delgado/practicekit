@@ -43,7 +43,7 @@ struct StorageSettingsView: View {
                 Text("Songs")
             } footer: {
                 Text(
-                    "A song's separated tracks are its drums, bass, guitar and vocals, apart, which the player plays. Deleting them keeps the song in your library, but it can't play until you import it again. Deleting exported mixes removes only files Export can make again."
+                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them keeps the song in your library, but it can't play until you import it again. Deleting exported mixes removes only files Export can make again."
                 )
                 .foregroundStyle(.primary)
             }
