@@ -203,9 +203,10 @@ protocol RunsPlayed: AnyObject {
     func forgetPlayed()
     /// The run was marked: a take recorded of it stops and is kept.
     func runMarked()
-    /// Another step begins: a take recorded of the run stops and is kept,
-    /// and one armed is not made.
-    func stepEnded()
+    /// The run's take can no longer be the run's, as another step begins
+    /// or the song is set up otherwise: a take recorded of it stops and is
+    /// kept, and one arming or armed is not made.
+    func endTheRun()
 }
 
 /// Whether the day's cold run can count toward playing the song alone.
@@ -239,11 +240,13 @@ extension SessionModel {
     }
 
     /// Whether the run can be recorded for the teacher: a cold run that
-    /// can count, set up on `player` as it counts (full speed, the song's
-    /// guitar off, in its own key). A beginner grades their own Clean
-    /// generously, and the claim that the song is learned rests on it.
+    /// can count, on `player` playing the step's song, set up as it counts
+    /// (full speed, the song's guitar off, in its own key). A beginner
+    /// grades their own Clean generously, and the claim that the song is
+    /// learned rests on it.
     func canRecordTheRun(on player: PlayerModel) -> Bool {
         !awaitsScaleFromMemory && coach.awaitsFirstRun && coldRunCanCount != nil
+            && player.song.relativePath == stepSong?.path
             && player.speed == 1 && player.guitarIsSilent && player.keyShift == .none
     }
 
