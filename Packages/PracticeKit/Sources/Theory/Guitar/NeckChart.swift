@@ -178,9 +178,14 @@ public struct NeckChart: Sendable {
         let changedNotes = changes.map(\.note)
         let squares = pentatonic.added.filter { !changedNotes.contains($0) }
         let squaresNamed = squares.joined(separator: " and ")
-        // The box's shape is what the player knows, not that key's box.
-        let box =
-            "The \(pentatonic.pentatonic.type.name) box you know, moved to \(names[0]), bright."
+        // The shape is what the player knows, not that key's; a major
+        // pentatonic's is named by its own position and the minor box it is.
+        let first = ScalePosition.number(1)
+        let shape =
+            pentatonic.pentatonic.type == .majorPentatonic
+            ? "major pentatonic's \(first.name) (the minor pentatonic's box \(first.minorPentatonicBoxShape ?? 2) shape)"
+            : "minor pentatonic's box 1"
+        let box = "The \(shape), moved to \(names[0]), bright."
         let faded = " Faded: the rest of the scale."
         guard !changes.isEmpty else {
             return box + " It adds \(squaresNamed), the squares." + faded

@@ -49,7 +49,8 @@ struct ScaleChooser: View {
 
     /// `scale`'s shapes up the neck, lowest first; the open position left
     /// out where a numbered one plays the same notes (F♯ major
-    /// pentatonic's, which is its box 1), so no two segments are one shape.
+    /// pentatonic's, which is its position 1), so no two segments are one
+    /// shape.
     private static func shapes(of scale: Scale) -> [ScalePosition] {
         let numbered = ScalePosition.numbered
         let open = places(of: scale, in: .open)

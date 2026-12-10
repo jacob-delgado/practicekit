@@ -165,7 +165,8 @@ struct LearnView: View {
     private var litAre: String? {
         switch model.neckView {
         case .targets: "Bright: the chord's notes, to land on"
-        case .fromPentatonic where model.modal.fromPentatonic != nil: "Bright: the box you know"
+        case .fromPentatonic where model.modal.fromPentatonic != nil:
+            "Bright: the pentatonic shape you know"
         default: nil
         }
     }

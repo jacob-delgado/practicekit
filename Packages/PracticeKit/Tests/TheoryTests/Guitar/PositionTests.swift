@@ -253,4 +253,22 @@ struct PositionTests {
                 "\(each.testDescription)")
         }
     }
+
+    @Test(arguments: 0..<12)
+    func aMajorPentatonicsPositionIsTheBoxShapeOfItsRelativeMinor(key: Int) {
+        // Arrange: the minor pentatonic on the major's sixth
+        let major = Scale(key: PitchClass(key), type: .majorPentatonic)
+        let minor = Scale(key: PitchClass(key + 9), type: .minorPentatonic)
+
+        // Act
+        let unmatched = ScalePosition.numbered.filter { position in
+            guard let box = position.minorPentatonicBoxShape else { return true }
+            return Fretboard.shift(from: minor, in: .number(box), to: major, in: position) == nil
+        }
+
+        // Assert: position 1 is box 2's shape, as its home is the minor's
+        // second note
+        #expect(unmatched.isEmpty)
+        #expect(ScalePosition.number(1).minorPentatonicBoxShape == 2)
+    }
 }

@@ -286,4 +286,18 @@ struct ScaleHowToTests {
         // Assert
         #expect(lines.last == "Play it once or twice, rest 10 to 20 seconds, repeat.")
     }
+
+    @Test func aMajorPositionNamesItsPentatonicsBoxShape() throws {
+        // Arrange
+        let step = try Self.step("C", .major, .number(1))
+
+        // Act
+        let lines = Self.lines(of: step)
+
+        // Assert
+        #expect(
+            lines.first
+                == "Built on C major pentatonic's position 1, the minor pentatonic's box 2 shape, with F and B added: the squares."
+        )
+    }
 }

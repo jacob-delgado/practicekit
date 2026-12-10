@@ -34,7 +34,11 @@ struct ScalePathTests {
         (ScaleStep(Scale(key: PitchClass(9), type: .blues), .number(2)), "Box 2, frets 7 to 11"),
         (
             ScaleStep(Scale(key: PitchClass(7), type: .majorPentatonic), .number(1)),
-            "Position 1, frets 2 to 5"
+            "Position 1, frets 2 to 5 (the minor pentatonic's box 2 shape)"
+        ),
+        (
+            ScaleStep(Scale(key: PitchClass(7), type: .majorPentatonic), .number(5)),
+            "Position 5, frets 12 to 15 (the minor pentatonic's box 1 shape)"
         ),
         (ScaleStep(Scale(key: PitchClass(7), type: .major), .open), "Open position"),
     ])

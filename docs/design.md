@@ -755,7 +755,10 @@ suggestion the user takes is recorded.
 - **Scale** (one scale at a time until it passes): key, type (major, natural
   minor, major/minor pentatonic, blues, and the modes Lydian, Mixolydian,
   Dorian and Phrygian), positions (open, frets 0–4, then numbered from
-  the root on the low E, so position 1 can sit above position 3, and
+  the root on the low E, as method books number them, a major
+  pentatonic's also named by the minor box whose shape it is, "Position
+  1, frets 2 to 5 (the minor pentatonic's box 2 shape)", as players
+  call it either way, so position 1 can sit above position 3, and
   never with an open string, a box that would reach the nut played an
   octave up, A minor pentatonic's box 4 at frets 12 to 15; five for
   every scale: a pentatonic's boxes, and a seven-note scale's its major
@@ -1551,8 +1554,10 @@ read as written.
   which reads as C augmented), Targets' bright notes ("the chord's notes,
   to land on", the legend naming the chord), open string where one is played, faded
   notes, and "Click any note to hear it". The From Pentatonic legend
-  names the box by its shape: "The major pentatonic box you know, moved
-  to G, bright."
+  names the shape as players do, a major pentatonic's by its own
+  position and the minor box it is: "The major pentatonic's position 1
+  (the minor pentatonic's box 2 shape), moved to G, bright."; the key,
+  "Bright: the pentatonic shape you know".
 - **Flash card** linked to everything: decks *Due*, *A Fifth Up* (the key
   or mode a fifth up from the one on the page, spelled by letter as the
   page's neighbors are, so the answer is never on the page), *Which Mode*

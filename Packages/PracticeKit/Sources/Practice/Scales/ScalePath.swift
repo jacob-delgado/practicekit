@@ -32,9 +32,10 @@ public struct ScaleStep: Hashable, Sendable {
     public var titleInASentence: String { "\(scale.name) (\(placeName))" }
 
     /// What players call where it sits: "box 1" for a minor pentatonic's
-    /// or the blues' numbered shape; "position 1" for any other, as a
-    /// major pentatonic's shapes go by the minor's box numbers, which
-    /// aren't these; "open position".
+    /// or the blues' numbered shape; "position 1" for any other, a major
+    /// pentatonic's numbered from its own home as method books number
+    /// them, though players also call it by the minor box whose shape it
+    /// is, which ``placeOnTheNeck`` says; "open position".
     public var placeName: String {
         guard case .number(let number) = position,
             scale.type == .minorPentatonic || scale.type == .blues
@@ -49,8 +50,13 @@ public struct ScaleStep: Hashable, Sendable {
     public var placeOnTheNeck: String {
         guard position != .open else { return "Open position" }
         let frets = Fretboard.frets(of: scale, in: position)
-        return placeName.prefix(1).uppercased() + placeName.dropFirst()
+        let place =
+            placeName.prefix(1).uppercased() + placeName.dropFirst()
             + ", frets \(frets.lowerBound) to \(frets.upperBound)"
+        guard scale.type == .majorPentatonic, let box = position.minorPentatonicBoxShape else {
+            return place
+        }
+        return place + " (the minor pentatonic's box \(box) shape)"
     }
 
     /// The step `id` names, as ``id`` writes it; nil for an id that names

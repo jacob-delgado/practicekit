@@ -76,7 +76,13 @@ public struct ScaleHowTo: Sendable {
         let higher = box.frets == 0 ? "" : ", \(box.frets) frets higher"
         let added = "with \(box.added.joined(separator: " and ")) added: the squares."
         guard let passedOn = passed[box.step.id] else {
-            return "Built on \(box.step.scale.name)'s \(box.step.placeName)\(higher), \(added)"
+            let shape =
+                box.step.scale.type == .majorPentatonic
+                ? box.step.position.minorPentatonicBoxShape.map {
+                    ", the minor pentatonic's box \($0) shape"
+                } ?? "" : ""
+            return
+                "Built on \(box.step.scale.name)'s \(box.step.placeName)\(shape)\(higher), \(added)"
         }
         return
             "Built on your \(box.step.titleInASentence), passed \(day(passedOn))\(higher), \(added)"

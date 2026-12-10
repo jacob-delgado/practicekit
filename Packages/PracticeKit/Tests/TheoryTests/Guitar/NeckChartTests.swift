@@ -192,7 +192,7 @@ struct NeckChartTests {
         ),
         (
             .fromPentatonic,
-            "The major pentatonic box you know, moved to G, bright. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
+            "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
         ),
     ])
     func eachViewSaysWhatItShows(view: NeckChart.View, legend: String) {
@@ -233,7 +233,16 @@ struct NeckChartTests {
         // Assert
         #expect(
             legend
-                == "The major pentatonic box you know, moved to G, bright. It adds C and F♯, the squares. Faded: the rest of the scale."
+                == "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. It adds C and F♯, the squares. Faded: the rest of the scale."
         )
+    }
+
+    @Test func aDarkModeGrowsFromTheMinorPentatonicsBoxOne() {
+        // Act
+        let legend = NeckChart(ModalScale(home: PitchClass(2), mode: .dorian)).legend(
+            .fromPentatonic)
+
+        // Assert
+        #expect(legend?.hasPrefix("The minor pentatonic's box 1, moved to D, bright.") == true)
     }
 }
