@@ -7,22 +7,13 @@ import Theory
 /// How the first run went: the day's cold run, or a later sitting's, at
 /// the tempo kept, and the song each step plays.
 extension SessionModel {
-    /// The step whose first run the session names: the one that played
-    /// the day's cold run when it did, else the first that has a first run.
-    /// By place, not by order of steps: a person can skip ahead to a later
-    /// song step for the cold run and come back to an earlier one warm.
-    private var namedFirstRunStep: Int? {
-        run.coaches.firstIndex { $0.coldRun != nil }
-            ?? run.coaches.firstIndex { $0.firstRun != nil }
-    }
-
     /// The day's cold run, or, after it, this session's first run.
-    var firstRun: Rep? { namedFirstRunStep.flatMap { run.coaches[$0].firstRun } }
+    var firstRun: Rep? { run.namedFirstRunStep.flatMap { run.coaches[$0].firstRun } }
 
     /// How `firstRun` went, as played: "clean at 72 of 92 BPM, with the
     /// song's guitar off"; nil before it is played.
     var firstRunSaid: String? {
-        guard let step = namedFirstRunStep, let first = run.coaches[step].firstRun else {
+        guard let step = run.namedFirstRunStep, let first = run.coaches[step].firstRun else {
             return nil
         }
         return said(first, inStep: step)
