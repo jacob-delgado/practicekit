@@ -72,4 +72,56 @@ final class ReviewElsewhereUITests: XCTestCase {
                 NSPredicate.text(beginning: "Only that first run counts. Loop the Intro")
             ).firstMatch.waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testAPartRenamedOnTheSongsPageIsTheOneMarkedOnAnotherScreen() throws {
+        // Arrange: on the play-through of one part, the Verse; over to the
+        // song's own page, the Verse renamed the Intro there, then to Play
+        let app = launchToAOnePartPlayThrough()
+        app.outlines["Songs"].staticTexts["Song Long Parts"].click()
+        renameTheVerse(to: "Intro", in: app)
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate.text(beginning: "Intro, ")).firstMatch
+                .waitForExistence(
+                    timeout: 5))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+
+        // Act: a miss that kept going, and back
+        app.typeKey(.delete, modifierFlags: [])
+        waitToAnswer(app.menuItems["Kept Going"])
+        app.typeKey(.return, modifierFlags: [])
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: it slipped in the part as last named
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate.text(beginning: "Only that first run counts. Loop the Intro")
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheStepsSetUpStandsWhenTheSongsPageIsOnlyLookedAt() throws {
+        // Arrange: on the review of a learned song whose tempo is known,
+        // set up as it asks; over to the song's own page, nothing played
+        // there, then to Play
+        let app = launchToTheReviewOfALearnedSong("Song 120")
+        app.buttons["Set Full Speed, Guitar Off"].click()
+        XCTAssertTrue(
+            app.staticTexts["The song's guitar is off, and keys and pads with it."]
+                .waitForExistence(timeout: 5))
+        app.outlines["Songs"].staticTexts["Song 120"].click()
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+
+        // Act: Clean, and back
+        app.typeKey(.return, modifierFlags: [])
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: clean as the step set it up, its guitar off
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate.text(beginning: "You still know Song 120"))
+                .firstMatch.waitForExistence(timeout: 5))
+    }
 }

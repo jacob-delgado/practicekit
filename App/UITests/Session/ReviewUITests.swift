@@ -152,19 +152,8 @@ final class ReviewUITests: XCTestCase {
 
     @MainActor
     func testALearnedSongStoppedAgainIsOfferedBackToWorkingOn() throws {
-        // Arrange: Song B learned, its last review stopped; a session on
-        // Song A, on to Song B's review
-        let app = FixtureLibrary(songs: ["Song A", "Song B"], reviewStopped: "Song B").launch()
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["15 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
-        let prompt = app.staticTexts.matching(
-            NSPredicate.text(beginning: "Play Song B once with the band"))
-        for _ in 0..<6 where !prompt.firstMatch.waitForExistence(timeout: 1) {
-            app.typeKey(.rightArrow, modifierFlags: .command)
-        }
-        XCTAssertTrue(prompt.firstMatch.exists)
+        // Arrange
+        let app = launchToTheReviewOfALearnedSong()
 
         // Act: Miss, and it stopped again
         app.typeKey(.delete, modifierFlags: [])

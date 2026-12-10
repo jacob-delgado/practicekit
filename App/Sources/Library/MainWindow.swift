@@ -533,6 +533,10 @@ extension MainWindow {
                     song: song, stems: stems, problems: problems,
                     guitarOff: playingAlong == song.id,
                     importAgain: { imports.isChoosingFiles = true },
+                    // Showing the session step's song, it plays for the
+                    // step: a run marked after it closes takes in what
+                    // it played.
+                    closing: { session?.songPagePlayerClosing($0) },
                     learn: { key in
                         learn.choose(key)
                         library.selection = .learn
