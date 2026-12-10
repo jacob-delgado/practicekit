@@ -505,9 +505,25 @@ struct GateProgressTests {
         let onThePath = ScalePath.step(practicing: gMixolydian)
         let offThePath = ScalePath.step(practicing: cSharpMixolydian)
 
-        // Assert: G Mixolydian is open on the path, so its gate counts there
+        // Assert: G Mixolydian is open on the path, so its gate counts
+        // there; C♯ Mixolydian, off it, in its lowest shape
         #expect(onThePath == ScaleStep(gMixolydian, .open))
-        #expect(offThePath == ScaleStep(cSharpMixolydian, .number(1)))
+        #expect(offThePath == ScaleStep(cSharpMixolydian, .open))
+    }
+
+    @Test(arguments: [
+        (Scale(key: PitchClass(9), type: .mixolydian), ScalePosition.open),
+        (Scale(key: PitchClass(1), type: .major), .number(3)),
+        (Scale(key: PitchClass(6), type: .majorPentatonic), .number(1)),
+        (Scale(key: PitchClass(5), type: .phrygian), .number(1)),
+    ])
+    func aScaleOffThePathStartsInItsLowestShape(scale: Scale, lowest: ScalePosition) {
+        // Act
+        let step = ScalePath.step(practicing: scale)
+
+        // Assert: the open position, one finger a fret; else, where a
+        // numbered shape plays the open position's notes, that shape
+        #expect(step == ScaleStep(scale, lowest))
     }
 
     @Test(arguments: [

@@ -377,9 +377,13 @@ extension ScalePath {
 
 extension ScalePath {
     /// The step that practices `scale`: the path's own, in the path's
-    /// shape, so a run of it counts toward the path's gate; else position 1.
+    /// shape, so a run of it counts toward the path's gate; else its
+    /// lowest shape, the easiest to start on: the open position, one
+    /// finger a fret, as a song's scale is often played there, or where a
+    /// numbered shape plays the same notes, that shape.
     public static func step(practicing scale: Scale, path: [ScaleStep] = beginner) -> ScaleStep {
-        path.first { $0.scale == scale } ?? ScaleStep(scale, .number(1))
+        path.first { $0.scale == scale }
+            ?? ScaleStep(scale, Fretboard.shapes(of: scale).first ?? .number(1))
     }
 
     /// Where a drilled mode comes on `path`: "Your scale path reaches it

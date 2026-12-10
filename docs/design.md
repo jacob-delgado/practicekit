@@ -970,7 +970,10 @@ suggestion the user takes is recorded.
   is not tied to the song's key; beside it, once the song's key is
   confirmed, Today and Choose Scale offer the song's own scale as the
   song's Key plays it ("The Song's Scale (G Mixolydian)", in the path's
-  shape when the path has that scale, else position 1), and its step says
+  shape when the path has that scale, else its lowest shape: the open
+  position, one finger a fret, as a song's scale is often played there,
+  or the numbered shape that plays the open position's notes), and its
+  step says
   "The scale of Harbor Road's key." A scale step of another scale names
   the song's and where to find it; with no song or no confirmed key, it
   says nothing of one. Where the song's scale is a mode with the modes
