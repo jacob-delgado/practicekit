@@ -1096,18 +1096,26 @@ suggestion the user takes is recorded.
   backup, though their practice is. A reviewer's reply isn't taken in
   until it opens.
 - **A song's own file that can't be read** (its sections, mix and speed,
-  key, tuning or chords; not one damaged, which is set aside) is said with
-  *Show in Finder* and *Try Again*, and the song opens without it. Nothing
-  saves over it until the screen that couldn't read it reads it: another
-  screen's read never vouches for it. A change that would is refused and
-  said, its *Try Again* reading the file, even after the first notice was
-  dismissed. A change made at a stroke (a section, a chord, the key) isn't
+  key, tuning, chords, lyrics or tab; not one damaged, which is set aside)
+  is said with *Show in Finder* and *Try Again*, and the song opens
+  without it. Nothing saves over it until the screen that couldn't read
+  it reads it: another screen's read never vouches for it, though it
+  takes the sentence that the file couldn't be read away. Work that reads
+  the file to change it (the key heard in a song) says it couldn't read
+  it to save a change, and keeps saying so until its *Try Again* makes the
+  change, whatever another screen reads. A change that
+  would is refused and said, its *Try Again* reading the file, even after
+  the first notice was dismissed. A change made at a stroke (a section, a
+  chord, the key, lyrics imported or looked up, a tab imported) isn't
   made ("Your change to Song A's sections wasn't saved: what was saved
   before couldn't be read, and saving would have erased it."); one made
   as it plays (a fader, the speed, the tuning) lasts until the person
-  leaves the song, said once, and *Try Again* puts back what was saved.
-  What still fails when tried again begins "Still couldn't", so the click
-  is seen to have tried.
+  leaves the song, said once, and again after a *Try Again* that still
+  fails; a *Try Again* that reads it puts back what was saved. What still
+  fails when tried again begins "Still couldn't", so the click is seen to
+  have tried. Work done each time a song opens (its tuning taken from the
+  library's old transpose.txt) is said once, and no more once it works.
+  However many windows show the notice, VoiceOver says each problem once.
 - **Waveform** (#31): the mix, or with *Show Each Instrument* (⇧⌘L) a
   lane for what you hear (following mute and solo) above a lane per stem,
   a stem not heard drawn faint. Under it, beside zoom, checkboxes show
