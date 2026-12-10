@@ -8,7 +8,7 @@ rules are about never leaving it half-written.
   under the library (`.importing/`); the scanner skips hidden folders. A song
   appears only when its finished stems are moved into place.
 - **Resumable means repeatable.** A song with all four stems is already
-  imported (`SongImporter.isImported`); running again skips it. A song with
+  imported (`SongImporter.songInLibrary(from:)`); running again skips it. A song with
   missing stems is redone whole.
 - **A name is not a song.** A file is the song already in its folder only
   when it is as long, measured by its tracks, or, once they are deleted,

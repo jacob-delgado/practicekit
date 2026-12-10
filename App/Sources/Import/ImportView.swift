@@ -50,7 +50,7 @@ struct ImportView: View {
                     item: item, estimate: model.estimates[item.id],
                     concerns: model.concerns[item.id] ?? [], found: model.found[item.id],
                     savedStems: model.savedStems[item.id] ?? [],
-                    preview: item.status == .imported ? model.imported[item.id] : nil,
+                    preview: item.status.isImported ? model.imported[item.id] : nil,
                     stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                     importAgain: { model.importAgain(item.id) })
             }
@@ -202,11 +202,15 @@ private struct ImportRow: View {
             // A song in the library has its separated tracks made again:
             // minutes of work, and the tracks it has gone. Asked first.
             Button("Import Again") {
-                if item.status.isInLibrary { isAskingToReplace = true } else { importAgain() }
+                if item.status.songInLibrary == nil {
+                    importAgain()
+                } else {
+                    isAskingToReplace = true
+                }
             }
             .confirmationDialog(
-                "Import “\(name)” again?", isPresented: $isAskingToReplace,
-                titleVisibility: .visible
+                "Import “\(item.status.songInLibrary ?? name)” again?",
+                isPresented: $isAskingToReplace, titleVisibility: .visible
             ) {
                 Button("Import Again", action: importAgain)
             } message: {
@@ -224,7 +228,7 @@ private struct ImportRow: View {
     /// standard pitch, known in seconds while the instruments take minutes
     /// to separate. Pitch, not tuning: a guitar's tuning is its strings.
     private var foundText: String? {
-        guard let found, !item.status.isSettled || item.status == .imported else { return nil }
+        guard let found, !item.status.isSettled || item.status.isImported else { return nil }
         var parts: [String] = []
         if let tempo = found.tempoBPM { parts.append("\(Int(tempo.rounded())) BPM") }
         if let offset = found.tuningOffset {
@@ -236,7 +240,7 @@ private struct ImportRow: View {
                     : "\(abs(cents)) cents \(cents > 0 ? "sharp" : "flat") of standard pitch (A = 440)"
             )
         }
-        let lead = item.status == .imported ? "Found: " : "Found so far: "
+        let lead = item.status.isImported ? "Found: " : "Found so far: "
         return parts.isEmpty ? nil : lead + parts.joined(separator: ", ")
     }
 
@@ -278,7 +282,10 @@ private struct ImportRow: View {
             savedStems.isEmpty
                 ? "Saving to your library…"
                 : "Saving to your library… \(savedStems.map(\.displayName).formatted(.list(type: .and)))"
+        case .imported(let song) where song != name:
+            "Imported as “\(song)”: a different recording from the \(name) in your library"
         case .imported: "Imported"
+        case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
         case .alreadyInLibrary: "Already in your library"
         case .stopped: "Stopped"
         case .failed(let reason): reason
@@ -367,16 +374,16 @@ private func importPreview(_ model: ImportModel, height: CGFloat = 640) -> some 
 }
 
 #Preview("Finished, every outcome") {
-    importPreview(
-        .preview([
-            .init(
-                file: "Harbor Road.m4a", status: .imported,
-                found: SongInfo(tempoBPM: 92, tuningOffset: Semitones(0.02))),
-            .init(file: "Morning Light.mp3", status: .alreadyInLibrary),
-            .init(file: "Old Demo.wav", status: .stopped),
-            .init(
-                file: "Notes.pdf", status: .failed("PracticeKit can't import this kind of file.")),
-            .init(file: "Silence.aiff", status: .failed("This file has no sound in it.")),
-        ]),
-        height: 900)
+    let songs: [ImportModel.PreviewSong] = [
+        .init(
+            file: "Harbor Road.m4a", status: .imported(as: "Harbor Road"),
+            found: SongInfo(tempoBPM: 92, tuningOffset: Semitones(0.02))),
+        .init(file: "Morning Light.mp3", status: .alreadyInLibrary(as: "Morning Light")),
+        .init(file: "Night Drive.mp3", status: .imported(as: "Night Drive 2")),
+        .init(file: "Harbor Road.wav", status: .alreadyInLibrary(as: "Harbor Road 2")),
+        .init(file: "Old Demo.wav", status: .stopped),
+        .init(file: "Notes.pdf", status: .failed("PracticeKit can't import this kind of file.")),
+        .init(file: "Silence.aiff", status: .failed("This file has no sound in it.")),
+    ]
+    return importPreview(.preview(songs), height: 900)
 }

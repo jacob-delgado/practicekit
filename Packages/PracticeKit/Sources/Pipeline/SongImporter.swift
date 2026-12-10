@@ -151,19 +151,20 @@ public struct SongImporter: Sendable {
         return abs(held - seconds) >= sameLengthSeconds
     }
 
-    /// The folder a song from `file` lives in (``isImported(_:)``): named
-    /// for the file, or numbered beside another song of its name.
+    /// The folder a song from `file` lives in (``songInLibrary(from:)``):
+    /// named for the file, or numbered beside another song of its name.
     public func destination(for file: URL) -> URL {
         place(for: file).folder
     }
 
-    /// Whether the song from `file` is already in the library with all its
-    /// stems, so importing it again would only repeat the work, or repair
-    /// tracks that can't be read: a song of its name, as long. Another song
-    /// of the name is imported beside it.
-    public func isImported(_ file: URL) -> Bool {
-        if case .imported = place(for: file) { return true }
-        return false
+    /// The song from `file` the library already has with all its stems,
+    /// named as the library lists it ("Harbor Road 2"), so importing it
+    /// again would only repeat the work, or repair tracks that can't be
+    /// read: a song of its name, as long. Nil when it has none; another
+    /// song of the name is imported beside it.
+    public func songInLibrary(from file: URL) -> String? {
+        guard case .imported(let folder) = place(for: file) else { return nil }
+        return folder.lastPathComponent
     }
 
     /// Imports `file`, reporting each stage, and returns the song's folder.

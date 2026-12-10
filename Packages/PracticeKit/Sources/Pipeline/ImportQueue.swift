@@ -9,10 +9,11 @@ public struct ImportQueue: Equatable, Sendable {
         case waiting
         /// Importing now, at this stage.
         case importing(ImportStage)
-        /// In the library.
-        case imported
-        /// Left alone because the library already has it.
-        case alreadyInLibrary
+        /// In the library, as `song`: the file's name, or a number after it
+        /// beside another song of the name.
+        case imported(as: String)
+        /// Left alone because the library already has it, as `song`.
+        case alreadyInLibrary(as: String)
         /// Stopped by the person before it finished.
         case stopped
         /// Could not be imported, with a sentence saying why.
@@ -26,12 +27,17 @@ public struct ImportQueue: Equatable, Sendable {
             }
         }
 
-        /// Whether its song is in the library, as importing it again
-        /// replaces its separated tracks.
-        public var isInLibrary: Bool {
+        /// Whether it was imported here, not found in the library.
+        public var isImported: Bool {
+            if case .imported = self { true } else { false }
+        }
+
+        /// The song in the library it is, whose separated tracks importing
+        /// it again replaces; nil when it isn't in the library.
+        public var songInLibrary: String? {
             switch self {
-            case .imported, .alreadyInLibrary: true
-            case .waiting, .importing, .stopped, .failed: false
+            case .imported(let song), .alreadyInLibrary(let song): song
+            case .waiting, .importing, .stopped, .failed: nil
             }
         }
     }
@@ -63,13 +69,13 @@ public struct ImportQueue: Equatable, Sendable {
     }
 
     /// Adds `files` to the end of the queue. A file already queued and not
-    /// settled is not added twice; one `isImported` says the library already
-    /// has is marked so and never imported.
-    public mutating func add(_ files: [URL], isImported: (URL) -> Bool) {
+    /// settled is not added twice; one whose song `songInLibrary` names,
+    /// as the library has it, is marked so and never imported.
+    public mutating func add(_ files: [URL], songInLibrary: (URL) -> String?) {
         for file in files {
             let queued = items.contains { $0.file == file && !$0.status.isSettled }
             guard !queued else { continue }
-            let status: Status = isImported(file) ? .alreadyInLibrary : .waiting
+            let status: Status = songInLibrary(file).map { .alreadyInLibrary(as: $0) } ?? .waiting
             items.append(Item(id: UUID(), file: file, status: status))
         }
     }

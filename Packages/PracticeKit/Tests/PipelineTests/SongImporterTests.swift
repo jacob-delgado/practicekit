@@ -90,14 +90,14 @@ struct SongImporterTests {
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
         let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
-        let before = importer.isImported(source)
+        let before = importer.songInLibrary(from: source)
 
         // Act
         _ = try await importer.importSong(from: source)
 
         // Assert
-        #expect(!before)
-        #expect(importer.isImported(source))
+        #expect(before == nil)
+        #expect(importer.songInLibrary(from: source) == "Song")
     }
 
     @Test func anotherSongOfTheSameNameIsImportedBesideTheFirst() async throws {
@@ -110,14 +110,15 @@ struct SongImporterTests {
         _ = try await importer.importSong(from: first)
 
         // Act
-        let wasImported = importer.isImported(second)
+        let wasImported = importer.songInLibrary(from: second)
         let folder = try await importer.importSong(from: second)
 
         // Assert: both kept, the first as it was
-        #expect(!wasImported)
+        #expect(wasImported == nil)
         #expect(folder.lastPathComponent == "Song 2")
         #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["Song", "Song 2"])
-        #expect(importer.isImported(first))
+        #expect(importer.songInLibrary(from: first) == "Song")
+        #expect(importer.songInLibrary(from: second) == "Song 2")
         #expect(importer.destination(for: first).lastPathComponent == "Song")
     }
 
@@ -268,11 +269,11 @@ struct SongImporterAgainTests {
         try Data("not audio".utf8).write(to: stems.url(for: .drums))
 
         // Act
-        let isImported = importer.isImported(source)
+        let song = importer.songInLibrary(from: source)
         let destination = importer.destination(for: source)
 
         // Assert: imported again, it repairs the song, not a copy beside it
-        #expect(isImported)
+        #expect(song == "Song")
         #expect(destination.lastPathComponent == "Song")
     }
 
