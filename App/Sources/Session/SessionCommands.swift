@@ -1,4 +1,5 @@
 import AppKit
+import Practice
 import SwiftUI
 
 extension FocusedValues {
@@ -73,18 +74,18 @@ struct SessionCommands: Commands {
                     set: { player?.armTheRun($0) })
             )
             .disabled(!canRecordTheRun || player?.isRecording == true)
-            Button("Clean") {
+            Button(session?.markTitle(.clean) ?? "Clean") {
                 guard !Self.isSheetInFront else { return }
                 if let session { session.record(.clean) } else { metronome?.clean() }
             }
             .keyboardShortcut(.return, modifiers: [])
-            .disabled(!canRecord)
-            Button("Miss") {
+            .disabled(!canMark(.clean))
+            Button(session?.markTitle(.miss) ?? "Miss") {
                 guard !Self.isSheetInFront else { return }
                 if let session { session.record(.miss) } else { metronome?.miss() }
             }
             .keyboardShortcut(.delete, modifiers: [])
-            .disabled(!canRecord)
+            .disabled(!canMark(.miss))
             Divider()
             Button("Previous Step") { session?.previous() }
                 .keyboardShortcut(.leftArrow, modifiers: .command)
@@ -133,10 +134,11 @@ struct SessionCommands: Commands {
         return session.canRecordTheRun(on: player)
     }
 
-    /// Whether Clean and Miss count: in a session, or with the Metronome in
-    /// front and its speed trainer clicking.
-    private var canRecord: Bool {
-        if let session { return session.canRecordRep }
+    /// Whether `rep`'s key counts: in a session, marking a run or answering
+    /// a review's question, or with the Metronome in front and its speed
+    /// trainer clicking.
+    private func canMark(_ rep: Rep) -> Bool {
+        if let session { return session.canMark(rep) }
         return metronome?.canRecordRun == true
     }
 }

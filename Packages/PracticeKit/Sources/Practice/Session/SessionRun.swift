@@ -236,11 +236,12 @@ public struct SessionRun: Equatable, Sendable {
     }
 
     /// The review's missed run kept going to the end, or not: asks where
-    /// it slipped among `parts`, or with none, rates it.
+    /// it slipped among `parts`, or with none, rates it. Paused, as no run
+    /// is marked, no answer is taken.
     public mutating func answerRunThrough(
         keptGoing: Bool, parts: [SongFocus.Part]
     ) throws(Failure) {
-        guard !isEnded else { throw .ended }
+        guard isRunning else { throw isEnded ? .ended : .notRunning }
         guard runThroughs[index] != nil else { throw .noRunThrough }
         do { try runThroughs[index]?.answer(keptGoing: keptGoing, parts: parts) } catch {
             throw .notAsked
@@ -250,7 +251,7 @@ public struct SessionRun: Equatable, Sendable {
     /// The review's run slipped in `part`, or nil when the person skips
     /// saying: rated.
     public mutating func runThroughSlipped(in part: SongFocus.Part?) throws(Failure) {
-        guard !isEnded else { throw .ended }
+        guard isRunning else { throw isEnded ? .ended : .notRunning }
         guard runThroughs[index] != nil else { throw .noRunThrough }
         do { try runThroughs[index]?.slipped(in: part) } catch { throw .notAsked }
     }
