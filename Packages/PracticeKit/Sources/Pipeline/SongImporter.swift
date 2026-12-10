@@ -69,28 +69,74 @@ public struct SongImporter: Sendable {
     /// 24-bit stems at the file's length, which FLAC stores in roughly 60%
     /// of that. Nil when the file cannot be read.
     public static func estimatedStemBytes(for file: URL) -> Int64? {
+        guard let seconds = seconds(of: file) else { return nil }
+        let uncompressed = seconds * 44_100 * 2 * 3 * Double(Stem.allCases.count)
+        return Int64((uncompressed * 0.6).rounded())
+    }
+
+    /// How long the audio in `file` plays; nil when it can't be read.
+    private static func seconds(of file: URL) -> Double? {
         let audio: AVAudioFile
         do {
             audio = try AVAudioFile(forReading: file)
         } catch {
             return nil
         }
-        let seconds = Double(audio.length) / audio.fileFormat.sampleRate
-        let uncompressed = seconds * 44_100 * 2 * 3 * Double(Stem.allCases.count)
-        return Int64((uncompressed * 0.6).rounded())
+        return Double(audio.length) / audio.fileFormat.sampleRate
     }
 
-    /// The folder a song from `file` lives in: named for the file, as the
-    /// script named it.
+    /// Where a song from a file goes in the library.
+    private enum Place {
+        /// Its folder, holding the song already: the same name, and as long.
+        case imported(URL)
+        /// A folder with no song in it yet.
+        case free(URL)
+
+        var folder: URL {
+            switch self {
+            case .imported(let folder), .free(let folder): folder
+            }
+        }
+    }
+
+    /// Songs this much apart in length are different songs of one name.
+    private static let sameLengthSeconds = 0.5
+
+    /// Where the song from `file` goes: the folder named for the file, as
+    /// the script named it, unless a song of another length is there, then
+    /// "Name 2", "Name 3" and on. A song as long, of the same name, is the
+    /// same song.
+    private func place(for file: URL) -> Place {
+        let name = file.deletingPathExtension().lastPathComponent
+        let seconds = Self.seconds(of: file)
+        var number = 1
+        while true {
+            let folder = library.folder.appending(
+                path: number == 1 ? name : "\(name) \(number)", directoryHint: .isDirectory)
+            guard let stems = StemFiles.find(in: folder.appending(path: "stems")) else {
+                return .free(folder)
+            }
+            if let seconds, let held = Self.seconds(of: stems.url(for: .drums)),
+                abs(held - seconds) < Self.sameLengthSeconds
+            {
+                return .imported(folder)
+            }
+            number += 1
+        }
+    }
+
+    /// The folder a song from `file` lives in (``isImported(_:)``): named
+    /// for the file, or numbered beside another song of its name.
     public func destination(for file: URL) -> URL {
-        library.folder.appending(
-            path: file.deletingPathExtension().lastPathComponent, directoryHint: .isDirectory)
+        place(for: file).folder
     }
 
     /// Whether the song from `file` is already in the library with all its
-    /// stems, so importing it again would only repeat the work.
+    /// stems, so importing it again would only repeat the work: a song of
+    /// its name, as long. Another song of the name is imported beside it.
     public func isImported(_ file: URL) -> Bool {
-        StemFiles.find(in: destination(for: file).appending(path: "stems")) != nil
+        if case .imported = place(for: file) { return true }
+        return false
     }
 
     /// Imports `file`, reporting each stage, and returns the song's folder.

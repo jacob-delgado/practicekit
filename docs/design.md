@@ -1347,6 +1347,10 @@ suggestion the user takes is recorded.
   key, tuning, sections).
 - **Queue:** order, song, file, status (importing, waiting, audio from video,
   already in library and skipped), Stop / Remove / Import again.
+- **A song's folder** is named for its file. A file of the same name and
+  length is the song already there, and skipped; one of another length is a
+  different song, imported beside it as "Name 2". Nothing is ever replaced
+  without asking.
 - **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
   192 kbps, or a mono recording gets a note saying the instruments may
   separate less cleanly, and imports anyway. 48 and 96 kHz files are fine:
