@@ -306,8 +306,8 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedLoopedReps = newValue }
     }
     private var savedLoopedReps: [LoopedRepRecord]?
-    /// How far Key moved the song for each rep played moved. Empty in a
-    /// backup made before it was kept.
+    /// How far Key moved the song for each rep played with it moved. Empty
+    /// in a backup made before it was kept.
     public var keyShiftedReps: [KeyShiftedRepRecord] {
         get { savedKeyShiftedReps ?? [] }
         set { savedKeyShiftedReps = newValue }

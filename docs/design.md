@@ -315,8 +315,8 @@ by the input and output latency; tempo and length lock once a loop exists.
     last chosen there; the shape by
     its frets, up the neck, each said in full on hover and to VoiceOver
     ("Frets 5 to 8, box 1"), the
-    open position left out where a box plays its notes (F♯ major
-    pentatonic's box 1); and
+    open position left out where a numbered shape plays its notes (F♯ major
+    pentatonic's position 1); and
     what is chosen, with its notes, how a mode reaches its parent key's
     notes and why a black-key home is written as it is, for any scale
     ("Written C♯, not D♭: D♭ minor would need a double flat."), a mode's

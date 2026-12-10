@@ -148,8 +148,8 @@ struct ScaleChooser: View {
         // descriptions would drop.
         .frame(width: 680)
         .frame(minHeight: 560)
-        // A five-note scale has five shapes, and an open position may be
-        // one of its boxes: one chosen that isn't there goes to the box.
+        // A scale's open position may play a numbered shape's notes, and
+        // isn't offered then: chosen, it goes to that shape.
         .onChange(of: scale) {
             position = Self.shape(position, among: shapes)
         }
