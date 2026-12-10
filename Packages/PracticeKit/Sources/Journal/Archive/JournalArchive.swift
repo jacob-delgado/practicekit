@@ -167,7 +167,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
     /// A review's run through its song: what it played and how it went.
     public struct RunThroughRecord: Codable, Equatable, Sendable {
         let id: UUID, repID: UUID, personID: UUID, item: String, playedAt: Date
-        let rating: ReviewRun.Rating
+        let rating: ReviewRun.Rating, onceMoreRepIDs: [UUID]
     }
 
     /// A run of a passed scale from memory.
@@ -551,7 +551,7 @@ extension Journal {
         archive.runThroughs = try context.fetch(FetchDescriptor<KeptRunThrough>()).map {
             .init(
                 id: $0.id, repID: $0.repID, personID: $0.personID, item: $0.item,
-                playedAt: $0.playedAt, rating: $0.rating)
+                playedAt: $0.playedAt, rating: $0.rating, onceMoreRepIDs: $0.onceMoreRepIDs)
         }
     }
 }

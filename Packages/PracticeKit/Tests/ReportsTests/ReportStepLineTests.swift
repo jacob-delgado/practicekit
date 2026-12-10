@@ -93,6 +93,47 @@ struct ReportStepLineTests {
                 + " slipped in the Bridge · clean at 82, 82 BPM")
     }
 
+    @Test func aReviewSaysItsRunOnceMoreAfterTheLoop() throws {
+        // Arrange: a review of Song B that missed, the bridge looped to 3
+        // clean, then the song once more
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Songs/Song A",
+            steps: [
+                SessionStep.Plan(
+                    kind: "review", minutes: 10, title: "Song B", item: "song:Songs/Song B")
+            ],
+            at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
+            at: Self.monday + 20)
+        try journal.keepRunThrough(
+            ReviewRun.Rating(kind: .review, fullSpeedBPM: 92, ending: .stopped), in: step)
+        for offset in 2...4 {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 83, in: step,
+                at: Self.monday + Double(offset) * 20)
+        }
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
+            at: Self.monday + 100)
+        try journal.keepOnceMore(in: step)
+        try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400))
+        let line = report.sessions.first?.steps.first?.line
+
+        // Assert
+        #expect(
+            line
+                == "Once through at full speed (92 BPM), the song's guitar off: miss, stopped"
+                + " · clean at 83 ×3 BPM · then once more: clean at 92 BPM")
+    }
+
     @Test func aColdRunInAnotherKeySaysHowFar() throws {
         // Arrange: a cold run with Key a half step up, as a retuned guitar
         // or a singer's key would play it

@@ -671,7 +671,19 @@ more.", counted by three dots, and
 part, to come in on time, to a bar after it, to play through its last
 change, slower than the run by the method's *Tempo down when it falls
 apart* (9 BPM at 92). It shows until the loop is on at that tempo, so a
-run over one part, already looped, still slows down. A learned song
+run over one part, already looped, still slows down. The runs in the
+loop are judged as any run is ("Clean: right notes, each clear, no stray
+strings, in time, no stops."). Once the part holds, the dots give way to
+"3 clean in a row on the Bridge: it holds. Now play Harbor Road through
+once more, as you did the first time.", judged again as a listener
+hears it, with **Play the Whole Song at 92 BPM**, which clears the loop
+and sets the song as the run was: its tempo, and for a review the
+song's guitar off (a run over one part: **Play the Verse at 92 BPM**,
+its loop back on). A miss once more goes back to the loop ("Once more:
+miss. Loop the Bridge again to 3 clean in a row, then play Harbor Road
+through once more."); a clean one ends the step's runs ("Once more:
+clean. Go on with Next Step (⌘→)."). The journal and a report say it
+after the reps: "then once more: clean at 92 BPM". A learned song
 whose review stopped, as the one before it did, is slipping: "Harbor Road
 is slipping: it stopped in its last 2 reviews. Move it back to Working
 On?", with **Move to Working On**, and once moved, "Harbor Road is

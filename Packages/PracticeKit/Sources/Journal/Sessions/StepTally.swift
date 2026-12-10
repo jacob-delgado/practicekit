@@ -25,19 +25,50 @@ public struct StepTally: Codable, Equatable, Sendable {
     /// A review's run through its song, its first rep, said apart from
     /// the reps after it, as a song step's cold run is.
     public struct RunThrough: Codable, Equatable, Sendable {
+        /// A run once more, as the run through was played, after the part
+        /// it slipped in held.
+        public struct OnceMore: Codable, Equatable, Sendable {
+            /// Whether it was clean.
+            public let isClean: Bool
+            /// The tempo it was played at, if known.
+            public let tempoBPM: Int?
+
+            /// A run once more, clean or not, at `tempoBPM`.
+            public init(isClean: Bool, tempoBPM: Int?) {
+                self.isClean = isClean
+                self.tempoBPM = tempoBPM
+            }
+        }
+
         /// What it played and how it went.
         public let rating: ReviewRun.Rating
         /// The tempo it was played at, if known.
         public let tempoBPM: Int?
         /// Whether the song's guitar was off.
         public let isGuitarOff: Bool
+        /// The runs once more after it, in order.
+        public let onceMore: [OnceMore]
 
         /// A run through as `rating` says, at `tempoBPM`, with the song's
-        /// guitar off or not.
-        public init(_ rating: ReviewRun.Rating, tempoBPM: Int?, isGuitarOff: Bool) {
+        /// guitar off or not, and played `onceMore` after.
+        public init(
+            _ rating: ReviewRun.Rating, tempoBPM: Int?, isGuitarOff: Bool,
+            onceMore: [OnceMore] = []
+        ) {
             self.rating = rating
             self.tempoBPM = tempoBPM
             self.isGuitarOff = isGuitarOff
+            self.onceMore = onceMore
+        }
+
+        /// "then once more: clean at 92 BPM", one for each run once more;
+        /// nil with none.
+        public var onceMoreLine: String? {
+            guard !onceMore.isEmpty else { return nil }
+            return onceMore.map { run in
+                "then once more: " + (run.isClean ? "clean" : "miss")
+                    + (run.tempoBPM.map { " at \($0) BPM" } ?? "")
+            }.joined(separator: "; ")
         }
 
         /// "once through at full speed (92 BPM), the song's guitar off:
@@ -207,6 +238,7 @@ public struct StepTally: Codable, Equatable, Sendable {
             parts.append("\(clean) clean\(Self.tempoText(cleanTempos)), \(Self.misses(missed))")
         }
         parts += passages.map(\.line)
+        if let onceMore = runThrough?.onceMoreLine { parts.append(onceMore) }
         parts += changeLines
         return parts.isEmpty ? nil : parts.joined(separator: "; ")
     }

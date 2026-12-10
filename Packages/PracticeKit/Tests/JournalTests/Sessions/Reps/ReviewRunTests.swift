@@ -141,6 +141,37 @@ struct ReviewRunTests {
                 + "slipped in the Bridge; 2 clean at 82 BPM, 0 misses")
     }
 
+    @Test func theRunOnceMoreAfterTheLoopIsSaidApart() throws {
+        // Arrange: a miss, the bridge looped to 3 clean, then the song
+        // once more
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review("song:Song B", by: sam, in: journal)
+        try Self.runThrough(
+            clean: false,
+            ReviewRun.Rating(
+                kind: .review, fullSpeedBPM: 92, ending: .keptGoing, slippedIn: Self.bridge),
+            guitar: .silent, in: step, of: journal)
+        for offset in 2...4 {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 83, in: step,
+                at: Self.noon + Double(offset) * 60)
+        }
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
+            at: Self.noon + 300)
+
+        // Act
+        try journal.keepOnceMore(in: step)
+
+        // Assert
+        #expect(
+            try journal.tally(of: step).line
+                == "once through at full speed (92 BPM), the song's guitar off: miss, kept going, "
+                + "slipped in the Bridge; 3 clean at 83 BPM, 0 misses; then once more: clean at "
+                + "92 BPM")
+    }
+
     @Test func reviewsComeOldestFirstAndNotAnotherPersons() throws {
         // Arrange
         let journal = try Journal(url: nil)

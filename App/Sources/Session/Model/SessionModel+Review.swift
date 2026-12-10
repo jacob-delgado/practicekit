@@ -61,6 +61,24 @@ extension SessionModel {
         answer(.slipped(in: part))
     }
 
+    /// Keeps a review's run that is more than a rep in the journal: its
+    /// run through, and a run once more after the part it slipped in held.
+    func keepReviewRun(_ kind: RepCoach.Recorded.Run) {
+        switch kind {
+        case .runThrough: keepRunThrough()
+        case .onceMore: keepOnceMore()
+        case .coldRun, .firstRun, .rep: break
+        }
+    }
+
+    /// Keeps the step's last run as a run once more.
+    private func keepOnceMore() {
+        let step = record.orderedSteps[run.index]
+        problems.attempt(.notSaved("your run once more")) { [journal] in
+            try journal.keepOnceMore(in: step)
+        }
+    }
+
     /// Keeps the run through as far as it is rated: as soon as it is
     /// marked, so a miss the person moves on from unanswered is kept as a
     /// miss, and again as each question is answered.
@@ -213,13 +231,53 @@ extension SessionModel {
     /// clean, then the song through once more. Nil before it is rated,
     /// and for a clean run.
     var runThroughNext: String? {
-        guard case .rated(let ending, let part) = run.runThrough?.phase, ending != .clean else {
-            return nil
-        }
+        guard case .rated(let ending, let part) = run.runThrough?.phase, ending != .clean,
+            isRepairing, coach.onceMore == nil
+        else { return nil }
         let place = part.map { "the \($0.name)" } ?? "where it slipped"
         return "Only that first run counts. Loop \(place) a little slower, playing into it from "
             + "the bar before, to \(coach.target) clean in a row; then play \(reviewedName) "
             + "through once more."
+    }
+
+    /// Whether a missed run's part is still being looped: until it holds
+    /// and the run once more after it is clean.
+    var isRepairing: Bool { !coach.awaitsOnceMore && !coach.isDone }
+
+    /// Once the part it slipped in holds: "3 clean in a row on the
+    /// Bridge: it holds. Now play Harbor Road through once more, as you
+    /// did the first time."; nil until then, and after.
+    var onceMoreAsked: String? {
+        guard coach.awaitsOnceMore else { return nil }
+        let place = slippedPart.map { " on the \($0.name)" } ?? ""
+        return "\(coach.target) clean in a row\(place): it holds. Now play \(playedOnceMore) "
+            + "once more, as you did the first time."
+    }
+
+    /// What the run once more plays: "Harbor Road through", or "the
+    /// Verse" for a run over one part.
+    private var playedOnceMore: String {
+        reviewPart.map { "the \($0.name)" } ?? "\(reviewSongName) through"
+    }
+
+    /// How the last run once more went: missed, back to the loop; clean,
+    /// on to the next step. Nil before one.
+    var onceMoreSaid: String? {
+        switch coach.onceMore {
+        case .clean where coach.isDone: return "Once more: clean. Go on with Next Step (⌘→)."
+        case .miss where isRepairing:
+            let place = slippedPart.map { "the \($0.name)" } ?? "where it slipped"
+            return "Once more: miss. Loop \(place) again to \(coach.target) clean in a row, then "
+                + "play \(playedOnceMore) once more."
+        default: return nil
+        }
+    }
+
+    /// What counts as clean in the runs after the run through: any run's
+    /// standard in the loop, as a listener hears it once more.
+    var repCleanMeans: String {
+        guard runThrough != nil, !coach.awaitsOnceMore else { return practiceStep.cleanMeans }
+        return PracticeStep.cleanMeansOfAnyRun
     }
 
     /// The part a missed run through slipped in, once said.

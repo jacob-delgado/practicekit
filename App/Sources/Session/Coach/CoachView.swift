@@ -68,7 +68,17 @@ struct CoachView: View {
                 if let missed = model.coldRunMissedLine {
                     Text(missed).fixedSize(horizontal: false, vertical: true)
                 }
-                if model.coach.hasPassed {
+                if let onceMore = model.onceMoreAsked {
+                    // A review's part held: no more to count, the song once
+                    // more to play.
+                    Text(onceMore).fontWeight(.semibold).fixedSize(
+                        horizontal: false, vertical: true)
+                    if let player, let bpm = model.stepFirstRunBPM {
+                        SetUpOnceMore(
+                            player: player, part: model.reviewPart, bpm: bpm,
+                            guitarOff: model.review?.kind == .review)
+                    }
+                } else if model.coach.hasPassed {
                     Text("Passed: \(model.coach.target) clean in a row.")
                     if let ladder = model.ladder {
                         // Wrapped, never cut short: each is a sentence.
@@ -86,23 +96,17 @@ struct CoachView: View {
                 } else if let wholeRuns = model.wholeRunsLine {
                     Text(wholeRuns)
                 }
-                if let countHeading {
-                    Text(countHeading)
-                }
-                HStack(spacing: 6) {
-                    ForEach(0..<model.coach.target, id: \.self) { dot in
-                        Image(systemName: dot < model.streak ? "circle.fill" : "circle")
-                            .foregroundStyle(dot < model.streak ? .green : .secondary)
+                if !model.coach.awaitsOnceMore {
+                    if let countHeading {
+                        Text(countHeading)
                     }
+                    countDots
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(GateCoach.count(clean: model.streak, of: model.coach.target))
-                .accessibilityAddTraits(.isStaticText)
                 if model.playsAPlainLoop {
                     Button("Save Loop as Section…") { player?.isNamingLoop = true }
                         .help("Name the loop as a section, so Progress shows its runs (⌥⌘S)")
                 }
-                Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
+                Text(model.repCleanMeans).fixedSize(horizontal: false, vertical: true)
                 MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             }
@@ -116,6 +120,19 @@ struct CoachView: View {
         .onChange(of: player.map(model.canRecordTheRun(on:)) ?? false) { _, canRecord in
             if !canRecord { player?.endTheRun() }
         }
+    }
+
+    /// Clean runs in a row so far, of the number to pass, as dots.
+    private var countDots: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<model.coach.target, id: \.self) { dot in
+                Image(systemName: dot < model.streak ? "circle.fill" : "circle")
+                    .foregroundStyle(dot < model.streak ? .green : .secondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(GateCoach.count(clean: model.streak, of: model.coach.target))
+        .accessibilityAddTraits(.isStaticText)
     }
 
     /// The help showing, or the buttons that ask for it.
