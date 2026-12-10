@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Theory
 
 /// A practice report or a reply to one (docs/design.md, *Report file*): a
 /// `.practicekit` folder package holding `report.json` and `recordings/`.
@@ -83,14 +84,22 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// part), said in the step's passages instead; nil for one over the
         /// step's own, and in a report from before it was kept.
         public let over: StepTally.Over?
+        /// How far Key moved the song from its recorded key; nil for one
+        /// played as recorded, and in a report from before it was kept.
+        public let keyShift: KeyShift?
 
         /// A rep, clean or not, cold or not, at `tempoBPM`, over `over`
-        /// besides the step's own stretch, if anything.
-        public init(isClean: Bool, isColdRun: Bool, tempoBPM: Int?, over: StepTally.Over? = nil) {
+        /// besides the step's own stretch, if anything, with the song moved
+        /// `keyShift`, if it was.
+        public init(
+            isClean: Bool, isColdRun: Bool, tempoBPM: Int?, over: StepTally.Over? = nil,
+            keyShift: KeyShift? = nil
+        ) {
             self.isClean = isClean
             self.isColdRun = isColdRun
             self.tempoBPM = tempoBPM
             self.over = over
+            self.keyShift = keyShift
         }
 
         /// Whether it counts as the step's own: not over a passage.
@@ -238,6 +247,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 steps: try session.orderedSteps.map { step in
                     let tally = try journal.tally(of: step)
                     let passageOf = try journal.passageOfEachRep(in: step)
+                    let keyShifts = try journal.keyShifts(ofRepsIn: step)
                     return Step(
                         kind: step.kind, plannedMinutes: step.plannedMinutes, clean: tally.clean,
                         missed: tally.missed, title: titles[step.order],
@@ -245,8 +255,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                         reps: step.orderedReps.map {
                             Rep(
                                 isClean: $0.isClean, isColdRun: $0.isColdRun,
-                                tempoBPM: $0.tempoBPM,
-                                over: passageOf[$0.id])
+                                tempoBPM: $0.tempoBPM, over: passageOf[$0.id],
+                                keyShift: keyShifts[$0.id].map(KeyShift.init(semitones:)))
                         }, passages: tally.passages)
                 },
                 feeling: session.feelingValue,

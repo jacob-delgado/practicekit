@@ -1629,7 +1629,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
   teacher judges readiness to move up by: "Cold run clean at 60 BPM · clean
   at 61, 63, 65, 65 BPM · miss at 67 BPM" (three or more alike in a row
-  as "80 ×6"). Each take is heard under its session (the last on its song
+  as "80 ×6"); a cold run played with Key moved says how far ("Cold run
+  clean at 60 BPM, a half step up"), as it isn't the song in the band's
+  key. Each take is heard under its session (the last on its song
   that began that day before it), as "Take, 3:41 PM"; a take no session
   claims is listed under *Recordings*. At the top, *Best Clean Tempo Each
   Day* gives each song's fastest clean rep each day, cold runs aside, with
