@@ -318,7 +318,7 @@ by the input and output latency; tempo and length lock once a loop exists.
     major or minor named as the sheet writes it where the mode spells
     home the other way ("D♯ minor (the same as E♭ minor) with E, not
     E♯"); where it is, as the step's header says it ("A minor
-    pentatonic: position 1 (box 1), frets 5 to 8"); *Hear A Minor
+    pentatonic: box 1, frets 5 to 8"); *Hear A Minor
     Pentatonic* plays it, a mode after its home's major or minor (*Hear
     G Major, Then G Mixolydian*, as everywhere), over a steady home
     note, following each change of choice.
@@ -389,7 +389,7 @@ by the input and output latency; tempo and length lock once a loop exists.
   (shown only when none are set and the song isn't stuck: with a song
   chosen, its hardest part 5 times clean in a row; without one, a clean
   streak of 5 on the plan's first drill, or before there's a plan, the
-  first chosen: "Play A minor pentatonic, position 1, 5 times clean in a
+  first chosen: "Play A minor pentatonic, box 1, 5 times clean in a
   row", which its reps check off).
   Check off, add, remove. A tempo or a
   clean streak is for one thing today can work on (the song or its part,
@@ -764,9 +764,11 @@ suggestion the user takes is recorded.
   up: A natural minor's position 1 at frets 4 to 8, B on the G string's
   fourth fret, and A Dorian's the same with F♯ a fret above each F;
   the
-  step's header names the frets: "Position 1 (box 1), frets 5 to 8.", a
-  pentatonic's or the blues scale's position also named as players call
-  it, a box) on a 15-fret neck with notes outside the position faded, an
+  step's header names the frets: "Box 1, frets 5 to 8.", a minor
+  pentatonic's or the blues scale's position named a box as players call
+  it, everywhere it is named, while a major pentatonic's stays a
+  position, as players give its shapes the minor's box numbers: "Position
+  1, frets 2 to 5.") on a 15-fret neck with notes outside the position faded, an
   open string among
   them a faded ring, which the key's one faded row names as not played
   here ("…; a ring left of the nut is an open string", as a home note's
@@ -851,7 +853,7 @@ suggestion the user takes is recorded.
   Edit › Undo) puts it back as it was. Under the gate, *Your scale
   path: scale 2 of 16* shows where a scale on the path sits: the one
   before it, it, and the three after, each with its frets ("A minor
-  pentatonic, position 1, frets 5–8") and passed (on its day), *Learning
+  pentatonic, box 1, frets 5–8") and passed (on its day), *Learning
   now*, *Next* or not yet, marked by a check, an arrow or a plain circle
   rather than anything that looks like a radio button, since the rows
   are read, not chosen; and under it, "You'll play each passed scale
@@ -860,7 +862,7 @@ suggestion the user takes is recorded.
   method*), the last a check three weeks on before it joins the weekly
   turn, where it may not come back for weeks more:
   the scale step opens with it, *From memory: A minor pentatonic,
-  position 1*, with no neck, sound or how-to to lean on, played once up
+  box 1*, with no neck, sound or how-to to lean on, played once up
   and down at one note a click with the click at 80 BPM and judged with
   Clean or Miss (Return or Delete), which the step defines: "Clean: up
   and down without stopping, in the shape; one slipped note still
@@ -870,7 +872,7 @@ suggestion the user takes is recorded.
   review's minute. These count no rep of the step's own scale (the coach
   says so, in place of its count, and leaves Clean to the step's own
   words). Then the step's own work shows, under how it went: "Clean from
-  memory: A minor pentatonic (position 1) stays passed"; a miss, the day
+  memory: A minor pentatonic (box 1) stays passed"; a miss, the day
   it is played from memory again, and that one more puts it back; a
   second miss in a row, that it comes
   back for a refresher, the part below to pass 5 clean in a row again,
@@ -893,7 +895,7 @@ suggestion the user takes is recorded.
   end. *How to play it* is folded away in a review, so the first time's
   instructions don't read as the review's. Passing a scale says when it
   comes back, in plain words, naming it ("You'll play A minor
-  pentatonic (position 1) from memory in 1, 3, 7 and 21 days, then in the
+  pentatonic (box 1) from memory in 1, 3, 7 and 21 days, then in the
   Wednesday review, in turn with your other passed scales."), then the
   path's next ("Next time: …", or for the path's
   last, that it was); a scale chosen off the path names the path's next
@@ -1295,7 +1297,7 @@ suggestion the user takes is recorded.
   that hit the goal circled. Under the weeks, a line for each figure
   names what it is about, by its weeks, since a figure alone can't say
   a new scale began and reads as ground lost: "A minor pentatonic,
-  position 1: weeks 1–5, passed in week 5; E minor pentatonic, open
+  box 1: weeks 1–5, passed in week 5; E minor pentatonic, open
   position: weeks 7–11", and "Harbor Road: weeks 1–12, full speed in
   week 11"). A song's weeks run across weeks with no song, but another
   song worked on longest in between, even one with no figure, ends
@@ -1552,7 +1554,7 @@ read as written.
   is inferred), the first lesson not done is *Next*, one across both
   chapters, and the page opens on it. The modes never lock; advice
   names what they are built from, where a mode is chosen: "Best after the
-  Keys lessons, A minor pentatonic (position 1), G major pentatonic
+  Keys lessons, A minor pentatonic (box 1), G major pentatonic
   (position 1), G major (open position), A natural minor (position 1)
   and C major (position 1). You can start the modes now; this is only
   advice.": the boxes, then the major or minor each of the path's modes
@@ -1560,7 +1562,7 @@ read as written.
   alone read as a lock ("open now" read as the open position). Once
   some are done, each is still
   named once: "Best after the Keys lessons and five scales. Done: the
-  Keys lessons. Still to do: A minor pentatonic (position 1), …", over
+  Keys lessons. Still to do: A minor pentatonic (box 1), …", over
   the Modes lessons
   and above the mode panel's Practice button, and in Choose Scale's
   preview when a mode is chosen, where room is short, as only what is

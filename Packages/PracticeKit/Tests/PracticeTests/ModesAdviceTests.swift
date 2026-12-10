@@ -14,7 +14,7 @@ struct ModesAdviceTests {
         // Assert
         #expect(
             advice
-                == "Best after the Keys lessons and five scales. Done: A minor pentatonic (position 1). Still to do: the Keys lessons, G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1). You can start the modes now; this is only advice."
+                == "Best after the Keys lessons and five scales. Done: A minor pentatonic (box 1). Still to do: the Keys lessons, G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1). You can start the modes now; this is only advice."
         )
     }
 
@@ -25,7 +25,7 @@ struct ModesAdviceTests {
         // Assert
         #expect(
             advice
-                == "Best after the Keys lessons and five scales. Done: the Keys lessons. Still to do: A minor pentatonic (position 1), G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1). You can start the modes now; this is only advice."
+                == "Best after the Keys lessons and five scales. Done: the Keys lessons. Still to do: A minor pentatonic (box 1), G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1). You can start the modes now; this is only advice."
         )
     }
 
@@ -36,7 +36,7 @@ struct ModesAdviceTests {
         // Assert
         #expect(
             advice
-                == "Best after the Keys lessons, A minor pentatonic (position 1), G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1). You can start the modes now; this is only advice."
+                == "Best after the Keys lessons, A minor pentatonic (box 1), G major pentatonic (position 1), G major (open position), A natural minor (position 1) and C major (position 1). You can start the modes now; this is only advice."
         )
     }
 
@@ -80,7 +80,7 @@ struct ModesAdviceTests {
         // there counts
         #expect(
             titles == [
-                "A minor pentatonic, position 1", "G major pentatonic, position 1",
+                "A minor pentatonic, box 1", "G major pentatonic, position 1",
                 "G major, open position", "A natural minor, position 1", "C major, position 1",
             ])
         #expect(ScalePath.modesFoundations.allSatisfy(ScalePath.beginner.contains))

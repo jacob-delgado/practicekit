@@ -4,7 +4,7 @@ import Practice
 
 extension PracticeStep {
     /// What the step works on, in words, beside its kind: "Song A, Chorus",
-    /// "Spider", "A minor pentatonic, position 1", "G to D", what the
+    /// "Spider", "A minor pentatonic, box 1", "G to D", what the
     /// review is of, and "Song A, without looking" for eyes closed. Nil when the kind says it all. `targets` say what the
     /// path's scale and the review stand for, `on` the day (for the
     /// warm-up), `songs` the library.

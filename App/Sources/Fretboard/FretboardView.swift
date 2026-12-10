@@ -289,7 +289,7 @@ extension FretboardView {
         of: Scale(key: PitchClass(9), type: .minorPentatonic), in: .number(1))
     return FretboardView(
         notes: notes.inPosition, faded: notes.outside, frets: 0...Fretboard.lastFret,
-        summary: "Fretboard: A minor pentatonic, position 1"
+        summary: "Fretboard: A minor pentatonic, box 1"
     )
     .frame(width: 852)
     .padding()

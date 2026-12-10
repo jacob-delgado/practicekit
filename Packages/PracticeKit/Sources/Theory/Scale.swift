@@ -56,16 +56,6 @@ public enum ScaleType: String, CaseIterable, Sendable, Codable {
     case dorian
     case phrygian
 
-    /// Whether it is played in the pentatonic's five boxes: the
-    /// pentatonics, and the blues scale, a minor pentatonic with one note
-    /// added.
-    public var isPentatonicShape: Bool {
-        switch self {
-        case .majorPentatonic, .minorPentatonic, .blues: true
-        case .major, .naturalMinor, .lydian, .mixolydian, .dorian, .phrygian: false
-        }
-    }
-
     /// Semitones above the root, ascending within an octave.
     public var intervals: [Int] {
         switch self {

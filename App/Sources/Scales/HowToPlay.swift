@@ -180,7 +180,7 @@ private func howToPlayPreview(
     howToPlayPreview(Scale(key: PitchClass(9), type: .naturalMinor), .number(1))
 }
 
-#Preview("A minor pentatonic, position 1: not a mode") {
+#Preview("A minor pentatonic, box 1: not a mode") {
     howToPlayPreview(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))
 }
 
