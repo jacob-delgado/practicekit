@@ -29,6 +29,16 @@ final class ReviewUITests: XCTestCase {
         return app
     }
 
+    /// Waits for the question showing to take answers: its buttons enable
+    /// a moment after it appears, so a press meant for the run doesn't
+    /// answer it.
+    @MainActor
+    private func waitToAnswer(_ button: XCUIElement) {
+        let enabled = expectation(
+            for: NSPredicate(format: "isEnabled == true"), evaluatedWith: button)
+        wait(for: [enabled], timeout: 5)
+    }
+
     @MainActor
     func testThePlayThroughIsPlannedTheMinutesItsSongTakes() throws {
         // Arrange: a song just over a minute long, and everything else
@@ -86,6 +96,7 @@ final class ReviewUITests: XCTestCase {
         app.typeKey(.delete, modifierFlags: [])
         XCTAssertTrue(
             app.staticTexts["Did you keep going to the end?"].waitForExistence(timeout: 5))
+        waitToAnswer(app.buttons["Kept Going"])
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: not asked where, as it slipped in the one part played
@@ -112,6 +123,7 @@ final class ReviewUITests: XCTestCase {
         try app.auditAccessibility()
 
         // Act: Return, kept going
+        waitToAnswer(app.buttons["Kept Going"])
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: what it means, and what comes next, counted again
@@ -131,7 +143,8 @@ final class ReviewUITests: XCTestCase {
         // Assert: on to the next step, no run left to count
         let clean = NSPredicate(
             format:
-                "label BEGINSWITH 'Once through: clean' OR value BEGINSWITH 'Once through: clean'")
+                "(label BEGINSWITH 'Once through' AND label ENDSWITH ': clean') "
+                + "OR (value BEGINSWITH 'Once through' AND value ENDSWITH ': clean')")
         XCTAssertTrue(app.staticTexts.matching(clean).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Go on with Next Step (⌘→)."].exists)
         XCTAssertFalse(app.buttons["Clean"].exists)
