@@ -616,7 +616,8 @@ extension MainWindow {
         return HowPlayed(
             tempoBPM: player.playingTempoBPM,
             fullSpeedBPM: player.song.info.fullSpeedBPM,
-            guitar: player.guitarIsSilent ? .silent : .heard, covering: player.loopCovers,
+            guitar: player.guitarIsSilent ? .silent : .heard, keyShift: player.keyShift,
+            covering: player.loopCovers,
             wholeRunSeconds: player.durationSeconds > 0 && player.speed > 0
                 ? player.durationSeconds / player.speed : nil)
     }
