@@ -23,7 +23,7 @@ final class LearnUITests: XCTestCase {
         app.buttons["D major"].click()
 
         // Assert: D major's chords, with C♯dim as its seventh
-        XCTAssertTrue(app.buttons["vii°: C♯dim"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["vii°: C sharp dim"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["IV: G"].exists)
     }
 
@@ -31,7 +31,7 @@ final class LearnUITests: XCTestCase {
     func testFSharpIsAlsoGFlatAndItsFifthIsCSharp() throws {
         // Arrange
         let app = openLearn()
-        let fSharp = app.buttons["F♯ major, also written G♭ major"]
+        let fSharp = app.buttons["F sharp major, also written G flat major"]
         XCTAssertTrue(fSharp.waitForExistence(timeout: 5))
 
         // Act

@@ -6,6 +6,19 @@ public enum Spelling {
     private static let letters = ["C", "D", "E", "F", "G", "A", "B"]
     private static let naturals = [0, 2, 4, 5, 7, 9, 11]
 
+    /// `text` as VoiceOver should say it, its sharps, flats and naturals
+    /// in words, which the symbols leave to however a voice reads them:
+    /// "B♭ major" is "B flat major", "♭VII: F" is "flat VII: F".
+    public static func spoken(_ text: String) -> String {
+        let words: [Character: String] = [
+            "♭": "flat", "♯": "sharp", "♮": "natural", "𝄫": "double flat", "𝄪": "double sharp",
+        ]
+        let spaced = text.map { words[$0].map { " \($0) " } ?? String($0) }.joined()
+        let tidy = spaced.split(separator: " ").joined(separator: " ")
+        return [",", ":", ".", ")", ";"].reduce(tidy) { $0.replacing(" " + $1, with: $1) }
+            .replacing("( ", with: "(")
+    }
+
     /// The letter index (C is 0) of a note name such as "F♯".
     static func letter(of name: String) -> Int {
         letters.firstIndex(of: String(name.prefix(1))) ?? 0
