@@ -189,13 +189,15 @@ extension SessionModel {
 
     /// The tempo a play-through's song was left off at, to play its run
     /// at: the last it held clean in a row, or else the last it was played
-    /// at. Nil for a review, played at full speed, for today's song, which
-    /// plays as this session left it, and once the run is played.
+    /// at, though never past its full speed. Nil for a review, played at
+    /// full speed, for today's song, which plays as this session left it,
+    /// and once the run is played.
     var runThroughLeftOffBPM: Int? {
-        guard runThrough?.phase == .awaitingRun, let review, review.kind == .playThrough,
-            review.path != songPath
-        else { return nil }
-        return reviewSongBefore.leftOffBPM
+        guard runThrough?.phase == .awaitingRun, let review, review.path != songPath else {
+            return nil
+        }
+        return review.kind.runTempoBPM(
+            leftOffBPM: reviewSongBefore.leftOffBPM, fullSpeedBPM: songPlaying.fullSpeedBPM)
     }
 
     /// The part of its song a review plays once through when its step is
