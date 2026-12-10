@@ -678,12 +678,15 @@ the button's hint says the key ("Or press Return."). The two sit in a
 row, or one under the other where a row doesn't fit. The cold run's are
 Clean and Miss too: one choice, one pair of words. Beside them, wherever
 they appear (the coach, above the buttons it decides, the cold run's
-included; the metronome's speed trainer), one line says what counts:
-"Clean: right notes, each clear, no stray strings (those marked × stay
-silent), in time, no stops. Unsure? Call it a miss." Right notes, since
-a wrong chord played clearly isn't clean; no stray strings, the
-commonest fault of a strum, the strings a chord box marks × among
-them, named so a novice knows which to keep silent.
+included; the metronome's speed trainer), one line says what counts in
+what is played: for a song and anything else, "Clean: right notes, each
+clear, no stray strings, in time, no stops. Unsure? Call it a miss.";
+right notes, since a wrong chord played clearly isn't clean; no stray
+strings, the commonest fault of a strum. A scale's is "every note
+rings, no buzz, each one even, in time, no stops", the warm-up's
+"every note clear and even, in time, no stops", and chord changes',
+"every string of the new chord rings (those marked × stay silent)",
+the only step with a chord box to mark strings ×.
 
 #### Struggling help
 

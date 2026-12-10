@@ -240,7 +240,7 @@ struct MetronomeView: View {
             }
             .disabled(!model.canRecordRun)
             Text(
-                "After each run, press Clean (Return) or Miss (Delete). \(Rep.cleanMeans) A miss holds the tempo."
+                "After each run, press Clean (Return) or Miss (Delete). \(PracticeStep.cleanMeansOfAnyRun) A miss holds the tempo."
             )
             .fixedSize(horizontal: false, vertical: true)
         }
