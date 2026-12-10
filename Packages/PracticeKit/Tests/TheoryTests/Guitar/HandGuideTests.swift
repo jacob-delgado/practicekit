@@ -21,6 +21,18 @@ struct HandGuideTests {
         #expect(hand.stretches == [6, 5, 4])
     }
 
+    @Test func boxThreeMovesUpAFretForTheBString() throws {
+        // Arrange
+        let aMinor = Scale(key: try #require(PitchClass(name: "A")), type: .minorPentatonic)
+
+        // Act
+        let hand = Fretboard.hand(for: aMinor, in: .number(3))
+
+        // Assert: from fret 9, up to fret 10 for the B string's 10 and 13
+        #expect(hand.start == 9)
+        #expect(hand.moves == [HandGuide.Move(string: 2, frets: 1)])
+    }
+
     @Test func theOpenPositionNeverMoves() throws {
         // Act
         let hand = Fretboard.hand(for: try Self.mixolydian(), in: .open)

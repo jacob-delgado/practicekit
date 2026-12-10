@@ -64,6 +64,38 @@ struct PositionTests {
         }
     }
 
+    @Test func eachStringIsOneFingerAFretFromWhereTheHandIs() {
+        // Act
+        let numbered = Self.cases.filter { $0.position != .open }
+
+        // Assert: every note of a string sits under the finger one finger a
+        // fret from one place, save a string stretched two whole steps
+        for each in numbered {
+            let notes = Fretboard.notes(of: each.scale, in: each.position).inPosition
+            for string in Self.strings(notes) {
+                let frets = string.map(\.fret)
+                guard let lowest = frets.first, let highest = frets.last, highest - lowest < 4
+                else { continue }
+                let places = Set(string.compactMap { note in note.finger.map { note.fret - $0 } })
+                #expect(places.count == 1, "\(each.testDescription) \(frets)")
+            }
+        }
+    }
+
+    @Test func theHandMovesUpWhereAStringPassesTheLittleFinger() throws {
+        // Arrange
+        let aMinor = Scale(key: try #require(PitchClass(name: "A")), type: .minorPentatonic)
+
+        // Act
+        let notes = Fretboard.notes(of: aMinor, in: .number(3)).inPosition
+
+        // Assert: box 3's B string, frets 10 and 13, is fingers 1 and 4, not
+        // 2 and 4 from fret 9; the high E string then 1 and 3
+        let fingers = { (string: Int) in notes.filter { $0.string == string }.map(\.finger) }
+        #expect(fingers(2) == [1, 4])
+        #expect(fingers(1) == [1, 3])
+    }
+
     @Test func aNumberedPositionNeverUsesAnOpenString() {
         // Act
         let numbered = Self.cases.filter { $0.position != .open }
