@@ -237,8 +237,8 @@ struct ScaleView: View {
             }
             Button("I Know This One", action: know)
                 .help("Mark the whole scale passed, if you can play it already. You can undo this.")
-            if !model.pathStretch.isEmpty {
-                ScalePathCard(rows: model.pathStretch)
+            if let stretch = model.pathStretch {
+                ScalePathCard(stretch: stretch)
             }
         case .passed(let step, let next, let known):
             TintedIconLabel.success("You passed \(step.title).", systemImage: "checkmark.seal.fill")

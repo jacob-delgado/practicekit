@@ -7,13 +7,13 @@ import Theory
 /// learning now, next, or not yet, with where each sits on the neck
 /// (docs/design.md, *Guided step views*).
 struct ScalePathCard: View {
-    let rows: [ScalePath.Row]
+    let stretch: ScalePath.Stretch
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             GroupBox {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(rows, id: \.step.id) { row in
+                    ForEach(stretch.rows, id: \.step.id) { row in
                         HStack(spacing: 8) {
                             // Not a radio button's look: the rows are a
                             // list to read, not a choice.
@@ -43,11 +43,7 @@ struct ScalePathCard: View {
 
     /// "Your scale path: scale 2 of 16", counting the one learned now.
     private var heading: String {
-        let path = ScalePath.beginner
-        guard let now = rows.first(where: { $0.status == .now }),
-            let index = path.firstIndex(of: now.step)
-        else { return "Your scale path" }
-        return "Your scale path: scale \(index + 1) of \(path.count)"
+        "Your scale path: scale \(stretch.number) of \(stretch.count)"
     }
 
     private static func symbol(_ status: ScalePath.Row.Status) -> String {
@@ -98,13 +94,14 @@ struct ScalePathCard: View {
 
 #Preview("The path's second scale, the first passed") {
     let path = ScalePath.beginner
-    ScalePathCard(rows: [
+    let rows = [
         ScalePath.Row(step: path[0], status: .passed(.now.addingTimeInterval(-20 * 86_400))),
         ScalePath.Row(step: path[1], status: .now),
         ScalePath.Row(step: path[2], status: .next),
         ScalePath.Row(step: path[3], status: .notYet),
         ScalePath.Row(step: path[4], status: .notYet),
-    ])
-    .padding()
-    .frame(width: 652)
+    ]
+    ScalePathCard(stretch: ScalePath.Stretch(rows: rows, number: 2, count: path.count))
+        .padding()
+        .frame(width: 652)
 }
