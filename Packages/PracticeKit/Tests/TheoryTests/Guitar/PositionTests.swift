@@ -234,6 +234,16 @@ struct PositionTests {
         #expect(numbered == (1...5).map(ScalePosition.number))
     }
 
+    @Test func aScalesShapesRunUpTheNeckLeavingOutAnOpenPositionABoxPlays() {
+        // Act
+        let aMinor = Fretboard.shapes(of: Scale(key: PitchClass(9), type: .minorPentatonic))
+        let fSharpMajor = Fretboard.shapes(of: Scale(key: PitchClass(6), type: .majorPentatonic))
+
+        // Assert: F♯ major pentatonic's open position is its position 1
+        #expect(aMinor == [.open, .number(5), .number(1), .number(2), .number(3), .number(4)])
+        #expect(fSharpMajor == ScalePosition.numbered)
+    }
+
     @Test func theOpenPositionMissesNoNoteOfItsRun() {
         // Act
         let open = Self.cases.filter { $0.position == .open }

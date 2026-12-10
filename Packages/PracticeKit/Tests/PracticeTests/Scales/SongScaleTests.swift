@@ -15,14 +15,14 @@ struct SongScaleTests {
         #expect(offered.step == ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .open))
     }
 
-    @Test func aSongsKeyFollowsItsSavedKeyShiftOffThePathInPositionOne() throws {
+    @Test func aSongsKeyFollowsItsSavedKeyShiftOffThePathInItsLowestShape() throws {
         // Act: the song played up two frets
         let offered = try #require(
             SongScale(songName: "Harbor Road", confirmed: Self.gMixolydian, shift: .up(2)))
 
         // Assert
         #expect(offered.offer == "The Song's Scale (A Mixolydian)")
-        #expect(offered.step == ScaleStep(Scale(key: PitchClass(9), type: .mixolydian), .number(1)))
+        #expect(offered.step == ScaleStep(Scale(key: PitchClass(9), type: .mixolydian), .open))
     }
 
     @Test(arguments: [nil, ModalScale(home: PitchClass(11), mode: .locrian)])

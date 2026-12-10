@@ -47,6 +47,22 @@ public enum Fretboard {
         PitchClass(openStrings[string - 1] + fret)
     }
 
+    /// `scale`'s shapes up the neck, lowest first: the open position and
+    /// the five numbered ones, the open position left out where a numbered
+    /// one plays the same notes (F♯ major pentatonic's, which is its
+    /// position 1), so no two are one shape.
+    public static func shapes(of scale: Scale) -> [ScalePosition] {
+        let open = places(of: scale, in: .open)
+        let openIsABox = ScalePosition.numbered.contains { places(of: scale, in: $0) == open }
+        return ((openIsABox ? [] : [.open]) + ScalePosition.numbered)
+            .sorted { frets(of: scale, in: $0).lowerBound < frets(of: scale, in: $1).lowerBound }
+    }
+
+    /// Where `scale`'s notes in `position` are, string and fret.
+    private static func places(of scale: Scale, in position: ScalePosition) -> Set<[Int]> {
+        Set(notes(of: scale, in: position).inPosition.map { [$0.string, $0.fret] })
+    }
+
     /// The frets `scale`'s notes in `position` span, open strings included.
     public static func frets(of scale: Scale, in position: ScalePosition) -> ClosedRange<Int> {
         let frets = notes(of: scale, in: position).inPosition.map(\.fret)

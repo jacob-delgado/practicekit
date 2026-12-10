@@ -36,7 +36,8 @@ struct ScaleChooser: View {
         _key = State(initialValue: scale.key)
         _type = State(initialValue: scale.type)
         _position = State(
-            initialValue: Self.shape(initial?.position ?? .number(1), among: Self.shapes(of: scale))
+            initialValue: Self.shape(
+                initial?.position ?? .number(1), among: Fretboard.shapes(of: scale))
         )
     }
 
@@ -71,23 +72,8 @@ struct ScaleChooser: View {
     }
 
     private var scale: Scale { Scale(key: key, type: type) }
-    private var shapes: [ScalePosition] { Self.shapes(of: scale) }
+    private var shapes: [ScalePosition] { Fretboard.shapes(of: scale) }
     private var step: ScaleStep { ScaleStep(scale, Self.shape(position, among: shapes)) }
-
-    /// `scale`'s shapes up the neck, lowest first; the open position left
-    /// out where a numbered one plays the same notes (F♯ major
-    /// pentatonic's, which is its position 1), so no two segments are one
-    /// shape.
-    private static func shapes(of scale: Scale) -> [ScalePosition] {
-        let numbered = ScalePosition.numbered
-        let open = places(of: scale, in: .open)
-        let openIsABox = numbered.contains { places(of: scale, in: $0) == open }
-        return ((openIsABox ? [] : [.open]) + numbered)
-            .sorted {
-                Fretboard.frets(of: scale, in: $0).lowerBound
-                    < Fretboard.frets(of: scale, in: $1).lowerBound
-            }
-    }
 
     /// `position` if it is among `shapes`; else, for the open position,
     /// the box that plays its notes, the lowest; else the first box.
@@ -98,10 +84,6 @@ struct ScaleChooser: View {
     {
         guard !shapes.contains(position) else { return position }
         return position == .open ? shapes.first ?? .number(1) : .number(1)
-    }
-
-    private static func places(of scale: Scale, in position: ScalePosition) -> Set<[Int]> {
-        Set(Fretboard.notes(of: scale, in: position).inPosition.map { [$0.string, $0.fret] })
     }
 
     var body: some View {
