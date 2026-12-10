@@ -31,17 +31,35 @@ extension ScalePath {
         }
     }
 
+    /// The stretch shown: its rows, and where the scale being learned is
+    /// on the path, "scale 2 of 16".
+    public struct Stretch: Equatable, Sendable {
+        /// The scale before the one learned, it, and the three after.
+        public let rows: [Row]
+        /// The scale learned's place on the path, from 1.
+        public let number: Int
+        /// How many scales the path has.
+        public let count: Int
+
+        /// `rows`, around scale `number` of `count`.
+        public init(rows: [Row], number: Int, count: Int) {
+            self.rows = rows
+            self.number = number
+            self.count = count
+        }
+    }
+
     /// `step`'s stretch of `path`, as `histories` have the person on it:
-    /// the scale before it, it, and the three after; none for a scale off
+    /// the scale before it, it, and the three after; nil for a scale off
     /// the path.
     public static func stretch(
         around step: ScaleStep, histories: [ScaleHistory], path: [ScaleStep] = beginner
-    ) -> [Row] {
-        guard let index = path.firstIndex(of: step) else { return [] }
+    ) -> Stretch? {
+        guard let index = path.firstIndex(of: step) else { return nil }
         let passed = ScaleHistory.passedDays(in: histories)
         let shown = path[max(index - 1, 0)...min(index + 3, path.count - 1)]
         let next = path[(index + 1)...].first { passed[$0.id] == nil }
-        return shown.map { scale in
+        let rows = shown.map { scale in
             let status: Row.Status =
                 if let date = passed[scale.id] {
                     .passed(date)
@@ -52,5 +70,6 @@ extension ScalePath {
                 }
             return Row(step: scale, status: status)
         }
+        return Stretch(rows: rows, number: index + 1, count: path.count)
     }
 }

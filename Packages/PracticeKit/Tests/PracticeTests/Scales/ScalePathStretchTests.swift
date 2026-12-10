@@ -13,41 +13,43 @@ struct ScalePathStretchTests {
         ScaleHistory(scaleID: step.id, passedAt: date, reviewedAt: nil, coldRuns: [])
     }
 
-    @Test func theStretchIsTheScaleBeforeItAndTheThreeAfter() {
+    @Test func theStretchIsTheScaleBeforeItAndTheThreeAfter() throws {
         // Arrange: the first scale passed, the second being learned
         let histories = [Self.passed(Self.path[0])]
 
         // Act
-        let rows = ScalePath.stretch(around: Self.path[1], histories: histories)
+        let stretch = try #require(ScalePath.stretch(around: Self.path[1], histories: histories))
 
         // Assert
-        #expect(rows.map(\.step) == Array(Self.path[0...4]))
-        #expect(rows.map(\.status) == [.passed(Self.november20), .now, .next, .notYet, .notYet])
+        #expect(stretch.rows.map(\.step) == Array(Self.path[0...4]))
+        #expect(
+            stretch.rows.map(\.status) == [.passed(Self.november20), .now, .next, .notYet, .notYet])
+        #expect((stretch.number, stretch.count) == (2, Self.path.count))
     }
 
-    @Test func theFirstScaleStartsTheStretch() {
+    @Test func theFirstScaleStartsTheStretch() throws {
         // Act
-        let rows = ScalePath.stretch(around: Self.path[0], histories: [])
+        let rows = try #require(ScalePath.stretch(around: Self.path[0], histories: [])).rows
 
         // Assert
         #expect(rows.map(\.step) == Array(Self.path[0...3]))
         #expect(rows.map(\.status) == [.now, .next, .notYet, .notYet])
     }
 
-    @Test func aScalePassedAheadOfItsTurnSaysWhen() {
+    @Test func aScalePassedAheadOfItsTurnSaysWhen() throws {
         // Arrange: the second marked known while the first is learned
         let histories = [Self.passed(Self.path[1])]
 
         // Act
-        let rows = ScalePath.stretch(around: Self.path[0], histories: histories)
+        let rows = try #require(ScalePath.stretch(around: Self.path[0], histories: histories)).rows
 
         // Assert: the next to learn is the first not passed
         #expect(rows.map(\.status) == [.now, .passed(Self.november20), .next, .notYet])
     }
 
-    @Test func aScaleChosenAheadOfTheNextLeavesTheOneBeforeNotYetPassed() {
+    @Test func aScaleChosenAheadOfTheNextLeavesTheOneBeforeNotYetPassed() throws {
         // Act: the third chosen with nothing passed
-        let rows = ScalePath.stretch(around: Self.path[2], histories: [])
+        let rows = try #require(ScalePath.stretch(around: Self.path[2], histories: [])).rows
 
         // Assert
         #expect(rows.map(\.step) == Array(Self.path[1...5]))
@@ -59,6 +61,6 @@ struct ScalePathStretchTests {
         let chosen = ScaleStep(Scale(key: PitchClass(2), type: .major), .number(2))
 
         // Act & Assert
-        #expect(ScalePath.stretch(around: chosen, histories: []).isEmpty)
+        #expect(ScalePath.stretch(around: chosen, histories: []) == nil)
     }
 }

@@ -135,8 +135,8 @@ final class ScaleModel {
 
     /// The path's stretch around the scale being learned, as the person
     /// stands on it: none for a scale off the path, or past learning.
-    var pathStretch: [ScalePath.Row] {
-        guard case .learning(let step, _) = mode else { return [] }
+    var pathStretch: ScalePath.Stretch? {
+        guard case .learning(let step, _) = mode else { return nil }
         return ScalePath.stretch(around: step, histories: histories)
     }
 
