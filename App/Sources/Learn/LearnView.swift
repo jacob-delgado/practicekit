@@ -207,8 +207,11 @@ private func learnPreview(
 @MainActor
 private func mixolydianFromPentatonic() -> LearnModel {
     let model = LearnModel.preview()
+    // Opened already, so the page's first refresh keeps Modes rather than
+    // turning to the next lesson's chapter.
+    model.refresh(for: nil)
     model.show(.modes)
-    model.chooseMode(.mixolydian)
+    model.choose(ModalScale(home: PitchClass(7), mode: .mixolydian))
     model.neckView = .fromPentatonic
     return model
 }
