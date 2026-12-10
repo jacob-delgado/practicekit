@@ -1410,8 +1410,11 @@ read as written.
   ("shares its notes with C major", not "C major's notes": the parent
   key is a spelling shortcut, not the sound). Under the circle: "Around
   the arc the notes stay and home moves: one place clockwise is one mode
-  darker. Along the row of modes home stays and one note moves: one mode
-  darker shares its notes with the key one step counterclockwise."
+  darker. Along the row of modes home stays and one note moves: each step
+  darker lowers one note, so it shares its notes with the key one step
+  counterclockwise, which has one sharp fewer or one flat more." The
+  reason, one sharp fewer or one flat more, ties it to the Keys lessons
+  on the circle.
   Beside it: the
   mode's name and feel, what it is, and a ladder of the seven modes on the
   same home, each written as it is wherever it is reached, with the

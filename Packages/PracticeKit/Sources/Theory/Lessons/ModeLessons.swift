@@ -95,7 +95,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.family", chapter: .modes, title: "The family on the circle",
             text:
-                "A shortcut for spelling, not for the sound: \(mixolydian.name) has the same notes as \(parent.name), so the modes sharing them sit side by side on the arc. Around the arc the notes stay and home moves, one place clockwise one mode darker; along the row of modes home stays and one note moves, and one mode darker shares its notes with the key one step counterclockwise. The sound comes from home: over a drone on \(dorianHome), \(parent.name)’s notes from \(dorianHome) sound like \(dorian.name); without it you hear \(parent.name).",
+                "A shortcut for spelling, not for the sound: \(mixolydian.name) has the same notes as \(parent.name), so the modes sharing them sit side by side on the arc. Around the arc the notes stay and home moves: one place clockwise is one mode darker. Along the row of modes home stays and one note moves: each step darker lowers one note, so it shares its notes with the key one step counterclockwise, which has one sharp fewer or one flat more. The sound comes from home: over a drone on \(dorianHome), \(parent.name)’s notes from \(dorianHome) sound like \(dorian.name); without it you hear \(parent.name).",
             hear: nil)
     }
 }
