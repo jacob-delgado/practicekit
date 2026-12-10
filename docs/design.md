@@ -952,7 +952,8 @@ suggestion the user takes is recorded.
   offers *Review Now* on the one played longest ago, or any scale through
   *Choose Scale…*. The step has its own *Choose Scale…* beside the
   scale's name (not while a scale is played from memory first), the
-  same sheet as Today's: the step works on the scale chosen from its
+  same sheet as Today's; from the Session menu on another screen, it
+  brings the session's screen back and opens there: the step works on the scale chosen from its
   start, and the session's step and its report name that scale; chosen
   after runs of another, they name both ("F major, position 3, then D
   Dorian, position 1") and credit neither with the runs. A
