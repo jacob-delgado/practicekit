@@ -21,13 +21,17 @@ final class TabLane {
     var isShown = false
     /// What went wrong, while it says something.
     private(set) var problem: String?
+    /// The player's reads of the song's files: a tab it couldn't read is
+    /// never imported over.
+    @ObservationIgnored private let reads: SongFileReads
     /// The song's beats in seconds, which the tab follows.
     var beats: [Double] = [] {
         didSet { place() }
     }
 
-    init(folder: URL) {
+    init(folder: URL, reads: SongFileReads) {
         self.folder = folder
+        self.reads = reads
     }
 
     /// Reads the tab kept beside the song.
@@ -50,8 +54,11 @@ final class TabLane {
         return parts[setting.part]
     }
 
-    /// Imports the tab file at `url`, bar 1 on the song's first beat.
+    /// Imports the tab file at `url`, bar 1 on the song's first beat; not
+    /// over a tab that couldn't be read, which is said, as importing would
+    /// erase where its bar 1 starts and which part was chosen.
     func importTab(from url: URL) {
+        guard reads.allowsChange(to: SongTab.url(in: folder), .isNotMade) else { return }
         let opened = url.startAccessingSecurityScopedResource()
         defer { if opened { url.stopAccessingSecurityScopedResource() } }
         do {

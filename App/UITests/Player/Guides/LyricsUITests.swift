@@ -25,6 +25,31 @@ final class LyricsUITests: XCTestCase {
         return app
     }
 
+    @MainActor
+    func testLyricsThatCouldntBeReadArentLookedUpOver() throws {
+        // Arrange: a song whose lyrics couldn't be read, its panel open
+        var library = FixtureLibrary(
+            songs: ["Song Sung Tagged"], lockedFile: "Song Sung Tagged/lyrics.lrc")
+        library.lookedUpLyrics = "[00:00.00]First line\n"
+        let app = library.launch()
+        app.outlines["Songs"].staticTexts["Song Sung Tagged"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.typeKey("l", modifierFlags: [.command, .option])
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
+
+        // Act
+        app.buttons["Look Up Lyrics"].click()
+
+        // Assert: refused, as it would erase them, said, and not shown
+        let refused = "Your change to Song Sung Tagged's lyrics wasn't saved"
+        let banner = app.descendants(matching: .any)["Library problem"]
+        XCTAssertTrue(
+            banner.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", refused, refused)
+            ).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["First line"].exists)
+    }
+
     /// The sentence saying what Look Up Lyrics sends, shown while looking
     /// lyrics up is off.
     @MainActor

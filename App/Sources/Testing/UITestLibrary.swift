@@ -104,6 +104,11 @@
                 try? SongInfo(title: song, artist: "The Fixtures").save(
                     to: folder.appending(path: "\(song)/info.json"))
             }
+            // A name with "Sung" in it has its lyrics kept beside it.
+            if song.contains("Sung") {
+                try? SongLyrics(lrc: "[00:00.00]Kept line\n").save(
+                    to: folder.appending(path: song))
+            }
             // A name with "Tabbed" in it has a tab beside it: two parts,
             // four bars of quarter notes at 120.
             if song.contains("Tabbed") {

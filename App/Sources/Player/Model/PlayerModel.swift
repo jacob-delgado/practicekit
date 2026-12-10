@@ -254,7 +254,7 @@ final class PlayerModel {
         let reads = SongFileReads(problems: problems)
         self.reads = reads
         chordLane = ChordLane(folder: song.folder, reads: reads)
-        tabLane = TabLane(folder: song.folder)
+        tabLane = TabLane(folder: song.folder, reads: reads)
         readFiles()
     }
 
