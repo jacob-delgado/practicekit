@@ -117,13 +117,16 @@ struct LoopPart: View {
 /// Sets the song up as a review's run through was played, for its run
 /// once more after the part it slipped in held: the loop cleared, or for
 /// a run over one part, back on it; at the run's tempo, `bpm`, when the
-/// song's is known; the song's guitar off for a review. Gone once it is.
+/// song's is known; the song's guitar off for a review, as a play-through
+/// plays along with it. Gone once it is.
 /// What was played before is forgotten.
 struct SetUpOnceMore: View {
     let player: PlayerModel
     let part: SongFocus.Part?
     let bpm: Int?
-    let guitarOff: Bool
+    let kind: ReviewTarget.Kind
+
+    private var guitarOff: Bool { kind == .review }
 
     var body: some View {
         let loop = part.map { LoopPart.loop(of: $0, on: player) }
@@ -141,7 +144,9 @@ struct SetUpOnceMore: View {
                 player.forgetPlayed()
             }
             .help(
-                "Clear the loop and play \(what)\(tempo), as the run was"
+                (part.map { "Loop the \($0.name) and play it" }
+                    ?? "Clear the loop and play the whole song")
+                    + "\(tempo), as the run was"
                     + (guitarOff ? ", with the song's guitar off" : ""))
         }
     }
@@ -174,4 +179,20 @@ struct SetUpOnceMore: View {
     )
     .frame(width: 244, alignment: .leading)
     .padding()
+}
+
+#Preview("Once more over a part") {
+    SetUpOnceMore(
+        player: PlayerModel.preview(),
+        part: SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120), bpm: 82,
+        kind: .review
+    )
+    .frame(width: 244, alignment: .leading)
+    .padding()
+}
+
+#Preview("Once more, the whole song") {
+    SetUpOnceMore(player: PlayerModel.preview(), part: nil, bpm: 70, kind: .playThrough)
+        .frame(width: 244, alignment: .leading)
+        .padding()
 }
