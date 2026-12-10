@@ -733,8 +733,12 @@ suggestion the user takes is recorded.
   ends with a minimum-pressure check.
 - **Scale** (one scale at a time until it passes): key, type (major, natural
   minor, major/minor pentatonic, blues, and the modes Lydian, Mixolydian,
-  Dorian and Phrygian), positions (open, frets 0–4, then numbered) on a
-  15-fret neck with notes outside the position faded, an open string among
+  Dorian and Phrygian), positions (open, frets 0–4, then numbered from
+  the root on the low E, so position 1 can sit above position 3; the
+  step's header names the frets: "Position 1 (box 1), frets 5 to 8.", a
+  pentatonic's or the blues scale's position also named as players call
+  it, a box) on a 15-fret neck with notes outside the position faded, an
+  open string among
   them a faded ring, which the key's one faded row names as not played
   here ("…; a ring is an open string"). Every neck the app
   draws names its strings at the left, E A D G B e from the low one, the

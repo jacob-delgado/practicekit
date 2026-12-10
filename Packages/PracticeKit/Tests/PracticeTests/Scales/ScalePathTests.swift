@@ -26,6 +26,32 @@ struct ScalePathTests {
         #expect(read == ScalePath.beginner)
     }
 
+    @Test(arguments: [
+        (
+            ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1)),
+            "Position 1 (box 1), frets 5 to 8"
+        ),
+        (ScaleStep(Scale(key: PitchClass(7), type: .major), .open), "Open position"),
+    ])
+    func aStepSaysWhereOnTheNeckItSits(step: ScaleStep, place: String) {
+        // Act
+        let said = step.placeOnTheNeck
+
+        // Assert
+        #expect(said == place)
+    }
+
+    @Test func aSevenNoteScalesPositionIsNoBox() {
+        // Arrange
+        let step = ScaleStep(Scale(key: PitchClass(0), type: .major), .number(1))
+
+        // Act
+        let said = step.placeOnTheNeck
+
+        // Assert
+        #expect(said.hasPrefix("Position 1, frets "))
+    }
+
     @Test func anOpenPositionScaleIsReadBackFromItsID() {
         // Arrange
         let gMajor = ScaleStep(Scale(key: PitchClass(7), type: .major), .open)

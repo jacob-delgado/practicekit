@@ -31,6 +31,17 @@ public struct ScaleStep: Hashable, Sendable {
     /// where its comma would run into the words after it.
     public var titleInASentence: String { "\(scale.name) (\(position.name))" }
 
+    /// Where on the neck it sits, for the step's header: "Position 1 (box
+    /// 1), frets 5 to 8", as players call a pentatonic's positions boxes;
+    /// "Open position" with its open strings. Positions are numbered from
+    /// the scale's root, not up the neck, so the frets say where.
+    public var placeOnTheNeck: String {
+        guard case .number(let number) = position else { return "Open position" }
+        let frets = Fretboard.frets(of: scale, in: position)
+        let box = scale.type.isPentatonicShape ? " (box \(number))" : ""
+        return "Position \(number)\(box), frets \(frets.lowerBound) to \(frets.upperBound)"
+    }
+
     /// The step `id` names, as ``id`` writes it; nil for an id that names
     /// none.
     public init?(id: String) {

@@ -52,7 +52,7 @@ struct ScaleView: View {
     private func header(_ step: ScaleStep) -> some View {
         let mode = step.scale.type.mode.map { ModalScale(home: step.scale.key, mode: $0) }
         let line = [
-            "\(step.position.name.capitalizedFirst).",
+            "\(step.placeOnTheNeck).",
             model.songScale?.line(practicing: step),
             mode.flatMap(Self.diamonds),
         ]
