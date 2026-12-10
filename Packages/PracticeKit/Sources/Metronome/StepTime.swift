@@ -1,5 +1,5 @@
 /// The click session steps keep: each step's tempo at one click a beat,
-/// as a step's tempo is one note a click. When the steps with a tempo
+/// as a step's tempo is one note per click. When the steps with a tempo
 /// end, the clicks a beat the person chose before them come back.
 public struct StepTime: Sendable {
     /// The clicks a beat before the steps, while following them.

@@ -262,4 +262,28 @@ struct ScaleHowToTests {
                 "Move your hand back a fret for the high E string and stretch across five frets: frets 8, 10 and 12 with fingers 1, 2 and 4."
             ))
     }
+
+    @Test(arguments: [GatePart?.none] + GatePart.allCases.map(Optional.some))
+    func theHowToLeavesTheRuleToTheGate(part: GatePart?) throws {
+        // Arrange
+        let step = try Self.step("A", .naturalMinor, .number(1))
+
+        // Act
+        let lines = ScaleHowTo(step: step, part: part, today: Self.today, calendar: Self.calendar)
+            .lines
+
+        // Assert: said once, in the gate's rows
+        #expect(!lines.contains { $0.hasPrefix("To pass") })
+    }
+
+    @Test func theRoutineLeavesEyesClosedToItsPart() throws {
+        // Arrange
+        let step = try Self.step("A", .naturalMinor, .number(1))
+
+        // Act
+        let lines = Self.lines(of: step)
+
+        // Assert
+        #expect(lines.last == "Play it once or twice, rest 10 to 20 seconds, repeat.")
+    }
 }
