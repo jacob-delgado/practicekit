@@ -57,8 +57,8 @@ struct TodayView: View {
         .onChange(of: songs.map(\.id), initial: true) { model.check(songs) }
         // On appearing too, as the key may have been confirmed elsewhere.
         .task(id: model.songPath) { model.readSongScale(in: songs) }
-        .task(id: model.reviewRunSource(in: songs)) { [source = model.reviewRunSource(in: songs)] in
-            await model.readReviewLength(from: source)
+        .task(id: reviewRunSources) { [sources = reviewRunSources] in
+            await model.readReviewLengths(from: sources)
         }
         .focusedSceneValue(\.today, model)
         .focusedSceneValue(
@@ -89,6 +89,9 @@ struct TodayView: View {
     }
 
     /// What to work on: a song or a section, drills, or both.
+    /// What the plan's reviews are timed from, read again when it changes.
+    private var reviewRunSources: [ReviewRunSource?] { model.reviewRunSources(in: songs) }
+
     private var workOn: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What do you want to work on?").font(.headline)

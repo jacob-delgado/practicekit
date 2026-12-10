@@ -21,8 +21,8 @@ struct PlanTiles: View {
     }
 
     private func tile(_ step: PlannedStep) -> some View {
-        let title = names.title(of: step.step)
-        let detail = names.detail(of: step.step)
+        let title = names.title(of: step, in: steps)
+        let detail = names.detail(of: step, in: steps)
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(step.minutes) min").font(.caption)
                 .monospacedDigit()

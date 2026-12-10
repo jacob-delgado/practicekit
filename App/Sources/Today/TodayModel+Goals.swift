@@ -77,12 +77,17 @@ extension TodayModel {
     private func choices(from steps: [PracticeStep], songs: [Song]) -> [GoalChoice] {
         var seen = Set<PracticeItem>()
         let targets = targets(songs: songs)
+        // A goal on the review is on what the day's first review plays.
+        let review = targets.reviews.first
         return steps.compactMap { step -> GoalChoice? in
             guard
                 let item = PracticeItem(
-                    step: step.kind, item: step.item(targets: targets), songPath: songPath),
+                    step: step.kind,
+                    item: step.item(pathScale: targets.pathScale, review: review),
+                    songPath: songPath),
                 seen.insert(item).inserted,
-                let name = step.detail(targets: targets, on: today, songs: songs)
+                let name = step.detail(
+                    pathScale: targets.pathScale, review: review, on: today, songs: songs)
             else { return nil }
             return GoalChoice(item: item, name: name)
         }

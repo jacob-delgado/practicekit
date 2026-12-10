@@ -73,15 +73,16 @@ final class SessionModel {
     /// change.
     @ObservationIgnored private var chordSteps: [String: ChordStepModel] = [:]
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Practicing a guided session")
-    /// What the review step plays.
-    let review: ReviewTarget?
+    /// What each step reviews, by its place: what a review step plays in
+    /// turn (``PlanTargets/reviewTargets(of:)``), nil for any other step.
+    let reviews: [ReviewTarget?]
     /// The song's practice before this session, read as it starts: how
     /// far it is past full speed.
     private(set) var songBefore = SongPracticed()
-    /// The review's song's practice before this session, when it isn't
-    /// the session's song: where a play-through was left off, and how a
-    /// review's earlier reviews ended.
-    private(set) var reviewSongBefore = SongPracticed()
+    /// Each review's song's practice before this session, by its path:
+    /// where a play-through was left off, where its last run slipped, and
+    /// how its earlier reviews ended.
+    private(set) var reviewSongsBefore: [String: SongPracticed] = [:]
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
 
@@ -95,15 +96,18 @@ final class SessionModel {
         self.problems = problems
         self.corrector = corrector
         self.playableSongPaths = playableSongPaths
-        record = try journal.startSession(
-            for: person, plannedMinutes: plan.totalMinutes, songPath: songPath,
-            steps: zip(plan.steps, details).map { step, detail in
+        let items = targets.items(of: plan.steps.map(\.step))
+        var planned: [SessionStep.Plan] = []
+        for (index, (step, detail)) in zip(plan.steps, details).enumerated() {
+            planned.append(
                 SessionStep.Plan(
                     kind: step.kind.rawValue, minutes: step.minutes, title: detail,
-                    item: step.step.item(targets: targets))
-            },
+                    item: items[index]))
+        }
+        record = try journal.startSession(
+            for: person, plannedMinutes: plan.totalMinutes, songPath: songPath, steps: planned,
             at: date)
-        review = targets.review
+        reviews = targets.reviewTargets(of: plan.steps.map(\.step))
         kinds = plan.steps.map(\.kind)
         steps = plan.steps.map(\.step)
         self.details = details
@@ -484,10 +488,10 @@ extension SessionModel {
         chordSteps[Self.chordStepKey(before, songPath: songPath)]?.stopDrill()
         changesChosen[run.index] = choice
         let step = PracticeStep.drill(.changes(choice))
-        let title = step.detail(targets: PlanTargets(), on: now, songs: [])
+        let title = step.detail(pathScale: nil, review: nil, on: now, songs: [])
         details[run.index] = title
         guard let title else { return }
-        let item = step.item(targets: PlanTargets())
+        let item = step.item(pathScale: nil, review: nil)
         let index = run.index
         problems.attempt(.notSaved("the changes chosen")) { [journal, record] in
             try journal.change(stepAt: index, of: record, to: title, item: item)
@@ -716,10 +720,10 @@ extension SessionModel {
         }
         // Today's song too: where it slipped last, for a review that
         // plays one part of it.
-        if let review {
+        for path in Set(reviews.compactMap { $0?.path }) {
             problems.attempt(.notRead("where the review's song was left off")) { [self] in
-                reviewSongBefore = try SongPracticed(
-                    reviewOf: review.path, for: person, in: journal, before: record.startedAt,
+                reviewSongsBefore[path] = try SongPracticed(
+                    reviewOf: path, for: person, in: journal, before: record.startedAt,
                     inARow: rules.cleanToPass)
             }
         }

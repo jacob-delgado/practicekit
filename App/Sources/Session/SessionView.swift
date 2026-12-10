@@ -300,7 +300,7 @@ struct StepsPanel: View {
     /// Each step, the current one open.
     private var steps: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(model.steps.enumerated()), id: \.offset) { index, step in
+            ForEach(model.steps.indices, id: \.self) { index in
                 if index == model.index {
                     CurrentStep(model: model)
                 } else {
@@ -313,7 +313,7 @@ struct StepsPanel: View {
                                     ? "checkmark.circle" : "circle"
                             )
                             .accessibilityHidden(true)
-                            Text(model.title(of: step))
+                            Text(model.title(ofStepAt: index))
                             Spacer()
                             Text("\(model.record.orderedSteps[index].plannedMinutes) min")
                                 .monospacedDigit()
@@ -389,12 +389,12 @@ private struct StepList: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(StepsPanel.clock(model.elapsed)).font(.title2.monospacedDigit())
                 .accessibilityLabel("Session time \(StepsPanel.spoken(model.elapsed))")
-            ForEach(Array(model.steps.enumerated()), id: \.offset) { index, step in
+            ForEach(model.steps.indices, id: \.self) { index in
                 Button {
                     model.go(to: index)
                 } label: {
                     Label(
-                        model.title(of: step),
+                        model.title(ofStepAt: index),
                         systemImage: index == model.index
                             ? "arrowtriangle.right.fill"
                             : index < model.index ? "checkmark.circle" : "circle"

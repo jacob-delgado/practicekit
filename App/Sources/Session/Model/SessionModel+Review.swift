@@ -17,6 +17,14 @@ extension SessionModel {
     /// The review step's run through; nil on any other step.
     var runThrough: RunThrough? { run.runThrough }
 
+    /// What the current step reviews; nil on any other step.
+    var review: ReviewTarget? { reviews.indices.contains(index) ? reviews[index] : nil }
+
+    /// The current review's song's practice before this session.
+    var reviewSongBefore: SongPracticed {
+        review.flatMap { reviewSongsBefore[$0.path] } ?? SongPracticed()
+    }
+
     /// Whether `rep`'s key does anything now: marks a run, or answers the
     /// run through's question. Asked where it slipped, only Miss does: it
     /// skips saying.
@@ -109,8 +117,10 @@ extension SessionModel {
     /// of a song not learned yet.
     var stepTitle: String { practiceStep.title(review: review) }
 
-    /// `step`'s name in the session's steps.
-    func title(of step: PracticeStep) -> String { step.title(review: review) }
+    /// The name of the step at `index` in the session's steps.
+    func title(ofStepAt index: Int) -> String {
+        steps[index].title(review: reviews[index])
+    }
 
     /// The run through asked for, by the song's name, set up as it is
     /// played: a review with the band, its guitar off, at full speed; a

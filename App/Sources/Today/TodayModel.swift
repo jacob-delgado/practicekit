@@ -67,10 +67,11 @@ final class TodayModel {
     var launchTunedAt: Date? {
         didSet { replan() }
     }
-    /// How long the review's run through takes, once read: the plan gives
-    /// the review that long where it can (TodayModel+PlanTargets.swift).
-    var reviewLength: RunThroughLength? {
-        didSet { if reviewLength != oldValue { replan() } }
+    /// How long each review's run through takes, in the order the
+    /// reviews play, once read: the plan gives each review that long
+    /// where it can (TodayModel+PlanTargets.swift).
+    var reviewLengths: [RunThroughLength?] = [] {
+        didSet { if reviewLengths != oldValue { replan() } }
     }
     /// What a plan is suggested from; the same again keeps the plan as is.
     /// It holds when the guitar was tuned, not whether that was within the
@@ -81,7 +82,7 @@ final class TodayModel {
         let sitting: Sitting
         let songToday: SessionPlan.SongToday
         let launchTunedAt: Date?
-        let reviewLength: RunThroughLength?
+        let reviewLengths: [RunThroughLength?]
         let rules: PracticeRules
     }
     /// What the plan showing was suggested for.
@@ -216,7 +217,7 @@ final class TodayModel {
         // chosen) keep the plan and the person's edits to it.
         let inputs = PlanInputs(
             focus: focus, minutes: minutes, sitting: sitting, songToday: songToday,
-            launchTunedAt: launchTunedAt, reviewLength: reviewLength, rules: rules)
+            launchTunedAt: launchTunedAt, reviewLengths: reviewLengths, rules: rules)
         let tuning = SessionPlan.Tuning(launchTunedAt: launchTunedAt, now: .now)
         // The hour after tuning passing doesn't replace a plan the person
         // edited, or is editing in Edit Plan, whose edits the plan as
@@ -228,7 +229,7 @@ final class TodayModel {
         do {
             let steps = try SessionPlan.suggest(
                 minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules,
-                songToday: songToday, tuning: tuning, reviewLength: reviewLength)
+                songToday: songToday, tuning: tuning, reviewLengths: reviewLengths)
             show(.ready(PlanDraft(suggested: steps)), for: inputs)
             plannedTuning = tuning
         } catch SessionPlan.Failure.tooShort(let minimum) {
@@ -300,7 +301,10 @@ final class TodayModel {
     /// What each planned step works on, in words, for the journal.
     func details(of plan: ApprovedPlan, songs: [Song], on day: Date = .now) -> [String?] {
         let targets = targets(songs: songs)
-        return plan.steps.map { $0.step.detail(targets: targets, on: day, songs: songs) }
+        let steps = plan.steps.map(\.step)
+        return zip(steps, targets.reviewTargets(of: steps)).map { step, review in
+            step.detail(pathScale: targets.pathScale, review: review, on: day, songs: songs)
+        }
     }
 
     /// Reloads the goals and week for `person`.

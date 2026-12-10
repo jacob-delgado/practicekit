@@ -134,13 +134,15 @@ public enum SessionPlan {
     }
 
     /// The steps for `minutes` of practice on `focus`, its song played
-    /// earlier today or not, and the guitar tuned at launch or not. A
-    /// review is given `reviewLength`'s minutes where its stretch can
-    /// spare them (``fitting(_:reviewLength:)``).
+    /// earlier today or not, and the guitar tuned at launch or not. The
+    /// review steps take `reviewLengths` in turn, as they take the plan's
+    /// review targets (``PlanTargets/reviewTargets(of:)``), and each is
+    /// given its length's minutes where its stretch can spare them
+    /// (``fitting(_:reviewLength:)``).
     public static func suggest(
         minutes: Int, focus: PracticeFocus, rules: PracticeRules = PracticeRules(),
         songToday: SongToday = .notYetPlayed, tuning: Tuning = .due,
-        reviewLength: RunThroughLength? = nil
+        reviewLengths: [RunThroughLength?] = []
     ) throws(Failure) -> [PlannedStep] {
         guard focus.isChosen else { throw .nothingChosen }
         guard minutes >= shortest else { throw .tooShort(minimum: shortest) }
@@ -148,7 +150,8 @@ public enum SessionPlan {
         guard minutes > rules.longSessionMinutes, rules.takesBreaks, stretch > 0 else {
             let place = Stretch(index: 0, of: 1)
             let planned = steps(of: focus, songToday, tuning, for: minutes, in: place)
-            return fitting(allocate(planned, minutes), reviewLength: reviewLength)
+            return fitting(
+                allocate(planned, minutes), reviewLength: reviewLengths.first.flatMap { $0 })
         }
         let longBreak =
             minutes > longest ? max(longBreakMinutes, rules.breakMinutes) : rules.breakMinutes
@@ -162,9 +165,15 @@ public enum SessionPlan {
         }
         let longAfter = breakNearestTheHour(after: lengths, breakMinutes: rules.breakMinutes)
         var plan: [PlannedStep] = []
+        var reviews = 0
         for (index, length) in lengths.enumerated() {
             let place = Stretch(index: index, of: stretches)
             let planned = steps(of: focus, songToday, tuning, for: length, in: place)
+            var reviewLength: RunThroughLength?
+            if planned.contains(.review), !reviewLengths.isEmpty {
+                reviewLength = reviewLengths[reviews % reviewLengths.count]
+                reviews += 1
+            }
             plan += fitting(allocate(planned, length), reviewLength: reviewLength)
             if !place.isLast {
                 plan.append(
