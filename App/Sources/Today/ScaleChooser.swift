@@ -48,8 +48,8 @@ struct ScaleChooser: View {
     private var step: ScaleStep { ScaleStep(scale, Self.shape(position, among: shapes)) }
 
     /// `scale`'s shapes up the neck, lowest first; the open position left
-    /// out where a numbered one plays the same notes (A minor
-    /// pentatonic's, which is its box 4), so no two segments are one shape.
+    /// out where a numbered one plays the same notes (F♯ major
+    /// pentatonic's, which is its box 1), so no two segments are one shape.
     private static func shapes(of scale: Scale) -> [ScalePosition] {
         let count = scale.type.intervals.count == 7 ? 7 : 5
         let numbered = (1...count).map(ScalePosition.number)

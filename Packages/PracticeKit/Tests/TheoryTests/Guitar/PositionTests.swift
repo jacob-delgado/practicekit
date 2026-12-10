@@ -64,6 +64,29 @@ struct PositionTests {
         }
     }
 
+    @Test func aNumberedPositionNeverUsesAnOpenString() {
+        // Act
+        let numbered = Self.cases.filter { $0.position != .open }
+
+        // Assert: open strings are the open position's; a box that would
+        // reach the nut is played an octave up
+        for each in numbered {
+            let notes = Fretboard.notes(of: each.scale, in: each.position).inPosition
+            #expect(notes.allSatisfy { $0.fret > 0 }, "\(each.testDescription)")
+        }
+    }
+
+    @Test func aBoxThatWouldReachTheNutIsPlayedAnOctaveUp() throws {
+        // Arrange
+        let aMinor = Scale(key: try #require(PitchClass(name: "A")), type: .minorPentatonic)
+
+        // Act
+        let frets = Fretboard.frets(of: aMinor, in: .number(4))
+
+        // Assert: box 4 from the E at fret 12, not from the open E
+        #expect(frets == 12...15)
+    }
+
     @Test func aNumberedPositionIsAnUnbrokenRunUpTheScale() {
         // Act
         let numbered = Self.cases.filter { $0.position != .open && $0.scale.type != .blues }

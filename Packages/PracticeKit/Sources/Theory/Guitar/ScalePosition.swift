@@ -162,10 +162,11 @@ public enum Fretboard {
         let perString = scale.type.intervals.count == 5 ? 2 : 3
         let degree = scale.pitchClasses[(number - 1) % scale.pitchClasses.count]
         let start = PitchClass(degree.value - openStrings[5]).value
-        // The lowest octave the whole box fits in; a box starting at fret 10
-        // or 11 reaches past fret 15, as it does on any real neck.
+        // The lowest octave the whole box fits in without an open string,
+        // which belongs to the open position; a box starting at fret 12
+        // reaches past fret 15, as it does on any real neck.
         let low = box(from: start, perString: perString, scale: scale)
-        return low.allSatisfy { $0.fret >= 0 }
+        return low.allSatisfy { $0.fret >= 1 }
             ? low : box(from: start + 12, perString: perString, scale: scale)
     }
 
