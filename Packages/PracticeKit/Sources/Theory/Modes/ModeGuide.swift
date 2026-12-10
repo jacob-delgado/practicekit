@@ -69,7 +69,7 @@ public enum ModeGuide {
         case .ionian: "Major itself: settled and bright."
         case .mixolydian:
             "Major with a flat 7th (♭7): no leading tone pulling up to home, so it sounds relaxed and bluesy."
-        case .dorian: "Minor with a natural 6th (♮6, where minor has ♭6): minor, but warmer."
+        case .dorian: "Minor with a raised 6th (♮6, where minor has ♭6): minor, but warmer."
         case .aeolian: "Minor itself, the natural minor: sad and serious."
         case .phrygian: "Minor with a flat 2nd (♭2): dark and tense."
         case .locrian:

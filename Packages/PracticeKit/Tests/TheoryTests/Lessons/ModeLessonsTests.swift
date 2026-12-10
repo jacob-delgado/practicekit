@@ -10,7 +10,7 @@ struct ModeLessonsTests {
             Self.onG.map(\.title) == [
                 "Same home, one note changed",
                 "Mixolydian: major with a flat 7th",
-                "Dorian: minor with a natural 6th",
+                "Dorian: minor with a raised 6th",
                 "Find a song’s mode by one chord",
                 "Lydian and Phrygian: the brightest and darkest you’ll drill",
                 "Locrian, explained",
@@ -33,14 +33,14 @@ struct ModeLessonsTests {
             ))
     }
 
-    @Test func dorianIsMinorWithANaturalSixth() {
+    @Test func dorianIsMinorWithARaisedSixth() {
         // Act
         let onE = TheoryLesson.modes(home: PitchClass(4))
 
         // Assert
         #expect(
             Self.onG[2].text
-                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its natural 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass)."
+                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass)."
         )
         #expect(
             onE[2].text.hasPrefix(

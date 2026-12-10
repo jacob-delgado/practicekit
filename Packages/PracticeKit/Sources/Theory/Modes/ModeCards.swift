@@ -97,11 +97,14 @@ extension Cards {
             answer: "\(modal.name): \(color(of: modal))", sound: sound)
     }
 
-    /// Which mode is major with a flat 7th? One for each mode that differs
-    /// from major or minor, heard on the home C major's notes give it.
+    /// Which mode is major with a flat 7th (♭7)? One for each mode that
+    /// differs from major or minor, heard on the home C major's notes give
+    /// it, in the words and signs the mode's summary uses.
     private static var modeColors: [Card] {
         Key(PitchClass(0)).modes.filter { !$0.mode.isYardstick }.map { modal in
-            let changes = modal.changes.map { "a " + ModalScale.Change.words(for: $0.degree) }
+            let changes = modal.changes.map {
+                "a \(ModalScale.Change.words(for: $0.degree)) (\($0.degree))"
+            }
             let yardstick = modal.mode.isMajor ? "major" : "minor"
             return card(
                 .modeColors, modal.mode.rawValue,

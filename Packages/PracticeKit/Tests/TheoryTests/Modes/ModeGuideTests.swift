@@ -60,4 +60,17 @@ struct ModeGuideTests {
         // Assert
         #expect(degrees.allSatisfy { summary.contains($0) }, "\(summary) \(degrees)")
     }
+
+    @Test(arguments: Mode.allCases.filter { !$0.isYardstick })
+    func theSummarySaysTheChangeInTheCardsWords(mode: Mode) {
+        // Arrange
+        let degrees = ModalScale(home: PitchClass(0), mode: mode).changes.map(\.degree)
+
+        // Act
+        let summary = ModeGuide.summary(of: mode)
+
+        // Assert: Lydian's "raised 4th", never a "sharp 4th" elsewhere
+        let words = degrees.map(ModalScale.Change.words(for:))
+        #expect(words.allSatisfy { summary.contains($0) }, "\(summary) \(words)")
+    }
 }

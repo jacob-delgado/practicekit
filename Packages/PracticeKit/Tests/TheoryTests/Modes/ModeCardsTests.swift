@@ -19,9 +19,10 @@ struct ModeCardsTests {
         ("Home D, chords D – C. Which mode?", "D Mixolydian: the C chord holds C, the ♭7."),
         ("Home B, chords Bdim – C. Which mode?", "B Locrian: its home chord, Bdim, is diminished."),
         ("Home G, chords G – C – D. Which mode?", "G Ionian: plain major."),
-        ("Which mode is major with a flat 7th?", "Mixolydian"),
-        ("Which mode is minor with a raised 6th?", "Dorian"),
-        ("Which mode is minor with a flat 2nd and a flat 5th?", "Locrian"),
+        ("Which mode is major with a raised 4th (♯4)?", "Lydian"),
+        ("Which mode is major with a flat 7th (♭7)?", "Mixolydian"),
+        ("Which mode is minor with a raised 6th (♮6)?", "Dorian"),
+        ("Which mode is minor with a flat 2nd (♭2) and a flat 5th (♭5)?", "Locrian"),
     ])
     func aModeCardSaysTheRightThing(prompt: String, answer: String) {
         // Act & Assert
