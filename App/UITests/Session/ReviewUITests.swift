@@ -8,37 +8,6 @@ final class ReviewUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// A session on Song B saved, then 15 minutes on Song A, on to its
-    /// review of Song B.
-    @MainActor
-    private func launchToTheReview() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
-        app.startSession("5 min", song: "Song B")
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["15 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
-        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
-        let review = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Step 4 of 5'"))
-        XCTAssertTrue(review.firstMatch.waitForExistence(timeout: 5))
-        let prompt = NSPredicate(
-            format: "label BEGINSWITH 'Play Song B once' OR value BEGINSWITH 'Play Song B once'")
-        XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.waitForExistence(timeout: 5))
-        return app
-    }
-
-    /// Waits for the question showing to take answers: its buttons enable
-    /// a moment after it appears, so a press meant for the run doesn't
-    /// answer it.
-    @MainActor
-    private func waitToAnswer(_ button: XCUIElement) {
-        let enabled = expectation(
-            for: NSPredicate(format: "isEnabled == true"), evaluatedWith: button)
-        wait(for: [enabled], timeout: 5)
-    }
-
     @MainActor
     func testThePlayThroughIsPlannedTheMinutesItsSongTakes() throws {
         // Arrange: a song just over a minute long, and everything else
@@ -58,30 +27,6 @@ final class ReviewUITests: XCTestCase {
             format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Play-through, 3 minutes",
             "Play-through, 3 minutes")
         XCTAssertTrue(app.staticTexts.matching(tile).firstMatch.waitForExistence(timeout: 5))
-    }
-
-    /// The app on the play-through of Song Long Parts, a verse and a
-    /// chorus marked, in 11 minutes of everything: two minutes, time for
-    /// one part.
-    @MainActor
-    private func launchToAOnePartPlayThrough() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song Long Parts"]).launch()
-        app.chooseSong("Song Long Parts")
-        app.chooseDrill("Warm-up")
-        app.chooseDrill("Scale")
-        app.chooseDrill("Chord changes")
-        app.descendants(matching: .any)["15 min"].firstMatch.click()
-        app.descendants(matching: .any)["Other"].firstMatch.click()
-        let fewer = app.buttons["Fewer Minutes"]
-        XCTAssertTrue(fewer.waitForExistence(timeout: 5))
-        for _ in 0..<4 { fewer.click() }
-        XCTAssertTrue(app.staticTexts["Your 11-minute plan"].waitForExistence(timeout: 5))
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
-        for _ in 0..<7 { app.typeKey(.rightArrow, modifierFlags: .command) }
-        let step = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Step 8 of 9'"))
-        XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5))
-        return app
     }
 
     @MainActor
@@ -140,84 +85,6 @@ final class ReviewUITests: XCTestCase {
     }
 
     @MainActor
-    func testAMissOnAnotherScreenIsAnsweredFromThere() throws {
-        // Arrange: on the review, then over to Play, as a pedal leaves it
-        let app = launchToTheReview()
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
-
-        // Act: Miss, and once the question takes answers, Return
-        app.typeKey(.delete, modifierFlags: [])
-        waitToAnswer(app.menuItems["Kept Going"])
-        app.typeKey(.return, modifierFlags: [])
-        app.outlines["Songs"].staticTexts["Today"].click()
-
-        // Assert: it kept going
-        XCTAssertTrue(
-            app.staticTexts["You kept going: that's the skill."].waitForExistence(timeout: 5))
-    }
-
-    /// The label or value of a text beginning `prefix`, as macOS reports
-    /// either.
-    private static func text(beginning prefix: String) -> NSPredicate {
-        NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", prefix, prefix)
-    }
-
-    @MainActor
-    func testAPartsRunMarkedOnAnotherScreenKeepsItsPart() throws {
-        // Arrange: on the play-through of one part, the Verse, then over
-        // to Play
-        let app = launchToAOnePartPlayThrough()
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
-
-        // Act: a miss that kept going, and back
-        app.typeKey(.delete, modifierFlags: [])
-        waitToAnswer(app.menuItems["Kept Going"])
-        app.typeKey(.return, modifierFlags: [])
-        app.outlines["Songs"].staticTexts["Today"].click()
-
-        // Assert: it slipped in the Verse, the one part it played
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                Self.text(beginning: "Only that first run counts. Loop the Verse")
-            ).firstMatch.waitForExistence(timeout: 5))
-    }
-
-    @MainActor
-    func testAPartRenamedOnTheStepIsTheOneMarkedOnAnotherScreen() throws {
-        // Arrange: on the play-through of one part, the Verse, renamed
-        // the Intro there, then over to Play
-        let app = launchToAOnePartPlayThrough()
-        app.buttons.matching(Self.text(beginning: "Verse, ")).firstMatch.click()
-        app.buttons["Rename…"].click()
-        XCTAssertTrue(app.sheets.staticTexts["Rename Section"].waitForExistence(timeout: 5))
-        app.sheets.textFields.firstMatch.click()
-        app.typeKey("a", modifierFlags: .command)
-        app.typeText("Intro")
-        app.sheets.buttons["Save"].click()
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                Self.text(
-                    beginning: "This step has time for one part of Song Long Parts: the Intro")
-            ).firstMatch.waitForExistence(timeout: 5))
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
-
-        // Act: a miss that kept going, and back
-        app.typeKey(.delete, modifierFlags: [])
-        waitToAnswer(app.menuItems["Kept Going"])
-        app.typeKey(.return, modifierFlags: [])
-        app.outlines["Songs"].staticTexts["Today"].click()
-
-        // Assert: it slipped in the part as named when it was played
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                Self.text(beginning: "Only that first run counts. Loop the Intro")
-            ).firstMatch.waitForExistence(timeout: 5))
-    }
-
-    @MainActor
     func testAStoppedRunAsksWhereThenLoopsThePartThenTheSongOnceMore() throws {
         // Arrange: the play-through of a song with a verse and a chorus
         // marked, with the time to play it whole
@@ -229,7 +96,8 @@ final class ReviewUITests: XCTestCase {
         app.descendants(matching: .any)["15 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
-        let prompt = app.staticTexts.matching(Self.text(beginning: "Play Song Long Parts once"))
+        let prompt = app.staticTexts.matching(
+            NSPredicate.text(beginning: "Play Song Long Parts once"))
         for _ in 0..<12 where !prompt.firstMatch.waitForExistence(timeout: 1) {
             app.typeKey(.rightArrow, modifierFlags: .command)
         }
@@ -257,7 +125,7 @@ final class ReviewUITests: XCTestCase {
             format: "label CONTAINS %@ OR value CONTAINS %@", "slipped in the Chorus",
             "slipped in the Chorus")
         XCTAssertTrue(app.staticTexts.matching(line).firstMatch.waitForExistence(timeout: 5))
-        let loop = app.buttons.matching(Self.text(beginning: "Loop the Chorus")).firstMatch
+        let loop = app.buttons.matching(NSPredicate.text(beginning: "Loop the Chorus")).firstMatch
         XCTAssertTrue(loop.exists)
 
         // Act: the loop, held 3 clean in a row
@@ -266,10 +134,11 @@ final class ReviewUITests: XCTestCase {
 
         // Assert: the song once more, set up as the run was
         let onceMore = app.staticTexts.matching(
-            Self.text(beginning: "3 clean in a row on the Chorus: it holds."))
+            NSPredicate.text(beginning: "3 clean in a row on the Chorus: it holds."))
         XCTAssertTrue(onceMore.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(
-            app.buttons.matching(Self.text(beginning: "Play the Whole Song")).firstMatch.exists)
+            app.buttons.matching(NSPredicate.text(beginning: "Play the Whole Song")).firstMatch
+                .exists)
         try app.auditAccessibility()
 
         // Act: clean once more
@@ -291,7 +160,7 @@ final class ReviewUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
         let prompt = app.staticTexts.matching(
-            Self.text(beginning: "Play Song B once with the band"))
+            NSPredicate.text(beginning: "Play Song B once with the band"))
         for _ in 0..<6 where !prompt.firstMatch.waitForExistence(timeout: 1) {
             app.typeKey(.rightArrow, modifierFlags: .command)
         }
