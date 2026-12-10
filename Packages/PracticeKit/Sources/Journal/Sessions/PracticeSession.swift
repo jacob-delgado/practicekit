@@ -110,7 +110,7 @@ extension SessionStep {
 
     /// Whether the step plays the song its session works on: the song,
     /// eyes closed, or a short session's one item when it has a song.
-    var playsTheSessionsSong: Bool {
+    public var playsTheSessionsSong: Bool {
         switch kind {
         case "song", "eyesClosed": true
         case "oneItem": session?.songPath != nil
