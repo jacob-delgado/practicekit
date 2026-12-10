@@ -50,6 +50,22 @@ final class LearnUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheKeysOtherSpellingIsChosenBesideItsName() throws {
+        // Arrange: F♯ major, which the circle writes large
+        let app = openLearn()
+        let fSharp = app.buttons["F sharp major, also written G flat major"]
+        XCTAssertTrue(fSharp.waitForExistence(timeout: 5))
+        fSharp.click()
+
+        // Act
+        app.buttons["Also written G flat major"].click()
+
+        // Assert: G♭ major, its IV written C♭, not B
+        XCTAssertTrue(app.buttons["IV: C flat"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["G flat major, also written F sharp major"].exists)
+    }
+
+    @MainActor
     func testTheLearnPagePassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openLearn()

@@ -14,15 +14,14 @@ struct CircleOfFifths: View {
             ZStack {
                 Circle().strokeBorder(.quaternary, lineWidth: 1)
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.2)
-                ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, key in
+                ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, circleKey in
                     let angle = Angle.degrees(Double(index) * 30 - 90)
-                    keyButton(
-                        key, label: key.tonicName, also: key.enharmonic?.tonicName, minor: false
-                    )
-                    .position(point(center, radius: size * 0.41, angle))
+                    let (key, other) = spelled(circleKey)
+                    keyButton(key, label: key.tonicName, also: other?.tonicName, minor: false)
+                        .position(point(center, radius: size * 0.41, angle))
                     keyButton(
                         key, label: key.relativeMinorName + "m",
-                        also: key.enharmonic.map { $0.relativeMinorName + "m" }, minor: true
+                        also: other.map { $0.relativeMinorName + "m" }, minor: true
                     )
                     .position(point(center, radius: size * 0.25, angle))
                 }
@@ -30,6 +29,15 @@ struct CircleOfFifths: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Circle of fifths")
+    }
+
+    /// The circle's key as the chosen key writes it, large, and its other
+    /// spelling, small: G♭ over F♯ once G♭ major is chosen.
+    private func spelled(_ circleKey: Key) -> (key: Key, other: Key?) {
+        guard let enharmonic = circleKey.enharmonic, enharmonic == selected else {
+            return (circleKey, circleKey.enharmonic)
+        }
+        return (enharmonic, circleKey)
     }
 
     private func point(_ center: CGPoint, radius: CGFloat, _ angle: Angle) -> CGPoint {
@@ -98,6 +106,10 @@ private func circlePreview(_ key: Key) -> some View {
     circlePreview(Key(PitchClass(6)))
 }
 
-#Preview("C♯ chosen: on the button that writes it D♭") {
+#Preview("C♯ chosen: written large on D♭'s button") {
     circlePreview(Key(named: "C♯") ?? Key(PitchClass(1)))
+}
+
+#Preview("G♭ chosen: written large on F♯'s button") {
+    circlePreview(Key(named: "G♭") ?? Key(PitchClass(6)))
 }
