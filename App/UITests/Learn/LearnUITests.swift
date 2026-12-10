@@ -16,9 +16,9 @@ final class LearnUITests: XCTestCase {
 
         // Assert: D major's chords, with C♯dim as its seventh, and its
         // I, IV, V, I named by them
-        XCTAssertTrue(app.buttons["vii°: C sharp dim"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["IV: G"].exists)
-        XCTAssertTrue(app.buttons["Play D, G, A, D"].exists)
+        XCTAssertTrue(app.buttons["7: C sharp diminished"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["4: G major"].exists)
+        XCTAssertTrue(app.buttons["Play D major, G major, A major, D major"].exists)
     }
 
     @MainActor
@@ -50,7 +50,7 @@ final class LearnUITests: XCTestCase {
         app.descendants(matching: .any)["Also written G flat major"].firstMatch.click()
 
         // Assert: G♭ major, its IV written C♭, not B
-        XCTAssertTrue(app.buttons["IV: C flat"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["4: C flat major"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["G flat major, also written F sharp major"].exists)
     }
 

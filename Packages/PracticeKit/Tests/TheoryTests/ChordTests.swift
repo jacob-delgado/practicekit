@@ -238,4 +238,28 @@ struct ChordShapesTests {
         // Assert: E2 at 82.4 Hz is the lowest note
         #expect(abs((open.hertz.first ?? 0) - 82.41) < 0.01)
     }
+
+    @Test(arguments: [
+        ("Am", "A minor"), ("F♯dim", "F sharp diminished"), ("F/G", "F major over G"),
+        ("Bm7♭5", "B minor seven flat five"), ("G7", "G seven"), ("D♭maj7", "D flat major seven"),
+        ("E5", "E five"), ("Asus4", "A sus four"),
+    ])
+    func aChordIsSpokenInWords(symbol: String, said: String) throws {
+        // Arrange: F/G is an F chord over a G bass
+        let chord = try #require(Chord(symbol: String(symbol.prefix { $0 != "/" })))
+
+        // Act
+        let spoken = Spelling.spoken(chord: chord, as: symbol)
+
+        // Assert
+        #expect(spoken == said)
+    }
+
+    @Test(arguments: [
+        ("V", "5"), ("♭VII", "flat 7"), ("vii°", "7"), ("iiø7", "2"), ("♭VImaj7", "flat 6"),
+    ])
+    func aNumeralIsSpokenAsADegree(numeral: String, said: String) {
+        // Act & Assert
+        #expect(Spelling.spoken(numeral: numeral) == said)
+    }
 }

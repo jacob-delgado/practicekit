@@ -56,7 +56,8 @@ struct KeyDetail: View {
                         .frame(maxWidth: .infinity)
                     }
                     .accessibilityLabel(
-                        Spelling.spoken("\(Key.numerals[index]): \(key.symbol(chord))"))
+                        "\(Spelling.spoken(numeral: Key.numerals[index])): "
+                            + Spelling.spoken(chord: chord, as: key.symbol(chord)))
                 }
             }
             .accessibilityElement(children: .contain)
@@ -66,6 +67,12 @@ struct KeyDetail: View {
                 Button("Play the Scale") { model.playScale() }
                 Button("Play \(cadence.joined(separator: ", "))") { model.playCadence() }
                     .help("I, IV, V, I: home, away and home again")
+                    .accessibilityLabel(
+                        "Play "
+                            + model.key.cadence.map {
+                                Spelling.spoken(chord: $0, as: model.key.symbol($0))
+                            }
+                            .joined(separator: ", "))
                 Button("Show Its Modes") { model.show(.modes) }
             }
         }

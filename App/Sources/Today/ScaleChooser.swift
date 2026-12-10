@@ -130,8 +130,10 @@ struct ScaleChooser: View {
             if let songScale {
                 Button(songScale.offer) { done(.scale(.chosen(songScale.step))) }
                     .help("Practice the scale of \(songScale.songName)'s key")
+                    .accessibilityLabel(Spelling.spoken(songScale.offer))
             }
             Button(pathTitle) { done(.scale(.nextOnPath)) }
+                .accessibilityLabel(Spelling.spoken(pathTitle))
                 .help(
                     "Your scale path reaches each mode after the major or minor scale on its home, in the same shape."
                 )

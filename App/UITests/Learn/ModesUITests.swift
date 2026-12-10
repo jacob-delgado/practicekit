@@ -53,8 +53,8 @@ final class ModesUITests: XCTestCase {
                 "The diamond marks the F chord: the backing plays it against home because it holds F, the note that makes the mode."
             ].exists)
         XCTAssertTrue(
-            app.buttons["Backing chords: G – F/G"].exists
-                || app.checkBoxes["Backing chords: G – F/G"].exists)
+            app.buttons["Backing chords: G major, F major over G"].exists
+                || app.checkBoxes["Backing chords: G major, F major over G"].exists)
         XCTAssertTrue(app.buttons["Hear the Scale over a Drone"].exists)
         try app.auditAccessibility()
     }
@@ -163,7 +163,8 @@ final class ModesUITests: XCTestCase {
         XCTAssertTrue(homeChord.waitForExistence(timeout: 5))
 
         // Act: two bars of G, then two of F over G, over and over
-        app.descendants(matching: .any)["Backing chords: G – F/G"].firstMatch.click()
+        app.descendants(matching: .any)["Backing chords: G major, F major over G"].firstMatch
+            .click()
 
         // Assert
         let overF = text(
@@ -236,7 +237,8 @@ final class ModesUITests: XCTestCase {
         app.buttons["Hear G Mixolydian Over Its Chords"].click()
 
         // Assert: G Mixolydian shown, its chords playing
-        let chords = app.descendants(matching: .any)["Backing chords: G – F/G"].firstMatch
+        let chords = app.descendants(matching: .any)["Backing chords: G major, F major over G"]
+            .firstMatch
         XCTAssertTrue(chords.waitForExistence(timeout: 5))
         XCTAssertEqual(
             chords.value as? Int, 1, "the chords play: \(String(describing: chords.value))")

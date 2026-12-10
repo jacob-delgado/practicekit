@@ -106,6 +106,7 @@ struct Lessons: View {
                     if let hear = lesson.hear {
                         Button(hear.label, systemImage: "play.fill") { listen(to: hear) }
                             .buttonStyle(.borderedProminent)
+                            .accessibilityLabel(Spelling.spoken(hear.label))
                     }
                     Toggle("Lesson done", isOn: done(lesson)).toggleStyle(.checkbox)
                 }

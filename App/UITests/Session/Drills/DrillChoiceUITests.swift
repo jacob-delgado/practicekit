@@ -110,7 +110,7 @@ final class DrillChoiceUITests: XCTestCase {
         startSession(on: "G", "Mixolydian", in: app)
         let bar = app.groups["PlayerBar"]
         XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 10))
-        let chords = app.descendants(matching: .any)["Backing chords: G – F/G"]
+        let chords = app.descendants(matching: .any)["Backing chords: G major, F major over G"]
         let drone = app.descendants(matching: .any)["A steady G (a drone)"]
 
         // Act: the chords, the drone under them, then the bar's click
@@ -135,7 +135,7 @@ final class DrillChoiceUITests: XCTestCase {
         startSession(on: "G", "Mixolydian", in: app)
         let bar = app.groups["PlayerBar"]
         XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 10))
-        app.descendants(matching: .any)["Backing chords: G – F/G"].click()
+        app.descendants(matching: .any)["Backing chords: G major, F major over G"].click()
         XCTAssertTrue(bar.buttons["Start the Click"].waitForExistence(timeout: 5))
 
         // Act: stop the session, then close its summary
@@ -217,7 +217,8 @@ final class DrillChoiceUITests: XCTestCase {
         // Hear what makes it: after G major, and over its backing chords
         let hear = app.groups["Hear what makes it Mixolydian"]
         XCTAssertTrue(hear.buttons["Hear G Major, Then G Mixolydian"].exists)
-        XCTAssertTrue(hear.descendants(matching: .any)["Backing chords: G – F/G"].exists)
+        XCTAssertTrue(
+            hear.descendants(matching: .any)["Backing chords: G major, F major over G"].exists)
         try app.auditAccessibility()
     }
 
