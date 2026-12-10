@@ -115,11 +115,11 @@ struct ScaleChooser: View {
                     }
                 }
                 GridRow {
-                    Text("Frets:")
+                    Text(shapeWord)
                     Picker("Frets", selection: $position) {
                         ForEach(shapes, id: \.self) { shape in
-                            // "5–8" in the segment; said and shown on hover
-                            // in full, with the shape's name.
+                            // "1 (5–8)" in the segment; said and shown on
+                            // hover in full.
                             let name = Self.fretsName(scale, shape)
                             Text(Self.fretsLabel(scale, shape)).tag(shape)
                                 .accessibilityLabel(name)
@@ -262,9 +262,9 @@ struct ScaleChooser: View {
     /// What a type is, the modes named with their notes on this home.
     private func description(of type: ScaleType) -> String {
         switch type {
-        case .majorPentatonic: "Five notes of major, with no half steps."
+        case .majorPentatonic: "Five notes of major, no two a fret apart."
         case .minorPentatonic: "Five notes of minor: the rock and blues box."
-        case .blues: "Minor pentatonic with the blue note added."
+        case .blues: bluesNote
         case .major: brief(of: .ionian)
         case .naturalMinor: brief(of: .aeolian)
         case .lydian: brief(of: .lydian)
@@ -274,14 +274,33 @@ struct ScaleChooser: View {
         }
     }
 
+    /// The blue note named, on the chosen home: "Minor pentatonic plus
+    /// the blue note, E♭, between D and E."
+    private var bluesNote: String {
+        let notes = Scale(key: key, type: .blues).notes
+        guard notes.count == 6 else { return "Minor pentatonic with the blue note added." }
+        return
+            "Minor pentatonic plus the blue note, \(notes[3]), between \(notes[2]) and \(notes[4])."
+    }
+
     /// The mode in one line on the chosen home note.
     private func brief(of mode: Mode) -> String {
         ModeGuide.brief(of: ModalScale(home: key, mode: mode))
     }
 
+    /// What the shapes are called, as the scale step's header calls them:
+    /// "Box:" for the minor pentatonic and the blues, else "Position:".
+    private var shapeWord: String {
+        let name = ScaleStep(scale, .number(1)).placeName
+        return (name.split(separator: " ").first.map(String.init) ?? name).capitalizedFirst + ":"
+    }
+
+    /// "1 (5–8)": the shape's number, then its frets, in their order up the
+    /// neck; "Open".
     private static func fretsLabel(_ scale: Scale, _ shape: ScalePosition) -> String {
+        guard case .number(let number) = shape else { return "Open" }
         let range = Fretboard.frets(of: scale, in: shape)
-        return shape == .open ? "Open" : "\(range.lowerBound)–\(range.upperBound)"
+        return "\(number) (\(range.lowerBound)–\(range.upperBound))"
     }
 
     /// "Frets 5 to 8, box 1", "Open position, frets 0 to 3": the frets
