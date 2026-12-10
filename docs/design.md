@@ -815,9 +815,12 @@ suggestion the user takes is recorded.
   two notes it adds, which the neck draws as squares ("Built on A minor
   pentatonic's box 1, with B and F added: the squares."), 12 frets
   higher where the position left the nut; a shape passed before,
-  named the same way, with where it sits from there ("Same shape as your
-  A minor pentatonic (box 2), passed Nov 20, 5 frets lower.", on the
-  same frets with another home, or at the nut), the first passed of
+  named the same way, with where it sits from there and where home moved
+  in it ("Same shape as your A minor pentatonic (box 2), passed Nov 20,
+  5 frets lower, at frets 2 to 5; home is now G (orange), not A.", on
+  the same frets with another home, or at the nut, said for someone who
+  may not know the word: "moved down to the nut (the strip at the end
+  of the neck), which does your first finger's job"), the first passed of
   any that match and never itself, while a shape not yet passed is
   only "the major's", never "your"; the first note and the finger that
   plays it, and where the first finger rests when it isn't that one, as

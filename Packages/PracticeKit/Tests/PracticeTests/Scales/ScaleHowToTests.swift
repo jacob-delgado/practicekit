@@ -77,7 +77,23 @@ struct ScaleHowToTests {
         // Assert
         #expect(
             lines.first
-                == "Same shape as your A minor pentatonic (box 2), passed Nov 20, 5 frets lower.")
+                == "Same shape as your A minor pentatonic (box 2), passed Nov 20, 5 frets lower, at frets 2 to 5; home is now G (orange), not A."
+        )
+    }
+
+    @Test func aShapeAtTheNutSaysWhatTheNutIs() throws {
+        // Arrange
+        let open = try Self.step("E", .minorPentatonic, .open)
+        let boxOne = try Self.step("A", .minorPentatonic, .number(1))
+
+        // Act
+        let lines = Self.lines(of: open, passed: [boxOne.id: Self.today - 20 * 86_400])
+
+        // Assert
+        #expect(
+            lines.first
+                == "Same shape as your A minor pentatonic (box 1), passed Nov 20, moved down to the nut (the strip at the end of the neck), which does your first finger's job; home is now E (orange), not A."
+        )
     }
 
     @Test func aPassOnTheDayItIsSaysToday() {
