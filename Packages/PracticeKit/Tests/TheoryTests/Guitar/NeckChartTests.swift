@@ -122,7 +122,7 @@ struct NeckChartTests {
 
         // Assert: G major pentatonic's box, plus C and F; F is what makes it Mixolydian
         #expect(Self.lowE(8, in: dots)?.mark == .added)
-        #expect(Self.lowE(8, in: dots)?.label == "+C")
+        #expect(Self.lowE(8, in: dots)?.label == "C")
         #expect(Self.lowE(1, in: dots)?.mark == .changed)
         #expect(Self.lowE(5, in: dots)?.mark == .plain)
         #expect(Self.lowE(3, in: dots)?.mark == .home)
@@ -153,7 +153,7 @@ struct NeckChartTests {
         ),
         (
             .fromPentatonic,
-            "G major pentatonic, a box you know. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian."
+            "The major pentatonic box you know, moved to G. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian."
         ),
     ])
     func eachViewSaysWhatItShows(view: NeckChart.View, legend: String) {
@@ -189,6 +189,8 @@ struct NeckChartTests {
         let legend = NeckChart(ModalScale(home: Self.gHome, mode: .ionian)).legend(.fromPentatonic)
 
         // Assert
-        #expect(legend == "G major pentatonic, a box you know. It adds C and F♯, the squares.")
+        #expect(
+            legend
+                == "The major pentatonic box you know, moved to G. It adds C and F♯, the squares.")
     }
 }
