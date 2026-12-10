@@ -308,8 +308,11 @@ by the input and output latency; tempo and length lock once a loop exists.
     song's scale and the path's next; then, labels ending on one edge as
     a Mac form sets them, the home note in two rows of six,
     a black key with both its names (D♭/C♯); under one *Type:* label,
-    *Scales* and *Modes* side by side, each with what it is, a mode by the
-    note it changes on that home ("G major with F, not F♯"); the shape by
+    *Scales* or *Modes*, chosen by segments over one list of radio
+    buttons, so the type is one choice that arrow keys and VoiceOver move
+    through, each with what it is, a mode by the note it changes on that
+    home ("G major with F, not F♯"); switching back returns to the type
+    last chosen there; the shape by
     its frets, up the neck, each said in full on hover and to VoiceOver
     ("Frets 5 to 8, box 1"), the
     open position left out where a box plays its notes (F♯ major

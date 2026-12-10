@@ -20,6 +20,16 @@ extension XCUIApplication {
         sheets.radioGroups.matching(identifier: label).firstMatch.radioButtons[item].click()
     }
 
+    /// In Choose Scale, chooses the type whose name begins with `type`
+    /// ("Major", "Mixolydian"), from Scales or Modes, as it is one of.
+    @MainActor
+    func chooseType(_ type: String) {
+        let modes = ["Mixolydian", "Dorian", "Lydian", "Phrygian"]
+        pick(modes.contains { type.hasPrefix($0) } ? "Modes" : "Scales", in: "Family")
+        sheets.radioButtons.matching(NSPredicate(format: "label BEGINSWITH %@", type)).firstMatch
+            .click()
+    }
+
     /// On Today, turns on the drill whose switch is titled `title`:
     /// "Warm-up", "Scale" or "Chord changes".
     @MainActor
