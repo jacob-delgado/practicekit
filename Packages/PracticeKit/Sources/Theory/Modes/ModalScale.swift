@@ -30,10 +30,11 @@ public struct ModalScale: Hashable, Sendable {
             degree.hasPrefix("♮") ? Self.words(for: degree) : degree
         }
 
-        /// A degree in words: "♭7" is the "flat 7th", "♯4" the "sharp
-        /// 4th", and Dorian's "♮6" the "raised 6th".
+        /// A degree in words: "♭7" is the "flat 7th", and Lydian's "♯4"
+        /// and Dorian's "♮6" the "raised 4th" and "raised 6th", as each is
+        /// a note of major or minor raised a half step.
         public static func words(for degree: String) -> String {
-            let accidentals: [Character: String] = ["♭": "flat", "♯": "sharp", "♮": "raised"]
+            let accidentals: [Character: String] = ["♭": "flat", "♯": "raised", "♮": "raised"]
             guard let sign = degree.first, let accidental = accidentals[sign],
                 let number = Int(degree.dropFirst())
             else { return degree }

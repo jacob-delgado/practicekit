@@ -325,11 +325,11 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 
 | Prompt | Answer |
 | --- | --- |
-| Which mode is major with a sharp 4th? | Lydian |
-| Which mode is major with a flat 7th? | Mixolydian |
-| Which mode is minor with a raised 6th? | Dorian |
-| Which mode is minor with a flat 2nd? | Phrygian |
-| Which mode is minor with a flat 2nd and a flat 5th? | Locrian |
+| Which mode is major with a raised 4th (♯4)? | Lydian |
+| Which mode is major with a flat 7th (♭7)? | Mixolydian |
+| Which mode is minor with a raised 6th (♮6)? | Dorian |
+| Which mode is minor with a flat 2nd (♭2)? | Phrygian |
+| Which mode is minor with a flat 2nd (♭2) and a flat 5th (♭5)? | Locrian |
 
 ## Modes on every home (240)
 

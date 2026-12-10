@@ -112,7 +112,7 @@ In words:
 
 ## Dorian
 
-Minor with a natural 6th (♮6, where minor has ♭6): minor, but warmer. In a word: warmer minor.
+Minor with a raised 6th (♮6, where minor has ♭6): minor, but warmer. In a word: warmer minor.
 
 Heard in funk, soul and rock grooves.
 

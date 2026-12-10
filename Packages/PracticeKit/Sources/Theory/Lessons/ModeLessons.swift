@@ -54,9 +54,9 @@ extension TheoryLesson {
         let bridge = ModeGuide.bridge(of: dorian) ?? ""
         let chords = ModeGuide.backing(home: dorian.home, mode: .dorian).map(\.explained)
         return TheoryLesson(
-            id: "modes.dorian", chapter: .modes, title: "Dorian: minor with a natural 6th",
+            id: "modes.dorian", chapter: .modes, title: "Dorian: minor with a raised 6th",
             text:
-                "\(bridge) Its natural 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))).",
+                "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))).",
             hear: Hear(
                 label: "Hear \(home) Minor, Then \(dorian.name)", scale: dorian, sound: .comparison)
         )
