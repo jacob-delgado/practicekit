@@ -4,18 +4,25 @@ import Foundation
 import Library
 
 /// What is recorded along with the song: nothing, a take, or a take of a
-/// session's run. A take answers one pass of the loop, so it ends as the
-/// loop wraps past the pass it began in; a run's ends too as the run is
-/// marked.
+/// session's run, armed to start with Play. A take answers one pass of the
+/// loop, so it ends as the loop wraps past the pass it began in; a run's
+/// ends too as the run is marked.
 enum RecordingAlong: Equatable {
     case off
+    case armed
     case take(pass: Int)
     case run(pass: Int)
+
+    /// Whether a take of a session's run is being recorded.
+    var isTheRun: Bool {
+        guard case .run = self else { return false }
+        return true
+    }
 
     /// The loop pass the take began in; nil while nothing is recorded.
     var pass: Int? {
         switch self {
-        case .off: nil
+        case .off, .armed: nil
         case .take(let pass), .run(let pass): pass
         }
     }
@@ -27,9 +34,14 @@ extension PlayerModel {
     /// Whether a take is being recorded.
     var isRecording: Bool { recording.pass != nil }
 
-    /// Starts recording (and playing, if paused) or stops and keeps the take.
+    /// Starts recording (and playing, if paused) or stops and keeps the
+    /// take; a take of the run armed starts as Play starts it.
     func toggleRecording() {
         guard let player else { return }
+        if recording == .armed {
+            startTheRun()
+            return
+        }
         if isRecording {
             finishRecording(player)
             return
@@ -49,18 +61,75 @@ extension PlayerModel {
         }
     }
 
-    /// Starts a take of a session's run, playing the song: it stops and is
-    /// kept as the run is marked, Clean or Miss.
-    func recordTheRun() {
-        guard !isRecording else { return }
-        toggleRecording()
-        if case .take(let pass) = recording { recording = .run(pass: pass) }
+    /// Arms a take of a session's run, or disarms it: Play then plays the
+    /// song from the top after two bars counted in, recorded from the
+    /// first click, and the take stops as the run is marked. The
+    /// microphone is asked for now, rather than as the song starts.
+    func armTheRun(_ armed: Bool) {
+        guard armed else {
+            if recording == .armed { recording = .off }
+            return
+        }
+        guard recording == .off else { return }
+        Task {
+            guard await InputProblem.microphoneAllowed() else {
+                recordingProblem = .microphoneNotAllowed
+                return
+            }
+            guard recording == .off else { return }
+            recording = .armed
+            recordingProblem = nil
+        }
+    }
+
+    /// Starts the armed take of the run: the song from the top (of its
+    /// loop, if one is set), counted in two bars on its click, recorded
+    /// from the first click.
+    func startTheRun() {
+        guard let player else { return }
+        if let refused = InputProblem.refusedMicrophone {
+            recording = .off
+            recordingProblem = refused
+            return
+        }
+        let start = loop?.lowerBound ?? 0
+        play(fromSeconds: start, countingIn: countIn(from: start, on: player))
+        do {
+            try player.startRecording(
+                channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
+            recording = .run(pass: player.completedLoopPasses)
+            recordingProblem = nil
+        } catch {
+            recording = .off
+            togglePlay()
+            recordingProblem = .noInput
+        }
+    }
+
+    /// Two bars counted in to the song from `seconds`, on its click and as
+    /// loud as it; nil until its beats are found.
+    private func countIn(from seconds: Double, on player: PracticePlayer) -> CountIn? {
+        var countIn = CountIn(
+            bars: 2, before: clickGrid.clicks(onBeatsAt: beatTimes), of: bar, from: seconds,
+            outputFramesPerSecond: player.sampleRate / speed)
+        countIn?.volume = Click.songLevel
+        return countIn
     }
 
     /// The session's run was marked: a take of it stops and is kept.
     func runMarked() {
         guard case .run = recording, let player else { return }
         finishRecording(player)
+    }
+
+    /// Another step begins: a take of the run stops and is kept, and one
+    /// armed is not made.
+    func stepEnded() {
+        switch recording {
+        case .armed: recording = .off
+        case .run: if let player { finishRecording(player) }
+        case .off, .take: break
+        }
     }
 
     /// Plays take `id` along with the song, or not.

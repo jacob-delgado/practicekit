@@ -571,11 +571,20 @@ days means you can play it. Today can be day 1.", with **Set Full
 Speed, Guitar Off**, which sets the player so, in the song's own key,
 forgets what was played before it, and goes once it is, a line in its place saying what is off,
 as the "other" stem holds keys and pads too: "The song's guitar is off,
-and keys and pads with it." Set up so, **Record This Run for Your
-Teacher** plays the song and records a take of it, which stops as the run
-is marked and is listed under the session in the next report: a beginner
-grades their own Clean generously, and the claim that the song is learned
-rests on this run. Nothing else says to set that up before
+and keys and pads with it." Set up so, *Record this run for your
+teacher*, a checkbox (and **Record This Run for Your Teacher** in the
+Session menu), arms a take of it, asking for the microphone then rather
+than as the song starts: "Press Play: two bars count in, then the song
+plays from the top as you're recorded." Play (Space), or Record (R),
+then plays the song from the top after two bars of clicks on the
+song's own click grid, timed in its own render callback, the last a
+click before its first and a pickup counted as the end of the last
+bar; the take records from the first click. It stops as the run is
+marked, the song playing on, and is listed under the session in the
+next report: a beginner grades their own Clean generously, and the
+claim that the song is learned rests on this run. Another step stops a
+take begun and unarms one waiting, as does setting the song up
+otherwise (slower, say). Nothing else says to set that up before
 the first note, and a cold run can't be taken again. What a miss does is
 said after one, where a day had counted: "That starts the 2 days over:
 next time can be day 1.", and, a day counted or not, how to play the

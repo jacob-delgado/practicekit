@@ -344,6 +344,10 @@ final class PlayerModel {
             return
         }
         guard let player else { return }
+        if !isPlaying, recording == .armed {
+            startTheRun()
+            return
+        }
         // Played to the end: Play starts the song again.
         if !isPlaying, player.hasReachedEnd { seek(toSeconds: 0) }
         isPlaying.toggle()
@@ -373,6 +377,24 @@ final class PlayerModel {
     private func applyPitch() {
         let correction = correctsTuning ? -(song.info.tuningOffset?.value ?? 0) : 0
         player?.transpose = Semitones(Double(keyShift.semitones) + correction)
+    }
+}
+
+/// Playing from a place, counted in.
+extension PlayerModel {
+    /// Plays from `seconds` into the song after `countIn`'s clicks, or at
+    /// once without one.
+    func play(fromSeconds seconds: Double, countingIn countIn: CountIn?) {
+        guard let player else { return }
+        let clamped = min(max(0, seconds), durationSeconds)
+        if let countIn {
+            player.play(fromSeconds: clamped, countingIn: countIn)
+        } else {
+            player.seek(toSeconds: clamped)
+            player.play()
+        }
+        positionSeconds = clamped
+        if !isPlaying { isPlaying = true }
     }
 }
 

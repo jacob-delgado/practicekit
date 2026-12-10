@@ -27,6 +27,7 @@ struct LessonToday {
 /// speed trainer.
 struct SessionCommands: Commands {
     @FocusedValue(\.session) private var session
+    @FocusedValue(\.player) private var player
     @FocusedValue(\.today) private var today
     @FocusedValue(\.metronome) private var metronome
     @FocusedValue(\.lessonToday) private var lessonToday
@@ -59,6 +60,13 @@ struct SessionCommands: Commands {
             Button("Choose Changes…") { today?.isChoosingChords = true }
                 .disabled(today == nil || session != nil)
             Divider()
+            Toggle(
+                "Record This Run for Your Teacher",
+                isOn: Binding(
+                    get: { player?.recording == .armed || player?.recording.isTheRun == true },
+                    set: { player?.armTheRun($0) })
+            )
+            .disabled(!canRecordTheRun || player?.isRecording == true)
             Button("Clean") {
                 guard !Self.isSheetInFront else { return }
                 if let session { session.record(.clean) } else { metronome?.clean() }
@@ -112,6 +120,12 @@ struct SessionCommands: Commands {
     /// Delete are its own: one with no use for Delete passes the key on to
     /// this menu, which mustn't count a miss behind it.
     private static var isSheetInFront: Bool { NSApp.keyWindow?.sheetParent != nil }
+
+    /// Whether the run in front can be recorded for the teacher.
+    private var canRecordTheRun: Bool {
+        guard let session, let player else { return false }
+        return session.canRecordTheRun(on: player)
+    }
 
     /// Whether Clean and Miss count: in a session, or with the Metronome in
     /// front and its speed trainer clicking.
