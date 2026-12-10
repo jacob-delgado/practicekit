@@ -1350,7 +1350,9 @@ suggestion the user takes is recorded.
 - **A song's folder** is named for its file. A file of the same name and
   length is the song already there, and skipped; one of another length is a
   different song, imported beside it as "Name 2". Nothing is ever replaced
-  without asking.
+  without asking: Import again on a song in the library asks first, and
+  makes only its separated tracks again; its sections, chords, tab,
+  practice and a tempo set stay.
 - **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
   192 kbps, or a mono recording gets a note saying the instruments may
   separate less cleanly, and imports anyway. 48 and 96 kHz files are fine:
