@@ -21,14 +21,23 @@ final class ScaleStepUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         try app.auditAccessibility()
+        let path = app.descendants(matching: .any)["Your scale path"]
+        XCTAssertTrue(
+            path.descendants(matching: .any)["Today: A minor pentatonic, position 1."].exists)
+        XCTAssertTrue(
+            path.descendants(matching: .any)["Next: E minor pentatonic, open position."].exists)
 
         // Act: five clean runs
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
 
-        // Assert: the first part passed; the next, and the click, at 60
+        // Assert: the first part passed today; the next, and the click, at 60
         let second = app.descendants(matching: .any)[
             "Now: Up and down, two notes per click at 60 BPM. 5 clean in a row to go."]
         XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)[
+                "Passed today: Up and down, one note per click at 80 BPM."
+            ].exists)
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Click: 60 BPM"].exists)
 
         // Act: five more for it, then five with eyes closed

@@ -74,6 +74,8 @@ final class ScaleModel {
     private let person: Person
     /// The person's scales' runs from memory and passes, as last read.
     private var histories: [ScaleHistory] = []
+    /// When each of the person's gate parts passed, as last read.
+    private var partPasses: [PartPassed] = []
 
     init(
         journal: Journal, person: Person, choice: Drill.ScaleChoice,
@@ -126,6 +128,26 @@ final class ScaleModel {
     /// learn again: its last runs from memory since it passed missed.
     func nextMissSlips(_ step: ScaleStep) -> Bool {
         histories.first { $0.scaleID == step.id }?.slipsWithAMiss(rules: rules) == true
+    }
+
+    /// The path's stretch around the scale being learned, as the person
+    /// stands on it: none for a scale off the path, or past learning.
+    var pathStretch: [ScalePath.Row] {
+        guard case .learning(let step, _) = mode else { return [] }
+        return ScalePath.stretch(around: step, histories: histories)
+    }
+
+    /// The day each passed part of the gate being played passed; a part
+    /// passed before the journal kept when has none.
+    var partsPassedOn: [GatePart: Date] {
+        guard case .learning(let step, let gate) = mode else { return [:] }
+        let dated = partPasses.compactMap { pass -> (GatePart, Date)? in
+            guard pass.scaleID == step.id, pass.at != .distantPast,
+                let part = GatePart(rawValue: pass.part), gate.passed.contains(part)
+            else { return nil }
+            return (part, pass.at)
+        }
+        return Dictionary(dated, uniquingKeysWith: max)
     }
 
     /// The part of the gate being played; none in a review or once passed.
@@ -216,6 +238,7 @@ final class ScaleModel {
                     part.rawValue, of: step.id, allParts: Set(step.gate.map(\.rawValue)),
                     for: person, at: date)
             }
+            partPasses = try journal.gatePartPasses(for: person)
             problem = nil
             guard gate.isPassed else {
                 mode = .learning(step, gate: gate)
@@ -241,6 +264,7 @@ final class ScaleModel {
         do {
             progress = try journal.scaleProgress(for: person)
             histories = try journal.scaleHistories(for: person)
+            partPasses = try journal.gatePartPasses(for: person)
         } catch {
             mode = .failed("Your scale progress couldn't be read.")
             return
