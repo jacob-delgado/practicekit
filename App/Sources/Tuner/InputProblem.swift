@@ -55,6 +55,20 @@ enum InputProblem: Equatable {
         default: return nil
         }
     }
+
+    /// Whether PracticeKit may use the microphone, asking the person the
+    /// first time: what may listen checks before it starts.
+    static func microphoneAllowed() async -> Bool {
+        guard refusedMicrophone == nil else { return false }
+        #if DEBUG
+            if UITestLibrary.isActive { return true }
+        #endif
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: return true
+        case .notDetermined: return await AVCaptureDevice.requestAccess(for: .audio)
+        default: return false
+        }
+    }
 }
 
 /// An input problem's sentence, and the button that opens the settings
