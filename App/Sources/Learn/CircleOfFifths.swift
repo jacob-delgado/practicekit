@@ -59,14 +59,25 @@ struct CircleOfFifths: View {
                 if let also {
                     // The button's own color: secondary gray fails
                     // contrast this small.
-                    Text(also).font(.system(size: minor ? 8 : 9, weight: .medium))
+                    Text(also).font(.system(size: 10, weight: .medium))
                 }
             }
             .frame(
-                width: minor ? 34 : 40, height: also == nil ? (minor ? 26 : 32) : (minor ? 30 : 38)
+                width: minor ? 36 : 40, height: also == nil ? (minor ? 26 : 32) : (minor ? 32 : 40)
             )
-            .background(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
-            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            // A selected row's colors, which keep white text readable in
+            // Dark Mode, where the accent is too light for it.
+            .background(
+                isSelected
+                    ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor))
+                    : AnyShapeStyle(.clear),
+                in: .capsule
+            )
+            .foregroundStyle(
+                isSelected
+                    ? AnyShapeStyle(Color(nsColor: .alternateSelectedControlTextColor))
+                    : AnyShapeStyle(.primary)
+            )
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
