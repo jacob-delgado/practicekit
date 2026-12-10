@@ -19,6 +19,8 @@ struct ScaleChooser: View {
     @State private var key: PitchClass
     @State private var type: ScaleType
     @State private var position: ScalePosition
+    /// The type last chosen of each family, which switching back returns to.
+    @State private var lastOfFamily: [Family: ScaleType] = [:]
     @Environment(ScaleListener.self) private var listener
     @Environment(MetronomeModel.self) private var metronome
 
@@ -38,10 +40,35 @@ struct ScaleChooser: View {
         )
     }
 
-    private static let scales: [ScaleType] = [
-        .major, .naturalMinor, .majorPentatonic, .minorPentatonic, .blues,
-    ]
-    private static let modes: [ScaleType] = [.mixolydian, .dorian, .lydian, .phrygian]
+    /// Which list the type is chosen from: one at a time, so the choice is
+    /// one group that arrow keys and VoiceOver move through.
+    private enum Family: String, CaseIterable {
+        case scales = "Scales"
+        case modes = "Modes"
+
+        var types: [ScaleType] {
+            switch self {
+            case .scales: [.major, .naturalMinor, .majorPentatonic, .minorPentatonic, .blues]
+            case .modes: [.mixolydian, .dorian, .lydian, .phrygian]
+            }
+        }
+
+        init(of type: ScaleType) {
+            self = Self.modes.types.contains(type) ? .modes : .scales
+        }
+    }
+
+    /// The family showing; choosing the other returns to its type last
+    /// chosen, else its first.
+    private var family: Binding<Family> {
+        Binding(
+            get: { Family(of: type) },
+            set: { chosen in
+                guard chosen != Family(of: type) else { return }
+                lastOfFamily[Family(of: type)] = type
+                type = lastOfFamily[chosen] ?? chosen.types[0]
+            })
+    }
 
     private var scale: Scale { Scale(key: key, type: type) }
     private var shapes: [ScalePosition] { Self.shapes(of: scale) }
@@ -92,13 +119,17 @@ struct ScaleChooser: View {
                     Text("Home note:").gridColumnAlignment(.trailing)
                     HomeNotePicker(selection: $key)
                 }
-                // One label over both lists, as each is one choice of the
-                // same thing, so neither heading reads as the other's.
                 GridRow {
                     Text("Type:")
-                    HStack(alignment: .top, spacing: 24) {
-                        types(Self.scales, named: "Scales")
-                        types(Self.modes, named: "Modes")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Picker("Scales or modes", selection: family) {
+                            ForEach(Family.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                        .accessibilityIdentifier("Family")
+                        types(Family(of: type))
                     }
                 }
                 GridRow {
@@ -194,27 +225,21 @@ struct ScaleChooser: View {
         }
     }
 
-    /// One radio button a type in `list`, each with what it is, under `name`.
-    private func types(_ list: [ScaleType], named name: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(name).fontWeight(.semibold)
-            Picker(
-                name,
-                selection: Binding<ScaleType?>(
-                    get: { list.contains(type) ? type : nil },
-                    set: { if let chosen = $0 { type = chosen } })
-            ) {
-                ForEach(list, id: \.self) { item in
-                    // One text, so the buttons stay one group that arrow keys move through.
-                    Text("\(Self.title(item))\n\(Text(description(of: item)).font(.callout))")
-                        .tag(Optional(item))
-                }
+    /// One radio button a type in `family`, each with what it is.
+    private func types(_ family: Family) -> some View {
+        Picker(family.rawValue, selection: $type) {
+            ForEach(family.types, id: \.self) { item in
+                // One text, so the buttons stay one group that arrow keys move through.
+                Text("\(Self.title(item))\n\(Text(description(of: item)).font(.callout))")
+                    .tag(item)
             }
-            .pickerStyle(.radioGroup)
-            .labelsHidden()
-            .accessibilityLabel("Type, \(name.lowercased())")
-            .accessibilityIdentifier(name)
         }
+        .pickerStyle(.radioGroup)
+        .labelsHidden()
+        // Its whole height, or the first type's description drops.
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityLabel("Type, \(family.rawValue.lowercased())")
+        .accessibilityIdentifier(family.rawValue)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -223,7 +248,7 @@ struct ScaleChooser: View {
         let frets = Fretboard.frets(of: scale, in: step.position)
         let mode = scale.type.mode.map { ModalScale(home: scale.key, mode: $0) }
         let heard = mode.flatMap { ModeGuide.heardIn($0.mode) }.map { "Heard in \($0)." }
-        let advice = Self.modes.contains(type) ? modesStillToDo : nil
+        let advice = Family(of: type) == .modes ? modesStillToDo : nil
         let about = [mode.flatMap(ModeGuide.bridge), scale.respelling, heard]
             .compactMap(\.self).joined(separator: " ")
         // Where on the neck, as the scale step's header says it: "box 1,

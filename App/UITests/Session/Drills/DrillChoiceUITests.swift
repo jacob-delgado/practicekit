@@ -75,9 +75,7 @@ final class DrillChoiceUITests: XCTestCase {
         let homes = app.sheets.radioGroups.matching(identifier: "Key")
         XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
         homes.radioButtons[home].firstMatch.click()
-        app.sheets.radioButtons.matching(NSPredicate(format: "label BEGINSWITH %@", type))
-            .firstMatch
-            .click()
+        app.chooseType(type)
         app.sheets.buttons["Choose"].click()
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
@@ -184,8 +182,9 @@ final class DrillChoiceUITests: XCTestCase {
         let homes = app.sheets.radioGroups.matching(identifier: "Key")
         XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
 
-        // Act: G, then Mixolydian
+        // Act: G, then Mixolydian, among the modes
         homes.element(boundBy: 1).radioButtons["G"].click()
+        app.pick("Modes", in: "Family")
         let mixolydian = app.sheets.radioButtons.matching(
             NSPredicate(format: "label BEGINSWITH %@", "Mixolydian")
         ).firstMatch
