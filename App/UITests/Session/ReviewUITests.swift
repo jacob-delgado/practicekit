@@ -51,6 +51,50 @@ final class ReviewUITests: XCTestCase {
     }
 
     @MainActor
+    func testAReviewTooShortForItsSongPlaysOnePart() throws {
+        // Arrange: 11 minutes of everything on a song just over a minute
+        // long, a verse and a chorus marked, whose play-through has two
+        // minutes and its song's reps none to spare
+        let app = FixtureLibrary(songs: ["Song Long Parts"]).launch()
+        app.chooseSong("Song Long Parts")
+        app.chooseDrill("Warm-up")
+        app.chooseDrill("Scale")
+        app.chooseDrill("Chord changes")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        app.descendants(matching: .any)["Other"].firstMatch.click()
+        let fewer = app.buttons["Fewer Minutes"]
+        XCTAssertTrue(fewer.waitForExistence(timeout: 5))
+        for _ in 0..<4 { fewer.click() }
+        XCTAssertTrue(app.staticTexts["Your 11-minute plan"].waitForExistence(timeout: 5))
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+
+        // Act: on to the play-through
+        for _ in 0..<7 { app.typeKey(.rightArrow, modifierFlags: .command) }
+
+        // Assert: the first part, looped from the bar before
+        let step = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Step 8 of 9'"))
+        XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5))
+        let prompt = NSPredicate(
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
+            "This step has time for one part of Song Long Parts: the Verse",
+            "This step has time for one part of Song Long Parts: the Verse")
+        XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Loop the Verse"].exists)
+
+        // Act: a miss that kept going
+        app.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(
+            app.staticTexts["Did you keep going to the end?"].waitForExistence(timeout: 5))
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: not asked where, as it slipped in the one part played
+        XCTAssertTrue(
+            app.staticTexts["You kept going: that's the skill."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Where did it slip?"].exists)
+    }
+
+    @MainActor
     func testAMissedRunIsAskedIfItKeptGoingOnTheSameKeys() throws {
         // Arrange
         let app = launchToTheReview()

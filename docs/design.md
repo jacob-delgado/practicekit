@@ -1902,7 +1902,13 @@ where it was left off), rounded up, and a minute to set it up. The extra
 minutes come from the song's reps in the same stretch, so the steps keep
 their order and the day its length; the reps keep at least half their
 own, as they are the day's work. A stretch that can't spare the minutes
-leaves the review as weighed.
+leaves the review as weighed, and it plays one part of its song instead,
+from the bar before: the part its last run slipped in, or else the first
+("This step has time for one part of Harbor Road: the Bridge, where it
+slipped last time. Play it once with the band, its guitar off, at full
+speed (92 BPM), from the bar before."), with **Loop the Bridge** to set
+it up. A miss then doesn't ask where it slipped. A song with no parts
+marked plays whole, over its minutes.
 
 | Length | Steps and weights |
 | --- | --- |

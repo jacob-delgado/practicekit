@@ -687,7 +687,9 @@ extension SessionModel {
         do throws(SessionRun.Failure) {
             switch answer {
             case .keptGoing(let keptGoing):
-                try run.answerRunThrough(keptGoing: keptGoing, parts: runsPlayed?.songParts ?? [])
+                try run.answerRunThrough(
+                    keptGoing: keptGoing,
+                    parts: reviewPart.map { [$0] } ?? runsPlayed?.songParts ?? [])
             case .slipped(let part):
                 try run.runThroughSlipped(in: part)
             }
@@ -712,7 +714,9 @@ extension SessionModel {
                     inARow: rules.cleanToPass)
             }
         }
-        if let review, review.path != songPath {
+        // Today's song too: where it slipped last, for a review that
+        // plays one part of it.
+        if let review {
             problems.attempt(.notRead("where the review's song was left off")) { [self] in
                 reviewSongBefore = try SongPracticed(
                     reviewOf: review.path, for: person, in: journal, before: record.startedAt,

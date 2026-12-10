@@ -338,6 +338,13 @@ struct SongPracticed {
     /// How many of its latest reviews stopped before the end, in a row;
     /// read only for a review's song.
     var reviewsStoppedInARow = 0
+    /// The part its last review's run slipped in, by its identity; read
+    /// only for a review's song.
+    var lastSlippedPartID: String?
+
+    /// The tempo it was left off at: the last it held clean in a row, or
+    /// else the last it was played at.
+    var leftOffBPM: Int? { held.last?.bpm ?? lastTempoBPM }
 }
 
 extension SongPracticed {
@@ -365,6 +372,10 @@ extension SongPracticed {
         try self.init(of: path, for: person, in: journal, before: date, inARow: inARow)
         let runs = try journal.songReviewRuns(for: person).filter { $0.playedAt < date }
         reviewsStoppedInARow = ReviewTarget.LearnedSong(path: path, runs: runs).stoppedInARow
+        let item = PracticeItem.song(path: path).key
+        lastSlippedPartID = try journal.reviewRuns(for: person)
+            .filter { $0.item == item && $0.playedAt < date }
+            .max { $0.playedAt < $1.playedAt }?.slippedIn?.id
     }
 }
 
@@ -396,6 +407,8 @@ struct HowPlayed: Equatable {
     var backing = Backing.song
     /// How long the whole song plays at the player's speed, once loaded.
     var wholeRunSeconds: Double?
+    /// How long the whole song plays at full speed, once loaded.
+    var songSeconds: Double?
 
     /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM), with
     /// the song's guitar off": the song's, not the one in the person's

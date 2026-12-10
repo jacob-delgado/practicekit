@@ -75,7 +75,30 @@ extension SessionModel {
         guard runThrough?.phase == .awaitingRun, let review, review.kind == .playThrough,
             review.path != songPath
         else { return nil }
-        return reviewSongBefore.held.last?.bpm ?? reviewSongBefore.lastTempoBPM
+        return reviewSongBefore.leftOffBPM
+    }
+
+    /// The part of its song a review plays once through when its step is
+    /// shorter than the whole song takes, and a minute to set it up
+    /// (docs/design.md, *Plan templates by length*): the part its last
+    /// run slipped in, or else the first. Nil while it plays the whole
+    /// song, or the song has no parts marked to play one of.
+    var reviewPart: SongFocus.Part? {
+        guard run.step.kind == .review, let parts = runsPlayed?.songParts, let first = parts.first,
+            let seconds = songPlaying.songSeconds,
+            run.step.minutes < RunThroughLength(seconds: seconds / reviewSpeed).minutes
+        else { return nil }
+        return parts.first { $0.id == reviewSongBefore.lastSlippedPartID } ?? first
+    }
+
+    /// The tempo the review's run is asked at over its song's full speed,
+    /// as Today planned it: 1 for a review; a play-through's where its
+    /// song was left off.
+    private var reviewSpeed: Double {
+        guard review?.kind == .playThrough, let leftOff = reviewSongBefore.leftOffBPM,
+            let fullSpeed = songPlaying.fullSpeedBPM, leftOff > 0, fullSpeed > 0
+        else { return 1 }
+        return Double(leftOff) / Double(fullSpeed)
     }
 
     /// The tempo the step's first run asks for, where its song was left
@@ -97,6 +120,7 @@ extension SessionModel {
         let song = reviewSongName
         let comeBack =
             " If you lose your place, come back in at the next chord: the band doesn't stop."
+        if let part = reviewPart { return onePartPrompt(part) + comeBack }
         if review?.kind == .review {
             let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
             return "Play \(song) once with the band, its guitar off, at full speed\(fullSpeed): "
@@ -109,13 +133,34 @@ extension SessionModel {
         return "Play \(song) once, start to finish." + comeBack
     }
 
+    /// The run through one part asked for: "This step has time for one
+    /// part of Harbor Road: the Bridge, where it slipped last time. Play
+    /// it once with the band, its guitar off, at full speed (92 BPM), from
+    /// the bar before."
+    private func onePartPrompt(_ part: SongFocus.Part) -> String {
+        let which =
+            part.id == reviewSongBefore.lastSlippedPartID
+            ? "where it slipped last time" : "its first part"
+        let how: String
+        if review?.kind == .review {
+            let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
+            how = " with the band, its guitar off, at full speed\(fullSpeed),"
+        } else if let bpm = runThroughLeftOffBPM {
+            how = ", at \(bpm) BPM, where you left off,"
+        } else {
+            how = ","
+        }
+        return "This step has time for one part of \(reviewSongName): the \(part.name), \(which). "
+            + "Play it once\(how) from the bar before."
+    }
+
     /// What the rated run means: "You still know Harbor Road. Go on with
     /// Next Step (⌘→)."; nil before it is rated.
     var runThroughOutcome: String? {
         guard case .rated(let ending, _) = run.runThrough?.phase else { return nil }
         let isReview = review?.kind == .review
         return switch ending {
-        case .clean where isReview: "You still know \(reviewSongName). Go on with Next Step (⌘→)."
+        case .clean where isReview: "You still know \(reviewedName). Go on with Next Step (⌘→)."
         case .clean: "Go on with Next Step (⌘→)."
         case .keptGoing: "You kept going: that's the skill."
         case .stopped where isReview: "Normal for a song you haven't played in a while."
@@ -132,7 +177,7 @@ extension SessionModel {
         }
         let place = part.map { "the \($0.name)" } ?? "where it slipped"
         return "Only that first run counts. Loop \(place) a little slower, playing into it from "
-            + "the bar before, to \(coach.target) clean in a row; then play \(reviewSongName) "
+            + "the bar before, to \(coach.target) clean in a row; then play \(reviewedName) "
             + "through once more."
     }
 
@@ -171,4 +216,10 @@ extension SessionModel {
 
     /// The review's song, as its step names it.
     private var reviewSongName: String { details[run.index] ?? "the song" }
+
+    /// What the review played: its song, or one part of it ("the Bridge
+    /// of Harbor Road").
+    private var reviewedName: String {
+        reviewPart.map { "the \($0.name) of \(reviewSongName)" } ?? reviewSongName
+    }
 }

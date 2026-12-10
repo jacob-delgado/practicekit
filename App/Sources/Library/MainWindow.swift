@@ -619,7 +619,8 @@ extension MainWindow {
             guitar: player.guitarIsSilent ? .silent : .heard, keyShift: player.keyShift,
             covering: player.loopCovers,
             wholeRunSeconds: player.durationSeconds > 0 && player.speed > 0
-                ? player.durationSeconds / player.speed : nil)
+                ? player.durationSeconds / player.speed : nil,
+            songSeconds: player.durationSeconds > 0 ? player.durationSeconds : nil)
     }
 
     /// The player, while it shows the song the session's step plays.

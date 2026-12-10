@@ -21,6 +21,7 @@ struct RunThroughCoach: View {
                 } else if let bpm = model.runThroughLeftOffBPM {
                     LeftOffTempo(player: player, bpm: bpm)
                 }
+                if let part = model.reviewPart { LoopPart(player: player, part: part) }
             }
             // Above the buttons it decides.
             Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
@@ -93,7 +94,7 @@ struct RunThroughOutcome: View {
                 Text(next).fixedSize(horizontal: false, vertical: true)
             }
             if let part = model.slippedPart, let player {
-                loopButton(part, in: player)
+                LoopPart(player: player, part: part, bpm: model.slipLoopBPM)
             }
             if let slipping = model.slippingLine, let player, let songStatus {
                 if songStatus.status(of: player.song)?.canPlay == true {
@@ -105,32 +106,6 @@ struct RunThroughOutcome: View {
                 }
             }
         }
-    }
-
-    /// Loops `part` from a bar before it, so the person comes in on time,
-    /// to its end, a little slower than the run; gone once the loop is on
-    /// it.
-    @ViewBuilder
-    private func loopButton(_ part: SongFocus.Part, in player: PlayerModel) -> some View {
-        let start = max(0, part.seconds.lowerBound - player.barSeconds)
-        let loop = start...part.seconds.upperBound
-        if !Self.isLooping(player, over: loop) {
-            Button("Loop the \(part.name)") {
-                player.setLoop(loop)
-                if let bpm = model.slipLoopBPM { player.play(atBPM: bpm) }
-                player.forgetPlayed()
-            }
-            .help(
-                "Loop the \(part.name) from a bar before it, \(model.slipLoopBPM.map { "at \($0) BPM" } ?? "a little slower")"
-            )
-        }
-    }
-
-    /// Whether `player` loops `range`, give or take what setting it rounds.
-    private static func isLooping(_ player: PlayerModel, over range: ClosedRange<Double>) -> Bool {
-        guard let loop = player.loop else { return false }
-        return abs(loop.lowerBound - range.lowerBound) < 0.01
-            && abs(loop.upperBound - range.upperBound) < 0.01
     }
 }
 
@@ -183,6 +158,15 @@ struct RunThroughOutcome: View {
         // A session on another song reviews the one the library can play.
         coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong)
             .focusedSceneValue(\.player, PlayerModel.preview())
+    }
+
+    #Preview("Review too short for its song: one part") {
+        // Four minutes and a half at full speed, in a step of three or so.
+        coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
+            session.runsPlayed = previewParts
+            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, songSeconds: 270)
+        }
+        .focusedSceneValue(\.player, PlayerModel.preview())
     }
 
     #Preview("Review stopped in the bridge, to loop") {
