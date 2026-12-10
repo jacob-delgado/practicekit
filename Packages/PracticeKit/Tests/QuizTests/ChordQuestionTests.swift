@@ -19,4 +19,27 @@ struct ChordQuestionTests {
                 "\(question.id): \(question.choices)")
         }
     }
+
+    /// A beginner knows eight chords: a wrong name is another of them,
+    /// the one whose shape the chord is mistaken for first (E for Em, one
+    /// finger apart), never a chord they haven't met, as C♯ or Esus4.
+    @Test(arguments: [
+        ("C", "Am"), ("G", "Em"), ("D", "Dm"), ("A", "Am"), ("E", "Em"), ("Am", "C"),
+        ("Em", "E"), ("Dm", "D"),
+    ])
+    func aBeginnersShapeIsMistakenForAnotherFirstChord(answer: String, nearest: String) throws {
+        // Arrange
+        let firstChords: Set = ["C", "G", "D", "A", "E", "Am", "Em", "Dm"]
+
+        // Act
+        let shape = try #require(
+            QuizBank.all.first {
+                $0.prompt == "What chord is this?" && $0.rank == .beginner && $0.answer == answer
+            })
+
+        // Assert
+        #expect(shape.choices[1] == nearest)
+        #expect(shape.choices.count >= 4)
+        #expect(Set(shape.choices.dropFirst()).isSubset(of: firstChords), "\(shape.choices)")
+    }
 }
