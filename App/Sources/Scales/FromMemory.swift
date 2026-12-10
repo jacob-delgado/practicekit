@@ -14,7 +14,7 @@ struct ScaleCheckView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("From memory: \(step.title)").font(.pageTitle)
             Text(
-                "Play it once up and down from memory, one note a click at \(step.reviewPart.tempoBPM ?? 80) BPM, then press Clean or Miss."
+                "Play it once up and down from memory, one note per click at \(step.reviewPart.tempoBPM ?? 80) BPM, then press Clean or Miss."
             )
             Text(Self.cleanOrMiss)
             Text(
@@ -77,7 +77,7 @@ struct ReviewMinuteView: View {
         }
         let warning = model.nextMissSlips(step) ? " \(ScaleCheckView.lastChance)" : ""
         return
-            "The click counts you in at \(tempo) BPM. Play it once up and down from memory, one note a click, then press Clean or Miss. Then play it relaxed until the minute is up.\(warning)"
+            "The click counts you in at \(tempo) BPM. Play it once up and down from memory, one note per click, then press Clean or Miss. Then play it relaxed until the minute is up.\(warning)"
     }
 
     @ViewBuilder

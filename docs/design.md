@@ -836,15 +836,18 @@ suggestion the user takes is recorded.
   pentatonic's) with no passed shape to name, that the nut does the
   first finger's job; how to pick
   ("Alternate your pick: down, up, down, up."); then how to practice it: to the
-  click, as the part being played asks (one note a click at 80 BPM, slower
-  at first and 5 BPM faster after 5 clean in a row, "right comes before
-  fast"; then two a click at 60, which it says is faster, 120 notes a
-  minute; then eyes closed), with which runs count;
-  for a mode the shape's whole line (one a click at 80, then two at 60,
-  counted from 60); every note even, the same length and loudness, in
+  click, as the part being played asks (one note per click at 80 BPM,
+  slower at first and 5 BPM faster after 5 clean in a row, "right comes
+  before fast"; then two per click at 60, which it says is faster, 120
+  notes a minute; then eyes closed, at whatever tempo keeps every note
+  even), never the rule, which the gate says once;
+  for a mode the shape's whole line (one per click at 80, then two at
+  60, starting at 60 if need be); every note even, the same length and loudness, in
   time with the click; for a
   mode, the note to listen for over the drone ("listen for F: it is the
-  note that makes G Mixolydian sound like itself"); and the routine. **Hear what makes it
+  note that makes G Mixolydian sound like itself"); and the routine ("Play
+  it once or twice, rest 10 to 20 seconds, repeat."), eyes closed left
+  to its part. **Hear what makes it
   Mixolydian** (*Hear it* for a scale that isn't a mode) has three
   sounds, one at a time: the scale up and down over a drone at the
   click's tempo, a mode after its home's major or minor (*Hear G Major,
@@ -856,8 +859,11 @@ suggestion the user takes is recorded.
   checkboxes above the button, the same checkboxes as Theory's. A mode's step puts this
   before *How to play it*, as its gate tests the ear; a scale's step puts
   it after. The gate's heading is short, "To pass this scale" or "To pass
-  this mode", and under it "Play each part 5 times clean in a row", a
-  mode's adding "and get 4 right in the ear check". A sound with its own click takes the bar's and gives it back
+  this mode", and under it the rule, said there once in the step: "Play
+  each part 5 times clean in a row, at its tempo or faster, counting each
+  run with Clean or Miss. A miss starts the row again; a slower run or a
+  rest leaves it where it is.", a mode's adding "and get 4 right in the
+  ear check", each row saying its tempo "per click". A sound with its own click takes the bar's and gives it back
   when stopped, or when its screen closes; starting the bar's
   click stops it and leaves the drone. A mode's **gate** is that shape
   in one part (the three runs above), then its **sound** (a minute over
@@ -866,13 +872,12 @@ suggestion the user takes is recorded.
   minor over a drone, five rounds in a random order, and the person says
   which; 4 right passes. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being
-  played, at its tempo or faster to the click (one note a click at 80, two
-  at 60, a mode's shape from 60, its how-to saying "To pass the shape: 5
-  clean runs in a row at 60 BPM or faster", aiming for 80; each part's
-  leads with what passes
-  it, "To pass this part: 5 clean runs in a row at 80 BPM, one note a
-  click. You judge each run, Clean or Miss."; the
-  eyes-closed run and the sound at any tempo); a miss starts the count again, and a clean run slower than the
+  played, at its tempo or faster to the click (one note per click at 80,
+  two at 60, a mode's shape at 60 or faster, one note per click or two,
+  its how-to aiming for 80; the eyes-closed run and the sound at any
+  tempo), the how-to giving only how to practice it ("Start slower if
+  you need to: under 80 BPM, count 5 clean in a row yourself, then go 5
+  BPM faster."); a miss starts the count again, and a clean run slower than the
   part's tempo (or with the click off) keeps it where it is, so the
   how-to's "start slower if you need to" costs nothing, and the step
   says so ("Clean at 70 BPM: under 80, so it doesn't count. Your 3 in a
@@ -896,7 +901,7 @@ suggestion the user takes is recorded.
   turn, where it may not come back for weeks more:
   the scale step opens with it, *From memory: A minor pentatonic,
   box 1*, with no neck, sound or how-to to lean on, played once up
-  and down at one note a click with the click at 80 BPM and judged with
+  and down at one note per click with the click at 80 BPM and judged with
   Clean or Miss (Return or Delete), which the step defines: "Clean: up
   and down without stopping, in the shape; one slipped note still
   counts. Miss: you stopped, lost the shape, or had to think where to go
@@ -1756,7 +1761,7 @@ setting can change them. None are hard-coded in views.
 | Weekly target | 5 practice days |
 | Block | 12 weeks |
 | Scale gate | 80 BPM one per click; 60 BPM two per click; eyes-closed run |
-| Scale from memory | once on the 1st, 3rd, 7th and 21st day after a scale passes, each due until the next one's day (the last for its day), then in the weekly review; a miss, again 2 days later; 2 misses in a row put it back on the path, its first part (one note a click at 80 BPM) to pass again |
+| Scale from memory | once on the 1st, 3rd, 7th and 21st day after a scale passes, each due until the next one's day (the last for its day), then in the weekly review; a miss, again 2 days later; 2 misses in a row put it back on the path, its first part (one note per click at 80 BPM) to pass again |
 | Struggling: misses | 3 in a row |
 | Struggling: no progress | 5 practice days |
 | Flash cards | 3 Leitner boxes: 1, 3, 7 days |

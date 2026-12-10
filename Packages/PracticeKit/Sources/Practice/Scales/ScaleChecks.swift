@@ -105,7 +105,7 @@ public struct ScaleHistory: Equatable, Sendable {
 
 extension ScaleStep {
     /// The part of its gate a cold run plays, and a slip takes off to pass
-    /// again: the first, one note a click at 80 BPM, in a mode's shape.
+    /// again: the first, one note per click at 80 BPM, in a mode's shape.
     public var reviewPart: GatePart { gate.first ?? .oneNotePerClick }
 }
 

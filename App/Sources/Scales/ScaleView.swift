@@ -206,9 +206,10 @@ struct ScaleView: View {
     /// ear check, which the app grades.
     private static func gateRule(_ step: ScaleStep, cleanToPass: Int) -> String {
         let played =
-            "Play each part \(cleanToPass) times clean in a row, counting each run with Clean or Miss"
-        guard step.gate.contains(.ear) else { return played + "." }
-        return played + ", and get \(EarCheck.needed) right in the ear check."
+            "Play each part \(cleanToPass) times clean in a row, at its tempo or faster, counting each run with Clean or Miss"
+        let row = " A miss starts the row again; a slower run or a rest leaves it where it is."
+        guard step.gate.contains(.ear) else { return played + "." + row }
+        return played + ", and get \(EarCheck.needed) right in the ear check." + row
     }
 
     @ViewBuilder

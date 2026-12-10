@@ -255,8 +255,9 @@ public struct ScaleHowTo: Sendable {
             "Over the drone, listen for \(notes.joined(separator: " and ")): \(them) \(step.scale.name) sound like itself."
     }
 
-    private static let routine =
-        "Play it once or twice, rest 10 to 20 seconds, repeat. Last time through, eyes closed."
+    /// How to spread the runs; eyes closed is a part of its own, said
+    /// there.
+    private static let routine = "Play it once or twice, rest 10 to 20 seconds, repeat."
 
     private static func fingerName(_ finger: Int) -> String {
         ["first", "second", "third", "little"][min(max(finger, 1), 4) - 1]

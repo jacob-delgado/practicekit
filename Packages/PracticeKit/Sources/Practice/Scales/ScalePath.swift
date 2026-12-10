@@ -97,7 +97,7 @@ public enum GatePart: String, CaseIterable, Sendable {
         case .twoNotesPerClick: "Up and down, two notes per click at 60 BPM"
         case .eyesClosed: "With your eyes closed, relaxed and even, at any tempo"
         case .shape:
-            "Shape: home to home and back, one note a click at 80 BPM, then two a click at 60. Last run eyes closed, relaxed and even."
+            "Shape: home to home and back at 60 BPM or faster, one note per click or two. Last run eyes closed, relaxed and even."
         case .sound: "Sound: one minute over the backing chords and the drone"
         case .ear: "Ear: tell it from its home's major or minor, 4 of 5 right"
         }
@@ -122,34 +122,36 @@ extension ScaleStep {
             ? [.oneNotePerClick, .twoNotesPerClick, .eyesClosed] : [.shape, .sound, .ear]
     }
 
-    /// How to play the shape to the click during `part`: its notes a click,
-    /// its tempo, and which runs count, as `GateCoach` counts them (each
-    /// part's at its `passTempoBPM` or faster). A mode's shape is the one
-    /// part played to the click, so its advice is the same throughout; nil
-    /// is no part being played, as in a review.
+    /// How to practice the shape to the click during `part`: where to
+    /// start and when to go faster. The rule that passes each part is the
+    /// gate's, said once there. A mode's shape is the one part played to
+    /// the click, so its advice is the same throughout; nil is no part
+    /// being played, as in a review.
     public func clickAdvice(during part: GatePart?) -> String {
         let one = GatePart.oneNotePerClick.tempoBPM ?? 80
         let two = GatePart.twoNotesPerClick.tempoBPM ?? 60
-        // Two a click at a lower tempo is more notes a minute, which reads
+        // Two per click at a lower tempo is more notes a minute, which reads
         // as slower unless it is said.
         let faster = "\(two * 2) notes a minute"
+        let countYourself = "count 5 clean in a row yourself, then go 5 BPM faster"
         if scale.type.mode != nil {
             let counted = GatePart.shape.passTempoBPM ?? two
             return
-                "To pass the shape: 5 clean runs in a row at \(counted) BPM or faster. Aim for one note a click at \(one) BPM, then two a click at \(two) (\(faster), so faster); start at \(counted) if you need to, as right comes before fast. A miss starts the count again; a slower clean run keeps it where it is."
+                "Aim for one note per click at \(one) BPM, then two per click at \(two) (\(faster), so faster). Start at \(counted) if you need to: right comes before fast."
         }
         switch part {
         case .oneNotePerClick:
             return
-                "To pass this part: 5 clean runs in a row at \(one) BPM, one note a click. You judge each run, Clean or Miss. A miss starts the count again; a clean run slower than \(one) BPM keeps it where it is. So start slower if you need to, and go 5 BPM faster after 5 clean in a row: right comes before fast."
+                "Start slower if you need to: under \(one) BPM, \(countYourself). Right comes before fast."
         case .twoNotesPerClick:
             return
-                "To pass this part: 5 clean runs in a row at \(two) BPM, two notes a click, each pair even: \(faster), faster than the \(one) before. A miss starts the count again; a clean run slower than \(two) BPM keeps it where it is."
+                "Two notes per click at \(two) BPM is \(faster), faster than one per click at \(one): keep each pair even. Under \(two), \(countYourself)."
         case .eyesClosed:
-            return "Now with your eyes closed, relaxed and even: a run at any tempo counts."
+            return
+                "Close your eyes and let your fingers find the shape, at whatever tempo keeps every note even."
         case .shape, .sound, .ear, nil:
             return
-                "One note a click at \(one) BPM, then two a click at \(two) (\(faster), so faster), then a run with your eyes closed."
+                "One note per click at \(one) BPM, then two per click at \(two) (\(faster), so faster), then a run with your eyes closed."
         }
     }
 

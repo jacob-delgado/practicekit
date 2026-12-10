@@ -290,27 +290,27 @@ struct ScaleGateTests {
     @Test(arguments: [
         (
             ScaleType.minorPentatonic, GatePart?.some(.oneNotePerClick),
-            "To pass this part: 5 clean runs in a row at 80 BPM, one note a click. You judge each run, Clean or Miss. A miss starts the count again; a clean run slower than 80 BPM keeps it where it is. So start slower if you need to, and go 5 BPM faster after 5 clean in a row: right comes before fast."
+            "Start slower if you need to: under 80 BPM, count 5 clean in a row yourself, then go 5 BPM faster. Right comes before fast."
         ),
         (
             ScaleType.minorPentatonic, GatePart?.some(.twoNotesPerClick),
-            "To pass this part: 5 clean runs in a row at 60 BPM, two notes a click, each pair even: 120 notes a minute, faster than the 80 before. A miss starts the count again; a clean run slower than 60 BPM keeps it where it is."
+            "Two notes per click at 60 BPM is 120 notes a minute, faster than one per click at 80: keep each pair even. Under 60, count 5 clean in a row yourself, then go 5 BPM faster."
         ),
         (
             ScaleType.minorPentatonic, GatePart?.some(.eyesClosed),
-            "Now with your eyes closed, relaxed and even: a run at any tempo counts."
+            "Close your eyes and let your fingers find the shape, at whatever tempo keeps every note even."
         ),
         (
             ScaleType.minorPentatonic, GatePart?.none,
-            "One note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster), then a run with your eyes closed."
+            "One note per click at 80 BPM, then two per click at 60 (120 notes a minute, so faster), then a run with your eyes closed."
         ),
         (
             ScaleType.mixolydian, GatePart?.some(.shape),
-            "To pass the shape: 5 clean runs in a row at 60 BPM or faster. Aim for one note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster); start at 60 if you need to, as right comes before fast. A miss starts the count again; a slower clean run keeps it where it is."
+            "Aim for one note per click at 80 BPM, then two per click at 60 (120 notes a minute, so faster). Start at 60 if you need to: right comes before fast."
         ),
         (
             ScaleType.mixolydian, GatePart?.some(.ear),
-            "To pass the shape: 5 clean runs in a row at 60 BPM or faster. Aim for one note a click at 80 BPM, then two a click at 60 (120 notes a minute, so faster); start at 60 if you need to, as right comes before fast. A miss starts the count again; a slower clean run keeps it where it is."
+            "Aim for one note per click at 80 BPM, then two per click at 60 (120 notes a minute, so faster). Start at 60 if you need to: right comes before fast."
         ),
     ])
     func theClickAdviceFollowsThePartBeingPlayed(type: ScaleType, part: GatePart?, advice: String) {
@@ -521,5 +521,16 @@ struct GateProgressTests {
     func onlyADrilledModeHasAPlace(mode: Mode) {
         // Act & Assert: Ionian is major itself, not a mode after it
         #expect(ScalePath.place(of: ModalScale(home: PitchClass(7), mode: mode)) == nil)
+    }
+
+    @Test func aModesShapeSaysTheTempoThatPassesIt() {
+        // Act
+        let title = GatePart.shape.title
+
+        // Assert: counted from 60, one note per click or two
+        #expect(
+            title
+                == "Shape: home to home and back at 60 BPM or faster, one note per click or two. Last run eyes closed, relaxed and even."
+        )
     }
 }
