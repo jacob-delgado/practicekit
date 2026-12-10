@@ -27,9 +27,18 @@ public struct ModalScale: Hashable, Sendable {
         /// for Dorian's "♮6", whose natural sign beside a sharp note (F♯
         /// Dorian's D♯) would read as a contradiction.
         public var said: String {
-            guard degree.hasPrefix("♮"), let number = Int(degree.dropFirst()) else { return degree }
-            let ordinals = [1: "1st", 2: "2nd", 3: "3rd"]
-            return "raised " + (ordinals[number] ?? "\(number)th")
+            degree.hasPrefix("♮") ? Self.words(for: degree) : degree
+        }
+
+        /// A degree in words: "♭7" is the "flat 7th", "♯4" the "sharp
+        /// 4th", and Dorian's "♮6" the "raised 6th".
+        public static func words(for degree: String) -> String {
+            let accidentals: [Character: String] = ["♭": "flat", "♯": "sharp", "♮": "raised"]
+            guard let sign = degree.first, let accidental = accidentals[sign],
+                let number = Int(degree.dropFirst())
+            else { return degree }
+            let ordinal = [1: "1st", 2: "2nd", 3: "3rd"][number] ?? "\(number)th"
+            return "\(accidental) \(ordinal)"
         }
     }
 
