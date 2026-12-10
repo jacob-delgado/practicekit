@@ -784,7 +784,11 @@ suggestion the user takes is recorded.
   chords (*Backing chords: G – F/G*), strummed over a bass on home, the
   advice explaining a slash chord ("F/G, an F chord over G in the
   bass") and saying *Play*, as a *loop* is the player's; and
-  *Drone on G*, alone or under the chords. A sound with its own click
+  *A steady G (a drone)*, alone or under the chords, the two as
+  checkboxes above the button, as in Theory. A mode's step puts this
+  before *How to play it*, as its gate tests the ear; a scale's step puts
+  it after. The gate's heading says "To pass this scale, play each part 5
+  times clean in a row." A sound with its own click
   takes the bar's and gives it back when stopped; starting the bar's
   click stops it and leaves the drone. A mode's **gate** is that shape
   in one part (the three runs above), then its **sound** (a minute over
