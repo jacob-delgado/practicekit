@@ -39,8 +39,7 @@ struct ModePanel: View {
             }
             // Checkboxes, which say what plays, above the buttons that play
             // the scale over it.
-            VStack(alignment: .leading, spacing: 6) { backing }
-                .toggleStyle(.checkbox)
+            BackingCheckboxes(hearable: hearable, home: modal.notes[0])
             ViewThatFits(in: .horizontal) {
                 HStack { hearing }.fixedSize()
                 VStack(alignment: .leading) { hearing }
@@ -128,26 +127,6 @@ struct ModePanel: View {
         }
     }
 
-    /// What plays under the scale: its backing chords, and a drone.
-    @ViewBuilder
-    private var backing: some View {
-        if !hearable.backing.isEmpty {
-            Toggle(
-                "Backing chords: \(hearable.backing.map(\.symbol).joined(separator: " – "))",
-                isOn: toggle(\.hasChords) { $0.togglingChords() }
-            )
-            .help("Loops until you stop it, with its own click")
-            // A slash chord said in words, which a beginner can't read.
-            if let slash = hearable.backing.first(where: { $0.symbol.contains("/") }) {
-                Text(slash.explained + ".").font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        Toggle(
-            "A steady \(modal.notes[0]) (a drone)",
-            isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
-    }
-
     /// The scale played over what plays, and against its yardstick.
     @ViewBuilder
     private var hearing: some View {
@@ -192,15 +171,6 @@ struct ModePanel: View {
 
     private func change(to next: StepSound) {
         listener.play(next, of: hearable, click: metronome)
-    }
-
-    private func toggle(
-        _ isOn: KeyPath<StepSound, Bool>, _ next: @escaping (StepSound) -> StepSound
-    )
-        -> Binding<Bool>
-    {
-        Binding(
-            get: { listener.sound[keyPath: isOn] }, set: { _ in change(to: next(listener.sound)) })
     }
 }
 

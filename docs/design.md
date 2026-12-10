@@ -787,11 +787,11 @@ suggestion the user takes is recorded.
   sounds, one at a time: the scale up and down over a drone at the
   click's tempo, a mode after its home's major or minor (*Hear G Major,
   Then G Mixolydian*) so the changed note stands out; a mode's backing
-  chords (*Backing chords: G – F/G*), strummed over a bass on home, the
-  advice explaining a slash chord ("F/G, an F chord over G in the
-  bass") and saying *Play*, as a *loop* is the player's; and
-  *A steady G (a drone)*, alone or under the chords, the two as
-  checkboxes above the button, as in Theory. A mode's step puts this
+  chords (*Backing chords: G – F/G*), strummed over a bass on home, a
+  slash chord explained under its checkbox ("F/G, an F chord over G in
+  the bass."), the advice saying *Play*, as a *loop* is the player's;
+  and *A steady G (a drone)*, alone or under the chords, the two as
+  checkboxes above the button, the same checkboxes as Theory's. A mode's step puts this
   before *How to play it*, as its gate tests the ear; a scale's step puts
   it after. The gate's heading says "To pass this scale, play each part 5
   times clean in a row", and a mode's adds "and get 4 right in the ear

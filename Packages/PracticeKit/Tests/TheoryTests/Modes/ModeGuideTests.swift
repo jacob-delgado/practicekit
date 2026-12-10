@@ -33,6 +33,16 @@ struct ModeGuideTests {
         #expect(lydian[1].rootMIDI > lydian[0].rootMIDI)
     }
 
+    @Test func onlyASlashChordIsExplainedInWords() throws {
+        // Act
+        let backing = ModeGuide.backing(
+            home: try #require(PitchClass(name: "G")), mode: .mixolydian)
+
+        // Assert: G is read as it is; F/G is said
+        #expect(backing.map(\.slashExplained) == [nil, "F/G, an F chord over G in the bass"])
+        #expect(backing.map(\.explained) == ["G", "F/G, an F chord over G in the bass"])
+    }
+
     @Test func theFourModesToDrillEachHaveAColorNote() {
         // Act
         let drilled = Mode.allCases.filter(\.isDrilled)
