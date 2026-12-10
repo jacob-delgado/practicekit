@@ -70,9 +70,9 @@ struct CoachView: View {
                     // more to play.
                     Text(onceMore).fontWeight(.semibold).fixedSize(
                         horizontal: false, vertical: true)
-                    if let player, let bpm = model.stepFirstRunBPM {
+                    if let player {
                         SetUpOnceMore(
-                            player: player, part: model.reviewPart, bpm: bpm,
+                            player: player, part: model.reviewPart, bpm: model.stepFirstRunBPM,
                             guitarOff: model.review?.kind == .review)
                     }
                 } else if model.coach.hasPassed {
