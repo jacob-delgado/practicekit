@@ -42,6 +42,13 @@ public struct SessionRun: Equatable, Sendable {
     public enum Failure: Error, Equatable {
         case notRunning, notPaused, notUnderway, notAskingToStop, ended, noSuchStep
         case notLastStep, noReps
+        /// The review's run through is asking how it went: an answer, not
+        /// a run.
+        case asking
+        /// The step on now has no run through to rate.
+        case noRunThrough
+        /// The run through isn't asking that now.
+        case notAsked
     }
 
     /// The steps, in order.
@@ -56,6 +63,8 @@ public struct SessionRun: Equatable, Sendable {
     public private(set) var index = 0
     /// Each step's coach.
     public private(set) var coaches: [RepCoach]
+    /// Each review step's run through, by step; nil for every other step.
+    private var runThroughs: [RunThrough?]
     private var accrued: [TimeInterval]
     private var entered: Set<Int> = [0]
     private var chimed: Set<Int> = []
@@ -72,6 +81,7 @@ public struct SessionRun: Equatable, Sendable {
         self.minuteLength = minuteLength
         state = .underway(.running(since: date))
         coaches = steps.map { RepCoach(for: $0.step, rules: rules) }
+        runThroughs = steps.map { $0.step == .review ? RunThrough() : nil }
         accrued = Array(repeating: 0, count: steps.count)
     }
 
@@ -95,7 +105,11 @@ public struct SessionRun: Equatable, Sendable {
     }
     /// Whether a rep can be counted now: running, on a step that counts
     /// them, whose coach takes more.
-    public var canRecordRep: Bool { isRunning && step.kind.countsReps && !coach.isDone }
+    public var canRecordRep: Bool {
+        isRunning && step.kind.countsReps && !coach.isDone && runThrough?.isAsking != true
+    }
+    /// The step on now's run through, when it is a review.
+    public var runThrough: RunThrough? { runThroughs[index] }
     /// Whether there is a step before this one to go to.
     public var canGoBack: Bool { isUnderway && index > 0 }
     /// Whether there is a step after this one to go to.
@@ -209,11 +223,36 @@ public struct SessionRun: Equatable, Sendable {
         _ rep: Rep, over played: PlayedStretch? = nil
     ) throws(Failure) -> RepCoach.Recorded {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
+        if runThrough?.isAsking == true { throw .asking }
         guard step.kind.countsReps, let recorded = coaches[index].record(rep, over: played) else {
             throw .noReps
         }
         if recorded.wasColdRun { coldRunPlayedEarlier() }
+        if recorded.run == .runThrough {
+            // Awaiting its run, as the coach was: it takes the mark.
+            do { try runThroughs[index]?.mark(rep) } catch { throw .noReps }
+        }
         return recorded
+    }
+
+    /// The review's missed run kept going to the end, or not: asks where
+    /// it slipped among `parts`, or with none, rates it.
+    public mutating func answerRunThrough(
+        keptGoing: Bool, parts: [SongFocus.Part]
+    ) throws(Failure) {
+        guard !isEnded else { throw .ended }
+        guard runThroughs[index] != nil else { throw .noRunThrough }
+        do { try runThroughs[index]?.answer(keptGoing: keptGoing, parts: parts) } catch {
+            throw .notAsked
+        }
+    }
+
+    /// The review's run slipped in `part`, or nil when the person skips
+    /// saying: rated.
+    public mutating func runThroughSlipped(in part: SongFocus.Part?) throws(Failure) {
+        guard !isEnded else { throw .ended }
+        guard runThroughs[index] != nil else { throw .noRunThrough }
+        do { try runThroughs[index]?.slipped(in: part) } catch { throw .notAsked }
     }
 
     /// The song plays over `now`, where it played over `earlier`: runs of

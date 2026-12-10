@@ -48,8 +48,12 @@ public struct RepCoach: Equatable, Sendable {
         case awaitingFirstRun
         /// Counting tries: clean in a row, and misses in a row.
         case counting(streak: Int, missesInARow: Int)
+        /// The next try is a review's run through its song, rated on its
+        /// own.
+        case awaitingRunThrough
         /// Taking no more: a coach for the cold run alone, once the day's
-        /// cold run is played, in its step or earlier.
+        /// cold run is played, in its step or earlier, or a review's whose
+        /// run through was clean.
         case done
     }
 
@@ -61,6 +65,9 @@ public struct RepCoach: Equatable, Sendable {
         case coldRunThenReps
         /// The day's cold run, and no run after it.
         case coldRunAlone
+        /// A review's run through its song, then, if it missed, reps of
+        /// the part looped where it slipped.
+        case runThroughThenReps
     }
 
     /// What one recorded try was.
@@ -72,6 +79,8 @@ public struct RepCoach: Equatable, Sendable {
             /// A later sitting's first run after it, asked for alone and
             /// counted as a rep.
             case firstRun
+            /// A review's run through its song, rated on its own.
+            case runThrough
             /// An ordinary rep.
             case rep
         }
@@ -133,7 +142,12 @@ public struct RepCoach: Equatable, Sendable {
         self.runs = runs
         self.playsSong = playsSong
         self.own = own
-        phase = runs == .reps ? .counting(streak: 0, missesInARow: 0) : .awaitingColdRun
+        phase =
+            switch runs {
+            case .reps: .counting(streak: 0, missesInARow: 0)
+            case .coldRunThenReps, .coldRunAlone: .awaitingColdRun
+            case .runThroughThenReps: .awaitingRunThrough
+            }
     }
 
     /// A coach for a step of `kind`.
@@ -143,10 +157,13 @@ public struct RepCoach: Equatable, Sendable {
     }
 
     /// A coach for `step`: one for a song's cold run alone takes that, and
-    /// no run after it; one on a song passes on its own stretch of it.
+    /// no run after it; a review's takes its run through first; one on a
+    /// song passes on its own stretch of it.
     public init(for step: PracticeStep, rules: PracticeRules = PracticeRules()) {
         if step.isColdRun {
             self.init(rules: rules, runs: .coldRunAlone, playsSong: true, own: .anything)
+        } else if step == .review {
+            self.init(rules: rules, runs: .runThroughThenReps, playsSong: true, own: .anything)
         } else {
             self.init(
                 rules: rules, runs: step.kind.startsWithColdRun ? .coldRunThenReps : .reps,
@@ -161,9 +178,11 @@ public struct RepCoach: Equatable, Sendable {
     public var awaitsFirstRun: Bool {
         switch phase {
         case .awaitingColdRun, .awaitingFirstRun: true
-        case .counting, .done: false
+        case .awaitingRunThrough, .counting, .done: false
         }
     }
+    /// Whether the next try is a review's run through its song.
+    public var awaitsRunThrough: Bool { phase == .awaitingRunThrough }
     /// Whether it takes no more runs: one for the cold run alone, once the
     /// day's cold run is played.
     public var isDone: Bool { phase == .done }
@@ -192,18 +211,21 @@ public struct RepCoach: Equatable, Sendable {
     }
     /// Whether the item has passed: enough clean reps in a row over its
     /// own stretch of its song.
-    public var hasPassed: Bool { bestOwnStreak >= rules.cleanToPass }
+    public var hasPassed: Bool { bestOwnStreak >= target }
     /// The stretch of the song, not the item's own, that the clean runs in
     /// a row now have reached the number to pass over: they don't pass
     /// it. Nil otherwise.
     var heldPassage: PlayedStretch? {
-        guard streak >= rules.cleanToPass, let stretch, !own.includes(stretch) else { return nil }
+        guard streak >= target, let stretch, !own.includes(stretch) else { return nil }
         return stretch
     }
     /// Whether the coach should offer help.
     public var needsHelp: Bool { missesInARow >= rules.missesBeforeHelp }
-    /// Clean reps needed in a row, for the dots.
-    public var target: Int { rules.cleanToPass }
+    /// Clean reps needed in a row, for the dots: after a review's run
+    /// through, of the part looped where it slipped.
+    public var target: Int {
+        runs == .runThroughThenReps ? rules.cleanToFixASlip : rules.cleanToPass
+    }
 
     /// Records one try, played over `played` of the song when it says;
     /// misses in a row reaching the method's number offer help. Nil, and
@@ -222,6 +244,10 @@ public struct RepCoach: Equatable, Sendable {
             firstRun = rep
             let counted = count(rep, afterStreak: 0, misses: 0)
             return Recorded(run: .firstRun, broughtHelp: counted.broughtHelp)
+        case .awaitingRunThrough:
+            firstRun = rep
+            phase = rep == .clean ? .done : .counting(streak: 0, missesInARow: 0)
+            return Recorded(run: .runThrough, broughtHelp: false)
         case .counting(let streak, let misses):
             return count(rep, afterStreak: streak, misses: misses)
         case .done:

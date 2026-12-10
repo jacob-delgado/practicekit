@@ -1,0 +1,113 @@
+import Foundation
+import Practice
+import Testing
+
+/// A review's coach: its run through first, rated on its own; after a
+/// miss, clean reps in a row of the part looped where it slipped.
+struct ReviewCoachTests {
+    private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
+    private static let bridge = SongFocus.Part(id: "bridge", name: "Bridge", seconds: 40...60)
+
+    /// A review of 5 minutes, then eyes closed.
+    private static func run() throws -> SessionRun {
+        SessionRun(
+            plan: try PlanDraft(suggested: [
+                PlannedStep(.review, minutes: 5),
+                PlannedStep(.eyesClosed(.whole(path: "Song A")), minutes: 1),
+            ]).approve(),
+            at: start)
+    }
+
+    @Test func aReviewsCoachTakesItsRunThroughAlone() {
+        // Arrange
+        var coach = RepCoach(for: PracticeStep.review)
+        let awaited = coach.awaitsRunThrough
+
+        // Act
+        let recorded = coach.record(.miss)
+
+        // Assert: not one of the reps it counts after
+        #expect(awaited)
+        #expect(recorded?.run == .runThrough)
+        #expect(coach.firstRun == .miss && coach.coldRun == nil)
+        #expect(coach.reps.isEmpty && !coach.awaitsRunThrough)
+    }
+
+    @Test func aCleanRunThroughLeavesNothingToCount() {
+        // Arrange
+        var coach = RepCoach(for: PracticeStep.review)
+
+        // Act
+        coach.record(.clean)
+
+        // Assert
+        #expect(coach.isDone)
+    }
+
+    @Test func afterAMissItCountsThreeCleanInARowOfThePartLooped() {
+        // Arrange
+        var coach = RepCoach(for: PracticeStep.review)
+        coach.record(.miss)
+
+        // Act
+        for _ in 1...3 { coach.record(.clean) }
+
+        // Assert
+        #expect(coach.target == 3)
+        #expect(coach.hasPassed)
+    }
+
+    @Test func aMissedRunAsksHowItEndedBeforeAnotherRunCounts() throws {
+        // Arrange
+        var run = try Self.run()
+
+        // Act
+        try run.record(.miss)
+
+        // Assert: Clean and Miss answer the question, marking no run
+        #expect(run.runThrough?.phase == .askingIfItKeptGoing)
+        #expect(!run.canRecordRep)
+        #expect(throws: SessionRun.Failure.asking) { try run.record(.clean) }
+    }
+
+    @Test func answeringRatesTheRunAndTheRepsCountAgain() throws {
+        // Arrange
+        var run = try Self.run()
+        try run.record(.miss)
+
+        // Act
+        try run.answerRunThrough(keptGoing: false, parts: [Self.bridge])
+        try run.runThroughSlipped(in: Self.bridge)
+
+        // Assert
+        #expect(run.runThrough?.phase == .rated(.stopped, slippedIn: Self.bridge))
+        #expect(run.canRecordRep)
+        #expect(try run.record(.clean).run == .rep)
+    }
+
+    @Test func onlyAReviewStepHasARunThrough() throws {
+        // Arrange
+        var run = try Self.run()
+
+        // Act
+        try run.go(to: 1, at: Self.start + 60)
+
+        // Assert
+        #expect(run.runThrough == nil)
+        #expect(throws: SessionRun.Failure.noRunThrough) {
+            try run.answerRunThrough(keptGoing: true, parts: [])
+        }
+    }
+
+    @Test func anAnswerTheRunThroughIsntAskingForIsRefused() throws {
+        // Arrange: its run not yet played
+        var run = try Self.run()
+
+        // Act & Assert
+        #expect(throws: SessionRun.Failure.notAsked) {
+            try run.answerRunThrough(keptGoing: true, parts: [])
+        }
+        #expect(throws: SessionRun.Failure.notAsked) { try run.runThroughSlipped(in: nil) }
+        #expect(run.runThrough?.phase == .awaitingRun)
+    }
+}
