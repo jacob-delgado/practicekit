@@ -28,11 +28,11 @@ struct ModeSentencesTests {
         )
         #expect(
             flatHome
-                == "D♭ Mixolydian is D♭ major with C lowered to C♭: the notes of G♭ major, with D♭ as home."
+                == "D♭ Mixolydian is D♭ major with C lowered to C♭ (played as B): the notes of G♭ major, with D♭ as home."
         )
         #expect(
             tie
-                == "G♯ Dorian is G♯ minor with E raised to E♯: the notes of F♯ major, with G♯ as home."
+                == "G♯ Dorian is G♯ minor with E raised to E♯ (played as F): the notes of F♯ major, with G♯ as home."
         )
     }
 
@@ -66,12 +66,15 @@ struct ModeSentencesTests {
         let tie = ModeGuide.respelling(of: try Self.scale("D♭", .mixolydian))
         let double = ModeGuide.respelling(of: try Self.scale("E♭", .lydian))
         let whiteKey = ModeGuide.respelling(of: try Self.scale("B", .lydian))
+        let whiteKeyWrittenFlat = ModeGuide.respelling(
+            of: try #require(Key(named: "G♭")).mode(.lydian))
 
         // Assert: "fewer" only when it is
         #expect(fewer == "Written C♯, not D♭: 5 sharps instead of 7 flats.")
         #expect(tie == "Also written C♯ Mixolydian, with 6 sharps instead of 6 flats.")
         #expect(double == "Written E♭, not D♯: D♯ Lydian would need a double sharp.")
         #expect(whiteKey == nil)
+        #expect(whiteKeyWrittenFlat == "Also written B Lydian, with 6 sharps instead of 6 flats.")
     }
 
     @Test func inBriefAModeIsItsMajorOrMinorWithTheNotesItChanges() throws {
@@ -86,8 +89,8 @@ struct ModeSentencesTests {
         // Assert: major and minor are the yardsticks themselves
         #expect(mixolydian == "G major with F, not F♯.")
         #expect(dorian == "G minor with E, not E♭.")
-        #expect(flatHome == "D♭ major with C♭, not C.")
-        #expect(tie == "G♯ minor with E♯, not E.")
+        #expect(flatHome == "D♭ major with C♭ (played as B), not C.")
+        #expect(tie == "G♯ minor with E♯ (played as F), not E.")
         #expect(major == "The everyday bright scale.")
         #expect(minor == "The everyday dark scale.")
     }
@@ -102,8 +105,29 @@ struct ModeSentencesTests {
         let bridge = ModeGuide.bridge(of: phrygian)
 
         // Assert
-        #expect(brief == "D♯ minor (the same as E♭ minor) with E, not E♯.")
+        #expect(brief == "D♯ minor (the same as E♭ minor) with E, not E♯ (played as F).")
         #expect(bridge?.hasPrefix("D♯ Phrygian is D♯ minor (the same as E♭ minor) with ") == true)
+    }
+
+    @Test func aWhiteKeyWrittenWithASharpOrFlatSaysTheNoteToPlay() throws {
+        // Arrange: G♭ Lydian and G♯ Dorian, and G♭ Ionian as G♭ major
+        // writes it
+        let lydian = try Self.scale("G♭", .lydian)
+        let dorian = try Self.scale("G♯", .dorian)
+        let ionian = try #require(Key(named: "G♭")).mode(.ionian)
+
+        // Act
+        let flat = ModeGuide.brief(of: lydian)
+        let sharp = ModeGuide.brief(of: dorian)
+        let bridge = ModeGuide.bridge(of: dorian)
+        let step = ModeGuide.darkerStep(of: ionian)
+
+        // Assert
+        #expect(flat == "G♭ major (the same as F♯ major) with C, not C♭ (played as B).")
+        #expect(sharp == "G♯ minor with E♯ (played as F), not E.")
+        #expect(
+            bridge?.hasPrefix("G♯ Dorian is G♯ minor with E raised to E♯ (played as F):") == true)
+        #expect(step == "One step darker than G♭ Lydian: C becomes C♭ (played as B).")
     }
 
     @Test func noModeIsDescribedWithADoubleSharpOrFlat() {
