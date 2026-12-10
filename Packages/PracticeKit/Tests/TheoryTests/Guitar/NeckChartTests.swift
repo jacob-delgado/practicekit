@@ -55,13 +55,13 @@ struct NeckChartTests {
         #expect(Self.lowE(3, in: dots)?.label == "1")
     }
 
-    @Test func dorians6thIsMarkedOneWayOnItsDotAndInWordsInItsLegend() {
+    @Test func dorians6thIsMarkedOneWayOnItsDotAndInWordsInItsLegend() throws {
         // Arrange: G Dorian, whose E is minor's E♭ raised
         let dorian = NeckChart(ModalScale(home: Self.gHome, mode: .dorian))
 
         // Act
         let dots = dorian.dots(.degrees)
-        let legend = dorian.legend(.degrees)
+        let legend = try #require(dorian.legend(.degrees))
 
         // Assert: E on the low string at fret 0, its dot as the diamond's
         #expect(Self.lowE(0, in: dots)?.label == "♮6")
@@ -178,7 +178,7 @@ struct NeckChartTests {
     }
 
     @Test(arguments: [
-        (NeckChart.View.notes, "Orange: G, home. Diamond: F, the ♭7, what makes it Mixolydian."),
+        (NeckChart.View.notes, "Diamond: F, the ♭7, what makes it Mixolydian."),
         (.degrees, "Degrees against major: 1 is home. The diamond is F, the ♭7."),
         (
             .homeChord,
@@ -213,12 +213,14 @@ struct NeckChartTests {
         )
     }
 
+    /// The key under the neck already says orange is home, so a key's
+    /// notes need no sentence.
     @Test func aKeysLegendsHaveNoDiamond() {
         // Arrange
         let key = NeckChart(Key(Self.gHome))
 
         // Act & Assert
-        #expect(key.legend(.notes) == "Orange: G, home.")
+        #expect(key.legend(.notes) == nil)
         #expect(key.legend(.homeChord) == "The home chord, G, where it sits.")
     }
 

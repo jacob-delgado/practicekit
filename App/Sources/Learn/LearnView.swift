@@ -60,7 +60,9 @@ struct LearnView: View {
                     }
                 }
                 board
-                Text(model.neckLegend).fixedSize(horizontal: false, vertical: true)
+                if let legend = model.neckLegend {
+                    Text(legend).fixedSize(horizontal: false, vertical: true)
+                }
                 Lessons(model: model)
             }
             .padding(24)

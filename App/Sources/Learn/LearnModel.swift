@@ -161,7 +161,7 @@ final class LearnModel {
     var boardDots: [NeckChart.Dot] { neckChart.dots(neckView, over: chordNow) }
 
     /// What the neck's marks mean.
-    var neckLegend: String { neckChart.legend(neckView, over: chordNow) }
+    var neckLegend: String? { neckChart.legend(neckView, over: chordNow) }
 
     // MARK: Lessons
 
