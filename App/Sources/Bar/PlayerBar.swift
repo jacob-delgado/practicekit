@@ -112,7 +112,7 @@ private struct Display: View {
     private var title: String {
         if let session {
             return
-                "Step \(session.index + 1) of \(session.kinds.count): \(session.practiceStep.title)"
+                "Step \(session.index + 1) of \(session.kinds.count): \(session.stepTitle)"
         }
         return player?.song.name ?? "Nothing playing"
     }

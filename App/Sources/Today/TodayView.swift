@@ -67,7 +67,8 @@ struct TodayView: View {
         .sheet(isPresented: $model.isEditingPlan, onDismiss: model.replan) {
             if let draft = model.draft {
                 EditPlanSheet(
-                    draft: draft, offered: model.offeredSteps, detail: detail,
+                    draft: draft, offered: model.offeredSteps,
+                    names: StepNames(targets: model.targets(songs: songs), songs: songs),
                     title: model.planTitle, done: edited)
             }
         }
@@ -82,10 +83,6 @@ struct TodayView: View {
     private func edited(_ draft: PlanDraft?) {
         if let draft { model.keep(draft) }
         model.isEditingPlan = false
-    }
-
-    private func detail(_ step: PracticeStep) -> String? {
-        step.detail(targets: model.targets(songs: songs), on: .now, songs: songs)
     }
 
     /// What to work on: a song or a section, drills, or both.

@@ -285,7 +285,7 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
         let steps = [
             "Tune", "Hear it first", "Warm-up", "Scale", "Cold run", "Chord changes", "Song",
-            "Review", "Eyes closed",
+            "Play-through", "Eyes closed",
         ]
         for step in steps {
             XCTAssertTrue(sheet.staticTexts[step].isHittable, "\(step) is in sight")

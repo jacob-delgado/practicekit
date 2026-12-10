@@ -10,8 +10,8 @@ import SwiftUI
 struct EditPlanSheet: View {
     /// What can be added: the chosen items and the method's steps.
     let offered: [PracticeStep]
-    /// What a step works on, in words.
-    let detail: (PracticeStep) -> String?
+    /// The steps in words.
+    let names: StepNames
     /// The heading for a plan of so many minutes, as Today heads it: a long
     /// day's sitting says which, and of how many minutes.
     let title: (Int) -> String
@@ -39,7 +39,7 @@ struct EditPlanSheet: View {
     /// `draft` to edit, headed by `title`; `selected` the step selected to
     /// start with.
     init(
-        draft: PlanDraft, offered: [PracticeStep], detail: @escaping (PracticeStep) -> String?,
+        draft: PlanDraft, offered: [PracticeStep], names: StepNames,
         title: @escaping (Int) -> String, selected: PlannedStep.ID? = nil,
         done: @escaping (PlanDraft?) -> Void
     ) {
@@ -47,7 +47,7 @@ struct EditPlanSheet: View {
         _selection = State(initialValue: selected)
         _roomForRows = State(initialValue: draft.steps.count)
         self.offered = offered
-        self.detail = detail
+        self.names = names
         self.title = title
         self.done = done
     }
@@ -100,11 +100,11 @@ struct EditPlanSheet: View {
     }
 
     private func row(_ step: PlannedStep) -> some View {
-        let title = step.step.title
+        let title = names.title(of: step.step)
         return HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                if let detail = detail(step.step) {
+                if let detail = names.detail(of: step.step) {
                     Text(detail).font(.caption)
                 }
             }
@@ -180,7 +180,7 @@ struct EditPlanSheet: View {
                     Button {
                         add(step)
                     } label: {
-                        Label(step.title, systemImage: "plus")
+                        Label(names.title(of: step), systemImage: "plus")
                     }
                     .help(title(of: step))
                     .accessibilityLabel("Add \(title(of: step))")
@@ -211,8 +211,8 @@ struct EditPlanSheet: View {
     private var canRemove: Bool { draft.steps.count > 1 }
 
     private func title(of step: PracticeStep) -> String {
-        let kind = step.title
-        return detail(step).map { "\(kind): \($0)" } ?? kind
+        let kind = names.title(of: step)
+        return names.detail(of: step).map { "\(kind): \($0)" } ?? kind
     }
 
     /// Whether a step is selected that has room to move by `offset`.
@@ -323,11 +323,9 @@ private func editPlanPreview(
         if let draft = model.draft {
             EditPlanSheet(
                 draft: draft, offered: model.offeredSteps,
-                detail: { step in
-                    step.detail(
-                        targets: model.targets(songs: PreviewLibrary.songs), on: .now,
-                        songs: PreviewLibrary.songs)
-                },
+                names: StepNames(
+                    targets: model.targets(songs: PreviewLibrary.songs),
+                    songs: PreviewLibrary.songs),
                 title: model.planTitle, selected: draft.steps.first { $0.kind == kind }?.id,
                 done: { _ in })
         } else if case .waiting(let sentence) = model.planState {

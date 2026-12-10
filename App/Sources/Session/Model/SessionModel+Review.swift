@@ -67,6 +67,13 @@ extension SessionModel {
         }
     }
 
+    /// The current step's name: "Review", or "Play-through" for a review
+    /// of a song not learned yet.
+    var stepTitle: String { practiceStep.title(review: review) }
+
+    /// `step`'s name in the session's steps.
+    func title(of step: PracticeStep) -> String { step.title(review: review) }
+
     /// The run through asked for, by the song's name.
     var runThroughPrompt: String {
         "Play \(reviewSongName) once, start to finish. If you lose your place, come back in at "

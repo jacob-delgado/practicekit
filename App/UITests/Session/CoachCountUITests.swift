@@ -261,7 +261,7 @@ final class CoachCountUITests: XCTestCase {
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
         for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
         let review = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Review'"))
+            NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Play-through'"))
         XCTAssertTrue(review.firstMatch.waitForExistence(timeout: 5))
         // Its run through missed, but kept going: reps of a loop follow
         app.typeKey(.delete, modifierFlags: [])

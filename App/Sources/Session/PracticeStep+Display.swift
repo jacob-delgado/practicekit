@@ -33,10 +33,12 @@ extension PracticeStep {
 
     /// The step's name in the plan and the session's steps: its kind's,
     /// but "Cold run" for a song's cold run alone, which the journal keeps
-    /// as a song step.
-    var title: String {
+    /// as a song step, and "Play-through" for a review of a song not
+    /// learned yet, as `review` is, which isn't a review.
+    func title(review: ReviewTarget?) -> String {
         switch self {
         case .coldRun: "Cold run"
+        case .review where review?.kind == .playThrough: "Play-through"
         default: kind.title
         }
     }
@@ -58,5 +60,22 @@ extension ReviewTarget {
     /// The song's name, of those in `songs`.
     fileprivate func name(in songs: [Song]) -> String {
         PracticeStep.name(ofSong: path, in: songs)
+    }
+}
+
+/// A plan's steps in words, on the day they are planned: what the path's
+/// scale and the review stand for, among the library's songs.
+struct StepNames {
+    let targets: PlanTargets
+    let songs: [Song]
+    var day = Date.now
+
+    /// The step's name: "Song", "Cold run", "Play-through".
+    func title(of step: PracticeStep) -> String { step.title(review: targets.review) }
+
+    /// What the step works on, beside its name; nil when the name says it
+    /// all.
+    func detail(of step: PracticeStep) -> String? {
+        step.detail(targets: targets, on: day, songs: songs)
     }
 }
