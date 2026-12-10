@@ -733,13 +733,18 @@ extension SessionModel {
                     inARow: rules.cleanToPass)
             }
         }
-        // Today's song too: where it slipped last, for a review that
-        // plays one part of it.
+        // A review's song with how its reviews went, which `songBefore`
+        // leaves out: today's song too, when a play-through plays it.
         for path in Set(reviews.compactMap { $0?.path }) {
             problems.attempt(.notRead("where the review's song was left off")) { [self] in
-                reviewSongsBefore[path] = try SongPracticed(
-                    reviewOf: path, for: person, in: journal, before: record.startedAt,
-                    inARow: rules.cleanToPass)
+                let practiced =
+                    path == songPath
+                    ? songBefore
+                    : try SongPracticed(
+                        of: path, for: person, in: journal, before: record.startedAt,
+                        inARow: rules.cleanToPass)
+                reviewSongsBefore[path] = try practiced.withReviews(
+                    of: path, for: person, in: journal, before: record.startedAt)
             }
         }
     }
