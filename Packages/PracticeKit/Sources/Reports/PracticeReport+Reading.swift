@@ -4,18 +4,22 @@ import Practice
 import Theory
 
 extension PracticeReport.Step {
-    /// What the step came to, for a teacher to judge readiness by: the
-    /// cold run, then each clean and each missed rep's tempo over the
-    /// step's own stretch of the song, then what else its reps were over,
-    /// then its minutes of chord changes. "Cold run clean at 60 BPM ·
+    /// What the step came to, for a teacher to judge readiness by: a
+    /// review's run through or the cold run, then each clean and each
+    /// missed rep's tempo over the step's own stretch of the song, then
+    /// what else its reps were over, then its minutes of chord changes.
+    /// "Cold run clean at 60 BPM ·
     /// clean at 61, 63, 65, 65 BPM · miss at 67 BPM · loop 1:02–1:08: 5
     /// clean at 70 BPM, 1 miss, 8 min"; from a report made before reps
     /// were kept, its tally's line. Nil when nothing was played or timed.
     public var line: String? {
         guard let reps else { return tally.line }
-        let warm = reps.filter { !$0.isColdRun && $0.isOwn }
+        // The run through, its first rep, is said on its own.
+        let after = runThrough == nil ? reps : Array(reps.dropFirst())
+        let warm = after.filter { !$0.isColdRun && $0.isOwn }
         let parts =
-            reps.filter(\.isColdRun).map { Self.coldRun($0, lastHeldBPM: lastHeldBPM) }
+            (runThrough.map { [$0.line] } ?? [])
+            + reps.filter(\.isColdRun).map { Self.coldRun($0, lastHeldBPM: lastHeldBPM) }
             + [
                 Self.say(clean: warm.filter(\.isClean)),
                 Self.say(misses: warm.filter { !$0.isClean }),

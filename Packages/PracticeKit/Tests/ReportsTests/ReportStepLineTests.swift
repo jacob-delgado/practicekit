@@ -53,6 +53,43 @@ struct ReportStepLineTests {
         #expect(line == "Cold run clean at 60 BPM · clean at 61, 63, 65, 65 BPM · miss at 67 BPM")
     }
 
+    @Test func aReviewSaysItsRunThroughThenTheRepsAfter() throws {
+        // Arrange: a review of Song B with the guitar off, a miss that kept
+        // going and slipped in the bridge, then two clean reps of it
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Songs/Song A",
+            steps: [
+                SessionStep.Plan(
+                    kind: "review", minutes: 10, title: "Song B", item: "song:Songs/Song B")
+            ],
+            at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
+            at: Self.monday + 20)
+        try journal.recordRunThrough(
+            .keptGoing, slippedIn: ReviewRun.Part(id: "bridge", name: "Bridge"), in: step)
+        for offset in 2...3 {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 82, in: step,
+                at: Self.monday + Double(offset) * 20)
+        }
+        try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400))
+        let line = report.sessions.first?.steps.first?.line
+
+        // Assert
+        #expect(
+            line
+                == "Once through at 92 BPM, guitar off: miss, kept going, slipped in the Bridge"
+                + " · clean at 82, 82 BPM")
+    }
+
     @Test func aColdRunInAnotherKeySaysHowFar() throws {
         // Arrange: a cold run with Key a half step up, as a retuned guitar
         // or a singer's key would play it
