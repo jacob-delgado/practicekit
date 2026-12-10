@@ -32,7 +32,7 @@ public struct SongScale: Hashable, Sendable {
     public func line(practicing practiced: ScaleStep) -> String {
         practiced.scale == step.scale
             ? "The scale of \(songName)'s key."
-            : "\(songName) is in \(step.scale.name): next time, Choose Scale on Today offers it."
+            : "\(songName) is in \(step.scale.name): Choose Scale… offers it."
     }
 
     /// The modes advice where the song's own scale is a mode, and what to
