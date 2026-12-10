@@ -1374,8 +1374,12 @@ suggestion the user takes is recorded.
 - **A song's folder** is named for its file. A file of the same name and
   length is the song already there, and skipped; one of another length is a
   different song, imported beside it as "Name 2". A song whose tracks were
-  deleted is measured by the length its `info.json` keeps, and one whose
-  tracks can't be measured is the same song, which Import again repairs.
+  deleted, or can't be measured, is measured by the length its `info.json`
+  keeps, so Import again repairs a damaged one; one from before the length
+  was kept is asked about before its folder is used, unless a later folder
+  of the name holds the song. A folder of songs (an album's, say) is never
+  imported into. Two windows importing different songs of one name at
+  once each keep a folder of their own.
   Nothing is ever replaced
   without asking: Import again on a song in the library asks first, and
   makes only its separated tracks again; everything added to it stays

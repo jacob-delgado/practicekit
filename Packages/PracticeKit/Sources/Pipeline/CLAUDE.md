@@ -11,10 +11,16 @@ rules are about never leaving it half-written.
   imported (`SongImporter.songInLibrary(from:)`); running again skips it. A song with
   missing stems is redone whole.
 - **A name is not a song.** A file is the song already in its folder only
-  when it is as long, measured by its tracks, or, once they are deleted,
-  by the length its `info.json` keeps; tracks that can't be measured are
-  the song's own, damaged, which importing again repairs. Another song of
-  the name goes beside it as "Name 2", never over it.
+  when it is as long, measured by its tracks, or, once they are deleted or
+  damaged, by the length its `info.json` keeps. A song that can't be told
+  apart either way (from before the length was kept) may be the file's, so
+  it is asked about (Import Again) before its folder is used, unless a
+  later folder of the name certainly holds the song. A file that can't be
+  measured is no song's, a folder of songs is never imported into, and
+  the folder is decided as an import begins; as it ends, a folder free
+  then that another import has filled with a different song is given up
+  for the next free one. Another song of the name goes beside it as
+  "Name 2", never over it.
 - **Cancellation stops before writing.** Long work checks
   `Task.checkCancellation()` between stages; a cancelled import leaves the
   library as it was.

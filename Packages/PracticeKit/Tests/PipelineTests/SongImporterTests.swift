@@ -315,3 +315,131 @@ struct SongImporterAgainTests {
         #expect(same.lastPathComponent == "Song")
     }
 }
+
+/// Which folder a file of a name the library has goes to when what is there
+/// can't be measured, or isn't a song.
+struct SongImporterPlaceTests {
+    @Test func aSongWhoseTracksCantBeMeasuredIsTheSameOnlyAtItsKeptLength() async throws {
+        // Arrange: Song imported, then its drums damaged; a longer Song
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let longer = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 4)
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source)
+        let stems = try #require(StemFiles.find(in: folder.appending(path: "stems")))
+        try Data("not audio".utf8).write(to: stems.url(for: .drums))
+
+        // Act
+        let song = importer.songInLibrary(from: longer)
+        let destination = importer.destination(for: longer)
+
+        // Assert: told apart by the length the song keeps
+        #expect(song == nil)
+        #expect(destination.lastPathComponent == "Song 2")
+    }
+
+    @Test func aFileThatCantBeMeasuredIsNeverASongInTheLibrary() async throws {
+        // Arrange: Song imported; a file of its name that isn't audio
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        _ = try await importer.importSong(from: source)
+        let damaged = workspace.url.appending(path: "Desktop/Song.m4a")
+        try FileManager.default.createDirectory(
+            at: damaged.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("not audio".utf8).write(to: damaged)
+
+        // Act
+        let song = importer.songInLibrary(from: damaged)
+        let destination = importer.destination(for: damaged)
+
+        // Assert: never Song's, so never skipped or put in its folder
+        #expect(song == nil)
+        #expect(destination.lastPathComponent == "Song 2")
+    }
+
+    @Test func aSongWithNoTracksOrKeptLengthIsAskedAbout() async throws {
+        // Arrange: Song imported before its length was kept, then its
+        // tracks deleted; a longer Song
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let longer = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 4)
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source)
+        try FileManager.default.removeItem(at: folder.appending(path: "stems"))
+        try Data(#"{"bpm": 92}"#.utf8).write(to: SongInfo.url(in: folder))
+
+        // Act
+        let song = importer.songInLibrary(from: longer)
+
+        // Assert: it may be the song, so Import Again asks before using
+        // its folder
+        #expect(song == "Song")
+    }
+
+    @Test func aSongThatMayBeTheFilesGivesWayToOneThatIs() async throws {
+        // Arrange: Song, then a longer Song beside it as Song 2; then
+        // Song's tracks deleted, with no length kept
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let longer = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 4)
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source)
+        _ = try await importer.importSong(from: longer)
+        try FileManager.default.removeItem(at: folder.appending(path: "stems"))
+        try Data(#"{"bpm": 92}"#.utf8).write(to: SongInfo.url(in: folder))
+
+        // Act
+        let song = importer.songInLibrary(from: longer)
+
+        // Assert: the song as long, not the one that can't be told
+        #expect(song == "Song 2")
+    }
+
+    @Test func twoSongsOfOneNameImportedAtOnceKeepFoldersOfTheirOwn() async throws {
+        // Arrange: Song's import under way, its separation held
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let first = try workspace.writeSong(named: "Song.wav")
+        let other = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 4)
+        let held = HeldSeparator()
+        let importing = Task {
+            try await SongImporter(library: workspace.library, separator: held)
+                .importSong(from: first)
+        }
+        await held.untilStarted()
+
+        // Act: another window imports the other Song meanwhile
+        let otherFolder = try await SongImporter(
+            library: workspace.library, separator: FakeSeparator()
+        ).importSong(from: other)
+        held.letGo()
+        let firstFolder = try await importing.value
+
+        // Assert: each in its own folder, the other kept whole
+        #expect(otherFolder.lastPathComponent == "Song")
+        #expect(firstFolder.lastPathComponent == "Song 2")
+        #expect(SongInfo.load(from: SongInfo.url(in: otherFolder)).durationSeconds == 4)
+    }
+
+    @Test func aFolderOfSongsIsNeverImportedInto() throws {
+        // Arrange: an album's folder holding a song, and a file of its name
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let track = workspace.library.folder.appending(path: "Album/Track")
+        try FileManager.default.createDirectory(at: track, withIntermediateDirectories: true)
+        try Data(#"{"bpm": 92}"#.utf8).write(to: SongInfo.url(in: track))
+        let album = try workspace.writeSong(named: "Album.wav")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+
+        // Act
+        let destination = importer.destination(for: album)
+
+        // Assert: beside it, so the album's songs stay listed
+        #expect(destination.lastPathComponent == "Album 2")
+    }
+}
