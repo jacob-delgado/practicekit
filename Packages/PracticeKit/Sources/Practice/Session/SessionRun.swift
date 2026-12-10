@@ -235,15 +235,15 @@ public struct SessionRun: Equatable, Sendable {
         return recorded
     }
 
-    /// The review's missed run ended `miss`, kept going to the end or
-    /// stopped: asks where it slipped among `parts`, or with none, rates
-    /// it. Paused, as no run is marked, no answer is taken.
+    /// The review's missed run over `span` ended `miss`, kept going to
+    /// the end or stopped (``RunThrough/answer(_:over:)``). Paused, as no
+    /// run is marked, no answer is taken.
     public mutating func answerRunThrough(
-        _ miss: RunThrough.Miss, parts: [SongFocus.Part]
+        _ miss: RunThrough.Miss, over span: RunThrough.Span
     ) throws(Failure) {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
         guard runThroughs[index] != nil else { throw .noRunThrough }
-        do { try runThroughs[index]?.answer(miss, parts: parts) } catch {
+        do { try runThroughs[index]?.answer(miss, over: span) } catch {
             throw .notAsked
         }
     }

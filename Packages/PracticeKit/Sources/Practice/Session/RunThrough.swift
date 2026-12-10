@@ -1,8 +1,9 @@
 /// A review's run through its song (docs/design.md, *Coach per step*):
 /// played once, start to finish, and rated Clean or Miss. A miss then
 /// says whether the person kept going to the end or stopped, and where it
-/// slipped, among the song's parts. Only that first run is rated; the
-/// runs after it, looping where it slipped, are the step's reps.
+/// slipped, among the song's parts; a run over one part slipped there.
+/// Only that first run is rated; the runs after it, looping where it
+/// slipped, are the step's reps.
 public struct RunThrough: Equatable, Sendable {
     /// How the run went.
     public enum Ending: Equatable, Sendable {
@@ -23,6 +24,14 @@ public struct RunThrough: Equatable, Sendable {
 
         /// The run's ending.
         public var ending: Ending { self == .keptGoing ? .keptGoing : .stopped }
+    }
+
+    /// What the run played.
+    public enum Span: Equatable, Sendable {
+        /// The whole song, with the parts it has marked.
+        case song(parts: [SongFocus.Part])
+        /// One part of it, when the step has no time for the whole song.
+        case part(SongFocus.Part)
     }
 
     /// Where the rating is.
@@ -78,15 +87,19 @@ public struct RunThrough: Equatable, Sendable {
         phase = rep == .clean ? .rated(.clean, slippedIn: nil) : .askingIfItKeptGoing
     }
 
-    /// The missed run ended `miss`, kept going to the end or stopped:
-    /// asks where it slipped among `parts`; with none, or one, there is
-    /// nothing to ask, and it is rated, slipped in the one.
-    public mutating func answer(_ miss: Miss, parts: [SongFocus.Part]) throws(Failure) {
+    /// The missed run over `span` ended `miss`, kept going to the end or
+    /// stopped: over the whole song, asks where it slipped among its
+    /// parts, or with none, rates it; over one part, it slipped there.
+    public mutating func answer(_ miss: Miss, over span: Span) throws(Failure) {
         guard phase == .askingIfItKeptGoing else { throw .notAsked }
-        phase =
-            parts.count > 1
-            ? .askingWhereItSlipped(miss, among: parts)
-            : .rated(miss.ending, slippedIn: parts.first)
+        switch span {
+        case .song(let parts) where parts.isEmpty:
+            phase = .rated(miss.ending, slippedIn: nil)
+        case .song(let parts):
+            phase = .askingWhereItSlipped(miss, among: parts)
+        case .part(let part):
+            phase = .rated(miss.ending, slippedIn: part)
+        }
     }
 
     /// The run slipped in `part`, or nil when the person skips saying:

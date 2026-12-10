@@ -77,7 +77,7 @@ struct ReviewCoachTests {
         try run.record(.miss)
 
         // Act
-        try run.answerRunThrough(.stopped, parts: [Self.verse, Self.bridge])
+        try run.answerRunThrough(.stopped, over: .song(parts: [Self.verse, Self.bridge]))
         try run.runThroughSlipped(in: Self.bridge)
 
         // Assert
@@ -96,7 +96,7 @@ struct ReviewCoachTests {
         // Assert
         #expect(run.runThrough == nil)
         #expect(throws: SessionRun.Failure.noRunThrough) {
-            try run.answerRunThrough(.keptGoing, parts: [])
+            try run.answerRunThrough(.keptGoing, over: .song(parts: []))
         }
     }
 
@@ -106,7 +106,7 @@ struct ReviewCoachTests {
 
         // Act & Assert
         #expect(throws: SessionRun.Failure.notAsked) {
-            try run.answerRunThrough(.keptGoing, parts: [])
+            try run.answerRunThrough(.keptGoing, over: .song(parts: []))
         }
         #expect(throws: SessionRun.Failure.notAsked) { try run.runThroughSlipped(in: nil) }
         #expect(run.runThrough?.phase == .awaitingRun)
@@ -120,7 +120,7 @@ struct ReviewCoachTests {
 
         // Act & Assert: as a paused session marks no run
         #expect(throws: SessionRun.Failure.notRunning) {
-            try run.answerRunThrough(.keptGoing, parts: [])
+            try run.answerRunThrough(.keptGoing, over: .song(parts: []))
         }
         #expect(run.runThrough?.phase == .askingIfItKeptGoing)
     }
