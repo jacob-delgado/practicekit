@@ -50,7 +50,7 @@ final class ImportModel {
     /// listed as failed so the person sees why nothing happened.
     func add(_ files: [URL]) {
         let before = Set(queue.items.map(\.id))
-        queue.add(files) { importer.isImported($0) }
+        queue.add(files) { importer.songInLibrary(from: $0) }
         for item in queue.items where !before.contains(item.id) {
             if SongImporter.canImport(item.file) {
                 estimates[item.id] = SongImporter.estimatedStemBytes(for: item.file)
@@ -191,11 +191,12 @@ final class ImportModel {
         }
         current = (id, work)
         do {
-            imported[id] = StemPreviewModel(folder: try await work.value)
-            queue.update(id, to: .imported)
+            let folder = try await work.value
+            imported[id] = StemPreviewModel(folder: folder)
+            queue.update(id, to: .imported(as: folder.lastPathComponent))
             onImported()
             if UserDefaults.standard.bool(forKey: Setting.notify) {
-                await notifier.announce(item.file.deletingPathExtension().lastPathComponent)
+                await notifier.announce(folder.lastPathComponent)
             }
         } catch is CancellationError {
             queue.update(id, to: .stopped)
@@ -255,14 +256,14 @@ extension ImportModel {
             library: LibraryLocation(folder: PreviewLibrary.folder),
             separation: .preview(separation))
         let downloads = URL(filePath: "/Previews/Downloads", directoryHint: .isDirectory)
-        model.queue.add(songs.map { downloads.appending(path: $0.file) }) { _ in false }
+        model.queue.add(songs.map { downloads.appending(path: $0.file) }) { _ in nil }
         for (item, song) in zip(model.queue.items, songs) {
             model.queue.update(item.id, to: song.status)
             model.estimates[item.id] = song.estimate
             model.concerns[item.id] = song.concerns.isEmpty ? nil : song.concerns
             model.found[item.id] = song.found
             model.savedStems[item.id] = song.savedStems.isEmpty ? nil : song.savedStems
-            if song.status == .imported {
+            if song.status.isImported {
                 model.imported[item.id] = .preview(
                     peaks: Dictionary(
                         uniqueKeysWithValues: Stem.allCases.enumerated().map { index, stem in

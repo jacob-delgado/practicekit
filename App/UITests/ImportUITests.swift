@@ -110,6 +110,25 @@ final class ImportUITests: XCTestCase {
     }
 
     @MainActor
+    func testAnotherRecordingOfASongsNameIsImportedBesideItAndNamed() throws {
+        // Arrange: New Song in the library, and a shorter New Song to import
+        let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song"]).launch()
+        let queue = app.descendants(matching: .any)["Import Queue"]
+
+        // Act
+        let imported = queue.staticTexts[
+            "Imported as “New Song 2”: a different recording from the New Song in your library"
+        ].waitForExistence(timeout: 30)
+        queue.buttons["Import Again"].click()
+
+        // Assert: named where it went, and asked about by that name
+        XCTAssertTrue(imported)
+        XCTAssertTrue(
+            app.sheets.staticTexts["Import “New Song 2” again?"].waitForExistence(timeout: 5))
+        app.sheets.buttons["Cancel"].click()
+    }
+
+    @MainActor
     func testWhatAnalysisFoundIsShownWithTheSong() throws {
         // Arrange
         let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()

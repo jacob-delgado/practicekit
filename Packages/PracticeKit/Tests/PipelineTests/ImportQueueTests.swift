@@ -9,11 +9,11 @@ struct ImportQueueTests {
     @Test func songsAreImportedInTheOrderTheyWereAdded() throws {
         // Arrange
         var queue = ImportQueue()
-        queue.add([first, second]) { _ in false }
+        queue.add([first, second]) { _ in nil }
         let firstItem = try #require(queue.next)
 
         // Act
-        queue.update(firstItem.id, to: .imported)
+        queue.update(firstItem.id, to: .imported(as: "First"))
 
         // Assert
         #expect(firstItem.file == first)
@@ -23,7 +23,7 @@ struct ImportQueueTests {
     @Test func nothingElseStartsWhileASongIsImporting() throws {
         // Arrange
         var queue = ImportQueue()
-        queue.add([first, second]) { _ in false }
+        queue.add([first, second]) { _ in nil }
         let importing = try #require(queue.next)
 
         // Act
@@ -33,25 +33,26 @@ struct ImportQueueTests {
         #expect(queue.next == nil)
     }
 
-    @Test func aSongTheLibraryHasIsSkipped() {
+    @Test func aSongTheLibraryHasIsSkippedAndNamed() {
         // Arrange
         var queue = ImportQueue()
 
-        // Act
-        queue.add([first, second]) { $0 == first }
+        // Act: the library has First as "First 2", beside another First
+        queue.add([first, second]) { $0 == first ? "First 2" : nil }
 
         // Assert
-        #expect(queue.items.map(\.status) == [.alreadyInLibrary, .waiting])
+        #expect(queue.items.map(\.status) == [.alreadyInLibrary(as: "First 2"), .waiting])
+        #expect(queue.items.map(\.status.songInLibrary) == ["First 2", nil])
         #expect(queue.next?.file == second)
     }
 
     @Test func aSongAlreadyInLineIsNotAddedTwice() {
         // Arrange
         var queue = ImportQueue()
-        queue.add([first]) { _ in false }
+        queue.add([first]) { _ in nil }
 
         // Act
-        queue.add([first, second]) { _ in false }
+        queue.add([first, second]) { _ in nil }
 
         // Assert
         #expect(queue.items.map(\.file) == [first, second])
@@ -60,7 +61,7 @@ struct ImportQueueTests {
     @Test func importAgainPutsASettledSongBackInLine() throws {
         // Arrange
         var queue = ImportQueue()
-        queue.add([first]) { _ in true }
+        queue.add([first]) { _ in "First" }
         let skipped = try #require(queue.items.first)
 
         // Act
@@ -71,20 +72,21 @@ struct ImportQueueTests {
     }
 
     @Test(arguments: [
-        (ImportQueue.Status.imported, true), (.alreadyInLibrary, true), (.waiting, false),
-        (.importing(.separating(0.5)), false), (.stopped, false), (.failed("Unreadable"), false),
+        (ImportQueue.Status.imported(as: "First 2"), String?("First 2")),
+        (.alreadyInLibrary(as: "First"), "First"), (.waiting, nil),
+        (.importing(.separating(0.5)), nil), (.stopped, nil), (.failed("Unreadable"), nil),
     ])
     func onlyASongInTheLibraryIsReplacedByImportingItAgain(
-        status: ImportQueue.Status, isInLibrary: Bool
+        status: ImportQueue.Status, song: String?
     ) {
         // Act & Assert
-        #expect(status.isInLibrary == isInLibrary)
+        #expect(status.songInLibrary == song)
     }
 
     @Test func importAgainLeavesAWaitingSongAlone() throws {
         // Arrange
         var queue = ImportQueue()
-        queue.add([first]) { _ in false }
+        queue.add([first]) { _ in nil }
         let item = try #require(queue.next)
         queue.update(item.id, to: .importing(.analyzing))
 
@@ -98,7 +100,7 @@ struct ImportQueueTests {
     @Test func removingAndClearingTakeSongsOut() throws {
         // Arrange
         var queue = ImportQueue()
-        queue.add([first, second]) { $0 == first }
+        queue.add([first, second]) { $0 == first ? "First" : nil }
         let waiting = try #require(queue.next)
 
         // Act: clear the skipped song, then remove the waiting one

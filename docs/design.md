@@ -1365,7 +1365,10 @@ suggestion the user takes is recorded.
   fills in as it is separated, with *Listen* when ready; found so far (tempo,
   key, tuning, sections).
 - **Queue:** order, song, file, status (importing, waiting, audio from video,
-  already in library and skipped), Stop / Remove / Import again.
+  already in library and skipped), Stop / Remove / Import again. A file that
+  became a song of another name says so ("Imported as “Harbor Road 2”: a
+  different recording from the Harbor Road in your library"), and its Import
+  again, its notification and its skip name that song.
 - **A song's folder** is named for its file. A file of the same name and
   length is the song already there, and skipped; one of another length is a
   different song, imported beside it as "Name 2". A song whose tracks were
