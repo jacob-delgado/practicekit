@@ -9,7 +9,7 @@ extension ModeGuide {
             $0 > $1
         }
         let moves = zip(scale.changes, raises).map { change, raised in
-            "\(change.instead) \(raised ? "raised" : "lowered") to \(change.note)"
+            "\(played(change.instead)) \(raised ? "raised" : "lowered") to \(played(change.note))"
         }
         let yardstick = yardstick(of: scale)
         return
@@ -25,9 +25,17 @@ extension ModeGuide {
         case .aeolian: return "The everyday dark scale."
         default:
             let yardstick = yardstick(of: scale)
-            let changes = scale.changes.map { "\($0.note), not \($0.instead)" }
+            let changes = scale.changes.map { "\(played($0.note)), not \(played($0.instead))" }
             return "\(yardstick) with \(changes.joined(separator: " and "))."
         }
+    }
+
+    /// A note as written, with the white key it is played on where it is
+    /// written with a sharp or flat: "E♯ (played as F)", "C♭ (played as B)".
+    static func played(_ note: String) -> String {
+        guard note.count > 1, let pitch = PitchClass(name: note) else { return note }
+        let plain = pitch.name(flats: false)
+        return plain.count == 1 ? "\(note) (played as \(plain))" : note
     }
 
     /// The mode's major or minor, spelled as the mode spells home: "D♯
@@ -44,13 +52,16 @@ extension ModeGuide {
 
     /// Why a mode on a black key is written as it is, against its other
     /// name: "Written C♯, not D♭: 5 sharps instead of 7 flats." When both
-    /// need as many, the other is offered. None on a white key.
+    /// need as many the other is offered, as it is for a white key written
+    /// with a flat or sharp (C♭ Lydian, also written B Lydian). None for a
+    /// white key written plainly.
     public static func respelling(of scale: ModalScale) -> String? {
         let sharpName = scale.home.name(flats: false)
         let flatName = scale.home.name(flats: true)
-        guard sharpName != flatName else { return nil }
         let written = scale.notes[0]
-        let other = written == sharpName ? flatName : sharpName
+        guard let other = [sharpName, flatName].first(where: { $0 != written }) else {
+            return nil
+        }
         let otherNotes = ModalScale(home: scale.home, mode: scale.mode, writtenAs: other).notes
         if otherNotes.contains(where: Spelling.isDouble) {
             let double = other == sharpName ? "sharp" : "flat"
@@ -98,7 +109,8 @@ extension ModeGuide {
         }
         let rewrite =
             step.rewritesHome ? " Same home note, written \(scale.notes[0]) from here." : ""
-        return "One step darker than \(step.brighter): \(step.from) becomes \(step.to).\(rewrite)"
+        return
+            "One step darker than \(step.brighter): \(played(step.from)) becomes \(played(step.to)).\(rewrite)"
     }
 
     /// The chord in the mode's backing that gives it away, and which of its
