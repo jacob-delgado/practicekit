@@ -71,7 +71,7 @@ custom_rules:
   # the test that needed the work, and cleanup in `defer` is the convention.
   no_silent_try:
     name: Silent try?
-    regex: 'try\?(?!\s*await\s+Task\.sleep\b)'
+    regex: '\btry\?(?!\s*await\s+Task\.sleep\b)'
     excluded: ['/Tests/', '/UITests/', '/App/Sources/Testing/']
     excluded_match_kinds: &not_code
       [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
