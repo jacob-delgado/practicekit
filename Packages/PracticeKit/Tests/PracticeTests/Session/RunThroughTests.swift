@@ -31,18 +31,18 @@ struct RunThroughTests {
         #expect(runThrough.isAsking)
     }
 
-    @Test(arguments: [(true, RunThrough.Ending.keptGoing), (false, .stopped)])
-    func howItEndedThenAsksWhereItSlipped(keptGoing: Bool, ending: RunThrough.Ending) throws {
+    @Test(arguments: [RunThrough.Miss.keptGoing, .stopped])
+    func howItEndedThenAsksWhereItSlipped(miss: RunThrough.Miss) throws {
         // Arrange
         var runThrough = RunThrough()
         try runThrough.mark(.miss)
 
         // Act
-        try runThrough.answer(keptGoing: keptGoing, parts: [Self.verse, Self.bridge])
+        try runThrough.answer(miss, parts: [Self.verse, Self.bridge])
 
         // Assert
         #expect(
-            runThrough.phase == .askingWhereItSlipped(ending, among: [Self.verse, Self.bridge]))
+            runThrough.phase == .askingWhereItSlipped(miss, among: [Self.verse, Self.bridge]))
     }
 
     @Test func aSongWithNoPartsIsRatedOnceItSaysHowItEnded() throws {
@@ -51,7 +51,7 @@ struct RunThroughTests {
         try runThrough.mark(.miss)
 
         // Act
-        try runThrough.answer(keptGoing: false, parts: [])
+        try runThrough.answer(.stopped, parts: [])
 
         // Assert
         #expect(runThrough.phase == .rated(.stopped, slippedIn: nil))
@@ -63,7 +63,7 @@ struct RunThroughTests {
         try runThrough.mark(.miss)
 
         // Act
-        try runThrough.answer(keptGoing: true, parts: [Self.bridge])
+        try runThrough.answer(.keptGoing, parts: [Self.bridge])
 
         // Assert
         #expect(runThrough.phase == .rated(.keptGoing, slippedIn: Self.bridge))
@@ -74,7 +74,7 @@ struct RunThroughTests {
         // Arrange
         var runThrough = RunThrough()
         try runThrough.mark(.miss)
-        try runThrough.answer(keptGoing: true, parts: [Self.verse, Self.bridge])
+        try runThrough.answer(.keptGoing, parts: [Self.verse, Self.bridge])
 
         // Act: a part, or skipped
         try runThrough.slipped(in: part)
@@ -100,7 +100,7 @@ struct RunThroughTests {
 
         // Act & Assert
         #expect(throws: RunThrough.Failure.notAsked) {
-            try runThrough.answer(keptGoing: true, parts: [])
+            try runThrough.answer(.keptGoing, parts: [])
         }
         #expect(throws: RunThrough.Failure.notAsked) { try runThrough.slipped(in: nil) }
         #expect(runThrough.phase == .awaitingRun)
@@ -110,7 +110,7 @@ struct RunThroughTests {
         // Arrange
         var runThrough = RunThrough()
         try runThrough.mark(.miss)
-        try runThrough.answer(keptGoing: true, parts: [Self.verse, Self.bridge])
+        try runThrough.answer(.keptGoing, parts: [Self.verse, Self.bridge])
         let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 20...40)
 
         // Act & Assert

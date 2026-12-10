@@ -692,14 +692,14 @@ extension SessionModel {
     }
 
     /// Gives the review's run through `answer`, among the song's parts
-    /// as its player has them, and keeps it once rated
+    /// as its player has them, and keeps it as answered
     /// (SessionModel+Review.swift); refused, nothing changes.
     func answer(_ answer: RunThroughAnswer) {
         do throws(SessionRun.Failure) {
             switch answer {
-            case .keptGoing(let keptGoing):
+            case .ended(let miss):
                 try run.answerRunThrough(
-                    keptGoing: keptGoing,
+                    miss,
                     parts: reviewPart.map { [$0] } ?? runsPlayed?.songParts ?? [])
             case .slipped(let part):
                 try run.runThroughSlipped(in: part)

@@ -14,14 +14,25 @@ public struct RunThrough: Equatable, Sendable {
         case stopped
     }
 
+    /// How a missed run ended.
+    public enum Miss: Equatable, Sendable {
+        /// The person kept going to the end.
+        case keptGoing
+        /// The person stopped, or lost their place and sat out.
+        case stopped
+
+        /// The run's ending.
+        public var ending: Ending { self == .keptGoing ? .keptGoing : .stopped }
+    }
+
     /// Where the rating is.
     public enum Phase: Equatable, Sendable {
         /// The run is still to be played.
         case awaitingRun
         /// The run missed: did it keep going to the end?
         case askingIfItKeptGoing
-        /// It ended `ending`: where, of `among`, did it slip?
-        case askingWhereItSlipped(Ending, among: [SongFocus.Part])
+        /// It missed, ended so: where, of `among`, did it slip?
+        case askingWhereItSlipped(Miss, among: [SongFocus.Part])
         /// Rated: how it ended, and the part it slipped in when said.
         case rated(Ending, slippedIn: SongFocus.Part?)
     }
@@ -55,7 +66,8 @@ public struct RunThrough: Equatable, Sendable {
     public var ending: Ending? {
         switch phase {
         case .awaitingRun, .askingIfItKeptGoing: nil
-        case .askingWhereItSlipped(let ending, _), .rated(let ending, _): ending
+        case .askingWhereItSlipped(let miss, _): miss.ending
+        case .rated(let ending, _): ending
         }
     }
 
@@ -66,22 +78,22 @@ public struct RunThrough: Equatable, Sendable {
         phase = rep == .clean ? .rated(.clean, slippedIn: nil) : .askingIfItKeptGoing
     }
 
-    /// The missed run kept going to the end, or not: asks where it slipped
-    /// among `parts`; with none, or one, there is nothing to ask, and it is
-    /// rated, slipped in the one.
-    public mutating func answer(keptGoing: Bool, parts: [SongFocus.Part]) throws(Failure) {
+    /// The missed run ended `miss`, kept going to the end or stopped:
+    /// asks where it slipped among `parts`; with none, or one, there is
+    /// nothing to ask, and it is rated, slipped in the one.
+    public mutating func answer(_ miss: Miss, parts: [SongFocus.Part]) throws(Failure) {
         guard phase == .askingIfItKeptGoing else { throw .notAsked }
-        let ending = keptGoing ? Ending.keptGoing : .stopped
         phase =
             parts.count > 1
-            ? .askingWhereItSlipped(ending, among: parts) : .rated(ending, slippedIn: parts.first)
+            ? .askingWhereItSlipped(miss, among: parts)
+            : .rated(miss.ending, slippedIn: parts.first)
     }
 
     /// The run slipped in `part`, or nil when the person skips saying:
     /// rated.
     public mutating func slipped(in part: SongFocus.Part?) throws(Failure) {
-        guard case .askingWhereItSlipped(let ending, let parts) = phase else { throw .notAsked }
+        guard case .askingWhereItSlipped(let miss, let parts) = phase else { throw .notAsked }
         if let part, !parts.contains(part) { throw .noSuchPart }
-        phase = .rated(ending, slippedIn: part)
+        phase = .rated(miss.ending, slippedIn: part)
     }
 }

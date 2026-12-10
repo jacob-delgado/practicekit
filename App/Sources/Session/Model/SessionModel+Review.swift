@@ -4,7 +4,7 @@ import Practice
 /// An answer to what a review's run through asks.
 enum RunThroughAnswer {
     /// The missed run kept going to the end, or stopped.
-    case keptGoing(Bool)
+    case ended(RunThrough.Miss)
     /// It slipped in this part; nil when the person skips saying.
     case slipped(in: SongFocus.Part?)
 }
@@ -50,7 +50,7 @@ extension SessionModel {
     /// and Miss stopped; asked where it slipped, Miss skips saying.
     func answerRunThrough(with rep: Rep) {
         switch run.runThrough?.phase {
-        case .askingIfItKeptGoing: answer(.keptGoing(rep == .clean))
+        case .askingIfItKeptGoing: answer(.ended(rep == .clean ? .keptGoing : .stopped))
         case .askingWhereItSlipped where rep == .miss: answer(.slipped(in: nil))
         default: break
         }
@@ -81,7 +81,7 @@ extension SessionModel {
         switch run.runThrough?.phase {
         case .awaitingRun, nil: return nil
         case .askingIfItKeptGoing: ending = .missed
-        case .askingWhereItSlipped(let soFar, _): ending = Self.kept(soFar)
+        case .askingWhereItSlipped(let miss, _): ending = Self.kept(miss.ending)
         case .rated(let rated, let part):
             ending = Self.kept(rated)
             slipped = part
