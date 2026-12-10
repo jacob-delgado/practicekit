@@ -50,7 +50,7 @@ struct GateRow: View {
 
     /// "Passed today", "Passed Dec 1", or "Passed" before the journal kept when.
     private static func passed(on day: Date?) -> String {
-        day.map { "Passed \(ScalePathCard.day($0))" } ?? "Passed"
+        day.map { "Passed \($0.dayName())" } ?? "Passed"
     }
 }
 
