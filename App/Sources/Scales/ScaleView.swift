@@ -84,7 +84,9 @@ struct ScaleView: View {
     @ViewBuilder private var chooseButton: some View {
         if choose != nil {
             Button("Choose Scale…") { model.isChoosing = true }
-                .help("Practice another scale in this step: its key, type and place on the neck.")
+                .help(
+                    "Practice another scale in this step: its home note, type and place on the neck."
+                )
         }
     }
 

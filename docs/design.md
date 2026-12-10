@@ -908,7 +908,7 @@ suggestion the user takes is recorded.
   Edit › Undo) puts it back as it was. Under the gate, *Your scale
   path: scale 2 of 16* shows where a scale on the path sits: the one
   before it, it, and the three after, each with its frets ("A minor
-  pentatonic, box 1, frets 5–8") and passed (on its day), *Learning
+  pentatonic, box 1, frets 5 to 8") and passed (on its day), *Learning
   now*, *Next* or not yet, marked by a check, an arrow or a plain circle
   rather than anything that looks like a radio button, since the rows
   are read, not chosen; and under it, "You'll play each passed scale

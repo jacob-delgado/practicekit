@@ -24,11 +24,13 @@ final class ScaleStepUITests: XCTestCase {
         let path = app.descendants(matching: .any)["Your scale path: scale 1 of 16"]
         XCTAssertTrue(
             path.descendants(matching: .any)[
-                "Learning now: A minor pentatonic, box 1, frets 5–8."
+                "Learning now: A minor pentatonic, box 1, frets 5 to 8."
             ].exists)
         XCTAssertTrue(
-            path.descendants(matching: .any)["Next: E minor pentatonic, open position, frets 0–3."]
-                .exists)
+            path.descendants(matching: .any)[
+                "Next: E minor pentatonic, open position, frets 0 to 3."
+            ]
+            .exists)
 
         // Act: five clean runs
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }

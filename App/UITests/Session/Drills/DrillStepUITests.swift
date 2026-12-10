@@ -69,7 +69,7 @@ final class DrillStepUITests: XCTestCase {
         let marks = key.value as? String ?? ""
         XCTAssertTrue(
             marks.contains(
-                "Faded: the scale in other positions, not played here; a ring left of the nut is an open string"
+                "Faded: the scale elsewhere on the neck, not played here; a ring left of the nut is an open string"
             ),
             marks)
         XCTAssertFalse(marks.contains("Open string, played without fretting"), marks)

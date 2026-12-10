@@ -41,14 +41,14 @@ struct FretboardKey: View {
 
     /// What a board's faded notes are.
     enum Faded {
-        /// The scale outside the position played.
+        /// The scale outside the box or position played.
         case otherPositions
         /// The scale's notes this view doesn't pick out.
         case restOfTheScale
 
         var words: String {
             switch self {
-            case .otherPositions: "Faded: the scale in other positions, not played here"
+            case .otherPositions: "Faded: the scale elsewhere on the neck, not played here"
             case .restOfTheScale: "Faded: more of the scale"
             }
         }
