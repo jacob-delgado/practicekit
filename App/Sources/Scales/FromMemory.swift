@@ -73,7 +73,7 @@ struct ReviewMinuteView: View {
         guard coldRun == nil else {
             let home = step.scale.notes.first ?? ""
             return
-                "Now play it relaxed until the minute is up: up and down, then short phrases of your own, each ending on \(home), its home note. Drone on \(home), below, holds home under you."
+                "Now play it relaxed until the minute is up: up and down, then short phrases of your own, each ending on \(home), its home note. Turn on A steady \(home) (a drone) to hold home under you."
         }
         let warning = model.nextMissSlips(step) ? " \(ScaleCheckView.lastChance)" : ""
         return

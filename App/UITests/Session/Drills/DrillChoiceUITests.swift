@@ -82,7 +82,7 @@ final class DrillChoiceUITests: XCTestCase {
         let bar = app.groups["PlayerBar"]
         XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 10))
         let chords = app.descendants(matching: .any)["Backing chords: G – F/G"]
-        let drone = app.descendants(matching: .any)["Drone on G"]
+        let drone = app.descendants(matching: .any)["A steady G (a drone)"]
 
         // Act: the chords, the drone under them, then the bar's click
         chords.click()
