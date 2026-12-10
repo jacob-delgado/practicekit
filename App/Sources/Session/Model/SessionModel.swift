@@ -26,8 +26,13 @@ final class SessionModel {
     /// The steps, with what each works on.
     let steps: [PracticeStep]
     /// What each step works on, in words, where it says more than its
-    /// kind; the scale step's, as last chosen in it.
+    /// kind; the scale step's and the chord changes', as last chosen in it.
     private(set) var details: [String?]
+    /// The changes each chord changes step was chosen again to drill, by
+    /// its place.
+    private(set) var changesChosen: [Int: Drill.ChangeChoice] = [:]
+    /// Whether Choose Changes is open over the chord changes step.
+    var isChoosingChanges = false
     /// The song's name as the library shows it, or its folder's when the
     /// library has it no more; nil without a song.
     let songName: String?
@@ -461,6 +466,32 @@ extension SessionModel {
     }
 }
 
+/// The chord changes step's changes, chosen again in the step.
+extension SessionModel {
+    /// Whether Choose Changes… opens: on a chord changes step, running,
+    /// with someone practicing to keep its minutes for.
+    var canChooseChanges: Bool {
+        guard case .drill(.changes) = run.step.step else { return false }
+        return !isPaused && !isEnded && record.person != nil
+    }
+
+    /// Drills `choice` in the chord changes step for the rest of the
+    /// session, and keeps it as what the step was, for the report.
+    func chooseChanges(_ choice: Drill.ChangeChoice) {
+        guard case .drill(.changes) = run.step.step else { return }
+        changesChosen[run.index] = choice
+        let step = PracticeStep.drill(.changes(choice))
+        let title = step.detail(targets: PlanTargets(), on: now, songs: [])
+        details[run.index] = title
+        guard let title else { return }
+        let item = step.item(targets: PlanTargets())
+        let index = run.index
+        problems.attempt(.notSaved("the changes chosen")) { [journal, record] in
+            try journal.change(stepAt: index, of: record, to: title, item: item)
+        }
+    }
+}
+
 /// The step on now, as the session's views read it.
 extension SessionModel {
     var index: Int { run.index }
@@ -475,7 +506,9 @@ extension SessionModel {
     }
     var step: StepKind { run.step.kind }
     /// The step on now, with what it works on.
-    var practiceStep: PracticeStep { run.step.step }
+    var practiceStep: PracticeStep {
+        changesChosen[run.index].map { .drill(.changes($0)) } ?? run.step.step
+    }
     var coach: RepCoach { run.coach }
     var canGoBack: Bool { run.canGoBack }
     var canGoForward: Bool { run.canGoForward }

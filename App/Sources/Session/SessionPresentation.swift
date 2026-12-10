@@ -94,14 +94,11 @@ struct SessionPresentation: ViewModifier {
             .modifier(KeepsWhatWasPracticed(flow: flow))
             .modifier(LoadsTheLeftOffTempo(flow: flow, player: player))
             // Focus belongs to the session's screen: turning it on goes
-            // there, and leaving the screen turns it off.
-            .onChange(of: flow.session?.isFocused == true) { _, focused in
-                if focused, selection != .today { selection = .today }
-            }
-            // So does Choose Scale…: from the Session menu on another
-            // screen, its sheet opens over the step, not when it's next seen.
-            .onChange(of: flow.session?.scales?.isChoosing == true) { _, choosing in
-                if choosing, selection != .today { selection = .today }
+            // there, and leaving the screen turns it off. So do Choose
+            // Scale… and Choose Changes…: from the Session menu on another
+            // screen, the sheet opens over the step, not when it's next seen.
+            .onChange(of: showsOnTheSessionsScreen) { _, shows in
+                if shows, selection != .today { selection = .today }
             }
             .onChange(of: selection) { _, selection in
                 if selection != .today {
@@ -109,6 +106,14 @@ struct SessionPresentation: ViewModifier {
                     flow.leftToday()
                 }
             }
+    }
+
+    /// Whether focus, or a step's Choose Scale or Choose Changes, is on:
+    /// each shows on the session's screen.
+    private var showsOnTheSessionsScreen: Bool {
+        guard let session = flow.session else { return false }
+        return session.isFocused || session.scales?.isChoosing == true
+            || session.isChoosingChanges
     }
 
     private func close() {

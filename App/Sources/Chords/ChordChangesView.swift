@@ -8,12 +8,19 @@ import Theory
 /// the changes a minute at a time.
 struct ChordChangesView: View {
     @Bindable var model: ChordStepModel
+    /// Opens Choose Changes, to drill others in the step.
+    let choose: () -> Void
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Chord changes").font(.pageTitle)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Chord changes").font(.pageTitle)
+                        Spacer()
+                        Button("Choose Changes…", action: choose)
+                            .help("Practice other chord changes in this step")
+                    }
                     Text(subtitle)
                 }
                 Picker("Part", selection: $model.tab) {
@@ -399,7 +406,7 @@ private func chordStepPreview(
         }
     if let model { setUp(model) }
     return Group {
-        if let model { ChordChangesView(model: model) }
+        if let model { ChordChangesView(model: model) {} }
     }
     .environment(MetronomeModel(offline: true))
     .frame(width: 900, height: 700)

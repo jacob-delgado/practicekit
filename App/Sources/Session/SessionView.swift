@@ -67,23 +67,8 @@ struct SessionView: View {
             } else {
                 unavailable("Your scale progress couldn't be read.")
             }
-        case .drill(.changes(.fromSong)):
-            // The session's song, whether or not the plan kept a step of it.
-            if let path = model.songPath, let song = song(.whole(path: path)),
-                let chords = model.chords(for: .song(song))
-            {
-                // Paused, the step holds: its minute can't start or be saved.
-                ChordChangesView(model: chords).disabled(model.isPaused)
-            } else {
-                unavailable("The song for these chord changes isn't in the library.")
-            }
-        case .drill(.changes(.pair(let change))):
-            if let chords = model.chords(for: .pair(change)) {
-                // Paused, the step holds: its minute can't start or be saved.
-                ChordChangesView(model: chords).disabled(model.isPaused)
-            } else {
-                unavailable("These chord changes can't be recorded without someone practicing.")
-            }
+        case .drill(.changes(let choice)):
+            changesStep(choice)
         case .review:
             switch model.review {
             case .song(let path): songStep(.whole(path: path))
@@ -96,6 +81,52 @@ struct SessionView: View {
             instructions(
                 "Put the guitar down. Stretch your hands and shoulders, and stay off your phone.")
         }
+    }
+
+    /// The chord changes `choice` drills, with Choose Changes… to drill
+    /// others; paused, the step holds, its minute unable to start or be
+    /// saved.
+    private func changesStep(_ choice: Drill.ChangeChoice) -> some View {
+        Group {
+            switch choice {
+            case .fromSong:
+                // The session's song, whether or not the plan kept a step of it.
+                if let path = model.songPath, let song = song(.whole(path: path)),
+                    let chords = model.chords(for: .song(song))
+                {
+                    ChordChangesView(model: chords) { model.isChoosingChanges = true }
+                        .disabled(model.isPaused)
+                } else {
+                    unavailable("The song for these chord changes isn't in the library.")
+                }
+            case .pair(let change):
+                if let chords = model.chords(for: .pair(change)) {
+                    ChordChangesView(model: chords) { model.isChoosingChanges = true }
+                        .disabled(model.isPaused)
+                } else {
+                    unavailable(
+                        "These chord changes can't be recorded without someone practicing.")
+                }
+            }
+        }
+        // On the step, not its button, so the Session menu opens it
+        // whatever the step shows.
+        .sheet(isPresented: $model.isChoosingChanges) {
+            TwoChordsChooser(
+                initial: Self.pair(of: choice), hasSong: model.songPath != nil, done: choseChanges)
+        }
+    }
+
+    /// Choose Changes closed: on the changes chosen, if any.
+    private func choseChanges(_ drill: Drill?) {
+        if case .changes(let chosen)? = drill { model.chooseChanges(chosen) }
+        model.isChoosingChanges = false
+    }
+
+    /// The two chords `choice` drills, if it is two chosen.
+    private static func pair(of choice: Drill.ChangeChoice) -> ChordChange? {
+        guard case .pair(let change) = choice else { return nil }
+        return change
     }
 
     /// The player for `focus`, or why it can't play.
