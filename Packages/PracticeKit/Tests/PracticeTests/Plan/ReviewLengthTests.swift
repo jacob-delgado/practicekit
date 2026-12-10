@@ -40,7 +40,7 @@ struct ReviewLengthTests {
         let threeTwenty = RunThroughLength(seconds: 200)
 
         // Act
-        let plan = try SessionPlan.suggest(minutes: 30, focus: focus, reviewLength: threeTwenty)
+        let plan = try SessionPlan.suggest(minutes: 30, focus: focus, reviewLengths: [threeTwenty])
 
         // Assert: a minute more for the review, a minute fewer of reps
         let reviewBefore = try Self.minutes(of: .review, in: asPlanned)
@@ -64,7 +64,7 @@ struct ReviewLengthTests {
 
         // Act
         let plan = try SessionPlan.suggest(
-            minutes: 30, focus: focus, reviewLength: RunThroughLength(seconds: 600))
+            minutes: 30, focus: focus, reviewLengths: [RunThroughLength(seconds: 600)])
 
         // Assert
         #expect(plan.map(\.minutes) == asPlanned.map(\.minutes))
@@ -77,7 +77,7 @@ struct ReviewLengthTests {
 
         // Act
         let plan = try SessionPlan.suggest(
-            minutes: 30, focus: focus, reviewLength: RunThroughLength(seconds: 50))
+            minutes: 30, focus: focus, reviewLengths: [RunThroughLength(seconds: 50)])
 
         // Assert
         #expect(plan.map(\.minutes) == asPlanned.map(\.minutes))
@@ -92,7 +92,7 @@ struct ReviewLengthTests {
         let length = RunThroughLength(seconds: 720)
 
         // Act
-        let plan = try SessionPlan.suggest(minutes: minutes, focus: focus, reviewLength: length)
+        let plan = try SessionPlan.suggest(minutes: minutes, focus: focus, reviewLengths: [length])
 
         // Assert: stretch by stretch, the minutes the review gained are
         // the minutes its song lost
@@ -109,5 +109,24 @@ struct ReviewLengthTests {
             #expect(try Self.minutes(of: .review, in: stretch) >= length.minutes)
             #expect(gained == lost)
         }
+    }
+
+    @Test func eachReviewIsGivenItsOwnSongsMinutes() throws {
+        // Arrange: two middle stretches, so two reviews, of a song of 12
+        // minutes and one of a minute
+        let focus = try Self.everything()
+        let asPlanned = try SessionPlan.suggest(minutes: 120, focus: focus)
+        let lengths = [RunThroughLength(seconds: 720), RunThroughLength(seconds: 60)]
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 120, focus: focus, reviewLengths: lengths)
+
+        // Assert: the first review takes its long song's minutes; the
+        // second keeps the minutes it was planned, more than its song needs
+        let reviews = plan.filter { $0.kind == .review }.map(\.minutes)
+        let planned = asPlanned.filter { $0.kind == .review }.map(\.minutes)
+        #expect(reviews.count == 2)
+        #expect(reviews.first ?? 0 >= lengths[0].minutes)
+        #expect(reviews.last == planned.last)
     }
 }

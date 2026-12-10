@@ -5,10 +5,13 @@ import Practice
 extension PracticeStep {
     /// What the step works on, in words, beside its kind: "Song A, Chorus",
     /// "Spider", "A minor pentatonic, box 1", "G to D", what the
-    /// review is of, and "Song A, without looking" for eyes closed. Nil when the kind says it all. `targets` say what the
-    /// path's scale and the review stand for, `on` the day (for the
-    /// warm-up), `songs` the library.
-    func detail(targets: PlanTargets, on day: Date, songs: [Song]) -> String? {
+    /// review is of, and "Song A, without looking" for eyes closed. Nil
+    /// when the kind says it all. `pathScale` is the path's scale, a
+    /// scale step following the path plays, `review` what a review step
+    /// plays, `on` the day (for the warm-up), `songs` the library.
+    func detail(
+        pathScale: ScaleStep?, review: ReviewTarget?, on day: Date, songs: [Song]
+    ) -> String? {
         switch self {
         case .hearIt(let song), .coldRun(let song), .song(let song):
             return Self.name(of: song, in: songs)
@@ -19,13 +22,13 @@ extension PracticeStep {
         case .drill(.scale(.chosen(let step))):
             return step.title
         case .drill(.scale(.nextOnPath)):
-            return targets.pathScale?.title ?? ScalePath.title
+            return pathScale?.title ?? ScalePath.title
         case .drill(.changes(.fromSong)):
             return "The song's chords"
         case .drill(.changes(.pair(let change))):
             return "\(change.from.symbol) to \(change.to.symbol)"
         case .review:
-            return targets.review?.name(in: songs)
+            return review?.name(in: songs)
         case .tune, .rest:
             return nil
         }
@@ -64,18 +67,45 @@ extension ReviewTarget {
 }
 
 /// A plan's steps in words, on the day they are planned: what the path's
-/// scale and the review stand for, among the library's songs.
+/// scale and each review stand for, among the library's songs. A review
+/// step's words depend on its place in the plan, as each plays the next
+/// target (``PlanTargets/reviewTargets(of:)``).
 struct StepNames {
     let targets: PlanTargets
     let songs: [Song]
     var day = Date.now
 
-    /// The step's name: "Song", "Cold run", "Play-through".
-    func title(of step: PracticeStep) -> String { step.title(review: targets.review) }
+    /// The name of `step` of `plan`: "Song", "Cold run", "Play-through".
+    func title(of step: PlannedStep, in plan: [PlannedStep]) -> String {
+        step.step.title(review: review(of: step, in: plan))
+    }
 
-    /// What the step works on, beside its name; nil when the name says it
-    /// all.
-    func detail(of step: PracticeStep) -> String? {
-        step.detail(targets: targets, on: day, songs: songs)
+    /// What `step` of `plan` works on, beside its name; nil when the name
+    /// says it all.
+    func detail(of step: PlannedStep, in plan: [PlannedStep]) -> String? {
+        step.step.detail(
+            pathScale: targets.pathScale, review: review(of: step, in: plan), on: day,
+            songs: songs)
+    }
+
+    /// The name of `step`, offered to add to the end of `plan`.
+    func title(ofAdding step: PracticeStep, to plan: [PlannedStep]) -> String {
+        step.title(review: review(ofAdding: step, to: plan))
+    }
+
+    /// What `step` works on, offered to add to the end of `plan`.
+    func detail(ofAdding step: PracticeStep, to plan: [PlannedStep]) -> String? {
+        step.detail(
+            pathScale: targets.pathScale, review: review(ofAdding: step, to: plan), on: day,
+            songs: songs)
+    }
+
+    private func review(of step: PlannedStep, in plan: [PlannedStep]) -> ReviewTarget? {
+        guard let index = plan.firstIndex(where: { $0.id == step.id }) else { return nil }
+        return targets.reviewTargets(of: plan.map(\.step))[index]
+    }
+
+    private func review(ofAdding step: PracticeStep, to plan: [PlannedStep]) -> ReviewTarget? {
+        targets.reviewTargets(of: plan.map(\.step) + [step]).last.flatMap { $0 }
     }
 }

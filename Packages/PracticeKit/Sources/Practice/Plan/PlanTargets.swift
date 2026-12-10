@@ -2,17 +2,40 @@ import Foundation
 
 /// What a plan's open steps stand for on the day it is planned: the next
 /// scale on the person's path, for a scale step that follows it, and what
-/// the review plays.
+/// the reviews play.
 public struct PlanTargets: Equatable, Sendable {
     /// The next scale on the person's path.
     public var pathScale: ScaleStep?
-    /// What the review step plays.
-    public var review: ReviewTarget?
+    /// What the review steps play, in turn: the plan's first review step
+    /// the first.
+    public var reviews: [ReviewTarget]
 
-    /// The targets `pathScale` and `review`.
-    public init(pathScale: ScaleStep? = nil, review: ReviewTarget? = nil) {
+    /// The targets `pathScale` and `reviews`.
+    public init(pathScale: ScaleStep? = nil, reviews: [ReviewTarget] = []) {
         self.pathScale = pathScale
-        self.review = review
+        self.reviews = reviews
+    }
+
+    /// What each of `steps` reviews, in step order: the review steps take
+    /// ``reviews`` in turn, so each stretch's review plays a different
+    /// piece, starting over with more review steps than targets. Nil for
+    /// any other step, and for every step with nothing to review.
+    public func reviewTargets(of steps: [PracticeStep]) -> [ReviewTarget?] {
+        var played = 0
+        return steps.map { step in
+            guard step == .review, !reviews.isEmpty else { return nil }
+            defer { played += 1 }
+            return reviews[played % reviews.count]
+        }
+    }
+
+    /// What each of `steps` works on, as the journal keeps it beside the
+    /// step (``PracticeStep/item(pathScale:review:)``), each review step
+    /// its own target's.
+    public func items(of steps: [PracticeStep]) -> [String?] {
+        zip(steps, reviewTargets(of: steps)).map { step, review in
+            step.item(pathScale: pathScale, review: review)
+        }
     }
 }
 

@@ -100,11 +100,11 @@ struct EditPlanSheet: View {
     }
 
     private func row(_ step: PlannedStep) -> some View {
-        let title = names.title(of: step.step)
+        let title = names.title(of: step, in: draft.steps)
         return HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                if let detail = names.detail(of: step.step) {
+                if let detail = names.detail(of: step, in: draft.steps) {
                     Text(detail).font(.caption)
                 }
             }
@@ -180,7 +180,7 @@ struct EditPlanSheet: View {
                     Button {
                         add(step)
                     } label: {
-                        Label(names.title(of: step), systemImage: "plus")
+                        Label(names.title(ofAdding: step, to: draft.steps), systemImage: "plus")
                     }
                     .help(title(of: step))
                     .accessibilityLabel("Add \(title(of: step))")
@@ -211,8 +211,8 @@ struct EditPlanSheet: View {
     private var canRemove: Bool { draft.steps.count > 1 }
 
     private func title(of step: PracticeStep) -> String {
-        let kind = names.title(of: step)
-        return names.detail(of: step).map { "\(kind): \($0)" } ?? kind
+        let kind = names.title(ofAdding: step, to: draft.steps)
+        return names.detail(ofAdding: step, to: draft.steps).map { "\(kind): \($0)" } ?? kind
     }
 
     /// Whether a step is selected that has room to move by `offset`.
