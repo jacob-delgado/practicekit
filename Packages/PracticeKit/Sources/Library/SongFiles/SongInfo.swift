@@ -31,13 +31,17 @@ public struct SongInfo: Equatable, Sendable {
     public let artist: String?
     /// The album tag.
     public let album: String?
+    /// How long the song plays, in seconds, as it was imported: which file
+    /// is the song once its separated tracks are deleted. Nil for a song
+    /// imported before it was kept.
+    public let durationSeconds: Double?
 
     /// Info with the given values; nothing known by default. A tempo not
     /// confirmed is the one found, whatever `foundTempoBPM` says.
     public init(
         tempoBPM: Double? = nil, isTempoConfirmed: Bool = false, foundTempoBPM: Double? = nil,
         tuningOffset: Semitones? = nil, title: String? = nil, artist: String? = nil,
-        album: String? = nil
+        album: String? = nil, durationSeconds: Double? = nil
     ) {
         self.tempoBPM = tempoBPM
         self.isTempoConfirmed = isTempoConfirmed
@@ -46,6 +50,7 @@ public struct SongInfo: Equatable, Sendable {
         self.title = title
         self.artist = artist
         self.album = album
+        self.durationSeconds = durationSeconds
     }
 
     /// Reads `info.json`, for the library's list of songs. A missing,
@@ -72,8 +77,8 @@ public struct SongInfo: Equatable, Sendable {
         self.init(
             tempoBPM: stored.bpm, isTempoConfirmed: stored.bpmConfirmed,
             foundTempoBPM: stored.bpmFound, tuningOffset: stored.tuning.map(Semitones.init),
-            title: stored.title,
-            artist: stored.artist, album: stored.album)
+            title: stored.title, artist: stored.artist, album: stored.album,
+            durationSeconds: stored.duration)
     }
 
     /// The info with its tempo corrected and so confirmed: worked out from
@@ -91,7 +96,8 @@ public struct SongInfo: Equatable, Sendable {
     private func withTempo(_ bpm: Double?) -> SongInfo {
         SongInfo(
             tempoBPM: bpm, isTempoConfirmed: true, foundTempoBPM: foundTempoBPM,
-            tuningOffset: tuningOffset, title: title, artist: artist, album: album)
+            tuningOffset: tuningOffset, title: title, artist: artist, album: album,
+            durationSeconds: durationSeconds)
     }
 
     /// The file in a song's folder.
@@ -178,16 +184,17 @@ public struct SongInfo: Equatable, Sendable {
         stored["bpm_found"] = isTempoConfirmed ? foundTempoBPM : nil
     }
 
-    /// Writes the info's tuning and tags over `stored`, the file's keys. A
-    /// tag the info doesn't have keeps the one there: a song imported again
-    /// from a file with no tags keeps those it had, which its lyrics are
-    /// found by.
+    /// Writes the info's tuning, tags and length over `stored`, the file's
+    /// keys. A tag or length the info doesn't have keeps the one there: a
+    /// song imported again from a file with no tags keeps those it had,
+    /// which its lyrics are found by.
     private func write(_ stored: [String: Any], to url: URL) throws {
         var stored = stored
         stored["tuning"] = tuningOffset?.value
         stored["title"] = title ?? stored["title"]
         stored["artist"] = artist ?? stored["artist"]
         stored["album"] = album ?? stored["album"]
+        stored["duration"] = durationSeconds ?? stored["duration"]
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let data = try JSONSerialization.data(
@@ -223,6 +230,7 @@ public struct SongInfo: Equatable, Sendable {
         let title: String?
         let artist: String?
         let album: String?
+        let duration: Double?
 
         init(from decoder: any Decoder) throws {
             let keys = try decoder.container(keyedBy: CodingKeys.self)
@@ -233,10 +241,11 @@ public struct SongInfo: Equatable, Sendable {
             title = try keys.decodeIfPresent(String.self, forKey: .title)
             artist = try keys.decodeIfPresent(String.self, forKey: .artist)
             album = try keys.decodeIfPresent(String.self, forKey: .album)
+            duration = try keys.decodeIfPresent(Double.self, forKey: .duration)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case bpm, tuning, title, artist, album
+            case bpm, tuning, title, artist, album, duration
             case bpmConfirmed = "bpm_confirmed"
             case bpmFound = "bpm_found"
         }

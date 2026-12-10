@@ -1368,7 +1368,10 @@ suggestion the user takes is recorded.
   already in library and skipped), Stop / Remove / Import again.
 - **A song's folder** is named for its file. A file of the same name and
   length is the song already there, and skipped; one of another length is a
-  different song, imported beside it as "Name 2". Nothing is ever replaced
+  different song, imported beside it as "Name 2". A song whose tracks were
+  deleted is measured by the length its `info.json` keeps, and one whose
+  tracks can't be measured is the same song, which Import again repairs.
+  Nothing is ever replaced
   without asking: Import again on a song in the library asks first, and
   makes only its separated tracks again; its sections, chords, tab,
   practice and a tempo set stay.

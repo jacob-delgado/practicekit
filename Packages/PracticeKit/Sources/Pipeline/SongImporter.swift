@@ -87,9 +87,10 @@ public struct SongImporter: Sendable {
 
     /// Where a song from a file goes in the library.
     private enum Place {
-        /// Its folder, holding the song already: the same name, and as long.
+        /// Its folder, holding the song already, with all its tracks.
         case imported(URL)
-        /// A folder with no song in it yet.
+        /// A folder with none of its tracks: new, or the song's own whose
+        /// tracks were deleted or never finished.
         case free(URL)
 
         var folder: URL {
@@ -99,13 +100,22 @@ public struct SongImporter: Sendable {
         }
     }
 
+    /// What a song folder of a file's name holds, for that file.
+    private enum Held {
+        /// No song's tracks: a folder to import into.
+        case nothing
+        /// The file's song, with all its tracks.
+        case theSong
+        /// Another song of the name.
+        case another
+    }
+
     /// Songs this much apart in length are different songs of one name.
     private static let sameLengthSeconds = 0.5
 
     /// Where the song from `file` goes: the folder named for the file, as
-    /// the script named it, unless a song of another length is there, then
-    /// "Name 2", "Name 3" and on. A song as long, of the same name, is the
-    /// same song.
+    /// the script named it, unless another song of the name is there, then
+    /// "Name 2", "Name 3" and on.
     private func place(for file: URL) -> Place {
         let name = file.deletingPathExtension().lastPathComponent
         let seconds = Self.seconds(of: file)
@@ -113,16 +123,32 @@ public struct SongImporter: Sendable {
         while true {
             let folder = library.folder.appending(
                 path: number == 1 ? name : "\(name) \(number)", directoryHint: .isDirectory)
-            guard let stems = StemFiles.find(in: folder.appending(path: "stems")) else {
-                return .free(folder)
+            switch Self.held(in: folder, forFileOf: seconds) {
+            case .nothing: return .free(folder)
+            case .theSong: return .imported(folder)
+            case .another: number += 1
             }
-            if let seconds, let held = Self.seconds(of: stems.url(for: .drums)),
-                abs(held - seconds) < Self.sameLengthSeconds
-            {
-                return .imported(folder)
-            }
-            number += 1
         }
+    }
+
+    /// What `folder` holds for a file `seconds` long. A song as long, of
+    /// the same name, is the same song; so is one whose tracks can't be
+    /// measured, damaged, as importing it again repairs it. One whose
+    /// tracks were deleted is told by the length kept in its info.
+    private static func held(in folder: URL, forFileOf seconds: Double?) -> Held {
+        guard let stems = StemFiles.find(in: folder.appending(path: "stems")) else {
+            let kept = SongInfo.load(from: SongInfo.url(in: folder)).durationSeconds
+            return isAnother(kept, than: seconds) ? .another : .nothing
+        }
+        return isAnother(Self.seconds(of: stems.url(for: .drums)), than: seconds)
+            ? .another : .theSong
+    }
+
+    /// Whether lengths `held` and `seconds` are different songs': only when
+    /// both are known.
+    private static func isAnother(_ held: Double?, than seconds: Double?) -> Bool {
+        guard let held, let seconds else { return false }
+        return abs(held - seconds) >= sameLengthSeconds
     }
 
     /// The folder a song from `file` lives in (``isImported(_:)``): named
@@ -132,8 +158,9 @@ public struct SongImporter: Sendable {
     }
 
     /// Whether the song from `file` is already in the library with all its
-    /// stems, so importing it again would only repeat the work: a song of
-    /// its name, as long. Another song of the name is imported beside it.
+    /// stems, so importing it again would only repeat the work, or repair
+    /// tracks that can't be read: a song of its name, as long. Another song
+    /// of the name is imported beside it.
     public func isImported(_ file: URL) -> Bool {
         if case .imported = place(for: file) { return true }
         return false
@@ -155,7 +182,8 @@ public struct SongImporter: Sendable {
         stage(.analyzing)
         let info = SongInfo(
             tempoBPM: Tempo.estimate(of: audio), tuningOffset: Tuning.offset(of: audio),
-            title: tags.title, artist: tags.artist, album: tags.album)
+            title: tags.title, artist: tags.artist, album: tags.album,
+            durationSeconds: Double(audio.frameCount) / audio.sampleRate)
         found(info)
         try Task.checkCancellation()
         stage(.separating(0))
