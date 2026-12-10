@@ -34,7 +34,7 @@ struct FretboardKey: View {
             case .playable: "Click any note to hear it"
             case .openString: "Open string, played without fretting"
             case .faded(let faded, let withOpenStrings):
-                faded.words + (withOpenStrings ? "; a ring is an open string" : "")
+                faded.words + (withOpenStrings ? "; a ring left of the nut is an open string" : "")
             }
         }
     }

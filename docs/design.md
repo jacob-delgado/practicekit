@@ -759,7 +759,8 @@ suggestion the user takes is recorded.
   it, a box) on a 15-fret neck with notes outside the position faded, an
   open string among
   them a faded ring, which the key's one faded row names as not played
-  here ("…; a ring is an open string"). Every neck the app
+  here ("…; a ring left of the nut is an open string", as a home note's
+  ring would otherwise read as one to play). Every neck the app
   draws names its strings at the left, E A D G B e from the low one, the
   high string lowercase as tab writes it; draws home as an orange dot in
   a ring, its shape saying it as well as its color, the key under the
@@ -818,8 +819,11 @@ suggestion the user takes is recorded.
   which; 4 right passes. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being
   played, at its tempo or faster to the click (one note a click at 80, two
-  at 60, a mode's shape from 60, its how-to saying "5 clean in a row at
-  60 BPM or faster passes the shape, and 80 is where to aim"; the
+  at 60, a mode's shape from 60, its how-to saying "To pass the shape: 5
+  clean runs in a row at 60 BPM or faster", aiming for 80; each part's
+  leads with what passes
+  it, "To pass this part: 5 clean runs in a row at 80 BPM, one note a
+  click. You judge each run, Clean or Miss."; the
   eyes-closed run and the sound at any tempo); a miss starts the count again, and a clean run slower than the
   part's tempo (or with the click off) keeps it where it is, so the
   how-to's "start slower if you need to" costs nothing, and the step

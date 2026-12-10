@@ -59,7 +59,7 @@ struct HearIt: View {
     private var advice: String {
         guard let mode else {
             return
-                "Hear it up and down over a steady \(home), a drone, then play it over the drone alone, ending each phrase on \(home)."
+                "Hear it up and down over a steady \(home), a drone, then play it yourself over just the drone, ending each phrase on \(home)."
         }
         let notes = mode.changes.map(\.note).joined(separator: " and ")
         let homeChord = ModeGuide.backing(of: mode).first?.symbol ?? home
