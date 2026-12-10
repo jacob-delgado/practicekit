@@ -31,6 +31,9 @@ struct ModePanel: View {
             }
             Text(what).fixedSize(horizontal: false, vertical: true)
             if let respelling = ModeGuide.respelling(of: modal) { Text(respelling) }
+            // Beside what it says, the sound that shows it: major or minor,
+            // then the mode.
+            comparison
             Ladder(modal: modal) { model.chooseMode($0) }
             Text(ModeGuide.darkerStep(of: modal)).fixedSize(horizontal: false, vertical: true)
             chords
@@ -40,10 +43,7 @@ struct ModePanel: View {
             // Checkboxes, which say what plays, above the buttons that play
             // the scale over it.
             BackingCheckboxes(hearable: hearable, home: modal.notes[0])
-            ViewThatFits(in: .horizontal) {
-                HStack { hearing }.fixedSize()
-                VStack(alignment: .leading) { hearing }
-            }
+            hearing
             if let problem = listener.problem { TintedIconLabel.problem(problem) }
             practiceRow
         }
@@ -127,27 +127,33 @@ struct ModePanel: View {
         }
     }
 
-    /// The scale played over what plays, and against its yardstick.
-    @ViewBuilder
+    /// The scale played over what plays.
     private var hearing: some View {
         let hearing = listener.sound == .alone(yardstick: false)
         // What it plays over, as it stops the backing chords for a drone.
-        Button(
+        return Button(
             hearing ? "Stop the Scale" : "Hear the Scale over a Drone",
             systemImage: hearing ? "stop.fill" : "play.fill"
         ) {
             change(to: hearing ? .silent : .alone(yardstick: false))
         }
+    }
+
+    /// The scale against its yardstick, major or minor on the same home.
+    @ViewBuilder
+    private var comparison: some View {
         if let yardstick = hearable.yardstick {
+            // Named as the scale step's and the lessons' are, so one
+            // sound has one name wherever it plays.
             let comparing = listener.sound == .comparison
-            Button(comparing ? "Stop the Comparison" : "Compare with \(yardstick.name.titleCased)")
-            {
+            let title = "Hear \(yardstick.name.titleCased), Then \(modal.name.titleCased)"
+            Button(
+                comparing ? "Stop the Scale" : title,
+                systemImage: comparing ? "stop.fill" : "play.fill"
+            ) {
                 change(to: listener.sound.togglingComparison())
             }
-            .accessibilityLabel(
-                Spelling.spoken(
-                    comparing ? "Stop the Comparison" : "Compare with \(yardstick.name.titleCased)")
-            )
+            .accessibilityLabel(Spelling.spoken(comparing ? "Stop the Scale" : title))
             .help("\(yardstick.name), then \(modal.name), over a steady \(modal.notes[0])")
         }
     }

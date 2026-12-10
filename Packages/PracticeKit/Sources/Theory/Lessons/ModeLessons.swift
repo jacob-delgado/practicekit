@@ -72,7 +72,8 @@ extension TheoryLesson {
             text:
                 "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))).",
             hear: Hear(
-                label: "Hear \(home) Minor, Then \(dorian.name)", scale: dorian, sound: .comparison)
+                label: "Hear \(home) Natural Minor, Then \(dorian.name)", scale: dorian,
+                sound: .comparison)
         )
     }
 

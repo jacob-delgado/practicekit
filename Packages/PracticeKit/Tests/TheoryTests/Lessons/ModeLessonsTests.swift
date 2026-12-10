@@ -122,7 +122,7 @@ struct ModeLessonsTests {
         #expect(
             labels == [
                 "Hear G Major, Then G Mixolydian", "Hear G Mixolydian Over Its Chords",
-                "Hear G Minor, Then G Dorian", nil, nil, nil, nil,
+                "Hear G Natural Minor, Then G Dorian", nil, nil, nil, nil,
             ])
     }
 }

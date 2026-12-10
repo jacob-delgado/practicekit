@@ -1437,7 +1437,8 @@ read as written.
   name). The same sounds as the scale step's *Hear what makes it* (backing
   chords, drone, the scale over them, the comparison with major or minor),
   sharing the click the same way: *Hear the Scale over a Drone*, named for
-  what it plays over, and a slash chord in the backing said in words
+  what it plays over, *Hear G Major, Then G Mixolydian*, named as the
+  scale step's is, and a slash chord in the backing said in words
   under its checkbox ("F/G, an F chord over G in the bass."). Then
   *Practice G Mixolydian in Today*,
   which sets Today's scale to it, in the path's shape where the path has
