@@ -308,7 +308,13 @@ by the input and output latency; tempo and length lock once a loop exists.
     side, each with what it is, a mode by the note it changes on that home
     ("G major with F, not F♯"); the shape by its frets, up the neck; and
     what is chosen, with its notes, how a mode reaches its parent key's
-    notes and why a black-key home is written as it is. *Chord changes*, the song's own or two chosen chords, which
+    notes and why a black-key home is written as it is, for any scale
+    ("Written C♯, not D♭: D♭ minor would need a double flat."), a mode's
+    major or minor named as the sheet writes it where the mode spells
+    home the other way ("D♯ minor (the same as E♭ minor) with E, not
+    E♯"); *Hear the Scale* plays it, a mode after its home's major or
+    minor, over a steady home note, following each change of choice.
+    *Chord changes*, the song's own or two chosen chords, which
     need no song (*Choose Changes…*); *To* offers only chords that sound right
     with *From*: both in one major key (with its relative minor's V and V7),
     a seventh chord and the chord a fourth up, or two of a blues' I, IV and V. Turning on chord changes with no song
@@ -788,8 +794,9 @@ suggestion the user takes is recorded.
   checkboxes above the button, as in Theory. A mode's step puts this
   before *How to play it*, as its gate tests the ear; a scale's step puts
   it after. The gate's heading says "To pass this scale, play each part 5
-  times clean in a row." A sound with its own click
-  takes the bar's and gives it back when stopped; starting the bar's
+  times clean in a row", and a mode's adds "and get 4 right in the ear
+  check". A sound with its own click takes the bar's and gives it back
+  when stopped, or when its screen closes; starting the bar's
   click stops it and leaves the drone. A mode's **gate** is that shape
   in one part (the three runs above), then its **sound** (a minute over
   the chords and drone, landing on the changed note, ending each phrase

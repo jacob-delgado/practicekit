@@ -5,16 +5,14 @@ import Theory
 
 /// Plays the scale step's sounds (``StepSound``): the scale after its
 /// home's major or minor, a mode's backing chords, a drone on home. While
-/// a sound clicks the beat, it is the only click: it takes the bar's, and
-/// gives it back when it stops.
+/// a sound clicks the beat, it is the only click: it borrows the bar's
+/// (``MetronomeModel/lend()``), and gives it back when it stops.
 @MainActor
 @Observable
 final class ScaleListener {
     private(set) var sound = StepSound.silent
     private(set) var problem: String?
     @ObservationIgnored private let backing: BackingPlayer
-    /// Whether giving the click back starts it: it ran when taken.
-    @ObservationIgnored private var resumesClick = false
     /// The scale the sound is of.
     @ObservationIgnored private(set) var scale: Hearable?
     /// The tempo the sound playing was rendered at.
@@ -28,12 +26,8 @@ final class ScaleListener {
     /// click over.
     func play(_ next: StepSound, of scale: Hearable, click: MetronomeModel) {
         switch sound.handover(to: next) {
-        case .takeClick:
-            resumesClick = click.isRunning
-            if click.isRunning { click.toggle() }
-        case .giveClickBack:
-            if resumesClick, !click.isRunning { click.toggle() }
-            resumesClick = false
+        case .takeClick: click.lend()
+        case .giveClickBack: click.giveBack()
         case nil: break
         }
         sound = next
@@ -44,7 +38,6 @@ final class ScaleListener {
     /// The person started the bar's click: only the drone plays on under it.
     func barClickStarted() {
         guard sound.clicks else { return }
-        resumesClick = false
         sound = sound.underTheBarsClick
         render(tempoBPM: nil)
     }
@@ -67,11 +60,12 @@ final class ScaleListener {
         .map { scale.backing[$0] }
     }
 
-    /// Stops, leaving the click as it is: the step is over.
-    func stop() {
+    /// Stops as its screen closes, then gives `click` back if a sound
+    /// that clicks borrowed it: the click the person had running runs on.
+    func stop(givingClickBackTo click: MetronomeModel) {
         backing.stop()
         sound = .silent
-        resumesClick = false
+        click.giveBack()
     }
 
     private func render(tempoBPM: Double?) {

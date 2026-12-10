@@ -30,6 +30,15 @@ final class DrillChoiceUITests: XCTestCase {
                 NSPredicate(format: "value BEGINSWITH %@", "F major, position 3: frets 5 to 10")
             ).firstMatch.exists)
         try app.auditAccessibility()
+
+        // Act: hear it before choosing
+        app.sheets.buttons["Hear the Scale"].click()
+
+        // Assert: it plays, until stopped
+        XCTAssertTrue(app.sheets.buttons["Stop the Scale"].waitForExistence(timeout: 5))
+
+        // Act: stop it, choose it, for five minutes
+        app.sheets.buttons["Stop the Scale"].click()
         app.sheets.buttons["Choose"].click()
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
@@ -75,6 +84,26 @@ final class DrillChoiceUITests: XCTestCase {
     }
 
     @MainActor
+    func testChoosingWhileTheScalePlaysGivesTheClickBack() throws {
+        // Arrange: the click running on Today
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(bar.buttons["Start the Click"].waitForExistence(timeout: 10))
+        bar.buttons["Start the Click"].click()
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
+
+        // Act: hear a scale in the chooser, which takes the click
+        app.buttons["Choose Scale…"].click()
+        app.sheets.buttons["Hear the Scale"].click()
+        let taken = bar.buttons["Start the Click"].waitForExistence(timeout: 5)
+        app.sheets.buttons["Choose"].click()
+
+        // Assert: the click is back once the chooser closes
+        XCTAssertTrue(taken)
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAModesChordsTakeTheClickAndTheBarsClickLeavesTheDrone() throws {
         // Arrange: G Mixolydian's step, its click started at the step's tempo
         let app = FixtureLibrary(songs: ["Song A"]).launch()
@@ -96,6 +125,27 @@ final class DrillChoiceUITests: XCTestCase {
         XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
         XCTAssertEqual(chords.value as? Int, 0)
         XCTAssertEqual(drone.value as? Int, 1)
+    }
+
+    @MainActor
+    func testTheStepsClickLentToTheChordsEndsWithTheSession() throws {
+        // Arrange: G Mixolydian's step, its click started by the step and
+        // lent to the backing chords
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        startSession(on: "G", "Mixolydian", in: app)
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["Backing chords: G – F/G"].click()
+        XCTAssertTrue(bar.buttons["Start the Click"].waitForExistence(timeout: 5))
+
+        // Act: stop the session, then close its summary
+        app.stopSession()
+        app.sheets.buttons["Done"].click()
+
+        // Assert: back on Today, the step's click is not given back
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        XCTAssertFalse(bar.buttons["Stop the Click"].waitForExistence(timeout: 3))
     }
 
     @MainActor

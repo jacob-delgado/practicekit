@@ -66,9 +66,11 @@ final class MetronomeModel {
     }
 
     /// Starts or stops the click; during a lead-in, whether it clicks on
-    /// after it, the lead-in counting on undisturbed.
+    /// after it, the lead-in counting on undisturbed. A click lent out
+    /// (``lend()``) is the person's again.
     func toggle() {
         guard let player else { return }
+        isLent = false
         click = click.toggled()
         switch click {
         case .running:
@@ -81,6 +83,23 @@ final class MetronomeModel {
 
     /// Whether a session step started the click, so leaving it stops it.
     @ObservationIgnored private var startedForStep = false
+    /// Whether a sound that clicks the beat itself has the click, to give
+    /// back when it stops.
+    @ObservationIgnored private var isLent = false
+
+    /// Stops a running click for a sound that clicks the beat itself, which
+    /// ``giveBack()`` starts again.
+    func lend() {
+        guard isRunning else { return }
+        toggle()
+        isLent = true
+    }
+
+    /// Starts the click a sound had (``lend()``), unless it has been the
+    /// person's or the step's to stop since.
+    func giveBack() {
+        if isLent { toggle() }
+    }
     /// The clicks a beat the steps set aside, to give back.
     @ObservationIgnored private var stepTime = StepTime()
 
@@ -96,7 +115,9 @@ final class MetronomeModel {
                 startedForStep = isRunning
             }
         } else if startedForStep {
+            // The step's click, even lent out, ends with the step.
             if isRunning { toggle() }
+            isLent = false
             startedForStep = false
         }
     }
