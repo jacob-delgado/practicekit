@@ -114,11 +114,12 @@ extension SessionModel {
 
     /// Keeps the run through as far as it is rated: as soon as it is
     /// marked, so a miss the person moves on from unanswered is kept as a
-    /// miss, and again as each question is answered.
+    /// miss, and again as each question is answered. Unsaved, the latest
+    /// rating alone is tried again, after the run itself.
     func keepRunThrough() {
         guard let rating = runThroughRating else { return }
         let step = record.orderedSteps[run.index]
-        problems.attempt(.notSaved("how your run through went")) { [journal] in
+        problems.attempt(.notSaved("how your run through went", of: step.id)) { [journal] in
             try journal.keepRunThrough(rating, in: step)
         }
     }

@@ -157,6 +157,13 @@ public struct ReviewRun: Equatable, Sendable {
         }
     }
 
+    /// Why a run through couldn't be kept.
+    public enum Failure: Error, Equatable {
+        /// The step's run, which the rating is of, isn't saved: its own
+        /// save failed. Tried again once it is.
+        case runNotSaved
+    }
+
     /// What the review played, as the step keeps it: "song:Harbor Road".
     public let item: String
     /// When it was played.
@@ -188,11 +195,11 @@ public struct ReviewRun: Equatable, Sendable {
 extension Journal {
     /// Keeps `step`'s run through, its first rep, as `rating` says: as
     /// soon as it is rated, and again as each question about it is
-    /// answered. Nothing for a step not played yet.
+    /// answered. Throws ``ReviewRun/Failure/runNotSaved`` while the step
+    /// has no rep saved: the run's own save failed.
     public func keepRunThrough(_ rating: ReviewRun.Rating, in step: SessionStep) throws {
-        guard let run = step.orderedReps.first, let session = step.session,
-            let personID = session.person?.id
-        else { return }
+        guard let run = step.orderedReps.first else { throw ReviewRun.Failure.runNotSaved }
+        guard let session = step.session, let personID = session.person?.id else { return }
         let runID = run.id
         if let kept = try context.fetch(
             FetchDescriptor<KeptRunThrough>(predicate: #Predicate { $0.repID == runID })
