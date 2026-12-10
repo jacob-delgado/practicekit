@@ -1,12 +1,13 @@
 import SwiftUI
 import Theory
 
-/// The circle in the Modes view: each note a home for the mode shown, and
-/// along an arc the seven modes made of its parent key's notes. Around the
-/// arc the notes stay and home moves.
+/// The circle in the Modes view: each note a key whose family of modes it
+/// shows, as on the Keys circle, and along an arc the seven modes that
+/// share the shown key's notes. Around the arc the notes stay and home
+/// moves.
 struct ModeCircle: View {
     let modal: ModalScale
-    let chooseHome: (PitchClass) -> Void
+    let chooseFamily: (Key) -> Void
     let choose: (ModalScale) -> Void
 
     var body: some View {
@@ -24,7 +25,7 @@ struct ModeCircle: View {
                 // Each note, then the mode the arc captions it with, so
                 // VoiceOver reads them in pairs round the circle.
                 ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, key in
-                    homeButton(key)
+                    familyButton(key.tonic)
                         .position(Self.point(center, radius: size * 0.31, index: index))
                     if let member = family.first(where: { $0.home == key.tonic }) {
                         caption(member)
@@ -60,13 +61,20 @@ struct ModeCircle: View {
             x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
     }
 
-    /// A note on the circle, which makes it home for the mode shown.
-    private func homeButton(_ key: Key) -> some View {
-        let isHome = key.tonic == modal.home
-        let made = ModalScale(home: key.tonic, mode: modal.mode)
-        let name = modal.homeName(key.tonic)
+    /// A note on the circle, which shows its major key's family: clicking
+    /// the D beside "Dorian" shows D major's modes, not a mode the arc
+    /// swings away to find. A note no key is written as (G♯) says which
+    /// it shows (A♭ major's).
+    private func familyButton(_ pitch: PitchClass) -> some View {
+        let isHome = pitch == modal.home
+        let name = modal.circleName(pitch)
+        let family = modal.familyKey(at: pitch)
+        let showing =
+            family.tonicName == name
+            ? "Show the modes of \(family.name)"
+            : "\(name), the same note as \(family.tonicName): show the modes of \(family.name)"
         return Button {
-            chooseHome(key.tonic)
+            chooseFamily(family)
         } label: {
             Text(name)
                 .font(.callout.weight(.semibold))
@@ -76,18 +84,9 @@ struct ModeCircle: View {
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .help(makeHome(name, made))
-        .accessibilityLabel(makeHome(name, made))
-        .accessibilityAddTraits(isHome ? .isSelected : [])
-    }
-
-    /// "Make F♯ home: G♭ Lydian, F♯ written as G♭": the circle writes a
-    /// note as the family does, and the scale it makes may be written the
-    /// other way, with fewer sharps or flats. Naming the note, not a scale
-    /// spelled from it, never names one that needs a double sharp.
-    private func makeHome(_ name: String, _ made: ModalScale) -> String {
-        let making = "Make \(name) home: \(made.name)"
-        return made.notes[0] == name ? making : "\(making), \(name) written as \(made.notes[0])"
+        .help(showing)
+        .accessibilityLabel(Spelling.spoken(showing))
+        .accessibilityAddTraits(family.tonic == modal.parent.tonic ? .isSelected : [])
     }
 
     /// One of the parent key's modes, outside the arc on its home.
@@ -140,7 +139,7 @@ private struct ArcBand: Shape {
 @MainActor
 private func modeCirclePreview(_ home: Int, _ mode: Mode) -> some View {
     ModeCircle(
-        modal: ModalScale(home: PitchClass(home), mode: mode), chooseHome: { _ in },
+        modal: ModalScale(home: PitchClass(home), mode: mode), chooseFamily: { _ in },
         choose: { _ in }
     )
     .frame(width: 360, height: 360)

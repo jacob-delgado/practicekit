@@ -107,7 +107,7 @@ struct LearnView: View {
         case .modes:
             VStack(spacing: 4) {
                 ModeCircle(
-                    modal: model.modal, chooseHome: { model.chooseHome($0) },
+                    modal: model.modal, chooseFamily: { model.chooseFamily($0) },
                     choose: { model.choose($0) }
                 )
                 .frame(width: circleSize, height: circleSize)
