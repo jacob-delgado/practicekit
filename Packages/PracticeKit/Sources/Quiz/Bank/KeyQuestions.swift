@@ -28,16 +28,32 @@ extension QuizBank {
     /// each (degree, shift): the nearby scales a student might give.
     /// A major scale's are Mixolydian (♭7), Lydian (♯4) and a minor third;
     /// a natural minor's are harmonic minor (♯7), Dorian (♯6) and a major
-    /// third.
+    /// third. Where one would need a double sharp or flat, or name a pitch
+    /// the scale already has, another note but home moves instead, as either
+    /// is ruled out on sight: G♭ major's B♭ lowered is B𝄫, raised it is B,
+    /// which C♭ already is.
     static func misspelled(_ notes: [String], moving changes: [(Int, Int)]) -> [String] {
-        changes.map { degree, shift in
+        let pitches = Set(notes.compactMap { PitchClass(name: $0) })
+        let instead = [1, 4, 5, 3, 2, 6].flatMap { [($0, -1), ($0, 1)] }
+        var scales: [String] = []
+        for (degree, shift) in changes + instead where scales.count < changes.count {
+            let note = moved(notes[degree], by: shift)
+            guard !Spelling.isDouble(note), let pitch = PitchClass(name: note),
+                !pitches.contains(pitch)
+            else { continue }
             var changed = notes
-            let note = notes[degree]
-            let pitch = PitchClass(name: note) ?? PitchClass(0)
-            changed[degree] = Spelling.name(
-                PitchClass(pitch.value + shift), stepsAbove: note, steps: 0)
-            return changed.joined(separator: " ")
+            changed[degree] = note
+            let scale = changed.joined(separator: " ")
+            if !scales.contains(scale) { scales.append(scale) }
         }
+        return scales
+    }
+
+    /// `note` a half step up or down, on the same letter: "B♭" by -1 is
+    /// "B𝄫", by 1 "B".
+    private static func moved(_ note: String, by shift: Int) -> String {
+        let pitch = PitchClass(name: note) ?? PitchClass(0)
+        return Spelling.name(PitchClass(pitch.value + shift), stepsAbove: note, steps: 0)
     }
 
     static let majorNearby = [(6, -1), (3, 1), (2, -1)]
