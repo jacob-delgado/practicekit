@@ -178,13 +178,16 @@ public struct SongInfo: Equatable, Sendable {
         stored["bpm_found"] = isTempoConfirmed ? foundTempoBPM : nil
     }
 
-    /// Writes the info's tuning and tags over `stored`, the file's keys.
+    /// Writes the info's tuning and tags over `stored`, the file's keys. A
+    /// tag the info doesn't have keeps the one there: a song imported again
+    /// from a file with no tags keeps those it had, which its lyrics are
+    /// found by.
     private func write(_ stored: [String: Any], to url: URL) throws {
         var stored = stored
         stored["tuning"] = tuningOffset?.value
-        stored["title"] = title
-        stored["artist"] = artist
-        stored["album"] = album
+        stored["title"] = title ?? stored["title"]
+        stored["artist"] = artist ?? stored["artist"]
+        stored["album"] = album ?? stored["album"]
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let data = try JSONSerialization.data(
