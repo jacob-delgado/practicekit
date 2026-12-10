@@ -71,3 +71,28 @@ public enum PracticeStep: Hashable, Sendable {
         if case .drill(.scale(let choice)) = self { choice } else { nil }
     }
 }
+
+extension PracticeStep {
+    /// What counts as a clean run of it, said beside Clean and Miss: what
+    /// goes wrong in what is played. Only a chord board marks strings ×.
+    public var cleanMeans: String {
+        switch self {
+        case .drill(.scale):
+            Self.clean("every note rings, no buzz, each one even, in time, no stops")
+        case .drill(.changes):
+            Self.clean("every string of the new chord rings (those marked × stay silent)")
+        case .drill(.warmUp): Self.clean("every note clear and even, in time, no stops")
+        default: Self.cleanMeansOfAnyRun
+        }
+    }
+
+    /// What counts as clean in anything played: right notes, as a wrong
+    /// chord played clearly isn't clean; no stray strings, the commonest
+    /// fault of a strum.
+    public static let cleanMeansOfAnyRun = clean(
+        "right notes, each clear, no stray strings, in time, no stops")
+
+    private static func clean(_ means: String) -> String {
+        "Clean: \(means). Unsure? Call it a miss."
+    }
+}

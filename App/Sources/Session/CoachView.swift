@@ -30,7 +30,7 @@ struct CoachView: View {
                 }
                 leftOffTempo
                 // Above the buttons it decides.
-                Text(Rep.cleanMeans)
+                Text(model.practiceStep.cleanMeans)
                 if model.coldRunIsOverALoop {
                     TintedIconLabel.problem(
                         "Today's cold run is the whole song: clear the loop first.")
@@ -86,7 +86,7 @@ struct CoachView: View {
                     Button("Save Loop as Section…") { player?.isNamingLoop = true }
                         .help("Name the loop as a section, so Progress shows its runs (⌥⌘S)")
                 }
-                Text(Rep.cleanMeans)
+                Text(model.practiceStep.cleanMeans)
                 RunButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             }
@@ -501,14 +501,7 @@ private func coachPreview(
 }
 
 extension Rep {
-    /// What counts as clean, said beside Clean and Miss wherever they are.
-    static let cleanMeans = "\(cleanDefinition) Unsure? Call it a miss."
     /// What a pass says, under it where no tempo goes with it: a day's
     /// pass could be a good day, so it claims no more than today.
     static let passedMeans = "That wasn't luck."
-    /// Right notes, since a wrong chord played clearly isn't clean; no
-    /// stray strings, the commonest fault of a strum, the strings a chord
-    /// box marks × among them.
-    private static let cleanDefinition =
-        "Clean: right notes, each clear, no stray strings (those marked × stay silent), in time, no stops."
 }
