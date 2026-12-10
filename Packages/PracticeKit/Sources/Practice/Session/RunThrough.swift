@@ -67,13 +67,14 @@ public struct RunThrough: Equatable, Sendable {
     }
 
     /// The missed run kept going to the end, or not: asks where it slipped
-    /// among `parts`, or with none, is rated.
+    /// among `parts`; with none, or one, there is nothing to ask, and it is
+    /// rated, slipped in the one.
     public mutating func answer(keptGoing: Bool, parts: [SongFocus.Part]) throws(Failure) {
         guard phase == .askingIfItKeptGoing else { throw .notAsked }
         let ending = keptGoing ? Ending.keptGoing : .stopped
         phase =
-            parts.isEmpty
-            ? .rated(ending, slippedIn: nil) : .askingWhereItSlipped(ending, among: parts)
+            parts.count > 1
+            ? .askingWhereItSlipped(ending, among: parts) : .rated(ending, slippedIn: parts.first)
     }
 
     /// The run slipped in `part`, or nil when the person skips saying:

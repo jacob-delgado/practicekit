@@ -57,6 +57,18 @@ struct RunThroughTests {
         #expect(runThrough.phase == .rated(.stopped, slippedIn: nil))
     }
 
+    @Test func aRunThroughOnePartSlippedInIt() throws {
+        // Arrange
+        var runThrough = RunThrough()
+        try runThrough.mark(.miss)
+
+        // Act
+        try runThrough.answer(keptGoing: true, parts: [Self.bridge])
+
+        // Assert
+        #expect(runThrough.phase == .rated(.keptGoing, slippedIn: Self.bridge))
+    }
+
     @Test(arguments: [bridge, nil])
     func whereItSlippedRatesIt(part: SongFocus.Part?) throws {
         // Arrange
@@ -98,9 +110,10 @@ struct RunThroughTests {
         // Arrange
         var runThrough = RunThrough()
         try runThrough.mark(.miss)
-        try runThrough.answer(keptGoing: true, parts: [Self.verse])
+        try runThrough.answer(keptGoing: true, parts: [Self.verse, Self.bridge])
+        let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 20...40)
 
         // Act & Assert
-        #expect(throws: RunThrough.Failure.noSuchPart) { try runThrough.slipped(in: Self.bridge) }
+        #expect(throws: RunThrough.Failure.noSuchPart) { try runThrough.slipped(in: chorus) }
     }
 }
