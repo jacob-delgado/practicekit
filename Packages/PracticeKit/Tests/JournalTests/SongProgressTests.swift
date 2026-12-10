@@ -81,4 +81,32 @@ struct SongProgressTests {
         // Assert
         #expect(since == ["Song A": Self.start + 864_000])
     }
+
+    @Test func aSongCanBePlayedFromWhenItReachedAbleToPlayThoughFullyLearnedLater() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.workingOn, of: "Song A", for: sam, at: Self.start)
+        try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 100)
+
+        // Act
+        try journal.setStatus(.fullyLearned, of: "Song A", for: sam, at: Self.start + 200)
+
+        // Assert
+        #expect(try journal.canPlayDates(for: sam) == ["Song A": Self.start + 100])
+    }
+
+    @Test func aSongMovedBackAndLearnedAgainCanBePlayedFromTheSecondTime() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start)
+        try journal.setStatus(.workingOn, of: "Song A", for: sam, at: Self.start + 100)
+
+        // Act
+        try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 200)
+
+        // Assert: its playing before starts over
+        #expect(try journal.canPlayDates(for: sam) == ["Song A": Self.start + 200])
+    }
 }

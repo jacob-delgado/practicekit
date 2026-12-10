@@ -26,7 +26,9 @@ public final class SongProgress {
     public var songPath = ""
     /// The status, as a ``Status`` raw value.
     public var statusValue = Status.wantToLearn.rawValue
-    /// When the song first reached Can play, if it has.
+    /// When the song reached Can play, if it can be played: the last
+    /// time it came in from outside the group, as a song moved back to
+    /// Working On and learned again starts over.
     public var canPlaySince: Date?
     /// When the status last changed.
     public var changedAt = Date.now
