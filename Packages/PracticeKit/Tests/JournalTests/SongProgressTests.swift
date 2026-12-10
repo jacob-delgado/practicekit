@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import SwiftData
 import Testing
 
 @MainActor
@@ -213,6 +214,47 @@ struct SongProgressTests {
         // Assert: one place for the song, the later
         #expect(try apart.journal.statuses(for: apart.person) == ["Song A": status])
         #expect(try apart.journal.archive().songProgress.count == 1)
+    }
+
+    /// A journal's store in `folder` with Song A placed twice for Sam, as
+    /// an earlier restore could leave it: Working On since +100, and,
+    /// under another id, able to play since the start.
+    private static func storePlacingSongATwice(in folder: URL) throws -> URL {
+        let url = Journal.url(inLibrary: folder)
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let schema = Schema(versionedSchema: JournalSchemaV25.self)
+        let container = try ModelContainer(
+            for: schema,
+            configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+        let sam = Person(name: "Sam", role: .student, color: "blue")
+        container.mainContext.insert(sam)
+        container.mainContext.insert(
+            SongProgress(person: sam, songPath: "Song A", status: .workingOn, at: start + 100))
+        container.mainContext.insert(
+            SongProgress(person: sam, songPath: "Song A", status: .ableToPlay, at: start))
+        try container.mainContext.save()
+        return url
+    }
+
+    @Test func aSongPlacedTwiceIsPlacedOnceWhereItWasLastPut() throws {
+        // Arrange
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "SongProgressTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = try Self.storePlacingSongATwice(in: folder)
+
+        // Act
+        let journal = try Journal(url: url)
+
+        // Assert: placed once, where it was last put, counting from when
+        // it could first be played
+        let sam = try #require(try journal.people().first)
+        #expect(try journal.archive().songProgress.count == 1)
+        #expect(try journal.statuses(for: sam) == ["Song A": .workingOn])
+        try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 60, seconds: 60)
+        try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 200)
+        #expect(try journal.time(on: "Song A", for: sam).revisits == 1)
     }
 
     @Test func aRestoredSongAlreadyPlacedKeepsWhenItFirstCouldBePlayed() throws {
