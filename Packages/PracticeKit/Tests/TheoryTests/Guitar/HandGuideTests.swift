@@ -110,4 +110,43 @@ struct HandGuideTests {
         // Assert
         #expect(atTheNut == isBoxOne)
     }
+
+    struct SameShape: CustomTestStringConvertible, Sendable {
+        let scale: Scale, position: ScalePosition
+        let known: Scale, knownPosition: ScalePosition
+        let frets: Int?
+        var testDescription: String {
+            "\(scale.name) \(position.name) from \(known.name) \(knownPosition.name)"
+        }
+    }
+
+    /// G major pentatonic's position 1 is A minor pentatonic's box 2 five
+    /// frets lower, C major pentatonic's box 1 is it on its frets, E blues'
+    /// open position is A blues' box 1 at the nut; A minor's box 1 is not
+    /// its box 2.
+    @Test(arguments: [
+        SameShape(
+            scale: Scale(key: PitchClass(7), type: .majorPentatonic), position: .number(1),
+            known: Scale(key: PitchClass(9), type: .minorPentatonic), knownPosition: .number(2),
+            frets: -5),
+        SameShape(
+            scale: Scale(key: PitchClass(0), type: .majorPentatonic), position: .number(1),
+            known: Scale(key: PitchClass(9), type: .minorPentatonic), knownPosition: .number(2),
+            frets: 0),
+        SameShape(
+            scale: Scale(key: PitchClass(4), type: .blues), position: .open,
+            known: Scale(key: PitchClass(9), type: .blues), knownPosition: .number(1), frets: -5),
+        SameShape(
+            scale: Scale(key: PitchClass(9), type: .minorPentatonic), position: .number(1),
+            known: Scale(key: PitchClass(9), type: .minorPentatonic), knownPosition: .number(2),
+            frets: nil),
+    ])
+    func aShapeIsKnownWhereverItSits(each: SameShape) {
+        // Act
+        let frets = Fretboard.shift(
+            from: each.known, in: each.knownPosition, to: each.scale, in: each.position)
+
+        // Assert
+        #expect(frets == each.frets)
+    }
 }

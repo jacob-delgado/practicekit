@@ -90,14 +90,30 @@ extension Fretboard {
     /// nut where the first finger would be: E minor pentatonic open is the
     /// box 1 learned at fret 5 for A minor.
     public static func isPositionOneAtTheNut(_ scale: Scale) -> Bool {
-        shape(of: scale, in: .open) == shape(of: scale, in: .number(1))
+        shift(from: scale, in: .number(1), to: scale, in: .open) != nil
+    }
+
+    /// How many frets `known` in `knownPosition` moves, up or (negative)
+    /// down, to play `scale` in `position`, when the two are one shape
+    /// string for string: G major pentatonic's position 1 is A minor
+    /// pentatonic's box 2 five frets lower. Nil when the shapes differ.
+    public static func shift(
+        from known: Scale, in knownPosition: ScalePosition, to scale: Scale,
+        in position: ScalePosition
+    ) -> Int? {
+        let known = shape(of: known, in: knownPosition)
+        let played = shape(of: scale, in: position)
+        guard known.places == played.places else { return nil }
+        return played.lowest - known.lowest
     }
 
     /// Each note of `scale` in `position` as its string and its fret above
-    /// the position's lowest.
-    private static func shape(of scale: Scale, in position: ScalePosition) -> Set<[Int]> {
+    /// the position's lowest, and that lowest fret.
+    private static func shape(
+        of scale: Scale, in position: ScalePosition
+    ) -> (places: Set<[Int]>, lowest: Int) {
         let notes = notes(of: scale, in: position).inPosition
         let lowest = notes.map(\.fret).min() ?? 0
-        return Set(notes.map { [$0.string, $0.fret - lowest] })
+        return (Set(notes.map { [$0.string, $0.fret - lowest] }), lowest)
     }
 }

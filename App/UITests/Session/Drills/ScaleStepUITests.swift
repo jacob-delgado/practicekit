@@ -202,6 +202,16 @@ final class ScaleStepUITests: XCTestCase {
             app.descendants(matching: .any)[
                 "Now: Up and down, one note per click at 80 BPM. 5 clean in a row to go."
             ].exists)
+        // Assert: its how-to names the box passed yesterday as its shape
+        let yourBox = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "(label BEGINSWITH %@ AND label ENDSWITH %@) OR (value BEGINSWITH %@ AND value ENDSWITH %@)",
+                "Same shape as your A minor pentatonic (box 1), passed ",
+                ", with the nut doing your first finger's job.",
+                "Same shape as your A minor pentatonic (box 1), passed ",
+                ", with the nut doing your first finger's job."))
+        XCTAssertTrue(yourBox.firstMatch.exists)
     }
 
     /// Text that says `words`, whether macOS reads it as a label or a

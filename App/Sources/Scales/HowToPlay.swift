@@ -9,11 +9,14 @@ struct HowToPlay: View {
     let step: ScaleStep
     /// The part of the gate being played, which the click line follows.
     var part: GatePart?
+    /// The scales passed, each id with its day, so a shape already known
+    /// is named as the person's own.
+    var passed: [String: Date] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("How to play it").font(.headline)
-            HowToPlayLines(step: step, part: part)
+            HowToPlayLines(step: step, part: part, passed: passed)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("How to play it")
@@ -39,6 +42,7 @@ struct FoldedHowToPlay: View {
 private struct HowToPlayLines: View {
     let step: ScaleStep
     var part: GatePart?
+    var passed: [String: Date] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -47,7 +51,7 @@ private struct HowToPlayLines: View {
     }
 
     private var lines: [String] {
-        [shapeLine].compactMap(\.self) + [Self.frettingLine, handLine] + reachLines
+        [shapeLine, linkLine].compactMap(\.self) + [Self.frettingLine, handLine] + reachLines
             + [movesLine, stretchLine].compactMap(\.self)
             + [Self.pickingLine, step.clickAdvice(during: part), Self.evennessLine]
             + [colorLine].compactMap(\.self)
@@ -56,16 +60,35 @@ private struct HowToPlayLines: View {
             ]
     }
 
-    /// A mode is its home's major or minor in the same shape, a note changed.
+    /// A mode is its home's major or minor in the same shape, a note
+    /// changed: the person's own, with the day it passed, once passed.
     private var shapeLine: String? {
-        guard let mode = step.scale.type.mode, let yardstick = mode.yardstick.scaleType else {
-            return nil
-        }
+        guard let mode = step.scale.type.mode, let yardstick = step.yardstick else { return nil }
         let changes = ModalScale(home: step.scale.key, mode: mode).changes
             .map { "\($0.note) in place of each \($0.instead)" }
+            .joined(separator: " and ")
+        guard let day = passed[yardstick.id] else {
+            return "Play \(yardstick.scale.name)'s \(yardstick.placeName) with \(changes)."
+        }
         return
-            "Play \(Scale(key: step.scale.key, type: yardstick).name)'s \(step.position.name) with "
-            + changes.joined(separator: " and ") + "."
+            "Same shape as your \(yardstick.titleInASentence), passed \(ScalePathCard.day(day)), "
+            + "with \(changes)."
+    }
+
+    /// "Same shape as your A minor pentatonic (box 2), passed Nov 20, 5
+    /// frets lower.": a shape already passed, wherever it sits.
+    private var linkLine: String? {
+        guard let link = step.sameShape(amongPassed: passed) else { return nil }
+        let your =
+            "Same shape as your \(link.passed.titleInASentence), passed \(ScalePathCard.day(link.passedOn))"
+        let frets = abs(link.frets) == 1 ? "1 fret" : "\(abs(link.frets)) frets"
+        return switch link.frets {
+        case 0:
+            "\(your): the same notes on the same frets, with \(step.scale.notes.first ?? "") as home."
+        case _ where step.position == .open: "\(your), with the nut doing your first finger's job."
+        case ..<0: "\(your), \(frets) lower."
+        default: "\(your), \(frets) higher."
+        }
     }
 
     private var hand: HandGuide { Fretboard.hand(for: step.scale, in: step.position) }
@@ -73,8 +96,9 @@ private struct HowToPlayLines: View {
     private var handLine: String {
         if step.position == .open {
             let boxOne =
-                Fretboard.isPositionOneAtTheNut(step.scale)
-                ? " It is the position 1 shape, with the nut doing your first finger's job." : ""
+                linkLine == nil && Fretboard.isPositionOneAtTheNut(step.scale)
+                ? " It is the \(ScaleStep(step.scale, .number(1)).placeName) shape, with the nut doing "
+                    + "your first finger's job." : ""
             return "\(Self.fretsLine(hand.fingers)). Play the open strings too (the circles at "
                 + "the left), stopping each note as the next begins.\(boxOne)"
         }
@@ -174,6 +198,24 @@ private func howToPlayPreview(
 
 #Preview("G Mixolydian, position 1") {
     howToPlayPreview(Scale(key: PitchClass(7), type: .mixolydian), .number(1))
+}
+
+#Preview("G major pentatonic, position 1: box 2 passed") {
+    HowToPlay(
+        step: ScaleStep(Scale(key: PitchClass(7), type: .majorPentatonic), .number(1)),
+        passed: ["9-minorPentatonic-1": .now, "9-minorPentatonic-2": .now]
+    )
+    .frame(width: 600, alignment: .leading)
+    .padding()
+}
+
+#Preview("A Dorian, position 1: A natural minor passed") {
+    HowToPlay(
+        step: ScaleStep(Scale(key: PitchClass(9), type: .dorian), .number(1)),
+        passed: ["9-naturalMinor-1": .now.addingTimeInterval(-86_400 * 20)]
+    )
+    .frame(width: 600, alignment: .leading)
+    .padding()
 }
 
 #Preview("A natural minor, position 1: a reach back") {
