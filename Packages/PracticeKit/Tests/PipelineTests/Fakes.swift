@@ -31,6 +31,31 @@ final class FakeSeparator: StemSeparating {
     }
 }
 
+/// Separates as ``FakeSeparator`` does once let go: until then, the
+/// import it serves waits midway, as through a minutes-long separation.
+final class HeldSeparator: StemSeparating {
+    private let started = AsyncStream<Void>.makeStream()
+    private let release = AsyncStream<Void>.makeStream()
+
+    func separate(
+        _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [Stem: AudioSamples] {
+        started.continuation.yield()
+        for await _ in release.stream { break }
+        return try await FakeSeparator().separate(audio, progress: progress)
+    }
+
+    /// Returns once a separation has begun.
+    func untilStarted() async {
+        for await _ in started.stream { return }
+    }
+
+    /// Lets the separation held finish.
+    func letGo() {
+        release.continuation.yield()
+    }
+}
+
 /// A throwaway folder for one test, removed when the test's `defer` runs.
 struct Workspace {
     let url: URL

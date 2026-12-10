@@ -90,6 +90,14 @@ public enum LibraryScanner {
 
     private static let markers = ["stems", "mixes", "info.json"]
 
+    /// Whether `folder` is a song's own, as the library lists it: it holds
+    /// the song's tracks, its mixes or its info. A folder of songs isn't.
+    public static func isSong(_ folder: URL, fileManager: FileManager = .default) -> Bool {
+        markers.contains {
+            fileManager.fileExists(atPath: folder.appending(path: $0).path(percentEncoded: false))
+        }
+    }
+
     private static func children(of folder: URL, fileManager: FileManager) throws -> [URL] {
         try fileManager.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: [.isDirectoryKey],
