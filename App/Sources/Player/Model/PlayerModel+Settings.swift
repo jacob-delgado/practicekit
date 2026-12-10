@@ -57,7 +57,9 @@ extension PlayerModel {
     }
 
     private func save(_ settings: SongSettings, to folder: URL) {
-        problems.attempt(.notSaved("\(song.name)'s mix and speed", of: folder)) {
+        problems.attempt(
+            .notSaved("\(song.name)'s mix and speed", of: SongSettings.url(in: folder))
+        ) {
             try settings.save(to: folder)
         }
     }

@@ -6,6 +6,7 @@ import Library
 import Observation
 import Practice
 import SongTempo
+import Tabs
 import Theory
 
 /// One open song: its player, its controls and what the views show.
@@ -96,7 +97,7 @@ final class PlayerModel {
     var songTuning = SongTuning() {
         didSet {
             let (tuning, folder) = (songTuning, song.folder)
-            problems.attempt(.notSaved("\(song.name)'s tuning", of: folder)) {
+            problems.attempt(.notSaved("\(song.name)'s tuning", of: SongTuning.url(in: folder))) {
                 try tuning.save(to: folder)
             }
         }
@@ -243,6 +244,7 @@ final class PlayerModel {
     /// A song file that couldn't be read, and how to read it again.
     private struct UnreadFile {
         let what: String
+        let url: URL
         let error: any Error
         let read: @MainActor (PlayerModel) throws -> Void
     }
@@ -254,34 +256,18 @@ final class PlayerModel {
         self.problems = problems
         chordLane = ChordLane(folder: song.folder)
         tabLane = TabLane(folder: song.folder)
-        let name = song.name
-        read("\(name)'s sections") { $0.sections = try SongSections.load(from: $0.song.folder) }
-        read("\(name)'s lyrics") { $0.lyrics = try SongLyrics.load(from: $0.song.folder) }
-        read("\(name)'s chords") { try $0.chordLane.read() }
-        read("\(name)'s tab") { try $0.tabLane.read() }
-        read("\(name)'s mix and speed") { try $0.applySavedSettings() }
-    }
-
-    /// Reads one of the song's files with `read`, keeping a failure to say
-    /// once the player shows: the model is made in its view's init, which
-    /// SwiftUI reruns on every redraw, so it can't touch the window's notice.
-    private func read(_ what: String, _ read: @escaping @MainActor (PlayerModel) throws -> Void) {
-        do {
-            try read(self)
-        } catch {
-            unreadFiles.append(UnreadFile(what: what, error: error, read: read))
+        let (name, folder) = (song.name, song.folder)
+        read("\(name)'s sections", SongSections.url(in: folder)) {
+            $0.sections = try SongSections.load(from: $0.song.folder)
         }
-    }
-
-    /// Says the song's files that couldn't be read as the player was made;
-    /// Try Again reads each afresh.
-    private func sayUnreadFiles() {
-        for file in unreadFiles {
-            problems.songFileFailed(file.what, file.error) { [weak self] in
-                if let self { try file.read(self) }
-            }
+        read("\(name)'s lyrics", SongLyrics.url(in: folder)) {
+            $0.lyrics = try SongLyrics.load(from: $0.song.folder)
         }
-        unreadFiles = []
+        read("\(name)'s chords", ChordTimeline.url(in: folder)) { try $0.chordLane.read() }
+        read("\(name)'s tab", SongTab.url(in: folder)) { try $0.tabLane.read() }
+        read("\(name)'s mix and speed", SongSettings.url(in: folder)) {
+            try $0.applySavedSettings()
+        }
     }
 
     /// How many times the person asked to load the song again; the view
@@ -377,6 +363,36 @@ final class PlayerModel {
     private func applyPitch() {
         let correction = correctsTuning ? -(song.info.tuningOffset?.value ?? 0) : 0
         player?.transpose = Semitones(Double(keyShift.semitones) + correction)
+    }
+}
+
+/// Reading the song's own files as the player is made.
+extension PlayerModel {
+    /// Reads `file`, one of the song's files, with `read`, keeping a
+    /// failure to say once the player shows: the model is made in its
+    /// view's init, which SwiftUI reruns on every redraw, so it can't
+    /// touch the window's notice. One read since it couldn't be may be
+    /// saved over again.
+    private func read(
+        _ what: String, _ file: URL, _ read: @escaping @MainActor (PlayerModel) throws -> Void
+    ) {
+        do {
+            try read(self)
+            problems.noteRead(file)
+        } catch {
+            unreadFiles.append(UnreadFile(what: what, url: file, error: error, read: read))
+        }
+    }
+
+    /// Says the song's files that couldn't be read as the player was made;
+    /// Try Again reads each afresh.
+    private func sayUnreadFiles() {
+        for file in unreadFiles {
+            problems.songFileFailed(file.what, file: file.url, file.error) { [weak self] in
+                if let self { try file.read(self) }
+            }
+        }
+        unreadFiles = []
     }
 }
 
@@ -480,7 +496,7 @@ extension PlayerModel {
     /// Keeps the sections beside the song.
     private func saveSections() {
         let (sections, folder) = (sections, song.folder)
-        problems.attempt(.notSaved("\(song.name)'s sections", of: folder)) {
+        problems.attempt(.notSaved("\(song.name)'s sections", of: SongSections.url(in: folder))) {
             try sections.save(to: folder)
         }
     }

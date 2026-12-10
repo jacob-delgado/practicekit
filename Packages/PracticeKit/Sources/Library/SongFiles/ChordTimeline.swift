@@ -104,7 +104,9 @@ public struct ChordTimeline: Equatable, Sendable, Codable {
         return kept
     }
 
-    static func url(in songFolder: URL) -> URL {
+    /// The file the chords found are kept in, beside the song in
+    /// `songFolder`.
+    public static func url(in songFolder: URL) -> URL {
         songFolder.appending(path: "chord-timeline.json")
     }
 

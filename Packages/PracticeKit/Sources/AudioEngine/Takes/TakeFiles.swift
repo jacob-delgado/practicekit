@@ -170,7 +170,8 @@ public enum TakeFiles {
         folder(in: songFolder).appending(path: "\(id.uuidString).flac")
     }
 
-    private static func index(in songFolder: URL) -> URL {
+    /// The file listing the takes of the song in `songFolder`.
+    public static func index(in songFolder: URL) -> URL {
         folder(in: songFolder).appending(path: "takes.json")
     }
 

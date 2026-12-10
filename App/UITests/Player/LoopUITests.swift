@@ -88,6 +88,34 @@ final class LoopUITests: XCTestCase {
     }
 
     @MainActor
+    func testALoopIsntSavedOverSectionsThatCouldntBeRead() throws {
+        // Arrange: a song whose sections couldn't be read, its opening
+        // looped
+        let app = FixtureLibrary(songs: ["Song Parts"], lockedFile: "Song Parts/sections.json")
+            .launch()
+        app.outlines["Songs"].staticTexts["Song Parts"].click()
+        let banner = app.descendants(matching: .any)["Library problem"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(Self.clockMoved(in: app))
+        app.typeKey("]", modifierFlags: [])
+
+        // Act: save it as a section
+        app.typeKey("s", modifierFlags: [.command, .option])
+        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].waitForExistence(timeout: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Intro")
+        app.sheets.buttons["Save"].click()
+
+        // Assert: refused, as it would replace them, and said
+        let refused = "Didn't save Song Parts's sections: its file couldn't be read"
+        XCTAssertTrue(
+            banner.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", refused, refused)
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testALoopSavedAsASectionAppearsAboveTheWaveform() throws {
         // Arrange: loop the opening second
         let app = launch()

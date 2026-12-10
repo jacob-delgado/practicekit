@@ -63,6 +63,12 @@
                 try? Data().write(to: folder.appending(path: ".practicekit"))
             }
             for song in names(parts.first) { write(song, in: folder) }
+            // One of a song's files that can't be read: no one may read it.
+            if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_FILE"] {
+                try? FileManager.default.setAttributes(
+                    [.posixPermissions: 0],
+                    ofItemAtPath: folder.appending(path: locked).path(percentEncoded: false))
+            }
             // A folder of songs that can't be opened: no one may read it.
             if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_FOLDER"] {
                 let lockedFolder = folder.appending(path: locked, directoryHint: .isDirectory)
