@@ -15,7 +15,7 @@ struct CoachView: View {
                 // The step above says what Clean is from memory: the
                 // shape kept, not a song's every note.
                 Text("From memory: one run, judged on its own. It isn't one of the clean in a row.")
-                RunButtons { model.record($0) }
+                MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             } else if model.coach.awaitsFirstRun {
                 Text(
@@ -37,7 +37,7 @@ struct CoachView: View {
                     Button("Clear Loop") { player?.setLoop(nil) }
                         .help("Clear Loop (\\)")
                 }
-                RunButtons { model.record($0) }
+                MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             } else if model.coach.isDone {
                 ColdRunDone(model: model)
@@ -87,7 +87,7 @@ struct CoachView: View {
                         .help("Name the loop as a section, so Progress shows its runs (⌥⌘S)")
                 }
                 Text(model.practiceStep.cleanMeans)
-                RunButtons { model.record($0) }
+                MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             }
             // A step with nothing left to play has nothing to help with.
@@ -248,53 +248,6 @@ private struct FirstRunLine: View {
             // Wrapped in the narrow panel beside the steps, never cut short.
             .fixedSize(horizontal: false, vertical: true)
         }
-    }
-}
-
-/// Clean and Miss, the cold run's too, each with its key beside it, since
-/// a hand on the guitar reaches for a key, not the pointer: in a row, or
-/// one under the other where a row doesn't fit.
-private struct RunButtons: View {
-    let record: (Rep) -> Void
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack { buttons }
-            VStack(alignment: .leading) { buttons }
-        }
-    }
-
-    @ViewBuilder
-    private var buttons: some View {
-        HStack(spacing: 4) {
-            Button("Clean") { record(.clean) }
-                .help("Clean (Return)")
-                .accessibilityHint("Or press Return.")
-            KeyCap(symbol: "↩", key: "Return")
-        }
-        HStack(spacing: 4) {
-            Button("Miss") { record(.miss) }
-                .help("Miss (Delete)")
-                .accessibilityHint("Or press Delete.")
-            KeyCap(symbol: "⌫", key: "Delete")
-        }
-    }
-}
-
-/// A key as the keyboard marks it ("↩ Return"), on a faint fill: an
-/// outline would read as a small button. VoiceOver skips it, as the
-/// button's hint says the key.
-private struct KeyCap: View {
-    let symbol: String
-    let key: String
-
-    var body: some View {
-        Text("\(symbol) \(key)")
-            .font(.caption)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .background(.quaternary, in: .rect(cornerRadius: 4))
-            .accessibilityHidden(true)
     }
 }
 
