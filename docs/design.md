@@ -1412,7 +1412,10 @@ read as written.
   darker shares its notes with the key one step counterclockwise."
   Beside it: the
   mode's name and feel, what it is, and a ladder of the seven modes on the
-  same home, brighter to darker, each one note lower than the last (*One
+  same home, each written as it is wherever it is reached, with the
+  fewer sharps or flats (G♭ Lydian, then F♯ Ionian, as F♯ major is
+  written; the step says *Same home note, written F♯ from here.*),
+  brighter to darker, each one note lower than the last (*One
   step darker than G Ionian: F♯ becomes F.*), each rung labeled with the
   mode, its feel ("bluesy major") and the note its step lowers ("♭7"),
   VoiceOver reading all three as a sentence, under "Brighter to darker;

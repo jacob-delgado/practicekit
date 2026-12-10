@@ -109,14 +109,13 @@ struct ModalScaleTests {
     @Test(arguments: Mode.allCases.filter { $0 != .lydian })
     func eachDarkerModeLowersOneNoteAHalfStep(mode: Mode) {
         // Act
-        let pairs = Self.everyHome.map {
-            (
-                ModalScale(home: $0, mode: mode),
-                ModalScale(home: $0, mode: Mode.allCases[mode.brightness - 1])
-            )
+        let pairs = Self.everyHome.map { home in
+            let darker = ModalScale(home: home, mode: mode)
+            return (darker, ModalScale(home: home, mode: Mode.allCases[mode.brightness - 1]))
         }
 
-        // Assert: one pitch differs, a half step lower
+        // Assert: one pitch differs, a half step lower, from the brighter
+        // mode on home as it is written alone
         for (darker, brighter) in pairs {
             let lowered = zip(darker.pitches, brighter.pitches).filter { $0 != $1 }
             #expect(lowered.count == 1, "\(darker.name)")
@@ -125,8 +124,23 @@ struct ModalScaleTests {
         }
     }
 
+    @Test func aStepDarkerIsFromTheBrighterModeOnHomeAsItIsWritten() throws {
+        // Arrange: G♭ Ionian, as G♭ major writes it
+        let ionian = try #require(Key(named: "G♭")).mode(.ionian)
+
+        // Act
+        let step = ionian.darkerStep
+
+        // Assert: from G♭ Lydian, never F♯ Lydian's B♯
+        #expect(
+            step
+                == ModalScale.DarkerStep(
+                    brighter: "G♭ Lydian", from: "C", to: "C♭", degree: "4", rewritesHome: false))
+    }
+
     @Test func aStepThatRewritesHomeSaysSo() {
-        // Act: G♭ Lydian, one step darker, is written F♯ major
+        // Act: F♯ Ionian, as F♯ major is written, one step darker than G♭
+        // Lydian, whose five flats beat F♯ Lydian's seven sharps
         let step = ModalScale(home: PitchClass(6), mode: .ionian).darkerStep
 
         // Assert
@@ -161,6 +175,17 @@ struct ModalScaleTests {
         #expect(lydian.chords().map(\.numeral) == ["I", "II", "iii", "♯iv°", "V", "vi", "vii"])
         #expect(
             phrygian.chords().map(\.numeral) == ["i", "♭II", "♭III", "iv", "v°", "♭VI", "♭vii"])
+    }
+
+    @Test(arguments: 0..<12)
+    func aPentatonicIsNamedAsItsModeWritesHome(home: Int) {
+        // Act
+        let named = Mode.allCases.map { ModalScale(home: PitchClass(home), mode: $0) }
+            .compactMap { scale in scale.fromPentatonic.map { (scale.notes[0], $0.name) } }
+
+        // Assert
+        #expect(!named.isEmpty)
+        for (written, name) in named { #expect(name.hasPrefix(written + " "), "\(name)") }
     }
 
     @Test func aModeIsAPentatonicYouKnowPlusTwoNotes() throws {
@@ -207,14 +232,19 @@ struct ModalScaleTests {
         #expect(names == ["D♭", "F♯"])
     }
 
-    @Test func aNoteOnTheCircleShowsTheKeyWrittenAsItIsWhereThereIsOne() throws {
-        // Arrange: C♯ Phrygian, whose notes are A major's
+    @Test func aNoteOnTheCircleShowsTheKeyWrittenAsItIsUnlessThatHasSevenMarks() throws {
+        // Arrange: C♯ Phrygian, whose notes are A major's, and G♭ Ionian,
+        // as G♭ major writes it
         let phrygian = ModalScale(home: try #require(PitchClass(name: "C♯")), mode: .phrygian)
+        let ionian = try #require(Key(named: "G♭")).mode(.ionian)
 
         // Act
-        let keys = [1, 8, 6].map { phrygian.familyKey(at: PitchClass($0)).name }
+        let sharps = [1, 8, 6].map { phrygian.familyKey(at: PitchClass($0)).name }
+        let flats = [6, 11].map { ionian.familyKey(at: PitchClass($0)).name }
 
-        // Assert: C♯ major has a key signature; G♯ major has none, so A♭'s
-        #expect(keys == ["C♯ major", "A♭ major", "F♯ major"])
+        // Assert: the circle's D♭ and B for C♯ and C♭, never seven sharps
+        // or flats; G♯ major has no signature, so A♭'s
+        #expect(sharps == ["D♭ major", "A♭ major", "F♯ major"])
+        #expect(flats == ["G♭ major", "B major"])
     }
 }

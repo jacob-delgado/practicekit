@@ -105,4 +105,26 @@ struct ModeSentencesTests {
         #expect(brief == "D♯ minor (the same as E♭ minor) with E, not E♯.")
         #expect(bridge?.hasPrefix("D♯ Phrygian is D♯ minor (the same as E♭ minor) with ") == true)
     }
+
+    @Test func noModeIsDescribedWithADoubleSharpOrFlat() {
+        // Arrange: every mode as it is written alone, and as each key with a
+        // signature writes its seven, which the circle and Keys show
+        let alone = (0..<12).flatMap { home in
+            Mode.allCases.map { ModalScale(home: PitchClass(home), mode: $0) }
+        }
+        let scales = alone + Key.all.flatMap(\.modes)
+
+        // Act
+        let doubled = scales.filter { scale in
+            let words = [
+                ModeGuide.bridge(of: scale), ModeGuide.brief(of: scale),
+                ModeGuide.darkerStep(of: scale), ModeGuide.giveaway(of: scale),
+                ModeGuide.respelling(of: scale),
+            ]
+            return words.compactMap(\.self).joined().contains { "𝄪𝄫".contains($0) }
+        }
+
+        // Assert
+        #expect(doubled.map(\.name) == [])
+    }
 }

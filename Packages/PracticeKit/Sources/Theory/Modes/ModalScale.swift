@@ -2,6 +2,9 @@
 /// note, and the spelling with fewer sharps and flats when a home can be
 /// written two ways (G♭ Lydian, not F♯ Lydian's seven sharps); a tie is
 /// written as the mode's own major or minor key is (G♯ Dorian, as G♯ minor).
+/// A mode on a home is written one way however it is reached, so along the
+/// row of modes home is renamed only where that spelling changes (D♭
+/// Mixolydian, then C♯ Dorian).
 public struct ModalScale: Hashable, Sendable {
     /// What makes a mode differ from major or minor on its home.
     public struct Change: Hashable, Sendable {
@@ -98,11 +101,12 @@ public struct ModalScale: Hashable, Sendable {
     }
 
     /// The major key whose modes the note `pitch` on the mode circle
-    /// shows: the key written as the note is (``circleName(_:)``), where
-    /// that has a key signature; else the circle's own, A♭ major for G♯.
+    /// shows: the key written as the note is (``circleName(_:)``), G♭ beside
+    /// G♭ Lydian; else the circle of fifths' key there, so a note written C♯
+    /// shows D♭ major's, never C♯ major's seven sharps.
     public func familyKey(at pitch: PitchClass) -> Key {
         let name = circleName(pitch)
-        return Key.all.first { $0.tonicName == name } ?? Key(pitch)
+        return Key.all.first { $0.tonicName == name && $0.signature.count < 7 } ?? Key(pitch)
     }
 
     /// Whether its third is minor: Dorian, Aeolian, Phrygian, Locrian.
