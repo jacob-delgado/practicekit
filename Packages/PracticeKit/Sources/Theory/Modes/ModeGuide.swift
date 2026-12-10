@@ -45,11 +45,12 @@ public enum ModeGuide {
         }
     }
 
-    /// The backing loop for `mode` on `home`, over a home-note bass.
-    public static func backing(home: PitchClass, mode: Mode) -> [BackingChord] {
-        let scale = ModalScale(home: home, mode: mode)
+    /// The backing loop for `scale`, over a home-note bass, its chords
+    /// spelled as the scale is: G♭ – C♭/G♭ – D♭/G♭ for G♭ Ionian.
+    public static func backing(of scale: ModalScale) -> [BackingChord] {
+        let mode = scale.mode
         let chords = scale.chords()
-        let homeMIDI = 48 + home.value
+        let homeMIDI = 48 + scale.home.value
         return loop(of: mode).map { degree, bars in
             let chord = chords[degree]
             var interval = mode.intervals[degree]

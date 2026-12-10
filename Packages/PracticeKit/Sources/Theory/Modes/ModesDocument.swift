@@ -54,7 +54,7 @@ public enum ModesDocument {
             step ?? "brightest",
             scale.chords().map { "\($0.numeral) \($0.name)" }.joined(separator: ", "),
             scale.chords(sevenths: true).map { "\($0.numeral) \($0.name)" }.joined(separator: ", "),
-            ModeGuide.backing(home: scale.home, mode: scale.mode).map(\.symbol).joined(
+            ModeGuide.backing(of: scale).map(\.symbol).joined(
                 separator: " – "),
             base ?? "none",
         ]
@@ -130,7 +130,7 @@ public enum ModesDocument {
             sevenths = scale.chords(sevenths: true).map {
                 Chord(numeral: $0.numeral, name: $0.name, tones: $0.tones)
             }
-            backing = ModeGuide.backing(home: scale.home, mode: scale.mode).map {
+            backing = ModeGuide.backing(of: scale).map {
                 Backing(symbol: $0.symbol, bars: $0.bars, root: $0.rootMIDI, tones: $0.tonesMIDI)
             }
             pentatonic = scale.fromPentatonic.map { ["name": [$0.name], "added": $0.added] }

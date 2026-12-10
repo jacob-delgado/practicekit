@@ -104,7 +104,8 @@ struct NeckChartTests {
 
     @Test func overAChordTheTargetsAreItsNotes() throws {
         // Arrange: Mixolydian's loop is G, then F over G
-        let fOverG = try #require(ModeGuide.backing(home: Self.gHome, mode: .mixolydian).last)
+        let fOverG = try #require(
+            ModeGuide.backing(of: ModalScale(home: Self.gHome, mode: .mixolydian)).last)
 
         // Act
         let dots = Self.mixolydian.dots(.targets, over: fOverG)
@@ -163,7 +164,8 @@ struct NeckChartTests {
 
     @Test func overAChordTheLegendNamesIt() throws {
         // Arrange
-        let fOverG = try #require(ModeGuide.backing(home: Self.gHome, mode: .mixolydian).last)
+        let fOverG = try #require(
+            ModeGuide.backing(of: ModalScale(home: Self.gHome, mode: .mixolydian)).last)
 
         // Act
         let legend = Self.mixolydian.legend(.targets, over: fOverG)

@@ -33,7 +33,8 @@ struct ModeHearingTests {
         #expect(
             heard.sound
                 == .chordsOverDrone(
-                    homeMIDI: 38, ModeGuide.backing(home: PitchClass(2), mode: .dorian)))
+                    homeMIDI: 38,
+                    ModeGuide.backing(of: ModalScale(home: PitchClass(2), mode: .dorian))))
     }
 
     @Test func aModeHeardOnABlackKeyIsAnsweredAsItsParentKeySpellsIt() throws {

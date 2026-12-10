@@ -26,7 +26,7 @@ struct Hearable: Equatable {
         yardstick = mode?.yardstick.scaleType.map {
             Line(name: Scale(key: scale.key, type: $0).name, intervals: $0.intervals)
         }
-        backing = mode.map { ModeGuide.backing(home: scale.key, mode: $0) } ?? []
+        backing = mode.map { ModeGuide.backing(of: ModalScale(home: scale.key, mode: $0)) } ?? []
     }
 
     init(_ modal: ModalScale) {
@@ -37,7 +37,7 @@ struct Hearable: Equatable {
             modal.mode.isYardstick
             ? nil
             : Line(name: "\(modal.notes[0]) \(kind)", intervals: modal.mode.yardstick.intervals)
-        backing = ModeGuide.backing(home: modal.home, mode: modal.mode)
+        backing = ModeGuide.backing(of: modal)
     }
 
     /// What the comparison plays, in order: the yardstick, then this.
