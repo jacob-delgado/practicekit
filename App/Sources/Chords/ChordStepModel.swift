@@ -41,6 +41,8 @@ final class ChordStepModel {
     /// Why the chords typed can't be used, said under the field they were
     /// typed in.
     private(set) var chordsProblem: String?
+    /// The capo on the person's guitar this visit; 0 for none.
+    private(set) var yourCapo = 0
     private let journal: Journal
     private let problems: LibraryProblems
     private let person: Person
@@ -179,6 +181,36 @@ final class ChordStepModel {
         save()
     }
 
+    /// Follows the capo on the person's guitar, set in the player; 0 for
+    /// none. A song's chords with no way chosen yet are shown behind it.
+    /// Never saved, as it is only this visit's.
+    func followYourCapo(_ fret: Int) {
+        guard case .song = source else { return }
+        yourCapo = fret
+    }
+
+    /// The fret of the capo every chord is shown behind; 0 for none.
+    var capo: Int { chords.capo(yourCapo: yourCapo) }
+
+    /// How the capo on the person's guitar differs from the one the chords
+    /// are shown behind; nil when they agree.
+    var capoMismatch: SongChords.CapoMismatch? { chords.mismatch(yourCapo: yourCapo) }
+
+    /// Each chord's open shape behind the capo, with the chord it sounds as.
+    var shapesBehindTheCapo: [(shape: Chord, sounds: Chord)] {
+        chords.shapesBehindTheCapo(yourCapo: yourCapo)
+    }
+
+    /// The way chosen for `chord`, or its easiest behind the capo.
+    func voicing(for chord: Chord) -> Voicing? {
+        chords.voicing(for: chord, yourCapo: yourCapo)
+    }
+
+    /// The ways to play `chord` behind the capo.
+    func ways(toPlay chord: Chord) -> [Voicing] {
+        chords.ways(toPlay: chord, yourCapo: yourCapo)
+    }
+
     /// Plays every chord behind a capo on `fret`, or none for 0.
     func useCapo(_ fret: Int) {
         chords.useCapo(fret)
@@ -187,8 +219,7 @@ final class ChordStepModel {
 
     /// Strums `change`'s first chord, then its second.
     func hear(_ change: ChordChange) {
-        guard let first = chords.voicing(for: change.from),
-            let second = chords.voicing(for: change.to)
+        guard let first = voicing(for: change.from), let second = voicing(for: change.to)
         else { return }
         tone.strum(hertz: first.hertz)
         Task { [tone] in

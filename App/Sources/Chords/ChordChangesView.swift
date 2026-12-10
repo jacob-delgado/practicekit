@@ -1,3 +1,4 @@
+import Library
 import Practice
 import SwiftUI
 import Theory
@@ -57,9 +58,16 @@ private struct ShapesTab: View {
         if model.chords.capos.count > 1 {
             capo
         }
+        if let mismatch = model.capoMismatch {
+            TintedIconLabel.problem(Self.sentence(for: mismatch, yourCapo: model.yourCapo))
+                .fixedSize(horizontal: false, vertical: true)
+        }
         if !model.chords.chords.isEmpty {
             Text(
-                "On each box the numbers are fingers, 1 the first (index) to 4 the little finger; × means don't play that string, ○ play it open. Under it, each string's fret, from the low E."
+                "On each box the numbers are fingers, 1 the first (index) to 4 the little finger; × means don't play that string, ○ play it open. "
+                    + (model.capo > 0
+                        ? "Under it, each string's fret from the low E, counted from the capo: 0 is the capo itself."
+                        : "Under it, each string's fret, from the low E.")
             )
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -71,10 +79,10 @@ private struct ShapesTab: View {
                     columns: [GridItem(.adaptive(minimum: 170), spacing: 12, alignment: .top)],
                     alignment: .leading, spacing: 12
                 ) {
-                    ForEach(model.chords.ways(toPlay: chord)) { way in
+                    ForEach(model.ways(toPlay: chord)) { way in
                         WayButton(
                             chord: chord, way: way,
-                            isChosen: model.chords.voicing(for: chord)?.id == way.id
+                            isChosen: model.voicing(for: chord)?.id == way.id
                         ) { model.choose(way, for: chord) }
                     }
                 }
@@ -91,7 +99,7 @@ private struct ShapesTab: View {
         VStack(alignment: .leading, spacing: 4) {
             Picker(
                 "Capo",
-                selection: Binding(get: { model.chords.capo }, set: { model.useCapo($0) })
+                selection: Binding(get: { model.capo }, set: { model.useCapo($0) })
             ) {
                 ForEach(model.chords.capos, id: \.self) { fret in
                     Text(fret == 0 ? "No Capo" : "Fret \(fret)").tag(fret)
@@ -103,16 +111,33 @@ private struct ShapesTab: View {
         }
     }
 
+    /// What to do when the capo on the person's guitar, at `yourCapo`,
+    /// isn't the one the shapes are for.
+    private static func sentence(for mismatch: SongChords.CapoMismatch, yourCapo: Int) -> String {
+        let yours = "Your capo is at fret \(yourCapo)"
+        switch mismatch {
+        case .noShape(let chord):
+            return
+                "\(yours), where \(chord.symbol) has no open shape: take it off for these shapes."
+        case .shapesChosen(capo: 0):
+            return
+                "\(yours), but the shapes chosen for this song are played without one: take it off, or choose Fret \(yourCapo) above."
+        case .shapesChosen(let capo):
+            return
+                "\(yours), but the shapes chosen for this song are for fret \(capo): move it there, or choose Fret \(yourCapo) above."
+        }
+    }
+
     /// What the capo does to the chords shown: "With a capo at fret 3 you
     /// play E and A shapes; they sound as G and C."
     private var capoLine: String {
-        let shapes = model.chords.shapesBehindTheCapo
-        guard model.chords.capo > 0, let first = shapes.first else {
+        let shapes = model.shapesBehindTheCapo
+        guard model.capo > 0, let first = shapes.first else {
             return "A capo stays on for the whole song and becomes your nut: clip it just behind a "
                 + "fret, then check your tuning, and play open shapes above it, counting frets from "
                 + "the capo."
         }
-        let fret = "With a capo at fret \(model.chords.capo),"
+        let fret = "With a capo at fret \(model.capo),"
         guard shapes.count > 1 else {
             return
                 "\(fret) you play the \(first.shape.symbol) shape; it sounds as \(first.sounds.symbol)."
@@ -322,11 +347,11 @@ private struct ChangesTab: View {
         // The change's sound under its two boxes, as part of them.
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 24) {
-                if let first = model.chords.voicing(for: change.from) {
+                if let first = model.voicing(for: change.from) {
                     box(change.from, first)
                 }
                 Image(systemName: "arrow.right").accessibilityHidden(true)
-                if let second = model.chords.voicing(for: change.to) {
+                if let second = model.voicing(for: change.to) {
                     box(change.to, second)
                 }
             }
@@ -381,6 +406,20 @@ private func chordStepPreview(
 
 #Preview("Two chords behind a capo, choosing shapes") {
     chordStepPreview(.pair(.gToC)) { $0.useCapo(3) }
+}
+
+#Preview("Your capo at fret 3, where C♯m has no shape") {
+    chordStepPreview(.song(PreviewLibrary.typicalSong)) { model in
+        _ = model.setProgression("G C#m")
+        model.followYourCapo(3)
+    }
+}
+
+#Preview("Your capo at fret 3: the shapes behind it") {
+    chordStepPreview(.song(PreviewLibrary.typicalSong)) { model in
+        _ = model.setProgression("G C")
+        model.followYourCapo(3)
+    }
 }
 
 #Preview("Two chords, ready for a minute") {

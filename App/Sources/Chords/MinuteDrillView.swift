@@ -102,8 +102,7 @@ struct MinuteDrillView: View {
     /// the change: "Keep your first and middle fingers down: C and Am both
     /// press them where they are." Nil when there are none.
     private func keptDown(from: Chord, to: Chord) -> String? {
-        guard let first = model.chords.voicing(for: from),
-            let second = model.chords.voicing(for: to)
+        guard let first = model.voicing(for: from), let second = model.voicing(for: to)
         else { return nil }
         let kept = first.fingersKept(into: second)
         guard !kept.isEmpty else { return nil }

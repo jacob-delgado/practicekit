@@ -25,6 +25,23 @@ struct SessionPresentation: ViewModifier {
         let bpm: Int?
     }
 
+    /// The session and the capo on the person's guitar, which a new
+    /// session or a change of either hands to the session.
+    private struct YourCapo: Equatable {
+        let session: ObjectIdentifier?
+        let fret: Int?
+    }
+
+    /// The capo on the person's guitar, while the player shows the
+    /// session's song in standard tuning: the chord step's shapes are a
+    /// standard-tuned guitar's.
+    private var capoOnYourGuitar: Int? {
+        guard let player, player.song.relativePath == flow.session?.songPath,
+            player.yourTuning == .standard
+        else { return nil }
+        return player.yourCapo
+    }
+
     /// The click's tempo while it runs.
     private var clickBPM: Int? {
         metronome.isRunning ? Int(metronome.settings.tempoBPM.rounded()) : nil
@@ -42,6 +59,13 @@ struct SessionPresentation: ViewModifier {
             // Reps away from the song are played to the click, at its tempo.
             .task(id: ClickTempo(session: flow.session.map(ObjectIdentifier.init), bpm: clickBPM)) {
                 flow.session?.clickBPM = clickBPM
+            }
+            .onChange(
+                of: YourCapo(
+                    session: flow.session.map(ObjectIdentifier.init), fret: capoOnYourGuitar),
+                initial: true
+            ) { _, capo in
+                flow.session?.capoOnYourGuitar = capo.fret
             }
             .onChange(of: flow.session?.isEnded == true) { _, isEnded in
                 guard isEnded else { return }
