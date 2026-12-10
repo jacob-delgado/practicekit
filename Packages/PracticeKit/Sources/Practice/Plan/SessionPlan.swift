@@ -134,10 +134,13 @@ public enum SessionPlan {
     }
 
     /// The steps for `minutes` of practice on `focus`, its song played
-    /// earlier today or not, and the guitar tuned at launch or not.
+    /// earlier today or not, and the guitar tuned at launch or not. A
+    /// review is given `reviewLength`'s minutes where its stretch can
+    /// spare them (``fitting(_:reviewLength:)``).
     public static func suggest(
         minutes: Int, focus: PracticeFocus, rules: PracticeRules = PracticeRules(),
-        songToday: SongToday = .notYetPlayed, tuning: Tuning = .due
+        songToday: SongToday = .notYetPlayed, tuning: Tuning = .due,
+        reviewLength: RunThroughLength? = nil
     ) throws(Failure) -> [PlannedStep] {
         guard focus.isChosen else { throw .nothingChosen }
         guard minutes >= shortest else { throw .tooShort(minimum: shortest) }
@@ -145,7 +148,7 @@ public enum SessionPlan {
         guard minutes > rules.longSessionMinutes, rules.takesBreaks, stretch > 0 else {
             let place = Stretch(index: 0, of: 1)
             let planned = steps(of: focus, songToday, tuning, for: minutes, in: place)
-            return allocate(planned, minutes)
+            return fitting(allocate(planned, minutes), reviewLength: reviewLength)
         }
         let longBreak =
             minutes > longest ? max(longBreakMinutes, rules.breakMinutes) : rules.breakMinutes
@@ -161,8 +164,8 @@ public enum SessionPlan {
         var plan: [PlannedStep] = []
         for (index, length) in lengths.enumerated() {
             let place = Stretch(index: index, of: stretches)
-            plan += allocate(
-                steps(of: focus, songToday, tuning, for: length, in: place), length)
+            let planned = steps(of: focus, songToday, tuning, for: length, in: place)
+            plan += fitting(allocate(planned, length), reviewLength: reviewLength)
             if !place.isLast {
                 plan.append(
                     PlannedStep(
@@ -326,6 +329,27 @@ public enum SessionPlan {
         shared[song].minutes -= coldRunMinutes
         shared.insert(PlannedStep(steps[coldRun], minutes: coldRunMinutes), at: coldRun)
         return shared
+    }
+
+    /// A stretch's `steps` with its review given `reviewLength`'s
+    /// minutes, the extra taken from the song's reps beside it, which keep
+    /// at least half theirs: the day's work on the song stays the day's
+    /// work. A review that can't have them all keeps its own, and plays
+    /// one part of its song instead.
+    private static func fitting(
+        _ steps: [PlannedStep], reviewLength: RunThroughLength?
+    ) -> [PlannedStep] {
+        guard let reviewLength,
+            let review = steps.firstIndex(where: { $0.kind == .review }),
+            let song = steps.firstIndex(where: { $0.kind == .song && !$0.step.isColdRun })
+        else { return steps }
+        let short = reviewLength.minutes - steps[review].minutes
+        let songKeeps = (steps[song].minutes + 1) / 2
+        guard short > 0, steps[song].minutes - short >= songKeeps else { return steps }
+        var fitted = steps
+        fitted[song].minutes -= short
+        fitted[review].minutes += short
+        return fitted
     }
 
     /// `steps` given `minutes`, as ``allocate(_:_:)`` says, all of them

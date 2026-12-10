@@ -120,3 +120,16 @@ public struct ReviewTarget: Hashable, Sendable {
         return (left.lastReviewed ?? .distantPast) < (right.lastReviewed ?? .distantPast)
     }
 }
+
+/// How long a review's run through its song takes: the song, at the
+/// tempo it is played, and a minute to set it up.
+public struct RunThroughLength: Equatable, Sendable {
+    /// Whole minutes: the song's, rounded up, and one more.
+    public let minutes: Int
+
+    /// A run through a song lasting `seconds` at the tempo it is played.
+    public init(seconds: Double) {
+        let songMinutes = (max(0, seconds) / 60).rounded(.up)
+        minutes = Int(songMinutes) + 1
+    }
+}
