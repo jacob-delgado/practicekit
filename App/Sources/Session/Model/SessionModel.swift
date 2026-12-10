@@ -349,7 +349,8 @@ final class SessionModel {
         let played = played(forRun: rep)
         let recorded: RepCoach.Recorded
         do {
-            recorded = try run.record(rep, over: played.covering)
+            recorded = try run.record(
+                rep, over: played.covering, runningThrough: runThroughPlaying)
         } catch {
             return Self.nothingToDo(error)
         }
@@ -697,17 +698,14 @@ extension SessionModel {
         noteQuestion()
     }
 
-    /// Gives the review's run through `answer`, among the song's parts
-    /// as its player has them, and keeps it as answered
+    /// Gives the review's run through `answer`, over what it played as
+    /// it was marked, and keeps it as answered
     /// (SessionModel+Review.swift); refused, nothing changes.
     func answer(_ answer: RunThroughAnswer) {
         do throws(SessionRun.Failure) {
             switch answer {
             case .ended(let miss):
-                try run.answerRunThrough(
-                    miss,
-                    over: reviewPart.map { .part($0) }
-                        ?? .song(parts: runsPlayed?.songParts ?? []))
+                try run.answerRunThrough(miss)
             case .slipped(let part):
                 try run.runThroughSlipped(in: part)
             }

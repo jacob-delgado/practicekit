@@ -34,6 +34,28 @@ public struct RunThrough: Equatable, Sendable {
         case part(SongFocus.Part)
     }
 
+    /// What the run played, as it was marked: what its answers and its
+    /// rating say, whatever the player shows by the time they are given.
+    public struct Played: Equatable, Sendable {
+        /// The song, or one part of it.
+        public let span: Span
+        /// The song's full speed as the run was marked, which its rating
+        /// says the run's tempo against; nil when not known.
+        public let fullSpeedBPM: Int?
+
+        /// A run over `span`, the song's full speed `fullSpeedBPM`.
+        public init(_ span: Span, atFullSpeed fullSpeedBPM: Int?) {
+            self.span = span
+            self.fullSpeedBPM = fullSpeedBPM
+        }
+
+        /// The part the run played, when it played one.
+        public var part: SongFocus.Part? {
+            guard case .part(let part) = span else { return nil }
+            return part
+        }
+    }
+
     /// Where the rating is.
     public enum Phase: Equatable, Sendable {
         /// The run is still to be played.
@@ -58,6 +80,8 @@ public struct RunThrough: Equatable, Sendable {
 
     /// Where the rating is.
     public private(set) var phase = Phase.awaitingRun
+    /// What the run played, once it is marked.
+    public private(set) var played: Played?
 
     /// A run through still to be played.
     public init() {}
@@ -80,19 +104,20 @@ public struct RunThrough: Equatable, Sendable {
         }
     }
 
-    /// The run, marked `rep`: clean is rated; a miss asks whether it kept
-    /// going.
-    public mutating func mark(_ rep: Rep) throws(Failure) {
+    /// The run, marked `rep`, having played `played`: clean is rated; a
+    /// miss asks whether it kept going.
+    public mutating func mark(_ rep: Rep, over played: Played) throws(Failure) {
         guard phase == .awaitingRun else { throw isAsking ? .notAsked : .alreadyRated }
+        self.played = played
         phase = rep == .clean ? .rated(.clean, slippedIn: nil) : .askingIfItKeptGoing
     }
 
-    /// The missed run over `span` ended `miss`, kept going to the end or
-    /// stopped: over the whole song, asks where it slipped among its
-    /// parts, or with none, rates it; over one part, it slipped there.
-    public mutating func answer(_ miss: Miss, over span: Span) throws(Failure) {
-        guard phase == .askingIfItKeptGoing else { throw .notAsked }
-        switch span {
+    /// The missed run ended `miss`, kept going to the end or stopped:
+    /// over the whole song, asks where it slipped among its parts, or
+    /// with none, rates it; over one part, it slipped there.
+    public mutating func answer(_ miss: Miss) throws(Failure) {
+        guard phase == .askingIfItKeptGoing, let played else { throw .notAsked }
+        switch played.span {
         case .song(let parts) where parts.isEmpty:
             phase = .rated(miss.ending, slippedIn: nil)
         case .song(let parts):

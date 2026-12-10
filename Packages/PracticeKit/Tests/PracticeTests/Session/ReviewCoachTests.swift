@@ -127,10 +127,13 @@ struct ReviewCoachTests {
     @Test func answeringRatesTheRunAndTheRepsCountAgain() throws {
         // Arrange
         var run = try Self.run()
-        try run.record(.miss)
+        try run.record(
+            .miss,
+            runningThrough: RunThrough.Played(
+                .song(parts: [Self.verse, Self.bridge]), atFullSpeed: nil))
 
         // Act
-        try run.answerRunThrough(.stopped, over: .song(parts: [Self.verse, Self.bridge]))
+        try run.answerRunThrough(.stopped)
         try run.runThroughSlipped(in: Self.bridge)
 
         // Assert
@@ -149,7 +152,7 @@ struct ReviewCoachTests {
         // Assert
         #expect(run.runThrough == nil)
         #expect(throws: SessionRun.Failure.noRunThrough) {
-            try run.answerRunThrough(.keptGoing, over: .song(parts: []))
+            try run.answerRunThrough(.keptGoing)
         }
     }
 
@@ -159,7 +162,7 @@ struct ReviewCoachTests {
 
         // Act & Assert
         #expect(throws: SessionRun.Failure.notAsked) {
-            try run.answerRunThrough(.keptGoing, over: .song(parts: []))
+            try run.answerRunThrough(.keptGoing)
         }
         #expect(throws: SessionRun.Failure.notAsked) { try run.runThroughSlipped(in: nil) }
         #expect(run.runThrough?.phase == .awaitingRun)
@@ -173,7 +176,7 @@ struct ReviewCoachTests {
 
         // Act & Assert: as a paused session marks no run
         #expect(throws: SessionRun.Failure.notRunning) {
-            try run.answerRunThrough(.keptGoing, over: .song(parts: []))
+            try run.answerRunThrough(.keptGoing)
         }
         #expect(run.runThrough?.phase == .askingIfItKeptGoing)
     }
