@@ -15,7 +15,7 @@ struct KeyDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(key.name).font(.system(.title, design: .serif, weight: .bold))
             Text(
-                "\(key.signatureName). Relative minor \(key.relativeMinorName) minor. Neighbors \(named(key.neighbors.subdominant)) and \(named(key.neighbors.dominant))."
+                "\(key.signatureName). Relative minor \(key.relativeMinorName) minor. Beside it on the circle: \(named(key.neighbors.subdominant)), a fifth below, and \(named(key.neighbors.dominant)), a fifth above. Their chords, \(cadence[1]) and \(cadence[2]), are its IV and V."
             )
             .fixedSize(horizontal: false, vertical: true)
             if !songs.isEmpty {
@@ -54,10 +54,16 @@ struct KeyDetail: View {
             // Wrapping like words, so a narrow panel never cuts a button short.
             FlowLayout(spacing: 8) {
                 Button("Play the Scale") { model.playScale() }
-                Button("Play I, IV, V, I") { model.playCadence() }
+                Button("Play \(cadence.joined(separator: ", "))") { model.playCadence() }
+                    .help("I, IV, V, I: home, away and home again")
                 Button("Show Its Modes") { model.show(.modes) }
             }
         }
+    }
+
+    /// I, IV, V, I, as the chord row writes them: "C", "F", "G", "C".
+    private var cadence: [String] {
+        model.key.cadence.map(model.key.symbol)
     }
 
     /// A neighbor's name, with the circle's spelling when it's written the

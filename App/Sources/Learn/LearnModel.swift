@@ -230,7 +230,7 @@ final class LearnModel {
 
     /// I, IV, V, I: away from home and back.
     func playCadence() {
-        let chords = [0, 3, 4, 0].map { key.chords[$0] }
+        let chords = key.cadence
         Task { [tone] in
             for chord in chords {
                 tone.strum(hertz: Self.triad(chord).map(Self.hertz))

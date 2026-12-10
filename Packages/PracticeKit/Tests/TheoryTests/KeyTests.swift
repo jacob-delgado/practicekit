@@ -6,6 +6,14 @@ struct KeyTests {
         Key(try #require(PitchClass(name: name)))
     }
 
+    @Test func theCadenceGoesHomeAwayAndHomeAgain() throws {
+        // Act
+        let cadence = try Self.key("G").cadence
+
+        // Assert: I, IV, V, I
+        #expect(cadence.map(\.symbol) == ["G", "C", "D", "G"])
+    }
+
     @Test func theCircleGoesUpInFifthsFromC() {
         // Act
         let names = Key.circle.map(\.name)

@@ -24,7 +24,7 @@ extension TheoryLesson {
         TheoryLesson(
             id: "keys.chords", chapter: .keys, title: "Chords that live in a key",
             text:
-                "The chord row shows the seven chords of the key you choose. Play I, IV, V, I to hear home, away and home again.",
+                "The chord row shows the seven chords of the key you choose, each numbered by the note of the scale it starts on: upper case is major (I, IV, V), lower case minor (ii, iii, vi), and ° diminished (vii°). The button named for I, IV, V, I (in G major, Play G, C, D, G) plays home, away and home again.",
             hear: nil),
         TheoryLesson(
             id: "keys.find-any-key", chapter: .keys, title: "Find any key on the neck",

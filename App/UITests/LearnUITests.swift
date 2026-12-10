@@ -25,9 +25,11 @@ final class LearnUITests: XCTestCase {
         // Act
         app.buttons["D major"].click()
 
-        // Assert: D major's chords, with C♯dim as its seventh
+        // Assert: D major's chords, with C♯dim as its seventh, and its
+        // I, IV, V, I named by them
         XCTAssertTrue(app.buttons["vii°: C sharp dim"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["IV: G"].exists)
+        XCTAssertTrue(app.buttons["Play D, G, A, D"].exists)
     }
 
     @MainActor
@@ -41,11 +43,9 @@ final class LearnUITests: XCTestCase {
         fSharp.click()
 
         // Assert: a fifth above F♯ is C♯, which the circle writes as D♭
+        let fifth = "C♯ major (the same notes as D♭ major), a fifth above"
         let neighbors = app.staticTexts.matching(
-            NSPredicate(
-                format:
-                    "value CONTAINS 'C♯ major (the same notes as D♭ major)' OR label CONTAINS 'C♯ major (the same notes as D♭ major)'"
-            ))
+            NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", fifth, fifth))
         XCTAssertTrue(neighbors.firstMatch.waitForExistence(timeout: 5))
     }
 
