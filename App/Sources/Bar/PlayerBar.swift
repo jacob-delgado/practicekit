@@ -36,6 +36,8 @@ struct PlayerBar: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Player and session")
         .accessibilityIdentifier("PlayerBar")
+        // Here, under every screen, as a run is marked from any of them.
+        .task(id: session?.runThrough?.phase) { await session?.openAnswers() }
     }
 }
 
