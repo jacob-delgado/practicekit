@@ -51,9 +51,9 @@ extension SessionModel {
 
     /// Takes in what the song's own page shows as it closes, when it shows
     /// the step's song: its parts as named there, and what it played since
-    /// the last run. Played nothing, it leaves how the step played as it
-    /// was: the page isn't set up for the step, with no loop and the
-    /// guitar heard.
+    /// the last run. Played nothing, it leaves how the step played as an
+    /// earlier player showed it, as the page isn't set up for the step (no
+    /// loop, the guitar heard); with none earlier, it is all there is.
     func songPagePlayerClosing(_ player: PlayerModel) {
         guard showsTheStepsSong(player) else { return }
         if let since = player.takePlayed() {
