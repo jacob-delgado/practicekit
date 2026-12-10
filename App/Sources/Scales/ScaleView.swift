@@ -132,7 +132,15 @@ struct ScaleView: View {
 
     /// The dots' text, by "string-fret": none for fingers, which the board draws itself.
     private func labels(_ notes: [FretNote], of scale: Scale) -> [String: String] {
-        let names = show == .notes ? scale.notes : show == .degrees ? scale.degrees : []
+        let names =
+            switch show {
+            case .notes: scale.notes
+            // A mode's changed note as Theory's neck marks it: Dorian's ♮6.
+            case .degrees:
+                scale.type.mode.map { ModalScale(home: scale.key, mode: $0).markedDegrees }
+                    ?? scale.degrees
+            default: [String]()
+            }
         guard !names.isEmpty else { return [:] }
         let byPitch = Dictionary(
             zip(scale.pitchClasses, names).map { ($0.value, $1) },

@@ -20,7 +20,7 @@ struct ModeCardsTests {
         ("Home B, chords Bdim – C. Which mode?", "B Locrian: its home chord, Bdim, is diminished."),
         ("Home G, chords G – C – D. Which mode?", "G Ionian: plain major."),
         ("Which mode is major with a flat 7th?", "Mixolydian"),
-        ("Which mode is minor with a natural 6th?", "Dorian"),
+        ("Which mode is minor with a raised 6th?", "Dorian"),
         ("Which mode is minor with a flat 2nd and a flat 5th?", "Locrian"),
     ])
     func aModeCardSaysTheRightThing(prompt: String, answer: String) {
@@ -35,7 +35,7 @@ struct ModeCardsTests {
 
         // Assert: A3 up to A4, with F♯
         #expect(dorian.prompt == "Listen: a drone on A, then a scale over it. Which mode?")
-        #expect(dorian.answer == "A Dorian: minor with F♯, the ♮6")
+        #expect(dorian.answer == "A Dorian: minor with F♯, the raised 6th")
         #expect(dorian.sound == .overDrone([57, 59, 60, 62, 64, 66, 67, 69]))
     }
 

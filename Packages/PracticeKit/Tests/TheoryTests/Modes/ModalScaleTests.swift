@@ -85,6 +85,17 @@ struct ModalScaleTests {
         #expect(scale.degrees == ["1", "2", "♭3", "4", "5", "6", "♭7"])
     }
 
+    @Test func aChangedNoteIsMarkedAsItsChangeNamesIt() throws {
+        // Arrange
+        let dorian = ModalScale(home: try #require(PitchClass(name: "D")), mode: .dorian)
+
+        // Act
+        let marked = dorian.markedDegrees
+
+        // Assert: the 6th against minor's ♭6, the rest against major
+        #expect(marked == ["1", "2", "♭3", "4", "5", "♮6", "♭7"])
+    }
+
     @Test func ionianAndAeolianAreTheYardsticks() {
         // Act
         let yardsticks = Self.everyHome.flatMap {

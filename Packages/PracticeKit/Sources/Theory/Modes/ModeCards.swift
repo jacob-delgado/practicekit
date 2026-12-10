@@ -34,14 +34,14 @@ extension Cards {
         return modal.mode.intervals.map { start + $0 } + [start + 12]
     }
 
-    /// "minor with F♯, the ♮6", or "plain major".
+    /// "minor with F♯, the raised 6th", or "plain major".
     private static func color(of modal: ModalScale) -> String {
         let yardstick = modal.mode.isMajor ? "major" : "minor"
         guard !modal.changes.isEmpty else {
             return "plain \(modal.mode.isMajor ? "major" : "natural minor")"
         }
         return "\(yardstick) with "
-            + modal.changes.map { "\($0.note), the \($0.degree)" }.joined(separator: " and ")
+            + modal.changes.map { "\($0.note), the \($0.said)" }.joined(separator: " and ")
     }
 
     /// The modes a beginner drills or measures against, heard by ear.
@@ -61,7 +61,7 @@ extension Cards {
 
     /// `card` as heard through `hearing`: a Which Mode card on its home and
     /// sound, with the answer named there ("D Dorian: minor with B, the
-    /// ♮6"); any other card as it is. Its reviews stay its own.
+    /// raised 6th"); any other card as it is. Its reviews stay its own.
     public static func heard(_ card: Card, as hearing: ModeHearing) -> Card {
         guard let mode = heardModes.first(where: { card.id == earCardID($0) }) else { return card }
         return earCard(mode, as: hearing)
@@ -110,9 +110,9 @@ extension Cards {
         }
     }
 
-    /// "♭7" as said: "flat 7th".
+    /// "♭7" as said: "flat 7th"; Dorian's "♮6", the "raised 6th".
     private static func words(for degree: String) -> String {
-        let accidentals: [Character: String] = ["♭": "flat", "♯": "sharp", "♮": "natural"]
+        let accidentals: [Character: String] = ["♭": "flat", "♯": "sharp", "♮": "raised"]
         guard let sign = degree.first, let accidental = accidentals[sign],
             let number = Int(degree.dropFirst())
         else { return degree }
@@ -143,7 +143,7 @@ extension Cards {
             : card(
                 .modesOnEveryHome, "\(id)-changes",
                 "Which \(modal.changes.count > 1 ? "notes make" : "note makes") \(modal.name) different from \(home) \(modal.mode.isMajor ? "major" : "minor")?",
-                modal.changes.map { "\($0.note) instead of \($0.instead) (the \($0.degree))" }
+                modal.changes.map { "\($0.note) instead of \($0.instead) (the \($0.said))" }
                     .joined(separator: " and "), sound)
         let parent = card(
             .modesOnEveryHome, "\(id)-parent",
@@ -180,7 +180,7 @@ extension Cards {
         let held = modal.changes.filter { change in
             chord.chord.pitches.contains { PitchClass(name: change.note) == $0 }
         }
-        let notes = held.map { "\($0.note), the \($0.degree)" }.joined(separator: " and ")
+        let notes = held.map { "\($0.note), the \($0.said)" }.joined(separator: " and ")
         return "the \(name) chord holds \(notes)."
     }
 }

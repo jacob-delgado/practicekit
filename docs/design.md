@@ -1455,7 +1455,10 @@ read as written.
   "Listen: a drone on D, then chords over it. Which mode?" A black key's
   drone goes by both names ("a drone on D♭/C♯"), since each mode spells
   its home as its parent key does and one spelling would give it away;
-  the answer spells it so, "D Dorian: minor with B, the ♮6"; Play
+  the answer spells it so, "D Dorian: minor with B, the raised 6th"
+  (sentences say Dorian's 6th in words, as a natural sign beside a
+  sharp note, F♯ Dorian's D♯, reads as a contradiction; its dot in the
+  Degrees view, its diamond and the legend all mark it ♮6); Play
   the Sound repeats the same until it's answered. And what makes each
   one; in the day's order, so the order never names it either), *Your songs*, *Fretboard* (the natural notes to
   fret 12, an open string named by its number, in an order of the day so
