@@ -268,14 +268,21 @@ extension SessionModel {
         let how: String
         if review?.kind == .review {
             let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
-            how = " with the band, its guitar off, at full speed\(fullSpeed),"
+            how = " with the band, its guitar off, at full speed\(fullSpeed)"
         } else if let bpm = runThroughLeftOffBPM {
-            how = ", at \(bpm) BPM, where you left off,"
+            how = ", at \(bpm) BPM, where you left off"
         } else {
-            how = ","
+            how = ""
         }
+        let lead = Self.startsTheSong(part) ? "" : ", from the bar before"
         return "This step has time for one part of \(reviewSongName): the \(part.name)\(which). "
-            + "Play it once\(how) from the bar before."
+            + "Play it once\(how)\(lead)."
+    }
+
+    /// Whether `part` starts the song, with no bar before it to come in
+    /// on.
+    private static func startsTheSong(_ part: SongFocus.Part) -> Bool {
+        part.seconds.lowerBound < 1
     }
 
     /// What the rated run means: "You still know Harbor Road. Go on with
@@ -312,8 +319,8 @@ extension SessionModel {
             return "Only that first run counts. Set a loop around where it slipped: press [ a bar "
                 + "before it and ] a bar after. Play it a little slower\(tempo) \(then)"
         }
-        return "Only that first run counts. Loop the \(part.name) a little slower, playing into it "
-            + "from the bar before, \(then)"
+        let into = Self.startsTheSong(part) ? "" : "playing into it from the bar before, "
+        return "Only that first run counts. Loop the \(part.name) a little slower, \(into)\(then)"
     }
 
     /// The parts the run through asks it slipped in, in the song's order,
