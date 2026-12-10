@@ -229,8 +229,11 @@ extension SessionModel {
     }
 
     /// The tempo to loop the part it slipped in at: a little slower than
-    /// the run, by the coach's usual step down.
-    var slipLoopBPM: Int? { stepFirstRunBPM.map { max($0 - rules.tempoDown, 1) } }
+    /// the run, by the coach's step down for the song's full speed.
+    var slipLoopBPM: Int? {
+        let down = rules.tempoDown(forFullSpeed: songPlaying.fullSpeedBPM)
+        return stepFirstRunBPM.map { max($0 - down, 1) }
+    }
 
     /// Whether a learned song's review stopped as often in a row as
     /// makes it slipping, with the reviews before it: then it is offered

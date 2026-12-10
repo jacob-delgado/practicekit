@@ -667,9 +667,12 @@ play-through: "a song you're still learning"). After a miss, "Only that
 first run counts. Loop the Bridge a little slower, playing into it from
 the bar before, to 3 clean in a row; then play Harbor Road through once
 more.", counted by three dots, and
-**Loop the Bridge** sets that loop: from a bar before the part, to come
-in on time, to its end, 10 BPM under the run. A learned song whose
-review stopped, as the one before it did, is slipping: "Harbor Road
+**Loop the Bridge at 83 BPM** sets that loop: from a bar before the
+part, to come in on time, to a bar after it, to play through its last
+change, slower than the run by the method's *Tempo down when it falls
+apart* (9 BPM at 92). It shows until the loop is on at that tempo, so a
+run over one part, already looped, still slows down. A learned song
+whose review stopped, as the one before it did, is slipping: "Harbor Road
 is slipping: it stopped in its last 2 reviews. Move it back to Working
 On?", with **Move to Working On**, and once moved, "Harbor Road is
 back in Working On." Its run reads "Once through: clean at 92 BPM", as
