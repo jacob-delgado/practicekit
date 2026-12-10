@@ -422,7 +422,8 @@ private struct SessionSummary: View {
 
     /// "Scale, F major, position 3": the kind, and what it was when known.
     private func title(of step: SessionStep) -> String {
-        let kind = StepKind(rawValue: step.kind)?.title ?? step.kind
+        let kind = StepKind.title(
+            ofKept: step.kind, runThrough: details?.tallies[step.order]?.runThrough)
         guard let detail = details?.titles[step.order] else { return kind }
         return "\(kind), \(detail)"
     }

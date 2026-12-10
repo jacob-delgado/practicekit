@@ -172,14 +172,27 @@ private struct PreviewHistory {
         return min(Int((full * (0.65 + 0.3 * progress)).rounded()), Int(full) - 5)
     }
 
+    /// The day whose session ends with a play-through of another song,
+    /// in the month the journal's previews show.
+    private static let playThroughDay = 11
+
     private func session(daysAgo: Int, on song: Song, tempoBPM: Int) throws {
         let start = Self.day(daysAgo).addingTimeInterval(18 * 3600)
-        let steps: [(kind: String, minutes: Int)] = [
-            (StepKind.warmUp.rawValue, 5), (StepKind.chordChanges.rawValue, 5),
-            (StepKind.song.rawValue, 15),
+        var steps = [
+            SessionStep.Plan(kind: StepKind.warmUp.rawValue, minutes: 5),
+            SessionStep.Plan(kind: StepKind.chordChanges.rawValue, minutes: 5),
+            SessionStep.Plan(kind: StepKind.song.rawValue, minutes: 15),
         ]
+        let played = PreviewLibrary.lessFamiliarSong
+        if daysAgo == Self.playThroughDay {
+            steps.append(
+                SessionStep.Plan(
+                    kind: StepKind.review.rawValue, minutes: 4, title: played.name,
+                    item: PracticeItem.song(path: played.relativePath).key))
+        }
         let session = try journal.startSession(
-            for: person, plannedMinutes: 25, songPath: song.relativePath, steps: steps, at: start)
+            for: person, plannedMinutes: steps.map(\.minutes).reduce(0, +),
+            songPath: song.relativePath, steps: steps, at: start)
         var clock = start
         for step in session.orderedSteps {
             try journal.enter(step, at: clock)
@@ -198,6 +211,9 @@ private struct PreviewHistory {
                         at: clock.addingTimeInterval(Double(rep) * 60))
                 }
             }
+            if step.kind == StepKind.review.rawValue {
+                try playThrough(played, in: step, at: clock)
+            }
             if step.kind == StepKind.chordChanges.rawValue {
                 try journal.recordChanges(
                     18 + daysAgo % 5, of: "G→C", in: song.relativePath, for: person, at: clock)
@@ -210,6 +226,21 @@ private struct PreviewHistory {
             stepSeconds: session.orderedSteps.map { Double($0.plannedMinutes * 60) })
         let feelings = PracticeSession.Feeling.allCases
         try journal.rate(session, feeling: feelings[daysAgo % feelings.count], note: "")
+    }
+
+    /// A play-through of `song` in `step` at `date`: a miss that kept
+    /// going, then a clean run.
+    private func playThrough(_ song: Song, in step: SessionStep, at date: Date) throws {
+        let fullSpeed = Int(song.info.tempoBPM ?? 90)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempoBPM: fullSpeed - 10, guitar: .heard, in: step,
+            at: date)
+        try journal.keepRunThrough(
+            ReviewRun.Rating(kind: .playThrough, fullSpeedBPM: fullSpeed, ending: .keptGoing),
+            in: step)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: fullSpeed - 10, guitar: .heard, in: step,
+            at: date.addingTimeInterval(180))
     }
 
     private static func day(_ daysAgo: Int) -> Date {
