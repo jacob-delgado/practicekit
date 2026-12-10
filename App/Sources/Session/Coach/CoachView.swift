@@ -110,8 +110,9 @@ struct CoachView: View {
                 MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             }
-            // A step with nothing left to play has nothing to help with.
-            if !model.coach.isDone {
+            // A step with nothing left to play has nothing to help with,
+            // and under a question, help would read as its answers.
+            if !model.coach.isDone, model.runThrough?.isAsking != true {
                 help
             }
         }
