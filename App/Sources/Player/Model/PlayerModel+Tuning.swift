@@ -8,11 +8,26 @@ extension PlayerModel {
     /// Reads the tuning beside the song, or the first time from the
     /// library's old transpose.txt.
     func loadTuning() {
+        let (song, file) = (song, SongTuning.url(in: song.folder))
+        reads.read("\(song.name)'s tuning", file: file) { [weak self] in
+            let saved = try SongTuning.load(from: song.folder)
+            guard let self else { return }
+            guard let saved else { return tuneByOldRules() }
+            if saved != songTuning { songTuning = saved }
+        }
+    }
+
+    /// The tuning the library's old `transpose.txt` gives a song with none
+    /// saved, said apart when it can't be found: the song's own file was
+    /// read, so changing its tuning is never refused for it.
+    private func tuneByOldRules() {
         let depth = song.relativePath.split(separator: "/").count
         var library = song.folder
         for _ in 0..<depth { library.deleteLastPathComponent() }
-        let (song, file) = (song, SongTuning.url(in: song.folder))
-        reads.read("\(song.name)'s tuning", file: file) { [weak self] in
+        let song = song
+        let problem = LibraryProblems.Problem.couldNot(
+            "find \(song.name)'s tuning in your library's transpose.txt")
+        problems.attempt(problem) { [weak self] in
             let tuning = try SongTuning.resolve(
                 songFolder: song.folder, relativePath: song.relativePath, libraryFolder: library)
             if let self, tuning != songTuning { songTuning = tuning }
