@@ -74,7 +74,8 @@ public enum PracticeStep: Hashable, Sendable {
 
 extension PracticeStep {
     /// What counts as a clean run of it, said beside Clean and Miss: what
-    /// goes wrong in what is played. Only a chord board marks strings ×.
+    /// goes wrong in what is played. Only a chord board marks strings ×;
+    /// a review's run through is judged as a listener hears it.
     public var cleanMeans: String {
         switch self {
         case .drill(.scale):
@@ -82,6 +83,9 @@ extension PracticeStep {
         case .drill(.changes):
             Self.clean("every string of the new chord rings (those marked × stay silent)")
         case .drill(.warmUp): Self.clean("every note clear and even, in time, no stops")
+        // Once through a whole song, a slip that's covered and played on
+        // through isn't what fails it.
+        case .review: Self.clean("nothing a listener would notice")
         default: Self.cleanMeansOfAnyRun
         }
     }

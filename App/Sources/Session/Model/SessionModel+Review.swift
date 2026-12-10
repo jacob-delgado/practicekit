@@ -1,0 +1,104 @@
+import Journal
+import Practice
+
+/// An answer to what a review's run through asks.
+enum RunThroughAnswer {
+    /// The missed run kept going to the end, or stopped.
+    case keptGoing(Bool)
+    /// It slipped in this part; nil when the person skips saying.
+    case slipped(in: SongFocus.Part?)
+}
+
+/// A review's run through its song (Practice's ``RunThrough``): while it
+/// asks how a missed run ended or where it slipped, Clean and Miss answer
+/// it, as a pedal sends no other keys; rated, how it ended is kept beside
+/// the run, and the coach says what comes next.
+extension SessionModel {
+    /// The review step's run through; nil on any other step.
+    var runThrough: RunThrough? { run.runThrough }
+
+    /// Whether `rep`'s key does anything now: marks a run, or answers the
+    /// run through's question. Asked where it slipped, only Miss does: it
+    /// skips saying.
+    func canMark(_ rep: Rep) -> Bool {
+        switch run.runThrough?.phase {
+        case .askingIfItKeptGoing: run.isRunning
+        case .askingWhereItSlipped: run.isRunning && rep == .miss
+        default: canRecordRep
+        }
+    }
+
+    /// What Clean and Miss answer now, in the Session menu and on the
+    /// buttons: a review's question names its answers.
+    func markTitle(_ rep: Rep) -> String {
+        switch run.runThrough?.phase {
+        case .askingIfItKeptGoing: rep == .clean ? "Kept Going" : "Stopped"
+        case .askingWhereItSlipped: rep == .clean ? "Clean" : "Skip"
+        default: rep == .clean ? "Clean" : "Miss"
+        }
+    }
+
+    /// Answers the run through's question with a mark: Clean kept going
+    /// and Miss stopped; asked where it slipped, Miss skips saying.
+    func answerRunThrough(with rep: Rep) {
+        switch run.runThrough?.phase {
+        case .askingIfItKeptGoing: answer(.keptGoing(rep == .clean))
+        case .askingWhereItSlipped where rep == .miss: answer(.slipped(in: nil))
+        default: break
+        }
+    }
+
+    /// The run slipped in `part`, or nil when the person skips saying.
+    func runThroughSlipped(in part: SongFocus.Part?) {
+        answer(.slipped(in: part))
+    }
+
+    /// Once a missed run is rated, keeps how it ended and where it slipped
+    /// beside it; a clean run's mark says all.
+    func keepRunThrough() {
+        guard case .rated(let ending, let part) = run.runThrough?.phase, ending != .clean else {
+            return
+        }
+        let step = record.orderedSteps[run.index]
+        let slipped = part.map { ReviewRun.Part(id: $0.id, name: $0.name) }
+        problems.attempt(.notSaved("how your run through ended")) { [journal] in
+            try journal.recordRunThrough(
+                ending == .stopped ? .stopped : .keptGoing, slippedIn: slipped, in: step)
+        }
+    }
+
+    /// The run through asked for, by the song's name.
+    var runThroughPrompt: String {
+        "Play \(reviewSongName) once, start to finish. If you lose your place, come back in at "
+            + "the next chord: the band doesn't stop."
+    }
+
+    /// What the rated run means: "You still know Harbor Road. Go on with
+    /// Next Step (⌘→)."; nil before it is rated.
+    var runThroughOutcome: String? {
+        guard case .rated(let ending, _) = run.runThrough?.phase else { return nil }
+        let isReview = review?.kind == .review
+        return switch ending {
+        case .clean where isReview: "You still know \(reviewSongName). Go on with Next Step (⌘→)."
+        case .clean: "Go on with Next Step (⌘→)."
+        case .keptGoing: "You kept going: that's the skill."
+        case .stopped where isReview: "Normal for a song you haven't played in a while."
+        case .stopped: "Normal for a song you're still learning."
+        }
+    }
+
+    /// What comes after a missed run: the part it slipped in, looped to
+    /// clean, then the song through once more. Nil before it is rated,
+    /// and for a clean run.
+    var runThroughNext: String? {
+        guard case .rated(let ending, let part) = run.runThrough?.phase, ending != .clean else {
+            return nil
+        }
+        let place = part.map { "the \($0.name)" } ?? "where it slipped"
+        return "Only that first run counts. Loop \(place) a little slower, to \(coach.target) "
+            + "clean in a row; then play \(reviewSongName) through once more."
+    }
+
+    /// The review's song, as its step names it.
+    private var reviewSongName: String { details[run.index] ?? "the song" }
+}

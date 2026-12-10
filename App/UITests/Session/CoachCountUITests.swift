@@ -250,7 +250,7 @@ final class CoachCountUITests: XCTestCase {
     @MainActor
     func testALoopInAReviewIsntSaidToBeUncharted() throws {
         // Arrange: a session on Song B saved, then 15 minutes on Song A, on
-        // to its review of Song B
+        // to its review of Song B, its run through played
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
         app.startSession(song: "Song B")
         app.finishSession()
@@ -263,6 +263,10 @@ final class CoachCountUITests: XCTestCase {
         let review = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Review'"))
         XCTAssertTrue(review.firstMatch.waitForExistence(timeout: 5))
+        // Its run through missed, but kept going: reps of a loop follow
+        app.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(app.buttons["Kept Going"].waitForExistence(timeout: 5))
+        app.typeKey(.return, modifierFlags: [])
 
         // Act
         loopTheOpening(in: app)

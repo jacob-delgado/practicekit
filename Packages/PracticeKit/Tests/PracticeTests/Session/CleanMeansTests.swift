@@ -18,12 +18,14 @@ struct CleanMeansTests {
             "Clean: every note clear and even, in time, no stops. Unsure? Call it a miss."
         ),
         (
-            .review,
+            .song(.whole(path: "Song A")),
             "Clean: right notes, each clear, no stray strings, in time, no stops. Unsure? Call it a miss."
         ),
+        (.review, "Clean: nothing a listener would notice. Unsure? Call it a miss."),
     ])
     func eachStepSaysWhatACleanRunOfItIs(step: PracticeStep, means: String) {
-        // Act & Assert: only a chord board marks strings ×
+        // Act & Assert: only a chord board marks strings ×; a review's
+        // run through is judged as a listener would hear it
         #expect(step.cleanMeans == means)
     }
 }

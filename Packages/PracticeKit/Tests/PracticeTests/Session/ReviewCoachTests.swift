@@ -110,4 +110,17 @@ struct ReviewCoachTests {
         #expect(throws: SessionRun.Failure.notAsked) { try run.runThroughSlipped(in: nil) }
         #expect(run.runThrough?.phase == .awaitingRun)
     }
+
+    @Test func aPausedSessionTakesNoAnswer() throws {
+        // Arrange
+        var run = try Self.run()
+        try run.record(.miss)
+        try run.pause(at: Self.start + 60)
+
+        // Act & Assert: as a paused session marks no run
+        #expect(throws: SessionRun.Failure.notRunning) {
+            try run.answerRunThrough(keptGoing: true, parts: [])
+        }
+        #expect(run.runThrough?.phase == .askingIfItKeptGoing)
+    }
 }

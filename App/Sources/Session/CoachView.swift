@@ -17,6 +17,12 @@ struct CoachView: View {
                 Text("From memory: one run, judged on its own. It isn't one of the clean in a row.")
                 MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
+            } else if let runThrough = model.runThrough,
+                runThrough.phase == .awaitingRun || runThrough.isAsking
+            {
+                // A review's run, and how a missed one went: answers, not
+                // reps.
+                RunThroughCoach(model: model, runThrough: runThrough)
             } else if model.coach.awaitsFirstRun {
                 Text(
                     model.coach.awaitsColdRun
@@ -40,9 +46,16 @@ struct CoachView: View {
                 MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             } else if model.coach.isDone {
-                ColdRunDone(model: model)
+                if model.runThrough != nil {
+                    RunThroughOutcome(model: model)
+                } else {
+                    ColdRunDone(model: model)
+                }
             } else {
-                if let firstRun = model.stepFirstRunLine {
+                if model.runThrough != nil {
+                    RunThroughOutcome(model: model)
+                        .padding(.bottom, 16)
+                } else if let firstRun = model.stepFirstRunLine {
                     FirstRunLine(line: firstRun, coldRun: model.coach.coldRun)
                         // The cold run, apart from the count that starts
                         // after it, which it isn't one of; a later sitting's
@@ -469,7 +482,7 @@ private struct HelpCard: View {
 /// with `drills`, the library first `prepared`, after `act`, as wide as
 /// the current step's card unless `width` says otherwise.
 @MainActor
-private func coachPreview(
+func coachPreview(
     on kind: StepKind, minutes: Int = 15, drills: [Drill.Slot] = [.warmUp],
     width: CGFloat = 244, _ act: (SessionModel) -> Void = { _ in },
     prepared: (PreviewLibrary) -> Void = { _ in }

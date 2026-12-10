@@ -142,7 +142,7 @@ final class SessionModel {
     /// What a move the run refused needs: nothing. The run refuses one it
     /// isn't in a state for, such as a key pressed as the session ended,
     /// or Pause while Stop awaits an answer, and the session stays as it is.
-    private static func nothingToDo(_ error: SessionRun.Failure) {
+    static func nothingToDo(_ error: SessionRun.Failure) {
         switch error {
         case .notRunning, .notPaused, .notUnderway, .notAskingToStop, .ended, .noSuchStep,
             .notLastStep, .noReps, .asking, .noRunThrough, .notAsked:
@@ -331,9 +331,8 @@ final class SessionModel {
     }
 
     /// Records a rep in the current step; nothing while paused or ended,
-    /// on a step that counts none, or on a song that can't play, however
-    /// it was asked for (a button, a key or a pedal).
-    func record(_ rep: Rep) {
+    /// on a step that counts none, or on a song that can't play.
+    private func mark(_ rep: Rep) {
         guard !stepSongCantPlay else { return }
         // A passed scale's run from memory is the scale step's to judge,
         // kept apart from the reps of the scale it works on.
@@ -675,5 +674,33 @@ extension SessionModel {
         problems.attempt(.notSaved("how the song felt", of: record.id)) { [journal, record] in
             try journal.rate(song: path, in: record, for: person, feeling: feeling)
         }
+    }
+}
+
+/// Marking a run, or answering what a review's run through asks.
+extension SessionModel {
+    /// Records a rep in the current step, however it was asked for (a
+    /// button, a key or a pedal); asked how a review's missed run ended,
+    /// the mark is the answer.
+    func record(_ rep: Rep) {
+        if run.runThrough?.isAsking == true { return answerRunThrough(with: rep) }
+        mark(rep)
+    }
+
+    /// Gives the review's run through `answer`, among the song's parts
+    /// as its player has them, and keeps it once rated
+    /// (SessionModel+Review.swift); refused, nothing changes.
+    func answer(_ answer: RunThroughAnswer) {
+        do throws(SessionRun.Failure) {
+            switch answer {
+            case .keptGoing(let keptGoing):
+                try run.answerRunThrough(keptGoing: keptGoing, parts: runsPlayed?.songParts ?? [])
+            case .slipped(let part):
+                try run.runThroughSlipped(in: part)
+            }
+        } catch {
+            return Self.nothingToDo(error)
+        }
+        keepRunThrough()
     }
 }

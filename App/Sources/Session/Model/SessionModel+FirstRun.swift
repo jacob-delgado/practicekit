@@ -65,7 +65,9 @@ extension SessionModel {
     /// start at its tempo and go on to that; missed, they work back up.
     var stepFirstRunLine: String? {
         guard let first = coach.firstRun else { return nil }
-        let label = coach.coldRun == nil ? "First run" : "Cold run"
+        let label =
+            coach.coldRun != nil
+            ? "Cold run" : practiceStep == .review ? "Once through" : "First run"
         let line = "\(label): \(said(first, inStep: run.index))"
         guard let slower = slowerThanLeftOff(inStep: run.index) else { return line }
         return switch first {
@@ -201,6 +203,9 @@ protocol RunsPlayed: AnyObject {
     /// Forgets what was played: another step begins, and what was played
     /// in the last (a listen in Hear It) is none of its runs.
     func forgetPlayed()
+    /// The song's parts the person confirmed: where a review's run
+    /// through can have slipped.
+    var songParts: [SongFocus.Part] { get }
     /// The run was marked: a take recorded of it stops and is kept.
     func runMarked()
     /// The run's take can no longer be the run's, as another step begins
