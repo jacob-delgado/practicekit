@@ -185,6 +185,39 @@ final class ReviewUITests: XCTestCase {
     }
 
     @MainActor
+    func testAPartRenamedOnTheStepIsTheOneMarkedOnAnotherScreen() throws {
+        // Arrange: on the play-through of one part, the Verse, renamed
+        // the Intro there, then over to Play
+        let app = launchToAOnePartPlayThrough()
+        app.buttons.matching(Self.text(beginning: "Verse, ")).firstMatch.click()
+        app.buttons["Rename…"].click()
+        XCTAssertTrue(app.sheets.staticTexts["Rename Section"].waitForExistence(timeout: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("Intro")
+        app.sheets.buttons["Save"].click()
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                Self.text(
+                    beginning: "This step has time for one part of Song Long Parts: the Intro")
+            ).firstMatch.waitForExistence(timeout: 5))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+
+        // Act: a miss that kept going, and back
+        app.typeKey(.delete, modifierFlags: [])
+        waitToAnswer(app.menuItems["Kept Going"])
+        app.typeKey(.return, modifierFlags: [])
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: it slipped in the part as named when it was played
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                Self.text(beginning: "Only that first run counts. Loop the Intro")
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAStoppedRunAsksWhereThenLoopsThePartThenTheSongOnceMore() throws {
         // Arrange: the play-through of a song with a verse and a chorus
         // marked, with the time to play it whole

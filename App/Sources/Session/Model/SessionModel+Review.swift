@@ -207,11 +207,16 @@ extension SessionModel {
     /// (``ReviewPart``). Nil while it plays the whole song, or the song
     /// has no parts marked to play one of.
     var reviewPartChosen: ReviewPart? {
-        guard run.step.kind == .review, let review, let parts = runsPlayed?.songParts,
-            let seconds = songPlaying.songSeconds
+        reviewPart(among: runsPlayed?.songParts, playing: songPlaying)
+    }
+
+    /// The part the review plays of its song, `playing` with `parts`
+    /// marked (``reviewPartChosen``).
+    private func reviewPart(among parts: [SongFocus.Part]?, playing: HowPlayed) -> ReviewPart? {
+        guard run.step.kind == .review, let review, let parts, let seconds = playing.songSeconds
         else { return nil }
         let speed = review.kind.runSpeed(
-            leftOffBPM: reviewSongBefore.leftOffBPM, fullSpeedBPM: songPlaying.fullSpeedBPM)
+            leftOffBPM: reviewSongBefore.leftOffBPM, fullSpeedBPM: playing.fullSpeedBPM)
         guard run.step.minutes < RunThroughLength(seconds: seconds / speed).minutes else {
             return nil
         }
@@ -227,33 +232,19 @@ extension SessionModel {
     /// What a run marked now plays as the review's run through: the part
     /// chosen, or the whole song with the parts its player has, at the
     /// song's full speed showing. With the step's player closed (marked
-    /// on another screen), as it last showed.
+    /// on another screen), as it showed when it closed.
     var runThroughPlaying: RunThrough.Played {
-        if runsPlayed == nil, let shown = runThroughShown, shown.step == run.index {
-            return shown.played
-        }
-        return runThroughOnThePlayer
+        if runsPlayed == nil, let shown = shownOnThisStep { return shown.runThrough }
+        return runThrough(over: runsPlayed?.songParts, playing: songPlaying)
     }
 
-    private var runThroughOnThePlayer: RunThrough.Played {
+    /// What the review's run through plays, its song `playing` with
+    /// `parts` marked.
+    func runThrough(over parts: [SongFocus.Part]?, playing: HowPlayed) -> RunThrough.Played {
         RunThrough.Played(
-            reviewPart.map { .part($0) } ?? .song(parts: runsPlayed?.songParts ?? []),
-            atFullSpeed: songPlaying.fullSpeedBPM)
-    }
-
-    /// Has a player newly handed over forget what it played before, and
-    /// the run through note what it shows.
-    func playerHandedOver() {
-        runsPlayed?.forgetPlayed()
-        noteRunThroughShown()
-    }
-
-    /// Keeps what the step's run through plays while its player shows it.
-    func noteRunThroughShown() {
-        guard run.step.kind == .review, runsPlayed != nil, songPlaying.songSeconds != nil else {
-            return
-        }
-        runThroughShown = (run.index, runThroughOnThePlayer)
+            reviewPart(among: parts, playing: playing).map { .part($0.part) }
+                ?? .song(parts: parts ?? []),
+            atFullSpeed: playing.fullSpeedBPM)
     }
 
     /// The tempo the step's first run asks for, where its song was left
