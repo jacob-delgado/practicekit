@@ -37,6 +37,9 @@ struct HearIt: View {
         ) {
             change(to: listener.sound.togglingComparison())
         }
+        .accessibilityLabel(
+            Spelling.spoken(listener.sound == .comparison ? "Stop the Scale" : comparisonTitle)
+        )
         .help(comparisonHelp)
     }
 
