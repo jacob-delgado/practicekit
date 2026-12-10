@@ -430,4 +430,26 @@ struct SongProgressRestoredDateTests {
         #expect(try here.statuses(for: person) == ["Song A": .fullyLearned])
         #expect(try here.canPlayDates(for: person) == ["Song A": Self.start + 200])
     }
+
+    @Test func aSongWhosePlaceHereStandsKeepsItsDateOverABackupsEarlierStay() throws {
+        // Arrange: Song A able to play here since the start, fully learned
+        // at +500; the backup, from another Mac, had it able to play at
+        // +200 and back to Working On at +300
+        let there = try Journal(url: nil)
+        let sam = try there.addPerson(named: "Sam", role: .student)
+        let here = try Journal(url: nil)
+        try here.restore(try there.archive())
+        let person = try #require(try here.people().first)
+        try here.setStatus(.ableToPlay, of: "Song A", for: person, at: Self.start)
+        try here.setStatus(.fullyLearned, of: "Song A", for: person, at: Self.start + 500)
+        try there.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 200)
+        try there.setStatus(.workingOn, of: "Song A", for: sam, at: Self.start + 300)
+
+        // Act
+        try here.restore(try there.archive())
+
+        // Assert: placed as here, its reviews counting from the start
+        #expect(try here.statuses(for: person) == ["Song A": .fullyLearned])
+        #expect(try here.canPlayDates(for: person) == ["Song A": Self.start])
+    }
 }
