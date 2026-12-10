@@ -799,8 +799,8 @@ suggestion the user takes is recorded.
   when stopped, or when its screen closes; starting the bar's
   click stops it and leaves the drone. A mode's **gate** is that shape
   in one part (the three runs above), then its **sound** (a minute over
-  the chords and drone, landing on the changed note, ending each phrase
-  on home) and its **ear**: the app plays the mode or its home's major or
+  the chords and drone: "lean on F over the G chord; end each phrase on
+  G", the ending Hear It gives) and its **ear**: the app plays the mode or its home's major or
   minor over a drone, five rounds in a random order, and the person says
   which; 4 right passes. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being

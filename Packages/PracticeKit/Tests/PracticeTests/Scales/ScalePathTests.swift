@@ -346,7 +346,7 @@ struct GateWordsTests {
         // Assert
         #expect(
             words
-                == "Sound: one minute over the backing chords and the drone, landing on F over the G chord, ending each phrase on G."
+                == "Sound: one minute over the backing chords and the drone: lean on F over the G chord; end each phrase on G."
         )
     }
 
