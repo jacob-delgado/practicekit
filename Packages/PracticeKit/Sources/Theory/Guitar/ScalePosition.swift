@@ -278,3 +278,13 @@ extension ScalePosition {
         if case .number(let number) = self { number } else { nil }
     }
 }
+
+extension ScalePosition {
+    /// The minor pentatonic box whose shape a major pentatonic plays in
+    /// this position: position 1 is box 2's, as the major's home is its
+    /// relative minor's second note. Nil for the open position.
+    public var minorPentatonicBoxShape: Int? {
+        guard case .number(let number) = self else { return nil }
+        return number % 5 + 1
+    }
+}
