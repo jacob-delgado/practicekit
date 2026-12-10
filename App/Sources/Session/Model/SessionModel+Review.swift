@@ -288,7 +288,7 @@ extension SessionModel {
             } ?? "You still know \(reviewedName). Go on with Next Step (⌘→)."
         case .clean: "Go on with Next Step (⌘→)."
         case .keptGoing: "You kept going: that's the skill."
-        case .stopped where isReview: "Normal for a song you haven't played in a while."
+        case .stopped where isReview: "Normal: songs slip between reviews. That's what they catch."
         case .stopped: "Normal for a song you're still learning."
         }
     }
