@@ -174,6 +174,8 @@ struct LearnView: View {
             marked: places([.changed]), modeNotes: model.modal.changes.count,
             squared: places([.added]),
             pentatonic: model.modal.fromPentatonic?.name, showsKey: true,
+            litAre: model.neckView == .targets
+                ? "Bright: the chord's notes, to land on" : nil,
             play: { model.play(note: $0) }
         )
         // The targets follow the backing chord: read it as the bars go by.
