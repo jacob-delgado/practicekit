@@ -101,6 +101,7 @@ public final class Journal {
         container = try ModelContainer(
             for: schema, migrationPlan: JournalMigrationPlan.self, configurations: configuration)
         try tidyOnce(named: RebuiltScaleShapes.tidyName) { try forgetRebuiltScaleShapes() }
+        try tidyOnce(named: Self.songsPlacedOnceTidy) { try placeEachSongOnce() }
     }
 
     /// Where a library keeps its journal: a hidden folder the song scanner
