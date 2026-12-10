@@ -102,18 +102,32 @@ extension Journal {
         return added
     }
 
+    /// A person's songs, each placed once: where the journal has placed
+    /// one already, the later word on where it is stands
+    /// (``SongProgress/takeLater(_:at:canPlaySince:)``).
     private func restoreSongs(_ archive: JournalArchive, people: [UUID: Person]) throws -> Int {
         var added = 0
-        let progressIDs = Set(try context.fetch(FetchDescriptor<SongProgress>()).map(\.id))
+        let progress = try context.fetch(FetchDescriptor<SongProgress>())
+        let progressIDs = Set(progress.map(\.id))
+        var placed = Dictionary(
+            progress.compactMap { known in
+                known.person.map { (PersonSong(personID: $0.id, songPath: known.songPath), known) }
+            },
+            uniquingKeysWith: { first, _ in first })
         for record in archive.songProgress where !progressIDs.contains(record.id) {
             guard let person = record.personID.flatMap({ people[$0] }) else { continue }
-            let progress = SongProgress(
-                person: person, songPath: record.songPath,
-                status: SongProgress.Status(rawValue: record.status) ?? .wantToLearn,
-                at: record.changedAt)
-            progress.id = record.id
-            progress.canPlaySince = record.canPlaySince
-            context.insert(progress)
+            let song = PersonSong(personID: person.id, songPath: record.songPath)
+            let status = SongProgress.Status(rawValue: record.status) ?? .wantToLearn
+            if let known = placed[song] {
+                known.takeLater(status, at: record.changedAt, canPlaySince: record.canPlaySince)
+                continue
+            }
+            let restored = SongProgress(
+                person: person, songPath: record.songPath, status: status, at: record.changedAt)
+            restored.id = record.id
+            restored.canPlaySince = record.canPlaySince
+            context.insert(restored)
+            placed[song] = restored
             added += 1
         }
         let playIDs = Set(try context.fetch(FetchDescriptor<PlayTime>()).map(\.id))
@@ -407,11 +421,11 @@ extension Journal {
         let entries = try context.fetch(FetchDescriptor<CanPlayEntry>())
         let known = Set(entries.map(\.id))
         var dated = Dictionary(
-            entries.map { (CanPlaySong(personID: $0.personID, songPath: $0.songPath), $0) },
+            entries.map { (PersonSong(personID: $0.personID, songPath: $0.songPath), $0) },
             uniquingKeysWith: { first, _ in first })
         var restored = 0
         for record in archive.canPlayEntries where !known.contains(record.id) {
-            let song = CanPlaySong(personID: record.personID, songPath: record.songPath)
+            let song = PersonSong(personID: record.personID, songPath: record.songPath)
             if let entry = dated[song] {
                 entry.enteredAt = max(entry.enteredAt, record.enteredAt)
                 continue
@@ -424,12 +438,6 @@ extension Journal {
             restored += 1
         }
         return restored
-    }
-
-    /// A person's song, which has one date it came into Can play.
-    private struct CanPlaySong: Hashable {
-        let personID: UUID
-        let songPath: String
     }
 
     /// What each rep covered.
