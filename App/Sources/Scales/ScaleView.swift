@@ -327,11 +327,6 @@ extension ScaleView {
     }
 }
 
-extension String {
-    /// The string with its first letter capitalized: "open position" → "Open position".
-    fileprivate var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
-}
-
 /// The scale step for a preview on an in-memory journal where every
 /// scale in `passed` passed its gate `daysAgo` days before `date` (by
 /// default long enough ago to be past its checks, in the weekly turn),

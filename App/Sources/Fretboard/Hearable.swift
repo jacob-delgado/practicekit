@@ -52,6 +52,10 @@ struct Hearable: Equatable {
 }
 
 extension String {
+    /// The string with its first letter capitalized: "open position" →
+    /// "Open position", to start a sentence.
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+
     /// "G natural minor" → "G Natural Minor", for a button's title.
     var titleCased: String {
         split(separator: " ").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(

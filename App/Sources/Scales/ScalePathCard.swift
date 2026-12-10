@@ -72,8 +72,7 @@ struct ScalePathCard: View {
     /// a position high up it surprises no one; in words, as the rest of
     /// the step names frets.
     private static func title(_ step: ScaleStep) -> String {
-        let frets = Fretboard.frets(of: step.scale, in: step.position)
-        return "\(step.title), frets \(frets.lowerBound) to \(frets.upperBound)"
+        "\(step.title), \(step.fretsSaid)"
     }
 
     /// What the row says beside the scale: "Passed Nov 20", "Learning now", "Next".

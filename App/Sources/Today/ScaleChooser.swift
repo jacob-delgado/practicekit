@@ -227,17 +227,16 @@ struct ScaleChooser: View {
 
     /// What is chosen: its notes, and what it is or how it differs.
     private var preview: some View {
-        let frets = Fretboard.frets(of: scale, in: step.position)
         let mode = scale.type.mode.map { ModalScale(home: scale.key, mode: $0) }
         let heard = mode.flatMap { ModeGuide.heardIn($0.mode) }.map { "Heard in \($0)." }
         let advice = Family(of: type) == .modes ? modesStillToDo : nil
         let about = [mode.flatMap(ModeGuide.bridge), scale.respelling, heard]
             .compactMap(\.self).joined(separator: " ")
-        // Where on the neck, as the scale step's header says it: "box 1,
-        // frets 5 to 8".
+        // Where on the neck, as the scale step's header says it, "box 1,
+        // frets 5 to 8", but with an open position's frets too.
         let place =
             step.position == .open
-            ? "open position, frets \(frets.lowerBound) to \(frets.upperBound)"
+            ? step.placeSaid
             : step.placeOnTheNeck.prefix(1).lowercased() + step.placeOnTheNeck.dropFirst()
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(scale.name.capitalizedFirst): \(place)")
@@ -285,19 +284,14 @@ struct ScaleChooser: View {
         return shape == .open ? "Open" : "\(range.lowerBound)–\(range.upperBound)"
     }
 
-    /// "Frets 5 to 8, box 1", "Open position, frets 0 to 3".
+    /// "Frets 5 to 8, box 1", "Open position, frets 0 to 3": the frets
+    /// first, as the segments are in their order up the neck.
     private static func fretsName(_ scale: Scale, _ shape: ScalePosition) -> String {
-        let range = Fretboard.frets(of: scale, in: shape)
-        let frets = "\(range.lowerBound) to \(range.upperBound)"
+        let step = ScaleStep(scale, shape)
         return shape == .open
-            ? "Open position, frets \(frets)"
-            : "Frets \(frets), \(ScaleStep(scale, shape).placeName)"
+            ? step.placeSaid.capitalizedFirst
+            : "\(step.fretsSaid.capitalizedFirst), \(step.placeName)"
     }
-}
-
-extension String {
-    /// "f major" → "F major".
-    fileprivate var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
 
 #Preview("The song's scale offered") {

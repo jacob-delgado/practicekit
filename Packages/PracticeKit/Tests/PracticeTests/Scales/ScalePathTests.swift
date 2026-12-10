@@ -50,6 +50,21 @@ struct ScalePathTests {
         #expect(said == place)
     }
 
+    @Test(arguments: [
+        (
+            ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1)),
+            "box 1, frets 5 to 8"
+        ),
+        (ScaleStep(Scale(key: PitchClass(7), type: .major), .open), "open position, frets 0 to 4"),
+    ])
+    func aStepSaysItsShapeAndFretsInASentence(step: ScaleStep, place: String) {
+        // Act
+        let said = step.placeSaid
+
+        // Assert
+        #expect(said == place)
+    }
+
     @Test func aSevenNoteScalesPositionIsNoBox() {
         // Arrange
         let step = ScaleStep(Scale(key: PitchClass(0), type: .major), .number(1))
