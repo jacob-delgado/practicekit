@@ -145,7 +145,7 @@ extension SessionModel {
         case .askingIfItKeptGoing:
             "Did you keep going to the end? Return: Kept Going. Delete: Stopped."
         case .askingWhereItSlipped:
-            "Where did it slip first? Choose the part, or press Delete to skip."
+            "Where did it slip? Choose the part, or press Delete to skip."
         case .rated:
             [runThroughLine, runThroughOutcome].compactMap { $0 }.joined(separator: ". ")
         }
@@ -295,10 +295,14 @@ extension SessionModel {
         guard case .rated(let ending, let part) = run.runThrough?.phase, ending != .clean,
             isRepairing, coach.onceMore == nil
         else { return nil }
-        let place = part.map { "the \($0.name)" } ?? "where it slipped"
-        return "Only that first run counts. Loop \(place) a little slower, playing into it from "
-            + "the bar before, to \(coach.target) clean in a row; then play \(reviewedName) "
-            + "through once more."
+        let then = "to \(coach.target) clean in a row; then play \(playedOnceMore) once more."
+        guard let part else {
+            let tempo = slipLoopBPM.map { ", at \($0) BPM," } ?? ""
+            return "Only that first run counts. Set a loop around where it slipped: press [ a bar "
+                + "before it and ] a bar after. Play it a little slower\(tempo) \(then)"
+        }
+        return "Only that first run counts. Loop the \(part.name) a little slower, playing into it "
+            + "from the bar before, \(then)"
     }
 
     /// Whether a missed run's part is still being looped: until it holds
