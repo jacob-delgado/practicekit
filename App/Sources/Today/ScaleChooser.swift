@@ -141,7 +141,7 @@ struct ScaleChooser: View {
         let mode = scale.type.mode.map { ModalScale(home: scale.key, mode: $0) }
         let heard = mode.flatMap { ModeGuide.heardIn($0.mode) }.map { "Heard in \($0)." }
         let advice = Self.modes.contains(type) ? modesStillToDo : nil
-        let about = [mode.flatMap(ModeGuide.bridge), mode.flatMap(ModeGuide.respelling), heard]
+        let about = [mode.flatMap(ModeGuide.bridge), scale.respelling, heard]
             .compactMap(\.self).joined(separator: " ")
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(step.title.capitalizedFirst): frets \(frets.lowerBound) to \(frets.upperBound)")

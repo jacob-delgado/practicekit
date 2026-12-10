@@ -30,6 +30,41 @@ struct ScaleSpellingTests {
         #expect(mixolydian == ["D♭", "E♭", "F", "G♭", "A♭", "B♭", "C♭"])
     }
 
+    @Test(arguments: [
+        ("D♭", ScaleType.naturalMinor, "Written C♯, not D♭: D♭ minor would need a double flat."),
+        ("A♭", .minorPentatonic, "Written G♯, not A♭: G♯ minor has 5 sharps, A♭ minor 7 flats."),
+        ("D♭", .major, "Written D♭, not C♯: D♭ major has 5 flats, C♯ major 7 sharps."),
+        (
+            "G♭", .majorPentatonic,
+            "Also written G♭ major pentatonic: G♭ major has 6 flats, as F♯ major has 6 sharps."
+        ),
+    ])
+    func aBlackKeyScaleSaysWhyItIsWrittenAsItIs(
+        home: String, type: ScaleType, why: String
+    )
+        throws
+    {
+        // Arrange
+        let scale = Scale(key: try #require(PitchClass(name: home)), type: type)
+
+        // Act
+        let said = scale.respelling
+
+        // Assert
+        #expect(said == why)
+    }
+
+    @Test func aWhiteKeyScaleNeedsNoRespelling() throws {
+        // Arrange
+        let scale = Scale(key: try #require(PitchClass(name: "A")), type: .naturalMinor)
+
+        // Act
+        let said = scale.respelling
+
+        // Assert
+        #expect(said == nil)
+    }
+
     @Test(arguments: ScaleType.allCases)
     func everyScaleStartsWithItsNameAndSpellsItsPitches(type: ScaleType) {
         // Act
