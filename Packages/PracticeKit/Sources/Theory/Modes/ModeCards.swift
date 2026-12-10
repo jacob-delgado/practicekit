@@ -101,23 +101,13 @@ extension Cards {
     /// from major or minor, heard on the home C major's notes give it.
     private static var modeColors: [Card] {
         Key(PitchClass(0)).modes.filter { !$0.mode.isYardstick }.map { modal in
-            let changes = modal.changes.map { "a " + words(for: $0.degree) }
+            let changes = modal.changes.map { "a " + ModalScale.Change.words(for: $0.degree) }
             let yardstick = modal.mode.isMajor ? "major" : "minor"
             return card(
                 .modeColors, modal.mode.rawValue,
                 "Which mode is \(yardstick) with \(changes.joined(separator: " and "))?",
                 modal.mode.name, .overDrone(rising(modal)))
         }
-    }
-
-    /// "♭7" as said: "flat 7th"; Dorian's "♮6", the "raised 6th".
-    private static func words(for degree: String) -> String {
-        let accidentals: [Character: String] = ["♭": "flat", "♯": "sharp", "♮": "raised"]
-        guard let sign = degree.first, let accidental = accidentals[sign],
-            let number = Int(degree.dropFirst())
-        else { return degree }
-        let ordinal = [1: "1st", 2: "2nd", 3: "3rd"][number] ?? "\(number)th"
-        return "\(accidental) \(ordinal)"
     }
 
     /// Each mode on each of the twelve homes: what changes from major or
