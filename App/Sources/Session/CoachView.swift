@@ -39,7 +39,7 @@ struct CoachView: View {
                     LeftOffTempo(player: player, bpm: bpm)
                 }
                 // Above the buttons it decides.
-                Text(model.practiceStep.cleanMeans)
+                Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
                 if model.coldRunIsOverALoop {
                     TintedIconLabel.problem(
                         "Today's cold run is the whole song: clear the loop first.")
@@ -102,7 +102,7 @@ struct CoachView: View {
                     Button("Save Loop as Section…") { player?.isNamingLoop = true }
                         .help("Name the loop as a section, so Progress shows its runs (⌥⌘S)")
                 }
-                Text(model.practiceStep.cleanMeans)
+                Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
                 MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
             }
