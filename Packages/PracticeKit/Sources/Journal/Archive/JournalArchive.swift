@@ -162,6 +162,12 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, repID: UUID, personID: UUID, semitones: Int
     }
 
+    /// How a review's run through its song ended, when it wasn't clean.
+    public struct RunThroughEndingRecord: Codable, Equatable, Sendable {
+        let id: UUID, repID: UUID, personID: UUID, stopped: Bool
+        let partID: String?, partName: String?
+    }
+
     /// A run of a passed scale from memory.
     public struct ScaleColdRunRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, scaleID: String, playedAt: Date, isClean: Bool
@@ -194,6 +200,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedScaleColdRuns = "scaleColdRuns"
         case savedLoopedReps = "loopedReps"
         case savedKeyShiftedReps = "keyShiftedReps"
+        case savedRunThroughEndings = "runThroughEndings"
     }
 
     /// The format's version.
@@ -313,6 +320,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedKeyShiftedReps = newValue }
     }
     private var savedKeyShiftedReps: [KeyShiftedRepRecord]?
+    /// How each review's run that wasn't clean ended. Empty in a backup
+    /// made before it was kept.
+    public var runThroughEndings: [RunThroughEndingRecord] {
+        get { savedRunThroughEndings ?? [] }
+        set { savedRunThroughEndings = newValue }
+    }
+    private var savedRunThroughEndings: [RunThroughEndingRecord]?
     /// The runs of passed scales from memory. Empty in a backup made
     /// before they were kept.
     public var scaleColdRuns: [ScaleColdRunRecord] {
@@ -330,7 +344,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
             + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
             + guitarOffReps.count + coveredReps.count + loopedReps.count + scaleColdRuns.count
-            + keyShiftedReps.count
+            + keyShiftedReps.count + runThroughEndings.count
     }
 }
 
@@ -513,7 +527,8 @@ extension Journal {
         }
     }
 
-    /// What is kept beside a rep: the guitar off, and what it covered.
+    /// What is kept beside a rep: the guitar off, what it covered, the
+    /// loop, Key, and how a review's run ended.
     private func archiveRepMarks(into archive: inout JournalArchive) throws {
         archive.guitarOffReps = try context.fetch(FetchDescriptor<GuitarOffRep>()).map {
             .init(id: $0.id, repID: $0.repID, personID: $0.personID)
@@ -530,6 +545,11 @@ extension Journal {
         }
         archive.keyShiftedReps = try context.fetch(FetchDescriptor<KeyShiftedRep>()).map {
             .init(id: $0.id, repID: $0.repID, personID: $0.personID, semitones: $0.semitones)
+        }
+        archive.runThroughEndings = try context.fetch(FetchDescriptor<RunThroughEnding>()).map {
+            .init(
+                id: $0.id, repID: $0.repID, personID: $0.personID, stopped: $0.stopped,
+                partID: $0.partID, partName: $0.partName)
         }
     }
 }
