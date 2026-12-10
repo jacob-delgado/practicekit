@@ -125,15 +125,15 @@ extension ScaleStep {
         if scale.type.mode != nil {
             let counted = GatePart.shape.passTempoBPM ?? two
             return
-                "One note a click at \(one) BPM, then two a click at \(two) (\(faster), so faster). 5 clean in a row at \(counted) BPM or faster passes the shape, and \(one) is where to aim: start at \(counted) if you need to, as right comes before fast. A slower clean run keeps the count where it is; a miss starts it again."
+                "To pass the shape: 5 clean runs in a row at \(counted) BPM or faster. Aim for one note a click at \(one) BPM, then two a click at \(two) (\(faster), so faster); start at \(counted) if you need to, as right comes before fast. A miss starts the count again; a slower clean run keeps it where it is."
         }
         switch part {
         case .oneNotePerClick:
             return
-                "Now one note a click at \(one) BPM: runs at \(one) BPM or faster count toward 5 in a row; a slower clean run keeps the count where it is, and a miss starts it again. Start slower if you need to, and after 5 clean in a row go 5 BPM faster: right comes before fast."
+                "To pass this part: 5 clean runs in a row at \(one) BPM, one note a click. You judge each run, Clean or Miss. A miss starts the count again; a clean run slower than \(one) BPM keeps it where it is. So start slower if you need to, and go 5 BPM faster after 5 clean in a row: right comes before fast."
         case .twoNotesPerClick:
             return
-                "Now two notes a click at \(two) BPM, each pair even: \(faster), faster than the \(one) before. Runs at \(two) BPM or faster count toward 5 in a row; a slower clean run keeps the count where it is, and a miss starts it again."
+                "To pass this part: 5 clean runs in a row at \(two) BPM, two notes a click, each pair even: \(faster), faster than the \(one) before. A miss starts the count again; a clean run slower than \(two) BPM keeps it where it is."
         case .eyesClosed:
             return "Now with your eyes closed, relaxed and even: a run at any tempo counts."
         case .shape, .sound, .ear, nil:
