@@ -33,10 +33,15 @@ struct ModeCircle: View {
                 VStack(spacing: 0) {
                     Text(modal.notes[0]).font(.largeTitle.weight(.bold))
                     Text(modal.mode.name).font(.headline)
-                    Text("\(modal.parent.name)'s notes").font(.callout)
+                    Text("shares its notes with \(modal.parent.name)").font(.callout)
                 }
                 .position(center)
-                .accessibilityElement(children: .combine)
+                // One sentence, as the three lines read.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    Spelling.spoken("\(modal.name) shares its notes with \(modal.parent.name)")
+                )
+                .accessibilityAddTraits(.isStaticText)
             }
         }
         .accessibilityElement(children: .contain)
@@ -101,7 +106,9 @@ struct ModeCircle: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(member.name), from \(modal.parent.name)'s notes")
+        .accessibilityLabel(
+            Spelling.spoken("\(member.name), which shares its notes with \(modal.parent.name)")
+        )
         .accessibilityAddTraits(isShown ? .isSelected : [])
     }
 }
