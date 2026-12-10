@@ -831,10 +831,13 @@ suggestion the user takes is recorded.
   The click moves to the part's tempo. *I Know This One* marks the whole
   scale passed for a player who can play it already, and *Undo* (or
   Edit › Undo) puts it back as it was. Under the gate, *Your scale
-  path* shows where a scale on the path sits: the one before it, it, and
-  the three after, each passed (on its day), *Today*, *Next* or not yet,
-  and that each passed scale comes back from memory, then in the weekly
-  review. **From memory:** a passed scale
+  path: scale 2 of 16* shows where a scale on the path sits: the one
+  before it, it, and the three after, each with its frets ("A minor
+  pentatonic, position 1, frets 5–8") and passed (on its day), *Learning
+  now*, *Next* or not yet, marked by a check, an arrow or a plain circle
+  rather than anything that looks like a radio button, since the rows
+  are read, not chosen; and under it, "You'll play each passed scale
+  from memory, then again in the weekly review." **From memory:** a passed scale
   comes back on the 1st, 3rd, 7th and 21st day after it passes (*The
   method*), the last a check three weeks on before it joins the weekly
   turn, where it may not come back for weeks more:

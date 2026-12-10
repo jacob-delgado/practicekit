@@ -1,65 +1,97 @@
 import Practice
 import SwiftUI
+import Theory
 
 /// The stretch of the scale path beside the scale being learned: the one
 /// before it, it, and the three after, each marked passed (on its day),
-/// today's, next, or not yet (docs/design.md, *Guided step views*).
+/// learning now, next, or not yet, with where each sits on the neck
+/// (docs/design.md, *Guided step views*).
 struct ScalePathCard: View {
     let rows: [ScalePath.Row]
 
     var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(rows, id: \.step.id) { row in
-                    HStack(spacing: 8) {
-                        Image(systemName: Self.symbol(row.status))
-                            .foregroundStyle(row.status == .notYet ? .secondary : Color.accentColor)
-                            .accessibilityHidden(true)
-                        Text(row.step.title)
-                        Spacer()
-                        Text(Self.note(row.status))
+        VStack(alignment: .leading, spacing: 6) {
+            GroupBox {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(rows, id: \.step.id) { row in
+                        HStack(spacing: 8) {
+                            // Not a radio button's look: the rows are a
+                            // list to read, not a choice.
+                            Image(systemName: Self.symbol(row.status))
+                                .foregroundStyle(Self.color(row.status))
+                                .accessibilityHidden(true)
+                            Text(Self.title(row.step))
+                                .fontWeight(row.status == .now ? .semibold : .regular)
+                            Spacer()
+                            Text(Self.note(row.status))
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Self.label(row))
+                        .accessibilityAddTraits(.isStaticText)
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Self.label(row))
-                    .accessibilityAddTraits(.isStaticText)
                 }
-                Text(
-                    "One scale at a time. Each passed scale comes back from memory, then in the weekly review."
-                )
-                .padding(.top, 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } label: {
+                Text(heading).font(.headline)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } label: {
-            Text("Your scale path").font(.headline)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(heading)
+            Text("You'll play each passed scale from memory, then again in the weekly review.")
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Your scale path")
+    }
+
+    /// "Your scale path: scale 2 of 16", counting the one learned now.
+    private var heading: String {
+        let path = ScalePath.beginner
+        guard let now = rows.first(where: { $0.status == .now }),
+            let index = path.firstIndex(of: now.step)
+        else { return "Your scale path" }
+        return "Your scale path: scale \(index + 1) of \(path.count)"
     }
 
     private static func symbol(_ status: ScalePath.Row.Status) -> String {
         switch status {
         case .passed: "checkmark.circle.fill"
-        case .now: "circle.inset.filled"
+        case .now: "arrow.right.circle.fill"
         case .next, .notYet: "circle"
         }
     }
 
-    /// What the row says beside the scale: "Passed Nov 20", "Today", "Next".
+    /// Green for passed, as the gate's checks are; the accent for the one
+    /// learned now; gray for the rest.
+    private static func color(_ status: ScalePath.Row.Status) -> Color {
+        switch status {
+        case .passed: .green
+        case .now: .accentColor
+        case .next, .notYet: .secondary
+        }
+    }
+
+    /// "A minor pentatonic, position 1, frets 5–8": where on the neck, so
+    /// a position high up it surprises no one.
+    private static func title(_ step: ScaleStep) -> String {
+        let frets = Fretboard.frets(of: step.scale, in: step.position)
+        return "\(step.title), frets \(frets.lowerBound)–\(frets.upperBound)"
+    }
+
+    /// What the row says beside the scale: "Passed Nov 20", "Learning now", "Next".
     private static func note(_ status: ScalePath.Row.Status) -> String {
         switch status {
         case .passed(let date): "Passed \(day(date))"
-        case .now: "Today"
+        case .now: "Learning now"
         case .next: "Next"
         case .notYet: ""
         }
     }
 
     private static func label(_ row: ScalePath.Row) -> String {
-        switch row.status {
-        case .passed(let date): "Passed \(day(date)): \(row.step.title)."
-        case .now: "Today: \(row.step.title)."
-        case .next: "Next: \(row.step.title)."
-        case .notYet: "Not yet: \(row.step.title)."
+        let title = title(row.step)
+        return switch row.status {
+        case .passed(let date): "Passed \(day(date)): \(title)."
+        case .now: "Learning now: \(title)."
+        case .next: "Next: \(title)."
+        case .notYet: "Not yet: \(title)."
         }
     }
 
