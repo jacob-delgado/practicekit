@@ -74,12 +74,18 @@ public enum LibraryScanner {
             songs: songs, unopenedFolders: unopened.map { relativePath(of: $0, under: root) })
     }
 
-    /// Every song in the library, sorted by name, leaving out the songs of
-    /// a folder that can't be opened (``scan(in:fileManager:)`` names it).
+    /// Every song in the library, sorted by name, or none: a folder that
+    /// can't be opened throws ``LibraryProblems/FoldersNotOpened``, for work
+    /// that would go wrong without one of its songs (taking in a reply that
+    /// names it). ``scan(in:fileManager:)`` lists the rest.
     public static func songs(
         in location: LibraryLocation, fileManager: FileManager = .default
     ) throws -> [Song] {
-        try scan(in: location, fileManager: fileManager).songs
+        let scan = try scan(in: location, fileManager: fileManager)
+        guard scan.unopenedFolders.isEmpty else {
+            throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
+        }
+        return scan.songs
     }
 
     private static let markers = ["stems", "mixes", "info.json"]

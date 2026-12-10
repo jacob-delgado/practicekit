@@ -40,6 +40,12 @@ enum ReportFiles {
             let paths: [String]
             do {
                 paths = try LibraryScanner.songs(in: open.location).map(\.relativePath)
+            } catch let unopened as LibraryProblems.FoldersNotOpened {
+                let isOne = unopened.folders.count == 1
+                let folders = unopened.folders.map { "“\($0)”" }.formatted(.list(type: .and))
+                return alert(
+                    "Couldn't open the \(isOne ? "folder" : "folders") \(folders) in your library, so this reply wasn't taken in: any suggestions for songs in \(isOne ? "it" : "them") would be lost. Check that you can open \(isOne ? "it" : "them") in Finder, then open the reply again."
+                )
             } catch {
                 // Without the songs, suggestions would lose the song they
                 // name: better not taken in than taken in wrong.
