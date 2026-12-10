@@ -32,7 +32,7 @@ extension ModeGuide {
 
     /// A note as written, with the white key it is played on where it is
     /// written with a sharp or flat: "E♯ (played as F)", "C♭ (played as B)".
-    static func played(_ note: String) -> String {
+    public static func played(_ note: String) -> String {
         guard note.count > 1, let pitch = PitchClass(name: note) else { return note }
         let plain = pitch.name(flats: false)
         return plain.count == 1 ? "\(note) (played as \(plain))" : note

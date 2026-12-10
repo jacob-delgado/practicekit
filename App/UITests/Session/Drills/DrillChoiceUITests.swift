@@ -224,18 +224,25 @@ final class DrillChoiceUITests: XCTestCase {
         try app.auditAccessibility()
     }
 
-    /// G major's shape with F, the first finger reaching back a fret for
-    /// it on the high E; picked and fretted as any scale; then to the
-    /// click, evenly, listening for F.
+    /// G major's position with F, the higher F on the B string, as fret 1
+    /// would stretch the hand to the nut; started on G under the second
+    /// finger; picked and fretted as any scale; then to the click, evenly,
+    /// listening for F.
     @MainActor
     private func assertHowToPlaysGMixolydian(_ howTo: XCUIElement) {
+        // Longer than a query's 128-character identifier: matched by value.
+        let shape =
+            "Play G major's position 1 with F in place of each F♯; the higher F is on the B string, fret 6, not the high E string's fret 1."
         XCTAssertTrue(
-            howTo.staticTexts["Play G major's position 1 with F in place of each F♯."].exists)
+            howTo.staticTexts.matching(
+                NSPredicate(format: "value == %@ OR label == %@", shape, shape)
+            ).firstMatch.exists)
         XCTAssertTrue(
             howTo.staticTexts[
-                "Your first finger reaches back to fret 1 for F on the high E string."
+                "Start on G, fret 3 on the low E string, with your second finger; your first finger rests over fret 2."
             ]
             .exists)
+        XCTAssertTrue(howTo.staticTexts["Move your hand up 1 fret for the B string."].exists)
         XCTAssertTrue(howTo.staticTexts["Alternate your pick: down, up, down, up."].exists)
         // Longer than a query's 128-character identifier: matched by value.
         let fretting =
