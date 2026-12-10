@@ -22,6 +22,44 @@ public struct StepTally: Codable, Equatable, Sendable {
         }
     }
 
+    /// A review's run through its song, its first rep, said apart from
+    /// the reps after it, as a song step's cold run is.
+    public struct RunThrough: Codable, Equatable, Sendable {
+        /// How it went.
+        public let ending: ReviewRun.Ending
+        /// The tempo it was played at, if known.
+        public let tempoBPM: Int?
+        /// Whether the song's guitar was off.
+        public let isGuitarOff: Bool
+        /// The part it slipped in, by name, when the person said.
+        public let slippedIn: String?
+
+        /// A run through ending `ending` at `tempoBPM`, with the guitar off
+        /// or not, slipped in the part `slippedIn`.
+        public init(ending: ReviewRun.Ending, tempoBPM: Int?, isGuitarOff: Bool, slippedIn: String?)
+        {
+            self.ending = ending
+            self.tempoBPM = tempoBPM
+            self.isGuitarOff = isGuitarOff
+            self.slippedIn = slippedIn
+        }
+
+        /// "once through at 92 BPM, guitar off: miss, kept going, slipped
+        /// in the Bridge", in the words of the buttons that rated it.
+        public var line: String {
+            var played = "once through" + (tempoBPM.map { " at \($0) BPM" } ?? "")
+            if isGuitarOff { played += ", guitar off" }
+            let rated =
+                switch ending {
+                case .clean: ["clean"]
+                case .keptGoing: ["miss", "kept going"]
+                case .stopped: ["miss", "stopped"]
+                }
+            let slipped = slippedIn.map { ["slipped in the \($0)"] } ?? []
+            return played + ": " + (rated + slipped).joined(separator: ", ")
+        }
+    }
+
     /// A timed minute of one chord change: the change ("G→C") and the
     /// clean changes made in it.
     public struct Changes: Codable, Equatable, Sendable {
@@ -114,21 +152,25 @@ public struct StepTally: Codable, Equatable, Sendable {
     /// A song step's first run; nil for any other step, or a song step
     /// that had none.
     public let firstRun: FirstRun?
+    /// A review's run through; nil for any other step, one not played,
+    /// and in a report from before it was kept.
+    public let runThrough: RunThrough?
     /// Reps over something besides the step's own stretch of the song, in
     /// the order first played; none in a step that isn't on the song.
     public let passages: [Passage]
 
     /// `clean` and `missed` reps, the clean ones at `cleanTempos`,
-    /// `changes`, the `firstRun`, and `passages` besides.
+    /// `changes`, the `firstRun` or `runThrough`, and `passages` besides.
     public init(
         clean: Int, missed: Int, cleanTempos: ClosedRange<Int>? = nil, changes: [Changes] = [],
-        firstRun: FirstRun? = nil, passages: [Passage] = []
+        firstRun: FirstRun? = nil, runThrough: RunThrough? = nil, passages: [Passage] = []
     ) {
         self.clean = clean
         self.missed = missed
         self.cleanTempos = cleanTempos
         self.changes = changes
         self.firstRun = firstRun
+        self.runThrough = runThrough
         self.passages = passages
     }
 
@@ -137,6 +179,7 @@ public struct StepTally: Codable, Equatable, Sendable {
     /// is a miss, the button's word, never "missed", which reads as skipped.
     public var line: String? {
         var parts: [String] = []
+        if let runThrough { parts.append(runThrough.line) }
         if let firstRun {
             let run = firstRun.isDaysColdRun ? "cold run" : "first run"
             parts.append("\(run) \(firstRun.isClean ? "clean" : "not clean")")
@@ -220,7 +263,9 @@ extension Journal {
         return StepTally(
             clean: reps.filter(\.isClean).count, missed: reps.filter { !$0.isClean }.count,
             cleanTempos: cleanTempos, changes: changes,
-            firstRun: try firstRun(of: step, calendar: calendar), passages: passages)
+            firstRun: try firstRun(of: step, calendar: calendar),
+            runThrough: try runThrough(of: step),
+            passages: passages)
     }
 
     /// The run a step whose coach asks for one alone leads with: the

@@ -46,6 +46,45 @@ struct ReviewRunTests {
             ])
     }
 
+    @Test func aReviewsTallyLeadsWithItsRunThroughThenCountsTheRepsAfter() throws {
+        // Arrange: with the guitar off, a miss that kept going, slipped in
+        // the bridge; then two clean reps of it, slower
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review("song:Song B", runs: [], by: sam, in: journal)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
+            at: Self.noon + 60)
+        try journal.recordRunThrough(.keptGoing, slippedIn: Self.bridge, in: step)
+        for offset in 2...3 {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 82, in: step,
+                at: Self.noon + Double(offset) * 60)
+        }
+
+        // Act
+        let tally = try journal.tally(of: step)
+
+        // Assert
+        #expect(
+            tally.line
+                == "once through at 92 BPM, guitar off: miss, kept going, slipped in the Bridge; "
+                + "2 clean at 82 BPM, 0 misses")
+    }
+
+    @Test func aCleanRunThroughIsAllAReviewsLineSays() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review("song:Song B", runs: [true], by: sam, in: journal)
+
+        // Act
+        let tally = try journal.tally(of: step)
+
+        // Assert
+        #expect(tally.line == "once through at 80 BPM: clean")
+    }
+
     @Test func onlyAReviewsFirstRunIsItsRun() throws {
         // Arrange: kept going, then the part looped clean
         let journal = try Journal(url: nil)

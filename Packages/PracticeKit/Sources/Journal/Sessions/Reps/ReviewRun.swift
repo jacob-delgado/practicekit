@@ -44,7 +44,7 @@ public enum JournalSchemaV24: VersionedSchema {
 /// A review's run through its song: its first run, as it went.
 public struct ReviewRun: Equatable, Sendable {
     /// How it went.
-    public enum Ending: Equatable, Sendable {
+    public enum Ending: String, Codable, Equatable, Sendable {
         /// Clean, start to finish.
         case clean
         /// Not clean, but the person kept going to the end: what a miss
@@ -103,11 +103,26 @@ extension Journal {
         try commit()
     }
 
+    /// `step`'s run through, its first rep, as its tally says it; nil for
+    /// any step but a review, and a review not played yet.
+    func runThrough(of step: SessionStep) throws -> StepTally.RunThrough? {
+        guard let run = step.runThroughRep else { return nil }
+        let runID = run.id
+        let ending = try context.fetch(
+            FetchDescriptor<RunThroughEnding>(predicate: #Predicate { $0.repID == runID })
+        ).first
+        let guitarOff = try context.fetchCount(
+            FetchDescriptor<GuitarOffRep>(predicate: #Predicate { $0.repID == runID }))
+        return StepTally.RunThrough(
+            ending: Self.ending(of: run, ending), tempoBPM: run.tempoBPM,
+            isGuitarOff: guitarOff > 0, slippedIn: ending?.partName)
+    }
+
     /// `person`'s review runs, oldest first: each review step's first rep,
     /// with what the step reviewed and how the run ended.
     public func reviewRuns(for person: Person) throws -> [ReviewRun] {
         let personID = person.id
-        let kind = "review"
+        let kind = SessionStep.reviewKind
         let steps = try context.fetch(
             FetchDescriptor<SessionStep>(predicate: #Predicate { $0.kind == kind })
         ).filter { $0.session?.person?.id == personID }
@@ -142,5 +157,16 @@ extension Journal {
     func removeRunThroughEndings(of person: Person) throws {
         let id = person.id
         try context.delete(model: RunThroughEnding.self, where: #Predicate { $0.personID == id })
+    }
+}
+
+extension SessionStep {
+    /// The kind a review step is kept as.
+    static let reviewKind = "review"
+
+    /// A review step's first rep, its run through, said apart from the
+    /// reps after it; nil for any other step, or one not played yet.
+    var runThroughRep: RepRecord? {
+        kind == Self.reviewKind ? orderedReps.first : nil
     }
 }
