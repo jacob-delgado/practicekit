@@ -122,7 +122,8 @@ private struct Display: View {
         if let session {
             HStack(spacing: 4) {
                 Text("Session \(StepsPanel.clock(session.elapsed)), step")
-                StepCountdown(remaining: session.stepRemaining)
+                StepCountdown(
+                    remaining: session.stepRemaining, mayRunOver: session.stepMayRunOver)
             }
         } else if let player, player.durationSeconds > 0 {
             Text(
