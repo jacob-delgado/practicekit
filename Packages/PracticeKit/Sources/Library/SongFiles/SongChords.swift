@@ -107,10 +107,10 @@ public struct SongChords: Equatable, Sendable, Codable {
     }
 
     /// How the capo on the person's guitar, `yourCapo`, differs from the
-    /// one the chords are shown behind; nil when they agree, or with no
-    /// capo on.
+    /// one the chords are shown behind; nil when they agree, with no capo
+    /// on, or with no chords yet to show.
     public func mismatch(yourCapo: Int) -> CapoMismatch? {
-        guard yourCapo > 0 else { return nil }
+        guard yourCapo > 0, !chords.isEmpty else { return nil }
         if let shapeless = chords.first(where: { chord in
             !ChordShapes.ways(toPlay: chord).contains { $0.capo == yourCapo }
         }) {
