@@ -636,16 +636,16 @@ one part, the whole song's runs are the step's own, as the coach passes
 it on them.
 
 The review is one run through its song, start to finish, played as a
-performance is: "Play Harbor Road once, start to finish. If you lose
-your place, come back in at the next chord: the band doesn't stop."
-A review is played as it would be for a listener: "Play it as you would
-for a listener: at full speed, with the song's guitar off.", with **Set
-Full Speed, Guitar Off** as a cold run that can count has it. A
-play-through of another song plays where that song was left off, the
-tempo it last held clean in a row, or else last played at ("Play it at
-80 BPM, where you left off."), the song set to it as the step begins
-and **Set 80 BPM** while it plays at another; today's song plays as
-the session left it. Clean is what a listener would hear: "Clean:
+performance is: with the band, "Play Harbor Road once
+with the band, its guitar off, at full speed (92 BPM): start to finish.
+If you lose your place, come back in at the next chord: the band
+doesn't stop.", with **Set Full Speed, Guitar Off** as a cold run that
+can count has it. A play-through of another song plays where that song
+was left off, the tempo it last held clean in a row, or else last
+played at ("Play Morning Light once, start to finish, at 80 BPM, where
+you left off. …"), the song set to it as the step begins and **Set 80
+BPM** while it plays at another; today's song plays as the session left
+it. Clean is what a listener would hear: "Clean:
 nothing a listener would notice. Unsure? Call it a miss." A miss asks how it ended, on the same
 two keys, as a page-turner pedal sends no others: "Did you keep going to
 the end?", **Kept Going** (Return) or **Stopped** (Delete), with what
@@ -655,20 +655,21 @@ Session menu's Clean and Miss take those names while it asks, and
 neither is a default button, as both are the person's call. Then "Where
 did it slip?" lists the song's confirmed sections as buttons, two of the
 same name told apart by where they start ("Chorus, 0:40"), and **Skip**
-(Delete) passes; a song with none skips the question. Paused, it takes
+(Delete, or Escape) passes; a song with none skips the question. Paused, it takes
 no answer. The journal keeps how it ended and where, beside the run.
 Rated, the coach says what it means: clean, "You still know Harbor
 Road. Go on with Next Step (⌘→)." (a play-through's says only the
 second sentence); kept going, "You kept going: that's the skill.";
 stopped, "Normal for a song you haven't played in a while." (a
 play-through: "a song you're still learning"). After a miss, "Only that
-first run counts. Loop the Bridge a little slower, to 3 clean in a row;
-then play Harbor Road through once more.", counted by three dots, and
+first run counts. Loop the Bridge a little slower, playing into it from
+the bar before, to 3 clean in a row; then play Harbor Road through once
+more.", counted by three dots, and
 **Loop the Bridge** sets that loop: from a bar before the part, to come
 in on time, to its end, 10 BPM under the run. A learned song whose
 review stopped, as the one before it did, is slipping: "Harbor Road
-stopped in its last 2 reviews. Move it back to Working On to practice
-it again.", with **Move to Working On**, and once moved, "Harbor Road is
+is slipping: it stopped in its last 2 reviews. Move it back to Working
+On?", with **Move to Working On**, and once moved, "Harbor Road is
 back in Working On." Its run reads "Once through: clean at 92 BPM", as
 a cold run's line does.
 

@@ -15,9 +15,6 @@ struct RunThroughCoach: View {
         switch runThrough.phase {
         case .awaitingRun:
             Text(model.runThroughPrompt).fixedSize(horizontal: false, vertical: true)
-            if let setUp = model.runThroughSetUp {
-                Text(setUp).fixedSize(horizontal: false, vertical: true)
-            }
             if let player {
                 if model.review?.kind == .review {
                     FullSpeedGuitarOff(player: player)
@@ -50,8 +47,11 @@ struct RunThroughCoach: View {
             }
             .disabled(!model.canMark(.miss))
             HStack(spacing: 4) {
+                // Escape as well as Delete: skipping a question is
+                // Escape's job, and Delete is all a pedal can send.
                 Button(model.markTitle(.miss)) { model.runThroughSlipped(in: nil) }
-                    .help("Skip (Delete)")
+                    .keyboardShortcut(.cancelAction)
+                    .help("Skip (Delete or Escape)")
                     .accessibilityHint("Or press Delete.")
                 KeyCap(symbol: "⌫", key: "Delete")
             }
