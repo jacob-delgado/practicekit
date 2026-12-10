@@ -63,30 +63,41 @@ struct ModeCircle: View {
 
     /// A note on the circle, which shows its major key's family: clicking
     /// the D beside "Dorian" shows D major's modes, not a mode the arc
-    /// swings away to find. A note no key is written as (G♯) says which
-    /// it shows (A♭ major's).
+    /// swings away to find. The shown family's key is filled, as the Keys
+    /// circle fills the chosen key; home is the center's and the boxed
+    /// caption's. Named as it is written, its hint says which family it
+    /// shows, A♭ major's for a G♯.
     private func familyButton(_ pitch: PitchClass) -> some View {
-        let isHome = pitch == modal.home
+        let isShownFamily = pitch == modal.parent.tonic
         let name = modal.circleName(pitch)
         let family = modal.familyKey(at: pitch)
-        let showing =
-            family.tonicName == name
-            ? "Show the modes of \(family.name)"
-            : "\(name), the same note as \(family.tonicName): show the modes of \(family.name)"
+        let shows = "Shows \(family.name)'s modes"
         return Button {
             chooseFamily(family)
         } label: {
             Text(name)
                 .font(.callout.weight(.semibold))
                 .frame(width: 36, height: 30)
-                .background(isHome ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
-                .foregroundStyle(isHome ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                // A selected row's colors, as the ladder's, which keep
+                // white text readable in Dark Mode.
+                .background(
+                    isShownFamily
+                        ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor))
+                        : AnyShapeStyle(.clear),
+                    in: .capsule
+                )
+                .foregroundStyle(
+                    isShownFamily
+                        ? AnyShapeStyle(Color(nsColor: .alternateSelectedControlTextColor))
+                        : AnyShapeStyle(.primary)
+                )
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .help(showing)
-        .accessibilityLabel(Spelling.spoken(showing))
-        .accessibilityAddTraits(family.tonic == modal.parent.tonic ? .isSelected : [])
+        .help(shows)
+        .accessibilityLabel(Spelling.spoken(name))
+        .accessibilityHint(Spelling.spoken(shows))
+        .accessibilityAddTraits(isShownFamily ? .isSelected : [])
     }
 
     /// One of the parent key's modes, outside the arc on its home.

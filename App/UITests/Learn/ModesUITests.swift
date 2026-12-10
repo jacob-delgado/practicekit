@@ -89,7 +89,8 @@ final class ModesUITests: XCTestCase {
         phrygian.click()
 
         // Act: the D beside "Dorian"
-        app.buttons["Show the modes of D major"].click()
+        let circle = app.descendants(matching: .any)["Circle of fifths: C major's family of modes"]
+        circle.buttons["D"].click()
 
         // Assert: D major's family from its Ionian, not D Phrygian
         XCTAssertTrue(app.staticTexts["D Ionian on the neck"].waitForExistence(timeout: 5))
