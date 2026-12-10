@@ -61,4 +61,49 @@ struct ShapeLinkTests {
         // Act & Assert
         #expect(Self.boxTwo.yardstick == nil)
     }
+
+    @Test(arguments: [
+        (9, ScaleType.naturalMinor, ScaleType.minorPentatonic, ["B", "F"], 0),
+        (0, .major, .majorPentatonic, ["F", "B"], 0),
+        // At the nut its stretch moves the whole position up an octave
+        (5, .naturalMinor, .minorPentatonic, ["G", "D♭"], 12),
+    ])
+    func aMajorOrMinorPositionIsItsPentatonicsBoxWithTwoNotesAdded(
+        key: Int, type: ScaleType, pentatonic: ScaleType, added: [String], frets: Int
+    ) throws {
+        // Arrange
+        let step = ScaleStep(Scale(key: PitchClass(key), type: type), .number(1))
+
+        // Act
+        let box = try #require(step.pentatonicBox)
+
+        // Assert
+        #expect(box.step == ScaleStep(Scale(key: PitchClass(key), type: pentatonic), .number(1)))
+        #expect(box.added == added)
+        #expect(box.frets == frets)
+    }
+
+    @Test(arguments: [
+        ScaleStep(Scale(key: PitchClass(9), type: .dorian), .number(1)),
+        ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1)),
+        ScaleStep(Scale(key: PitchClass(9), type: .naturalMinor), .open),
+    ])
+    func onlyAMajorOrMinorNumberedPositionIsBuiltOnABox(step: ScaleStep) {
+        // Act & Assert: a mode is said against its major or minor instead
+        #expect(step.pentatonicBox == nil)
+    }
+
+    @Test(arguments: [ScaleType.major, .naturalMinor])
+    func everyMajorAndMinorPositionInEveryKeyIsBuiltOnItsBox(type: ScaleType) {
+        // Arrange
+        let steps = (0..<12).flatMap { key in
+            (1...5).map { ScaleStep(Scale(key: PitchClass(key), type: type), .number($0)) }
+        }
+
+        // Act
+        let unbuilt = steps.filter { $0.pentatonicBox == nil }.map(\.id)
+
+        // Assert
+        #expect(unbuilt.isEmpty)
+    }
 }

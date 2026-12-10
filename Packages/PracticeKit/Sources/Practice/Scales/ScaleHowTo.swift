@@ -34,7 +34,7 @@ public struct ScaleHowTo: Sendable {
     public var lines: [String] {
         let hand = Fretboard.hand(for: step.scale, in: step.position)
         let link = linkLine
-        return [shapeLine, link].compactMap(\.self)
+        return [shapeLine, boxLine, link].compactMap(\.self)
             + [Self.frettingLine, handLine(hand, link: link)] + reachLines(hand)
             + [movesLine(hand), stretchLine(hand)].compactMap(\.self)
             + [Self.pickingLine, step.clickAdvice(during: part), Self.evennessLine]
@@ -67,6 +67,20 @@ public struct ScaleHowTo: Sendable {
         let lead = shape.moved.isEmpty ? "Same shape as" : "Built on"
         return "\(lead) your \(yardstick.titleInASentence), passed \(day(passedOn))\(farther), "
             + "with \(said(changes(against: yardstick.scale)))\(moves)."
+    }
+
+    /// A major or minor position as the pentatonic box it is built on, the
+    /// person's own once passed, and the two notes it adds, which the neck
+    /// squares.
+    private var boxLine: String? {
+        guard let box = step.pentatonicBox else { return nil }
+        let higher = box.frets == 0 ? "" : ", \(box.frets) frets higher"
+        let added = "with \(box.added.joined(separator: " and ")) added: the squares."
+        guard let passedOn = passed[box.step.id] else {
+            return "Built on \(box.step.scale.name)'s \(box.step.placeName)\(higher), \(added)"
+        }
+        return
+            "Built on your \(box.step.titleInASentence), passed \(day(passedOn))\(higher), \(added)"
     }
 
     /// "C major's position 1", or where the chooser writes the major or

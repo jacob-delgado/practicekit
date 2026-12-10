@@ -807,7 +807,11 @@ suggestion the user takes is recorded.
   moves string ("Same shape as your A natural minor (position 1),
   passed Nov 20, with F♯ in place of each F.", "Built on your A natural
   minor (position 1), …; the middle B♭ is on the D string, fret 8, not
-  the G string's fret 3."); a shape passed before,
+  the G string's fret 3."); for a major or natural minor position, the
+  pentatonic box it is built on, the person's own once passed, and the
+  two notes it adds, which the neck draws as squares ("Built on A minor
+  pentatonic's box 1, with B and F added: the squares."), 12 frets
+  higher where the position left the nut; a shape passed before,
   named the same way, with where it sits from there ("Same shape as your
   A minor pentatonic (box 2), passed Nov 20, 5 frets lower.", on the
   same frets with another home, or at the nut), the first passed of

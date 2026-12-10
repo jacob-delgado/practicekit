@@ -181,4 +181,37 @@ struct ScaleHowToTests {
         // Assert
         #expect(lines.contains { $0.hasPrefix("Over the drone, listen for E♯ (played as F):") })
     }
+
+    @Test(arguments: [
+        ("A", 1, "Built on A minor pentatonic's box 1, with B and F added: the squares."),
+        (
+            "F", 1,
+            "Built on F minor pentatonic's box 1, 12 frets higher, with G and D♭ added: the squares."
+        ),
+    ])
+    func aMinorPositionSaysTheBoxItIsBuiltOn(key: String, position: Int, line: String) throws {
+        // Arrange
+        let step = try Self.step(key, .naturalMinor, .number(position))
+
+        // Act
+        let lines = Self.lines(of: step)
+
+        // Assert
+        #expect(lines.first == line)
+    }
+
+    @Test func aPositionOnAPassedBoxNamesItAsYours() throws {
+        // Arrange
+        let minor = try Self.step("A", .naturalMinor, .number(1))
+        let box = try Self.step("A", .minorPentatonic, .number(1))
+
+        // Act
+        let lines = Self.lines(of: minor, passed: [box.id: Self.today - 20 * 86_400])
+
+        // Assert
+        #expect(
+            lines.first
+                == "Built on your A minor pentatonic (box 1), passed Nov 20, with B and F added: the squares."
+        )
+    }
 }
