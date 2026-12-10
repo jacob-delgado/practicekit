@@ -1,4 +1,3 @@
-import AVFoundation
 import AudioEngine
 import Foundation
 import Observation
@@ -60,7 +59,7 @@ final class TunerModel {
 
     init(
         source: any SampleSource, pitchOfA: PitchOfA, silentReference: Bool = false,
-        mayListen: @escaping @MainActor () async -> Bool = TunerModel.microphoneAllowed
+        mayListen: @escaping @MainActor () async -> Bool = InputProblem.microphoneAllowed
     ) {
         self.source = source
         self.pitchOfA = pitchOfA
@@ -120,18 +119,6 @@ final class TunerModel {
             // Keep the last note on screen through a short gap; clear it after
             // about a second of silence.
             if quietBlocks > 20 { state = .listening(nil) }
-        }
-    }
-
-    static func microphoneAllowed() async -> Bool {
-        guard InputProblem.refusedMicrophone == nil else { return false }
-        #if DEBUG
-            if UITestLibrary.isActive { return true }
-        #endif
-        switch AVCaptureDevice.authorizationStatus(for: .audio) {
-        case .authorized: return true
-        case .notDetermined: return await AVCaptureDevice.requestAccess(for: .audio)
-        default: return false
         }
     }
 }
