@@ -6,6 +6,7 @@ import Testing
 /// miss, clean reps in a row of the part looped where it slipped.
 struct ReviewCoachTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
+    private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...20)
     private static let bridge = SongFocus.Part(id: "bridge", name: "Bridge", seconds: 40...60)
 
     /// A review of 5 minutes, then eyes closed.
@@ -76,7 +77,7 @@ struct ReviewCoachTests {
         try run.record(.miss)
 
         // Act
-        try run.answerRunThrough(keptGoing: false, parts: [Self.bridge])
+        try run.answerRunThrough(keptGoing: false, parts: [Self.verse, Self.bridge])
         try run.runThroughSlipped(in: Self.bridge)
 
         // Assert
