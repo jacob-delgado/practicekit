@@ -14,7 +14,7 @@ struct HandGuideTests {
         let hand = Fretboard.hand(for: dorian, in: .number(1))
 
         // Assert: first finger at fret 5 from the low E; it stretches two
-        // whole steps on the A string and reaches back to fret 4 for the
+        // whole steps on the A string and steps back to fret 4 for the
         // G string's B
         #expect(hand.startString == 6)
         #expect(hand.start == 5)

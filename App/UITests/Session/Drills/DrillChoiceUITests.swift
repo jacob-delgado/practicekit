@@ -242,7 +242,11 @@ final class DrillChoiceUITests: XCTestCase {
                 "Start on G, fret 3 on the low E string, with your second finger; your first finger rests over fret 2."
             ]
             .exists)
-        XCTAssertTrue(howTo.staticTexts["Move your hand up 1 fret for the B string."].exists)
+        XCTAssertTrue(
+            howTo.staticTexts[
+                "Move your hand up a fret for the B string: frets 3, 5 and 6 with fingers 1, 3 and 4."
+            ]
+            .exists)
         XCTAssertTrue(howTo.staticTexts["Alternate your pick: down, up, down, up."].exists)
         // Longer than a query's 128-character identifier: matched by value.
         let fretting =

@@ -17,12 +17,12 @@ public struct HandGuide: Hashable, Sendable {
         }
     }
 
-    /// The first finger reaching back a fret for one string's lowest note,
-    /// the hand staying where it is.
+    /// The hand stepping back a fret for one string, its lowest note under
+    /// the first finger, and back up for the next.
     public struct Reach: Hashable, Sendable {
         /// The string, 1 (high E) to 6 (low E).
         public let string: Int
-        /// The fret the first finger reaches back to.
+        /// The fret under the first finger on that string.
         public let fret: Int
 
         /// A reach back to `fret` on `string`.
@@ -38,7 +38,7 @@ public struct HandGuide: Hashable, Sendable {
     public let start: Int
     /// The moves, from the low strings to the high.
     public let moves: [Move]
-    /// Where the first finger reaches back a fret, low strings first.
+    /// Where the hand steps back a fret for one string, low strings first.
     public let reaches: [Reach]
     /// The strings, low to high, whose three notes span two whole steps.
     public let stretches: [Int]

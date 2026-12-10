@@ -214,4 +214,52 @@ struct ScaleHowToTests {
                 == "Built on your A minor pentatonic (box 1), passed Nov 20, with B and F added: the squares."
         )
     }
+
+    @Test(arguments: [
+        (
+            "A", ScaleType.dorian, 1,
+            [
+                "Stretch across five frets on the A string: frets 5, 7 and 9 with fingers 1, 2 and 4.",
+                "Move your hand back a fret for the G string: frets 4, 5 and 7 with fingers 1, 2 and 4; then back up for the B string.",
+            ]
+        ),
+        (
+            "G", .major, 2,
+            [
+                "Move your hand back a fret for the D string: frets 4, 5 and 7 with fingers 1, 2 and 4.",
+                "Move your hand up a fret for the B string: frets 5, 7 and 8 with fingers 1, 3 and 4.",
+            ]
+        ),
+        (
+            "A", .minorPentatonic, 3,
+            ["Move your hand up a fret for the B string: frets 10 and 13 with fingers 1 and 4."]
+        ),
+    ])
+    func eachStringTheHandMovesOrStretchesForNamesItsFretsAndFingers(
+        key: String, type: ScaleType, position: Int, hand: [String]
+    ) throws {
+        // Arrange
+        let step = try Self.step(key, type, .number(position))
+
+        // Act
+        let lines = Self.lines(of: step)
+
+        // Assert: string by string, low to high
+        #expect(lines.filter { $0.hasPrefix("Move your hand") || $0.hasPrefix("Stretch") } == hand)
+        #expect(!lines.contains { $0.hasPrefix("Your first finger reaches back") })
+    }
+
+    @Test func aStringTheHandMovesAndStretchesForSaysBoth() throws {
+        // Arrange
+        let step = try Self.step("G", .major, .number(4))
+
+        // Act
+        let lines = Self.lines(of: step)
+
+        // Assert: the last string, so nothing to move back up for
+        #expect(
+            lines.contains(
+                "Move your hand back a fret for the high E string and stretch across five frets: frets 8, 10 and 12 with fingers 1, 2 and 4."
+            ))
+    }
 }
