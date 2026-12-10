@@ -133,27 +133,36 @@ public struct ScaleHowTo: Sendable {
     }
 
     /// "Same shape as your A minor pentatonic (box 2), passed Nov 20, 5
-    /// frets lower.": a shape already passed, wherever it sits.
+    /// frets lower, at frets 2 to 5; home is now G (orange), not A.": a
+    /// shape already passed, wherever it sits, and where home moved in it.
     private var linkLine: String? {
         guard let link = step.sameShape(amongPassed: passed) else { return nil }
         let your =
             "Same shape as your \(link.passed.titleInASentence), passed \(day(link.passedOn))"
+        let home = step.scale.notes.first ?? ""
+        let knownHome = link.passed.scale.notes.first ?? ""
+        let homeMoved = home == knownHome ? "" : "; home is now \(home) (orange), not \(knownHome)"
         let frets = abs(link.frets) == 1 ? "1 fret" : "\(abs(link.frets)) frets"
+        let range = Fretboard.frets(of: step.scale, in: step.position)
+        let at = "at frets \(range.lowerBound) to \(range.upperBound)"
         return switch link.frets {
-        case 0:
-            "\(your): the same notes on the same frets, with \(step.scale.notes.first ?? "") as home."
-        case _ where step.position == .open: "\(your), with the nut doing your first finger's job."
-        case ..<0: "\(your), \(frets) lower."
-        default: "\(your), \(frets) higher."
+        case 0: "\(your): the same notes on the same frets, with \(home) (orange) as home."
+        case _ where step.position == .open: "\(your), moved down to \(Self.nut)\(homeMoved)."
+        case ..<0: "\(your), \(frets) lower, \(at)\(homeMoved)."
+        default: "\(your), \(frets) higher, \(at)\(homeMoved)."
         }
     }
+
+    /// The nut, said for someone who may not know the word.
+    private static let nut =
+        "the nut (the strip at the end of the neck), which does your first finger's job"
 
     private func handLine(_ hand: HandGuide, link: String?) -> String {
         if step.position == .open {
             let boxOne =
                 link == nil && Fretboard.isPositionOneAtTheNut(step.scale)
-                ? " It is the \(ScaleStep(step.scale, .number(1)).placeName) shape, with the nut doing "
-                    + "your first finger's job." : ""
+                ? " It is the \(ScaleStep(step.scale, .number(1)).placeName) shape, moved down to "
+                    + "\(Self.nut)." : ""
             return "\(Self.fretsLine(hand.fingers)). Play the open strings too (the circles at "
                 + "the left), stopping each note as the next begins.\(boxOne)"
         }
