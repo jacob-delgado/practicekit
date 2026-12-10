@@ -92,6 +92,11 @@ public struct Key: Hashable, Sendable {
         return zip(scale, qualities).map { Chord(root: $0, quality: $1) }
     }
 
+    /// I, IV, V, I: home, away and home again, as the key's chords.
+    public var cadence: [Chord] {
+        [0, 3, 4, 0].map { chords[$0] }
+    }
+
     /// The Roman numeral of each chord, in order.
     public static let numerals = ["I", "ii", "iii", "IV", "V", "vi", "vii°"]
 
