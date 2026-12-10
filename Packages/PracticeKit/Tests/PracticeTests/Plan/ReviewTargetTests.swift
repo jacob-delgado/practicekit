@@ -153,12 +153,12 @@ struct ReviewTargetTests {
     }
 
     @Test(arguments: [(0, false), (1, false), (2, true), (3, true)])
-    func aLearnedSongStoppedTwiceInARowIsSlipping(stops: Int, slipping: Bool) {
+    func aLearnedSongStoppedTwiceInARowIsFading(stops: Int, fading: Bool) {
         // Arrange
         let song = ReviewTarget.LearnedSong(
             path: "Song B", lastReviewed: Self.day(1), stoppedInARow: stops)
 
         // Act & Assert
-        #expect(song.isSlipping(rules: PracticeRules()) == slipping)
+        #expect(song.isFading(rules: PracticeRules()) == fading)
     }
 }
