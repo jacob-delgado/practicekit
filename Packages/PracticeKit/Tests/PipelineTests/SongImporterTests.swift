@@ -100,6 +100,27 @@ struct SongImporterTests {
         #expect(importer.isImported(source))
     }
 
+    @Test func anotherSongOfTheSameNameIsImportedBesideTheFirst() async throws {
+        // Arrange: Song.wav imported, then another Song.wav a second longer
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let first = try workspace.writeSong(named: "Song.wav")
+        let second = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 3)
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        _ = try await importer.importSong(from: first)
+
+        // Act
+        let wasImported = importer.isImported(second)
+        let folder = try await importer.importSong(from: second)
+
+        // Assert: both kept, the first as it was
+        #expect(!wasImported)
+        #expect(folder.lastPathComponent == "Song 2")
+        #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["Song", "Song 2"])
+        #expect(importer.isImported(first))
+        #expect(importer.destination(for: first).lastPathComponent == "Song")
+    }
+
     @Test func importingASongAgainKeepsTheTempoThePersonCorrected() async throws {
         // Arrange
         let workspace = try Workspace()

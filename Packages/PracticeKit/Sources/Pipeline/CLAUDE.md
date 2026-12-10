@@ -10,6 +10,9 @@ rules are about never leaving it half-written.
 - **Resumable means repeatable.** A song with all four stems is already
   imported (`SongImporter.isImported`); running again skips it. A song with
   missing stems is redone whole.
+- **A name is not a song.** A file is the song already in its folder only
+  when it is as long; another song of the name goes beside it as "Name 2",
+  never over it.
 - **Cancellation stops before writing.** Long work checks
   `Task.checkCancellation()` between stages; a cancelled import leaves the
   library as it was.
