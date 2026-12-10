@@ -125,6 +125,25 @@ final class ColdRunUITests: XCTestCase {
     }
 
     @MainActor
+    func testAColdRunWithKeyMovedSaysHowFar() throws {
+        // Arrange: a session on Song 120, loaded, its key raised a half step
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.buttons["Raise Key"].click()
+
+        // Act
+        app.buttons["Clean"].click()
+
+        // Assert: not the song in the band's key, so it says so
+        let said = "Cold run: clean at full speed (120 BPM), a half step up"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", said, said)
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAColdRunThatCanCountAsksOnlyForFullSpeedAfterASlowerDay() throws {
         // Arrange: Song 120 held at full speed two days ago, at 110 yesterday
         let app = FixtureLibrary(
