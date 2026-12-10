@@ -1382,9 +1382,16 @@ One page with no scrolling:
 - **Keys or Modes**, a segmented switch in the toolbar, Keys first, as
   a Mac app switches views, with *Keys* and *Modes* in the View menu.
 - **Keys: circle of fifths** (major outer, relative minor inner); choosing
-  a key plays its chord. Beside it: the key, its sharps or flats, relative
-  minor, neighbors, the seven chords (each plays), the person's songs in
-  the key, *Play the scale*, *Play I, IV, V, I*, *Show Its Modes*.
+  a key plays its chord. A key written two ways shows its other name
+  small, the chosen spelling large (G♭ over F♯ once G♭ major is chosen);
+  *Also written F♯ major* beside the key's name chooses the other.
+  Beside it: the key, its sharps or flats, relative minor, its
+  neighbors in plain words ("Beside it on the circle: F major, a fifth
+  below, and G major, a fifth above. Their chords, F and G, are its IV
+  and V."), the seven chords (each plays), the person's songs in
+  the key, *Play the scale*, *Play C, F, G, C* (named by its chords,
+  "I, IV, V, I" in its help), *Show Its Modes*. Lesson 5 says what the
+  numerals mean: upper case major, lower case minor, ° diminished.
 - **Modes: the key's family on the circle.** An arc covers the seven notes
   of one major key, each captioned with the mode it starts (F Lydian, C
   Ionian, G Mixolydian…); choosing one moves home and keeps the notes. The

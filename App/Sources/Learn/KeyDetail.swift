@@ -14,6 +14,16 @@ struct KeyDetail: View {
         let key = model.key
         VStack(alignment: .leading, spacing: 12) {
             Text(key.name).font(.system(.title, design: .serif, weight: .bold))
+            // The circle writes the chosen spelling, so the other is
+            // chosen here.
+            if let other = key.enharmonic {
+                Button("Also written \(other.name)") { model.choose(other) }
+                    .buttonStyle(.link)
+                    .help(
+                        "Show the same notes written \(other.usesFlats ? "with flats" : "with sharps")"
+                    )
+                    .accessibilityLabel(Spelling.spoken("Also written \(other.name)"))
+            }
             Text(
                 "\(key.signatureName). Relative minor \(key.relativeMinorName) minor. Beside it on the circle: \(named(key.neighbors.subdominant)), a fifth below, and \(named(key.neighbors.dominant)), a fifth above. Their chords, \(cadence[1]) and \(cadence[2]), are its IV and V."
             )
