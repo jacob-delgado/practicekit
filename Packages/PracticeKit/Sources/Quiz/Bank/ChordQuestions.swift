@@ -38,6 +38,11 @@ extension QuizBank {
         return entry.highestFret > 12 ? max(byQuality, .advanced) : byQuality
     }
 
+    /// The rank whose chord shapes first bring each kind of chord: major
+    /// and minor at Beginner, sevenths and suspended chords at Developing.
+    private static let firstMet: [ChordQuality: QuizRank] = Dictionary(
+        ChordLibrary.all.map { ($0.chord.quality, rank(of: $0)) }, uniquingKeysWith: min)
+
     /// Pitch classes a chord name stands for, its slash bass included.
     private static func sound(_ chord: Chord, bass: PitchClass? = nil) -> Set<Int> {
         var notes = Set(chord.intervalsFromRoot.map { (chord.root.value + $0) % 12 })
@@ -48,8 +53,10 @@ extension QuizBank {
     /// Plausible wrong names: the same root with a near quality (spelled on
     /// the same root name, so spelling gives nothing away), the root a fret
     /// either side, and the root a fourth away (an E-shape read as an
-    /// A-shape). Never a name for the same notes.
-    static func wrongNames(for chord: Chord) -> [String] {
+    /// A-shape). Never a name for the same notes, nor a kind of chord the
+    /// rank hasn't met yet: "Esus4" or "E7" beside a Beginner's E teaches
+    /// nothing.
+    static func wrongNames(for chord: Chord, at rank: QuizRank) -> [String] {
         let near: [ChordQuality: [ChordQuality]] = [
             .major: [.minor, .dominant7, .sus4], .minor: [.major, .minor7, .diminished],
             .dominant7: [.major7, .minor7, .major], .minor7: [.dominant7, .minor, .minor7Flat5],
@@ -61,6 +68,7 @@ extension QuizBank {
         ]
         let right = sound(chord)
         let sameRoot = (near[chord.quality] ?? [.major])
+            .filter { (firstMet[$0] ?? .expert) <= rank }
             .filter { sound(Chord(root: chord.root, quality: $0)) != right }
             .map { chord.rootName + $0.rawValue }
         let roots = [1, -1, 5]
@@ -89,10 +97,12 @@ extension QuizBank {
     private static var namedFromShapes: [QuizQuestion] {
         ChordLibrary.all.enumerated().map { index, entry in
             let asDots = index % 2 == 1
-            let wrong = entry.bass == nil ? wrongNames(for: entry.chord) : slashWrongNames(entry)
+            let level = rank(of: entry)
+            let wrong =
+                entry.bass == nil ? wrongNames(for: entry.chord, at: level) : slashWrongNames(entry)
             let shownAs = asDots ? "the dots on the neck" : "the chord box"
             return QuizQuestion(
-                id: "chords.shape.\(entry.id)", topic: .chords, rank: rank(of: entry),
+                id: "chords.shape.\(entry.id)", topic: .chords, rank: level,
                 prompt: "What chord is this?",
                 presentation: asDots ? .chordOnNeck(entry) : .chordDiagram(entry),
                 answer: entry.name, others: others(entry.name, from: wrong, count: 5),
@@ -165,11 +175,11 @@ extension QuizBank {
         }
         return order.map { entry in
             let notes = spelled(entry.chord)
+            let rank = ranks[entry.name] ?? .expert
             return QuizQuestion(
-                id: "chords.notes.\(entry.name)", topic: .chords,
-                rank: ranks[entry.name] ?? .expert,
+                id: "chords.notes.\(entry.name)", topic: .chords, rank: rank,
                 prompt: "Which chord has the notes \(notes)?", answer: entry.name,
-                others: others(entry.name, from: wrongNames(for: entry.chord), count: 5),
+                others: others(entry.name, from: wrongNames(for: entry.chord, at: rank), count: 5),
                 explanation:
                     "\(notes) is \(spokenName(entry.chord)): \(qualityRecipe(entry.chord.quality)) above \(entry.chord.rootName)."
                     + otherName(entry.chord))
