@@ -227,10 +227,12 @@ public struct SessionRun: Equatable, Sendable {
     }
 
     /// Counts a rep in the step on now, played over `played` of the song
-    /// when it says.
+    /// when it says. A review's run through, marked so, played
+    /// `runningThrough`: unless said, the whole song, with no parts marked.
     @discardableResult
     public mutating func record(
-        _ rep: Rep, over played: PlayedStretch? = nil
+        _ rep: Rep, over played: PlayedStretch? = nil,
+        runningThrough: RunThrough.Played = RunThrough.Played(.song(parts: []), atFullSpeed: nil)
     ) throws(Failure) -> RepCoach.Recorded {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
         if runThrough?.isAsking == true { throw .asking }
@@ -240,20 +242,20 @@ public struct SessionRun: Equatable, Sendable {
         if recorded.wasColdRun { coldRunPlayedEarlier() }
         if recorded.run == .runThrough {
             // Awaiting its run, as the coach was: it takes the mark.
-            do { try runThroughs[index]?.mark(rep) } catch { throw .noReps }
+            do { try runThroughs[index]?.mark(rep, over: runningThrough) } catch {
+                throw .noReps
+            }
         }
         return recorded
     }
 
-    /// The review's missed run over `span` ended `miss`, kept going to
-    /// the end or stopped (``RunThrough/answer(_:over:)``). Paused, as no
-    /// run is marked, no answer is taken.
-    public mutating func answerRunThrough(
-        _ miss: RunThrough.Miss, over span: RunThrough.Span
-    ) throws(Failure) {
+    /// The review's missed run ended `miss`, kept going to the end or
+    /// stopped (``RunThrough/answer(_:)``). Paused, as no run is marked,
+    /// no answer is taken.
+    public mutating func answerRunThrough(_ miss: RunThrough.Miss) throws(Failure) {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
         guard runThroughs[index] != nil else { throw .noRunThrough }
-        do { try runThroughs[index]?.answer(miss, over: span) } catch {
+        do { try runThroughs[index]?.answer(miss) } catch {
             throw .notAsked
         }
     }

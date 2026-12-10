@@ -155,10 +155,11 @@ extension SessionModel {
     /// play-through, of the song or one part, at the song's full speed,
     /// and how it went so far; nil before it is played.
     private var runThroughRating: ReviewRun.Rating? {
+        guard let runThrough = run.runThrough, let played = runThrough.played else { return nil }
         let ending: ReviewRun.Ending
         var slipped: SongFocus.Part?
-        switch run.runThrough?.phase {
-        case .awaitingRun, nil: return nil
+        switch runThrough.phase {
+        case .awaitingRun: return nil
         case .askingIfItKeptGoing: ending = .missed
         case .askingWhereItSlipped(let miss, _): ending = Self.kept(miss.ending)
         case .rated(let rated, let part):
@@ -167,7 +168,7 @@ extension SessionModel {
         }
         return ReviewRun.Rating(
             kind: review?.kind == .playThrough ? .playThrough : .review,
-            part: reviewPart.map(Self.kept), fullSpeedBPM: songPlaying.fullSpeedBPM,
+            part: played.part.map(Self.kept), fullSpeedBPM: played.fullSpeedBPM,
             ending: ending, slippedIn: slipped.map(Self.kept))
     }
 
@@ -218,6 +219,15 @@ extension SessionModel {
     /// The part of its song a review plays once through
     /// (``reviewPartChosen``).
     var reviewPart: SongFocus.Part? { reviewPartChosen?.part }
+
+    /// What a run marked now plays as the review's run through: the part
+    /// chosen, or the whole song with the parts its player has, at the
+    /// song's full speed showing.
+    var runThroughPlaying: RunThrough.Played {
+        RunThrough.Played(
+            reviewPart.map { .part($0) } ?? .song(parts: runsPlayed?.songParts ?? []),
+            atFullSpeed: songPlaying.fullSpeedBPM)
+    }
 
     /// The tempo the step's first run asks for, where its song was left
     /// off: a cold run's, or a play-through's.

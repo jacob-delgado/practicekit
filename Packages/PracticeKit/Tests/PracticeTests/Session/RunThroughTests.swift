@@ -6,13 +6,19 @@ import Testing
 struct RunThroughTests {
     private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...20)
     private static let bridge = SongFocus.Part(id: "bridge", name: "Bridge", seconds: 40...60)
+    private static let wholeSong = over(.song(parts: []))
+
+    /// A run over `span`, at no known full speed.
+    private static func over(_ span: RunThrough.Span) -> RunThrough.Played {
+        RunThrough.Played(span, atFullSpeed: nil)
+    }
 
     @Test func aCleanRunIsRatedAtOnce() throws {
         // Arrange
         var runThrough = RunThrough()
 
         // Act
-        try runThrough.mark(.clean)
+        try runThrough.mark(.clean, over: Self.wholeSong)
 
         // Assert
         #expect(runThrough.phase == .rated(.clean, slippedIn: nil))
@@ -24,7 +30,7 @@ struct RunThroughTests {
         var runThrough = RunThrough()
 
         // Act
-        try runThrough.mark(.miss)
+        try runThrough.mark(.miss, over: Self.wholeSong)
 
         // Assert
         #expect(runThrough.phase == .askingIfItKeptGoing)
@@ -35,10 +41,10 @@ struct RunThroughTests {
     func howItEndedThenAsksWhereItSlipped(miss: RunThrough.Miss) throws {
         // Arrange
         var runThrough = RunThrough()
-        try runThrough.mark(.miss)
+        try runThrough.mark(.miss, over: Self.over(.song(parts: [Self.verse, Self.bridge])))
 
         // Act
-        try runThrough.answer(miss, over: .song(parts: [Self.verse, Self.bridge]))
+        try runThrough.answer(miss)
 
         // Assert
         #expect(
@@ -48,34 +54,36 @@ struct RunThroughTests {
     @Test func aSongWithNoPartsIsRatedOnceItSaysHowItEnded() throws {
         // Arrange
         var runThrough = RunThrough()
-        try runThrough.mark(.miss)
+        try runThrough.mark(.miss, over: Self.wholeSong)
 
         // Act
-        try runThrough.answer(.stopped, over: .song(parts: []))
+        try runThrough.answer(.stopped)
 
         // Assert
         #expect(runThrough.phase == .rated(.stopped, slippedIn: nil))
     }
 
-    @Test func aRunThroughOnePartSlippedInIt() throws {
-        // Arrange
+    @Test func aMissIsAnsweredOverWhatTheRunPlayedAsItWasMarked() throws {
+        // Arrange: the Bridge played, the song's full speed 92 then
         var runThrough = RunThrough()
-        try runThrough.mark(.miss)
+        try runThrough.mark(.miss, over: RunThrough.Played(.part(Self.bridge), atFullSpeed: 92))
 
         // Act
-        try runThrough.answer(.keptGoing, over: .part(Self.bridge))
+        try runThrough.answer(.keptGoing)
 
         // Assert
         #expect(runThrough.phase == .rated(.keptGoing, slippedIn: Self.bridge))
+        #expect(runThrough.played?.part == Self.bridge)
+        #expect(runThrough.played?.fullSpeedBPM == 92)
     }
 
     @Test func aWholeSongWithOnePartMarkedStillAsksWhereItSlipped() throws {
         // Arrange
         var runThrough = RunThrough()
-        try runThrough.mark(.miss)
+        try runThrough.mark(.miss, over: Self.over(.song(parts: [Self.verse])))
 
         // Act
-        try runThrough.answer(.stopped, over: .song(parts: [Self.verse]))
+        try runThrough.answer(.stopped)
 
         // Assert: the slip may have been outside it
         #expect(runThrough.phase == .askingWhereItSlipped(.stopped, among: [Self.verse]))
@@ -85,8 +93,8 @@ struct RunThroughTests {
     func whereItSlippedRatesIt(part: SongFocus.Part?) throws {
         // Arrange
         var runThrough = RunThrough()
-        try runThrough.mark(.miss)
-        try runThrough.answer(.keptGoing, over: .song(parts: [Self.verse, Self.bridge]))
+        try runThrough.mark(.miss, over: Self.over(.song(parts: [Self.verse, Self.bridge])))
+        try runThrough.answer(.keptGoing)
 
         // Act: a part, or skipped
         try runThrough.slipped(in: part)
@@ -99,10 +107,12 @@ struct RunThroughTests {
     @Test func onlyTheFirstRunIsRated() throws {
         // Arrange
         var runThrough = RunThrough()
-        try runThrough.mark(.clean)
+        try runThrough.mark(.clean, over: Self.wholeSong)
 
         // Act & Assert: later runs are reps, not the run through
-        #expect(throws: RunThrough.Failure.alreadyRated) { try runThrough.mark(.miss) }
+        #expect(throws: RunThrough.Failure.alreadyRated) {
+            try runThrough.mark(.miss, over: Self.wholeSong)
+        }
         #expect(runThrough.phase == .rated(.clean, slippedIn: nil))
     }
 
@@ -112,7 +122,7 @@ struct RunThroughTests {
 
         // Act & Assert
         #expect(throws: RunThrough.Failure.notAsked) {
-            try runThrough.answer(.keptGoing, over: .song(parts: []))
+            try runThrough.answer(.keptGoing)
         }
         #expect(throws: RunThrough.Failure.notAsked) { try runThrough.slipped(in: nil) }
         #expect(runThrough.phase == .awaitingRun)
@@ -121,8 +131,8 @@ struct RunThroughTests {
     @Test func aPartNotAmongTheSongsIsRefused() throws {
         // Arrange
         var runThrough = RunThrough()
-        try runThrough.mark(.miss)
-        try runThrough.answer(.keptGoing, over: .song(parts: [Self.verse, Self.bridge]))
+        try runThrough.mark(.miss, over: Self.over(.song(parts: [Self.verse, Self.bridge])))
+        try runThrough.answer(.keptGoing)
         let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 20...40)
 
         // Act & Assert
