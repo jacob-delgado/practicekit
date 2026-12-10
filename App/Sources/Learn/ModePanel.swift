@@ -137,6 +137,11 @@ struct ModePanel: View {
                 isOn: toggle(\.hasChords) { $0.togglingChords() }
             )
             .help("Loops until you stop it, with its own click")
+            // A slash chord said in words, which a beginner can't read.
+            if let slash = hearable.backing.first(where: { $0.symbol.contains("/") }) {
+                Text(slash.explained + ".").font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         Toggle(
             "A steady \(modal.notes[0]) (a drone)",
@@ -147,10 +152,9 @@ struct ModePanel: View {
     @ViewBuilder
     private var hearing: some View {
         let hearing = listener.sound == .alone(yardstick: false)
-        // "Over it" only with something under it to be over.
-        let under = listener.sound.hasChords || listener.sound.soundsDrone
+        // What it plays over, as it stops the backing chords for a drone.
         Button(
-            hearing ? "Stop the Scale" : under ? "Hear the Scale Over It" : "Hear the Scale",
+            hearing ? "Stop the Scale" : "Hear the Scale over a Drone",
             systemImage: hearing ? "stop.fill" : "play.fill"
         ) {
             change(to: hearing ? .silent : .alone(yardstick: false))
