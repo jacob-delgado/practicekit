@@ -41,6 +41,12 @@ public struct SongLyrics: Equatable, Sendable {
     /// The file's name beside the song.
     static let fileName = "lyrics.lrc"
 
+    /// The file the song's lyrics are kept in, beside the song in
+    /// `songFolder`.
+    public static func url(in songFolder: URL) -> URL {
+        songFolder.appending(path: fileName)
+    }
+
     /// The latest time a line may have: a day. Anything later, or not a
     /// number at all, comes from a broken or hostile file and is dropped.
     static let longest = 86_400.0

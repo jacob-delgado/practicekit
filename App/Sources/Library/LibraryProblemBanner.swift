@@ -116,6 +116,16 @@ private func failedSave() -> LibraryProblems {
     return bannerPreview(problems)
 }
 
+#Preview("A save over a file that couldn't be read") {
+    let problems = LibraryProblems()
+    let sections = URL(filePath: "/Music/PracticeKit/Harbor Road/sections.json")
+    problems.readSongFile("Harbor Road's sections", file: sections) {
+        throw CocoaError(.fileReadNoPermission)
+    }
+    problems.attempt(.notSaved("Harbor Road's sections", of: sections)) {}
+    return bannerPreview(problems)
+}
+
 #Preview("A damaged file set aside") {
     let problems = LibraryProblems()
     problems.noteDamaged("Harbor Road's sections", keptAs: "sections.damaged.json")

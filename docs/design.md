@@ -1091,6 +1091,12 @@ suggestion the user takes is recorded.
   can't be opened (its permissions changed, say) is left out, and a banner
   names it, with *Show in Finder* and *Try Again*; the rest are listed. A
   backup names it among what it left out.
+- **A song's own file that can't be read** (its sections, mix and speed,
+  key, tuning or chords; not one damaged, which is set aside) is said with
+  *Try Again*, and the song opens without it. Nothing saves over it until
+  it is read: a change that would is refused, and the banner says why
+  ("Didn't save Song A's sections: its file couldn't be read, and saving
+  now would replace what's in it.").
 - **Waveform** (#31): the mix, or with *Show Each Instrument* (⇧⌘L) a
   lane for what you hear (following mute and solo) above a lane per stem,
   a stem not heard drawn faint. Under it, beside zoom, checkboxes show

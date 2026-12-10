@@ -197,7 +197,9 @@ extension PlayerModel {
             case .failure(let failure):
                 // A damaged list was set aside: the song has no takes now.
                 if case .damaged = failure { show([], unreadable: [], in: player) }
-                problems.songFileFailed("\(song.name)'s takes", failure) { [weak self] in
+                problems.songFileFailed(
+                    "\(song.name)'s takes", file: TakeFiles.index(in: song.folder), failure
+                ) { [weak self] in
                     self?.loadTakes()
                 }
             }

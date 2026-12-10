@@ -66,7 +66,9 @@ public struct SongTuning: Equatable, Sendable, Codable {
         return sentence.prefix(1).uppercased() + sentence.dropFirst() + "."
     }
 
-    static func url(in songFolder: URL) -> URL {
+    /// The file the song's tuning is kept in, beside the song in
+    /// `songFolder`.
+    public static func url(in songFolder: URL) -> URL {
         songFolder.appending(path: "tuning.json")
     }
 

@@ -170,7 +170,9 @@ public struct SongChords: Equatable, Sendable, Codable {
         case shapesChosen(capo: Int)
     }
 
-    static func url(in songFolder: URL) -> URL {
+    /// The file the song's chords are kept in, beside the song in
+    /// `songFolder`.
+    public static func url(in songFolder: URL) -> URL {
         songFolder.appending(path: "chords.json")
     }
 

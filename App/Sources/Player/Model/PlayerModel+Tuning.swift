@@ -11,8 +11,8 @@ extension PlayerModel {
         let depth = song.relativePath.split(separator: "/").count
         var library = song.folder
         for _ in 0..<depth { library.deleteLastPathComponent() }
-        let song = song
-        problems.readSongFile("\(song.name)'s tuning") { [weak self] in
+        let (song, file) = (song, SongTuning.url(in: song.folder))
+        problems.readSongFile("\(song.name)'s tuning", file: file) { [weak self] in
             let tuning = try SongTuning.resolve(
                 songFolder: song.folder, relativePath: song.relativePath, libraryFolder: library)
             if let self, tuning != songTuning { songTuning = tuning }

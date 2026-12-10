@@ -25,6 +25,12 @@ public struct SongTab: Equatable, Sendable, Codable {
 
     private static let settingsName = "tab.json"
 
+    /// The file the tab's setting is kept in, beside the song in
+    /// `songFolder`.
+    public static func url(in songFolder: URL) -> URL {
+        songFolder.appending(path: settingsName)
+    }
+
     /// Keeps the tab file `data`, named `original`, beside the song, and
     /// returns its setting (not yet saved), reading it first so a file
     /// that isn't a tab is never kept.

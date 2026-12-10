@@ -1,3 +1,4 @@
+import Foundation
 import Library
 import Testing
 
@@ -7,12 +8,21 @@ import Testing
 struct SongFileProblemsTests {
     private struct DiskFull: Error {}
 
+    private static func file(_ name: String) -> URL {
+        URL(filePath: "/Users/sam/Music/PracticeKit/Song A/\(name)")
+    }
+
+    private static let sections = file("sections.json")
+    private static let settings = file("practice.json")
+
     @Test func aSongFileThatCantBeReadIsSaidToTryAgain() {
         // Arrange
         let problems = LibraryProblems()
 
         // Act
-        problems.readSongFile("the song's sections") { throw SongFile.Failure.unreadable }
+        problems.readSongFile("the song's sections", file: Self.sections) {
+            throw SongFile.Failure.unreadable
+        }
 
         // Assert
         #expect(
@@ -26,7 +36,7 @@ struct SongFileProblemsTests {
         // Arrange: the drive was away, then back
         let problems = LibraryProblems()
         var isAway = true
-        problems.readSongFile("the song's sections") {
+        problems.readSongFile("the song's sections", file: Self.sections) {
             if isAway { throw SongFile.Failure.unreadable }
         }
         isAway = false
@@ -43,7 +53,7 @@ struct SongFileProblemsTests {
         let problems = LibraryProblems()
 
         // Act
-        problems.readSongFile("the song's sections") {
+        problems.readSongFile("the song's sections", file: Self.sections) {
             throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
         }
 
@@ -60,10 +70,10 @@ struct SongFileProblemsTests {
         let problems = LibraryProblems()
 
         // Act: two of the song's files were damaged
-        problems.readSongFile("the song's sections") {
+        problems.readSongFile("the song's sections", file: Self.sections) {
             throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
         }
-        problems.readSongFile("the song's mix and speed") {
+        problems.readSongFile("the song's mix and speed", file: Self.settings) {
             throw SongFile.Failure.damaged(setAside: "practice.damaged.json")
         }
 
@@ -103,7 +113,7 @@ struct SongFileProblemsTests {
     @Test func aDamagedSongFileSaidIsDismissed() {
         // Arrange
         let problems = LibraryProblems()
-        problems.readSongFile("the song's key") {
+        problems.readSongFile("the song's key", file: Self.file("key.json")) {
             throw SongFile.Failure.damaged(setAside: "key.damaged.json")
         }
 
@@ -118,7 +128,9 @@ struct SongFileProblemsTests {
         // Arrange: a read made as the screen was set up failed
         let problems = LibraryProblems()
         var retried = false
-        problems.songFileFailed("the song's mix and speed", SongFile.Failure.unreadable) {
+        problems.songFileFailed(
+            "the song's mix and speed", file: Self.settings, SongFile.Failure.unreadable
+        ) {
             retried = true
         }
 
@@ -134,11 +146,103 @@ struct SongFileProblemsTests {
         // Act
         let problems = LibraryProblems()
         problems.songFileFailed(
-            "the song's mix and speed", SongFile.Failure.damaged(setAside: "practice.damaged.json")
+            "the song's mix and speed", file: Self.settings,
+            SongFile.Failure.damaged(setAside: "practice.damaged.json")
         ) {}
 
         // Assert
         #expect(problems.message?.hasSuffix("as practice.damaged.json.") == true)
         #expect(!problems.canTryAgain)
+    }
+
+    @Test func aSaveOverASongFileThatCouldntBeReadIsRefusedAndSaid() {
+        // Arrange: the sections couldn't be read
+        let problems = LibraryProblems()
+        problems.readSongFile("Song A's sections", file: Self.sections) {
+            throw SongFile.Failure.unreadable
+        }
+        var saved = false
+
+        // Act
+        let worked = problems.attempt(.notSaved("Song A's sections", of: Self.sections)) {
+            saved = true
+        }
+
+        // Assert: what's in the file is kept, and why the change wasn't
+        #expect(!saved && !worked)
+        #expect(problems.isUnread(Self.sections))
+        #expect(
+            problems.message
+                == "Didn't save Song A's sections: its file couldn't be read, and saving now "
+                + "would replace what's in it. Try again to read it, then make your change again.")
+    }
+
+    @Test func aSaveOverAnotherFileOfTheSongRuns() {
+        // Arrange: the sections couldn't be read
+        let problems = LibraryProblems()
+        problems.readSongFile("Song A's sections", file: Self.sections) {
+            throw SongFile.Failure.unreadable
+        }
+        var saved = false
+
+        // Act
+        problems.attempt(.notSaved("Song A's mix and speed", of: Self.settings)) { saved = true }
+
+        // Assert
+        #expect(saved)
+        #expect(!problems.isUnread(Self.settings))
+    }
+
+    @Test func aSongFileReadOnTryingAgainCanBeSavedOverButNotWithTheRefusedChange() {
+        // Arrange: the drive was away as the sections were read and a
+        // change saved, then back
+        let problems = LibraryProblems()
+        var isAway = true
+        problems.readSongFile("Song A's sections", file: Self.sections) {
+            if isAway { throw SongFile.Failure.unreadable }
+        }
+        var saves = 0
+        problems.attempt(.notSaved("Song A's sections", of: Self.sections)) { saves += 1 }
+        isAway = false
+
+        // Act
+        problems.tryAgain()
+        problems.attempt(.notSaved("Song A's sections", of: Self.sections)) { saves += 1 }
+
+        // Assert: read, then only the change made since saved
+        #expect(problems.message == nil)
+        #expect(saves == 1)
+    }
+
+    @Test func aDamagedSongFileSetAsideCanBeSavedOver() {
+        // Arrange
+        let problems = LibraryProblems()
+        problems.readSongFile("Song A's sections", file: Self.sections) {
+            throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
+        }
+        var saved = false
+
+        // Act
+        problems.attempt(.notSaved("Song A's sections", of: Self.sections)) { saved = true }
+
+        // Assert
+        #expect(saved)
+    }
+
+    @Test func aSongFileReadElsewhereSinceCanBeSavedOver() {
+        // Arrange: the sections couldn't be read, then could, as the song
+        // opened again
+        let problems = LibraryProblems()
+        problems.songFileFailed(
+            "Song A's sections", file: Self.sections, SongFile.Failure.unreadable
+        ) {}
+        problems.noteRead(Self.sections)
+        var saved = false
+
+        // Act
+        problems.attempt(.notSaved("Song A's sections", of: Self.sections)) { saved = true }
+
+        // Assert
+        #expect(saved)
     }
 }

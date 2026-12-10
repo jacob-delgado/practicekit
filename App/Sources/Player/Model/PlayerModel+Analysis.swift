@@ -110,11 +110,12 @@ extension PlayerModel {
     /// is set aside, and the key heard is kept the next time the song opens.
     private func keep(heard: ModalScale) {
         let (folder, problems, name) = (song.folder, problems, song.name)
-        problems.readSongFile("\(name)'s key") {
+        let file = SongKey.url(in: folder)
+        problems.readSongFile("\(name)'s key", file: file) {
             var songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
             songKey.heard = heard
             let changed = songKey
-            problems.attempt(.notSaved("\(name)'s key", of: folder)) {
+            problems.attempt(.notSaved("\(name)'s key", of: file)) {
                 try changed.save(to: folder)
             }
         }
