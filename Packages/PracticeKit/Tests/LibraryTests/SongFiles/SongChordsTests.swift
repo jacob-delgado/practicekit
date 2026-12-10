@@ -390,4 +390,17 @@ struct SongChordsTests {
         #expect(chords.mismatch(yourCapo: 3) == nil)
         #expect(chords.mismatch(yourCapo: 0) == nil)
     }
+
+    /// With no chords typed there are no shapes to disagree with: a capo
+    /// on the guitar mustn't be told to move to a fret nothing offers.
+    @Test func aSongWithNoChordsYetHasNoCapoMismatch() {
+        // Arrange
+        let chords = SongChords()
+
+        // Act
+        let mismatch = chords.mismatch(yourCapo: 3)
+
+        // Assert
+        #expect(mismatch == nil)
+    }
 }
