@@ -174,14 +174,13 @@ extension Journal {
         return Dictionary(details.map { ($0.order, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// Keeps that step `order` of `person`'s `session` worked on `title`
-    /// (`item` by identity) after all: a scale changed in its step. Once
-    /// the step has runs, they stay what they were played on: the step
-    /// becomes "F major, position 3, then D Dorian, position 1", on no one
-    /// item.
+    /// Keeps that step `order` of `session` worked on `title` (`item` by
+    /// identity) after all: a scale changed in its step. Once the step has
+    /// runs, they stay what they were played on: the step becomes "F
+    /// major, position 3, then D Dorian, position 1", on no one item. Kept
+    /// by the session's person, as its other details are.
     public func change(
-        stepAt order: Int, of session: PracticeSession, to title: String, item: String?,
-        for person: Person
+        stepAt order: Int, of session: PracticeSession, to title: String, item: String?
     ) throws {
         let steps = session.orderedSteps
         let hasRuns = steps.indices.contains(order) && !steps[order].orderedReps.isEmpty
@@ -193,10 +192,10 @@ extension Journal {
                 detail.title = title
                 detail.item = item
             }
-        } else {
+        } else if let personID = session.person?.id {
             context.insert(
                 StepDetail(
-                    sessionID: session.id, personID: person.id, order: order, title: title,
+                    sessionID: session.id, personID: personID, order: order, title: title,
                     item: hasRuns ? nil : item))
         }
         try commit()

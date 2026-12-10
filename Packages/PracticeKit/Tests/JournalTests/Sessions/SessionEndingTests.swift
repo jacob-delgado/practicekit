@@ -94,7 +94,7 @@ struct SessionEndingTests {
 
         // Act: changed in the step to D Dorian
         try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1", for: sam)
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1")
 
         // Assert
         let details = try journal.details(of: session)
@@ -119,7 +119,7 @@ struct SessionEndingTests {
 
         // Act: changed in the step to D Dorian
         try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1", for: sam)
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1")
 
         // Assert: F major's run isn't D Dorian's
         let details = try journal.details(of: session)
@@ -138,7 +138,7 @@ struct SessionEndingTests {
 
         // Act
         try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1", for: sam)
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1")
 
         // Assert
         #expect(try journal.details(of: session)[1]?.item == nil)
@@ -152,7 +152,7 @@ struct SessionEndingTests {
 
         // Act
         try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1", for: sam)
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1")
 
         // Assert
         #expect(try journal.details(of: session)[1]?.title == "D Dorian, position 1")
