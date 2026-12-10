@@ -362,13 +362,13 @@ struct HowPlayed: Equatable {
     /// the song's guitar off": the song's, not the one in the person's
     /// hands, which they'd otherwise turn down; "clean at 80 BPM, to the
     /// click alone". Played with Key moved, how far: "clean at 72 of 92
-    /// BPM, a half step up", which isn't the song in the band's key.
+    /// BPM, with Key a half step up", which isn't the song in the band's key.
     func said(_ rep: Rep) -> String {
         let tempo = rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
         switch backing {
         case .clickAlone: return tempo + ", to the click alone"
         case .song:
-            return tempo + (keyShift.said.map { ", \($0)" } ?? "")
+            return tempo + (keyShift.said.map { ", with Key \($0)" } ?? "")
                 + (guitar == .silent ? ", with the song's guitar off" : "")
         }
     }

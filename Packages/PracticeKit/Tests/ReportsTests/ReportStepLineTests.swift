@@ -73,7 +73,8 @@ struct ReportStepLineTests {
 
         // Assert
         #expect(
-            report.sessions.first?.steps.first?.line == "Cold run clean at 60 BPM, a half step up")
+            report.sessions.first?.steps.first?.line
+                == "Cold run clean at 60 BPM, with Key a half step up")
     }
 
     @Test func aColdRunSlowerThanTheTempoLastHeldSaysThatTempo() throws {
