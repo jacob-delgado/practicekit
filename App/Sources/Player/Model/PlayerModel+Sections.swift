@@ -96,8 +96,9 @@ extension PlayerModel: RunsPlayed {
     func forgetPlayed() { playedSinceRun = nil }
 
     var songParts: [SongFocus.Part] {
-        sections.all.filter(\.isConfirmed).map {
-            SongFocus.Part(id: $0.id.uuidString, name: $0.name, seconds: $0.range)
-        }
+        SongFocus.Part.numbered(
+            sections.all.filter(\.isConfirmed).map {
+                SongFocus.Part(id: $0.id.uuidString, name: $0.name, seconds: $0.range)
+            })
     }
 }

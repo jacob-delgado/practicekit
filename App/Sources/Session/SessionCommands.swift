@@ -151,7 +151,7 @@ struct SessionCommands: Commands {
         let parts = session.partsAsked
         return Section("Slipped In") {
             ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
-                Button(RunThroughCoach.name(of: part, among: parts)) {
+                Button(part.name) {
                     guard !Self.isSheetInFront else { return }
                     session.runThroughSlipped(in: part)
                 }

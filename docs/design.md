@@ -659,7 +659,8 @@ Session menu's Clean and Miss take those names while it asks, and
 neither is a default button, as both are the person's call. Then "Where
 did it slip?", with "More than one place? Pick the one that threw you
 off most.", lists the song's confirmed sections as buttons, two of the
-same name numbered in the song's order ("Chorus 1", "Chorus 2"), and in
+same name numbered in the song's order ("Chorus 1", "Chorus 2"), as the
+run's line, the loop and the journal then name them too, and in
 the Session menu under "Slipped In", the first nine on the keys 1 to 9;
 **Skip** (Delete, as the Session menu says) passes; a song with none skips the question, one
 with a single section asks too, as the slip may have been outside it,

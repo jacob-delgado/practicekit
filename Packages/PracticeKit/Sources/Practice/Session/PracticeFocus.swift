@@ -15,6 +15,19 @@ public enum SongFocus: Hashable, Sendable {
             self.name = name
             self.seconds = seconds
         }
+
+        /// `parts`, in the song's order, with those of the same name
+        /// numbered in that order ("Chorus 1", "Chorus 2"), so each says
+        /// which it is wherever it is named.
+        public static func numbered(_ parts: [Part]) -> [Part] {
+            var seen: [String: Int] = [:]
+            return parts.map { part in
+                guard parts.count(where: { $0.name == part.name }) > 1 else { return part }
+                let number = seen[part.name, default: 0] + 1
+                seen[part.name] = number
+                return Part(id: part.id, name: "\(part.name) \(number)", seconds: part.seconds)
+            }
+        }
     }
 
     /// The whole song at `path` in the library.

@@ -53,9 +53,8 @@ struct RunThroughCoach: View {
                 .fixedSize(horizontal: false, vertical: true)
             FlowLayout(spacing: 6) {
                 ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
-                    let name = Self.name(of: part, among: parts)
-                    Button(name) { model.runThroughSlipped(in: part) }
-                        .help(index < 9 ? "\(name) (\(index + 1))" : name)
+                    Button(part.name) { model.runThroughSlipped(in: part) }
+                        .help(index < 9 ? "\(part.name) (\(index + 1))" : part.name)
                         .accessibilityHint(index < 9 ? "Or press \(index + 1)." : "")
                 }
             }
@@ -74,14 +73,6 @@ struct RunThroughCoach: View {
         case .rated:
             RunThroughOutcome(model: model)
         }
-    }
-
-    /// `part`'s name, numbered in the song's order when another of
-    /// `parts` has the same ("Chorus 2"), so each button says which.
-    static func name(of part: SongFocus.Part, among parts: [SongFocus.Part]) -> String {
-        let same = parts.filter { $0.name == part.name }
-        guard same.count > 1, let number = same.firstIndex(of: part) else { return part.name }
-        return "\(part.name) \(number + 1)"
     }
 }
 
@@ -134,12 +125,12 @@ struct RunThroughOutcome: View {
     /// The parts a preview's review asks about, in place of a player's.
     @MainActor
     private final class PreviewParts: RunsPlayed {
-        let songParts = [
+        let songParts = SongFocus.Part.numbered([
             SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
             SongFocus.Part(id: "chorus-1", name: "Chorus", seconds: 40...65),
             SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
             SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...150),
-        ]
+        ])
         func takePlayed() -> PlayedSinceLastRun? { nil }
         func forgetPlayed() {}
         func runMarked() {}

@@ -53,6 +53,20 @@ struct ReviewPartTests {
         #expect(review == nil)
     }
 
+    @Test func partsOfTheSameNameAreNumberedInTheSongsOrder() {
+        // Arrange
+        let parts =
+            Self.parts + [SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...145)]
+
+        // Act
+        let numbered = SongFocus.Part.numbered(parts)
+
+        // Assert
+        #expect(numbered.map(\.name) == ["Verse", "Chorus 1", "Bridge", "Chorus 2"])
+        #expect(numbered.map(\.id) == parts.map(\.id))
+        #expect(numbered.map(\.seconds) == parts.map(\.seconds))
+    }
+
     @Test(arguments: [(ReviewTarget.Kind.review, 1.0), (.playThrough, 0.75)])
     func aRunThroughPlaysAtFullSpeedOrWhereItWasLeftOff(
         kind: ReviewTarget.Kind, speed: Double
