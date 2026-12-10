@@ -97,6 +97,11 @@ struct SessionPresentation: ViewModifier {
             .onChange(of: flow.session?.isFocused == true) { _, focused in
                 if focused, selection != .today { selection = .today }
             }
+            // So does Choose Scale…: from the Session menu on another
+            // screen, its sheet opens over the step, not when it's next seen.
+            .onChange(of: flow.session?.scales?.isChoosing == true) { _, choosing in
+                if choosing, selection != .today { selection = .today }
+            }
             .onChange(of: selection) { _, selection in
                 if selection != .today {
                     flow.session?.isFocused = false

@@ -92,6 +92,24 @@ final class SessionFlowUITests: XCTestCase {
     }
 
     @MainActor
+    func testChooseScaleOnAnotherScreenOpensOverTheStep() throws {
+        // Arrange: the scale step, then over to Play
+        let app = startSession()
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        goToPlay(app)
+
+        // Act
+        app.menuBars.menuBarItems["Session"].click()
+        app.menuBars.menuItems["Choose Scale…"].click()
+
+        // Assert: the chooser opens now, over the step it changes
+        let homes = app.sheets.radioGroups.matching(identifier: "Key")
+        XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
+        app.sheets.buttons["Cancel"].click()
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testTheSongStopsWhenTheSessionEnds() throws {
         // Arrange: the session's song playing
         let app = startSession(song: true)
