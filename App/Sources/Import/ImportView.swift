@@ -145,6 +145,9 @@ private struct ImportRow: View {
     let stop: () -> Void
     let remove: () -> Void
     let importAgain: () -> Void
+    @State private var isAskingToReplace = false
+
+    private var name: String { item.file.deletingPathExtension().lastPathComponent }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -152,7 +155,7 @@ private struct ImportRow: View {
                 .foregroundStyle(symbolTint)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.file.deletingPathExtension().lastPathComponent).fontWeight(.medium)
+                Text(name).fontWeight(.medium)
                 Text(statusText)
                 if let foundText {
                     Text(foundText)
@@ -166,10 +169,8 @@ private struct ImportRow: View {
                     }
                 }
                 if let preview {
-                    StemPreviewView(
-                        model: preview, song: item.file.deletingPathExtension().lastPathComponent
-                    )
-                    .padding(.top, 4)
+                    StemPreviewView(model: preview, song: name)
+                        .padding(.top, 4)
                 }
             }
             Spacer()
@@ -180,7 +181,7 @@ private struct ImportRow: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(item.file.deletingPathExtension().lastPathComponent)
+        .accessibilityLabel(name)
     }
 
     @ViewBuilder
@@ -198,7 +199,21 @@ private struct ImportRow: View {
     @ViewBuilder
     private var actions: some View {
         if item.status.isSettled {
-            Button("Import Again", action: importAgain)
+            // A song in the library has its separated tracks made again:
+            // minutes of work, and the tracks it has gone. Asked first.
+            Button("Import Again") {
+                if item.status.isInLibrary { isAskingToReplace = true } else { importAgain() }
+            }
+            .confirmationDialog(
+                "Import “\(name)” again?", isPresented: $isAskingToReplace,
+                titleVisibility: .visible
+            ) {
+                Button("Import Again", action: importAgain)
+            } message: {
+                Text(
+                    "Its separated tracks are made again from this file, which takes a few minutes. Its sections, chords, tab, practice and any tempo you set stay as they are."
+                )
+            }
             Button("Remove", action: remove)
         } else {
             Button("Stop", action: stop)

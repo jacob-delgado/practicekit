@@ -78,14 +78,35 @@ final class ImportUITests: XCTestCase {
         let queue = app.descendants(matching: .any)["Import Queue"]
         XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
 
-        // Act: import it again, then clear the finished songs
+        // Act: import it again, as asked, then clear the finished songs
         queue.buttons["Import Again"].click()
+        let replace = app.sheets.buttons["Import Again"]
+        XCTAssertTrue(replace.waitForExistence(timeout: 5))
+        replace.click()
         let againImported = queue.staticTexts["Imported"].waitForExistence(timeout: 30)
         app.buttons["Clear Finished"].click()
 
         // Assert
         XCTAssertTrue(againImported)
         XCTAssertTrue(app.staticTexts["Drop Songs Here"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testImportingASongAgainAsksBeforeReplacingItsTracks() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
+        let queue = app.descendants(matching: .any)["Import Queue"]
+        XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
+
+        // Act: asked, then cancelled
+        queue.buttons["Import Again"].click()
+        let asked = app.sheets.staticTexts["Import “New Song” again?"].waitForExistence(timeout: 5)
+        app.sheets.buttons["Cancel"].click()
+
+        // Assert: the song left as it was
+        XCTAssertTrue(asked)
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(queue.staticTexts["Imported"].exists)
     }
 
     @MainActor

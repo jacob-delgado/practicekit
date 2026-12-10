@@ -25,6 +25,15 @@ public struct ImportQueue: Equatable, Sendable {
             case .imported, .alreadyInLibrary, .stopped, .failed: true
             }
         }
+
+        /// Whether its song is in the library, as importing it again
+        /// replaces its separated tracks.
+        public var isInLibrary: Bool {
+            switch self {
+            case .imported, .alreadyInLibrary: true
+            case .waiting, .importing, .stopped, .failed: false
+            }
+        }
     }
 
     /// One song file in the queue.

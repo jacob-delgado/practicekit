@@ -70,6 +70,17 @@ struct ImportQueueTests {
         #expect(queue.next?.id == skipped.id)
     }
 
+    @Test(arguments: [
+        (ImportQueue.Status.imported, true), (.alreadyInLibrary, true), (.waiting, false),
+        (.importing(.separating(0.5)), false), (.stopped, false), (.failed("Unreadable"), false),
+    ])
+    func onlyASongInTheLibraryIsReplacedByImportingItAgain(
+        status: ImportQueue.Status, isInLibrary: Bool
+    ) {
+        // Act & Assert
+        #expect(status.isInLibrary == isInLibrary)
+    }
+
     @Test func importAgainLeavesAWaitingSongAlone() throws {
         // Arrange
         var queue = ImportQueue()
