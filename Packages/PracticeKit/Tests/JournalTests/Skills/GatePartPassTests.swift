@@ -96,7 +96,7 @@ struct GatePartPassTests {
         // Assert: the started scale's part, undated, comes first
         #expect(
             passes == [
-                PartPassed(scaleID: "E-open", part: "one", at: .distantPast),
+                PartPassed(scaleID: "E-open", part: "one", at: nil),
                 PartPassed(scaleID: "Am-1", part: "eyesClosed", at: Self.monday),
                 PartPassed(scaleID: "Am-1", part: "one", at: Self.monday),
                 PartPassed(scaleID: "Am-1", part: "two", at: Self.monday),

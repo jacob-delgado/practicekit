@@ -149,10 +149,10 @@ final class ScaleModel {
     var partsPassedOn: [GatePart: Date] {
         guard case .learning(let step, let gate) = mode else { return [:] }
         let dated = partPasses.compactMap { pass -> (GatePart, Date)? in
-            guard pass.scaleID == step.id, pass.at != .distantPast,
+            guard pass.scaleID == step.id, let at = pass.at,
                 let part = GatePart(rawValue: pass.part), gate.passed.contains(part)
             else { return nil }
-            return (part, pass.at)
+            return (part, at)
         }
         return Dictionary(dated, uniquingKeysWith: max)
     }

@@ -140,8 +140,9 @@ final class JournalModel {
     private func scalesWorkedOn(
         in weeks: [BlockWeek], by person: Person, from journal: Journal
     ) throws -> [Int: GateProgress] {
+        // A part passed before passes were dated counts from every week.
         let passes = try journal.gatePartPasses(for: person).map {
-            GatePass(scaleID: $0.scaleID, part: $0.part, at: $0.at)
+            GatePass(scaleID: $0.scaleID, part: $0.part, at: $0.at ?? .distantPast)
         }
         let slips = try journal.scaleColdRuns(for: person).values.joined().compactMap { run in
             run.relearnedPart.map { GatePass(scaleID: run.scaleID, part: $0, at: run.at) }
