@@ -217,7 +217,7 @@ In words:
 
 ## Locrian
 
-Minor with a flat 2nd and a flat 5th (♭2, ♭5): its home chord is diminished, so it rarely feels like home. You hear it over m7♭5 chords, the ii of a minor key. In a word: unstable.
+Minor with a flat 2nd and a flat 5th (♭2, ♭5): its home chord is diminished, so it rarely feels like home. You hear it over the second chord of a minor key, written m7♭5 in a chord chart. In a word: unstable.
 
 Not drilled as a mode.
 
