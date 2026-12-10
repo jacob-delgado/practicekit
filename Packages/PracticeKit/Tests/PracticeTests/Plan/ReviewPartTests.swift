@@ -1,0 +1,76 @@
+import Practice
+import Testing
+
+struct ReviewPartTests {
+    private static let parts = [
+        SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
+        SongFocus.Part(id: "chorus", name: "Chorus", seconds: 40...65),
+        SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
+    ]
+
+    @Test func thePartTheLastRunSlippedInComesBack() throws {
+        // Act
+        let review = try #require(
+            ReviewPart(among: Self.parts, lastSlippedID: "bridge", lastPlayedID: "verse"))
+
+        // Assert
+        #expect(review == ReviewPart(part: Self.parts[2], reason: .slippedLastTime))
+    }
+
+    @Test func aPartPlayedWithoutASlipHandsOnToTheNext() throws {
+        // Act
+        let review = try #require(
+            ReviewPart(among: Self.parts, lastSlippedID: nil, lastPlayedID: "verse"))
+
+        // Assert
+        #expect(review == ReviewPart(part: Self.parts[1], reason: .after(Self.parts[0])))
+    }
+
+    @Test func afterTheLastPartComesTheFirstAgain() throws {
+        // Act
+        let review = try #require(
+            ReviewPart(among: Self.parts, lastSlippedID: nil, lastPlayedID: "bridge"))
+
+        // Assert
+        #expect(review == ReviewPart(part: Self.parts[0], reason: .after(Self.parts[2])))
+    }
+
+    @Test(arguments: [nil, "outro"])
+    func withNoPartPlayedLastTimeItStartsAtTheFirst(lastPlayedID: String?) throws {
+        // Act
+        let review = try #require(
+            ReviewPart(among: Self.parts, lastSlippedID: "outro", lastPlayedID: lastPlayedID))
+
+        // Assert
+        #expect(review == ReviewPart(part: Self.parts[0], reason: .first))
+    }
+
+    @Test func aSongWithNoPartsHasNoneToPlay() {
+        // Act
+        let review = ReviewPart(among: [], lastSlippedID: nil, lastPlayedID: nil)
+
+        // Assert
+        #expect(review == nil)
+    }
+
+    @Test(arguments: [(ReviewTarget.Kind.review, 1.0), (.playThrough, 0.75)])
+    func aRunThroughPlaysAtFullSpeedOrWhereItWasLeftOff(
+        kind: ReviewTarget.Kind, speed: Double
+    ) {
+        // Act
+        let played = kind.runSpeed(leftOffBPM: 69, fullSpeedBPM: 92)
+
+        // Assert
+        #expect(played == speed)
+    }
+
+    @Test(arguments: [(Int?.none, Int?.some(92)), (69, nil), (0, 92)])
+    func aPlayThroughWithATempoUnknownPlaysAtFullSpeed(leftOffBPM: Int?, fullSpeedBPM: Int?) {
+        // Act
+        let played = ReviewTarget.Kind.playThrough.runSpeed(
+            leftOffBPM: leftOffBPM, fullSpeedBPM: fullSpeedBPM)
+
+        // Assert
+        #expect(played == 1)
+    }
+}

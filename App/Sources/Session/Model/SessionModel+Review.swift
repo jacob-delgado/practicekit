@@ -198,26 +198,26 @@ extension SessionModel {
 
     /// The part of its song a review plays once through when its step is
     /// shorter than the whole song takes, and a minute to set it up
-    /// (docs/design.md, *Plan templates by length*): the part its last
-    /// run slipped in, or else the first. Nil while it plays the whole
-    /// song, or the song has no parts marked to play one of.
-    var reviewPart: SongFocus.Part? {
-        guard run.step.kind == .review, let parts = runsPlayed?.songParts, let first = parts.first,
-            let seconds = songPlaying.songSeconds,
-            run.step.minutes < RunThroughLength(seconds: seconds / reviewSpeed).minutes
+    /// (docs/design.md, *Plan templates by length*), and why that part
+    /// (``ReviewPart``). Nil while it plays the whole song, or the song
+    /// has no parts marked to play one of.
+    var reviewPartChosen: ReviewPart? {
+        guard run.step.kind == .review, let review, let parts = runsPlayed?.songParts,
+            let seconds = songPlaying.songSeconds
         else { return nil }
-        return parts.first { $0.id == reviewSongBefore.lastSlippedPartID } ?? first
+        let speed = review.kind.runSpeed(
+            leftOffBPM: reviewSongBefore.leftOffBPM, fullSpeedBPM: songPlaying.fullSpeedBPM)
+        guard run.step.minutes < RunThroughLength(seconds: seconds / speed).minutes else {
+            return nil
+        }
+        return ReviewPart(
+            among: parts, lastSlippedID: reviewSongBefore.lastSlippedPartID,
+            lastPlayedID: reviewSongBefore.lastReviewedPartID)
     }
 
-    /// The tempo the review's run is asked at over its song's full speed,
-    /// as Today planned it: 1 for a review; a play-through's where its
-    /// song was left off.
-    private var reviewSpeed: Double {
-        guard review?.kind == .playThrough, let leftOff = reviewSongBefore.leftOffBPM,
-            let fullSpeed = songPlaying.fullSpeedBPM, leftOff > 0, fullSpeed > 0
-        else { return 1 }
-        return Double(leftOff) / Double(fullSpeed)
-    }
+    /// The part of its song a review plays once through
+    /// (``reviewPartChosen``).
+    var reviewPart: SongFocus.Part? { reviewPartChosen?.part }
 
     /// The tempo the step's first run asks for, where its song was left
     /// off: a cold run's, or a play-through's.
@@ -240,7 +240,7 @@ extension SessionModel {
         let song = reviewSongName
         let comeBack =
             " If you lose your place, come back in at the next chord: the band doesn't stop."
-        if let part = reviewPart { return onePartPrompt(part) + comeBack }
+        if let chosen = reviewPartChosen { return onePartPrompt(chosen) + comeBack }
         if review?.kind == .review {
             let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
             return "Play \(song) once with the band, its guitar off, at full speed\(fullSpeed): "
@@ -257,10 +257,14 @@ extension SessionModel {
     /// part of Harbor Road: the Bridge, where it slipped last time. Play
     /// it once with the band, its guitar off, at full speed (92 BPM), from
     /// the bar before."
-    private func onePartPrompt(_ part: SongFocus.Part) -> String {
+    private func onePartPrompt(_ chosen: ReviewPart) -> String {
+        let part = chosen.part
         let which =
-            part.id == reviewSongBefore.lastSlippedPartID
-            ? "where it slipped last time" : "its first part"
+            switch chosen.reason {
+            case .slippedLastTime: ", where it slipped last time"
+            case .after(let played): ", after the \(played.name) you played last time"
+            case .first: ""
+            }
         let how: String
         if review?.kind == .review {
             let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
@@ -270,7 +274,7 @@ extension SessionModel {
         } else {
             how = ","
         }
-        return "This step has time for one part of \(reviewSongName): the \(part.name), \(which). "
+        return "This step has time for one part of \(reviewSongName): the \(part.name)\(which). "
             + "Play it once\(how) from the bar before."
     }
 

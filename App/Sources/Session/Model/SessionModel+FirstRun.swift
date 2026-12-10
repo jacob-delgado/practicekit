@@ -349,6 +349,9 @@ struct SongPracticed {
     /// The part its last review's run slipped in, by its identity; read
     /// only for a review's song.
     var lastSlippedPartID: String?
+    /// The one part its last review played, by its identity; nil when it
+    /// played the whole song. Read only for a review's song.
+    var lastReviewedPartID: String?
 
     /// The tempo it was left off at: the last it held clean in a row, or
     /// else the last it was played at.
@@ -388,6 +391,7 @@ extension SongPracticed {
                 learnedAt: try journal.statusDates(for: person)[path]
             ).stoppedInARow
         lastSlippedPartID = runs.last?.slippedIn?.id
+        lastReviewedPartID = runs.last?.part?.id
     }
 }
 
