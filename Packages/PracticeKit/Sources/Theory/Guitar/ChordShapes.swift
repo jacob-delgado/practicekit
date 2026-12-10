@@ -103,9 +103,16 @@ public struct Voicing: Hashable, Sendable, Identifiable {
     }
 
     /// The frets alone, without the capo: "022100".
-    public var fretMarks: String {
+    private var fretMarks: String {
         let marks = frets.map { $0.map(String.init) ?? "x" }
         return frets.contains { ($0 ?? 0) > 9 } ? marks.joined(separator: "-") : marks.joined()
+    }
+
+    /// Each string's fret, low E first, written one way whatever the
+    /// frets, for a person to read: "x-3-2-0-1-0", "x-x-10-9-8-8". A
+    /// chart's run-together "x32010" can't hold a fret past 9.
+    public var fretsByString: String {
+        frets.map { $0.map(String.init) ?? "x" }.joined(separator: "-")
     }
 
     /// The shape as dots on a neck, low string first: each played string's

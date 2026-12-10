@@ -192,7 +192,7 @@ private struct WayButton: View {
                 // line up whichever titles wrap.
                 Text(way.title).font(.headline).lineLimit(2, reservesSpace: true)
                 ChordDiagramView(voicing: way)
-                Text(way.fretMarks).font(.callout.monospaced())
+                Text(way.fretsByString).font(.callout.monospaced())
                 Text(difficulty).font(.caption.bold())
                 Text(way.note).font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
@@ -211,7 +211,7 @@ private struct WayButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            "\(chord.symbol), \(way.title): \(way.note) \(way.fretMarks), \(difficulty)"
+            "\(chord.symbol), \(way.title): \(way.note) \(way.fretsByString), \(difficulty)"
         )
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }

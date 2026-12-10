@@ -90,6 +90,21 @@ struct ChordShapesTests {
         #expect(ways.map(\.difficulty) == ways.map(\.difficulty).sorted())
     }
 
+    @Test func everyShapesFretsAreWrittenOneWayForAPersonToRead() throws {
+        // Arrange: C's open shape, and one past fret 9
+        let ways = ChordShapes.ways(toPlay: try #require(Chord(symbol: "C")))
+        let openShape = try #require(ways.first)
+        let highShape = try #require(ways.first { $0.frets.contains { ($0 ?? 0) > 9 } })
+
+        // Act
+        let open = openShape.fretsByString
+        let upTheNeck = highShape.fretsByString
+
+        // Assert: both with a dash between strings
+        #expect(open == "x-3-2-0-1-0")
+        #expect(upTheNeck.split(separator: "-").count == 6)
+    }
+
     @Test func noWayPutsAFingerOnAnOpenString() {
         // Arrange
         let chords = (0..<12).flatMap { root in
