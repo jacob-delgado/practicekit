@@ -155,6 +155,11 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let startSeconds: Double, endSeconds: Double, leewaySeconds: Double
     }
 
+    /// How far Key moved the song for a rep.
+    public struct KeyShiftedRepRecord: Codable, Equatable, Sendable {
+        let id: UUID, repID: UUID, personID: UUID, semitones: Int
+    }
+
     /// A run of a passed scale from memory.
     public struct ScaleColdRunRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, scaleID: String, playedAt: Date, isClean: Bool
@@ -186,6 +191,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedCoveredReps = "coveredReps"
         case savedScaleColdRuns = "scaleColdRuns"
         case savedLoopedReps = "loopedReps"
+        case savedKeyShiftedReps = "keyShiftedReps"
     }
 
     /// The format's version.
@@ -298,6 +304,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedLoopedReps = newValue }
     }
     private var savedLoopedReps: [LoopedRepRecord]?
+    /// How far Key moved the song for each rep played moved. Empty in a
+    /// backup made before it was kept.
+    public var keyShiftedReps: [KeyShiftedRepRecord] {
+        get { savedKeyShiftedReps ?? [] }
+        set { savedKeyShiftedReps = newValue }
+    }
+    private var savedKeyShiftedReps: [KeyShiftedRepRecord]?
     /// The runs of passed scales from memory. Empty in a backup made
     /// before they were kept.
     public var scaleColdRuns: [ScaleColdRunRecord] {
@@ -315,6 +328,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
             + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
             + guitarOffReps.count + coveredReps.count + loopedReps.count + scaleColdRuns.count
+            + keyShiftedReps.count
     }
 }
 
@@ -511,6 +525,9 @@ extension Journal {
             .init(
                 id: $0.id, repID: $0.repID, personID: $0.personID, startSeconds: $0.startSeconds,
                 endSeconds: $0.endSeconds, leewaySeconds: $0.leewaySeconds)
+        }
+        archive.keyShiftedReps = try context.fetch(FetchDescriptor<KeyShiftedRep>()).map {
+            .init(id: $0.id, repID: $0.repID, personID: $0.personID, semitones: $0.semitones)
         }
     }
 }
