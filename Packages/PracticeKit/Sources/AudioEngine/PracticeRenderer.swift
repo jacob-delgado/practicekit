@@ -43,6 +43,7 @@ public final class PracticeRenderer {
     public private(set) var appliedSeekGeneration = 0
     private var appliedLoop: Range<Int>?
     private var click: SongClick
+    private var countIn: CountInVoice
     private var voice = TakeVoice()
     private var focus: BandFocus
     /// The source ranges read this block, where each began in its input
@@ -110,6 +111,7 @@ public final class PracticeRenderer {
         fade = Fade(frames: fadeFrames)
         tail = JumpTail(frames: fadeFrames)
         click = SongClick(sampleRate: rate)
+        countIn = CountInVoice(sampleRate: rate)
         focus = BandFocus(sampleRate: rate)
     }
 
@@ -148,8 +150,14 @@ public final class PracticeRenderer {
         apply(control)
         heard = nil
         let wantsSound = control.isPlaying && halt == nil
-        guard wantsSound || fade.isAudible else {
-            isSounding = false
+        if !wantsSound { countIn.pause() }
+        let counted = wantsSound ? min(countIn.framesToSong, blockFrames) : 0
+        // After the song, which the fade scales, so the clicks stay whole.
+        defer { if wantsSound { countIn.render(into: destination, frames: blockFrames) } }
+        if counted > 0 { holdForCountIn(counted) }
+        let song = destination.dropping(counted)
+        guard counted < blockFrames, wantsSound || fade.isAudible else {
+            if counted == 0 { isSounding = false }
             return
         }
         if !isSounding {
@@ -157,12 +165,30 @@ public final class PracticeRenderer {
             isSounding = true
         }
         // Stopping, play on only until faded out.
-        let frames = wantsSound ? blockFrames : min(blockFrames, fade.framesToSilence)
-        play(control, frames: frames, into: destination)
-        fade.apply(to: destination, frames: frames, up: wantsSound)
+        let songFrames = blockFrames - counted
+        let frames = wantsSound ? songFrames : min(songFrames, fade.framesToSilence)
+        // From the count-in's end, what the song reads says where it is heard.
+        if counted > 0 { heard = nil }
+        play(control, frames: frames, into: song)
+        fade.apply(to: song, frames: frames, up: wantsSound)
         emitted += frames
+        if let played = heard, counted > 0 {
+            heard = (played.outputFrame + counted, played.source)
+        }
         if !wantsSound, !fade.isAudible { isSounding = false }
         haltIfPlayedOut()
+    }
+
+    /// Holds the song where it starts through `frames` of count-in, the
+    /// playhead standing there; the song is heard from the count-in's end,
+    /// which places a take recorded from its first click.
+    private func holdForCountIn(_ frames: Int) {
+        if !isSounding {
+            timeline.resume(at: emitted)
+            isSounding = true
+        }
+        heard = (countIn.framesToSong, transport.position)
+        emitted += frames
     }
 
     /// Plays the next `frames` of the song through the stretcher into
@@ -333,6 +359,7 @@ extension PracticeRenderer {
                 needsJump = true
                 fade.silence()
                 click.reset()
+                countIn.start(seek.countIn)
                 voice.reset()
                 halt = transport.isAtEnd ? .endOfSong : nil
             } catch {

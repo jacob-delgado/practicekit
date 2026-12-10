@@ -177,4 +177,23 @@ struct PracticePlayerTests {
         #expect(early == 100..<100 + shortest)
         #expect(atTheEnd == 88_200 - shortest..<88_200)
     }
+
+    @Test func countingInHoldsThePositionWhereTheSongStartsUntilItPlays() throws {
+        // Arrange: half a second in, the song a quarter second away
+        let player = try player()
+        player.play()
+        _ = try player.renderOffline(frames: 22_050)
+        let countIn = CountIn(
+            clicks: 2, firstClick: 0, spacing: 5_000, beatsPerBar: 4, songStarts: 11_025)
+
+        // Act: back to a second in, counted in
+        player.play(fromSeconds: 1, countingIn: countIn)
+        _ = try player.renderOffline(frames: 8_192)
+        let counting = player.position
+        _ = try player.renderOffline(frames: 8_192)
+
+        // Assert
+        #expect(counting == 44_100)
+        #expect(player.position > 44_100)
+    }
 }

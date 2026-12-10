@@ -278,8 +278,20 @@ public final class PracticePlayer {
 
     /// Jumps to `seconds` into the song.
     public func seek(toSeconds seconds: Double) {
+        seek(toFrame: Int(seconds * sampleRate))
+    }
+
+    /// Plays from `seconds` into the song after `countIn`'s clicks, which
+    /// play in the song's own callback, timed to the frame. A take recorded
+    /// from the first click is placed against the song all the same.
+    public func play(fromSeconds seconds: Double, countingIn countIn: CountIn) {
+        seek(toFrame: Int(seconds * sampleRate), countingIn: countIn)
+        play()
+    }
+
+    private func seek(toFrame frame: Int, countingIn countIn: CountIn? = nil) {
         seekGeneration += 1
-        control.seek = SeekRequest(frame: Int(seconds * sampleRate), generation: seekGeneration)
+        control.seek = SeekRequest(frame: frame, generation: seekGeneration, countIn: countIn)
     }
 
     /// Renders `frames` frames in offline mode and returns them.
