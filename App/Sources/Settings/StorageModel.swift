@@ -84,9 +84,10 @@ final class StorageModel {
         modelSize = await sizeModel().map(ModelSize.bytes) ?? .notDownloaded
     }
 
-    /// The songs in the library at `location`, each measured on disk.
+    /// The songs in the library at `location`, each measured on disk: those
+    /// it can open, as the window's notice names a folder it can't.
     nonisolated static func songsOnDisk(in location: LibraryLocation) throws -> [Row] {
-        try LibraryScanner.songs(in: location).map {
+        try LibraryScanner.scan(in: location).songs.map {
             Row(song: $0, storage: SongStorage.measure($0))
         }
     }
