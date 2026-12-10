@@ -72,15 +72,28 @@ public struct Key: Hashable, Sendable {
     /// The relative minor's tonic as the key writes it (D♯ in F♯ major).
     public var relativeMinorName: String { spelledScale[5] }
 
-    /// The keys a fifth below (IV) and above (V), spelled by letter: F♯'s
-    /// dominant is C♯ major, though the circle writes those notes D♭.
+    /// The keys a fifth below (IV) and above (V), spelled by letter where
+    /// that is a key with a signature: F♯'s dominant is C♯ major, though the
+    /// circle writes those notes D♭; C♯'s is A♭ major, as G♯ major would
+    /// need a double sharp.
     public var neighbors: (subdominant: Key, dominant: Key) {
         func key(_ steps: Int, _ semitones: Int) -> Key {
-            let name = Spelling.name(
-                PitchClass(tonic.value + semitones), stepsAbove: tonicName, steps: steps)
-            return Key(named: name) ?? Key(PitchClass(tonic.value + semitones))
+            let pitch = PitchClass(tonic.value + semitones)
+            let name = Spelling.name(pitch, stepsAbove: tonicName, steps: steps)
+            return Key.all.first { $0.tonicName == name } ?? Key(pitch)
         }
         return (key(3, 5), key(4, 7))
+    }
+
+    /// The IV and V chords, as the key writes them, each with its
+    /// neighbor key's name where that key is written the other way:
+    /// "F♯" and "G♯ (the same as A♭)" in C♯ major.
+    public var neighborChords: [String] {
+        let pairs = zip([chords[3], chords[4]], [neighbors.subdominant, neighbors.dominant])
+        return pairs.map { chord, neighbor in
+            let name = symbol(chord)
+            return name == neighbor.tonicName ? name : "\(name) (the same as \(neighbor.tonicName))"
+        }
     }
 
     /// The seven chords built on the scale: I ii iii IV V vi vii°.

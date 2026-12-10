@@ -1395,7 +1395,8 @@ read as written.
   Beside it: the key, its sharps or flats, relative minor, its
   neighbors in plain words ("Beside it on the circle: F major, a fifth
   below, and G major, a fifth above. Their chords, F and G, are its IV
-  and V."), the seven chords (each plays), the person's songs in
+  and V."; a chord whose key is written the other way says so: C♯
+  major's V is "G♯ (the same as A♭)"), the seven chords (each plays), the person's songs in
   the key, *Play the scale*, *Play C, F, G, C* (named by its chords,
   "I, IV, V, I" in its help), *Show Its Modes*. Lesson 5 says what the
   numerals mean: upper case major, lower case minor, ° diminished.

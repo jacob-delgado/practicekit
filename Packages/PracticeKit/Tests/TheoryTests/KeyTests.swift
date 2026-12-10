@@ -46,12 +46,16 @@ struct KeyTests {
         #expect(Set(Key.all.map(\.accidentals)) == Set(-7...7))
     }
 
-    @Test(arguments: [("F♯", "B major", "C♯ major"), ("D♭", "G♭ major", "A♭ major")])
-    func neighborsAcrossTheEnharmonicSeamAreSpelledByLetter(
+    @Test(arguments: [
+        ("F♯", "B major", "C♯ major"), ("D♭", "G♭ major", "A♭ major"),
+        ("C♯", "F♯ major", "A♭ major"), ("C♭", "E major", "G♭ major"),
+    ])
+    func neighborsAcrossTheEnharmonicSeamAreSpelledByLetterWhereThatIsAKey(
         tonic: String, below: String, above: String
     ) throws {
-        // Arrange
-        let key = try Self.key(tonic)
+        // Arrange: C♯'s G♯ major and C♭'s F♭ major would need a double
+        // sharp or flat, so the circle's A♭ and E
+        let key = try #require(Key(named: tonic))
 
         // Act
         let neighbors = key.neighbors
@@ -59,6 +63,18 @@ struct KeyTests {
         // Assert
         #expect(neighbors.subdominant.name == below)
         #expect(neighbors.dominant.name == above)
+    }
+
+    @Test(arguments: [
+        ("G", ["C", "D"]), ("C♯", ["F♯", "G♯ (the same as A♭)"]),
+        ("C♭", ["F♭ (the same as E)", "G♭"]),
+    ])
+    func theIVAndVChordsSayWhichNeighborTheyAre(tonic: String, chords: [String]) throws {
+        // Arrange: C♯ major's V is G♯, though the key a fifth above is A♭
+        let key = try #require(Key(named: tonic))
+
+        // Act & Assert
+        #expect(key.neighborChords == chords)
     }
 
     @Test(arguments: [("F♯", "G♭"), ("D♭", "C♯"), ("B", "C♭"), ("G♭", "F♯")])
