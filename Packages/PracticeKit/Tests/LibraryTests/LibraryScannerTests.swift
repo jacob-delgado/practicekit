@@ -55,6 +55,31 @@ struct LibraryScannerTests {
         #expect(songs.first?.isPlayable == true)
     }
 
+    @Test func aFolderThatCannotBeOpenedIsSkippedAndNamed() throws {
+        // Arrange: a song, and a folder of songs PracticeKit may not open
+        let folder = try TemporaryFolder()
+        let locked = folder.url.appending(path: "Old/Locked").path(percentEncoded: false)
+        defer {
+            do {
+                try FileManager.default.setAttributes(
+                    [.posixPermissions: 0o755], ofItemAtPath: locked)
+            } catch {
+                Issue.record(error)
+            }
+            folder.remove()
+        }
+        try folder.writeStems(in: "Song", fileExtension: "flac")
+        try folder.writeStems(in: "Old/Locked/Other", fileExtension: "flac")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked)
+
+        // Act
+        let scan = try LibraryScanner.scan(in: LibraryLocation(folder: folder.url))
+
+        // Assert
+        #expect(scan.songs.map(\.relativePath) == ["Song"])
+        #expect(scan.unopenedFolders == ["Old/Locked"])
+    }
+
     @Test func aLibraryThatDoesNotExistYetIsEmpty() throws {
         // Arrange: before the first import
         let folder = try TemporaryFolder()

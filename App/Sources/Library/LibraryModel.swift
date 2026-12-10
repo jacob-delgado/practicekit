@@ -22,7 +22,7 @@ enum SidebarItem: Hashable {
 final class LibraryModel {
     let location: LibraryLocation
     private(set) var songs: [Song] = []
-    private(set) var loadError: String?
+    private let problems: LibraryProblems
     private(set) var history = History<SidebarItem>(start: .today)
 
     /// The screen showing; choosing one is a visit Back can return from.
@@ -34,9 +34,11 @@ final class LibraryModel {
     func goBack() { history.goBack() }
     func goForward() { history.goForward() }
 
-    /// The songs of the library at `location`.
-    init(location: LibraryLocation) {
+    /// The songs of the library at `location`, whose reads that fail are
+    /// said by `problems`.
+    init(location: LibraryLocation, problems: LibraryProblems) {
         self.location = location
+        self.problems = problems
     }
 
     /// Where the library is: a synthesized one under UI test, else the folder
@@ -62,12 +64,17 @@ final class LibraryModel {
     }
 
     /// Reads the songs again, after an import or a deletion in Settings.
+    /// A folder of the library that can't be opened is skipped and named,
+    /// and a library that can't be read at all is said; Try Again reads
+    /// it again.
     func reload() {
-        do {
-            songs = try LibraryScanner.songs(in: location)
-            loadError = nil
-        } catch {
-            loadError = "The library folder could not be read."
+        problems.attempt(.songsNotListed) { [weak self] in
+            guard let self else { return }
+            let scan = try LibraryScanner.scan(in: location)
+            songs = scan.songs
+            guard scan.unopenedFolders.isEmpty else {
+                throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
+            }
         }
     }
 }
