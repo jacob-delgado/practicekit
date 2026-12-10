@@ -144,12 +144,18 @@ struct SongProgressTests {
         #expect(try restored.canPlayDates(for: person) == ["Song A": Self.start + 100])
     }
 
-    @Test func aRestoredDateForASongAlreadyDatedKeepsTheLater() throws {
+    @Test(arguments: [
+        (backupSeconds: 0.0, kept: 100.0),
+        (backupSeconds: 200.0, kept: 200.0),
+    ])
+    func aRestoredDateForASongAlreadyDatedKeepsTheLater(
+        backupSeconds: Double, kept: Double
+    ) throws {
         // Arrange: a song able to play, restored without its date
         // elsewhere, and learned again there, dated anew
         let first = try Journal(url: nil)
         let sam = try first.addPerson(named: "Sam", role: .student)
-        try first.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start)
+        try first.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + backupSeconds)
         let backup = try first.archive()
         var undated = backup
         undated.canPlayEntries = []
@@ -162,8 +168,8 @@ struct SongProgressTests {
         // Act: the first backup, dated, restored there too
         try second.restore(backup)
 
-        // Assert: one date, when it came back into Can play
-        #expect(try second.canPlayDates(for: person) == ["Song A": Self.start + 100])
+        // Assert: one date, the later of the two
+        #expect(try second.canPlayDates(for: person) == ["Song A": Self.start + kept])
         #expect(try second.archive().canPlayEntries.count == 1)
     }
 
