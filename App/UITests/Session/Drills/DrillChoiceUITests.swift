@@ -24,7 +24,7 @@ final class DrillChoiceUITests: XCTestCase {
             NSPredicate(format: "label BEGINSWITH %@", "Major (Ionian)")
         )
         .firstMatch.click()
-        app.pick("5–8", in: "Position")
+        app.pick("Frets 5 to 8, position 3", in: "Position")
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "value BEGINSWITH %@", "F major: position 3, frets 5 to 8")

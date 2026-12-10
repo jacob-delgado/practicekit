@@ -91,17 +91,25 @@ struct ScaleChooser: View {
                     Text("Home note:").gridColumnAlignment(.trailing)
                     HomeNotePicker(selection: $key)
                 }
-                // The full width, outside the label column, as each list
-                // has its own heading and descriptions to fit.
-                HStack(alignment: .top, spacing: 24) {
-                    types(Self.scales, named: "Scales")
-                    types(Self.modes, named: "Modes")
+                // One label over both lists, as each is one choice of the
+                // same thing, so neither heading reads as the other's.
+                GridRow {
+                    Text("Type:")
+                    HStack(alignment: .top, spacing: 24) {
+                        types(Self.scales, named: "Scales")
+                        types(Self.modes, named: "Modes")
+                    }
                 }
                 GridRow {
                     Text("Frets:")
                     Picker("Frets", selection: $position) {
                         ForEach(shapes, id: \.self) { shape in
+                            // "5–8" in the segment; said and shown on hover
+                            // in full, with the shape's name.
+                            let name = Self.fretsName(scale, shape)
                             Text(Self.fretsLabel(scale, shape)).tag(shape)
+                                .accessibilityLabel(name)
+                                .help(name)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -124,7 +132,7 @@ struct ScaleChooser: View {
         // As tall as the smallest window, and taller only when a mode's
         // advice and the song's scale both show: squeezed, the scales'
         // descriptions would drop.
-        .frame(width: 600)
+        .frame(width: 680)
         .frame(minHeight: 560)
         // A five-note scale has five shapes, and an open position may be
         // one of its boxes: one chosen that isn't there goes to the box.
@@ -197,6 +205,7 @@ struct ScaleChooser: View {
             }
             .pickerStyle(.radioGroup)
             .labelsHidden()
+            .accessibilityLabel("Type, \(name.lowercased())")
             .accessibilityIdentifier(name)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -260,6 +269,15 @@ struct ScaleChooser: View {
     private static func fretsLabel(_ scale: Scale, _ shape: ScalePosition) -> String {
         let range = Fretboard.frets(of: scale, in: shape)
         return shape == .open ? "Open" : "\(range.lowerBound)–\(range.upperBound)"
+    }
+
+    /// "Frets 5 to 8, box 1", "Open position, frets 0 to 3".
+    private static func fretsName(_ scale: Scale, _ shape: ScalePosition) -> String {
+        let range = Fretboard.frets(of: scale, in: shape)
+        let frets = "\(range.lowerBound) to \(range.upperBound)"
+        return shape == .open
+            ? "Open position, frets \(frets)"
+            : "Frets \(frets), \(ScaleStep(scale, shape).placeName)"
     }
 }
 
