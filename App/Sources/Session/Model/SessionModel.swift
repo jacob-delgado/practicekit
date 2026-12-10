@@ -144,11 +144,15 @@ final class SessionModel {
     /// What a move the run refused needs: nothing. The run refuses one it
     /// isn't in a state for, such as a key pressed as the session ended,
     /// or Pause while Stop awaits an answer, and the session stays as it is.
+    /// A run through marked without saying what it played is the
+    /// session's mistake, not the person's: caught in a debug build.
     static func nothingToDo(_ error: SessionRun.Failure) {
         switch error {
         case .notRunning, .notPaused, .notUnderway, .notAskingToStop, .ended, .noSuchStep,
-            .notLastStep, .noReps, .asking, .noRunThrough, .notAsked, .runThroughUnsaid:
+            .notLastStep, .noReps, .asking, .noRunThrough, .notAsked:
             break
+        case .runThroughUnsaid:
+            assertionFailure("A run through was marked without what it played")
         }
     }
 
