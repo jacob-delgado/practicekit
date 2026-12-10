@@ -146,6 +146,21 @@ final class QuizUITests: XCTestCase {
     }
 
     @MainActor
+    func testAQuestionsBadgeSaysItIsTheQuestionsRank() throws {
+        // Arrange
+        let app = openQuiz()
+
+        // Act
+        app.buttons["Start Today's Quiz"].click()
+
+        // Assert: "Beginner question", as "Beginner" alone reads as yours
+        let rank = "(Beginner|Developing|Intermediate|Advanced|Expert) question"
+        let badge = app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", rank, rank))
+        XCTAssertTrue(badge.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testChartsOfAFirstQuizSayNotEnoughYet() throws {
         // Arrange: a first quiz, one question answered
         let began = Date.now

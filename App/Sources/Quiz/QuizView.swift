@@ -99,10 +99,18 @@ struct TopicRanks: View {
 
 /// A rank, as a small colored capsule.
 struct RankBadge: View {
+    /// What has the rank: the player, or a question, whose badge says so,
+    /// as "Beginner" alone reads as the player's level.
+    enum Holder {
+        case player
+        case question
+    }
+
     let rank: QuizRank
+    var holder = Holder.player
 
     var body: some View {
-        Text(rank.title)
+        Text(holder == .question ? "\(rank.title) question" : rank.title)
             .font(.caption.weight(.semibold))
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
