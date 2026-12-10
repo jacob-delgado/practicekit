@@ -7,6 +7,10 @@ import SwiftUI
 /// and the library folder's setting for a journal that didn't open. Shown
 /// in every window above the player bar; nothing when all is well.
 struct LibraryProblemBanner: View {
+    /// The message last said aloud by any notice, as every open window's
+    /// shows the same problems.
+    @MainActor private static var announced: String?
+
     let problems: LibraryProblems
     /// Shows the Library pane, where the library folder is chosen, when the
     /// banner is inside Settings; nil to open Settings.
@@ -42,10 +46,15 @@ struct LibraryProblemBanner: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Library problem")
             // Said as it appears or changes: it comes from work done
-            // elsewhere, often a save the person just made.
+            // elsewhere, often a save the person just made. Every open
+            // window's notice shows the same problems, so only the first
+            // to show a message says it.
             .onChange(of: message, initial: true) { _, message in
+                guard message != Self.announced else { return }
+                Self.announced = message
                 AccessibilityNotification.Announcement(message).post()
             }
+            .onDisappear { Self.announced = nil }
         }
     }
 
