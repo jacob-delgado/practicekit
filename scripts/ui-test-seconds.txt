@@ -20,13 +20,14 @@
 60 ImportUITests
 294 JournalUITests
 137 LayoutUITests
-269 LearnUITests
+80 LearnUITests
 77 LessonDayUITests
 11 LibraryWindowUITests
 91 LoopUITests
 55 LooperUITests
 72 LyricsUITests
 105 MetronomeUITests
+189 ModesUITests
 13 NavigationUITests
 23 NotesUITests
 104 OnlineLookupsUITests

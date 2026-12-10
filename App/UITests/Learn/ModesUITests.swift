@@ -1,6 +1,8 @@
 import XCTest
 
-final class LearnUITests: XCTestCase {
+/// Theory and Cards' Modes view: the circle, the row of modes, the neck,
+/// and the lessons that show them.
+final class ModesUITests: XCTestCase {
     /// A Dorian's note on the Modes circle, from G major's family.
     private static let aDorian = "A Dorian, which shares its notes with G major"
 
@@ -9,100 +11,26 @@ final class LearnUITests: XCTestCase {
     }
 
     @MainActor
-    private func openLearn() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
-        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
-        XCTAssertTrue(app.staticTexts["Theory and Cards"].waitForExistence(timeout: 5))
-        return app
-    }
-
-    @MainActor
-    func testChoosingAKeyShowsItsChords() throws {
-        // Arrange
-        let app = openLearn()
-
-        // Act
-        app.buttons["D major"].click()
-
-        // Assert: D major's chords, with C♯dim as its seventh, and its
-        // I, IV, V, I named by them
-        XCTAssertTrue(app.buttons["vii°: C sharp dim"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["IV: G"].exists)
-        XCTAssertTrue(app.buttons["Play D, G, A, D"].exists)
-    }
-
-    @MainActor
-    func testFSharpIsAlsoGFlatAndItsFifthIsCSharp() throws {
-        // Arrange
-        let app = openLearn()
-        let fSharp = app.buttons["F sharp major, also written G flat major"]
-        XCTAssertTrue(fSharp.waitForExistence(timeout: 5))
-
-        // Act
-        fSharp.click()
-
-        // Assert: a fifth above F♯ is C♯, which the circle writes as D♭
-        let fifth = "C♯ major (the same notes as D♭ major), a fifth above"
-        let neighbors = app.staticTexts.matching(
-            NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", fifth, fifth))
-        XCTAssertTrue(neighbors.firstMatch.waitForExistence(timeout: 5))
-    }
-
-    @MainActor
-    func testTheKeysOtherSpellingIsChosenBesideItsName() throws {
-        // Arrange: F♯ major, which the circle writes large
-        let app = openLearn()
-        let fSharp = app.buttons["F sharp major, also written G flat major"]
-        XCTAssertTrue(fSharp.waitForExistence(timeout: 5))
-        fSharp.click()
-
-        // Act
-        app.buttons["Also written G flat major"].click()
-
-        // Assert: G♭ major, its IV written C♭, not B
-        XCTAssertTrue(app.buttons["IV: C flat"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["G flat major, also written F sharp major"].exists)
-    }
-
-    @MainActor
-    func testTheLearnPagePassesTheAccessibilityAudit() throws {
-        // Arrange
-        let app = openLearn()
-
-        // Act & Assert
-        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
-        screenshot.name = "learn"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        try app.auditAccessibility()
-    }
-
-    @MainActor
-    func testASongsKeyOpensInTheoryAndCards() throws {
-        // Arrange: the long song, guessed to be in A minor
-        let app = FixtureLibrary(songs: ["Song Long"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
-        app.outlines["Songs"].staticTexts["Song Long"].click()
-        // A link, as it goes somewhere.
-        let learn = app.links["Learn This Key"]
-        XCTAssertTrue(learn.waitForExistence(timeout: 30))
-
-        // Act
-        learn.click()
-
-        // Assert: its relative major, C, chosen on the circle
-        XCTAssertTrue(app.staticTexts["Theory and Cards"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["C major on the neck"].waitForExistence(timeout: 5))
-        // And the song is listed with its own key, a link back to it
-        XCTAssertTrue(app.staticTexts["Your songs with these notes"].waitForExistence(timeout: 5))
-        app.links["Song Long (A minor)"].click()
-        XCTAssertTrue(app.links["Learn This Key"].waitForExistence(timeout: 30))
-    }
-
-    @MainActor
     private func ladderRung(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+    }
+
+    /// Text that starts with `start`: a query names at most 128 characters.
+    @MainActor
+    private func text(beginning start: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+        ).firstMatch
+    }
+
+    @MainActor
+    private func openMixolydian() -> XCUIApplication {
+        let app = openLearn()
+        app.radioButtons["Modes"].click()
+        let mixolydian = ladderRung("G Mixolydian", in: app)
+        XCTAssertTrue(mixolydian.waitForExistence(timeout: 5))
+        mixolydian.click()
+        return app
     }
 
     @MainActor
@@ -185,24 +113,6 @@ final class LearnUITests: XCTestCase {
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.staticTexts["G Mixolydian"].waitForExistence(timeout: 10))
-    }
-
-    /// Text that starts with `start`: a query names at most 128 characters.
-    @MainActor
-    private func text(beginning start: String, in app: XCUIApplication) -> XCUIElement {
-        app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
-        ).firstMatch
-    }
-
-    @MainActor
-    private func openMixolydian() -> XCUIApplication {
-        let app = openLearn()
-        app.radioButtons["Modes"].click()
-        let mixolydian = ladderRung("G Mixolydian", in: app)
-        XCTAssertTrue(mixolydian.waitForExistence(timeout: 5))
-        mixolydian.click()
-        return app
     }
 
     @MainActor
@@ -338,24 +248,6 @@ final class LearnUITests: XCTestCase {
         XCTAssertEqual(app.radioButtons["Keys"].value as? Int, 1)
         XCTAssertTrue(text.exists)
         XCTAssertTrue(lesson.isSelected)
-    }
-
-    @MainActor
-    func testALessonMarkedDoneMovesNextAlong() throws {
-        // Arrange
-        let app = openLearn()
-        let first = app.buttons["1. Notes and half steps"]
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
-        XCTAssertEqual(first.value as? String, "Next")
-        first.click()
-
-        // Act
-        app.checkBoxes["Lesson done"].click()
-
-        // Assert
-        XCTAssertEqual(first.value as? String, "Done")
-        XCTAssertEqual(app.buttons["2. Intervals by sound and fret"].value as? String, "Next")
-        try app.auditAccessibility()
     }
 
     @MainActor

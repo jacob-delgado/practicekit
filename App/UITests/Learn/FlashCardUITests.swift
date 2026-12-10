@@ -7,15 +7,6 @@ final class FlashCardUITests: XCTestCase {
     }
 
     @MainActor
-    private func openLearn() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
-        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
-        XCTAssertTrue(app.staticTexts["Theory and Cards"].waitForExistence(timeout: 5))
-        return app
-    }
-
-    @MainActor
     func testAFlashCardIsAnsweredFromTheKeyboard() throws {
         // Arrange
         let app = openLearn()

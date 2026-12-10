@@ -1,0 +1,109 @@
+import XCTest
+
+/// Theory and Cards: the page, its keys, and its lessons.
+final class LearnUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testChoosingAKeyShowsItsChords() throws {
+        // Arrange
+        let app = openLearn()
+
+        // Act
+        app.buttons["D major"].click()
+
+        // Assert: D major's chords, with C♯dim as its seventh, and its
+        // I, IV, V, I named by them
+        XCTAssertTrue(app.buttons["vii°: C sharp dim"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["IV: G"].exists)
+        XCTAssertTrue(app.buttons["Play D, G, A, D"].exists)
+    }
+
+    @MainActor
+    func testFSharpIsAlsoGFlatAndItsFifthIsCSharp() throws {
+        // Arrange
+        let app = openLearn()
+        let fSharp = app.buttons["F sharp major, also written G flat major"]
+        XCTAssertTrue(fSharp.waitForExistence(timeout: 5))
+
+        // Act
+        fSharp.click()
+
+        // Assert: a fifth above F♯ is C♯, which the circle writes as D♭
+        let fifth = "C♯ major (the same notes as D♭ major), a fifth above"
+        let neighbors = app.staticTexts.matching(
+            NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", fifth, fifth))
+        XCTAssertTrue(neighbors.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheKeysOtherSpellingIsChosenBesideItsName() throws {
+        // Arrange: F♯ major, which the circle writes large
+        let app = openLearn()
+        let fSharp = app.buttons["F sharp major, also written G flat major"]
+        XCTAssertTrue(fSharp.waitForExistence(timeout: 5))
+        fSharp.click()
+
+        // Act: a link-style button, a link on some systems
+        app.descendants(matching: .any)["Also written G flat major"].firstMatch.click()
+
+        // Assert: G♭ major, its IV written C♭, not B
+        XCTAssertTrue(app.buttons["IV: C flat"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["G flat major, also written F sharp major"].exists)
+    }
+
+    @MainActor
+    func testTheLearnPagePassesTheAccessibilityAudit() throws {
+        // Arrange
+        let app = openLearn()
+
+        // Act & Assert
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "learn"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testASongsKeyOpensInTheoryAndCards() throws {
+        // Arrange: the long song, guessed to be in A minor
+        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        // A link, as it goes somewhere.
+        let learn = app.links["Learn This Key"]
+        XCTAssertTrue(learn.waitForExistence(timeout: 30))
+
+        // Act
+        learn.click()
+
+        // Assert: its relative major, C, chosen on the circle
+        XCTAssertTrue(app.staticTexts["Theory and Cards"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["C major on the neck"].waitForExistence(timeout: 5))
+        // And the song is listed with its own key, a link back to it
+        XCTAssertTrue(app.staticTexts["Your songs with these notes"].waitForExistence(timeout: 5))
+        app.links["Song Long (A minor)"].click()
+        XCTAssertTrue(app.links["Learn This Key"].waitForExistence(timeout: 30))
+    }
+
+    @MainActor
+    func testALessonMarkedDoneMovesNextAlong() throws {
+        // Arrange
+        let app = openLearn()
+        let first = app.buttons["1. Notes and half steps"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertEqual(first.value as? String, "Next")
+        first.click()
+
+        // Act
+        app.checkBoxes["Lesson done"].click()
+
+        // Assert
+        XCTAssertEqual(first.value as? String, "Done")
+        XCTAssertEqual(app.buttons["2. Intervals by sound and fret"].value as? String, "Next")
+        try app.auditAccessibility()
+    }
+}
