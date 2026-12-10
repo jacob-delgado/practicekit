@@ -54,6 +54,18 @@ struct SongScaleTests {
                 == "Harbor Road is in G Mixolydian: Choose Scale… offers it.")
     }
 
+    @Test func theScaleStepOnTheSongsPentatonicSaysItFits() throws {
+        // Arrange
+        let offered = try #require(
+            SongScale(songName: "Harbor Road", confirmed: Self.gMixolydian, shift: .none))
+        let practiced = ScaleStep(Scale(key: PitchClass(7), type: .majorPentatonic), .number(2))
+
+        // Act & Assert: chosen for the song, in any shape
+        #expect(
+            offered.line(practicing: practiced)
+                == "G major pentatonic fits Harbor Road, which is in G Mixolydian.")
+    }
+
     @Test(arguments: [
         (ModalScale(home: PitchClass(7), mode: .mixolydian), "G major pentatonic"),
         (ModalScale(home: PitchClass(0), mode: .lydian), "C major pentatonic"),
@@ -75,6 +87,34 @@ struct SongScaleTests {
             advice
                 == "Modes are best after: C major (position 1). Until then, \(pentatonic) fits Harbor Road."
         )
+    }
+
+    @Test func aModesSongOffersThePentatonicThatFitsToChooseMeanwhile() throws {
+        // Arrange
+        let offered = try #require(
+            SongScale(songName: "Harbor Road", confirmed: Self.gMixolydian, shift: .none))
+
+        // Act
+        let meanwhile = try #require(offered.pentatonic)
+
+        // Assert: its notes all in G Mixolydian, in the path's first shape
+        #expect(
+            meanwhile.step
+                == ScaleStep(Scale(key: PitchClass(7), type: .majorPentatonic), .number(1)))
+        #expect(meanwhile.offer == "The Song's Pentatonic (G major pentatonic)")
+    }
+
+    @Test(arguments: [
+        ModalScale(home: PitchClass(7), mode: .ionian),
+        ModalScale(home: PitchClass(9), mode: .aeolian),
+    ])
+    func aMajorOrMinorSongOffersNoPentatonicBeside(confirmed: ModalScale) throws {
+        // Arrange
+        let offered = try #require(
+            SongScale(songName: "Harbor Road", confirmed: confirmed, shift: .none))
+
+        // Act & Assert: its own scale is already where to start
+        #expect(offered.pentatonic == nil)
     }
 
     @Test(arguments: [

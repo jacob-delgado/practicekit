@@ -30,9 +30,20 @@ struct DrillRows: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Button(songScale.offer) { model.choose(.scale(.chosen(songScale.step))) }
                         .help("Practice the scale of \(songScale.songName)'s key")
-                    // A mode is one click away here, so the advice is too.
+                        .accessibilityLabel(Spelling.spoken(songScale.offer))
+                    // A mode is one click away here, so the advice is too,
+                    // with what it says fits meanwhile one click away.
                     if let advice = songScale.beforeModes(stillToDo: model.modesStillToDo) {
                         Text(advice).fixedSize(horizontal: false, vertical: true)
+                        if let pentatonic = songScale.pentatonic,
+                            chosenScale?.scale != pentatonic.step.scale
+                        {
+                            Button(pentatonic.offer) {
+                                model.choose(.scale(.chosen(pentatonic.step)))
+                            }
+                            .help("Practice the pentatonic that fits \(songScale.songName)")
+                            .accessibilityLabel(Spelling.spoken(pentatonic.offer))
+                        }
                     }
                 }
                 // Under the scale's name, as part of its row.
