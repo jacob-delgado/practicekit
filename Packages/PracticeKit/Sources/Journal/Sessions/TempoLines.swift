@@ -89,6 +89,12 @@ public struct HeldTempoLines: Equatable, Sendable {
             }
         }
 
+        /// `song`'s tempo on the latest day its whole was held; nil
+        /// before it was.
+        func latestHeld(ofSong song: String) -> Int? {
+            songs[song]?.max { $0.key < $1.key }?.value
+        }
+
         var lines: HeldTempoLines {
             HeldTempoLines(
                 songs: songs.mapValues(Self.days),

@@ -140,22 +140,61 @@ extension Journal {
             of: sessions, coverages: coverages(in: sessions), inARow: inARow, calendar: calendar)
     }
 
+    /// The tempo each of `person`'s finished sessions in `interval` began
+    /// from, by session: its song's, held for `inARow` clean runs in a row
+    /// of the whole song, on the latest day held before the session
+    /// started, as ``cleanStreakTempos(for:in:inARow:calendar:)`` reads
+    /// the sessions before it. None for a session without a song, or whose
+    /// song wasn't held before it. The history is read once, however many
+    /// sessions.
+    public func lastHeldTempos(
+        for person: Person, in interval: DateInterval, inARow: Int,
+        calendar: Calendar = .current
+    ) throws -> [UUID: Int] {
+        let history = try sessions(
+            for: person, in: DateInterval(start: .distantPast, end: interval.end))
+        let coverages = try coverages(of: person)
+        var lines = HeldTempoLines.Builder()
+        var lastHeld: [UUID: Int] = [:]
+        // Sessions begun at the same moment hold nothing before each other.
+        let byStart = Dictionary(grouping: history, by: \.startedAt)
+        for start in byStart.keys.sorted() {
+            let together = byStart[start] ?? []
+            for session in together where start >= interval.start {
+                lastHeld[session.id] = session.songPath.flatMap { lines.latestHeld(ofSong: $0) }
+            }
+            for session in together {
+                Self.hold(
+                    session, in: &lines, coverages: coverages, inARow: inARow, calendar: calendar)
+            }
+        }
+        return lastHeld
+    }
+
     private static func heldTempoLines(
         of sessions: [PracticeSession], coverages: Coverages, inARow: Int, calendar: Calendar
     ) -> HeldTempoLines {
         var lines = HeldTempoLines.Builder()
         for session in sessions {
-            guard let song = session.songPath else { continue }
-            for step in session.orderedSteps where step.playsTheSessionsSong {
-                for stretch in coverages.stretches(of: step) where stretch.coverage != .loop {
-                    let held = Self.heldTempos(of: stretch.reps, inARow: inARow, calendar: calendar)
-                    for (day, bpm) in held {
-                        lines.hold(bpm, on: day, over: stretch.coverage, of: song)
-                    }
+            hold(session, in: &lines, coverages: coverages, inARow: inARow, calendar: calendar)
+        }
+        return lines.lines
+    }
+
+    /// Adds to `lines` each tempo `session` held for `inARow` clean runs
+    /// in a row.
+    private static func hold(
+        _ session: PracticeSession, in lines: inout HeldTempoLines.Builder,
+        coverages: Coverages, inARow: Int, calendar: Calendar
+    ) {
+        guard let song = session.songPath else { return }
+        for step in session.orderedSteps where step.playsTheSessionsSong {
+            for stretch in coverages.stretches(of: step) where stretch.coverage != .loop {
+                for (day, bpm) in heldTempos(of: stretch.reps, inARow: inARow, calendar: calendar) {
+                    lines.hold(bpm, on: day, over: stretch.coverage, of: song)
                 }
             }
         }
-        return lines.lines
     }
 
     /// The tempo each run of `inARow` clean warm reps of `reps`, in the

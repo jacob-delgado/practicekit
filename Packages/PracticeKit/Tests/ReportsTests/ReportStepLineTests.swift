@@ -110,6 +110,45 @@ struct ReportStepLineTests {
             ])
     }
 
+    @Test func aColdRunSaysTheTempoHeldUpToItsOwnSession() throws {
+        // Arrange: Song A held at 70 on Sunday; on Monday morning a cold
+        // run at 64, then held at 76; that afternoon a cold run at 72, and
+        // on Tuesday one at 74
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sessions: [(start: Date, coldRunThenReps: [Int])] = [
+            (Self.monday - 86_400, [66] + Array(repeating: 70, count: 5)),
+            (Self.monday, [64] + Array(repeating: 76, count: 5)),
+            (Self.monday + 6 * 3_600, [72]), (Self.monday + 86_400, [74]),
+        ]
+        for played in sessions {
+            let session = try journal.startSession(
+                for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [("song", 10)],
+                at: played.start)
+            let step = try #require(session.orderedSteps.first)
+            for (offset, bpm) in played.coldRunThenReps.enumerated() {
+                try journal.recordRep(
+                    clean: true, coldRun: offset == 0, tempoBPM: bpm, in: step,
+                    at: played.start + Double(offset + 1) * 20)
+            }
+            try journal.finish(session, at: played.start + 600, pausedSeconds: 0)
+        }
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 2 * 86_400),
+            cleanInARow: 5)
+
+        // Assert: each against what was held before it began, the report's
+        // own sessions included
+        #expect(
+            report.sessions.map { $0.steps.first?.line } == [
+                "Cold run clean at 64 BPM (last held 70) · clean at 76 ×5 BPM",
+                "Cold run clean at 72 BPM (last held 76)",
+                "Cold run clean at 74 BPM (last held 76)",
+            ])
+    }
+
     @Test func aLongRunAtOneTempoIsCountedOnce() throws {
         // Arrange: a missed cold run, then six clean at 80
         let report = try Self.report(

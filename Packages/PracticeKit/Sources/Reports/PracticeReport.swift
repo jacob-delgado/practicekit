@@ -244,14 +244,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             to: interval.end, createdAt: date)
         let sessions = try journal.sessions(for: person, in: interval)
         let endings = try journal.endings(of: sessions)
+        let lastHeld = try journal.lastHeldTempos(
+            for: person, in: interval, inARow: cleanInARow, calendar: calendar)
         report.sessions = try sessions.map { session in
             let titles = try journal.details(of: session).mapValues(\.title)
-            let lastHeld = try session.songPath.flatMap { song in
-                try journal.cleanStreakTempos(
-                    for: person, in: DateInterval(start: .distantPast, end: session.startedAt),
-                    inARow: cleanInARow, calendar: calendar
-                )[song]?.last?.bpm
-            }
             return Session(
                 id: session.id, startedAt: session.startedAt,
                 plannedMinutes: session.plannedMinutes,
@@ -259,7 +255,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 song: session.songPath.map { URL(filePath: $0).lastPathComponent },
                 steps: try session.orderedSteps.map { step in
                     var shared = try Step(step, titled: titles[step.order], in: journal)
-                    if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld }
+                    if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
                     return shared
                 },
                 feeling: session.feelingValue,
