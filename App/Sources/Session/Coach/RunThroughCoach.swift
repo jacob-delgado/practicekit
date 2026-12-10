@@ -50,11 +50,10 @@ struct RunThroughCoach: View {
             }
             .disabled(!model.canMark(.miss))
             HStack(spacing: 4) {
-                // Escape as well as Delete: skipping a question is
-                // Escape's job, and Delete is all a pedal can send.
+                // Delete, as the Session menu's Skip says: what a pedal
+                // sends.
                 Button(model.markTitle(.miss)) { model.runThroughSlipped(in: nil) }
-                    .keyboardShortcut(.cancelAction)
-                    .help("Skip (Delete or Escape)")
+                    .help("Skip (Delete)")
                     .accessibilityHint("Or press Delete.")
                 KeyCap(symbol: "⌫", key: "Delete")
             }
