@@ -56,15 +56,26 @@ extension Journal {
 
     /// Notes that `songPath` came into Can play for `personID` at `date`.
     func noteCanPlay(_ songPath: String, for personID: UUID, at date: Date) throws {
-        let existing = try context.fetch(
-            FetchDescriptor<CanPlayEntry>(predicate: #Predicate { $0.songPath == songPath })
-        )
-        .first { $0.personID == personID }
-        if let existing {
-            existing.enteredAt = date
+        if let entry = try canPlayEntries(of: songPath, for: personID).first {
+            entry.enteredAt = date
         } else {
             context.insert(CanPlayEntry(personID: personID, songPath: songPath, at: date))
         }
+    }
+
+    /// Notes that `songPath` came into Can play for `personID` at
+    /// `lastChanged`, unless when it came is known: a song there since
+    /// before that was kept keeps the date it counted from then.
+    func keepCanPlayDate(_ songPath: String, for personID: UUID, from lastChanged: Date) throws {
+        guard try canPlayEntries(of: songPath, for: personID).isEmpty else { return }
+        context.insert(CanPlayEntry(personID: personID, songPath: songPath, at: lastChanged))
+    }
+
+    private func canPlayEntries(of songPath: String, for personID: UUID) throws -> [CanPlayEntry] {
+        try context.fetch(
+            FetchDescriptor<CanPlayEntry>(predicate: #Predicate { $0.songPath == songPath })
+        )
+        .filter { $0.personID == personID }
     }
 
     /// Removes when `person`'s songs came into Can play.
