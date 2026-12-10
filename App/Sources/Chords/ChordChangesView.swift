@@ -163,8 +163,7 @@ private struct ShapesTab: View {
             }
             .popover(isPresented: $isEditing, arrowEdge: .bottom) {
                 ProgressionEditor(
-                    text: $text, problem: model.chordsProblem,
-                    save: { if model.setProgression(text) { isEditing = false } },
+                    text: $text, problem: model.chordsProblem, save: saveChords,
                     cancel: { isEditing = false })
             }
         }
@@ -172,6 +171,16 @@ private struct ShapesTab: View {
             suggested(suggestion)
         } else if model.chords.progression.isEmpty {
             Text("Type the song's chords to choose how to play each one and drill its changes.")
+        }
+    }
+
+    /// Saves the chords typed and closes the field, or says why not: under
+    /// the field, and to VoiceOver, whose focus stays in the field.
+    private func saveChords() {
+        if model.setProgression(text) {
+            isEditing = false
+        } else if let problem = model.chordsProblem {
+            AccessibilityNotification.Announcement(Spelling.spoken(problem)).post()
         }
     }
 
