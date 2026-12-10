@@ -1,51 +1,84 @@
+import Foundation
 import Practice
 import Testing
-import Theory
 
 struct ReviewTargetTests {
-    private static let aMinor = ScaleStep(
-        Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))
-
-    @Test func theSongPracticedLastIsReviewed() {
-        // Act
-        let review = ReviewTarget(
-            recentSongs: ["Song B", "Song A", "Song C"], todaysSong: "Song A",
-            lastPassedScale: Self.aMinor)
-
-        // Assert
-        #expect(review == .song(path: "Song B"))
+    private static func day(_ number: Int) -> Date {
+        Date(timeIntervalSinceReferenceDate: Double(number) * 86_400)
     }
 
-    @Test func todaysSongIsPassedOverForAnother() {
+    @Test func aSongThePersonCanPlayIsReviewedBeforeOneStillBeingLearned() {
+        // Arrange
+        let learned = [ReviewTarget.LearnedSong(path: "Song B", lastReviewed: Self.day(1))]
+
         // Act
-        let review = ReviewTarget(
-            recentSongs: ["Song A", "Song C"], todaysSong: "Song A", lastPassedScale: nil)
+        let reviews = ReviewTarget.inOrder(
+            learned: learned, recentSongs: ["Song C", "Song B", "Song A"], todaysSong: "Song A")
 
         // Assert
-        #expect(review == .song(path: "Song C"))
+        #expect(reviews.first == ReviewTarget(path: "Song B", kind: .review))
     }
 
-    @Test func withNoOtherSongTheScalePassedLastIsReviewed() {
+    @Test func theLearnedSongReviewedLongestAgoComesFirst() {
+        // Arrange
+        let learned = [
+            ReviewTarget.LearnedSong(path: "Song B", lastReviewed: Self.day(5)),
+            ReviewTarget.LearnedSong(path: "Song C", lastReviewed: Self.day(2)),
+            ReviewTarget.LearnedSong(path: "Song D", lastReviewed: nil),
+        ]
+
         // Act
-        let review = ReviewTarget(
-            recentSongs: ["Song A"], todaysSong: "Song A", lastPassedScale: Self.aMinor)
+        let reviews = ReviewTarget.inOrder(learned: learned, recentSongs: [], todaysSong: nil)
 
         // Assert
-        #expect(review == .scale(Self.aMinor))
-        #expect(review?.item == .scale(id: Self.aMinor.id))
+        #expect(reviews.map(\.path) == ["Song D", "Song C", "Song B"])
+        #expect(reviews.allSatisfy { $0.kind == .review })
     }
 
-    @Test func withNothingLearnedBeforeTodaysWholeSongIsReviewed() {
+    @Test func aLearnedSongStoppedInItsLastReviewComesBack() {
+        // Arrange
+        let learned = [
+            ReviewTarget.LearnedSong(path: "Song B", lastReviewed: Self.day(1)),
+            ReviewTarget.LearnedSong(
+                path: "Song C", lastReviewed: Self.day(5), stoppedLastTime: true),
+        ]
+
         // Act
-        let review = ReviewTarget(recentSongs: [], todaysSong: "Song A", lastPassedScale: nil)
+        let reviews = ReviewTarget.inOrder(learned: learned, recentSongs: [], todaysSong: nil)
 
         // Assert
-        #expect(review == .song(path: "Song A"))
-        #expect(review?.item == .song(path: "Song A"))
+        #expect(reviews.map(\.path) == ["Song C", "Song B"])
     }
 
-    @Test func withNothingAtAllThereIsNoReview() {
+    @Test func withNoLearnedSongTheOthersPracticedLastArePlayThroughs() {
+        // Act
+        let reviews = ReviewTarget.inOrder(
+            learned: [], recentSongs: ["Song B", "Song A", "Song C"], todaysSong: "Song A")
+
+        // Assert
+        #expect(
+            reviews == [
+                ReviewTarget(path: "Song B", kind: .playThrough),
+                ReviewTarget(path: "Song C", kind: .playThrough),
+                ReviewTarget(path: "Song A", kind: .playThrough),
+            ])
+    }
+
+    @Test func todaysSongComesLastAsAPlayThroughEvenWhenLearned() {
+        // Arrange
+        let learned = [ReviewTarget.LearnedSong(path: "Song A", lastReviewed: nil)]
+
+        // Act
+        let reviews = ReviewTarget.inOrder(
+            learned: learned, recentSongs: ["Song A"], todaysSong: "Song A")
+
+        // Assert
+        #expect(reviews == [ReviewTarget(path: "Song A", kind: .playThrough)])
+        #expect(reviews.first?.item == .song(path: "Song A"))
+    }
+
+    @Test func withNoSongAtAllThereIsNoReview() {
         // Act & Assert
-        #expect(ReviewTarget(recentSongs: [], todaysSong: nil, lastPassedScale: nil) == nil)
+        #expect(ReviewTarget.inOrder(learned: [], recentSongs: [], todaysSong: nil).isEmpty)
     }
 }

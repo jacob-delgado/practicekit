@@ -55,11 +55,8 @@ extension PracticeStep {
 }
 
 extension ReviewTarget {
-    /// The song's name, of those in `songs`, or the scale's title.
+    /// The song's name, of those in `songs`.
     fileprivate func name(in songs: [Song]) -> String {
-        switch self {
-        case .song(let path): PracticeStep.name(ofSong: path, in: songs)
-        case .scale(let step): step.title
-        }
+        PracticeStep.name(ofSong: path, in: songs)
     }
 }

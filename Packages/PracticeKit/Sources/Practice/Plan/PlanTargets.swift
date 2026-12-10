@@ -1,3 +1,5 @@
+import Foundation
+
 /// What a plan's open steps stand for on the day it is planned: the next
 /// scale on the person's path, for a scale step that follows it, and what
 /// the review plays.
@@ -14,34 +16,73 @@ public struct PlanTargets: Equatable, Sendable {
     }
 }
 
-/// What a session's review plays, start to finish: something learned
-/// before (docs/design.md, *The method*).
-public enum ReviewTarget: Hashable, Sendable {
-    /// A song, whole, by its path in the library.
-    case song(path: String)
-    /// A scale passed before.
-    case scale(ScaleStep)
+/// What a session's review plays, once through, start to finish: a song
+/// (docs/design.md, *The method*). A song the person can play is a
+/// review, of something learned before; any other is a play-through,
+/// played once as a performance, which isn't a review yet.
+public struct ReviewTarget: Hashable, Sendable {
+    /// What playing it once through is for.
+    public enum Kind: Hashable, Sendable {
+        /// A song the person can play, played to keep it.
+        case review
+        /// A song not yet learned, or today's, played once through as a
+        /// performance.
+        case playThrough
+    }
 
-    /// The review for a session on `todaysSong`: the song practiced most
-    /// recently that isn't it, of `recentSongs` (most recent first); else
-    /// `lastPassedScale`; else today's song, whole. Nil with none of them.
-    public init?(recentSongs: [String], todaysSong: String?, lastPassedScale: ScaleStep?) {
-        if let other = recentSongs.first(where: { $0 != todaysSong }) {
-            self = .song(path: other)
-        } else if let lastPassedScale {
-            self = .scale(lastPassedScale)
-        } else if let todaysSong {
-            self = .song(path: todaysSong)
-        } else {
-            return nil
+    /// A song the person can play, with how its reviews went.
+    public struct LearnedSong: Equatable, Sendable {
+        /// The song's path in the library.
+        public let path: String
+        /// When it was last reviewed; nil if never.
+        public let lastReviewed: Date?
+        /// Whether its last review stopped before the end.
+        public let stoppedLastTime: Bool
+
+        /// The song at `path`, last reviewed at `lastReviewed`, stopped
+        /// then or not.
+        public init(path: String, lastReviewed: Date?, stoppedLastTime: Bool = false) {
+            self.path = path
+            self.lastReviewed = lastReviewed
+            self.stoppedLastTime = stoppedLastTime
         }
     }
 
+    /// The song's path in the library.
+    public let path: String
+    /// Whether it is a review or a play-through.
+    public let kind: Kind
+
+    /// The song at `path`, played as `kind`.
+    public init(path: String, kind: Kind) {
+        self.path = path
+        self.kind = kind
+    }
+
     /// The item its reps count toward.
-    public var item: PracticeItem {
-        switch self {
-        case .song(let path): .song(path: path)
-        case .scale(let step): .scale(id: step.id)
-        }
+    public var item: PracticeItem { .song(path: path) }
+
+    /// What a session on `todaysSong` reviews, in turn: the songs of
+    /// `learned` other than today's, one whose last review stopped first,
+    /// then the one reviewed longest ago (never, first); then the others
+    /// of `recentSongs` (most recent first) as play-throughs; then today's
+    /// song, as one. Empty with no song at all.
+    public static func inOrder(
+        learned: [LearnedSong], recentSongs: [String], todaysSong: String?
+    ) -> [ReviewTarget] {
+        let others = learned.filter { $0.path != todaysSong }.sorted(by: comesFirst)
+        let learnedPaths = Set(learned.map(\.path))
+        let reviews = others.map { ReviewTarget(path: $0.path, kind: .review) }
+        let playThroughs = recentSongs.filter { $0 != todaysSong && !learnedPaths.contains($0) }
+            .map { ReviewTarget(path: $0, kind: .playThrough) }
+        let today = todaysSong.map { [ReviewTarget(path: $0, kind: .playThrough)] } ?? []
+        return reviews + playThroughs + today
+    }
+
+    /// Whether `left` is reviewed before `right`: stopped last time first,
+    /// then reviewed longest ago, never reviewed before either.
+    private static func comesFirst(_ left: LearnedSong, _ right: LearnedSong) -> Bool {
+        if left.stoppedLastTime != right.stoppedLastTime { return left.stoppedLastTime }
+        return (left.lastReviewed ?? .distantPast) < (right.lastReviewed ?? .distantPast)
     }
 }

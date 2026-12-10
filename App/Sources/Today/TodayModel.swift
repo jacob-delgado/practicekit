@@ -97,8 +97,8 @@ final class TodayModel {
     /// Each song's tempo held, whole and section by section, for a
     /// section that has risen while the song's line stays flat.
     private var heldLines: HeldTempoLines?
-    /// The scale passed most recently: the review with no other song.
-    private(set) var lastPassedScale: ScaleStep?
+    /// The songs the person can play: what a review is of first.
+    private(set) var learnedSongs: [ReviewTarget.LearnedSong] = []
     /// The song to work on, by its folder relative to the library.
     var songPath: String? { focus.song?.path }
     /// The song's own scale, offered beside the path when its key is
@@ -330,12 +330,8 @@ final class TodayModel {
         let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
-        // An id saved for a position no longer offered names no scale.
-        lastPassedScale =
-            passed.compactMap { id, progress in
-                ScaleStep(id: id).map { (step: $0, passedAt: progress.passedAt ?? .distantPast) }
-            }
-            .max { $0.passedAt < $1.passedAt }?.step
+        learnedSongs = try journal.statuses(for: person).filter(\.value.canPlay).keys.sorted()
+            .map { ReviewTarget.LearnedSong(path: $0, lastReviewed: nil) }
         let sessions = try journal.sessions(
             for: person, in: DateInterval(start: .distantPast, end: now))
         var seen = Set<String>()
@@ -363,10 +359,10 @@ final class TodayModel {
     /// review, of a song in `songs` that can still play.
     func targets(songs: [Song]) -> PlanTargets {
         let playable = Set(songs.filter(\.isPlayable).map(\.relativePath))
-        let review = ReviewTarget(
-            recentSongs: recentSongPaths.filter(playable.contains), todaysSong: songPath,
-            lastPassedScale: lastPassedScale)
-        return PlanTargets(pathScale: pathScale, review: review)
+        let reviews = ReviewTarget.inOrder(
+            learned: learnedSongs.filter { playable.contains($0.path) },
+            recentSongs: recentSongPaths.filter(playable.contains), todaysSong: songPath)
+        return PlanTargets(pathScale: pathScale, review: reviews.first)
     }
 
     /// Accepts or declines a reviewer's suggestion.
