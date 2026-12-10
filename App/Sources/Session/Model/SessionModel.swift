@@ -147,7 +147,7 @@ final class SessionModel {
     static func nothingToDo(_ error: SessionRun.Failure) {
         switch error {
         case .notRunning, .notPaused, .notUnderway, .notAskingToStop, .ended, .noSuchStep,
-            .notLastStep, .noReps, .asking, .noRunThrough, .notAsked:
+            .notLastStep, .noReps, .asking, .noRunThrough, .notAsked, .runThroughUnsaid:
             break
         }
     }
