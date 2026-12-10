@@ -24,6 +24,9 @@ public struct PracticeRules: Equatable, Sendable, Codable {
     public var weeklyDays = 5
     /// Weeks in a practice block.
     public var blockWeeks = 12
+    /// Clean runs in a row of the part a review's run through slipped in,
+    /// looped, before the song is played through once more.
+    public var cleanToFixASlip = 3
     /// A session planned for longer than this many minutes takes breaks.
     public var longSessionMinutes = 30
     /// Minutes of practice before a break.
