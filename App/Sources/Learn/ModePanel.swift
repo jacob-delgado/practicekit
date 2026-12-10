@@ -184,8 +184,10 @@ private struct Ladder: View {
         VStack(alignment: .leading, spacing: 6) {
             // Each step's label is the note it lowers, which isn't the
             // note that makes that mode: Dorian's step lowers the 3.
-            Text("Home: \(modal.notes[0]). Brighter to darker; the note each step lowers:")
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "\(ModeGuide.ladderHome(of: modal)) Brighter to darker; the note each step lowers:"
+            )
+            .fixedSize(horizontal: false, vertical: true)
             // Equal columns, all seven in a row where they fit, and rows
             // read left to right where they don't: brighter to darker at
             // any width.
@@ -196,7 +198,8 @@ private struct Ladder: View {
     }
 
     private var rungs: some View {
-        ForEach(Mode.allCases, id: \.self) { mode in
+        ForEach(ModeGuide.ladder(from: modal), id: \.mode) { scale in
+            let mode = scale.mode
             let isShown = mode == modal.mode
             Button {
                 choose(mode)
@@ -205,7 +208,8 @@ private struct Ladder: View {
                     Text(mode.name).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.75)
                     Text(ModeGuide.feel(of: mode)).font(.caption)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(ModeGuide.ladderLabel(mode)).font(.caption).fontWeight(.semibold)
+                    Text(ModeGuide.ladderLabel(scale))
+                        .font(.caption).fontWeight(.semibold)
                 }
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 4).padding(.vertical, 4)
@@ -228,16 +232,16 @@ private struct Ladder: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Spelling.spoken(rungName(mode)))
+            .accessibilityLabel(Spelling.spoken(rungName(scale)))
             .accessibilityAddTraits(isShown ? .isSelected : [])
         }
     }
 
     /// "G Mixolydian, bluesy major. One step darker than G Ionian: F♯
     /// becomes F.": all a rung shows, said as a sentence.
-    private func rungName(_ mode: Mode) -> String {
-        let scale = ModalScale(home: modal.home, mode: mode)
-        return "\(scale.name), \(ModeGuide.feel(of: mode)). \(ModeGuide.darkerStep(of: scale))"
+    private func rungName(_ scale: ModalScale) -> String {
+        let step = ModeGuide.ladderSteps(from: modal)[scale.mode.brightness]
+        return "\(scale.name), \(ModeGuide.feel(of: scale.mode)). \(step)"
     }
 }
 

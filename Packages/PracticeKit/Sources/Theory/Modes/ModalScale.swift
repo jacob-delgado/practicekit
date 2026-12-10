@@ -164,10 +164,19 @@ public struct ModalScale: Hashable, Sendable {
             }
     }
 
-    /// The step from the next brighter mode on this home; nil for Lydian.
+    /// The step from the next brighter mode on this home, as any mode is
+    /// written; nil for Lydian.
     public var darkerStep: DarkerStep? {
         guard mode.brightness > 0 else { return nil }
-        let brighter = ModalScale(home: home, mode: Mode.allCases[mode.brightness - 1])
+        return darkerStep(from: ModalScale(home: home, mode: Mode.allCases[mode.brightness - 1]))
+    }
+
+    /// The step from `brighter`, the next brighter mode on this home as it
+    /// is written; nil if it isn't that mode.
+    public func darkerStep(from brighter: ModalScale) -> DarkerStep? {
+        guard brighter.home == home, brighter.mode.brightness == mode.brightness - 1 else {
+            return nil
+        }
         let brighterPitches = brighter.pitches
         guard let index = pitches.indices.first(where: { pitches[$0] != brighterPitches[$0] })
         else { return nil }

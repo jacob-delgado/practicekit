@@ -6,13 +6,54 @@ struct ModePanelTests {
         ModalScale(home: try #require(PitchClass(name: home)), mode: mode)
     }
 
-    @Test func theLadderNamesTheNoteEachStepLowers() {
-        // Act
-        let labels = Mode.allCases.map(ModeGuide.ladderLabel)
+    @Test func theLadderNamesTheNoteEachStepLowersOnHome() {
+        // Arrange
+        let onG = Mode.allCases.map { ModalScale(home: PitchClass(7), mode: $0) }
 
-        // Assert: each by the note lowered alone, as its feel names major
-        // and minor
-        #expect(labels == ["brightest", "♮4", "♭7", "♭3", "♭6", "♭2", "♭5"])
+        // Act
+        let labels = onG.map(ModeGuide.ladderLabel)
+
+        // Assert: each by the note lowered on G and its degree, as its feel
+        // names major and minor
+        #expect(
+            labels == ["brightest", "C (♮4)", "F (♭7)", "B♭ (♭3)", "E♭ (♭6)", "A♭ (♭2)", "D♭ (♭5)"])
+    }
+
+    @Test(arguments: [
+        ("D♭", Mode.ionian, "Home: D♭, written C♯ from Dorian to Locrian."),
+        ("G", .ionian, "Home: G."),
+    ])
+    func theLadderSaysWhereItWritesHomeTheOtherWay(
+        home: String, mode: Mode, heading: String
+    ) throws {
+        // Arrange: D♭ Dorian would need C♭ major's seven flats, so it and
+        // the modes darker are written from C♯, with their notes
+        let shown = try Self.scale(home, mode)
+
+        // Act & Assert
+        #expect(ModeGuide.ladderHome(of: shown) == heading)
+    }
+
+    @Test func aLadderWrittenTheOtherWayAllButShownSaysTheOtherSix() throws {
+        // Arrange: C♭ major's Ionian, every other mode on that home written B
+        let shown = try #require(Key(named: "C♭")).mode(.ionian)
+
+        // Act & Assert
+        #expect(ModeGuide.ladderHome(of: shown) == "Home: C♭, written B in the other six.")
+    }
+
+    @Test(arguments: [("G♭", "C♭ (♮4)"), ("C♯", "F♯ (♮4)")])
+    func theShownRungIsWrittenAsTheShownMode(key: String, label: String) throws {
+        // Arrange: a key's own Ionian, written as the key is, not as
+        // F♯ or D♭ Ionian would be
+        let shown = try #require(Key(named: key)).mode(.ionian)
+
+        // Act
+        let rung = ModeGuide.ladder(from: shown)[Mode.ionian.brightness]
+
+        // Assert
+        #expect(rung == shown)
+        #expect(ModeGuide.ladderLabel(rung) == label)
     }
 
     @Test func eachStepDarkerSaysWhichNoteFell() throws {
@@ -26,16 +67,36 @@ struct ModePanelTests {
     }
 
     @Test func aStepThatRewritesHomeSaysSo() throws {
-        // Arrange: C♯ Ionian, one step darker than D♭ Lydian, as C♯ Lydian
-        // would need a double sharp
-        let darker = try #require(Key(named: "C♯")).mode(.ionian)
+        // Arrange: G♭ Lydian, then F♯ Ionian and every darker mode on F♯
+        let darker = try Self.scale("F♯", .ionian)
 
         // Act
         let words = ModeGuide.darkerStep(of: darker)
 
         // Assert
         #expect(
-            words.hasSuffix("Same home note, written \(darker.notes[0]) from here."), "\(words)")
+            words
+                == "One step darker than G♭ Lydian: C becomes B. Same home note, written F♯ from here."
+        )
+    }
+
+    @Test func aStepRewritingHomeForOneRungSaysHereNotFromHere() throws {
+        // Arrange: C♯ major's Ionian, between D♭ Lydian and D♭ Mixolydian,
+        // as C♯ Lydian and Mixolydian would need more sharps
+        let shown = try #require(Key(named: "C♯")).mode(.ionian)
+
+        // Act
+        let steps = ModeGuide.ladderSteps(from: shown)
+
+        // Assert: each step from the rung beside it, as the row shows them
+        #expect(
+            steps[Mode.ionian.brightness]
+                == "One step darker than D♭ Lydian: G becomes F♯. Same home note, written C♯ here.")
+        #expect(
+            steps[Mode.mixolydian.brightness]
+                == "One step darker than C♯ Ionian: B♯ (played as C) becomes C♭ (played as B). Same home note, written D♭ here."
+        )
+        #expect(ModeGuide.darkerStep(of: shown) == steps[Mode.ionian.brightness])
     }
 
     @Test func theGiveawayChordHoldsOnlyTheNotesItHolds() throws {

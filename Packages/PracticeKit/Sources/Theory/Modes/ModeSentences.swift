@@ -90,27 +90,75 @@ struct Accidentals: CustomStringConvertible {
 }
 
 extension ModeGuide {
-    /// The mode on the brightness ladder: Lydian as the brightest, the rest
-    /// by the note their step lowers ("♭7"), under the mode's feel, which
-    /// names major and minor.
-    public static func ladderLabel(_ mode: Mode) -> String {
-        guard let step = ModalScale(home: PitchClass(0), mode: mode).darkerStep else {
-            return "brightest"
-        }
-        // Ionian's 4 was Lydian's ♯4: lowered to natural.
-        return step.degree.first?.isNumber == true ? "♮" + step.degree : step.degree
+    /// The seven modes on `shown`'s home, brightest first, as choosing
+    /// each shows it: `shown` as it is written, the rest as any mode is.
+    public static func ladder(from shown: ModalScale) -> [ModalScale] {
+        Mode.allCases.map { $0 == shown.mode ? shown : ModalScale(home: shown.home, mode: $0) }
     }
 
-    /// The step from the next brighter mode on the same home: "One step
-    /// darker than G Ionian: F♯ becomes F."
-    public static func darkerStep(of scale: ModalScale) -> String {
-        guard let step = scale.darkerStep else {
-            return "The brightest of the seven: each step darker lowers one note."
+    /// The ladder's home, and the modes on it that write home the other
+    /// way, so their notes read against it: "Home: D♭, written C♯ from
+    /// Dorian to Locrian."
+    public static func ladderHome(of shown: ModalScale) -> String {
+        let home = shown.notes[0]
+        let rewritten = Dictionary(
+            grouping: ladder(from: shown).filter { $0.notes[0] != home }, by: { $0.notes[0] })
+        let written = rewritten.keys.sorted().compactMap { name in
+            rewritten[name].map { "written \(name) \(spanned($0.map(\.mode)))" }
         }
-        let rewrite =
-            step.rewritesHome ? " Same home note, written \(scale.notes[0]) from here." : ""
-        return
-            "One step darker than \(step.brighter): \(played(step.from)) becomes \(played(step.to)).\(rewrite)"
+        return (["Home: \(home)"] + written).joined(separator: ", ") + "."
+    }
+
+    /// Modes in ladder order, as a span where three or more are side by
+    /// side ("from Dorian to Locrian"), else a list ("in Lydian and
+    /// Mixolydian"); all but the shown one are "the other six".
+    private static func spanned(_ modes: [Mode]) -> String {
+        let names = modes.map(\.name)
+        guard let first = modes.first, let last = modes.last else { return "" }
+        if modes.count == Mode.allCases.count - 1 { return "in the other six" }
+        if modes.count > 2, last.brightness - first.brightness == modes.count - 1 {
+            return "from \(first.name) to \(last.name)"
+        }
+        let listed =
+            names.count > 1
+            ? names.dropLast().joined(separator: ", ") + " and " + last.name : first.name
+        return "in \(listed)"
+    }
+
+    /// The mode on the brightness ladder: Lydian as the brightest, the rest
+    /// by the note their step lowers on home and its degree ("F (♭7)" in G
+    /// Mixolydian), under the mode's feel, which names major and minor.
+    public static func ladderLabel(_ scale: ModalScale) -> String {
+        guard let step = scale.darkerStep else { return "brightest" }
+        // Ionian's 4 was Lydian's ♯4: lowered to natural.
+        let degree = step.degree.first?.isNumber == true ? "♮" + step.degree : step.degree
+        return "\(step.to) (\(degree))"
+    }
+
+    /// Each rung's step on `shown`'s ladder from the rung before it, as the
+    /// row writes both: "One step darker than G Ionian: F♯ becomes F."
+    /// Where home is written anew it says so, "from here" only when every
+    /// darker rung keeps that name.
+    public static func ladderSteps(from shown: ModalScale) -> [String] {
+        let rungs = ladder(from: shown)
+        return rungs.indices.map { index in
+            guard index > 0, let step = rungs[index].darkerStep(from: rungs[index - 1]) else {
+                return "The brightest of the seven: each step darker lowers one note."
+            }
+            let home = rungs[index].notes[0]
+            let kept = rungs[index...].allSatisfy { $0.notes[0] == home }
+            let rewrite =
+                step.rewritesHome
+                ? " Same home note, written \(home) \(kept ? "from here" : "here")." : ""
+            return
+                "One step darker than \(step.brighter): \(played(step.from)) becomes \(played(step.to)).\(rewrite)"
+        }
+    }
+
+    /// The step from the next brighter mode on the same home, as its
+    /// ladder shows it (``ladderSteps(from:)``).
+    public static func darkerStep(of scale: ModalScale) -> String {
+        ladderSteps(from: scale)[scale.mode.brightness]
     }
 
     /// The chord in the mode's backing that gives it away, and which of its

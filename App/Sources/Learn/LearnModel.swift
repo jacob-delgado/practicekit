@@ -136,9 +136,10 @@ final class LearnModel {
         choose(key.mode(.ionian))
     }
 
-    /// Shows `mode` on the same home, and plays its chord.
+    /// Shows `mode` on the same home as its rung writes it, the shown mode
+    /// as it is, and plays its chord.
     func chooseMode(_ mode: Mode) {
-        choose(ModalScale(home: modal.home, mode: mode))
+        choose(ModeGuide.ladder(from: modal)[mode.brightness])
     }
 
     /// Shows `modal`, and plays its home chord.

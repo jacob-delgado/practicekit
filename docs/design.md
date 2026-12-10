@@ -1418,11 +1418,18 @@ read as written.
   written; the step says *Same home note, written F♯ from here.*),
   brighter to darker, each one note lower than the last (*One
   step darker than G Ionian: F♯ becomes F.*), each rung labeled with the
-  mode, its feel ("bluesy major") and the note its step lowers ("♭7"),
-  VoiceOver reading all three as a sentence, under "Brighter to darker;
-  the note each step lowers:", since Dorian's
-  step lowers the 3 while its ♮6 is what makes it; choosing a rung keeps
-  home and moves a note. Its chords, as triads or sevenths, with a diamond
+  mode, its feel ("bluesy major") and the note its step lowers on home,
+  with its degree ("F (♭7)" in G), VoiceOver reading all three as a
+  sentence, under "Brighter to darker; the note each step lowers:",
+  since Dorian's step lowers the 3 while its ♮6 is what makes it;
+  choosing a rung keeps home and moves a note. The shown rung is
+  written as the shown mode is (C♭ (♮4) in G♭ major's Ionian), and the
+  heading names the home and where the row writes it the other way, so
+  each rung's note reads against it: "Home: D♭, written C♯ from Dorian
+  to Locrian." Each step is measured from the rung beside it, and says
+  "from here" only where every darker rung keeps the new name: C♯ major's
+  Ionian, between D♭ Lydian and D♭ Mixolydian, is "written C♯ here". Its chords, as triads or
+  sevenths, with a diamond
   on the chord the backing plays against home to bring out the mode, and
   a sentence naming the note it holds, in plain words: "The diamond marks
   the F chord: the backing plays it against home because it holds F, the
