@@ -1377,7 +1377,14 @@ suggestion the user takes is recorded.
 
 ### Theory and cards
 
-One page with no scrolling:
+One page, scrolling: at the default window size the circle, the key or
+mode beside it and the card fit the first screen, the neck and lessons
+below. On a medium window the card goes under the key's text, in its
+column; on the smallest, under everything. VoiceOver hears the sharps,
+flats and naturals of the circles' keys and modes, the chord buttons
+and the ladder's rungs as words ("B flat major", "flat VII: F"), not
+as however a voice reads the symbols; the sentences around them are
+read as written.
 
 - **Keys or Modes**, a segmented switch in the toolbar, Keys first, as
   a Mac app switches views, with *Keys* and *Modes* in the View menu.

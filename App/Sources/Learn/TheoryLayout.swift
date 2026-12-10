@@ -1,0 +1,79 @@
+import SwiftUI
+
+/// The Theory page's circle, the key's text and the flash card, placed by
+/// the window's width as one layout: a window crossing a width moves the
+/// three, never rebuilds them, so a sound playing in the panel plays on
+/// and focus stays where it was.
+struct TheoryLayout: Layout {
+    /// Where the card goes: beside the circle and the key on a wide
+    /// window; under the key's text, in its column, on a medium one, so no
+    /// space is left empty beside it; under everything on a 13-inch
+    /// laptop's smallest window, so nothing is squeezed or cut off.
+    enum Arrangement {
+        case side
+        case cardUnderPanel
+        case stacked
+    }
+
+    var arrangement: Arrangement
+    var spacing: CGFloat = 24
+    var rowSpacing: CGFloat = 18
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 0
+        return frames(of: subviews, width: width).reduce(CGRect.zero) { $0.union($1) }.size
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        for (subview, frame) in zip(subviews, frames(of: subviews, width: bounds.width)) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    /// The circle's, the panel's and the card's frames, in that order,
+    /// across `width`, tops aligned where they sit side by side.
+    private func frames(of subviews: Subviews, width: CGFloat) -> [CGRect] {
+        guard subviews.count == 3 else { return [] }
+        let circle = subviews[0].sizeThatFits(.unspecified)
+        let card = subviews[2].sizeThatFits(.unspecified)
+        let panel = { (panelWidth: CGFloat) in
+            CGSize(
+                width: panelWidth,
+                height: subviews[1].sizeThatFits(ProposedViewSize(width: panelWidth, height: nil))
+                    .height)
+        }
+        switch arrangement {
+        case .side:
+            let besideCircle = circle.width + spacing
+            let panelSize = panel(max(width - besideCircle - card.width - spacing, 0))
+            return [
+                CGRect(origin: .zero, size: circle),
+                CGRect(origin: CGPoint(x: besideCircle, y: 0), size: panelSize),
+                CGRect(
+                    origin: CGPoint(x: besideCircle + panelSize.width + spacing, y: 0), size: card),
+            ]
+        case .cardUnderPanel:
+            let besideCircle = circle.width + spacing
+            let panelSize = panel(max(width - besideCircle, 0))
+            return [
+                CGRect(origin: .zero, size: circle),
+                CGRect(origin: CGPoint(x: besideCircle, y: 0), size: panelSize),
+                CGRect(
+                    origin: CGPoint(x: besideCircle, y: panelSize.height + rowSpacing), size: card),
+            ]
+        case .stacked:
+            let panelSize = panel(width)
+            let panelTop = circle.height + rowSpacing
+            return [
+                CGRect(origin: .zero, size: circle),
+                CGRect(origin: CGPoint(x: 0, y: panelTop), size: panelSize),
+                CGRect(
+                    origin: CGPoint(x: 0, y: panelTop + panelSize.height + rowSpacing), size: card),
+            ]
+        }
+    }
+}
