@@ -26,7 +26,7 @@ struct FretboardKey: View {
         var words: String {
             switch self {
             case .home: "Home note (root)"
-            case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 pinky"
+            case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 little"
             case .makesTheMode(let notes):
                 notes == 1 ? "The note that makes the mode" : "The notes that make the mode"
             case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
