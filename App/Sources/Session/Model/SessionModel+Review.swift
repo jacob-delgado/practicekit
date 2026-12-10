@@ -132,6 +132,16 @@ extension SessionModel {
             + "clean in a row; then play \(reviewSongName) through once more."
     }
 
+    /// The part a missed run through slipped in, once said.
+    var slippedPart: SongFocus.Part? {
+        guard case .rated(_, let part) = run.runThrough?.phase else { return nil }
+        return part
+    }
+
+    /// The tempo to loop the part it slipped in at: a little slower than
+    /// the run, by the coach's usual step down.
+    var slipLoopBPM: Int? { stepFirstRunBPM.map { max($0 - rules.tempoDown, 1) } }
+
     /// The review's song, as its step names it.
     private var reviewSongName: String { details[run.index] ?? "the song" }
 }

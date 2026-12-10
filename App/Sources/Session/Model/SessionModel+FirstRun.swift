@@ -78,6 +78,10 @@ extension SessionModel {
         }
     }
 
+    /// The tempo the step's first run played at, when the song's tempo is
+    /// known.
+    var stepFirstRunBPM: Int? { howFirstRunPlayed(inStep: run.index).tempoBPM }
+
     /// How the first run of step `step` went, and, for a cold run of the
     /// whole song slower than where the song was left off, that tempo:
     /// "clean at 64 of 92 BPM; you left off at 70 BPM". A clean cold run
@@ -347,6 +351,7 @@ extension SongPracticed {
         lastTempoBPM = try journal.sessions(for: person, in: ever)
             .filter { $0.songPath == path }.compactMap(\.songTempoBPM).last
     }
+
 }
 
 /// A step's first run as it was played, and when.

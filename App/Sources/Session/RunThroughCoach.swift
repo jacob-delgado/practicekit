@@ -71,6 +71,7 @@ struct RunThroughCoach: View {
 /// How a rated run through went, and what comes after it.
 struct RunThroughOutcome: View {
     let model: SessionModel
+    @FocusedValue(\.player) private var player
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -87,9 +88,37 @@ struct RunThroughOutcome: View {
             if let next = model.runThroughNext {
                 Text(next).fixedSize(horizontal: false, vertical: true)
             }
+            if let part = model.slippedPart, let player {
+                loopButton(part, in: player)
+            }
         }
     }
 
+    /// Loops `part` from a bar before it, so the person comes in on time,
+    /// to its end, a little slower than the run; gone once the loop is on
+    /// it.
+    @ViewBuilder
+    private func loopButton(_ part: SongFocus.Part, in player: PlayerModel) -> some View {
+        let start = max(0, part.seconds.lowerBound - player.barSeconds)
+        let loop = start...part.seconds.upperBound
+        if !Self.isLooping(player, over: loop) {
+            Button("Loop the \(part.name)") {
+                player.setLoop(loop)
+                if let bpm = model.slipLoopBPM { player.play(atBPM: bpm) }
+                player.forgetPlayed()
+            }
+            .help(
+                "Loop the \(part.name) from a bar before it, \(model.slipLoopBPM.map { "at \($0) BPM" } ?? "a little slower")"
+            )
+        }
+    }
+
+    /// Whether `player` loops `range`, give or take what setting it rounds.
+    private static func isLooping(_ player: PlayerModel, over range: ClosedRange<Double>) -> Bool {
+        guard let loop = player.loop else { return false }
+        return abs(loop.lowerBound - range.lowerBound) < 0.01
+            && abs(loop.upperBound - range.upperBound) < 0.01
+    }
 }
 
 #if DEBUG
@@ -141,6 +170,17 @@ struct RunThroughOutcome: View {
         // A session on another song reviews the one the library can play.
         coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong)
             .focusedSceneValue(\.player, PlayerModel.preview())
+    }
+
+    #Preview("Review stopped in the bridge, to loop") {
+        coachPreview(on: .review) { session in
+            session.runsPlayed = previewParts
+            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+            session.record(.miss)
+            session.record(.miss)
+            session.runThroughSlipped(in: previewParts.songParts[2])
+        }
+        .focusedSceneValue(\.player, PlayerModel.preview())
     }
 
     #Preview("Review clean") {
