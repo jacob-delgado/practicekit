@@ -103,10 +103,11 @@ extension Journal {
         return added
     }
 
-    /// A person's songs, each placed once: where the journal has placed
-    /// one already, under the backup's record or its own, the later word
-    /// on where it is stands (``SongProgress/takeLater(_:at:canPlaySince:)``),
-    /// counted as restored.
+    /// A person's songs, each placed once, and when they came into Can play:
+    /// where the journal has placed one already, under the backup's record
+    /// or its own, the later word on where it is stands
+    /// (``SongProgress/takeLater(_:at:canPlaySince:)``), counted as
+    /// restored, and dates it.
     private func restoreSongs(_ archive: JournalArchive, people: [UUID: Person]) throws -> Int {
         var added = 0
         let cameIntoCanPlay = Dictionary(
@@ -121,6 +122,7 @@ extension Journal {
                 known.person.map { (PersonSong(personID: $0.id, songPath: known.songPath), known) }
             },
             uniquingKeysWith: { first, _ in first })
+        let placedBefore = Set(placed.keys)
         for record in archive.songProgress {
             guard let person = record.personID.flatMap({ people[$0] }) else { continue }
             let song = PersonSong(personID: person.id, songPath: record.songPath)
@@ -140,6 +142,7 @@ extension Journal {
             placed[song] = restored
             added += 1
         }
+        added += try restoreCanPlayEntries(archive, besides: placedBefore)
         let playIDs = Set(try context.fetch(FetchDescriptor<PlayTime>()).map(\.id))
         for record in archive.playTimes where !playIDs.contains(record.id) {
             guard let person = record.personID.flatMap({ people[$0] }) else { continue }
@@ -352,7 +355,6 @@ extension Journal {
         return added + (try restoreGuitarOffReps(archive)) + (try restoreCoveredReps(archive))
             + (try restoreLoopedReps(archive)) + (try restoreKeyShiftedReps(archive))
             + (try restoreRunThroughs(archive)) + (try restoreScaleColdRuns(archive))
-            + (try restoreCanPlayEntries(archive))
     }
 
     /// The runs of passed scales from memory.
@@ -452,9 +454,14 @@ extension Journal {
         return isLater
     }
 
-    /// When songs came into Can play: one date a person's song, the later
-    /// where the journal has one, as it came back into Can play then.
-    private func restoreCanPlayEntries(_ archive: JournalArchive) throws -> Int {
+    /// When songs came into Can play: one date a person's song, the latest
+    /// the backup has. A song in `placedBefore`, placed here before the
+    /// restore, keeps the date it has, which ``take(_:as:into:cameIntoCanPlay:)``
+    /// settled where the backup's word was later; only one with none here
+    /// takes the backup's.
+    private func restoreCanPlayEntries(
+        _ archive: JournalArchive, besides placedBefore: Set<PersonSong>
+    ) throws -> Int {
         let entries = try context.fetch(FetchDescriptor<CanPlayEntry>())
         let known = Set(entries.map(\.id))
         var dated = Dictionary(
@@ -464,7 +471,9 @@ extension Journal {
         for record in archive.canPlayEntries where !known.contains(record.id) {
             let song = PersonSong(personID: record.personID, songPath: record.songPath)
             if let entry = dated[song] {
-                entry.enteredAt = max(entry.enteredAt, record.enteredAt)
+                if !placedBefore.contains(song) {
+                    entry.enteredAt = max(entry.enteredAt, record.enteredAt)
+                }
                 continue
             }
             let entry = CanPlayEntry(
