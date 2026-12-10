@@ -2033,7 +2033,8 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Person` | name, role (student or teacher), avatar color | |
 | `Song` | title, artist, key, tempo and whether the person confirmed or corrected it, tuning offset, cover art, folder | the library (shared) |
 | `Section` | name, start, end, confirmed or suggested | `Song` |
-| `SongProgress` | status (want/working/able/mastered), status dates, chosen chord shapes | `Person`, `Song` |
+| `SongProgress` | status (want/working/able/mastered), status dates (its last change, and when it first reached Can play), chosen chord shapes | `Person`, `Song` |
+| `CanPlayEntry` | when the song last came into Can play from outside it, which its reviews count from: a song moved back to Working On and learned again starts over. A song in Can play since before version 25 has none until it moves, and counts from its last change of status; moved within Can play, it keeps that date | `Person`, `Song` |
 | `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |
 | `SongRigPlan` | section → rig, switching mode (automatic or pedal) | `Person`, `Song` |
 | `PedalMapping` | device, input (left, right, both, long press), action | `Person` |

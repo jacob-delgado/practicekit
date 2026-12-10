@@ -25,7 +25,8 @@ extension Journal {
 
     /// Moves `songPath` to `status` for `person`, keeping when it first
     /// reached Can play; into Can play from outside it, notes when it came
-    /// (``canPlayDates(for:)``).
+    /// (``canPlayDates(for:)``). Moved within Can play, a song there since
+    /// before that was kept keeps the date it had: its last change.
     public func setStatus(
         _ status: SongProgress.Status, of songPath: String, for person: Person, at date: Date = .now
     ) throws {
@@ -35,6 +36,7 @@ extension Journal {
         )
         .first { $0.person?.id == personID }
         let couldPlay = existing?.status.canPlay ?? false
+        let lastChanged = existing?.changedAt
         if let progress = existing {
             progress.statusValue = status.rawValue
             progress.changedAt = date
@@ -43,7 +45,11 @@ extension Journal {
             context.insert(
                 SongProgress(person: person, songPath: songPath, status: status, at: date))
         }
-        if status.canPlay, !couldPlay { try noteCanPlay(songPath, for: personID, at: date) }
+        if status.canPlay, couldPlay, let lastChanged {
+            try keepCanPlayDate(songPath, for: personID, from: lastChanged)
+        } else if status.canPlay {
+            try noteCanPlay(songPath, for: personID, at: date)
+        }
         try commit()
     }
 

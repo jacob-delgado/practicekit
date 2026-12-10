@@ -143,4 +143,24 @@ struct SongProgressTests {
         let person = try #require(try restored.people().first)
         #expect(try restored.canPlayDates(for: person) == ["Song A": Self.start + 100])
     }
+
+    @Test func aSongThatCouldBePlayedBeforeItsDateWasKeptKeepsItWhenFullyLearned() throws {
+        // Arrange: a song able to play, from a backup from before the
+        // date was kept
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start)
+        var backup = try journal.archive()
+        backup.canPlayEntries = []
+        let restored = try Journal(url: nil)
+        try restored.restore(backup)
+        let person = try #require(try restored.people().first)
+
+        // Act: fully learned, still in Can play
+        try restored.setStatus(.fullyLearned, of: "Song A", for: person, at: Self.start + 100)
+
+        // Assert: its reviews still count from when it was last changed
+        // before
+        #expect(try restored.canPlayDates(for: person) == ["Song A": Self.start])
+    }
 }
