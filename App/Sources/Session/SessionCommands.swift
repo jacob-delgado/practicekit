@@ -86,6 +86,9 @@ struct SessionCommands: Commands {
             }
             .keyboardShortcut(.delete, modifiers: [])
             .disabled(!canMark(.miss))
+            if let session, !session.partsAsked.isEmpty {
+                slippedIn(session)
+            }
             Divider()
             Button("Previous Step") { session?.previous() }
                 .keyboardShortcut(.leftArrow, modifiers: .command)
@@ -140,5 +143,25 @@ struct SessionCommands: Commands {
     private func canMark(_ rep: Rep) -> Bool {
         if let session { return session.canMark(rep) }
         return metronome?.canRecordRun == true
+    }
+
+    /// The parts a review's missed run asks it slipped in, the first nine
+    /// on the number keys, for a hand that stays on the guitar's neck.
+    private func slippedIn(_ session: SessionModel) -> some View {
+        let parts = session.partsAsked
+        return Section("Slipped In") {
+            ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
+                Button(RunThroughCoach.name(of: part, among: parts)) {
+                    guard !Self.isSheetInFront else { return }
+                    session.runThroughSlipped(in: part)
+                }
+                .keyboardShortcut(
+                    index < 9
+                        ? KeyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [])
+                        : nil
+                )
+                .disabled(!session.canMark(.miss))
+            }
+        }
     }
 }

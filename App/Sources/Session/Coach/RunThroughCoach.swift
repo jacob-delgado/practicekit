@@ -49,10 +49,15 @@ struct RunThroughCoach: View {
             Text("More than one place? Pick the one that threw you off most.")
                 .fixedSize(horizontal: false, vertical: true)
             FlowLayout(spacing: 6) {
-                ForEach(parts, id: \.id) { part in
-                    Button(Self.name(of: part, among: parts)) { model.runThroughSlipped(in: part) }
+                ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
+                    let name = Self.name(of: part, among: parts)
+                    Button(name) { model.runThroughSlipped(in: part) }
+                        .help(index < 9 ? "\(name) (\(index + 1))" : name)
+                        .accessibilityHint(index < 9 ? "Or press \(index + 1)." : "")
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Parts")
             .disabled(!model.canMark(.miss))
             HStack(spacing: 4) {
                 // Delete, as the Session menu's Skip says: what a pedal
@@ -68,12 +73,12 @@ struct RunThroughCoach: View {
         }
     }
 
-    /// `part`'s name, with where it starts when another of `parts` has
-    /// the same ("Chorus, 1:05"), so each button says which.
+    /// `part`'s name, numbered in the song's order when another of
+    /// `parts` has the same ("Chorus 2"), so each button says which.
     static func name(of part: SongFocus.Part, among parts: [SongFocus.Part]) -> String {
-        guard parts.filter({ $0.name == part.name }).count > 1 else { return part.name }
-        let seconds = Int(part.seconds.lowerBound)
-        return "\(part.name), \(seconds / 60):\(String(format: "%02d", seconds % 60))"
+        let same = parts.filter { $0.name == part.name }
+        guard same.count > 1, let number = same.firstIndex(of: part) else { return part.name }
+        return "\(part.name) \(number + 1)"
     }
 }
 

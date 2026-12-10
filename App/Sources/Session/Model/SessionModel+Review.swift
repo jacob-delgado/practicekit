@@ -316,6 +316,13 @@ extension SessionModel {
             + "from the bar before, \(then)"
     }
 
+    /// The parts the run through asks it slipped in, in the song's order,
+    /// while it asks; none otherwise.
+    var partsAsked: [SongFocus.Part] {
+        guard case .askingWhereItSlipped(_, let parts) = run.runThrough?.phase else { return [] }
+        return parts
+    }
+
     /// Whether a missed run's part is still being looped: until it holds
     /// and the run once more after it is clean.
     var isRepairing: Bool { !coach.awaitsOnceMore && !coach.isDone }
