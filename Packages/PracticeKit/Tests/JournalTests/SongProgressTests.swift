@@ -173,6 +173,62 @@ struct SongProgressTests {
         #expect(try second.archive().canPlayEntries.count == 1)
     }
 
+    /// A journal restored without Song A, then Song A placed in Working On
+    /// there at +50; and the backup, which has Sam able to play it since
+    /// `backupSeconds`.
+    private struct PlacedApart {
+        let journal: Journal
+        let person: Person
+        let backup: JournalArchive
+    }
+
+    private static func songPlacedApart(backupSeconds: Double) throws -> PlacedApart {
+        let first = try Journal(url: nil)
+        let sam = try first.addPerson(named: "Sam", role: .student)
+        try first.setStatus(.ableToPlay, of: "Song A", for: sam, at: start + backupSeconds)
+        let backup = try first.archive()
+        var withoutSongs = backup
+        withoutSongs.songProgress = []
+        withoutSongs.canPlayEntries = []
+        let second = try Journal(url: nil)
+        try second.restore(withoutSongs)
+        let person = try #require(try second.people().first)
+        try second.setStatus(.workingOn, of: "Song A", for: person, at: start + 50)
+        return PlacedApart(journal: second, person: person, backup: backup)
+    }
+
+    @Test(arguments: [
+        (backupSeconds: 0.0, status: SongProgress.Status.workingOn),
+        (backupSeconds: 100.0, status: SongProgress.Status.ableToPlay),
+    ])
+    func aRestoredSongAlreadyPlacedTakesTheLaterPlace(
+        backupSeconds: Double, status: SongProgress.Status
+    ) throws {
+        // Arrange
+        let apart = try Self.songPlacedApart(backupSeconds: backupSeconds)
+
+        // Act
+        try apart.journal.restore(apart.backup)
+
+        // Assert: one place for the song, the later
+        #expect(try apart.journal.statuses(for: apart.person) == ["Song A": status])
+        #expect(try apart.journal.archive().songProgress.count == 1)
+    }
+
+    @Test func aRestoredSongAlreadyPlacedKeepsWhenItFirstCouldBePlayed() throws {
+        // Arrange: played in Working On, after the backup's able to play
+        let apart = try Self.songPlacedApart(backupSeconds: 0)
+        let journal = apart.journal
+        try journal.recordPlay(of: "Song A", for: apart.person, from: Self.start + 60, seconds: 60)
+        try journal.restore(apart.backup)
+
+        // Act
+        try journal.setStatus(.ableToPlay, of: "Song A", for: apart.person, at: Self.start + 200)
+
+        // Assert: revisits count from the backup's first time
+        #expect(try journal.time(on: "Song A", for: apart.person).revisits == 1)
+    }
+
     @Test func aSongThatCouldBePlayedBeforeItsDateWasKeptKeepsItWhenFullyLearned() throws {
         // Arrange: a song able to play, from a backup from before the
         // date was kept
