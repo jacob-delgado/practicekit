@@ -138,17 +138,12 @@ final class PlayerModel {
     var takes: [TakeFiles.Kept] = []
     /// The takes whose sound couldn't be read, to delete.
     var unreadableTakes: [TakeFiles.Listed] = []
-    /// Whether a take is being recorded.
-    var isRecording = false
+    /// What is recorded along with the song now.
+    var recording = RecordingAlong.off
     /// Why recording could not start, to say so.
     var recordingProblem: InputProblem?
     /// Why a take couldn't be saved, muted or deleted, to say so.
     var takeProblem: String?
-    /// The loop pass a recording started in: a take ends when the loop wraps.
-    var recordingPass: Int?
-    /// Whether the take being recorded is of a session's run, which ends
-    /// it as the run is marked (``runMarked()``).
-    var recordingIsTheRuns = false
     /// Counts the takes' loads, so only the latest one asked for lands.
     @ObservationIgnored var takesLoad = 0
     /// The click on the song's own beats: 0 is off.

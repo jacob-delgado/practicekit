@@ -3,9 +3,30 @@ import AudioEngine
 import Foundation
 import Library
 
+/// What is recorded along with the song: nothing, a take, or a take of a
+/// session's run. A take answers one pass of the loop, so it ends as the
+/// loop wraps past the pass it began in; a run's ends too as the run is
+/// marked.
+enum RecordingAlong: Equatable {
+    case off
+    case take(pass: Int)
+    case run(pass: Int)
+
+    /// The loop pass the take began in; nil while nothing is recorded.
+    var pass: Int? {
+        switch self {
+        case .off: nil
+        case .take(let pass), .run(let pass): pass
+        }
+    }
+}
+
 /// Recording the person playing along with the song, and the takes kept
 /// beside it (#5).
 extension PlayerModel {
+    /// Whether a take is being recorded.
+    var isRecording: Bool { recording.pass != nil }
+
     /// Starts recording (and playing, if paused) or stops and keeps the take.
     func toggleRecording() {
         guard let player else { return }
@@ -20,9 +41,8 @@ extension PlayerModel {
         do {
             try player.startRecording(
                 channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
-            isRecording = true
+            recording = .take(pass: player.completedLoopPasses)
             recordingProblem = nil
-            recordingPass = player.completedLoopPasses
             if !isPlaying { togglePlay() }
         } catch {
             recordingProblem = .noInput
@@ -34,12 +54,12 @@ extension PlayerModel {
     func recordTheRun() {
         guard !isRecording else { return }
         toggleRecording()
-        recordingIsTheRuns = isRecording
+        if case .take(let pass) = recording { recording = .run(pass: pass) }
     }
 
     /// The session's run was marked: a take of it stops and is kept.
     func runMarked() {
-        guard recordingIsTheRuns, isRecording, let player else { return }
+        guard case .run = recording, let player else { return }
         finishRecording(player)
     }
 
@@ -109,9 +129,9 @@ extension PlayerModel {
     /// While recording, moves the input off its thread; a recording ends
     /// when the loop wraps (the take answers one pass) or playback stops.
     func followRecording(_ player: PracticePlayer) {
-        guard isRecording else { return }
+        guard let pass = recording.pass else { return }
         player.drainRecording()
-        if player.completedLoopPasses != recordingPass || !isPlaying {
+        if player.completedLoopPasses != pass || !isPlaying {
             finishRecording(player)
         }
     }
@@ -121,9 +141,7 @@ extension PlayerModel {
     /// saved after the screen has gone, an alert saying if it couldn't be.
     func finishRecordingOnLeaving() {
         guard isRecording, let player else { return }
-        isRecording = false
-        recordingPass = nil
-        recordingIsTheRuns = false
+        recording = .off
         pause()
         guard let recording = player.stopRecording() else { return }
         let name = song.name
@@ -147,9 +165,7 @@ extension PlayerModel {
     /// goes: there is no later. Takes already saving are waited for.
     func finishRecordingOnQuit() {
         guard isRecording, let player else { return }
-        isRecording = false
-        recordingPass = nil
-        recordingIsTheRuns = false
+        recording = .off
         guard let recording = player.stopRecording() else { return }
         do {
             _ = try TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
@@ -162,9 +178,7 @@ extension PlayerModel {
     /// Stops recording at once, then converts and saves the take off the
     /// main actor and reads the takes again.
     private func finishRecording(_ player: PracticePlayer) {
-        isRecording = false
-        recordingPass = nil
-        recordingIsTheRuns = false
+        recording = .off
         guard let recording = player.stopRecording() else { return }
         let saving = TakeSaves.save(recording, in: song.folder, sampleRate: player.sampleRate)
         Task {

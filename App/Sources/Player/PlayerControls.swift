@@ -245,7 +245,7 @@ extension PlayerControls {
 #Preview("Recording, beats found, with sections") {
     let model = PlayerModel.preview()
     model.hasBeats = true
-    model.isRecording = true
+    model.recording = .take(pass: 0)
     return PlayerControls(model: model)
         .frame(width: 720)
         .padding()
