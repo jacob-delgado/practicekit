@@ -65,7 +65,9 @@ struct NeckChartTests {
 
         // Assert: E on the low string at fret 0, its dot as the diamond's
         #expect(Self.lowE(0, in: dots)?.label == "♮6")
-        #expect(legend.hasSuffix("The diamond is E, the raised 6th, marked ♮6."))
+        #expect(
+            legend.hasSuffix("The diamond is E, the raised 6th, marked ♮6 (against minor's ♭6)."),
+            "\(legend)")
     }
 
     @Test func theHomeChordShowsItsNotesAndTheNoteThatMakesTheMode() {

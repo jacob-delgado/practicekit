@@ -125,9 +125,16 @@ public struct NeckChart: Sendable {
                 ? "Diamonds: \(changedNamed), what make it \(modeName)."
                 : "Diamond: \(changedNamed), what makes it \(modeName)."
         case .degrees:
-            // A degree said in words is also named as its dot is marked.
+            // A degree said in words is also named as its dot is marked;
+            // a natural, against what it is natural to.
             let marked = changes.filter { $0.said != $0.degree }
-                .map { ", marked \($0.degree)" }.joined()
+                .map { change in
+                    let number = change.degree.drop { "♮♭♯".contains($0) }
+                    let against =
+                        change.degree.hasPrefix("♮") ? " (against minor's ♭\(number))" : ""
+                    return ", marked \(change.degree)\(against)"
+                }
+                .joined()
             let diamond =
                 changes.count > 1
                 ? " The diamonds are \(changedNamed)\(marked)."
