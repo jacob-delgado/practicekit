@@ -30,9 +30,12 @@ struct ScaleChooser: View {
         self.songScale = songScale
         self.modesStillToDo = modesStillToDo
         self.done = done
-        _key = State(initialValue: initial?.scale.key ?? PitchClass(9))
-        _type = State(initialValue: initial?.scale.type ?? .minorPentatonic)
-        _position = State(initialValue: initial?.position ?? .number(1))
+        let scale = initial?.scale ?? Scale(key: PitchClass(9), type: .minorPentatonic)
+        _key = State(initialValue: scale.key)
+        _type = State(initialValue: scale.type)
+        _position = State(
+            initialValue: Self.shape(initial?.position ?? .number(1), among: Self.shapes(of: scale))
+        )
     }
 
     private static let scales: [ScaleType] = [
@@ -41,44 +44,75 @@ struct ScaleChooser: View {
     private static let modes: [ScaleType] = [.mixolydian, .dorian, .lydian, .phrygian]
 
     private var scale: Scale { Scale(key: key, type: type) }
-    private var step: ScaleStep { ScaleStep(scale, shapes.contains(position) ? position : .open) }
+    private var shapes: [ScalePosition] { Self.shapes(of: scale) }
+    private var step: ScaleStep { ScaleStep(scale, Self.shape(position, among: shapes)) }
 
-    /// The scale's shapes up the neck, lowest first.
-    private var shapes: [ScalePosition] {
+    /// `scale`'s shapes up the neck, lowest first; the open position left
+    /// out where a numbered one plays the same notes (A minor
+    /// pentatonic's, which is its box 4), so no two segments are one shape.
+    private static func shapes(of scale: Scale) -> [ScalePosition] {
         let count = scale.type.intervals.count == 7 ? 7 : 5
-        return ([.open] + (1...count).map(ScalePosition.number))
+        let numbered = (1...count).map(ScalePosition.number)
+        let open = places(of: scale, in: .open)
+        let openIsABox = numbered.contains { places(of: scale, in: $0) == open }
+        return ((openIsABox ? [] : [.open]) + numbered)
             .sorted {
                 Fretboard.frets(of: scale, in: $0).lowerBound
                     < Fretboard.frets(of: scale, in: $1).lowerBound
             }
     }
 
+    /// `position` if it is among `shapes`; else, for the open position,
+    /// the box that plays its notes, the lowest; else the first box.
+    private static func shape(
+        _ position: ScalePosition, among shapes: [ScalePosition]
+    )
+        -> ScalePosition
+    {
+        guard !shapes.contains(position) else { return position }
+        return position == .open ? shapes.first ?? .number(1) : .number(1)
+    }
+
+    private static func places(of scale: Scale, in position: ScalePosition) -> Set<[Int]> {
+        Set(Fretboard.notes(of: scale, in: position).inPosition.map { [$0.string, $0.fret] })
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Choose Scale").font(.headline)
+            // The one-click choices first, then any scale.
+            quickPicks
+            Divider()
             // Every choice in sight, with no scrolling in the smallest window:
             // segments and radio buttons, not pop-up menus, whose missing
-            // show-menu action fails the accessibility audit.
-            HStack(alignment: .firstTextBaseline) {
-                Text("Home note")
-                Spacer()
-                HomeNotePicker(selection: $key)
-            }
-            HStack(alignment: .top, spacing: 24) {
-                types(Self.scales, named: "Scales")
-                types(Self.modes, named: "Modes")
-            }
-            Picker("Frets", selection: $position) {
-                ForEach(shapes, id: \.self) { shape in
-                    Text(Self.fretsLabel(scale, shape)).tag(shape)
+            // show-menu action fails the accessibility audit. Labels end on
+            // one edge and controls start on one, as a Mac form sets them.
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 12) {
+                GridRow {
+                    Text("Home note:").gridColumnAlignment(.trailing)
+                    HomeNotePicker(selection: $key)
+                }
+                // The full width, outside the label column, as each list
+                // has its own heading and descriptions to fit.
+                HStack(alignment: .top, spacing: 24) {
+                    types(Self.scales, named: "Scales")
+                    types(Self.modes, named: "Modes")
+                }
+                GridRow {
+                    Text("Frets:")
+                    Picker("Frets", selection: $position) {
+                        ForEach(shapes, id: \.self) { shape in
+                            Text(Self.fretsLabel(scale, shape)).tag(shape)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityIdentifier("Position")
                 }
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .accessibilityIdentifier("Position")
             preview
             Spacer(minLength: 0)
-            quickPicks
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { done(nil) }
@@ -93,10 +127,10 @@ struct ScaleChooser: View {
         // descriptions would drop.
         .frame(width: 600)
         .frame(minHeight: 560)
-        // A five-note scale has five shapes: one chosen past them goes back
-        // to the first.
-        .onChange(of: type) {
-            if !shapes.contains(position) { position = .number(1) }
+        // A five-note scale has five shapes, and an open position may be
+        // one of its boxes: one chosen that isn't there goes to the box.
+        .onChange(of: scale) {
+            position = Self.shape(position, among: shapes)
         }
         // What plays follows the choice, so it is always what is heard.
         .onChange(of: scale) {
@@ -109,14 +143,20 @@ struct ScaleChooser: View {
     /// its home's major or minor: heard before it is chosen.
     private var hearButton: some View {
         let hearing = listener.sound == .comparison
-        let heard = Hearable(scale).heard.map(\.name).joined(separator: ", then ")
+        let heard = Hearable(scale).heard
+        // Named as the scale step's and Theory's are: what it plays, a
+        // mode after its home's major or minor.
+        let title = "Hear " + heard.map(\.name.titleCased).joined(separator: ", Then ")
         return Button(
-            hearing ? "Stop the Scale" : "Hear the Scale",
+            hearing ? "Stop the Scale" : title,
             systemImage: hearing ? "stop.fill" : "play.fill"
         ) {
             hear(hearing ? .silent : .comparison)
         }
-        .help("\(heard.capitalizedFirst), up and down over a steady \(scale.notes.first ?? "")")
+        .accessibilityLabel(Spelling.spoken(hearing ? "Stop the Scale" : title))
+        .help(
+            "\(heard.map(\.name).joined(separator: ", then ").capitalizedFirst), up and down over a steady \(scale.notes.first ?? "")"
+        )
     }
 
     private func hear(_ sound: StepSound) {
@@ -171,8 +211,14 @@ struct ScaleChooser: View {
         let advice = Self.modes.contains(type) ? modesStillToDo : nil
         let about = [mode.flatMap(ModeGuide.bridge), scale.respelling, heard]
             .compactMap(\.self).joined(separator: " ")
+        // Where on the neck, as the scale step's header says it: "position
+        // 1 (box 1), frets 5 to 8".
+        let place =
+            step.position == .open
+            ? "open position, frets \(frets.lowerBound) to \(frets.upperBound)"
+            : step.placeOnTheNeck.prefix(1).lowercased() + step.placeOnTheNeck.dropFirst()
         return VStack(alignment: .leading, spacing: 4) {
-            Text("\(step.title.capitalizedFirst): frets \(frets.lowerBound) to \(frets.upperBound)")
+            Text("\(scale.name.capitalizedFirst): \(place)")
                 .fontWeight(.semibold)
             HStack(alignment: .firstTextBaseline) {
                 Text("Notes: \(scale.notes.joined(separator: " "))")

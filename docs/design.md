@@ -303,17 +303,24 @@ by the input and output latency; tempo and length lock once a loop exists.
   - Drills: *Warm-up* (today's exercise); *Scale*, the next on the path or
     one chosen (*Choose Scale…* opens a sheet with both). The sheet fits the
     smallest window without scrolling (only a mode's advice beside the
-    song's scale makes it taller): the home note in two rows of six,
+    song's scale makes it taller): the one-click choices first, the
+    song's scale and the path's next; then, labels ending on one edge as
+    a Mac form sets them, the home note in two rows of six,
     a black key with both its names (D♭/C♯); *Scales* and *Modes* side by
     side, each with what it is, a mode by the note it changes on that home
-    ("G major with F, not F♯"); the shape by its frets, up the neck; and
+    ("G major with F, not F♯"); the shape by its frets, up the neck, the
+    open position left out where a box plays its notes (A minor
+    pentatonic's box 4); and
     what is chosen, with its notes, how a mode reaches its parent key's
     notes and why a black-key home is written as it is, for any scale
     ("Written C♯, not D♭: D♭ minor would need a double flat."), a mode's
     major or minor named as the sheet writes it where the mode spells
     home the other way ("D♯ minor (the same as E♭ minor) with E, not
-    E♯"); *Hear the Scale* plays it, a mode after its home's major or
-    minor, over a steady home note, following each change of choice.
+    E♯"); where it is, as the step's header says it ("A minor
+    pentatonic: position 1 (box 1), frets 5 to 8"); *Hear A Minor
+    Pentatonic* plays it, a mode after its home's major or minor (*Hear
+    G Major, Then G Mixolydian*, as everywhere), over a steady home
+    note, following each change of choice.
     *Chord changes*, the song's own or two chosen chords, which
     need no song (*Choose Changes…*); *To* offers only chords that sound right
     with *From*: both in one major key (with its relative minor's V and V7),
