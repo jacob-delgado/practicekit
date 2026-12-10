@@ -164,16 +164,18 @@ struct ScaleView: View {
         PitchClass(Fretboard.midi(string: note.string, fret: note.fret))
     }
 
+    /// The gate's heading: a scale's, or a mode's, which has an ear check.
+    private static func gateHeading(_ step: ScaleStep) -> String {
+        step.gate.contains(.ear) ? "To pass this mode" : "To pass this scale"
+    }
+
     /// What passes `step`: each part played clean in a row, and a mode's
     /// ear check, which the app grades.
-    private static func gateHeading(_ step: ScaleStep, cleanToPass: Int) -> String {
+    private static func gateRule(_ step: ScaleStep, cleanToPass: Int) -> String {
         let played =
-            "play each part \(cleanToPass) times clean in a row, counting each run with Clean or Miss"
-        guard step.gate.contains(.ear) else {
-            return "To pass this scale, \(played)."
-        }
-        return
-            "To pass this mode, \(played), and get \(EarCheck.needed) right in the ear check."
+            "Play each part \(cleanToPass) times clean in a row, counting each run with Clean or Miss"
+        guard step.gate.contains(.ear) else { return played + "." }
+        return played + ", and get \(EarCheck.needed) right in the ear check."
     }
 
     @ViewBuilder
@@ -182,8 +184,11 @@ struct ScaleView: View {
         case .checking(let check, _):
             ScaleCheckView(step: check, nextMissSlips: model.nextMissSlips(check))
         case .learning(let step, let gate):
-            Text(Self.gateHeading(step, cleanToPass: model.rules.cleanToPass))
-                .font(.headline)
+            // A short heading, and what it takes under it.
+            Text(Self.gateHeading(step)).font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text(Self.gateRule(step, cleanToPass: model.rules.cleanToPass))
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(step.gate, id: \.self) { part in
                 if part == .ear {
                     EarCheckRow(step: step, isPassed: gate.passed.contains(part)) {
