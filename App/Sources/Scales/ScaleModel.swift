@@ -142,11 +142,7 @@ final class ScaleModel {
 
     /// Each passed scale's id with the day it passed, so a how-to names
     /// a shape the person knows.
-    var passedOn: [String: Date] {
-        Dictionary(
-            histories.compactMap { history in history.passedAt.map { (history.scaleID, $0) } },
-            uniquingKeysWith: max)
-    }
+    var passedOn: [String: Date] { ScaleHistory.passedDays(in: histories) }
 
     /// The day each passed part of the gate being played passed; a part
     /// passed before the journal kept when has none.
@@ -282,9 +278,7 @@ final class ScaleModel {
     /// The path's button in Choose Scale, naming what choosing it plays
     /// today: "Next on Your Path (G major, open position)".
     func pathTitle(on date: Date = .now) -> String {
-        ScalePath.forDay(histories, on: date, rules: rules).map {
-            "Next on Your Path (\($0.step.title))"
-        } ?? "Next on Your Path"
+        ScalePath.nextTitle(ScalePath.forDay(histories, on: date, rules: rules)?.step)
     }
 
     /// Once every scale on the path is passed, reviews the one played

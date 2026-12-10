@@ -38,9 +38,7 @@ extension ScalePath {
         around step: ScaleStep, histories: [ScaleHistory], path: [ScaleStep] = beginner
     ) -> [Row] {
         guard let index = path.firstIndex(of: step) else { return [] }
-        let passed = Dictionary(
-            histories.compactMap { history in history.passedAt.map { (history.scaleID, $0) } },
-            uniquingKeysWith: max)
+        let passed = ScaleHistory.passedDays(in: histories)
         let shown = path[max(index - 1, 0)...min(index + 3, path.count - 1)]
         let next = path[(index + 1)...].first { passed[$0.id] == nil }
         return shown.map { scale in

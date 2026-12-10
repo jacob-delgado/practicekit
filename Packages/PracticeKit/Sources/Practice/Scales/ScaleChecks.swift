@@ -29,6 +29,15 @@ public struct ScaleHistory: Equatable, Sendable {
     /// Its cold runs, oldest first.
     public let coldRuns: [ColdRun]
 
+    /// Each passed scale in `histories`, as ``ScaleStep/id``, with the day
+    /// it passed: what the path shows passed, and what a how-to can name
+    /// as a shape the person knows.
+    public static func passedDays(in histories: [ScaleHistory]) -> [String: Date] {
+        Dictionary(
+            histories.compactMap { history in history.passedAt.map { (history.scaleID, $0) } },
+            uniquingKeysWith: max)
+    }
+
     /// `scaleID`'s history.
     public init(scaleID: String, passedAt: Date?, reviewedAt: Date?, coldRuns: [ColdRun]) {
         self.scaleID = scaleID
