@@ -438,6 +438,12 @@ extension SessionModel {
 
 /// The scale step's scale, chosen again in the step.
 extension SessionModel {
+    /// Whether the Session menu's Choose Scale… opens: on the scale step,
+    /// running, while it can choose.
+    var canChooseScale: Bool {
+        run.step.kind == .scale && !isPaused && !isEnded && scales?.canChoose == true
+    }
+
     /// Works on `choice` in the scale step for the rest of the session,
     /// and keeps it as what the step was, for the report.
     func chooseScale(_ choice: Drill.ScaleChoice) {

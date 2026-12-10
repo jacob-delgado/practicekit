@@ -7,22 +7,21 @@ import Theory
 /// choose). Each is on or off; the scale and the changes say which.
 struct DrillRows: View {
     @Bindable var model: TodayModel
-    @State private var isChoosingScale = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             toggle(.warmUp, "Warm-up", detail: WarmUp.exercise(on: .now).title)
             HStack {
                 toggle(.scale, "Scale", detail: scaleDetail)
-                Button("Choose Scale…") { isChoosingScale = true }
+                Button("Choose Scale…") { model.isChoosingScale = true }
                     .fixedSize()
-                    .sheet(isPresented: $isChoosingScale) {
+                    .sheet(isPresented: $model.isChoosingScale) {
                         ScaleChooser(
                             initial: chosenScale, pathTitle: pathTitle, songScale: model.songScale,
                             modesStillToDo: model.modesStillToDo
                         ) { drill in
                             if let drill { model.choose(drill) }
-                            isChoosingScale = false
+                            model.isChoosingScale = false
                         }
                     }
             }
