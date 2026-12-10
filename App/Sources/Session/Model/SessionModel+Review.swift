@@ -142,6 +142,28 @@ extension SessionModel {
     /// the run, by the coach's usual step down.
     var slipLoopBPM: Int? { stepFirstRunBPM.map { max($0 - rules.tempoDown, 1) } }
 
+    /// Whether a learned song's review stopped as often in a row as
+    /// makes it slipping, with the reviews before it: then it is offered
+    /// back to Working On.
+    var reviewIsSlipping: Bool {
+        guard let review, review.kind == .review,
+            case .rated(.stopped, _) = run.runThrough?.phase
+        else { return false }
+        let song = ReviewTarget.LearnedSong(
+            path: review.path, lastReviewed: now,
+            stoppedInARow: reviewSongBefore.reviewsStoppedInARow + 1)
+        return song.isSlipping(rules: rules)
+    }
+
+    /// Why a slipping song is offered back to Working On: "Harbor Road
+    /// stopped in its last 2 reviews."; nil while it isn't.
+    var slippingLine: String? {
+        guard reviewIsSlipping else { return nil }
+        let reviews = reviewSongBefore.reviewsStoppedInARow + 1
+        return "\(reviewSongName) stopped in its last \(reviews) reviews. Move it back to "
+            + "Working On to practice it again."
+    }
+
     /// The review's song, as its step names it.
     private var reviewSongName: String { details[run.index] ?? "the song" }
 }

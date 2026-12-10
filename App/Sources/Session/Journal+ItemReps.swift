@@ -28,3 +28,16 @@ extension Journal {
         }
     }
 }
+
+extension Journal {
+    /// The person's review runs through songs, oldest first, as Practice
+    /// reads them; a review of a scale, from before reviews were songs,
+    /// is left out.
+    func songReviewRuns(for person: Person) throws -> [ReviewTarget.Run] {
+        try reviewRuns(for: person).compactMap { run in
+            guard case .song(let path) = PracticeItem(key: run.item) else { return nil }
+            return ReviewTarget.Run(
+                path: path, playedAt: run.playedAt, stopped: run.ending == .stopped)
+        }
+    }
+}

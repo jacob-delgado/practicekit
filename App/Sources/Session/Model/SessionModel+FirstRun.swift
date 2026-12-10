@@ -335,6 +335,9 @@ struct SongPracticed {
     var coldRuns: [ColdRunPoint] = []
     /// The tempo it was last played at, in its own step.
     var lastTempoBPM: Int?
+    /// How many of its latest reviews stopped before the end, in a row;
+    /// read only for a review's song.
+    var reviewsStoppedInARow = 0
 }
 
 extension SongPracticed {
@@ -352,6 +355,17 @@ extension SongPracticed {
             .filter { $0.songPath == path }.compactMap(\.songTempoBPM).last
     }
 
+    /// What `person` practiced of the review's song at `path` before
+    /// `date`, with how its reviews ended.
+    @MainActor
+    init(
+        reviewOf path: String, for person: Person, in journal: Journal, before date: Date,
+        inARow: Int
+    ) throws {
+        try self.init(of: path, for: person, in: journal, before: date, inARow: inARow)
+        let runs = try journal.songReviewRuns(for: person).filter { $0.playedAt < date }
+        reviewsStoppedInARow = ReviewTarget.LearnedSong(path: path, runs: runs).stoppedInARow
+    }
 }
 
 /// A step's first run as it was played, and when.

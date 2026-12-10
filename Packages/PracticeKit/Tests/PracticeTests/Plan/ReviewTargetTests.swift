@@ -40,7 +40,7 @@ struct ReviewTargetTests {
         let learned = [
             ReviewTarget.LearnedSong(path: "Song B", lastReviewed: Self.day(1)),
             ReviewTarget.LearnedSong(
-                path: "Song C", lastReviewed: Self.day(5), stoppedLastTime: true),
+                path: "Song C", lastReviewed: Self.day(5), stoppedInARow: 1),
         ]
 
         // Act
@@ -100,7 +100,35 @@ struct ReviewTargetTests {
         #expect(
             songC
                 == ReviewTarget.LearnedSong(
-                    path: "Song C", lastReviewed: Self.day(2), stoppedLastTime: true))
+                    path: "Song C", lastReviewed: Self.day(2), stoppedInARow: 1))
         #expect(songD == ReviewTarget.LearnedSong(path: "Song D", lastReviewed: nil))
+    }
+
+    @Test func aLearnedSongCountsItsLatestReviewsThatStoppedInARow() {
+        // Arrange: Song B stopped, kept going, then stopped twice
+        let runs = [
+            ReviewTarget.Run(path: "Song B", playedAt: Self.day(1), stopped: true),
+            ReviewTarget.Run(path: "Song B", playedAt: Self.day(2), stopped: false),
+            ReviewTarget.Run(path: "Song B", playedAt: Self.day(4), stopped: true),
+            ReviewTarget.Run(path: "Song C", playedAt: Self.day(5), stopped: false),
+            ReviewTarget.Run(path: "Song B", playedAt: Self.day(3), stopped: true),
+        ]
+
+        // Act
+        let songB = ReviewTarget.LearnedSong(path: "Song B", runs: runs)
+
+        // Assert
+        #expect(songB.stoppedInARow == 2)
+        #expect(songB.lastReviewed == Self.day(4))
+    }
+
+    @Test(arguments: [(0, false), (1, false), (2, true), (3, true)])
+    func aLearnedSongStoppedTwiceInARowIsSlipping(stops: Int, slipping: Bool) {
+        // Arrange
+        let song = ReviewTarget.LearnedSong(
+            path: "Song B", lastReviewed: Self.day(1), stoppedInARow: stops)
+
+        // Act & Assert
+        #expect(song.isSlipping(rules: PracticeRules()) == slipping)
     }
 }

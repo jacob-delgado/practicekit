@@ -27,6 +27,9 @@ public struct PracticeRules: Equatable, Sendable, Codable {
     /// Clean runs in a row of the part a review's run through slipped in,
     /// looped, before the song is played through once more.
     public var cleanToFixASlip = 3
+    /// Reviews of a learned song in a row that stopped before the end,
+    /// before it is offered back to Working On.
+    public var stopsToMoveBack = 2
     /// A session planned for longer than this many minutes takes breaks.
     public var longSessionMinutes = 30
     /// Minutes of practice before a break.
