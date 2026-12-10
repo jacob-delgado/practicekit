@@ -547,7 +547,8 @@ by the input and output latency; tempo and length lock once a loop exists.
 | --- | --- |
 | Song, one item | **Cold run first** (*Clean* / *Miss*), then **Clean in a row** (5 dots; a miss starts the count again) |
 | Cold run | The **cold run** alone (*Clean* / *Miss*), then how it went and on to the next step ("That's today's cold run. Go on with Next Step (⌘→).") |
-| Warm-up, scale, review, eyes-closed | Clean in a row |
+| Review | **Once through** (*Clean* / *Miss*); a miss asks whether it kept going and where it slipped, then **Clean in a row** (3 dots) of the part looped there |
+| Warm-up, scale, eyes-closed | Clean in a row |
 | Chord changes | Clean changes in a row |
 | Tune | The six strings and their state |
 | Break | Off the guitar; cards are ready |
@@ -633,6 +634,43 @@ on it ("loop 1:02–1:08: 5 clean at 70 BPM, 1 miss, 8 min", or a
 section by its name), and a shared report says the same. In a step on
 one part, the whole song's runs are the step's own, as the coach passes
 it on them.
+
+The review is one run through its song, start to finish, played as a
+performance is: "Play Harbor Road once, start to finish. If you lose
+your place, come back in at the next chord: the band doesn't stop."
+A review is played as it would be for a listener: "Play it as you would
+for a listener: at full speed, with the song's guitar off.", with **Set
+Full Speed, Guitar Off** as a cold run that can count has it. A
+play-through of another song plays where that song was left off, the
+tempo it last held clean in a row, or else last played at ("Play it at
+80 BPM, where you left off."), the song set to it as the step begins
+and **Set 80 BPM** while it plays at another; today's song plays as
+the session left it. Clean is what a listener would hear: "Clean:
+nothing a listener would notice. Unsure? Call it a miss." A miss asks how it ended, on the same
+two keys, as a page-turner pedal sends no others: "Did you keep going to
+the end?", **Kept Going** (Return) or **Stopped** (Delete), with what
+each means ("Kept going: wrong notes or chords, but you stayed with the
+band. Stopped: you stopped, or lost your place and sat out."); the
+Session menu's Clean and Miss take those names while it asks, and
+neither is a default button, as both are the person's call. Then "Where
+did it slip?" lists the song's confirmed sections as buttons, two of the
+same name told apart by where they start ("Chorus, 0:40"), and **Skip**
+(Delete) passes; a song with none skips the question. Paused, it takes
+no answer. The journal keeps how it ended and where, beside the run.
+Rated, the coach says what it means: clean, "You still know Harbor
+Road. Go on with Next Step (⌘→)." (a play-through's says only the
+second sentence); kept going, "You kept going: that's the skill.";
+stopped, "Normal for a song you haven't played in a while." (a
+play-through: "a song you're still learning"). After a miss, "Only that
+first run counts. Loop the Bridge a little slower, to 3 clean in a row;
+then play Harbor Road through once more.", counted by three dots, and
+**Loop the Bridge** sets that loop: from a bar before the part, to come
+in on time, to its end, 10 BPM under the run. A learned song whose
+review stopped, as the one before it did, is slipping: "Harbor Road
+stopped in its last 2 reviews. Move it back to Working On to practice
+it again.", with **Move to Working On**, and once moved, "Harbor Road is
+back in Working On." Its run reads "Once through: clean at 92 BPM", as
+a cold run's line does.
 
 Runs in a row are back to back over the same stretch: the song playing
 over another stretch than the step's last run starts the count again,
@@ -1894,10 +1932,14 @@ Edit Plan treats the two as any steps: with the *Cold run* removed, the
 first song step played takes the cold run; moved after the song, it finds
 the cold run played and says so.
 
-The review names what it plays, start to finish, so older work stays alive:
-the song practiced most recently that isn't today's, in its player; with no
-other song, the scale passed most recently, from memory; with neither,
-today's song whole. Its reps count toward that item's goals.
+The review plays a song once through, start to finish, so older work
+stays alive: of the songs the person can play (*Able to Play* or *Fully
+Learned*) other than today's, one that stopped in its last review first,
+then the one reviewed longest ago. With none, it is a *Play-through* of
+the song practiced most recently that isn't today's, which isn't learned
+yet, so isn't a review; with no other song, of today's song. A passed
+scale is never the review: the scale step brings passed scales back from
+memory (*Scales*). Its reps count toward that song's goals.
 
 | Length | Steps and weights |
 | --- | --- |
@@ -1937,6 +1979,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `GuitarOffRep` | the rep was played with the guitar part silent (off for playing along, muted, its fader all the way down, or other parts soloed); none means it was heard | `Rep` |
 | `CoveredRep` | what a rep of a step on the session's song covered: the whole song, a section (its identity, and its name then) or a plain loop; a rep from before version 19 has none, and covered the whole song, or in a step on one part, that part | `Rep` |
 | `LoopedRep` | the loop a rep over a section or a plain loop was played over: its start and end in seconds of the song, and how far an edge can move and still be that loop (a bar); a section's edges can move later, and a plain loop has no other record of where it was. A rep from before version 21 has none | `Rep` |
+| `RunThroughEnding` | how a review's missed run through ended, kept going or stopped, and the section it slipped in (its identity, and its name then), if said; a clean run has none, and a miss with none kept going | `Rep` |
 | `KeyShiftedRep` | how far Key moved the song from its recorded key for a rep, in semitones, up when positive: a run a half step up isn't the song in the band's key. None means it was played as recorded; a rep from before version 22 has none | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
 | `ScaleProgress` | scale, position, gates passed with dates, passed date. A seven-note scale's numbered positions were rebuilt, from three notes a string into its pentatonic box with two notes more, keeping positions 1 to 5's names: the progress on them, the open position's aside, was on shapes never played, so a journal forgets it, with its passes and runs from memory, when it first opens at version 23, and a backup of format 1 restores without it | `Person` |
