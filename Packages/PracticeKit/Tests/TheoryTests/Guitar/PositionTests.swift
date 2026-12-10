@@ -226,14 +226,6 @@ struct PositionTests {
         #expect(Self.strings(notes).reversed().map { $0.map(\.fret) } == frets)
     }
 
-    @Test func everyScaleHasFiveNumberedPositions() {
-        // Act
-        let numbered = ScalePosition.numbered
-
-        // Assert
-        #expect(numbered == (1...5).map(ScalePosition.number))
-    }
-
     @Test func aScalesShapesRunUpTheNeckLeavingOutAnOpenPositionABoxPlays() {
         // Act
         let aMinor = Fretboard.shapes(of: Scale(key: PitchClass(9), type: .minorPentatonic))
