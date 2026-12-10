@@ -132,8 +132,14 @@ struct CoachView: View {
             .help(
                 "Play at full speed with the song's guitar off (No guitar in the mixer, which turns off keys and pads too)"
             )
+        } else if player != nil {
+            // Said, not only in the help: the person hears less of the song.
+            Text(Self.guitarOff)
         }
     }
+
+    /// What is off once set up: the "other" stem holds keys and pads too.
+    static let guitarOff = "The song's guitar is off, and keys and pads with it."
 
     /// Once set up for a cold run that can count, a take of it for the
     /// teacher: a beginner grades their own Clean generously, and the
