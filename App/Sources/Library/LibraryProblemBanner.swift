@@ -41,6 +41,11 @@ struct LibraryProblemBanner: View {
             .background(.yellow.opacity(0.15))
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Library problem")
+            // Said as it appears or changes: it comes from work done
+            // elsewhere, often a save the person just made.
+            .onChange(of: message, initial: true) { _, message in
+                AccessibilityNotification.Announcement(message).post()
+            }
         }
     }
 
