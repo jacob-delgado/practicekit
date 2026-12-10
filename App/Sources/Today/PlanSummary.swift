@@ -45,7 +45,7 @@ struct PlanSummary: View {
                     }
                     Text("Go over or under; the journal records what happened.")
                 }
-                PlanTiles(steps: draft.steps, detail: detail)
+                PlanTiles(steps: draft.steps, names: StepNames(targets: targets, songs: songs))
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Plan")
@@ -84,10 +84,6 @@ struct PlanSummary: View {
             .labelsHidden()
             .fixedSize()
         }
-    }
-
-    private func detail(_ step: PracticeStep) -> String? {
-        step.detail(targets: targets, on: .now, songs: songs)
     }
 }
 

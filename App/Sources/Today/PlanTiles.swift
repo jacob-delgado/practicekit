@@ -8,8 +8,8 @@ import SwiftUI
 /// past reading.
 struct PlanTiles: View {
     let steps: [PlannedStep]
-    /// What a step works on, in words.
-    let detail: (PracticeStep) -> String?
+    /// The steps in words.
+    let names: StepNames
 
     var body: some View {
         WeightedRows(spacing: 8, minWidth: 88) {
@@ -21,11 +21,12 @@ struct PlanTiles: View {
     }
 
     private func tile(_ step: PlannedStep) -> some View {
-        let detail = detail(step.step)
+        let title = names.title(of: step.step)
+        let detail = names.detail(of: step.step)
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(step.minutes) min").font(.caption)
                 .monospacedDigit()
-            Text(step.step.title).font(.callout.weight(.semibold))
+            Text(title).font(.callout.weight(.semibold))
             if let detail {
                 Text(detail).font(.caption)
             }
@@ -46,7 +47,7 @@ struct PlanTiles: View {
         // which the accessibility audit refuses.
         .accessibilityRepresentation {
             Text(
-                [step.step.title, Self.minutes(step.minutes), detail].compactMap { $0 }
+                [title, Self.minutes(step.minutes), detail].compactMap { $0 }
                     .joined(separator: ", "))
         }
     }
@@ -86,11 +87,11 @@ struct PlanTiles: View {
 /// The tiles of `model`'s plan, as wide as Today's column.
 @MainActor
 private func planTilesPreview(_ model: TodayModel) -> some View {
-    PlanTiles(steps: model.draft?.steps ?? []) {
-        $0.detail(
-            targets: model.targets(songs: PreviewLibrary.songs), on: .now,
-            songs: PreviewLibrary.songs)
-    }
+    PlanTiles(
+        steps: model.draft?.steps ?? [],
+        names: StepNames(
+            targets: model.targets(songs: PreviewLibrary.songs), songs: PreviewLibrary.songs)
+    )
     .frame(width: 592)
     .padding()
 }

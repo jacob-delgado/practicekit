@@ -61,7 +61,7 @@ final class SessionUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheReviewIsOfTheSongPracticedLast() throws {
+    func testThePlayThroughIsOfTheSongPracticedLast() throws {
         // Arrange: a session on Song B, saved
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
         app.startSession("5 min", song: "Song B")
@@ -72,19 +72,20 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("15 min", in: app)
 
-        // Assert: the plan's review names Song B, its tile read as text
+        // Assert: the plan plays Song B through, not learned, so not a
+        // review; its tile read as text
         let review = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Review, ' AND value ENDSWITH ', Song B'"))
+            NSPredicate(format: "value BEGINSWITH 'Play-through, ' AND value ENDSWITH ', Song B'"))
         XCTAssertTrue(review.firstMatch.waitForExistence(timeout: 5))
 
-        // Act: start, and on to the review
+        // Act: start, and on to the play-through
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
         for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
 
-        // Assert: the review step shows Song B's player, to play it through
+        // Assert: the step shows Song B's player, to play it through
         let step = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Review'"))
+            NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Play-through'"))
         XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
     }

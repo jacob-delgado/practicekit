@@ -159,7 +159,7 @@ struct SessionView: View {
     /// place, and Import Again… to have them back.
     private func toTheClick(_ focus: SongFocus, startingAt bpm: Int) -> some View {
         VStack(spacing: 12) {
-            Text(model.practiceStep.title).font(.pageTitle)
+            Text(model.stepTitle).font(.pageTitle)
             Image(systemName: "metronome")
                 .font(.title)
                 .accessibilityHidden(true)
@@ -177,7 +177,7 @@ struct SessionView: View {
         }
         .padding()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(model.practiceStep.title)
+        .accessibilityLabel(model.stepTitle)
     }
 
     /// What of its song `focus` works on: "Harbor Road", "the Chorus of
@@ -192,14 +192,14 @@ struct SessionView: View {
     /// The step's title and what to do, where its screen is the person's.
     private func instructions(_ sentence: String) -> some View {
         VStack(spacing: 12) {
-            Text(model.practiceStep.title).font(.pageTitle)
+            Text(model.stepTitle).font(.pageTitle)
             Text(sentence)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
         }
         .padding()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(model.practiceStep.title)
+        .accessibilityLabel(model.stepTitle)
     }
 
     /// Why the step can't show what it needs, and the ways on: importing
@@ -209,7 +209,7 @@ struct SessionView: View {
         _ sentence: String, importing: Bool = false, clickAt: (bpm: Int, fullSpeed: Int)? = nil
     ) -> some View {
         VStack(spacing: 12) {
-            Text(model.practiceStep.title).font(.pageTitle)
+            Text(model.stepTitle).font(.pageTitle)
             Image(systemName: "exclamationmark.triangle")
                 .font(.title)
                 .accessibilityHidden(true)
@@ -234,7 +234,7 @@ struct SessionView: View {
         }
         .padding()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(model.practiceStep.title)
+        .accessibilityLabel(model.stepTitle)
     }
 
     /// The playable song `focus` works on, if it's still in the library.
@@ -313,7 +313,7 @@ struct StepsPanel: View {
                                     ? "checkmark.circle" : "circle"
                             )
                             .accessibilityHidden(true)
-                            Text(step.title)
+                            Text(model.title(of: step))
                             Spacer()
                             Text("\(model.record.orderedSteps[index].plannedMinutes) min")
                                 .monospacedDigit()
@@ -362,7 +362,7 @@ private struct CurrentStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(model.practiceStep.title).font(.title3.bold())
+                Text(model.stepTitle).font(.title3.bold())
                 Spacer()
                 StepCountdown(remaining: model.stepRemaining)
             }
@@ -394,7 +394,7 @@ private struct StepList: View {
                     model.go(to: index)
                 } label: {
                     Label(
-                        step.title,
+                        model.title(of: step),
                         systemImage: index == model.index
                             ? "arrowtriangle.right.fill"
                             : index < model.index ? "checkmark.circle" : "circle"
@@ -417,7 +417,7 @@ private struct FocusedStep: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text(model.practiceStep.title).font(.pageTitle)
+            Text(model.stepTitle).font(.pageTitle)
             StepCountdown(remaining: model.stepRemaining)
                 .font(.system(size: 64, weight: .light))
             PausedBanner(model: model)
