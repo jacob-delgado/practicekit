@@ -327,7 +327,7 @@ extension Journal {
         }
         return added + (try restoreGuitarOffReps(archive)) + (try restoreCoveredReps(archive))
             + (try restoreLoopedReps(archive)) + (try restoreKeyShiftedReps(archive))
-            + (try restoreRunThroughEndings(archive)) + (try restoreScaleColdRuns(archive))
+            + (try restoreRunThroughs(archive)) + (try restoreScaleColdRuns(archive))
     }
 
     /// The runs of passed scales from memory.
@@ -385,16 +385,16 @@ extension Journal {
         return new.count
     }
 
-    /// How review runs that weren't clean ended.
-    private func restoreRunThroughEndings(_ archive: JournalArchive) throws -> Int {
-        let known = Set(try context.fetch(FetchDescriptor<RunThroughEnding>()).map(\.id))
-        let new = archive.runThroughEndings.filter { !known.contains($0.id) }
+    /// Reviews' runs through their songs.
+    private func restoreRunThroughs(_ archive: JournalArchive) throws -> Int {
+        let known = Set(try context.fetch(FetchDescriptor<KeptRunThrough>()).map(\.id))
+        let new = archive.runThroughs.filter { !known.contains($0.id) }
         for record in new {
-            let ending = RunThroughEnding(
-                repID: record.repID, personID: record.personID, stopped: record.stopped,
-                partID: record.partID, partName: record.partName)
-            ending.id = record.id
-            context.insert(ending)
+            let run = KeptRunThrough(
+                repID: record.repID, personID: record.personID, item: record.item,
+                playedAt: record.playedAt, rating: record.rating)
+            run.id = record.id
+            context.insert(run)
         }
         return new.count
     }

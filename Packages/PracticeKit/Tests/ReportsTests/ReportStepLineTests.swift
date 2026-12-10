@@ -69,8 +69,11 @@ struct ReportStepLineTests {
         try journal.recordRep(
             clean: false, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
             at: Self.monday + 20)
-        try journal.recordRunThrough(
-            .keptGoing, slippedIn: ReviewRun.Part(id: "bridge", name: "Bridge"), in: step)
+        try journal.keepRunThrough(
+            ReviewRun.Rating(
+                kind: .review, fullSpeedBPM: 92, ending: .keptGoing,
+                slippedIn: ReviewRun.Part(id: "bridge", name: "Bridge")),
+            in: step)
         for offset in 2...3 {
             try journal.recordRep(
                 clean: true, coldRun: false, tempoBPM: 82, in: step,
@@ -86,8 +89,8 @@ struct ReportStepLineTests {
         // Assert
         #expect(
             line
-                == "Once through at 92 BPM, guitar off: miss, kept going, slipped in the Bridge"
-                + " · clean at 82, 82 BPM")
+                == "Once through at full speed (92 BPM), the song's guitar off: miss, kept going,"
+                + " slipped in the Bridge · clean at 82, 82 BPM")
     }
 
     @Test func aColdRunInAnotherKeySaysHowFar() throws {

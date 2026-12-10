@@ -164,10 +164,10 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         let id: UUID, repID: UUID, personID: UUID, semitones: Int
     }
 
-    /// How a review's run through its song ended, when it wasn't clean.
-    public struct RunThroughEndingRecord: Codable, Equatable, Sendable {
-        let id: UUID, repID: UUID, personID: UUID, stopped: Bool
-        let partID: String?, partName: String?
+    /// A review's run through its song: what it played and how it went.
+    public struct RunThroughRecord: Codable, Equatable, Sendable {
+        let id: UUID, repID: UUID, personID: UUID, item: String, playedAt: Date
+        let rating: ReviewRun.Rating
     }
 
     /// A run of a passed scale from memory.
@@ -202,7 +202,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         case savedScaleColdRuns = "scaleColdRuns"
         case savedLoopedReps = "loopedReps"
         case savedKeyShiftedReps = "keyShiftedReps"
-        case savedRunThroughEndings = "runThroughEndings"
+        case savedRunThroughs = "runThroughs"
     }
 
     /// The format's version.
@@ -322,13 +322,13 @@ public struct JournalArchive: Codable, Equatable, Sendable {
         set { savedKeyShiftedReps = newValue }
     }
     private var savedKeyShiftedReps: [KeyShiftedRepRecord]?
-    /// How each review's run that wasn't clean ended. Empty in a backup
-    /// made before it was kept.
-    public var runThroughEndings: [RunThroughEndingRecord] {
-        get { savedRunThroughEndings ?? [] }
-        set { savedRunThroughEndings = newValue }
+    /// Each review's run through its song. Empty in a backup made before
+    /// they were kept.
+    public var runThroughs: [RunThroughRecord] {
+        get { savedRunThroughs ?? [] }
+        set { savedRunThroughs = newValue }
     }
-    private var savedRunThroughEndings: [RunThroughEndingRecord]?
+    private var savedRunThroughs: [RunThroughRecord]?
     /// The runs of passed scales from memory. Empty in a backup made
     /// before they were kept.
     public var scaleColdRuns: [ScaleColdRunRecord] {
@@ -346,7 +346,7 @@ public struct JournalArchive: Codable, Equatable, Sendable {
             + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
             + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
             + guitarOffReps.count + coveredReps.count + loopedReps.count + scaleColdRuns.count
-            + keyShiftedReps.count + runThroughEndings.count
+            + keyShiftedReps.count + runThroughs.count
     }
 }
 
@@ -548,10 +548,10 @@ extension Journal {
         archive.keyShiftedReps = try context.fetch(FetchDescriptor<KeyShiftedRep>()).map {
             .init(id: $0.id, repID: $0.repID, personID: $0.personID, semitones: $0.semitones)
         }
-        archive.runThroughEndings = try context.fetch(FetchDescriptor<RunThroughEnding>()).map {
+        archive.runThroughs = try context.fetch(FetchDescriptor<KeptRunThrough>()).map {
             .init(
-                id: $0.id, repID: $0.repID, personID: $0.personID, stopped: $0.stopped,
-                partID: $0.partID, partName: $0.partName)
+                id: $0.id, repID: $0.repID, personID: $0.personID, item: $0.item,
+                playedAt: $0.playedAt, rating: $0.rating)
         }
     }
 }

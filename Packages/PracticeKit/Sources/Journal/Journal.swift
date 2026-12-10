@@ -152,7 +152,7 @@ public final class Journal {
         try removeCoveredReps(of: person)
         try removeLoopedReps(of: person)
         try removeKeyShiftedReps(of: person)
-        try removeRunThroughEndings(of: person)
+        try removeRunThroughs(of: person)
         let id = person.id
         try context.delete(model: GoalTarget.self, where: #Predicate { $0.personID == id })
         try context.delete(model: GoalItem.self, where: #Predicate { $0.personID == id })

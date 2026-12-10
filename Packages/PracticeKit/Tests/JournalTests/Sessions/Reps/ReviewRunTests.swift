@@ -2,60 +2,129 @@ import Foundation
 import Journal
 import Testing
 
-/// A review plays its song once through: its first run is rated Clean or
-/// Miss, and a miss keeps whether it kept going or stopped, and where it
-/// slipped.
+/// A review plays its song once through: its first run is kept as it is
+/// rated, Clean or Miss, and again as a miss says whether it kept going
+/// or stopped, and where it slipped. A play-through is kept as one, and a
+/// run over one part keeps the part.
 @MainActor
 struct ReviewRunTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
     private static let bridge = ReviewRun.Part(id: "bridge-id", name: "Bridge")
+    private static let verse = ReviewRun.Part(id: "verse-id", name: "Verse")
 
-    /// `person`'s session at `date` reviewing the song `item`, its runs
-    /// `runs` (clean or not): the review step.
+    /// `person`'s session at `date` reviewing the song `item`: the review
+    /// step.
     private static func review(
-        _ item: String, runs: [Bool], by person: Person, in journal: Journal, at date: Date = noon
+        _ item: String, by person: Person, in journal: Journal, at date: Date = noon
     ) throws -> SessionStep {
         let session = try journal.startSession(
             for: person, plannedMinutes: 10, songPath: "Song A",
             steps: [SessionStep.Plan(kind: "review", minutes: 10, title: "A song", item: item)],
             at: date)
-        let step = try #require(session.orderedSteps.first)
-        for (offset, clean) in runs.enumerated() {
-            try journal.recordRep(
-                clean: clean, coldRun: false, tempoBPM: 80, in: step,
-                at: date + Double(offset + 1) * 60)
-        }
-        return step
+        return try #require(session.orderedSteps.first)
     }
 
-    @Test func aReviewKeepsHowItsRunEndedAndWhereItSlipped() throws {
+    /// The run through `step`'s song, clean or not, played a minute in at
+    /// `tempoBPM`, and kept as `rating` says.
+    private static func runThrough(
+        clean: Bool, _ rating: ReviewRun.Rating, tempoBPM: Int = 92,
+        guitar: GuitarPart = .heard, in step: SessionStep, of journal: Journal
+    ) throws {
+        let start = try #require(step.session?.startedAt)
+        try journal.recordRep(
+            clean: clean, coldRun: false, tempoBPM: tempoBPM, guitar: guitar, in: step,
+            at: start + 60)
+        try journal.keepRunThrough(rating, in: step)
+    }
+
+    @Test func aMissIsKeptAsSoonAsItIsMarked() throws {
         // Arrange
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", runs: [false], by: sam, in: journal)
+        let step = try Self.review("song:Song B", by: sam, in: journal)
 
-        // Act
-        try journal.recordRunThrough(.stopped, slippedIn: Self.bridge, in: step)
+        // Act: nothing answered yet, as when the person moves on
+        try Self.runThrough(
+            clean: false, ReviewRun.Rating(kind: .review, ending: .missed), in: step, of: journal)
 
-        // Assert
+        // Assert: a miss, never read as kept going
         #expect(
             try journal.reviewRuns(for: sam) == [
                 ReviewRun(
-                    item: "song:Song B", playedAt: Self.noon + 60, ending: .stopped,
-                    slippedIn: Self.bridge)
+                    item: "song:Song B", playedAt: Self.noon + 60,
+                    rating: ReviewRun.Rating(kind: .review, ending: .missed))
             ])
     }
 
-    @Test func aReviewsTallyLeadsWithItsRunThroughThenCountsTheRepsAfter() throws {
-        // Arrange: with the guitar off, a miss that kept going, slipped in
-        // the bridge; then two clean reps of it, slower
+    @Test func answeringTheQuestionsKeepsThemWithTheSameRun() throws {
+        // Arrange
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", runs: [], by: sam, in: journal)
-        try journal.recordRep(
-            clean: false, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
-            at: Self.noon + 60)
-        try journal.recordRunThrough(.keptGoing, slippedIn: Self.bridge, in: step)
+        let step = try Self.review("song:Song B", by: sam, in: journal)
+        var rating = ReviewRun.Rating(kind: .review, ending: .missed)
+        try Self.runThrough(clean: false, rating, in: step, of: journal)
+
+        // Act
+        rating.ending = .stopped
+        try journal.keepRunThrough(rating, in: step)
+        rating.slippedIn = Self.bridge
+        try journal.keepRunThrough(rating, in: step)
+
+        // Assert
+        let runs = try journal.reviewRuns(for: sam)
+        #expect(runs.map(\.ending) == [.stopped])
+        #expect(runs.map(\.slippedIn) == [Self.bridge])
+    }
+
+    @Test func aPlayThroughOfOnePartIsKeptAsPlayed() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review("song:Song B", by: sam, in: journal)
+
+        // Act
+        try Self.runThrough(
+            clean: true, ReviewRun.Rating(kind: .playThrough, part: Self.verse, ending: .clean),
+            in: step, of: journal)
+
+        // Assert
+        let runs = try journal.reviewRuns(for: sam)
+        #expect(runs.map(\.kind) == [.playThrough])
+        #expect(runs.map(\.part) == [Self.verse])
+    }
+
+    @Test func aReviewFromBeforeRunThroughsWereKeptHasNone() throws {
+        // Arrange: a review of the time counted clean reps in a row
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review("scale:A-minorPentatonic-1", by: sam, in: journal)
+        for offset in 1...3 {
+            try journal.recordRep(
+                clean: offset > 1, coldRun: false, tempoBPM: 80, in: step,
+                at: Self.noon + Double(offset) * 60)
+        }
+
+        // Act
+        let runs = try journal.reviewRuns(for: sam)
+        let tally = try journal.tally(of: step)
+
+        // Assert: its reps are counted as they were
+        #expect(runs.isEmpty)
+        #expect(tally.line == "2 clean at 80 BPM, 1 miss")
+    }
+
+    @Test func aReviewsTallyLeadsWithItsRunThroughThenCountsTheRepsAfter() throws {
+        // Arrange: at full speed with the song's guitar off, a miss that
+        // kept going, slipped in the bridge; then two clean reps of it,
+        // slower
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review("song:Song B", by: sam, in: journal)
+        try Self.runThrough(
+            clean: false,
+            ReviewRun.Rating(
+                kind: .review, fullSpeedBPM: 92, ending: .keptGoing, slippedIn: Self.bridge),
+            guitar: .silent, in: step, of: journal)
         for offset in 2...3 {
             try journal.recordRep(
                 clean: true, coldRun: false, tempoBPM: 82, in: step,
@@ -68,50 +137,8 @@ struct ReviewRunTests {
         // Assert
         #expect(
             tally.line
-                == "once through at 92 BPM, guitar off: miss, kept going, slipped in the Bridge; "
-                + "2 clean at 82 BPM, 0 misses")
-    }
-
-    @Test func aCleanRunThroughIsAllAReviewsLineSays() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", runs: [true], by: sam, in: journal)
-
-        // Act
-        let tally = try journal.tally(of: step)
-
-        // Assert
-        #expect(tally.line == "once through at 80 BPM: clean")
-    }
-
-    @Test func onlyAReviewsFirstRunIsItsRun() throws {
-        // Arrange: kept going, then the part looped clean
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", runs: [false, true, true], by: sam, in: journal)
-
-        // Act
-        try journal.recordRunThrough(.keptGoing, slippedIn: nil, in: step)
-
-        // Assert
-        #expect(try journal.reviewRuns(for: sam).map(\.ending) == [.keptGoing])
-    }
-
-    @Test(arguments: [(true, ReviewRun.Ending.clean), (false, .keptGoing)])
-    func aRunWithNoEndingKeptReadsAsItsMark(clean: Bool, ending: ReviewRun.Ending) throws {
-        // Arrange: a miss from before endings were kept said nothing of
-        // stopping
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        _ = try Self.review("song:Song B", runs: [clean], by: sam, in: journal)
-
-        // Act
-        let runs = try journal.reviewRuns(for: sam)
-
-        // Assert
-        #expect(runs.map(\.ending) == [ending])
-        #expect(runs.map(\.slippedIn) == [nil])
+                == "once through at full speed (92 BPM), the song's guitar off: miss, kept going, "
+                + "slipped in the Bridge; 2 clean at 82 BPM, 0 misses")
     }
 
     @Test func reviewsComeOldestFirstAndNotAnotherPersons() throws {
@@ -119,11 +146,18 @@ struct ReviewRunTests {
         let journal = try Journal(url: nil)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        _ = try Self.review(
-            "song:Song C", runs: [true], by: sam, in: journal, at: Self.noon + 86_400)
-        _ = try Self.review("song:Song B", runs: [true], by: sam, in: journal)
-        _ = try Self.review("song:Song D", runs: [true], by: ana, in: journal)
-        _ = try Self.review("song:Song E", runs: [], by: sam, in: journal)
+        let clean = ReviewRun.Rating(kind: .review, ending: .clean)
+        try Self.runThrough(
+            clean: true, clean,
+            in: try Self.review("song:Song C", by: sam, in: journal, at: Self.noon + 86_400),
+            of: journal)
+        try Self.runThrough(
+            clean: true, clean, in: try Self.review("song:Song B", by: sam, in: journal),
+            of: journal)
+        try Self.runThrough(
+            clean: true, clean, in: try Self.review("song:Song D", by: ana, in: journal),
+            of: journal)
+        _ = try Self.review("song:Song E", by: sam, in: journal)
 
         // Act
         let runs = try journal.reviewRuns(for: sam)
@@ -132,21 +166,24 @@ struct ReviewRunTests {
         #expect(runs.map(\.item) == ["song:Song B", "song:Song C"])
     }
 
-    @Test func removingAPersonRemovesTheirReviewsEndings() throws {
+    @Test func removingAPersonRemovesTheirRunThroughs() throws {
         // Arrange
         let journal = try Journal(url: nil)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let anasStep = try Self.review("song:Song B", runs: [false], by: ana, in: journal)
-        let samsStep = try Self.review("song:Song B", runs: [false], by: sam, in: journal)
-        try journal.recordRunThrough(.stopped, slippedIn: nil, in: anasStep)
-        try journal.recordRunThrough(.stopped, slippedIn: nil, in: samsStep)
+        let stopped = ReviewRun.Rating(kind: .review, ending: .stopped)
+        try Self.runThrough(
+            clean: false, stopped, in: try Self.review("song:Song B", by: ana, in: journal),
+            of: journal)
+        try Self.runThrough(
+            clean: false, stopped, in: try Self.review("song:Song B", by: sam, in: journal),
+            of: journal)
 
         // Act
         try journal.remove(sam)
 
         // Assert: Ana's alone is left
-        #expect(try journal.archive().runThroughEndings.count == 1)
+        #expect(try journal.archive().runThroughs.count == 1)
         #expect(try journal.reviewRuns(for: ana).map(\.ending) == [.stopped])
     }
 }
