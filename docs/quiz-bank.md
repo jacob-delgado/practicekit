@@ -706,14 +706,14 @@ Ear-training questions start on a different root each time they play.
 
 | Question | Shown or played | Answer | Wrong choices | Why |
 |---|---|---|---|---|
-| What chord is this? | Chord box x32010 | C | Cm; D♭; F; B | Reading the chord box low string to high: C, E, G, C, E. Those are the notes of C major (C E G), with C lowest. |
-| What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 2, B fret 2, high E fret 0 | A | Am; B♭; D; A♭ | Reading the dots on the neck low string to high: A, E, A, C♯, E. Those are the notes of A major (A C♯ E), with A lowest. |
-| What chord is this? | Chord box 320003 | G | Gm; A♭; C; F♯ | Reading the chord box low string to high: G, B, D, G, B, G. Those are the notes of G major (G B D), with G lowest. |
-| What chord is this? | Dots: low E fret 0, A fret 2, D fret 2, G fret 1, B fret 0, high E fret 0 | E | Em; F; A; E♭ | Reading the dots on the neck low string to high: E, B, E, G♯, B, E. Those are the notes of E major (E G♯ B), with E lowest. |
-| What chord is this? | Chord box xx0232 | D | Dm; E♭; G; D♭ | Reading the chord box low string to high: D, A, D, F♯. Those are the notes of D major (D F♯ A), with D lowest. |
-| What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 2, B fret 1, high E fret 0 | Am | A; B♭m; Dm; G♯m | Reading the dots on the neck low string to high: A, E, A, C, E. Those are the notes of A minor (A C E), with A lowest. |
-| What chord is this? | Chord box 022000 | Em | E; Fm; Am; E♭m | Reading the chord box low string to high: E, B, E, G, B, E. Those are the notes of E minor (E G B), with E lowest. |
-| What chord is this? | Dots: low E muted, A muted, D fret 0, G fret 2, B fret 3, high E fret 1 | Dm | D; E♭m; Gm; C♯m | Reading the dots on the neck low string to high: D, A, D, F. Those are the notes of D minor (D F A), with D lowest. |
+| What chord is this? | Chord box x32010 | C | Am; G; Dm; A; E | Reading the chord box low string to high: C, E, G, C, E. Those are the notes of C major (C E G), with C lowest. |
+| What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 2, B fret 2, high E fret 0 | A | Am; D; E; Dm; C | Reading the dots on the neck low string to high: A, E, A, C♯, E. Those are the notes of A major (A C♯ E), with A lowest. |
+| What chord is this? | Chord box 320003 | G | Em; C; D; E; A | Reading the chord box low string to high: G, B, D, G, B, G. Those are the notes of G major (G B D), with G lowest. |
+| What chord is this? | Dots: low E fret 0, A fret 2, D fret 2, G fret 1, B fret 0, high E fret 0 | E | Em; Am; A; G; C | Reading the dots on the neck low string to high: E, B, E, G♯, B, E. Those are the notes of E major (E G♯ B), with E lowest. |
+| What chord is this? | Chord box xx0232 | D | Dm; A; G; E; Am | Reading the chord box low string to high: D, A, D, F♯. Those are the notes of D major (D F♯ A), with D lowest. |
+| What chord is this? | Dots: low E muted, A fret 0, D fret 2, G fret 2, B fret 1, high E fret 0 | Am | C; E; A; Dm; Em | Reading the dots on the neck low string to high: A, E, A, C, E. Those are the notes of A minor (A C E), with A lowest. |
+| What chord is this? | Chord box 022000 | Em | E; G; Am; C; D | Reading the chord box low string to high: E, B, E, G, B, E. Those are the notes of E minor (E G B), with E lowest. |
+| What chord is this? | Dots: low E muted, A muted, D fret 0, G fret 2, B fret 3, high E fret 1 | Dm | D; Am; A; C; Em | Reading the dots on the neck low string to high: D, A, D, F. Those are the notes of D minor (D F A), with D lowest. |
 | Which chord has the notes C E G? |  | C | Cm; D♭; F; B | C E G is C major: a major third (4 half steps) and a perfect fifth (7 half steps) above C. |
 | Which chord has the notes A C♯ E? |  | A | Am; B♭; D; A♭ | A C♯ E is A major: a major third (4 half steps) and a perfect fifth (7 half steps) above A. |
 | Which chord has the notes G B D? |  | G | Gm; A♭; C; F♯ | G B D is G major: a major third (4 half steps) and a perfect fifth (7 half steps) above G. |

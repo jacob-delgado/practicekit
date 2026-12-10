@@ -19,6 +19,21 @@ extension QuizBank {
 
     private static let firstChords = ["C", "G", "D", "A", "E", "Am", "Em", "Dm"]
 
+    /// Each first chord's wrong names: the other first chords, the shapes
+    /// it is mistaken for first. E and Em, D and Dm, A and Am are a finger
+    /// apart; Am is C with one finger moved and E's shape a string over;
+    /// G and Em share the low strings and a key.
+    private static let firstChordsMistaken: [String: [String]] = [
+        "C": ["Am", "G", "Dm", "A", "E"],
+        "G": ["Em", "C", "D", "E", "A"],
+        "D": ["Dm", "A", "G", "E", "Am"],
+        "A": ["Am", "D", "E", "Dm", "C"],
+        "E": ["Em", "Am", "A", "G", "C"],
+        "Am": ["C", "E", "A", "Dm", "Em"],
+        "Em": ["E", "G", "Am", "C", "D"],
+        "Dm": ["D", "Am", "A", "C", "Em"],
+    ]
+
     /// The rank a voicing's "What chord is this?" belongs to: by what the
     /// chord is, not how far up the neck it sits.
     static func rank(of entry: ChordVoicing) -> QuizRank {
@@ -99,7 +114,10 @@ extension QuizBank {
             let asDots = index % 2 == 1
             let level = rank(of: entry)
             let wrong =
-                entry.bass == nil ? wrongNames(for: entry.chord, at: level) : slashWrongNames(entry)
+                level == .beginner
+                ? firstChordsMistaken[entry.name] ?? []
+                : entry.bass == nil
+                    ? wrongNames(for: entry.chord, at: level) : slashWrongNames(entry)
             let shownAs = asDots ? "the dots on the neck" : "the chord box"
             return QuizQuestion(
                 id: "chords.shape.\(entry.id)", topic: .chords, rank: level,
