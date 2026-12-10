@@ -53,22 +53,32 @@ public struct ReviewTarget: Hashable, Sendable {
         public let path: String
         /// When it was last reviewed; nil if never.
         public let lastReviewed: Date?
-        /// Whether its last review stopped before the end.
-        public let stoppedLastTime: Bool
+        /// How many of its latest reviews stopped before the end, in a row.
+        public let stoppedInARow: Int
 
-        /// The song at `path`, last reviewed at `lastReviewed`, stopped
-        /// then or not.
-        public init(path: String, lastReviewed: Date?, stoppedLastTime: Bool = false) {
+        /// The song at `path`, last reviewed at `lastReviewed`, its latest
+        /// `stoppedInARow` reviews stopped.
+        public init(path: String, lastReviewed: Date?, stoppedInARow: Int = 0) {
             self.path = path
             self.lastReviewed = lastReviewed
-            self.stoppedLastTime = stoppedLastTime
+            self.stoppedInARow = stoppedInARow
         }
 
-        /// The song at `path`, with its last review of `runs`.
+        /// The song at `path`, with its reviews among `runs`.
         public init(path: String, runs: [Run]) {
-            let last = runs.filter { $0.path == path }.max { $0.playedAt < $1.playedAt }
+            let reviews = runs.filter { $0.path == path }.sorted { $0.playedAt < $1.playedAt }
             self.init(
-                path: path, lastReviewed: last?.playedAt, stoppedLastTime: last?.stopped == true)
+                path: path, lastReviewed: reviews.last?.playedAt,
+                stoppedInARow: reviews.reversed().prefix { $0.stopped }.count)
+        }
+
+        /// Whether its last review stopped before the end.
+        public var stoppedLastTime: Bool { stoppedInARow > 0 }
+
+        /// Whether it stopped often enough in a row under `rules` that it
+        /// is worth working on again: a learned song slipping away.
+        public func isSlipping(rules: PracticeRules) -> Bool {
+            stoppedInARow >= rules.stopsToMoveBack
         }
     }
 

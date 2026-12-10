@@ -79,7 +79,8 @@ final class SessionModel {
     /// far it is past full speed.
     private(set) var songBefore = SongPracticed()
     /// The review's song's practice before this session, when it isn't
-    /// the session's song: where a play-through was left off.
+    /// the session's song: where a play-through was left off, and how a
+    /// review's earlier reviews ended.
     private(set) var reviewSongBefore = SongPracticed()
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
@@ -714,7 +715,7 @@ extension SessionModel {
         if let review, review.path != songPath {
             problems.attempt(.notRead("where the review's song was left off")) { [self] in
                 reviewSongBefore = try SongPracticed(
-                    of: review.path, for: person, in: journal, before: record.startedAt,
+                    reviewOf: review.path, for: person, in: journal, before: record.startedAt,
                     inARow: rules.cleanToPass)
             }
         }

@@ -1,3 +1,5 @@
+import Journal
+import Library
 import Practice
 import SwiftUI
 
@@ -68,10 +70,12 @@ struct RunThroughCoach: View {
     }
 }
 
-/// How a rated run through went, and what comes after it.
+/// How a rated run through went, and what comes after it: for a learned
+/// song slipping away, a move back to Working On.
 struct RunThroughOutcome: View {
     let model: SessionModel
     @FocusedValue(\.player) private var player
+    @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -90,6 +94,15 @@ struct RunThroughOutcome: View {
             }
             if let part = model.slippedPart, let player {
                 loopButton(part, in: player)
+            }
+            if let slipping = model.slippingLine, let player, let songStatus {
+                if songStatus.status(of: player.song)?.canPlay == true {
+                    Text(slipping).fixedSize(horizontal: false, vertical: true)
+                    Button("Move to Working On") { songStatus.set(.workingOn, for: player.song) }
+                        .help("Move \(player.song.name) back to Working On in your songs")
+                } else {
+                    Text("\(player.song.name) is back in Working On.")
+                }
             }
         }
     }
@@ -181,6 +194,42 @@ struct RunThroughOutcome: View {
             session.runThroughSlipped(in: previewParts.songParts[2])
         }
         .focusedSceneValue(\.player, PlayerModel.preview())
+    }
+
+    #Preview("A learned song stopped again: back to Working On?") {
+        // The library's own groups, so the button moves the song there.
+        var status: SongStatusModel?
+        return coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
+            session.record(.miss)
+            session.record(.miss)
+        } prepared: { library in
+            stoppedReview(of: PreviewLibrary.typicalSong, in: library)
+            status = SongStatusModel(journal: library.journal, problems: library.problems)
+            status?.refresh(for: library.person)
+        }
+        .focusedSceneValue(\.player, PlayerModel.preview())
+        .environment(status)
+    }
+
+    /// A review of `song` last week in `library` that stopped.
+    @MainActor
+    private func stoppedReview(of song: Song, in library: PreviewLibrary) {
+        guard let journal = library.journal, let person = library.person else { return }
+        let lastWeek = Date.now.addingTimeInterval(-7 * 86_400)
+        library.problems.attempt(.notSaved("the preview's earlier review")) {
+            let session = try journal.startSession(
+                for: person, plannedMinutes: 10, songPath: nil,
+                steps: [
+                    SessionStep.Plan(
+                        kind: StepKind.review.rawValue, minutes: 10, title: song.name,
+                        item: PracticeItem.song(path: song.relativePath).key)
+                ],
+                at: lastWeek)
+            guard let step = session.orderedSteps.first else { return }
+            try journal.recordRep(
+                clean: false, coldRun: false, tempoBPM: 92, in: step, at: lastWeek + 60)
+            try journal.recordRunThrough(.stopped, slippedIn: nil, in: step)
+        }
     }
 
     #Preview("Review clean") {
