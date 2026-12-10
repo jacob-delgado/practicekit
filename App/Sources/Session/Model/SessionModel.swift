@@ -366,23 +366,20 @@ final class SessionModel {
         }
         if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
         // Only a step that plays the song has a first run.
-        if recorded.wasFirstRun { noteFirstRun(recorded.run, played: played, at: tempo, on: date) }
+        if recorded.wasFirstRun { noteFirstRun(played: played, at: tempo, on: date) }
+        keepReviewRun(recorded.run)
         if recorded.broughtHelp { noteHelpShown() }
         if rep == .clean, run.coach.hasPassed { noteLadder() }
     }
 
     /// Keeps how the step's first run was played, at `tempo` on `date`,
-    /// to compare the runs after it with; a review's run through is kept
-    /// in the journal as soon as it is marked.
-    private func noteFirstRun(
-        _ kind: RepCoach.Recorded.Run, played: HowPlayed, at tempo: Int?, on date: Date
-    ) {
+    /// to compare the runs after it with.
+    private func noteFirstRun(played: HowPlayed, at tempo: Int?, on date: Date) {
         firstRuns[run.index] = FirstRun(
             played: HowPlayed(
                 tempoBPM: tempo, fullSpeedBPM: songPlaying.fullSpeedBPM, guitar: played.guitar,
                 keyShift: played.keyShift, covering: played.covering, backing: played.backing),
             at: date)
-        if kind == .runThrough { keepRunThrough() }
     }
 
     /// The song plays over what it does now, where it played over

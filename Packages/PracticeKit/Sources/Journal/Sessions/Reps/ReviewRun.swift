@@ -33,6 +33,9 @@ public final class KeptRunThrough {
     public var slippedPartID: String?
     /// That part's name as it was then: "Bridge".
     public var slippedPartName: String?
+    /// The runs once more after the part it slipped in held, as the run
+    /// through was played: their ``RepRecord/id``s, in order.
+    public var onceMoreRepIDs: [UUID] = []
 
     /// `repID` of `personID`, the run through `item` at `playedAt`, as
     /// `rating` says.
@@ -205,6 +208,23 @@ extension Journal {
         try commit()
     }
 
+    /// Keeps `step`'s last rep as a run once more, as its run through was
+    /// played, after the part it slipped in held. Nothing for a step that
+    /// kept no run through.
+    public func keepOnceMore(in step: SessionStep) throws {
+        guard let kept = try keptRunThrough(of: step), let last = step.orderedReps.last,
+            last.id != kept.repID, !kept.onceMoreRepIDs.contains(last.id)
+        else { return }
+        kept.onceMoreRepIDs.append(last.id)
+        try commit()
+    }
+
+    /// `step`'s runs once more after its run through: their
+    /// ``RepRecord/id``s.
+    public func onceMoreRepIDs(in step: SessionStep) throws -> Set<UUID> {
+        Set(try keptRunThrough(of: step)?.onceMoreRepIDs ?? [])
+    }
+
     /// The run through kept for `step`, its first rep; nil for a step
     /// that kept none: any but a review, one not played yet, or one from
     /// before run throughs were kept.
@@ -227,8 +247,11 @@ extension Journal {
         let runID = run.id
         let guitarOff = try context.fetchCount(
             FetchDescriptor<GuitarOffRep>(predicate: #Predicate { $0.repID == runID }))
+        let onceMore = step.orderedReps.filter { kept.onceMoreRepIDs.contains($0.id) }.map {
+            StepTally.RunThrough.OnceMore(isClean: $0.isClean, tempoBPM: $0.tempoBPM)
+        }
         return StepTally.RunThrough(
-            kept.rating, tempoBPM: run.tempoBPM, isGuitarOff: guitarOff > 0)
+            kept.rating, tempoBPM: run.tempoBPM, isGuitarOff: guitarOff > 0, onceMore: onceMore)
     }
 
     /// `person`'s run throughs, oldest first: each review step's first

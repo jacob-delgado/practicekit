@@ -96,23 +96,35 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// How far Key moved the song from its recorded key; nil for one
         /// played as recorded, and in a report from before it was kept.
         public let keyShift: KeyShift?
+        /// A run that was more than a rep of its step.
+        public enum Run: String, Codable, Equatable, Sendable {
+            /// A review's run once more, as its run through was played,
+            /// after the part it slipped in held: said with the run through.
+            case onceMore
+        }
+
+        /// What more it was than a rep; nil for a rep, and in a report from
+        /// before it was kept.
+        public let run: Run?
 
         /// A rep, clean or not, cold or not, at `tempoBPM`, over `over`
         /// besides the step's own stretch, if anything, with the song moved
-        /// `keyShift`, if it was.
+        /// `keyShift`, if it was, and more than a rep as `run` says.
         public init(
             isClean: Bool, isColdRun: Bool, tempoBPM: Int?, over: StepTally.Over? = nil,
-            keyShift: KeyShift? = nil
+            keyShift: KeyShift? = nil, run: Run? = nil
         ) {
             self.isClean = isClean
             self.isColdRun = isColdRun
             self.tempoBPM = tempoBPM
             self.over = over
             self.keyShift = keyShift
+            self.run = run
         }
 
-        /// Whether it counts as the step's own: not over a passage.
-        var isOwn: Bool { over == nil }
+        /// Whether it counts as the step's own: not over a passage, nor a
+        /// review's run once more.
+        var isOwn: Bool { over == nil && run != .onceMore }
     }
 
     /// A lesson day in the report.
@@ -330,6 +342,7 @@ extension PracticeReport.Step {
         let tally = try journal.tally(of: step)
         let passageOf = try journal.passageOfEachRep(in: step)
         let keyShifts = try journal.keyShifts(ofRepsIn: step)
+        let onceMore = try journal.onceMoreRepIDs(in: step)
         self.init(
             kind: step.kind, plannedMinutes: step.plannedMinutes, clean: tally.clean,
             missed: tally.missed, title: title, cleanTempos: tally.cleanTempos,
@@ -338,7 +351,8 @@ extension PracticeReport.Step {
                 PracticeReport.Rep(
                     isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM,
                     over: passageOf[$0.id],
-                    keyShift: keyShifts[$0.id].map(KeyShift.init(semitones:)))
+                    keyShift: keyShifts[$0.id].map(KeyShift.init(semitones:)),
+                    run: onceMore.contains($0.id) ? .onceMore : nil)
             }, passages: tally.passages, runThrough: tally.runThrough)
     }
 }

@@ -394,6 +394,7 @@ extension Journal {
                 repID: record.repID, personID: record.personID, item: record.item,
                 playedAt: record.playedAt, rating: record.rating)
             run.id = record.id
+            run.onceMoreRepIDs = record.onceMoreRepIDs
             context.insert(run)
         }
         return new.count

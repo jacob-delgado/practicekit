@@ -25,6 +25,7 @@ extension PracticeReport.Step {
                 Self.say(misses: warm.filter { !$0.isClean }),
             ].compactMap { $0 }
             + tally.passages.map(\.line)
+            + (runThrough?.onceMoreLine.map { [$0] } ?? [])
             + tally.changeLines
         guard let first = parts.first else { return nil }
         return ([first.prefix(1).uppercased() + first.dropFirst()] + parts.dropFirst())

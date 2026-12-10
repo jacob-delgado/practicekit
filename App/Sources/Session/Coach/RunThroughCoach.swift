@@ -93,7 +93,10 @@ struct RunThroughOutcome: View {
             if let next = model.runThroughNext {
                 Text(next).fixedSize(horizontal: false, vertical: true)
             }
-            if let part = model.slippedPart, let player {
+            if let onceMore = model.onceMoreSaid {
+                Text(onceMore).fixedSize(horizontal: false, vertical: true)
+            }
+            if let part = model.slippedPart, let player, model.isRepairing {
                 LoopPart(player: player, part: part, bpm: model.slipLoopBPM)
             }
             if let slipping = model.slippingLine, let player, let songStatus {
@@ -178,6 +181,41 @@ struct RunThroughOutcome: View {
             session.runThroughSlipped(in: previewParts.songParts[2])
         }
         .focusedSceneValue(\.player, PlayerModel.preview())
+    }
+
+    #Preview("Review's bridge held: once more") {
+        coachPreview(on: .review) { session in
+            session.runsPlayed = previewParts
+            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+            session.record(.miss)
+            session.record(.miss)
+            session.runThroughSlipped(in: previewParts.songParts[2])
+            for _ in 1...3 { session.record(.clean) }
+        }
+        .focusedSceneValue(\.player, PlayerModel.preview())
+    }
+
+    #Preview("Review once more: missed, back to the loop") {
+        coachPreview(on: .review) { session in
+            session.runsPlayed = previewParts
+            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+            session.record(.miss)
+            session.record(.miss)
+            session.runThroughSlipped(in: previewParts.songParts[2])
+            for _ in 1...3 { session.record(.clean) }
+            session.record(.miss)
+        }
+    }
+
+    #Preview("Review once more: clean") {
+        coachPreview(on: .review) { session in
+            session.runsPlayed = previewParts
+            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+            session.record(.miss)
+            session.record(.miss)
+            session.runThroughSlipped(in: previewParts.songParts[2])
+            for _ in 1...4 { session.record(.clean) }
+        }
     }
 
     #Preview("A learned song stopped again: back to Working On?") {

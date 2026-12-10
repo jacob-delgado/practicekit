@@ -58,6 +58,39 @@ struct ReviewCoachTests {
         #expect(coach.hasPassed)
     }
 
+    @Test func onceTheLoopHoldsTheNextRunIsTheSongOnceMore() {
+        // Arrange: missed, then the part looped to 3 clean in a row
+        var coach = RepCoach(for: PracticeStep.review)
+        coach.record(.miss)
+        for _ in 1...3 { coach.record(.clean) }
+        let awaited = coach.awaitsOnceMore
+
+        // Act
+        let recorded = coach.record(.clean)
+
+        // Assert
+        #expect(awaited)
+        #expect(recorded?.run == .onceMore)
+        #expect(coach.onceMore == .clean)
+        #expect(coach.isDone)
+    }
+
+    @Test func aMissedOnceMoreGoesBackToTheLoop() {
+        // Arrange
+        var coach = RepCoach(for: PracticeStep.review)
+        coach.record(.miss)
+        for _ in 1...3 { coach.record(.clean) }
+
+        // Act
+        coach.record(.miss)
+
+        // Assert: 3 clean in a row again before another once more
+        #expect(coach.onceMore == .miss)
+        #expect(!coach.isDone && !coach.awaitsOnceMore && !coach.hasPassed)
+        for _ in 1...3 { coach.record(.clean) }
+        #expect(coach.awaitsOnceMore)
+    }
+
     @Test func aReviewsRunIsNotTheFirstRunTheSessionNames() throws {
         // Arrange: the review plays another song first, then the song
         var run = SessionRun(

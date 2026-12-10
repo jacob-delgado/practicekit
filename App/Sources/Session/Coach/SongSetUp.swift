@@ -58,9 +58,7 @@ struct LoopPart: View {
     var bpm: Int?
 
     var body: some View {
-        let start = max(0, part.seconds.lowerBound - player.barSeconds)
-        let end = part.seconds.upperBound + player.barSeconds
-        let loop = start...(player.durationSeconds > 0 ? min(end, player.durationSeconds) : end)
+        let loop = Self.loop(of: part, on: player)
         if !Self.isLooping(player, over: loop) || (bpm != nil && player.playingTempoBPM != bpm) {
             Button("Loop the \(part.name)" + (bpm.map { " at \($0) BPM" } ?? "")) {
                 player.setLoop(loop)
@@ -73,11 +71,51 @@ struct LoopPart: View {
         }
     }
 
-    /// Whether `player` loops `range`, give or take what setting it rounds.
-    private static func isLooping(_ player: PlayerModel, over range: ClosedRange<Double>) -> Bool {
-        guard let loop = player.loop else { return false }
+    /// The loop over `part` on `player`: from a bar before it to a bar
+    /// after, within the song.
+    static func loop(of part: SongFocus.Part, on player: PlayerModel) -> ClosedRange<Double> {
+        let start = max(0, part.seconds.lowerBound - player.barSeconds)
+        let end = part.seconds.upperBound + player.barSeconds
+        return start...(player.durationSeconds > 0 ? min(end, player.durationSeconds) : end)
+    }
+
+    /// Whether `player` loops `range`, give or take what setting it
+    /// rounds; with no range, whether it loops nothing.
+    static func isLooping(_ player: PlayerModel, over range: ClosedRange<Double>?) -> Bool {
+        guard let loop = player.loop, let range else { return player.loop == nil && range == nil }
         return abs(loop.lowerBound - range.lowerBound) < 0.01
             && abs(loop.upperBound - range.upperBound) < 0.01
+    }
+}
+
+/// Sets the song up as a review's run through was played, for its run
+/// once more after the part it slipped in held: the loop cleared, or for
+/// a run over one part, back on it; at the run's tempo, `bpm`; the
+/// song's guitar off for a review. Gone once it is. What was played
+/// before is forgotten.
+struct SetUpOnceMore: View {
+    let player: PlayerModel
+    let part: SongFocus.Part?
+    let bpm: Int
+    let guitarOff: Bool
+
+    var body: some View {
+        let loop = part.map { LoopPart.loop(of: $0, on: player) }
+        let isSet =
+            LoopPart.isLooping(player, over: loop) && player.playingTempoBPM == bpm
+            && (!guitarOff || player.guitarIsSilent)
+        if !isSet {
+            let what = part.map { "the \($0.name)" } ?? "the Whole Song"
+            Button("Play \(what) at \(bpm) BPM") {
+                player.setLoop(loop)
+                player.play(atBPM: bpm)
+                if guitarOff { player.turnGuitarOff() }
+                player.forgetPlayed()
+            }
+            .help(
+                "Clear the loop and play \(what) at \(bpm) BPM, as the run was"
+                    + (guitarOff ? ", with the song's guitar off" : ""))
+        }
     }
 }
 

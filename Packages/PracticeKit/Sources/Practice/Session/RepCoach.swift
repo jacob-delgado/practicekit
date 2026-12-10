@@ -51,9 +51,12 @@ public struct RepCoach: Equatable, Sendable {
         /// The next try is a review's run through its song, rated on its
         /// own.
         case awaitingRunThrough
+        /// The part a review's run slipped in held, clean in a row: the
+        /// next try plays it as the run did, once more.
+        case awaitingOnceMore
         /// Taking no more: a coach for the cold run alone, once the day's
         /// cold run is played, in its step or earlier, or a review's whose
-        /// run through was clean.
+        /// run through, or once more after it, was clean.
         case done
     }
 
@@ -81,6 +84,9 @@ public struct RepCoach: Equatable, Sendable {
             case firstRun
             /// A review's run through its song, rated on its own.
             case runThrough
+            /// A review's run as the run through was, once more, after the
+            /// part it slipped in held.
+            case onceMore
             /// An ordinary rep.
             case rep
         }
@@ -92,9 +98,9 @@ public struct RepCoach: Equatable, Sendable {
 
         /// Whether it was the cold run.
         public var wasColdRun: Bool { run == .coldRun }
-        /// Whether it was the first run: the cold run, or a later sitting's
-        /// first run after it.
-        public var wasFirstRun: Bool { run != .rep }
+        /// Whether it was the first run: the cold run, a later sitting's
+        /// first run after it, or a review's run through.
+        public var wasFirstRun: Bool { [.coldRun, .firstRun, .runThrough].contains(run) }
     }
 
     /// Where the coach is.
@@ -105,6 +111,8 @@ public struct RepCoach: Equatable, Sendable {
     /// or its first run after the day's cold run came earlier. Nil for an
     /// item that never starts cold, like a warm-up or a scale.
     public private(set) var firstRun: Rep?
+    /// How a review's last run once more went, once played.
+    public private(set) var onceMore: Rep?
     /// What of its song the last run was played over; nil before a run
     /// that says, and for an item that isn't a song.
     private var stretch: PlayedStretch?
@@ -178,11 +186,14 @@ public struct RepCoach: Equatable, Sendable {
     public var awaitsFirstRun: Bool {
         switch phase {
         case .awaitingColdRun, .awaitingFirstRun: true
-        case .awaitingRunThrough, .counting, .done: false
+        case .awaitingRunThrough, .counting, .awaitingOnceMore, .done: false
         }
     }
     /// Whether the next try is a review's run through its song.
     public var awaitsRunThrough: Bool { phase == .awaitingRunThrough }
+    /// Whether the next try is a review's run once more, the part it
+    /// slipped in having held.
+    public var awaitsOnceMore: Bool { phase == .awaitingOnceMore }
     /// Whether it takes no more runs: one for the cold run alone, once the
     /// day's cold run is played.
     public var isDone: Bool { phase == .done }
@@ -248,6 +259,13 @@ public struct RepCoach: Equatable, Sendable {
             firstRun = rep
             phase = rep == .clean ? .done : .counting(streak: 0, missesInARow: 0)
             return Recorded(run: .runThrough, broughtHelp: false)
+        case .awaitingOnceMore:
+            onceMore = rep
+            reps.append(rep)
+            // Missed, the part goes back to its loop, to hold again.
+            if rep == .miss { bestOwnStreak = 0 }
+            phase = rep == .clean ? .done : .counting(streak: 0, missesInARow: 1)
+            return Recorded(run: .onceMore, broughtHelp: false)
         case .counting(let streak, let misses):
             return count(rep, afterStreak: streak, misses: misses)
         case .done:
@@ -293,6 +311,7 @@ public struct RepCoach: Equatable, Sendable {
             if stretch.map(own.includes) ?? true {
                 bestOwnStreak = max(bestOwnStreak, streak + 1)
             }
+            if runs == .runThroughThenReps, hasPassed { phase = .awaitingOnceMore }
             return Recorded(run: .rep, broughtHelp: false)
         case .miss:
             phase = .counting(streak: 0, missesInARow: misses + 1)
