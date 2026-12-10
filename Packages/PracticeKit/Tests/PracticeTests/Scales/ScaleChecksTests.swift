@@ -207,4 +207,53 @@ struct ScaleChecksTests {
         #expect(parts.scale.tempoBPM == 80)
         #expect(parts.mode.tempoBPM == 80)
     }
+
+    /// A scale an earlier version offered, as its saved id names it.
+    private static func noLongerAScale(
+        passedOn: Int?, coldRuns: [(day: Int, clean: Bool)] = []
+    )
+        -> ScaleHistory
+    {
+        ScaleHistory(
+            scaleID: "0-major-6", passedAt: passedOn.map(day), reviewedAt: nil,
+            coldRuns: coldRuns.map { ScaleHistory.ColdRun(at: day($0.day), isClean: $0.clean) })
+    }
+
+    @Test func aScaleNoLongerOfferedIsNeverTheOneChecked() {
+        // Arrange: C major position 6, passed before A minor pentatonic
+        let histories = [Self.noLongerAScale(passedOn: -5), Self.history()]
+
+        // Act
+        let check = Self.check(histories, onDay: 1)
+
+        // Assert
+        #expect(check == Self.aMinor)
+    }
+
+    @Test func aScaleNoLongerOfferedIsNeverTheOneReviewed() {
+        // Arrange: both in the weekly turn, C major position 6 seen first
+        let histories = [Self.noLongerAScale(passedOn: -5), Self.history()]
+
+        // Act
+        let review = ScalePath.seenLongestAgo(histories, on: Self.day(60), calendar: Self.calendar)
+
+        // Assert
+        #expect(review == Self.aMinor)
+    }
+
+    @Test func aScaleNoLongerOfferedIsNeverTheOneLearnedAgain() throws {
+        // Arrange: it and D Dorian, off the path, both slipped
+        let dorian = try #require(ScaleStep(id: "2-dorian-1"))
+        let histories =
+            [
+                Self.noLongerAScale(passedOn: nil, coldRuns: [(day: 1, clean: false)]),
+                Self.history(dorian, passedOn: nil, coldRuns: [(day: 1, clean: false)]),
+            ] + ScalePath.beginner.map { Self.history($0) }
+
+        // Act
+        let next = ScalePath.nextToLearn(histories)
+
+        // Assert
+        #expect(next == dorian)
+    }
 }

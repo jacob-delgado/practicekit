@@ -281,7 +281,7 @@ public enum ScalePath {
         _ histories: [ScaleHistory], on date: Date, rules: PracticeRules = PracticeRules(),
         path: [ScaleStep] = beginner, calendar: Calendar = .current
     ) -> ScaleStep? {
-        let turn = histories.compactMap { history in
+        let turn = histories.ofScalesOffered.compactMap { history in
             history.isInWeeklyTurn(on: date, rules: rules, calendar: calendar)
                 ? history.lastSeen.map { (history.scaleID, $0) } : nil
         }

@@ -117,7 +117,7 @@ extension ScalePath {
         _ histories: [ScaleHistory], on date: Date, rules: PracticeRules = PracticeRules(),
         path: [ScaleStep] = beginner, calendar: Calendar = .current
     ) -> ScaleStep? {
-        let due = histories.compactMap { history in
+        let due = histories.ofScalesOffered.compactMap { history in
             history.checkDue(on: date, rules: rules, calendar: calendar).map { (history, $0) }
         }
         return
@@ -131,7 +131,7 @@ extension ScalePath {
     /// The scale that slipped to learn again before any new one: the
     /// path's first, else the one off it first by name.
     static func relearn(_ histories: [ScaleHistory], path: [ScaleStep]) -> ScaleStep? {
-        histories.filter(\.hasSlipped)
+        histories.ofScalesOffered.filter(\.hasSlipped)
             .min {
                 (rank($0.scaleID, on: path), $0.scaleID) < (rank($1.scaleID, on: path), $1.scaleID)
             }
@@ -143,4 +143,11 @@ extension ScalePath {
     static func rank(_ scaleID: String, on path: [ScaleStep]) -> Int {
         path.firstIndex { $0.id == scaleID } ?? path.count
     }
+}
+
+extension [ScaleHistory] {
+    /// The histories of scales still offered, leaving out an id an earlier
+    /// version saved for a position it no longer has: picked first, it
+    /// would name no scale and hold up the rest.
+    var ofScalesOffered: [ScaleHistory] { filter { ScaleStep(id: $0.scaleID) != nil } }
 }
