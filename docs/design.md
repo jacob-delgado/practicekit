@@ -655,8 +655,9 @@ Session menu's Clean and Miss take those names while it asks, and
 neither is a default button, as both are the person's call. Then "Where
 did it slip?" lists the song's confirmed sections as buttons, two of the
 same name told apart by where they start ("Chorus, 0:40"), and **Skip**
-(Delete, or Escape) passes; a song with none skips the question, and a
-run through one part slipped in it. Paused, it takes
+(Delete, or Escape) passes; a song with none skips the question, one
+with a single section asks too, as the slip may have been outside it,
+and a run through one part slipped in it. Paused, it takes
 no answer. The journal keeps how it ended and where, beside the run.
 Rated, the coach says what it means: clean, "You still know Harbor
 Road. Go on with Next Step (⌘→)." (a play-through's says only the

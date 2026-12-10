@@ -700,7 +700,8 @@ extension SessionModel {
             case .ended(let miss):
                 try run.answerRunThrough(
                     miss,
-                    parts: reviewPart.map { [$0] } ?? runsPlayed?.songParts ?? [])
+                    over: reviewPart.map { .part($0) }
+                        ?? .song(parts: runsPlayed?.songParts ?? []))
             case .slipped(let part):
                 try run.runThroughSlipped(in: part)
             }
