@@ -82,11 +82,13 @@ final class TodayModel {
         let sitting: Sitting
         let songToday: SessionPlan.SongToday
         let launchTunedAt: Date?
-        let reviewLengths: [RunThroughLength?]
         let rules: PracticeRules
     }
     /// What the plan showing was suggested for.
     @ObservationIgnored private var plannedFor: PlanInputs?
+    /// How long the reviews' runs through took when the plan showing was
+    /// suggested: read after it, from the songs' files.
+    @ObservationIgnored private var plannedReviewLengths: [RunThroughLength?] = []
     /// Whether the plan showing was suggested with the guitar tuned within
     /// the hour, or due a tune.
     @ObservationIgnored private var plannedTuning: SessionPlan.Tuning?
@@ -217,21 +219,25 @@ final class TodayModel {
         // chosen) keep the plan and the person's edits to it.
         let inputs = PlanInputs(
             focus: focus, minutes: minutes, sitting: sitting, songToday: songToday,
-            launchTunedAt: launchTunedAt, reviewLengths: reviewLengths, rules: rules)
+            launchTunedAt: launchTunedAt, rules: rules)
         let tuning = SessionPlan.Tuning(launchTunedAt: launchTunedAt, now: .now)
-        // The hour after tuning passing doesn't replace a plan the person
-        // edited, or is editing in Edit Plan, whose edits the plan as
-        // suggested doesn't show yet; one as suggested is suggested again,
-        // opening by tuning, once the sheet closes.
-        let tuningLapsed =
-            tuning != plannedTuning && draft?.isEdited == false && !isEditingPlan
-        guard inputs != plannedFor || draft == nil || tuningLapsed else { return }
+        // The hour after tuning passing, or a review's song length read
+        // late (from a sleeping disk, say), doesn't replace a plan the
+        // person edited, or is editing in Edit Plan, whose edits the plan
+        // as suggested doesn't show yet; one as suggested is suggested
+        // again, opening by tuning or fitting its reviews, once the sheet
+        // closes.
+        let canRefit = draft?.isEdited == false && !isEditingPlan
+        let refits =
+            canRefit && (tuning != plannedTuning || reviewLengths != plannedReviewLengths)
+        guard inputs != plannedFor || draft == nil || refits else { return }
         do {
             let steps = try SessionPlan.suggest(
                 minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules,
                 songToday: songToday, tuning: tuning, reviewLengths: reviewLengths)
             show(.ready(PlanDraft(suggested: steps)), for: inputs)
             plannedTuning = tuning
+            plannedReviewLengths = reviewLengths
         } catch SessionPlan.Failure.tooShort(let minimum) {
             show(.waiting("A session is at least \(minimum) minutes."), for: nil)
         } catch {
