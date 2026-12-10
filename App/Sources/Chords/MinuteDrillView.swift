@@ -55,7 +55,7 @@ struct MinuteDrillView: View {
             case .chosen(_, .counting):
                 counting
             case .chosen(_, .saved(let saved)):
-                Text("Saved \(saved).")
+                Text("Saved: \(saved == 1 ? "1 clean change" : "\(saved) clean changes").")
                 Button("Another Minute") { countedIn { model.startDrill(countIn: $0) } }
             }
         }
