@@ -330,8 +330,9 @@ final class TodayModel {
         let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
+        let reviewRuns = try journal.reviewRuns(for: person).compactMap(Self.reviewRun)
         learnedSongs = try journal.statuses(for: person).filter(\.value.canPlay).keys.sorted()
-            .map { ReviewTarget.LearnedSong(path: $0, lastReviewed: nil) }
+            .map { ReviewTarget.LearnedSong(path: $0, runs: reviewRuns) }
         let sessions = try journal.sessions(
             for: person, in: DateInterval(start: .distantPast, end: now))
         var seen = Set<String>()
@@ -353,6 +354,13 @@ final class TodayModel {
         guard let songPath else { return nil }
         let fullSpeed = songs.first { $0.relativePath == songPath }?.info.fullSpeedBPM
         return heldLines?.sectionAhead(ofSong: songPath, by: rules.tempoUp, fullSpeedBPM: fullSpeed)
+    }
+
+    /// A review's run as the plan reads it: of a song, stopped or not;
+    /// nil for a review of anything else, which reviews no longer play.
+    private static func reviewRun(_ run: ReviewRun) -> ReviewTarget.Run? {
+        guard case .song(let path) = PracticeItem(key: run.item) else { return nil }
+        return ReviewTarget.Run(path: path, playedAt: run.playedAt, stopped: run.ending == .stopped)
     }
 
     /// What the plan's open steps stand for: the path's scale, and the

@@ -81,4 +81,26 @@ struct ReviewTargetTests {
         // Act & Assert
         #expect(ReviewTarget.inOrder(learned: [], recentSongs: [], todaysSong: nil).isEmpty)
     }
+
+    @Test func aLearnedSongTakesItsLastReviewFromItsRuns() {
+        // Arrange: Song B stopped, then kept going; Song C stopped last
+        let runs = [
+            ReviewTarget.Run(path: "Song B", playedAt: Self.day(1), stopped: true),
+            ReviewTarget.Run(path: "Song C", playedAt: Self.day(2), stopped: true),
+            ReviewTarget.Run(path: "Song B", playedAt: Self.day(3), stopped: false),
+        ]
+
+        // Act
+        let songB = ReviewTarget.LearnedSong(path: "Song B", runs: runs)
+        let songC = ReviewTarget.LearnedSong(path: "Song C", runs: runs)
+        let songD = ReviewTarget.LearnedSong(path: "Song D", runs: runs)
+
+        // Assert
+        #expect(songB == ReviewTarget.LearnedSong(path: "Song B", lastReviewed: Self.day(3)))
+        #expect(
+            songC
+                == ReviewTarget.LearnedSong(
+                    path: "Song C", lastReviewed: Self.day(2), stoppedLastTime: true))
+        #expect(songD == ReviewTarget.LearnedSong(path: "Song D", lastReviewed: nil))
+    }
 }

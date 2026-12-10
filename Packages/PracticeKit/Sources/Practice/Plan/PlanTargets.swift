@@ -30,6 +30,23 @@ public struct ReviewTarget: Hashable, Sendable {
         case playThrough
     }
 
+    /// One past review's run through its song.
+    public struct Run: Equatable, Sendable {
+        /// The song's path in the library.
+        public let path: String
+        /// When it was played.
+        public let playedAt: Date
+        /// Whether it stopped before the end.
+        public let stopped: Bool
+
+        /// The run of the song at `path` at `playedAt`, stopped or not.
+        public init(path: String, playedAt: Date, stopped: Bool) {
+            self.path = path
+            self.playedAt = playedAt
+            self.stopped = stopped
+        }
+    }
+
     /// A song the person can play, with how its reviews went.
     public struct LearnedSong: Equatable, Sendable {
         /// The song's path in the library.
@@ -45,6 +62,13 @@ public struct ReviewTarget: Hashable, Sendable {
             self.path = path
             self.lastReviewed = lastReviewed
             self.stoppedLastTime = stoppedLastTime
+        }
+
+        /// The song at `path`, with its last review of `runs`.
+        public init(path: String, runs: [Run]) {
+            let last = runs.filter { $0.path == path }.max { $0.playedAt < $1.playedAt }
+            self.init(
+                path: path, lastReviewed: last?.playedAt, stoppedLastTime: last?.stopped == true)
         }
     }
 
