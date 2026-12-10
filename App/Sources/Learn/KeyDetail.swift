@@ -25,7 +25,7 @@ struct KeyDetail: View {
                     .accessibilityLabel(Spelling.spoken("Also written \(other.name)"))
             }
             Text(
-                "\(key.signatureName). Relative minor \(key.relativeMinorName) minor. Beside it on the circle: \(named(key.neighbors.subdominant)), a fifth below, and \(named(key.neighbors.dominant)), a fifth above. Their chords, \(cadence[1]) and \(cadence[2]), are its IV and V."
+                "\(key.signatureName). Relative minor \(key.relativeMinorName) minor. Beside it on the circle: \(named(key.neighbors.subdominant)), a fifth below, and \(named(key.neighbors.dominant)), a fifth above. Their chords, \(key.neighborChords[0]) and \(key.neighborChords[1]), are its IV and V."
             )
             .fixedSize(horizontal: false, vertical: true)
             if !songs.isEmpty {
@@ -117,6 +117,10 @@ private func keyDetailPreview(
 
 #Preview("F♯ major: a neighbor written the other way") {
     keyDetailPreview(Key(PitchClass(6)))
+}
+
+#Preview("C♯ major: its V chord G♯, its key A♭") {
+    keyDetailPreview(Key(named: "C♯") ?? Key(PitchClass(1)))
 }
 
 #Preview("G major, at the panel's narrowest") {
