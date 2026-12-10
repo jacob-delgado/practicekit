@@ -34,6 +34,8 @@ public final class SongFileReads {
     private var unread: [(file: URL, state: Unread)] = []
     /// Files damaged and set aside as they were read, to say.
     private var setAside: [(what: String, name: String)] = []
+    /// Files read, to say no more that they couldn't be.
+    private var readSinceSaid: [URL] = []
 
     /// Reads that say what fails in `problems`.
     public init(problems: LibraryProblems) {
@@ -49,6 +51,7 @@ public final class SongFileReads {
         let earlier = take(file)
         do {
             try read()
+            readSinceSaid.append(file)
         } catch SongFile.Failure.damaged(let name) {
             setAside.append((what, name))
         } catch {
@@ -59,8 +62,11 @@ public final class SongFileReads {
     }
 
     /// Says the files that couldn't be read and haven't been said, and
-    /// those set aside; Try Again reads each again.
+    /// those set aside; Try Again reads each again. A file read is said
+    /// no more to be unread.
     public func sayUnread() {
+        for file in readSinceSaid { problems.noteRead(file) }
+        readSinceSaid = []
         for (what, name) in setAside { problems.noteDamaged(what, keptAs: name) }
         setAside = []
         for index in unread.indices where !unread[index].state.isSaid {
