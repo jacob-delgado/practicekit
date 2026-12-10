@@ -118,6 +118,22 @@ struct SongFileReadsTests {
         #expect(!reads.allowsChange(to: Self.sections, .isNotMade))
     }
 
+    @Test func aChangeThatLastsUntilLeftIsSaidAgainAfterTryAgainFails() {
+        // Arrange: a fader moved, its refusal said, Try Again failed
+        let problems = LibraryProblems()
+        let reads = Self.unreadSections(problems)
+        _ = reads.allowsChange(to: Self.sections, .lastsUntilLeft)
+        problems.tryAgain()
+
+        // Act: moved again
+        _ = reads.allowsChange(to: Self.sections, .lastsUntilLeft)
+
+        // Assert: it says again that the change won't be kept
+        #expect(
+            problems.message?.contains(
+                "Your change to Song A's sections lasts only until you leave the song") == true)
+    }
+
     @Test func aChangeThatLastsUntilTheSongIsLeftIsSaidOnce() {
         // Arrange: a fader moved, its refusal said and dismissed
         let problems = LibraryProblems()

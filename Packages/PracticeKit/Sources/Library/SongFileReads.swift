@@ -108,7 +108,8 @@ public final class SongFileReads {
 
     /// Reads `file` again, if it is still unread: one read is no longer
     /// unread, one damaged is set aside and said, and one that still can't
-    /// be read throws.
+    /// be read throws, its next change that lasts until the song is left
+    /// said again, as the read's failure is said in the refusal's place.
     private func readAgain(_ file: URL) throws {
         guard let state = take(file) else { return }
         do {
@@ -116,6 +117,8 @@ public final class SongFileReads {
         } catch SongFile.Failure.damaged(let name) {
             problems.noteDamaged(state.what, keptAs: name)
         } catch {
+            var state = state
+            state.isLastingChangeSaid = false
             unread.append((file, state))
             throw error
         }
