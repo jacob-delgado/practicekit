@@ -59,8 +59,8 @@ extension PlayerModel {
     }
 
     /// Notes the song playing on from `start` to `end` over the loop as it
-    /// is, at its tempo now and with its guitar part as it is now; not a
-    /// jump, back by a loop's end or a seek, or along by a seek.
+    /// is, at its tempo, with its guitar part and in its key as they are
+    /// now; not a jump, back by a loop's end or a seek, or along by a seek.
     func notePlayed(from start: Double, to end: Double) {
         guard isPlaying, end > start, end - start < 1 else { return }
         if playedSinceRun == nil {
@@ -68,7 +68,8 @@ extension PlayerModel {
         }
         playedSinceRun?.played(
             from: start, to: end, over: loopCovers,
-            sounding: PlayedSound(tempoBPM: playingTempoBPM, guitarHeard: !guitarIsSilent))
+            sounding: PlayedSound(
+                tempoBPM: playingTempoBPM, guitarHeard: !guitarIsSilent, keyShift: keyShift))
     }
 
     /// The rig the section playing calls for, when rigs follow sections.

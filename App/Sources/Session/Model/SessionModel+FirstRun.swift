@@ -155,7 +155,8 @@ extension SessionModel {
 extension SessionModel {
     /// How the run being marked `rep` was played since the last run: over
     /// the stretch played longest, at the slowest tempo of its last pass,
-    /// and with the guitar off only if it was off all that pass; with
+    /// with the guitar off only if it was off all that pass, and in the
+    /// song's key only if Key didn't move it in that pass; with
     /// nothing played, as the song plays now. Nothing of the song in a
     /// step that doesn't play it.
     func played(forRun rep: Rep) -> HowPlayed {
@@ -167,6 +168,7 @@ extension SessionModel {
         if let sound = since.sound {
             if let slowest = sound.slowestBPM { played.tempoBPM = slowest }
             played.guitar = sound.heardTheGuitar ? .heard : .silent
+            played.keyShift = sound.keyShift
         }
         return played
     }
