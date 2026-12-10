@@ -33,6 +33,9 @@ public final class PracticePlayer {
     private let output: Output
     private lazy var recorder = TakeRecorder(engine: engine)
     private var offlineTakeStart: Int?
+    /// When a take recorded now began: only a block played after it places
+    /// the take.
+    private var takeSince = PublishedAnchor.Moment(seek: 0, hostSeconds: 0)
     /// Samples per second of the song.
     public let sampleRate: Double
     /// The song's length in frames.
@@ -217,8 +220,11 @@ public final class PracticePlayer {
         set { control.takeVolume = newValue }
     }
 
-    /// Which song frame was heard when, from the latest block played.
-    public var anchor: TakeAnchor? { shared.anchor.withLock { $0 } }
+    /// Which song frame was heard when, from the latest block played since
+    /// the take began.
+    private var anchor: TakeAnchor? {
+        shared.anchor.withLock { $0 }.flatMap { $0.places(since: takeSince) }
+    }
 
     /// Why recording could not start.
     public enum RecordingFailure: Error {
@@ -234,6 +240,8 @@ public final class PracticePlayer {
     /// Starts recording input `channel` (0 for input 1) along with the song.
     /// Offline (in tests) it records silence, as there is no input.
     public func startRecording(channel: Int) throws(RecordingFailure) {
+        takeSince = PublishedAnchor.Moment(
+            seek: seekGeneration, hostSeconds: RenderShared.hostNow())
         guard output == .speakers else {
             offlineTakeStart = position
             return
@@ -317,6 +325,27 @@ public final class PracticePlayer {
     }
 }
 
+/// Which song frame was heard when, as the audio thread published it, and
+/// when it did: a take is placed only by a block played after it began.
+private struct PublishedAnchor: Sendable {
+    /// A moment in the player's life: the latest seek asked for, or played
+    /// after, and the host clock in seconds.
+    struct Moment: Sendable {
+        let seek: Int
+        let hostSeconds: Double
+    }
+
+    let anchor: TakeAnchor
+    let at: Moment
+
+    /// The anchor, if it was played after `moment`: a block from before a
+    /// pause, or from before the jump a take counted in begins with, would
+    /// place the take where the song no longer is.
+    func places(since moment: Moment) -> TakeAnchor? {
+        at.seek >= moment.seek && at.hostSeconds >= moment.hostSeconds ? anchor : nil
+    }
+}
+
 /// A take list as handed to the audio thread, numbered in the order handed.
 private struct HandedTakes: Sendable {
     let list: TakeList
@@ -340,7 +369,7 @@ private final class RenderShared: @unchecked Sendable {
     /// once it has let go of every earlier list.
     let takenGeneration = Atomic<Int>(0)
     /// Which song frame was heard when, from the latest block.
-    let anchor = Mutex<TakeAnchor?>(nil)
+    let anchor = Mutex<PublishedAnchor?>(nil)
     private var usedTakes: TakeList?
     /// Where the song is heard, from the latest block.
     let playhead: Mutex<PlayheadStamp>
@@ -398,7 +427,11 @@ private final class RenderShared: @unchecked Sendable {
             hostSeconds: start + Double(heard.outputFrame) / renderer.sampleRate,
             source: Double(heard.source), speed: lastControl.speed,
             sampleRate: renderer.sampleRate)
-        _ = self.anchor.withLockIfAvailable { $0 = anchor }
+        let published = PublishedAnchor(
+            anchor: anchor,
+            at: PublishedAnchor.Moment(
+                seek: renderer.appliedSeekGeneration, hostSeconds: Self.hostNow()))
+        _ = self.anchor.withLockIfAvailable { $0 = published }
     }
 
     func renderBlock() -> AVAudioSourceNodeRenderBlock {
