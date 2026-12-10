@@ -645,7 +645,9 @@ was left off, the tempo it last held clean in a row, or else last
 played at ("Play Morning Light once, start to finish, at 80 BPM, where
 you left off. …"), the song set to it as the step begins and **Set 80
 BPM** while it plays at another; today's song plays as the session left
-it. Clean is what a listener would hear: "Clean:
+it. A review with no song of the library's to play (none can play yet)
+asks for any the person knows: "Play a song you know once with the
+band, start to finish. …". Clean is what a listener would hear: "Clean:
 nothing a listener would notice. Unsure? Call it a miss." A miss asks how it ended, on the same
 two keys, as a page-turner pedal sends no others: "Did you keep going to
 the end?", **Kept Going** (Return) or **Stopped** (Delete), with what
