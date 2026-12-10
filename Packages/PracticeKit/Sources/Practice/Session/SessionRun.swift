@@ -110,6 +110,16 @@ public struct SessionRun: Equatable, Sendable {
     }
     /// The step on now's run through, when it is a review.
     public var runThrough: RunThrough? { runThroughs[index] }
+
+    /// The step whose first run the session names: the one that played
+    /// the day's cold run when it did, else the first that has a first run,
+    /// but for a review, whose run is another song's or a test of its own.
+    /// By place, not by order of steps: a person can skip ahead to a later
+    /// song step for the cold run and come back to an earlier one warm.
+    public var namedFirstRunStep: Int? {
+        coaches.firstIndex { $0.coldRun != nil }
+            ?? coaches.indices.first { steps[$0].step != .review && coaches[$0].firstRun != nil }
+    }
     /// Whether there is a step before this one to go to.
     public var canGoBack: Bool { isUnderway && index > 0 }
     /// Whether there is a step after this one to go to.

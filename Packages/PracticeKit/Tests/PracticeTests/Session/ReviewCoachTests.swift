@@ -58,6 +58,26 @@ struct ReviewCoachTests {
         #expect(coach.hasPassed)
     }
 
+    @Test func aReviewsRunIsNotTheFirstRunTheSessionNames() throws {
+        // Arrange: the review plays another song first, then the song
+        var run = SessionRun(
+            plan: try PlanDraft(suggested: [
+                PlannedStep(.review, minutes: 5),
+                PlannedStep(.song(.whole(path: "Song A")), minutes: 5),
+            ]).approve(),
+            at: Self.start)
+        try run.record(.clean)
+        let afterTheReview = run.namedFirstRunStep
+
+        // Act
+        try run.go(to: 1, at: Self.start + 300)
+        try run.record(.miss)
+
+        // Assert
+        #expect(afterTheReview == nil)
+        #expect(run.namedFirstRunStep == 1)
+    }
+
     @Test func aMissedRunAsksHowItEndedBeforeAnotherRunCounts() throws {
         // Arrange
         var run = try Self.run()
