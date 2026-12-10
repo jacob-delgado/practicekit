@@ -64,7 +64,7 @@ rules matter they live in the package as value types with tests.
 | Today's plan | `waiting(sentence)`, `ready(PlanDraft)`, the draft as edited in Edit Plan until a new choice suggests another | `TodayModel.PlanState` (app) | `DrillStepUITests`, `PlanUITests` |
 | Rep coach | `awaitingColdRun`, `counting(streak:, missesInARow:)`; passed once the best streak reaches the method's number | `RepCoach.Phase` (Practice) | `RepCoachTests`, `SessionRunTests` |
 | Rig play timing | `off`, `offInSession`, `freePlay(since:)`, `inSession` | `PlayTiming` (Practice) | `PlayTimingTests` |
-| Changes minute | `none`, or `chosen(change, ready \| running(until:) \| held(remaining:) \| counting \| saved(count))`; held while the session isn't running | `MinuteDrill` (Practice) | `MinuteDrillTests`, `DrillChoiceUITests` |
+| Changes minute | `none`, or `chosen(change, ready \| running(until:) \| held(remaining:) \| counting \| saved(count))`; held while the session isn't running | `MinuteDrill` (Practice) | `MinuteDrillTests`, `ChordPairUITests` |
 | Scale step | `learning(step, passed:)`, `passed(step, next:)`, `review(step, minute:, coldRun:)`, `pathDone`, `failed(sentence)`; the path's scale or the one chosen, after a passed scale due from memory | `ScaleModel.Mode` (app) | `ScaleStepUITests`, `DrillChoiceUITests` |
 | Scale review minute | `ready`, `countingIn(until:, minute:)`, `running(until:)`, `held(remaining:)`, `over`; held while the session isn't running | `ReviewMinute` (Practice) | `ReviewMinuteTests`, `ScaleStepUITests` |
 | Coach help | `hidden`, `offered(reason, suggestions, taken:)`; leaves with its step | `CoachHelp` (Practice) | `SessionRunTests` |
