@@ -91,4 +91,18 @@ struct ModeSentencesTests {
         #expect(major == "The everyday bright scale.")
         #expect(minor == "The everyday dark scale.")
     }
+
+    @Test func aModeSpelledApartFromItsMajorOrMinorSaysWhichKeyThatIs() throws {
+        // Arrange: E♭ Phrygian is written in sharps, as D♯, while E♭
+        // minor keeps its flats
+        let phrygian = try Self.scale("E♭", .phrygian)
+
+        // Act
+        let brief = ModeGuide.brief(of: phrygian)
+        let bridge = ModeGuide.bridge(of: phrygian)
+
+        // Assert
+        #expect(brief == "D♯ minor (the same as E♭ minor) with E, not E♯.")
+        #expect(bridge?.hasPrefix("D♯ Phrygian is D♯ minor (the same as E♭ minor) with ") == true)
+    }
 }
