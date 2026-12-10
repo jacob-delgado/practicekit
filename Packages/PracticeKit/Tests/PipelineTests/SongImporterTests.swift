@@ -253,3 +253,26 @@ struct SongImporterTests {
         #expect(bytes == nil)
     }
 }
+
+/// Importing a song of a name the library has: the same song is redone in
+/// its folder, keeping what the person added; another goes beside it.
+struct SongImporterAgainTests {
+    @Test func importingAgainKeepsTheTagsTheFileDoesntHave() async throws {
+        // Arrange: Song imported from a tagged file
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let tagged = try await workspace.writeTaggedSong(
+            named: "Song.m4a", title: "Harbor Road", artist: "The Tide", artwork: Data())
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: tagged)
+        let untagged = try workspace.writeSong(named: "Song.wav", in: "Desktop")
+
+        // Act
+        _ = try await importer.importSong(from: untagged)
+
+        // Assert: what the lyrics are found by stays
+        let info = SongInfo.load(from: SongInfo.url(in: folder))
+        #expect(info.title == "Harbor Road")
+        #expect(info.artist == "The Tide")
+    }
+}
