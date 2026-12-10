@@ -92,6 +92,7 @@ struct SessionPresentation: ViewModifier {
             }
             .modifier(SessionQuestions(flow: flow))
             .modifier(KeepsWhatWasPracticed(flow: flow))
+            .modifier(LoadsTheLeftOffTempo(flow: flow, player: player))
             // Focus belongs to the session's screen: turning it on goes
             // there, and leaving the screen turns it off.
             .onChange(of: flow.session?.isFocused == true) { _, focused in
@@ -168,5 +169,37 @@ private struct KeepsWhatWasPracticed: ViewModifier {
                 (note.object as? UUID).map(flow.personWillBeRemoved)
             }
             .onDisappear { flow.interrupt() }
+    }
+}
+
+/// The cold run asks for the tempo the song was left off at, which is
+/// what it tests: the song is set to it as the step begins, once the
+/// player knows the song's tempo, rather than left for a button to do.
+/// Once only, so a tempo the person sets after it stays.
+private struct LoadsTheLeftOffTempo: ViewModifier {
+    let flow: SessionFlow
+    let player: PlayerModel?
+
+    /// The tempo asked for, and whether the player can set the step's
+    /// song to it.
+    private struct LeftOff: Equatable {
+        let bpm: Int?
+        let canSet: Bool
+    }
+
+    private var leftOff: LeftOff {
+        guard let player, let session = flow.session,
+            player.song.relativePath == session.stepSong?.path,
+            player.song.info.tempoBPM != nil
+        else { return LeftOff(bpm: flow.session?.coldRunLeftOffBPM, canSet: false) }
+        return LeftOff(bpm: session.coldRunLeftOffBPM, canSet: true)
+    }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: leftOff, initial: true) { _, leftOff in
+            guard leftOff.canSet, let bpm = leftOff.bpm, let player else { return }
+            player.play(atBPM: bpm)
+            player.forgetPlayed()
+        }
     }
 }

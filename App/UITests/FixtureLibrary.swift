@@ -46,6 +46,9 @@ struct FixtureLibrary {
     /// Whether that song was held two days ago instead, and yesterday
     /// held only 10 BPM slower: a lower day after full speed.
     var heldSlowerYesterday = false
+    /// A song held yesterday at `bpm`, 5 clean in a row, under its full
+    /// speed, if any: where it was left off.
+    var heldUnderFullSpeed: (song: String, bpm: Int)?
     /// A song played on each of the six days before the test, clean but
     /// never faster than `bpm`, if any: stuck at that tempo.
     var stuckAt: (song: String, bpm: Int)?
@@ -61,6 +64,16 @@ struct FixtureLibrary {
         /// The path's first, three days before, and missed from memory
         /// once since, so one more miss puts it back on the path.
         case firstMissedOnce = "first-missed-once"
+    }
+
+    /// The song held before the test, as the app's UI-test hook reads it:
+    /// "Song 120@120@alone".
+    private var held: String? {
+        if let heldAtFullSpeed {
+            return "\(heldAtFullSpeed.song)@\(heldAtFullSpeed.bpm)"
+                + (playedAloneYesterday ? "@alone" : heldSlowerYesterday ? "@slower" : "")
+        }
+        return heldUnderFullSpeed.map { "\($0.song)@\($0.bpm)" }
     }
 
     /// Launches the app with this library instead of ~/Music/PracticeKit.
@@ -99,10 +112,8 @@ struct FixtureLibrary {
         if let scalesPassed {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_SCALES"] = scalesPassed.rawValue
         }
-        if let heldAtFullSpeed {
-            app.launchEnvironment["PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED"] =
-                "\(heldAtFullSpeed.song)@\(heldAtFullSpeed.bpm)"
-                + (playedAloneYesterday ? "@alone" : heldSlowerYesterday ? "@slower" : "")
+        if let held {
+            app.launchEnvironment["PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED"] = held
         }
         if let stuckAt {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_STUCK_AT"] = "\(stuckAt.song)@\(stuckAt.bpm)"
