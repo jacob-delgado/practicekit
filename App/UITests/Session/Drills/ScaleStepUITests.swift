@@ -21,11 +21,14 @@ final class ScaleStepUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         try app.auditAccessibility()
-        let path = app.descendants(matching: .any)["Your scale path"]
+        let path = app.descendants(matching: .any)["Your scale path: scale 1 of 16"]
         XCTAssertTrue(
-            path.descendants(matching: .any)["Today: A minor pentatonic, position 1."].exists)
+            path.descendants(matching: .any)[
+                "Learning now: A minor pentatonic, position 1, frets 5–8."
+            ].exists)
         XCTAssertTrue(
-            path.descendants(matching: .any)["Next: E minor pentatonic, open position."].exists)
+            path.descendants(matching: .any)["Next: E minor pentatonic, open position, frets 0–3."]
+                .exists)
 
         // Act: five clean runs
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
