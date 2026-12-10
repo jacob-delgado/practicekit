@@ -114,7 +114,7 @@ struct GoalEntry: View {
 
 private let previewChoices = [
     GoalChoice(item: .section(id: "verse"), name: "Harbor Road, Verse"),
-    GoalChoice(item: .scale(id: "A-minorPentatonic-1"), name: "A minor pentatonic, position 1"),
+    GoalChoice(item: .scale(id: "A-minorPentatonic-1"), name: "A minor pentatonic, box 1"),
     GoalChoice(item: .change(id: "G→C"), name: "G to C"),
 ]
 

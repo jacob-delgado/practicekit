@@ -24,22 +24,33 @@ public struct ScaleStep: Hashable, Sendable {
         return "\(scale.key.value)-\(scale.type.rawValue)-\(place)"
     }
 
-    /// "A minor pentatonic, position 1".
-    public var title: String { "\(scale.name), \(position.name)" }
+    /// "A minor pentatonic, box 1", "G major, position 1".
+    public var title: String { "\(scale.name), \(placeName)" }
 
-    /// "A minor pentatonic (position 1)": the title within a sentence,
-    /// where its comma would run into the words after it.
-    public var titleInASentence: String { "\(scale.name) (\(position.name))" }
+    /// "A minor pentatonic (box 1)": the title within a sentence, where
+    /// its comma would run into the words after it.
+    public var titleInASentence: String { "\(scale.name) (\(placeName))" }
 
-    /// Where on the neck it sits, for the step's header: "Position 1 (box
-    /// 1), frets 5 to 8", as players call a pentatonic's positions boxes;
-    /// "Open position" with its open strings. Positions are numbered from
-    /// the scale's root, not up the neck, so the frets say where.
+    /// What players call where it sits: "box 1" for a minor pentatonic's
+    /// or the blues' numbered shape; "position 1" for any other, as a
+    /// major pentatonic's shapes go by the minor's box numbers, which
+    /// aren't these; "open position".
+    public var placeName: String {
+        guard case .number(let number) = position,
+            scale.type == .minorPentatonic || scale.type == .blues
+        else { return position.name }
+        return "box \(number)"
+    }
+
+    /// Where on the neck it sits, for the step's header: "Box 1, frets 5
+    /// to 8"; "Open position" with its open strings. Positions are
+    /// numbered from the scale's root, not up the neck, so the frets say
+    /// where.
     public var placeOnTheNeck: String {
-        guard case .number(let number) = position else { return "Open position" }
+        guard position != .open else { return "Open position" }
         let frets = Fretboard.frets(of: scale, in: position)
-        let box = scale.type.isPentatonicShape ? " (box \(number))" : ""
-        return "Position \(number)\(box), frets \(frets.lowerBound) to \(frets.upperBound)"
+        return placeName.prefix(1).uppercased() + placeName.dropFirst()
+            + ", frets \(frets.lowerBound) to \(frets.upperBound)"
     }
 
     /// The step `id` names, as ``id`` writes it; nil for an id that names

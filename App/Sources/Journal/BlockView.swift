@@ -58,7 +58,7 @@ struct BlockView: View {
         FigureRun.runs(
             weeks.compactMap { week in
                 scales[week.number].map { scale in
-                    let name = "\(scale.step.scale.name), \(scale.step.position.name)"
+                    let name = scale.step.title
                     return FigureRun.Week(
                         number: week.number, subject: name, name: name,
                         reachedMark: scale.partsPassed == scale.parts)
@@ -104,7 +104,7 @@ private struct FigureRun {
     /// What reaching the mark is called: "passed", "full speed".
     let reached: String
 
-    /// "A minor pentatonic, position 1: weeks 1–5, passed in week 5".
+    /// "A minor pentatonic, box 1: weeks 1–5, passed in week 5".
     var text: String {
         let weeks = first == last ? "week \(first)" : "weeks \(first)–\(last)"
         return "\(name): \(weeks)" + (reachedWeek.map { ", \(reached) in week \($0)" } ?? "")
@@ -252,7 +252,7 @@ private struct WeekCell: View {
         var parts = [days(week.fullDays, "full"), days(week.shortDays, "short")]
         if let scale {
             parts.append(
-                "scale \(scale.step.scale.name) in \(scale.step.position.name): \(scale.partsPassed) of \(scale.parts) gate parts passed"
+                "scale \(scale.step.scale.name) in \(scale.step.placeName): \(scale.partsPassed) of \(scale.parts) gate parts passed"
             )
         }
         if let song, let songName {

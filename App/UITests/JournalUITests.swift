@@ -249,7 +249,7 @@ final class JournalUITests: XCTestCase {
         XCTAssertTrue(week.waitForExistence(timeout: 10))
         let said = week.value as? String ?? ""
         XCTAssertTrue(
-            said.hasSuffix("scale A minor pentatonic in position 1: 0 of 3 gate parts passed"),
+            said.hasSuffix("scale A minor pentatonic in box 1: 0 of 3 gate parts passed"),
             said)
     }
 

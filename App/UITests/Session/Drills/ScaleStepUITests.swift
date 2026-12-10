@@ -24,7 +24,7 @@ final class ScaleStepUITests: XCTestCase {
         let path = app.descendants(matching: .any)["Your scale path: scale 1 of 16"]
         XCTAssertTrue(
             path.descendants(matching: .any)[
-                "Learning now: A minor pentatonic, position 1, frets 5–8."
+                "Learning now: A minor pentatonic, box 1, frets 5–8."
             ].exists)
         XCTAssertTrue(
             path.descendants(matching: .any)["Next: E minor pentatonic, open position, frets 0–3."]
@@ -164,7 +164,7 @@ final class ScaleStepUITests: XCTestCase {
         let after = app.staticTexts.matching(
             NSPredicate(
                 format: "value BEGINSWITH %@ AND value CONTAINS 'Next time: '",
-                "You'll play A minor pentatonic (position 1) from memory in 1, 3, 7 and 21 days, then in the "
+                "You'll play A minor pentatonic (box 1) from memory in 1, 3, 7 and 21 days, then in the "
             ))
         XCTAssertTrue(after.firstMatch.waitForExistence(timeout: 5))
     }
@@ -181,7 +181,7 @@ final class ScaleStepUITests: XCTestCase {
 
         // Assert: named, with no neck to read it from, and Clean as a run
         // from memory means it, not as a song's run does
-        let check = app.staticTexts["From memory: A minor pentatonic, position 1"]
+        let check = app.staticTexts["From memory: A minor pentatonic, box 1"]
         XCTAssertTrue(check.waitForExistence(timeout: 5))
         XCTAssertFalse(Self.fretboard(in: app).exists)
         XCTAssertTrue(Self.text(containing: "one slipped note still counts", in: app).exists)
@@ -195,7 +195,7 @@ final class ScaleStepUITests: XCTestCase {
         let clean = app.staticTexts.matching(
             NSPredicate(
                 format: "value == %@",
-                "Clean from memory: A minor pentatonic (position 1) stays passed."))
+                "Clean from memory: A minor pentatonic (box 1) stays passed."))
         XCTAssertTrue(clean.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["E minor pentatonic"].exists)
         XCTAssertTrue(
@@ -231,7 +231,7 @@ final class ScaleStepUITests: XCTestCase {
 
         // Assert: from memory, told first what one more miss does
         XCTAssertTrue(
-            app.staticTexts["From memory: A minor pentatonic, position 1"].waitForExistence(
+            app.staticTexts["From memory: A minor pentatonic, box 1"].waitForExistence(
                 timeout: 5))
         XCTAssertTrue(Self.text(containing: "miss it again and it goes back", in: app).exists)
 
@@ -305,12 +305,12 @@ final class ScaleStepUITests: XCTestCase {
         // Assert: the scale played longest ago, from memory: no neck, or
         // the lines about it that would give it away, yet
         XCTAssertTrue(review.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["From memory: A minor pentatonic, position 1"].exists)
+        XCTAssertTrue(app.staticTexts["From memory: A minor pentatonic, box 1"].exists)
         XCTAssertTrue(app.buttons["Start the Minute"].exists)
         XCTAssertFalse(Self.fretboard(in: app).exists)
         let aboutIt = NSPredicate(
-            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Position 1 (box 1)",
-            "Position 1 (box 1)")
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Box 1, frets 5 to 8",
+            "Box 1, frets 5 to 8")
         XCTAssertFalse(app.staticTexts.matching(aboutIt).firstMatch.exists)
 
         // Act: its first run clean
@@ -320,7 +320,7 @@ final class ScaleStepUITests: XCTestCase {
         let clean = app.staticTexts.matching(
             NSPredicate(
                 format: "value == %@",
-                "Clean from memory: A minor pentatonic (position 1) stays passed."))
+                "Clean from memory: A minor pentatonic (box 1) stays passed."))
         XCTAssertTrue(clean.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(Self.fretboard(in: app).exists)
 

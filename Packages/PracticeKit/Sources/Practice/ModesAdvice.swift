@@ -52,7 +52,7 @@ extension TheoryLesson {
     private static func listing(withKeys: Bool, scales: [ScaleStep]) -> String {
         let names =
             (withKeys ? ["the Keys lessons"] : [])
-            + scales.map { "\($0.scale.name) (\($0.position.name))" }
+            + scales.map(\.titleInASentence)
         guard let last = names.last, names.count > 1 else { return names.joined() }
         return names.dropLast().joined(separator: ", ") + " and \(last)"
     }

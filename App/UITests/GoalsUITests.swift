@@ -191,7 +191,7 @@ final class GoalsUITests: XCTestCase {
         app.popovers.textFields["5 clean in a row at … BPM"].doubleClick()
         app.typeText("80")
         app.popovers.buttons["Add"].click()
-        let goal = app.checkBoxes["A minor pentatonic, position 1: 5 clean in a row at 80 BPM"]
+        let goal = app.checkBoxes["A minor pentatonic, box 1: 5 clean in a row at 80 BPM"]
         XCTAssertTrue(goal.waitForExistence(timeout: 5))
 
         // Act: the scale step, with five clean runs to its click
@@ -220,7 +220,7 @@ final class GoalsUITests: XCTestCase {
         app.buttons["Add a Goal…"].click()
         XCTAssertTrue(app.popovers.radioButtons["Tempo"].waitForExistence(timeout: 5))
         app.popovers.radioButtons["Tempo"].click()
-        let scale = app.popovers.radioButtons["A minor pentatonic, position 1"]
+        let scale = app.popovers.radioButtons["A minor pentatonic, box 1"]
         XCTAssertTrue(scale.waitForExistence(timeout: 5))
 
         // Act: the scale at 70 BPM
@@ -230,7 +230,7 @@ final class GoalsUITests: XCTestCase {
         app.popovers.buttons["Add"].click()
 
         // Assert: named for the scale, with no run yet
-        let goal = app.checkBoxes["A minor pentatonic, position 1: 5 clean in a row at 70 BPM"]
+        let goal = app.checkBoxes["A minor pentatonic, box 1: 5 clean in a row at 70 BPM"]
         XCTAssertTrue(goal.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["best run today: 0 of 5"].exists)
         try app.auditAccessibility()

@@ -29,7 +29,12 @@ struct ScalePathTests {
     @Test(arguments: [
         (
             ScaleStep(Scale(key: PitchClass(9), type: .minorPentatonic), .number(1)),
-            "Position 1 (box 1), frets 5 to 8"
+            "Box 1, frets 5 to 8"
+        ),
+        (ScaleStep(Scale(key: PitchClass(9), type: .blues), .number(2)), "Box 2, frets 7 to 11"),
+        (
+            ScaleStep(Scale(key: PitchClass(7), type: .majorPentatonic), .number(1)),
+            "Position 1, frets 2 to 5"
         ),
         (ScaleStep(Scale(key: PitchClass(7), type: .major), .open), "Open position"),
     ])
@@ -76,7 +81,7 @@ struct ScalePathTests {
         let first = try #require(ScalePath.current(passed: []))
 
         // Assert
-        #expect(first.title == "A minor pentatonic, position 1")
+        #expect(first.title == "A minor pentatonic, box 1")
         #expect(first.id == "9-minorPentatonic-1")
     }
 
@@ -90,7 +95,7 @@ struct ScalePathTests {
         let title = first.titleInASentence
 
         // Assert
-        #expect(title == "A minor pentatonic (position 1)")
+        #expect(title == "A minor pentatonic (box 1)")
     }
 
     @Test func aPassedScaleMovesThePathOn() throws {

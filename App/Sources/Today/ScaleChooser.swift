@@ -210,8 +210,8 @@ struct ScaleChooser: View {
         let advice = Self.modes.contains(type) ? modesStillToDo : nil
         let about = [mode.flatMap(ModeGuide.bridge), scale.respelling, heard]
             .compactMap(\.self).joined(separator: " ")
-        // Where on the neck, as the scale step's header says it: "position
-        // 1 (box 1), frets 5 to 8".
+        // Where on the neck, as the scale step's header says it: "box 1,
+        // frets 5 to 8".
         let place =
             step.position == .open
             ? "open position, frets \(frets.lowerBound) to \(frets.upperBound)"
@@ -270,7 +270,7 @@ extension String {
 
 #Preview("The song's scale offered") {
     ScaleChooser(
-        initial: nil, pathTitle: "Next on Your Path (A minor pentatonic, position 1)",
+        initial: nil, pathTitle: "Next on Your Path (A minor pentatonic, box 1)",
         songScale: SongScale(
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
             shift: .none)
@@ -282,7 +282,7 @@ extension String {
 #Preview("A mode chosen, with all still to do first") {
     ScaleChooser(
         initial: ScaleStep(Scale(key: PitchClass(1), type: .phrygian), .number(1)),
-        pathTitle: "Next on Your Path (A minor pentatonic, position 1)",
+        pathTitle: "Next on Your Path (A minor pentatonic, box 1)",
         songScale: SongScale(
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
             shift: .none),
@@ -297,7 +297,7 @@ extension String {
 #Preview("A mode chosen") {
     ScaleChooser(
         initial: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .open),
-        pathTitle: "Next on Your Path (A minor pentatonic, position 1)"
+        pathTitle: "Next on Your Path (A minor pentatonic, box 1)"
     ) { _ in }
     .environment(ScaleListener(offline: true))
     .environment(MetronomeModel(offline: true))

@@ -6,7 +6,7 @@ import Practice
 /// Something today's plan works on that a tempo or streak goal can be for.
 struct GoalChoice: Hashable {
     let item: PracticeItem
-    /// How it reads: "Harbor Road, Verse", "A minor pentatonic, position 1".
+    /// How it reads: "Harbor Road, Verse", "A minor pentatonic, box 1".
     let name: String
 
     /// Whether it is the song chosen for today, or its part.

@@ -68,7 +68,7 @@ struct ScalePathCard: View {
         }
     }
 
-    /// "A minor pentatonic, position 1, frets 5–8": where on the neck, so
+    /// "A minor pentatonic, box 1, frets 5–8": where on the neck, so
     /// a position high up it surprises no one.
     private static func title(_ step: ScaleStep) -> String {
         let frets = Fretboard.frets(of: step.scale, in: step.position)
