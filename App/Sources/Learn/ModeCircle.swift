@@ -14,21 +14,22 @@ struct ModeCircle: View {
             let size = min(geometry.size.width, geometry.size.height)
             let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
             let parent = Self.index(of: modal.parent.tonic)
+            let family = modal.parent.modes
             ZStack {
                 ArcBand(first: parent - 1, count: 7, inner: size * 0.25, outer: size * 0.37)
                     .fill(.tint.opacity(0.15))
                 ArcBand(first: parent - 1, count: 7, inner: size * 0.25, outer: size * 0.37)
                     .stroke(.tint, lineWidth: 1.5)
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.12)
+                // Each note, then the mode the arc captions it with, so
+                // VoiceOver reads them in pairs round the circle.
                 ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, key in
                     homeButton(key)
                         .position(Self.point(center, radius: size * 0.31, index: index))
-                }
-                ForEach(modal.parent.modes, id: \.name) { member in
-                    caption(member)
-                        .position(
-                            Self.point(
-                                center, radius: size * 0.45, index: Self.index(of: member.home)))
+                    if let member = family.first(where: { $0.home == key.tonic }) {
+                        caption(member)
+                            .position(Self.point(center, radius: size * 0.45, index: index))
+                    }
                 }
                 VStack(spacing: 0) {
                     Text(modal.notes[0]).font(.largeTitle.weight(.bold))
