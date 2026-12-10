@@ -1,6 +1,9 @@
 import XCTest
 
 final class LearnUITests: XCTestCase {
+    /// A Dorian's note on the Modes circle, from G major's family.
+    private static let aDorian = "A Dorian, which shares its notes with G major"
+
     override func setUp() {
         continueAfterFailure = false
     }
@@ -94,7 +97,7 @@ final class LearnUITests: XCTestCase {
 
         // Act: modes of G major, then one step darker on the ladder
         app.radioButtons["Modes"].click()
-        let family = app.buttons["A Dorian, from G major's notes"].waitForExistence(timeout: 5)
+        let family = app.buttons[Self.aDorian].waitForExistence(timeout: 5)
         ladderRung("G Mixolydian", in: app).click()
 
         // Assert: Mixolydian on G, the note that fell and the chord that tells
@@ -116,7 +119,7 @@ final class LearnUITests: XCTestCase {
         // Arrange
         let app = openLearn()
         app.radioButtons["Modes"].click()
-        let dorian = app.buttons["A Dorian, from G major's notes"]
+        let dorian = app.buttons[Self.aDorian]
         XCTAssertTrue(dorian.waitForExistence(timeout: 5))
 
         // Act
@@ -124,18 +127,19 @@ final class LearnUITests: XCTestCase {
 
         // Assert: A is home, the notes still G major's
         XCTAssertTrue(app.staticTexts["A Dorian on the neck"].waitForExistence(timeout: 5))
+        let said = "A Dorian shares its notes with G major"
         let center = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS %@", "G major's notes"))
+            NSPredicate(format: "label == %@ OR value == %@", said, said))
         XCTAssertTrue(center.firstMatch.exists)
     }
 
     @MainActor
     func testBackToKeysShowsTheModesParentKey() throws {
-        // Arrange: E Phrygian, made of C major's notes
+        // Arrange: E Phrygian, which shares its notes with C major
         let app = openLearn()
         app.buttons["C major"].click()
         app.radioButtons["Modes"].click()
-        let phrygian = app.buttons["E Phrygian, from C major's notes"]
+        let phrygian = app.buttons["E Phrygian, which shares its notes with C major"]
         XCTAssertTrue(phrygian.waitForExistence(timeout: 5))
         phrygian.click()
 
@@ -281,7 +285,7 @@ final class LearnUITests: XCTestCase {
         // Arrange: the page switched to Modes, then Today
         let app = openLearn()
         app.radioButtons["Modes"].click()
-        XCTAssertTrue(app.buttons["A Dorian, from G major's notes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[Self.aDorian].waitForExistence(timeout: 5))
         app.outlines["Songs"].staticTexts["Today"].click()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
@@ -290,7 +294,7 @@ final class LearnUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
 
         // Assert: Modes, as left
-        XCTAssertTrue(app.buttons["A Dorian, from G major's notes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[Self.aDorian].waitForExistence(timeout: 5))
         XCTAssertEqual(app.radioButtons["Modes"].value as? Int, 1)
     }
 
