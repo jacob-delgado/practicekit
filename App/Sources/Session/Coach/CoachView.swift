@@ -72,7 +72,7 @@ struct CoachView: View {
                         horizontal: false, vertical: true)
                     if let player, let review = model.review {
                         SetUpOnceMore(
-                            player: player, part: model.reviewPart,
+                            player: player, part: model.runThrough?.played?.part,
                             bpm: model.stepFirstRunBPM, kind: review.kind)
                     }
                 } else if model.coach.hasPassed {
