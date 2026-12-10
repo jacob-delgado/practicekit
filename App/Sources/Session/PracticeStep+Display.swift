@@ -1,4 +1,5 @@
 import Foundation
+import Journal
 import Library
 import Practice
 
@@ -41,7 +42,7 @@ extension PracticeStep {
     func title(review: ReviewTarget?) -> String {
         switch self {
         case .coldRun: "Cold run"
-        case .review where review?.kind == .playThrough: "Play-through"
+        case .review where review?.kind == .playThrough: StepKind.playThroughTitle
         default: kind.title
         }
     }
@@ -107,5 +108,18 @@ struct StepNames {
 
     private func review(ofAdding step: PracticeStep, to plan: [PlannedStep]) -> ReviewTarget? {
         targets.reviewTargets(of: plan.map(\.step) + [step]).last.flatMap { $0 }
+    }
+}
+
+extension StepKind {
+    /// A review's name when it plays a song not learned yet.
+    static let playThroughTitle = "Play-through"
+
+    /// The name of a kept step of kind `kind`, as the session showed it:
+    /// "Play-through" for a review whose run through, `runThrough`, was
+    /// one.
+    static func title(ofKept kind: String, runThrough: StepTally.RunThrough?) -> String {
+        if runThrough?.rating.kind == .playThrough { return playThroughTitle }
+        return StepKind(rawValue: kind)?.title ?? kind
     }
 }
