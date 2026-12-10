@@ -160,34 +160,17 @@ extension Scale {
 
 extension Scale {
     /// Why a scale on a black key is written as it is, by its key's sharps
-    /// or flats: "Written C♯, not D♭: D♭ minor would need a double flat.",
-    /// "Written G♯, not A♭: G♯ minor has 5 sharps, A♭ minor 7 flats." When
-    /// both need as many, the other name is offered. A mode says it as
-    /// ``ModeGuide/respelling(of:)`` does. None on a white key.
+    /// or flats, as a mode says it (``ModeGuide/respelling(of:)``): "Written
+    /// C♯, not D♭: D♭ minor would need a double flat.", "Written G♯, not
+    /// A♭: G♯ minor has 5 sharps, A♭ minor 7 flats." When both need as
+    /// many, the other name is offered. None on a white key.
     public var respelling: String? {
         if let mode = type.mode {
             return ModeGuide.respelling(of: ModalScale(home: key, mode: mode))
         }
-        let sharpName = key.name(flats: false)
-        let flatName = key.name(flats: true)
-        guard sharpName != flatName else { return nil }
-        let parent: ScaleType = type.isMinor ? .naturalMinor : .major
         let quality = type.isMinor ? "minor" : "major"
-        let written = Scale(key: key, type: parent).notes
-        let home = written.first ?? sharpName
-        let other = home == sharpName ? flatName : sharpName
-        let otherNotes = parent.intervals.enumerated().map { steps, interval in
-            Spelling.name(PitchClass(key.value + interval), stepsAbove: other, steps: steps)
-        }
-        if otherNotes.contains(where: Spelling.isDouble) {
-            let double = other == sharpName ? "sharp" : "flat"
-            return
-                "Written \(home), not \(other): \(other) \(quality) would need a double \(double)."
-        }
-        let these = Accidentals(written)
-        let those = Accidentals(otherNotes)
-        return these.count < those.count
-            ? "Written \(home), not \(other): \(home) \(quality) has \(these), \(other) \(quality) \(those)."
-            : "Also written \(other) \(type.name): \(other) \(quality) has \(those), as \(home) \(quality) has \(these)."
+        return ModeGuide.respelling(
+            of: ModalScale(home: key, mode: type.isMinor ? .aeolian : .ionian),
+            named: { "\($0) \(type.name)" }, counted: { "\($0) \(quality)" })
     }
 }

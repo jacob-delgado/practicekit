@@ -36,7 +36,7 @@ struct ScaleSpellingTests {
         ("D♭", .major, "Written D♭, not C♯: D♭ major has 5 flats, C♯ major 7 sharps."),
         (
             "G♭", .majorPentatonic,
-            "Also written G♭ major pentatonic: G♭ major has 6 flats, as F♯ major has 6 sharps."
+            "Also written G♭ major pentatonic, with 6 flats instead of 6 sharps."
         ),
     ])
     func aBlackKeyScaleSaysWhyItIsWrittenAsItIs(
@@ -67,6 +67,32 @@ struct ScaleSpellingTests {
 
         // Assert
         #expect(said == spoken)
+    }
+
+    @Test(arguments: ScaleType.allCases)
+    func aRespellingNamesTheHomeTheScaleIsWrittenFrom(type: ScaleType) {
+        // Arrange
+        let scales = (0..<12).map { Scale(key: PitchClass($0), type: type) }
+
+        // Act: "Written E♭, not D♯: …" or "Also written D♯ minor, …", the
+        // other name always the same pitch as home, written the other way
+        let wrong = scales.filter { scale in
+            guard let said = scale.respelling, let home = scale.notes.first else { return false }
+            let other: Substring
+            if said.hasPrefix("Written \(home), not ") {
+                other = said.dropFirst("Written \(home), not ".count)
+            } else if said.hasPrefix("Also written ") {
+                other = said.dropFirst("Also written ".count)
+            } else {
+                return true
+            }
+            let otherHome = String(other.prefix { $0 != " " && $0 != ":" })
+            return otherHome == home || PitchClass(name: otherHome) != scale.key
+        }
+
+        // Assert
+        #expect(scales.contains { $0.respelling != nil })
+        #expect(wrong.map(\.name) == [])
     }
 
     @Test func aWhiteKeyScaleNeedsNoRespelling() throws {
