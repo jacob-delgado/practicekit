@@ -2,7 +2,8 @@ import Library
 import SwiftUI
 
 /// Says what couldn't be done in the library, and offers the way out:
-/// Try Again for failed work, a folder that couldn't be opened in Finder,
+/// Try Again for failed work, the folders or song file it couldn't open in
+/// Finder,
 /// and the library folder's setting for a journal that didn't open. Shown
 /// in every window above the player bar; nothing when all is well.
 struct LibraryProblemBanner: View {
@@ -56,8 +57,10 @@ struct LibraryProblemBanner: View {
     /// Try Again for failed work; the library folder for a journal that
     /// didn't open, which stays said until it opens.
     @ViewBuilder private var buttons: some View {
-        if let folder = problems.folderToShow {
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+        if !problems.toShowInFinder.isEmpty {
+            Button("Show in Finder") {
+                NSWorkspace.shared.activateFileViewerSelecting(problems.toShowInFinder)
+            }
         }
         if problems.canTryAgain {
             Button("Try Again") { problems.tryAgain() }
@@ -107,46 +110,48 @@ private func failedSave() -> LibraryProblems {
         .preferredColorScheme(.dark)
 }
 
-#Preview("A folder that couldn't be opened") {
+#Preview("A song's folder that couldn't be opened") {
     let problems = LibraryProblems()
-    problems.attempt(.songsNotListed) {
+    problems.attempt(.songsNotListed(by: "the preview")) {
         throw LibraryProblems.FoldersNotOpened(
-            ["Old Songs"], in: URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory))
+            ["Harbor Road"], in: URL(filePath: "/Music/PracticeKit", directoryHint: .isDirectory))
     }
     return bannerPreview(problems)
 }
 
-#Preview("A save over a file that couldn't be read") {
+/// Harbor Road's `file`, in a preview's library.
+private func harborRoad(_ file: String) -> URL {
+    URL(filePath: "/Music/PracticeKit/Harbor Road/\(file)")
+}
+
+/// Problems after the player couldn't read Harbor Road's `file`, named
+/// `what`, and said so, with the player's reads.
+@MainActor
+private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileReads) {
     let problems = LibraryProblems()
-    let sections = URL(filePath: "/Music/PracticeKit/Harbor Road/sections.json")
-    problems.readSongFile("Harbor Road's sections", file: sections) {
+    let reads = SongFileReads(problems: problems)
+    reads.read("Harbor Road's \(what)", file: harborRoad(file)) {
         throw CocoaError(.fileReadNoPermission)
     }
-    problems.attempt(.notSaved("Harbor Road's sections", of: sections)) {}
+    reads.sayUnread()
+    return (problems, reads)
+}
+
+#Preview("A song file that couldn't be read") {
+    bannerPreview(unread("sections", file: "sections.json").0)
+}
+
+#Preview("A new section refused over sections that couldn't be read") {
+    let (problems, reads) = unread("sections", file: "sections.json")
+    _ = reads.allowsChange(to: harborRoad("sections.json"), .isNotMade)
     return bannerPreview(problems)
 }
 
-#Preview("A damaged file set aside") {
-    let problems = LibraryProblems()
-    problems.noteDamaged("Harbor Road's sections", keptAs: "sections.damaged.json")
-    return bannerPreview(problems)
-}
-
-#Preview("Two damaged files set aside") {
-    let problems = LibraryProblems()
-    problems.noteDamaged("Harbor Road's sections", keptAs: "sections.damaged.json")
-    problems.noteDamaged("Harbor Road's chords", keptAs: "chords.damaged.json")
-    return bannerPreview(problems)
-}
-
-#Preview("A journal that didn't open") {
-    let problems = LibraryProblems()
-    problems.noteNotOpened()
-    return bannerPreview(problems)
-}
-
-#Preview("A journal that didn't open, narrow") {
-    let problems = LibraryProblems()
-    problems.noteNotOpened()
-    return bannerPreview(problems, width: 460)
+#Preview("A fader moved over a mix that couldn't be read, in a sheet's width") {
+    let (problems, reads) = unread("mix and speed", file: "practice.json")
+    reads.save(
+        "Harbor Road's mix and speed", file: harborRoad("practice.json"),
+        ifUnread: .lastsUntilLeft
+    ) {}
+    return bannerPreview(problems, width: 480)
 }

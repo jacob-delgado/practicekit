@@ -12,7 +12,7 @@ extension PlayerModel {
         var library = song.folder
         for _ in 0..<depth { library.deleteLastPathComponent() }
         let (song, file) = (song, SongTuning.url(in: song.folder))
-        problems.readSongFile("\(song.name)'s tuning", file: file) { [weak self] in
+        reads.read("\(song.name)'s tuning", file: file) { [weak self] in
             let tuning = try SongTuning.resolve(
                 songFolder: song.folder, relativePath: song.relativePath, libraryFolder: library)
             if let self, tuning != songTuning { songTuning = tuning }

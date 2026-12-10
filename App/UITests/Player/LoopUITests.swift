@@ -107,12 +107,16 @@ final class LoopUITests: XCTestCase {
         app.typeText("Intro")
         app.sheets.buttons["Save"].click()
 
-        // Assert: refused, as it would replace them, and said
-        let refused = "Didn't save Song Parts's sections: its file couldn't be read"
+        // Assert: refused, as it would erase them, said, and not shown as
+        // if it were kept
+        let refused = "Your change to Song Parts's sections wasn't saved"
         XCTAssertTrue(
             banner.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", refused, refused)
             ).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Intro, '")).firstMatch
+                .exists)
     }
 
     @MainActor
