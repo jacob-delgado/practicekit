@@ -672,7 +672,7 @@ play it at full speed: that's how you know you still have it.". Before
 a run of the whole song, a loop on is a problem, as for the cold run:
 "This run is the whole song: clear the loop first.", with **Clear
 Loop**; kept going, "You kept going: that's the skill.";
-stopped, "Normal for a song you haven't played in a while." (a
+stopped, "Normal: songs slip between reviews. That's what they catch." (a
 play-through: "a song you're still learning"). After a miss, "Only that
 first run counts. Loop the Bridge a little slower, playing into it from
 the bar before, to 3 clean in a row; then play Harbor Road through once
