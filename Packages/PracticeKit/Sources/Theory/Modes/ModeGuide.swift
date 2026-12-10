@@ -19,8 +19,14 @@ public enum ModeGuide {
         /// The symbol as a lesson says it, a slash chord explained: "F/G,
         /// an F chord over G in the bass".
         public var explained: String {
+            slashExplained ?? symbol
+        }
+
+        /// A slash chord in words, which a beginner can't read: "F/G, an F
+        /// chord over G in the bass"; nil for a chord with its root lowest.
+        public var slashExplained: String? {
             let parts = symbol.split(separator: "/")
-            guard parts.count == 2, let letter = parts[0].first else { return symbol }
+            guard parts.count == 2, let letter = parts[0].first else { return nil }
             // A, E and F are said with a vowel first: "an F chord".
             let article = "AEF".contains(letter) ? "an" : "a"
             return "\(symbol), \(article) \(parts[0]) chord over \(parts[1]) in the bass"

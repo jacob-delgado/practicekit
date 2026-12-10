@@ -21,8 +21,7 @@ struct HearIt: View {
             Text(advice)
             // Checkboxes, which say what plays, above the button that
             // plays the scale over it, as Theory's mode panel has them.
-            VStack(alignment: .leading, spacing: 6) { backing }
-                .toggleStyle(.checkbox)
+            BackingCheckboxes(hearable: Hearable(scale), home: home)
             comparison
             if let problem = listener.problem { TintedIconLabel.problem(problem) }
         }
@@ -41,44 +40,8 @@ struct HearIt: View {
         .help(comparisonHelp)
     }
 
-    /// What plays under the scale: a mode's backing chords, and a drone.
-    @ViewBuilder
-    private var backing: some View {
-        if let chords {
-            Toggle("Backing chords: \(chords)", isOn: toggle(\.hasChords) { $0.togglingChords() })
-                .help("Loops until you stop it, with its own click")
-        }
-        Toggle("A steady \(home) (a drone)", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
-            .help("A held \(home) under whatever you play, and under the click")
-    }
-
     private func change(to next: StepSound) {
         listener.play(next, of: Hearable(scale), click: metronome)
-    }
-
-    private func toggle(
-        _ isOn: KeyPath<StepSound, Bool>, _ next: @escaping (StepSound) -> StepSound
-    )
-        -> Binding<Bool>
-    {
-        Binding(
-            get: { listener.sound[keyPath: isOn] }, set: { _ in change(to: next(listener.sound)) })
-    }
-
-    /// "G – F/G": the mode's backing loop, as its switch names it.
-    private var chords: String? {
-        mode.map {
-            ModeGuide.backing(home: $0.home, mode: $0.mode).map(\.symbol).joined(separator: " – ")
-        }
-    }
-
-    /// "G – F/G, an F chord over G in the bass": the backing loop as the
-    /// advice says it.
-    private var chordsExplained: String {
-        mode.map {
-            ModeGuide.backing(home: $0.home, mode: $0.mode).map(\.explained)
-                .joined(separator: " – ")
-        } ?? ""
     }
 
     private var comparisonTitle: String {
@@ -98,7 +61,7 @@ struct HearIt: View {
         let notes = mode.changes.map(\.note).joined(separator: " and ")
         let homeChord = ModeGuide.backing(home: mode.home, mode: mode.mode).first?.symbol ?? home
         return
-            "Play the backing chords (\(chordsExplained)) and let \(notes) ring over the \(homeChord) chord: that is the sound of \(mode.mode.name). Then play the scale over them, landing on \(notes)."
+            "Play the backing chords and let \(notes) ring over the \(homeChord) chord: that is the sound of \(mode.mode.name). Then play the scale over them, landing on \(notes)."
     }
 }
 
