@@ -64,12 +64,12 @@ public struct PartPassed: Equatable, Sendable {
     public let scaleID: String
     /// The part, by name.
     public let part: String
-    /// When it was first passed; `Date.distantPast` when the journal kept
-    /// it before it kept when.
-    public let at: Date
+    /// When it was first passed; nil when the journal kept it before it
+    /// kept when.
+    public let at: Date?
 
-    /// `part` of `scaleID`, passed `at`.
-    public init(scaleID: String, part: String, at: Date) {
+    /// `part` of `scaleID`, passed `at`, if known.
+    public init(scaleID: String, part: String, at: Date?) {
         self.scaleID = scaleID
         self.part = part
         self.at = at
@@ -156,12 +156,14 @@ extension Journal {
         let known = Set(dated.map { "\($0.scaleID)/\($0.part)" })
         let undated = try scaleProgress(for: person).values.flatMap { progress in
             progress.partsPassed.filter { !known.contains("\(progress.scaleID)/\($0)") }.map {
-                PartPassed(
-                    scaleID: progress.scaleID, part: $0, at: progress.passedAt ?? .distantPast)
+                PartPassed(scaleID: progress.scaleID, part: $0, at: progress.passedAt)
             }
         }
+        // An undated part was passed before any dated one.
         return (dated + undated).sorted {
-            ($0.at, $0.scaleID, $0.part) < ($1.at, $1.scaleID, $1.part)
+            ($0.at ?? .distantPast, $0.scaleID, $0.part) < (
+                $1.at ?? .distantPast, $1.scaleID, $1.part
+            )
         }
     }
 
