@@ -128,7 +128,9 @@ struct CoachView: View {
                 player.turnGuitarOff()
                 player.forgetPlayed()
             }
-            .help("Play at full speed with the song's guitar off (No guitar, in the mixer)")
+            .help(
+                "Play at full speed with the song's guitar off (No guitar in the mixer, which turns off keys and pads too)"
+            )
         }
     }
 

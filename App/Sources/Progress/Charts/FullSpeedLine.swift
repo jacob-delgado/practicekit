@@ -58,7 +58,8 @@ struct FullSpeedLine: View {
         let left = coldRunDaysNeeded - days
         let when = left == 1 ? "on another day" : "on \(left) later days"
         return "Last step: \(when), make your cold run (the day's first play) clean at full "
-            + "speed with the song's guitar off (No guitar in the mixer). "
+            + "speed with the song's guitar off (No guitar in the mixer, which turns off keys "
+            + "and pads too). "
             + "A miss starts the \(coldRunDaysNeeded) days over."
     }
 }
