@@ -215,7 +215,7 @@ private struct ImportRow: View {
                 Button("Import Again", action: importAgain)
             } message: {
                 Text(
-                    "Its separated tracks are made again from this file, which takes a few minutes. Its sections, chords, tab, practice and any tempo you set stay as they are."
+                    "PracticeKit separates its instruments again from this file, which takes a few minutes. Everything you've added stays: sections, chords, tab, lyrics, recordings, mix and speed, Key and tuning, any tempo you set, and your practice. They stay at the same times in the song, so they line up only if this file is the same recording."
                 )
             }
             Button("Remove", action: remove)

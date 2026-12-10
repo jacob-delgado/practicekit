@@ -1376,8 +1376,10 @@ suggestion the user takes is recorded.
   tracks can't be measured is the same song, which Import again repairs.
   Nothing is ever replaced
   without asking: Import again on a song in the library asks first, and
-  makes only its separated tracks again; its sections, chords, tab,
-  practice and a tempo set stay.
+  makes only its separated tracks again; everything added to it stays
+  (sections, chords, tab, lyrics, recordings, mix and speed, Key and
+  tuning, a tempo set, practice), at the same times, so it lines up only
+  with the same recording, which the question says.
 - **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
   192 kbps, or a mono recording gets a note saying the instruments may
   separate less cleanly, and imports anyway. 48 and 96 kHz files are fine:
