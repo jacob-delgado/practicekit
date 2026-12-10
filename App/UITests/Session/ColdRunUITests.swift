@@ -185,7 +185,7 @@ final class ColdRunUITests: XCTestCase {
         app.buttons["Clean"].click()
 
         // Assert: not the song in the band's key, so it says so
-        let said = "Cold run: clean at full speed (120 BPM), a half step up"
+        let said = "Cold run: clean at full speed (120 BPM), with Key a half step up"
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)

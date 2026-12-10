@@ -601,7 +601,7 @@ guitar part was silent (the song's, always: "the guitar" alone reads as the
 one in the person's hands, which a novice would turn down instead): off for playing along, muted or turned all the way
 down in the mixer, or other parts soloed; the journal keeps that with the
 rep, and how far Key moved the song at any moment of the run's last
-pass, said before it: ", a half step up", as a run in another key isn't
+pass, said before it: ", with Key a half step up", as a run in another key isn't
 the song in the band's key). Until the first run after it, the heading over the dots says the
 count comes next, "Next: 5 clean in a row", as five empty dots under a
 clean cold run read as if it didn't count. A cold run of one part of the song (a session on its chorus) is

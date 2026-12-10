@@ -39,7 +39,7 @@ extension PracticeReport.Step {
             if let lastHeld, bpm < lastHeld { tempo += " (last held \(lastHeld))" }
         }
         return "cold run \(rep.isClean ? "clean" : "not clean")" + tempo
-            + (rep.keyShift?.said.map { ", \($0)" } ?? "")
+            + (rep.keyShift?.said.map { ", with Key \($0)" } ?? "")
     }
 
     /// Clean `reps`: "clean at 61, 63 BPM" when each has a tempo, "2
