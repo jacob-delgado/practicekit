@@ -240,6 +240,9 @@ extension SessionModel {
         let song = reviewSongName
         let comeBack =
             " If you lose your place, come back in at the next chord: the band doesn't stop."
+        guard review != nil else {
+            return "Play a song you know once with the band, start to finish." + comeBack
+        }
         if let chosen = reviewPartChosen { return onePartPrompt(chosen) + comeBack }
         if review?.kind == .review {
             let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
