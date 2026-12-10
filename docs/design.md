@@ -968,7 +968,10 @@ suggestion the user takes is recorded.
   says nothing of one. Where the song's scale is a mode with the modes
   advice still open, Today's offer carries the advice and what fits
   meanwhile, every note of it in the mode: "Modes are best after: … Until
-  then, G major pentatonic fits Harbor Road." A scale chosen on Today runs through the
+  then, G major pentatonic fits Harbor Road.", with that one click away
+  too, on Today and in Choose Scale ("The Song's Pentatonic (G major
+  pentatonic)"), whose step says "G major pentatonic fits Harbor Road,
+  which is in G Mixolydian." A scale chosen on Today runs through the
   same gate, and once passed is a minute's review, counted in as the
   chord changes' minute is ("1 of 4").
 - **Chord changes,** in two tabs. *1. Choose shapes:* the song's key first,

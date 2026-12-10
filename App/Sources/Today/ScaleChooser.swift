@@ -179,6 +179,12 @@ struct ScaleChooser: View {
                 Button(songScale.offer) { done(.scale(.chosen(songScale.step))) }
                     .help("Practice the scale of \(songScale.songName)'s key")
                     .accessibilityLabel(Spelling.spoken(songScale.offer))
+                // While the song's mode waits for its groundwork, what fits.
+                if modesStillToDo != nil, let pentatonic = songScale.pentatonic {
+                    Button(pentatonic.offer) { done(.scale(.chosen(pentatonic.step))) }
+                        .help("Practice the pentatonic that fits \(songScale.songName)")
+                        .accessibilityLabel(Spelling.spoken(pentatonic.offer))
+                }
             }
             Button(pathTitle) { done(.scale(.nextOnPath)) }
                 .accessibilityLabel(Spelling.spoken(pathTitle))
