@@ -1,3 +1,5 @@
+import Theory
+
 /// What was played of a song since the last run was marked, so a run is
 /// credited with what it covered, not with the loop on as Clean or Miss is
 /// pressed: looping the chorus, clearing the loop and pressing Clean is
@@ -7,8 +9,9 @@
 /// of it, else the passage played's, as a plain loop's run. A miss with
 /// no loop is the whole song's however far it got, since stopping is how
 /// a run of the song is missed. Its tempo is the slowest played over that
-/// stretch, and it was played with the guitar off only if the guitar was
-/// silent all along, not as either stands when Clean is pressed: over that
+/// stretch, it was played with the guitar off only if the guitar was
+/// silent all along, and in the song's key only if Key never moved it,
+/// not as each stands when Clean is pressed: over that
 /// stretch's last pass, which starts again when the playing goes back to
 /// where the pass began (a loop's start, or the song started again), so
 /// slowing down to fix a passage, or checking the sound first, isn't the
@@ -123,26 +126,33 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
     }
 }
 
-/// How the song sounded as it played: its slowest tempo, and whether its
-/// guitar part was heard at any moment.
+/// How the song sounded as it played: its slowest tempo, whether its
+/// guitar part was heard at any moment, and whether Key moved it at any
+/// moment.
 public struct PlayedSound: Equatable, Sendable {
     /// The slowest the song played, in beats per minute; nil while its
     /// tempo isn't known.
     public private(set) var slowestBPM: Int?
     /// Whether the song's guitar part was heard at any moment.
     public private(set) var heardTheGuitar: Bool
+    /// How far Key moved the song: none only if it played as recorded
+    /// throughout, as a run partly in another key isn't the song in the
+    /// band's key; else the last move heard.
+    public private(set) var keyShift: KeyShift
 
     /// The song playing at `bpm`, nil when its tempo isn't known, with its
-    /// guitar part `heard` or silent.
-    public init(tempoBPM bpm: Int?, guitarHeard heard: Bool) {
+    /// guitar part `heard` or silent, moved `keyShift` from its key.
+    public init(tempoBPM bpm: Int?, guitarHeard heard: Bool, keyShift: KeyShift = .none) {
         slowestBPM = bpm
         heardTheGuitar = heard
+        self.keyShift = keyShift
     }
 
-    /// Adds `other`, played after: the slower tempo, and the guitar heard
-    /// if it was in either.
+    /// Adds `other`, played after: the slower tempo, the guitar heard if
+    /// it was in either, and the key moved if it was in either.
     mutating func add(_ other: PlayedSound) {
         if let bpm = other.slowestBPM { slowestBPM = min(slowestBPM ?? bpm, bpm) }
         heardTheGuitar = heardTheGuitar || other.heardTheGuitar
+        if other.keyShift != .none { keyShift = other.keyShift }
     }
 }

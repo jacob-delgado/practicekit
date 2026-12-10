@@ -1,5 +1,6 @@
 import Practice
 import Testing
+import Theory
 
 /// A run is credited with what was played since the last one was marked,
 /// not with the loop on as Clean or Miss is pressed.
@@ -237,6 +238,35 @@ struct PlayedSinceLastRunTests {
         // Assert: one pass, at its slowest, the guitar heard in it
         #expect(played.sound?.slowestBPM == 70)
         #expect(played.sound?.heardTheGuitar == true)
+    }
+
+    @Test func aRunInAnotherKeyForAMomentIsARunInIt() {
+        // Arrange
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        played.played(from: 0, to: 10, over: .wholeSong, sounding: Self.silent(80))
+
+        // Act: a whole step up for a while, then back before the mark
+        played.played(
+            from: 10, to: 20, over: .wholeSong,
+            sounding: PlayedSound(tempoBPM: 80, guitarHeard: false, keyShift: .up(2)))
+        played.played(from: 20, to: 30, over: .wholeSong, sounding: Self.silent(80))
+
+        // Assert: not the song in the band's key
+        #expect(played.sound?.keyShift == .up(2))
+    }
+
+    @Test func theSongStartedAgainInItsOwnKeyForgetsTheKeyTried() {
+        // Arrange: the opening a whole step up, to try it
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        played.played(
+            from: 0, to: 10, over: .wholeSong,
+            sounding: PlayedSound(tempoBPM: 80, guitarHeard: false, keyShift: .up(2)))
+
+        // Act: back to the start, as recorded, and the song through
+        played.played(from: 0, to: 200, over: .wholeSong, sounding: Self.silent(80))
+
+        // Assert
+        #expect(played.sound?.keyShift == KeyShift.none)
     }
 
     private static func silent(_ bpm: Int?) -> PlayedSound {
