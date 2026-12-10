@@ -205,3 +205,112 @@ struct CountInTests {
         #expect(output[0] != 0)
     }
 }
+
+/// Planning a count-in from the song's click: bars of it, ending a click
+/// before the first the song plays, starting on a bar's first beat.
+struct CountInPlanTests {
+    private static let rate = 44_100.0
+
+    /// The song's click on beats every half second from `first` seconds.
+    private static func clicks(from first: Double, count: Int = 9) -> [ClickGrid.Click] {
+        ClickGrid.asFound.clicks(onBeatsAt: (0..<count).map { first + Double($0) * 0.5 })
+    }
+
+    @Test func twoBarsLeadToTheSongsFirstClick() throws {
+        // Arrange
+        let clicks = Self.clicks(from: 1)
+
+        // Act
+        let countIn = try #require(
+            CountIn(
+                bars: 2, before: clicks, of: ClickBar(beats: 4), from: 0,
+                outputFramesPerSecond: Self.rate))
+
+        // Assert: eight clicks from three seconds before the song, the
+        // last half a second before its first click at 1 s
+        #expect(
+            countIn
+                == CountIn(
+                    clicks: 8, firstClick: 0, spacing: 22_050, beatsPerBar: 4,
+                    songStarts: 132_300))
+    }
+
+    @Test func aPickupIsCountedAsPartOfTheLastBar() throws {
+        // Arrange: the song's bars begin on its second click
+        let clicks = Self.clicks(from: 1)
+
+        // Act
+        let countIn = try #require(
+            CountIn(
+                bars: 2, before: clicks, of: ClickBar(beats: 4, accentOffset: 1), from: 0,
+                outputFramesPerSecond: Self.rate))
+
+        // Assert: seven clicks, the song's first click the eighth
+        #expect(
+            countIn
+                == CountIn(
+                    clicks: 7, firstClick: 0, spacing: 22_050, beatsPerBar: 4,
+                    songStarts: 110_250))
+    }
+
+    @Test func aLongIntroPlaysUnderTheCountIn() throws {
+        // Arrange: the first click ten seconds in
+        let clicks = Self.clicks(from: 10)
+
+        // Act
+        let countIn = try #require(
+            CountIn(
+                bars: 2, before: clicks, of: ClickBar(beats: 4), from: 0,
+                outputFramesPerSecond: Self.rate))
+
+        // Assert: the song starts at once, the clicks from 6 s
+        #expect(countIn.songStarts == 0)
+        #expect(countIn.firstClick == 264_600)
+    }
+
+    @Test func atHalfSpeedItTakesTwiceAsLong() throws {
+        // Arrange
+        let clicks = Self.clicks(from: 1)
+
+        // Act
+        let countIn = try #require(
+            CountIn(
+                bars: 2, before: clicks, of: ClickBar(beats: 4), from: 0,
+                outputFramesPerSecond: 2 * Self.rate))
+
+        // Assert
+        #expect(countIn.spacing == 44_100)
+        #expect(countIn.songStarts == 264_600)
+    }
+
+    @Test func fromMidSongItLeadsToTheNextClick() throws {
+        // Arrange: from 2.25 s, the next click at 2.5 s is a bar's last
+        let clicks = Self.clicks(from: 1)
+
+        // Act
+        let countIn = try #require(
+            CountIn(
+                bars: 2, before: clicks, of: ClickBar(beats: 4), from: 2.25,
+                outputFramesPerSecond: Self.rate))
+
+        // Assert: seven clicks from 1 s before the song's 0, so 3.25 s
+        // before 2.25 s
+        #expect(countIn.clicks == 7)
+        #expect(countIn.songStarts == 143_325)
+        #expect(countIn.firstClick == 0)
+    }
+
+    @Test(arguments: [0, 1])
+    func noCountInWithoutTwoClicksToTimeIt(clickCount: Int) {
+        // Arrange
+        let clicks = Self.clicks(from: 1, count: clickCount)
+
+        // Act
+        let countIn = CountIn(
+            bars: 2, before: clicks, of: ClickBar(beats: 4), from: 0,
+            outputFramesPerSecond: Self.rate)
+
+        // Assert
+        #expect(countIn == nil)
+    }
+}
