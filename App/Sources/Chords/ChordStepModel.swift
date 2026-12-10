@@ -92,7 +92,7 @@ final class ChordStepModel {
         let (folder, name) = (song.folder, song.name)
         reads.read("\(name)'s settings", file: SongSettings.url(in: folder)) { [weak self] in
             let keyShift = try SongSettings.load(from: folder).keyShift
-            self?.keyShift = keyShift
+            self?.follow(keyShift)
         }
         reads.read("\(name)'s chords", file: SongChords.url(in: folder)) { [weak self] in
             guard let self else { return }
@@ -108,6 +108,14 @@ final class ChordStepModel {
             self?.found = found
         }
         reads.sayUnread()
+    }
+
+    /// Moves the song to `shift`, its Key shift as read, and its chords
+    /// with it: chords read while the shift couldn't be were shown as the
+    /// recording has them, and saving them unmoved would move every one.
+    private func follow(_ shift: KeyShift) {
+        chords = chords.transposed(by: keyShift.reversed).transposed(by: shift)
+        keyShift = shift
     }
 
     /// Whether the song's chords may be changed: not while they couldn't
