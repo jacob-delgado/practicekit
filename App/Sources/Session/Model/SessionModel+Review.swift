@@ -67,17 +67,6 @@ extension SessionModel {
         }
     }
 
-    /// How the review's song is set up for its run, before it: a review
-    /// as it would be played for a listener; a play-through where it was
-    /// left off.
-    var runThroughSetUp: String? {
-        guard runThrough?.phase == .awaitingRun else { return nil }
-        if review?.kind == .review {
-            return "Play it as you would for a listener: at full speed, with the song's guitar off."
-        }
-        return runThroughLeftOffBPM.map { "Play it at \($0) BPM, where you left off." }
-    }
-
     /// The tempo a play-through's song was left off at, to play its run
     /// at: the last it held clean in a row, or else the last it was played
     /// at. Nil for a review, played at full speed, for today's song, which
@@ -100,10 +89,24 @@ extension SessionModel {
     /// `step`'s name in the session's steps.
     func title(of step: PracticeStep) -> String { step.title(review: review) }
 
-    /// The run through asked for, by the song's name.
+    /// The run through asked for, by the song's name, set up as it is
+    /// played: a review with the band, its guitar off, at full speed; a
+    /// play-through of another song where it was left off; today's song
+    /// as the session left it.
     var runThroughPrompt: String {
-        "Play \(reviewSongName) once, start to finish. If you lose your place, come back in at "
-            + "the next chord: the band doesn't stop."
+        let song = reviewSongName
+        let comeBack =
+            " If you lose your place, come back in at the next chord: the band doesn't stop."
+        if review?.kind == .review {
+            let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
+            return "Play \(song) once with the band, its guitar off, at full speed\(fullSpeed): "
+                + "start to finish." + comeBack
+        }
+        if let bpm = runThroughLeftOffBPM {
+            return "Play \(song) once, start to finish, at \(bpm) BPM, where you left off."
+                + comeBack
+        }
+        return "Play \(song) once, start to finish." + comeBack
     }
 
     /// What the rated run means: "You still know Harbor Road. Go on with
@@ -128,8 +131,9 @@ extension SessionModel {
             return nil
         }
         let place = part.map { "the \($0.name)" } ?? "where it slipped"
-        return "Only that first run counts. Loop \(place) a little slower, to \(coach.target) "
-            + "clean in a row; then play \(reviewSongName) through once more."
+        return "Only that first run counts. Loop \(place) a little slower, playing into it from "
+            + "the bar before, to \(coach.target) clean in a row; then play \(reviewSongName) "
+            + "through once more."
     }
 
     /// The part a missed run through slipped in, once said.
@@ -155,13 +159,14 @@ extension SessionModel {
         return song.isSlipping(rules: rules)
     }
 
-    /// Why a slipping song is offered back to Working On: "Harbor Road
-    /// stopped in its last 2 reviews."; nil while it isn't.
+    /// Why a slipping song is offered back to Working On: "Harbor Road is
+    /// slipping: it stopped in its last 2 reviews. Move it back to Working
+    /// On?"; nil while it isn't.
     var slippingLine: String? {
         guard reviewIsSlipping else { return nil }
         let reviews = reviewSongBefore.reviewsStoppedInARow + 1
-        return "\(reviewSongName) stopped in its last \(reviews) reviews. Move it back to "
-            + "Working On to practice it again."
+        return "\(reviewSongName) is slipping: it stopped in its last \(reviews) reviews. Move "
+            + "it back to Working On?"
     }
 
     /// The review's song, as its step names it.
