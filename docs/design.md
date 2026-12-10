@@ -687,11 +687,16 @@ after the reps: "then once more: clean at 92 BPM". A learned song
 whose review stopped, as the one before it did, is slipping: "Harbor Road
 is slipping: it stopped in its last 2 reviews. Move it back to Working
 On?", with **Move to Working On**, and once moved, "Harbor Road is
-back in Working On." Its run reads "Once through: clean at 92 BPM", as
-a cold run's line does. The journal and a report say the run on its
-own, first, in the words of the buttons that rated it ("once through at
-92 BPM, guitar off: miss, kept going, slipped in the Bridge"), and count
-only the reps after it.
+back in Working On." The coach, the journal and a report say the run
+alike, on its own, first, in the words of the buttons that rated it:
+what it played, its tempo against full speed, and the song's guitar off
+(or on, where a review asked it off), then how it went ("Once through
+at full speed (92 BPM), the song's guitar off: miss, stopped, slipped in
+the Bridge"; "the Verse once through at 75 of 92 BPM: clean"); a miss
+not answered further says "miss" alone. The journal and a report count
+only the reps after it. VoiceOver says each question as it appears,
+with its keys ("Did you keep going to the end? Return: Kept Going.
+Delete: Stopped."), and the run's line and what it means once rated.
 
 Runs in a row are back to back over the same stretch: the song playing
 over another stretch than the step's last run starts the count again,

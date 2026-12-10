@@ -55,6 +55,7 @@ extension SessionModel {
     /// there. Clean, it didn't test the tempo left off at, so the reps
     /// start at its tempo and go on to that; missed, they work back up.
     var stepFirstRunLine: String? {
+        if let runThroughLine { return runThroughLine }
         guard let first = coach.firstRun else { return nil }
         let label =
             coach.coldRun != nil
@@ -72,6 +73,10 @@ extension SessionModel {
     /// The tempo the step's first run played at, when the song's tempo is
     /// known.
     var stepFirstRunBPM: Int? { howFirstRunPlayed(inStep: run.index).tempoBPM }
+
+    /// Whether the step's first run was played with the song's guitar
+    /// off.
+    var stepFirstRunWasGuitarOff: Bool { howFirstRunPlayed(inStep: run.index).guitar == .silent }
 
     /// How the first run of step `step` went, and, for a cold run of the
     /// whole song slower than where the song was left off, that tempo:

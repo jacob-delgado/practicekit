@@ -30,6 +30,7 @@ struct RunThroughCoach: View {
         case .askingIfItKeptGoing:
             if let line = model.stepFirstRunLine { Text(line) }
             Text("Did you keep going to the end?").fontWeight(.semibold)
+                .accessibilityAddTraits(.isHeader)
             Text(
                 "Kept going: wrong notes or chords, but you stayed with the band. Stopped: you stopped, or lost your place and sat out."
             )
@@ -40,7 +41,8 @@ struct RunThroughCoach: View {
             .disabled(!model.canMark(.clean))
         case .askingWhereItSlipped(_, let parts):
             if let line = model.stepFirstRunLine { Text(line) }
-            Text("Where did it slip?").fontWeight(.semibold)
+            Text("Where did it slip first?").fontWeight(.semibold)
+                .accessibilityAddTraits(.isHeader)
             FlowLayout(spacing: 6) {
                 ForEach(parts, id: \.id) { part in
                     Button(Self.name(of: part, among: parts)) { model.runThroughSlipped(in: part) }

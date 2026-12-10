@@ -115,6 +115,9 @@ struct CoachView: View {
                 help
             }
         }
+        .onChange(of: model.runThroughAnnouncement) { _, said in
+            if let said { AccessibilityNotification.Announcement(said).post() }
+        }
         // Set up otherwise once armed (slower, say), the run is no longer
         // the one the teacher's take is for.
         .onChange(of: player.map(model.canRecordTheRun(on:)) ?? false) { _, canRecord in
