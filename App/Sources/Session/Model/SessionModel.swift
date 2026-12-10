@@ -25,8 +25,9 @@ final class SessionModel {
     let kinds: [StepKind]
     /// The steps, with what each works on.
     let steps: [PracticeStep]
-    /// What each step works on, in words, where it says more than its kind.
-    let details: [String?]
+    /// What each step works on, in words, where it says more than its
+    /// kind; the scale step's, as last chosen in it.
+    private(set) var details: [String?]
     /// The song's name as the library shows it, or its folder's when the
     /// library has it no more; nil without a song.
     let songName: String?
@@ -432,6 +433,22 @@ extension SessionModel {
             }
         }
         now = date
+    }
+}
+
+/// The scale step's scale, chosen again in the step.
+extension SessionModel {
+    /// Works on `choice` in the scale step for the rest of the session,
+    /// and keeps it as what the step was, for the report.
+    func chooseScale(_ choice: Drill.ScaleChoice) {
+        guard let scales, let person = record.person, run.step.kind == .scale else { return }
+        scales.choose(choice)
+        let title = scales.step?.title ?? "Your scale path"
+        details[run.index] = title
+        let item = scales.step?.id
+        problems.attempt(.notSaved("the scale chosen")) { [journal, record, index = run.index] in
+            try journal.change(stepAt: index, of: record, to: title, item: item, for: person)
+        }
     }
 }
 
