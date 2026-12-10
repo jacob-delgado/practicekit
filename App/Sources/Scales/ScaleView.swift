@@ -8,8 +8,8 @@ import Theory
 /// a minute's review).
 struct ScaleView: View {
     @Bindable var model: ScaleModel
-    /// Works on another scale in the step; nil where the step can't change.
-    var choose: ((Drill.ScaleChoice) -> Void)?
+    /// Works on another scale in the step.
+    let choose: (Drill.ScaleChoice) -> Void
     /// What the dots say: which finger, which note, or which degree.
     @State private var show = DotLabel.fingers
     @Environment(\.undoManager) private var undoManager
@@ -56,7 +56,7 @@ struct ScaleView: View {
                 initial: model.step, pathTitle: model.pathTitle(), songScale: model.songScale,
                 modesStillToDo: model.modesStillToDo
             ) { drill in
-                if case .scale(let choice) = drill { choose?(choice) }
+                if case .scale(let choice) = drill { choose(choice) }
                 model.isChoosing = false
             }
         }
@@ -81,13 +81,9 @@ struct ScaleView: View {
     }
 
     /// Opens Choose Scale, to work on another scale in the step.
-    @ViewBuilder private var chooseButton: some View {
-        if choose != nil {
-            Button("Choose Scale…") { model.isChoosing = true }
-                .help(
-                    "Practice another scale in this step: its home note, type and place on the neck."
-                )
-        }
+    private var chooseButton: some View {
+        Button("Choose Scale…") { model.isChoosing = true }
+            .help("Practice another scale in this step: its home note, type and place on the neck.")
     }
 
     /// What the neck's diamonds mark: "The diamond marks F, the note that
