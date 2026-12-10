@@ -1,3 +1,4 @@
+import Practice
 import SwiftUI
 
 /// Sets the song up for a run that tests it, as a cold run that can count
@@ -47,6 +48,36 @@ struct LeftOffTempo: View {
     }
 }
 
+/// Loops `part` from a bar before it, so the person comes in on time, to
+/// its end, at `bpm` when given; gone once the loop is on it. What was
+/// played before is forgotten.
+struct LoopPart: View {
+    let player: PlayerModel
+    let part: SongFocus.Part
+    var bpm: Int?
+
+    var body: some View {
+        let start = max(0, part.seconds.lowerBound - player.barSeconds)
+        let loop = start...part.seconds.upperBound
+        if !Self.isLooping(player, over: loop) {
+            Button("Loop the \(part.name)") {
+                player.setLoop(loop)
+                if let bpm { player.play(atBPM: bpm) }
+                player.forgetPlayed()
+            }
+            .help(
+                "Loop the \(part.name) from a bar before it" + (bpm.map { ", at \($0) BPM" } ?? ""))
+        }
+    }
+
+    /// Whether `player` loops `range`, give or take what setting it rounds.
+    private static func isLooping(_ player: PlayerModel, over range: ClosedRange<Double>) -> Bool {
+        guard let loop = player.loop else { return false }
+        return abs(loop.lowerBound - range.lowerBound) < 0.01
+            && abs(loop.upperBound - range.upperBound) < 0.01
+    }
+}
+
 #Preview("Full speed, guitar off: to set") {
     FullSpeedGuitarOff(player: PlayerModel.preview())
         .frame(width: 244, alignment: .leading)
@@ -65,4 +96,13 @@ struct LeftOffTempo: View {
     LeftOffTempo(player: PlayerModel.preview(), bpm: 80)
         .frame(width: 244, alignment: .leading)
         .padding()
+}
+
+#Preview("Loop a part") {
+    LoopPart(
+        player: PlayerModel.preview(),
+        part: SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120), bpm: 82
+    )
+    .frame(width: 244, alignment: .leading)
+    .padding()
 }
