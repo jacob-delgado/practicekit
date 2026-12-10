@@ -73,7 +73,7 @@ struct ReportStepLineTests {
             ReviewRun.Rating(
                 kind: .review, fullSpeedBPM: 92, ending: .keptGoing,
                 slippedIn: ReviewRun.Part(id: "bridge", name: "Bridge")),
-            in: step)
+            ofRunAt: Self.monday + 20, in: step)
         for offset in 2...3 {
             try journal.recordRep(
                 clean: true, coldRun: false, tempoBPM: 82, in: step,
@@ -110,7 +110,8 @@ struct ReportStepLineTests {
             clean: false, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
             at: Self.monday + 20)
         try journal.keepRunThrough(
-            ReviewRun.Rating(kind: .review, fullSpeedBPM: 92, ending: .stopped), in: step)
+            ReviewRun.Rating(kind: .review, fullSpeedBPM: 92, ending: .stopped),
+            ofRunAt: Self.monday + 20, in: step)
         for offset in 2...4 {
             try journal.recordRep(
                 clean: true, coldRun: false, tempoBPM: 83, in: step,

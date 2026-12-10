@@ -92,10 +92,11 @@
                 for: person, plannedMinutes: 4, songPath: nil, steps: [review],
                 at: noon(1, before: date))
             guard let step = session.orderedSteps.first else { return }
+            let runAt = session.startedAt.addingTimeInterval(60)
             try journal.recordRep(
-                clean: false, coldRun: false, tempoBPM: 120, guitar: .silent, in: step,
-                at: session.startedAt.addingTimeInterval(60))
-            try journal.keepRunThrough(ReviewRun.Rating(kind: .review, ending: .stopped), in: step)
+                clean: false, coldRun: false, tempoBPM: 120, guitar: .silent, in: step, at: runAt)
+            try journal.keepRunThrough(
+                ReviewRun.Rating(kind: .review, ending: .stopped), ofRunAt: runAt, in: step)
             try journal.end(
                 session, as: .finished, at: session.startedAt.addingTimeInterval(4 * 60),
                 pausedSeconds: 0, stepSeconds: [4 * 60])

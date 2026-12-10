@@ -130,7 +130,7 @@ public struct ReviewRun: Equatable, Sendable {
     }
 
     /// What the session knows of a run through as it rates it, kept
-    /// with ``Journal/keepRunThrough(_:in:)``.
+    /// with ``Journal/keepRunThrough(_:ofRunAt:in:)``.
     public struct Rating: Codable, Equatable, Sendable {
         /// A review or a play-through.
         public var kind: Kind
@@ -193,12 +193,17 @@ public struct ReviewRun: Equatable, Sendable {
 }
 
 extension Journal {
-    /// Keeps `step`'s run through, its first rep, as `rating` says: as
-    /// soon as it is rated, and again as each question about it is
-    /// answered. Throws ``ReviewRun/Failure/runNotSaved`` while the step
-    /// has no rep saved: the run's own save failed.
-    public func keepRunThrough(_ rating: ReviewRun.Rating, in step: SessionStep) throws {
-        guard let run = step.orderedReps.first else { throw ReviewRun.Failure.runNotSaved }
+    /// Keeps `step`'s run through, its first rep, played at `playedAt`,
+    /// as `rating` says: as soon as it is rated, and again as each
+    /// question about it is answered. Throws
+    /// ``ReviewRun/Failure/runNotSaved`` while that run isn't the step's
+    /// first saved: its own save failed.
+    public func keepRunThrough(
+        _ rating: ReviewRun.Rating, ofRunAt playedAt: Date, in step: SessionStep
+    ) throws {
+        guard let run = step.orderedReps.first, run.playedAt == playedAt else {
+            throw ReviewRun.Failure.runNotSaved
+        }
         guard let session = step.session, let personID = session.person?.id else { return }
         let runID = run.id
         if let kept = try context.fetch(

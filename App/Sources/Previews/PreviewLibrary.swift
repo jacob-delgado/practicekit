@@ -237,7 +237,7 @@ private struct PreviewHistory {
             at: date)
         try journal.keepRunThrough(
             ReviewRun.Rating(kind: .playThrough, fullSpeedBPM: fullSpeed, ending: .keptGoing),
-            in: step)
+            ofRunAt: date, in: step)
         try journal.recordRep(
             clean: true, coldRun: false, tempoBPM: fullSpeed - 10, guitar: .heard, in: step,
             at: date.addingTimeInterval(180))
