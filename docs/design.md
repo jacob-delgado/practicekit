@@ -896,7 +896,12 @@ suggestion the user takes is recorded.
   and a difficulty; the choice is saved per song and plays when picked.
   A line above the boxes says how to read them: the numbers are fingers,
   × an unplayed string, ○ an open one, and the frets under each box run
-  from the low E. One capo serves the whole song, and says what it does
+  from the low E, each string's fret written one way ("x-3-2-0-1-0",
+  "x-x-10-9-8-8"); the chosen box has a checkmark as well as its accent
+  border. A chord typed that PracticeKit doesn't know is said under the
+  field it was typed in. One capo serves the whole song: until a way is
+  chosen, the capo set on the person's guitar in the player's Tuning and
+  Capo (standard tuning) fills it in, for this visit. It says what it does
   to the chords shown: "With a capo at fret 3, you play E and A shapes;
   they sound as G and C." With none chosen, it says a capo becomes the
   nut: clipped just behind a fret, the tuning checked, open shapes

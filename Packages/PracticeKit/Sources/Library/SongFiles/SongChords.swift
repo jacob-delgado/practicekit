@@ -47,7 +47,7 @@ public struct SongChords: Equatable, Sendable, Codable {
         guard let way = ChordShapes.ways(toPlay: chord).first(where: { $0.id == voicingID }),
             capos.contains(way.capo)
         else { return }
-        if way.capo != capo { useCapo(way.capo) }
+        if way.capo != capo() { useCapo(way.capo) }
         chosen[chord.symbol] = voicingID
     }
 
@@ -88,28 +88,46 @@ public struct SongChords: Equatable, Sendable, Codable {
 
     /// The way chosen for `chord`, or its easiest way behind the capo if
     /// none was chosen.
-    public func voicing(for chord: Chord) -> Voicing? {
-        let ways = ways(toPlay: chord)
+    public func voicing(for chord: Chord, yourCapo: Int = 0) -> Voicing? {
+        let ways = ways(toPlay: chord, yourCapo: yourCapo)
         return ways.first { $0.id == chosen[chord.symbol] } ?? ways.first
     }
 
     /// The fret of the capo every chord is played behind; 0 for none. It
     /// is the capo of the first chord with a shape chosen, so a chord added
-    /// in front doesn't take it off, when every chord has a shape there.
-    public var capo: Int {
+    /// in front doesn't take it off, or with none chosen `yourCapo`, the
+    /// capo on the person's guitar this visit, when every chord has a shape
+    /// there.
+    public func capo(yourCapo: Int = 0) -> Int {
         let chosenWay = chords.lazy.compactMap { chord in
             ChordShapes.ways(toPlay: chord).first { $0.id == chosen[chord.symbol] }
         }.first
-        let fret = chosenWay?.capo ?? 0
+        let fret = chosenWay?.capo ?? yourCapo
         return capos.contains(fret) ? fret : 0
+    }
+
+    /// How the capo on the person's guitar, `yourCapo`, differs from the
+    /// one the chords are shown behind; nil when they agree, or with no
+    /// capo on.
+    public func mismatch(yourCapo: Int) -> CapoMismatch? {
+        guard yourCapo > 0 else { return nil }
+        if let shapeless = chords.first(where: { chord in
+            !ChordShapes.ways(toPlay: chord).contains { $0.capo == yourCapo }
+        }) {
+            return .noShape(shapeless)
+        }
+        let shown = capo(yourCapo: yourCapo)
+        return shown == yourCapo ? nil : .shapesChosen(capo: shown)
     }
 
     /// Each chord's open shape behind the song's capo, with the chord it
     /// sounds as: the E shape sounding as G with a capo at fret 3. Empty
     /// with no capo.
-    public var shapesBehindTheCapo: [(shape: Chord, sounds: Chord)] {
+    public func shapesBehindTheCapo(yourCapo: Int = 0) -> [(shape: Chord, sounds: Chord)] {
         chords.compactMap { chord in
-            guard case .capo(_, let shape) = voicing(for: chord)?.kind else { return nil }
+            guard case .capo(_, let shape) = voicing(for: chord, yourCapo: yourCapo)?.kind else {
+                return nil
+            }
             return (shape, chord)
         }
     }
@@ -130,8 +148,8 @@ public struct SongChords: Equatable, Sendable, Codable {
     }
 
     /// The ways to play `chord` behind the song's one capo.
-    public func ways(toPlay chord: Chord) -> [Voicing] {
-        ways(toPlay: chord, capo: capo)
+    public func ways(toPlay chord: Chord, yourCapo: Int = 0) -> [Voicing] {
+        ways(toPlay: chord, capo: capo(yourCapo: yourCapo))
     }
 
     /// `chord`'s ways behind a capo on `fret`; all of them if it has none
@@ -140,6 +158,16 @@ public struct SongChords: Equatable, Sendable, Codable {
         let all = ChordShapes.ways(toPlay: chord)
         let behind = all.filter { $0.capo == fret }
         return behind.isEmpty ? all : behind
+    }
+
+    /// How the capo on the person's guitar differs from the chords' own.
+    public enum CapoMismatch: Equatable, Sendable {
+        /// `chord` has no shape behind the guitar's capo, so the chords
+        /// are shown without one.
+        case noShape(Chord)
+        /// The shapes chosen for the song are behind a capo at `capo`, or
+        /// none for 0.
+        case shapesChosen(capo: Int)
     }
 
     static func url(in songFolder: URL) -> URL {

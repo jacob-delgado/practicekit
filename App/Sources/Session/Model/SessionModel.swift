@@ -194,6 +194,7 @@ final class SessionModel {
         let model = ChordStepModel(
             journal: journal, problems: problems, person: person, source: source,
             silent: Self.isSilent)
+        model.followYourCapo(capoOnYourGuitar ?? 0)
         chordSteps[key] = model
         return model
     }
@@ -287,6 +288,15 @@ final class SessionModel {
     /// this step's runs.
     @ObservationIgnored weak var runsPlayed: (any RunsPlayed)? {
         didSet { if runsPlayed !== oldValue { runsPlayed?.forgetPlayed() } }
+    }
+    /// The capo on the person's guitar, from the player showing the
+    /// session's song in standard tuning; nil otherwise. The song's chord
+    /// changes with no way chosen yet are shown behind it.
+    var capoOnYourGuitar: Int? {
+        didSet {
+            guard capoOnYourGuitar != oldValue else { return }
+            for chords in chordSteps.values { chords.followYourCapo(capoOnYourGuitar ?? 0) }
+        }
     }
     /// The click's tempo while it runs; nil while it is stopped. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).

@@ -65,7 +65,7 @@ struct SongChordsTests {
         let ways = chords.ways(toPlay: chordG)
 
         // Assert
-        #expect(chords.capo == 0)
+        #expect(chords.capo() == 0)
         #expect(!ways.isEmpty && ways.allSatisfy { $0.capo == 0 })
     }
 
@@ -79,7 +79,7 @@ struct SongChordsTests {
 
         // Assert: only capos both chords can use are offered
         #expect(chords.capos == [0, 3, 5])
-        #expect(chords.capo == 3)
+        #expect(chords.capo() == 3)
         for chord in [chordG, chordC] {
             #expect(chords.voicing(for: chord)?.capo == 3)
             #expect(chords.ways(toPlay: chord).allSatisfy { $0.capo == 3 })
@@ -94,7 +94,7 @@ struct SongChordsTests {
         chords.useCapo(3)
 
         // Assert: G is played as the E shape, C as the A shape
-        let shapes = chords.shapesBehindTheCapo
+        let shapes = chords.shapesBehindTheCapo()
         #expect(shapes.map(\.shape.symbol) == ["E", "A"])
         #expect(shapes.map(\.sounds.symbol) == ["G", "C"])
     }
@@ -104,7 +104,7 @@ struct SongChordsTests {
         let chords = try Self.gToC()
 
         // Assert
-        #expect(chords.shapesBehindTheCapo.isEmpty)
+        #expect(chords.shapesBehindTheCapo().isEmpty)
     }
 
     @Test func aChordPutInFrontKeepsTheCapo() throws {
@@ -117,7 +117,7 @@ struct SongChordsTests {
         chords.setProgression([chordF, try Self.chord("G"), try Self.chord("C")])
 
         // Assert: still behind the capo, F in its easiest shape there
-        #expect(chords.capo == 3)
+        #expect(chords.capo() == 3)
         #expect(chords.voicing(for: chordF)?.capo == 3)
     }
 
@@ -130,7 +130,7 @@ struct SongChordsTests {
         chords.choose("capo-5-D", for: chordG)
 
         // Assert
-        #expect(chords.capo == 5)
+        #expect(chords.capo() == 5)
         #expect(chords.voicing(for: chordG)?.id == "capo-5-D")
         #expect(chords.voicing(for: chordC)?.capo == 5)
     }
@@ -144,7 +144,7 @@ struct SongChordsTests {
         chords.choose("capo-7-C", for: chordG)
 
         // Assert
-        #expect(chords.capo == 0)
+        #expect(chords.capo() == 0)
         #expect(chords.voicing(for: chordG)?.capo == 0)
         #expect(chords.voicing(for: chordC)?.capo == 0)
     }
@@ -226,7 +226,7 @@ struct SongChordsTests {
         let moved = chords.transposed(by: KeyShift(semitones: 1))
 
         // Assert
-        #expect(moved.capo == 4)
+        #expect(moved.capo() == 4)
         #expect(moved.voicing(for: try Self.chord("A♭"))?.id == "capo-4-E")
         #expect(moved.voicing(for: try Self.chord("D♭"))?.id == "capo-4-A")
     }
@@ -243,7 +243,7 @@ struct SongChordsTests {
         let moved = chords.transposed(by: KeyShift(semitones: 1))
 
         // Assert
-        #expect(moved.capo == 0)
+        #expect(moved.capo() == 0)
     }
 
     /// Saving writes the chords moved back by the Key shift, so a capo
@@ -321,5 +321,73 @@ struct SongChordsTests {
         // Assert
         #expect(chords.chosen == ["F": "barre-E"])
         #expect(chords.progression.map(\.symbol) == ["F", "G"])
+    }
+
+    @Test func theCapoOnYourGuitarFillsInTheSongsUntilAWayIsChosen() throws {
+        // Arrange: G and C, which have shapes behind a capo at fret 3
+        var chords = SongChords()
+        chords.setProgression([try Self.chord("G"), try Self.chord("C")])
+
+        // Act
+        let capo = chords.capo(yourCapo: 3)
+
+        // Assert
+        #expect(capo == 3)
+        #expect(chords.voicing(for: try Self.chord("G"), yourCapo: 3)?.capo == 3)
+    }
+
+    @Test func aWayChosenStandsOverTheCapoOnYourGuitar() throws {
+        // Arrange: G chosen in its open shape
+        var chords = SongChords()
+        let chordG = try Self.chord("G")
+        chords.setProgression([chordG, try Self.chord("C")])
+        let open = try #require(chords.voicing(for: chordG))
+        chords.choose(open.id, for: chordG)
+
+        // Act
+        let capo = chords.capo(yourCapo: 3)
+
+        // Assert
+        #expect(capo == 0)
+        #expect(chords.voicing(for: chordG, yourCapo: 3) == open)
+    }
+
+    @Test func aCapoWhereAChordHasNoShapeIsSaid() throws {
+        // Arrange: G and C♯m; G is the E shape behind a capo at fret 3,
+        // but C♯m has no open shape there
+        var chords = SongChords()
+        let sharpMinor = try Self.chord("C#m")
+        chords.setProgression([try Self.chord("G"), sharpMinor])
+
+        // Act
+        let mismatch = chords.mismatch(yourCapo: 3)
+
+        // Assert
+        #expect(mismatch == .noShape(sharpMinor))
+        #expect(chords.capo(yourCapo: 3) == 0)
+    }
+
+    @Test func shapesChosenForAnotherCapoAreSaid() throws {
+        // Arrange: G's open shape chosen, so the song is played with no capo
+        var chords = SongChords()
+        let chordG = try Self.chord("G")
+        chords.setProgression([chordG, try Self.chord("C")])
+        chords.choose(try #require(chords.voicing(for: chordG)).id, for: chordG)
+
+        // Act
+        let mismatch = chords.mismatch(yourCapo: 3)
+
+        // Assert
+        #expect(mismatch == .shapesChosen(capo: 0))
+    }
+
+    @Test func aCapoTheChordsAreShownBehindIsNoMismatch() throws {
+        // Arrange
+        var chords = SongChords()
+        chords.setProgression([try Self.chord("G"), try Self.chord("C")])
+
+        // Act & Assert
+        #expect(chords.mismatch(yourCapo: 3) == nil)
+        #expect(chords.mismatch(yourCapo: 0) == nil)
     }
 }
