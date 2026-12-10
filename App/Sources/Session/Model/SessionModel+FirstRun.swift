@@ -227,10 +227,7 @@ extension SessionModel {
             case .whole = song(ofStep: step), case .atFullSpeed(_, let days) = fullSpeedStage,
             days > 0
         else { return nil }
-        let played = howFirstRunPlayed(inStep: step)
-        guard played.backing == .song, played.covering == .wholeSong, played.guitar == .silent,
-            let bpm = played.tempoBPM, let fullSpeed = played.fullSpeedBPM, bpm >= fullSpeed
-        else { return nil }
+        guard howFirstRunPlayed(inStep: step).triesAlone else { return nil }
         return "That starts the \(rules.coldRunDaysToPass) days over: next time can be day 1."
     }
 }
@@ -269,18 +266,15 @@ enum ColdRunMilestone: Equatable {
 extension SessionModel {
     /// What this session's cold run did toward playing the song alone,
     /// once it held full speed: clean at full speed or past it, with the
-    /// song's guitar off, a day of those the method asks for, or the last;
+    /// song's guitar off, in the band's key, a day of those the method
+    /// asks for, or the last;
     /// nil for a cold run that didn't count, or none.
     var coldRunMilestone: ColdRunMilestone? {
         guard let step = run.coaches.firstIndex(where: { $0.coldRun != nil }),
             run.coaches[step].coldRun == .clean, case .whole = song(ofStep: step),
             case .atFullSpeed(_, let days) = fullSpeedStage
         else { return nil }
-        // As played: the whole song, not a loop, at its full speed then.
-        let played = howFirstRunPlayed(inStep: step)
-        guard played.backing == .song, played.covering == .wholeSong, played.guitar == .silent,
-            let bpm = played.tempoBPM, let fullSpeed = played.fullSpeedBPM, bpm >= fullSpeed
-        else { return nil }
+        guard howFirstRunPlayed(inStep: step).triesAlone else { return nil }
         let needed = rules.coldRunDaysToPass
         return days + 1 >= needed ? .songLearned : .day(days + 1, of: needed)
     }
@@ -353,6 +347,16 @@ struct HowPlayed: Equatable {
             return tempo + (keyShift.said.map { ", \($0)" } ?? "")
                 + (guitar == .silent ? ", with the song's guitar off" : "")
         }
+    }
+
+    /// Whether it was played as a day toward playing the song alone: the
+    /// whole song, to its tracks, not a loop, at its full speed then or
+    /// past it, with its guitar off, in the band's key.
+    var triesAlone: Bool {
+        guard backing == .song, covering == .wholeSong, guitar == .silent, keyShift == .none,
+            let tempoBPM, let fullSpeedBPM
+        else { return false }
+        return tempoBPM >= fullSpeedBPM
     }
 
     /// What a run played so covered, as the journal keeps it: the click

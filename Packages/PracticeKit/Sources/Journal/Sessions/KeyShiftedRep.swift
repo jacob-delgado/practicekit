@@ -44,6 +44,16 @@ extension Journal {
             marks.map { ($0.repID, $0.semitones) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// The reps of `person`'s that Key moved from the song's key, by
+    /// ``RepRecord/id``.
+    func keyShiftedRepIDs(of person: Person) throws -> Set<UUID> {
+        let id = person.id
+        return Set(
+            try context.fetch(
+                FetchDescriptor<KeyShiftedRep>(predicate: #Predicate { $0.personID == id })
+            ).map(\.repID))
+    }
+
     /// Keeps how far Key moved the song for `rep`, by `step`'s person,
     /// unless it was played as recorded.
     func markKeyShift(_ semitones: Int, of rep: RepRecord, in step: SessionStep) {

@@ -559,8 +559,8 @@ says so before it, in place of "A miss is normal": "You've played
 Harbor Road 5 clean in a row at full speed. Now the cold run is the
 test: clean at full speed with the song's guitar off on 2 different
 days means you can play it. Today can be day 1.", with **Set Full
-Speed, Guitar Off**, which sets the player so, forgets what was played
-before it, and goes once it is, a line in its place saying what is off,
+Speed, Guitar Off**, which sets the player so, in the song's own key,
+forgets what was played before it, and goes once it is, a line in its place saying what is off,
 as the "other" stem holds keys and pads too: "The song's guitar is off,
 and keys and pads with it." Set up so, **Record This Run for Your
 Teacher** plays the song and records a take of it, which stops as the run
@@ -1455,8 +1455,9 @@ suggestion the user takes is recorded.
   run counts after the day full speed was first held, never that day's,
   which came before it, so the line names that day. A missed cold run at
   full speed with the guitar off starts the days again, so the latest
-  must be clean; one slower or with the guitar heard neither counts nor
-  starts them again. One counted, it says
+  must be clean; one slower, with the guitar heard or with Key moved
+  neither counts nor starts them again, as it isn't the song in the
+  band's key. One counted, it says
   "…, and 1 of 2 cold runs with the song's guitar off." and asks for one more on
   another day. Both done, it says so behind a seal, "You can play
   Morning Light: full speed, 5 clean in a row, and clean cold runs with

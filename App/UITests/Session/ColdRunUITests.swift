@@ -106,6 +106,7 @@ final class ColdRunUITests: XCTestCase {
                 NSPredicate(format: "label == %@ OR value == %@", canCount, canCount)
             ).firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.buttons["Raise Key"].click()
 
         // Act: set up as it says
         app.buttons["Set Full Speed, Guitar Off"].click()
@@ -118,12 +119,34 @@ final class ColdRunUITests: XCTestCase {
         // Act: the cold run
         app.buttons["Clean"].click()
 
-        // Assert: played as one that counts
+        // Assert: played as one that counts, in the band's key
         let said = "Cold run: clean at full speed (120 BPM), with the song's guitar off"
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
             ).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAColdRunWithKeyMovedIsntADayOfPlayingTheSongAlone() throws {
+        // Arrange: Song 120 held at full speed yesterday, set up for a cold
+        // run that can count, then its key raised
+        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.buttons["Set Full Speed, Guitar Off"].click()
+        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
+        app.buttons["Raise Key"].click()
+        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForExistence(timeout: 5))
+
+        // Act: the cold run, clean, and the session saved
+        app.buttons["Clean"].click()
+        app.finishSession()
+
+        // Assert: not the song in the band's key, so not a day of it
+        let day = app.sheets.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "day 1 of", "day 1 of"))
+        XCTAssertFalse(day.firstMatch.exists)
     }
 
     @MainActor

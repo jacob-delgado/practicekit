@@ -17,6 +17,12 @@ struct FullSpeedStageTests {
         ColdRunPoint(day: day(number), bpm: bpm, isClean: clean, guitar: guitar)
     }
 
+    /// A cold run on day `number` at full speed with the guitar off, and
+    /// Key moved.
+    private static func shifted(_ number: Int, clean: Bool = true) -> ColdRunPoint {
+        ColdRunPoint(day: day(number), bpm: 92, isClean: clean, guitar: .silent, keyShifted: true)
+    }
+
     private static func stage(
         held: [DayTempo], coldRuns: [ColdRunPoint]
     ) -> FullSpeedStage {
@@ -53,6 +59,30 @@ struct FullSpeedStageTests {
             Self.cold(1, 92, clean: false), Self.cold(2, 88), Self.cold(3, 92, guitar: .heard),
             Self.cold(4, 96),
         ]
+
+        // Act
+        let stage = Self.stage(held: held, coldRuns: coldRuns)
+
+        // Assert
+        #expect(stage == .atFullSpeed(since: Self.day(0), coldRunDays: 1))
+    }
+
+    @Test func aCleanColdRunInAnotherKeyDoesntCount() {
+        // Arrange: clean on days 1 and 2, with Key moved
+        let held = [DayTempo(day: Self.day(0), bpm: 92)]
+        let coldRuns = [Self.shifted(1), Self.shifted(2)]
+
+        // Act
+        let stage = Self.stage(held: held, coldRuns: coldRuns)
+
+        // Assert: the song in the band's key is what the person can play
+        #expect(stage == .atFullSpeed(since: Self.day(0), coldRunDays: 0))
+    }
+
+    @Test func aMissedColdRunInAnotherKeyDoesntStartTheCountAgain() {
+        // Arrange: clean on day 1; missed on day 2, with Key moved
+        let held = [DayTempo(day: Self.day(0), bpm: 92)]
+        let coldRuns = [Self.cold(1, 92), Self.shifted(2, clean: false)]
 
         // Act
         let stage = Self.stage(held: held, coldRuns: coldRuns)
