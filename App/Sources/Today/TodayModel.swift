@@ -342,9 +342,7 @@ final class TodayModel {
         let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
-        let reviewRuns = try journal.songReviewRuns(for: person)
-        learnedSongs = try journal.statuses(for: person).filter(\.value.canPlay).keys.sorted()
-            .map { ReviewTarget.LearnedSong(path: $0, runs: reviewRuns) }
+        learnedSongs = try Self.learnedSongs(of: person, in: journal)
         let sessions = try journal.sessions(
             for: person, in: DateInterval(start: .distantPast, end: now))
         var seen = Set<String>()

@@ -91,3 +91,18 @@ extension TodayModel {
         }
     }
 }
+
+/// The songs a person can play, as the review order reads them.
+extension TodayModel {
+    /// The songs `person` can play, each with its reviews of the whole
+    /// song since it reached Able to Play or Mastered.
+    static func learnedSongs(
+        of person: Person, in journal: Journal
+    ) throws -> [ReviewTarget.LearnedSong] {
+        let reviews = Journal.songReviews(among: try journal.reviewRuns(for: person))
+        let learnedAt = try journal.statusDates(for: person)
+        return try journal.statuses(for: person).filter(\.value.canPlay).keys.sorted().map {
+            ReviewTarget.LearnedSong(path: $0, runs: reviews, learnedAt: learnedAt[$0])
+        }
+    }
+}

@@ -372,12 +372,16 @@ extension SongPracticed {
         inARow: Int
     ) throws {
         try self.init(of: path, for: person, in: journal, before: date, inARow: inARow)
-        let runs = try journal.songReviewRuns(for: person).filter { $0.playedAt < date }
-        reviewsStoppedInARow = ReviewTarget.LearnedSong(path: path, runs: runs).stoppedInARow
         let item = PracticeItem.song(path: path).key
-        lastSlippedPartID = try journal.reviewRuns(for: person)
-            .filter { $0.item == item && $0.playedAt < date }
-            .max { $0.playedAt < $1.playedAt }?.slippedIn?.id
+        let runs = try journal.reviewRuns(for: person).filter {
+            $0.item == item && $0.playedAt < date
+        }
+        reviewsStoppedInARow =
+            ReviewTarget.LearnedSong(
+                path: path, runs: Journal.songReviews(among: runs),
+                learnedAt: try journal.statusDates(for: person)[path]
+            ).stoppedInARow
+        lastSlippedPartID = runs.last?.slippedIn?.id
     }
 }
 

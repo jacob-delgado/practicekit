@@ -87,9 +87,13 @@ public struct ReviewTarget: Hashable, Sendable {
             self.stoppedInARow = stoppedInARow
         }
 
-        /// The song at `path`, with its reviews among `runs`.
-        public init(path: String, runs: [Run]) {
-            let reviews = runs.filter { $0.path == path }.sorted { $0.playedAt < $1.playedAt }
+        /// The song at `path`, with its reviews among `runs` since it was
+        /// learned at `learnedAt`, when known: a song moved back to Working
+        /// On and learned again starts over.
+        public init(path: String, runs: [Run], learnedAt: Date? = nil) {
+            let since = learnedAt ?? .distantPast
+            let reviews = runs.filter { $0.path == path && $0.playedAt >= since }
+                .sorted { $0.playedAt < $1.playedAt }
             self.init(
                 path: path, lastReviewed: reviews.last?.playedAt,
                 stoppedInARow: reviews.reversed().prefix { $0.stopped }.count)

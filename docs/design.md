@@ -1942,7 +1942,11 @@ stays alive: of the songs the person can play (*Able to Play* or *Fully
 Learned*) other than today's, one that stopped in its last review first,
 then the one reviewed longest ago. With none, it is a *Play-through* of
 the song practiced most recently that isn't today's, which isn't learned
-yet, so isn't a review; with no other song, of today's song. A passed
+yet, so isn't a review; with no other song, of today's song. Only a run
+through the whole of a learned song since it reached Able to Play or
+Mastered counts as its review, for which comes first and for slipping:
+a play-through, a run over one part, and the reviews from before a
+song was moved back to Working On and learned again don't. A passed
 scale is never the review: the scale step brings passed scales back from
 memory (*Scales*). Its reps count toward that song's goals.
 
