@@ -67,7 +67,8 @@ enum BackupActions {
         panel.allowedContentTypes = [
             UTType(filenameExtension: LibraryBackup.fileExtension) ?? .json
         ]
-        panel.message = "Adds what the backup has that this Mac doesn't. Nothing here is replaced."
+        panel.message =
+            "Adds what the backup has that this Mac doesn't. A song in another group there goes where it was moved last; nothing else here is replaced."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let backup = try LibraryBackup.read(from: url)
