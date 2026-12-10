@@ -655,7 +655,8 @@ at the next chord? That's Kept Going.", which the run's prompt asks
 for), and no help buttons under it, which would read as answers; the
 Session menu's Clean and Miss take those names while it asks, and
 neither is a default button, as both are the person's call. Then "Where
-did it slip?" lists the song's confirmed sections as buttons, two of the
+did it slip?", with "More than one place? Pick the one that threw you
+off most.", lists the song's confirmed sections as buttons, two of the
 same name told apart by where they start ("Chorus, 0:40"), and **Skip**
 (Delete, as the Session menu says) passes; a song with none skips the question, one
 with a single section asks too, as the slip may have been outside it,
@@ -668,7 +669,9 @@ stopped, "Normal for a song you haven't played in a while." (a
 play-through: "a song you're still learning"). After a miss, "Only that
 first run counts. Loop the Bridge a little slower, playing into it from
 the bar before, to 3 clean in a row; then play Harbor Road through once
-more.", counted by three dots, and
+more.", counted by three dots; with no part said, it says how to loop
+it ("Set a loop around where it slipped: press [ a bar before it and ] a
+bar after. Play it a little slower, at 83 BPM, …"), with **Set 83 BPM**.
 **Loop the Bridge at 83 BPM** sets that loop: from a bar before the
 part, to come in on time, to a bar after it, to play through its last
 change, slower than the run by the method's *Tempo down when it falls

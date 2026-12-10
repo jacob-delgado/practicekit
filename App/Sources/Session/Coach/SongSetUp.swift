@@ -31,11 +31,13 @@ struct FullSpeedGuitarOff: View {
     }
 }
 
-/// Sets the song to `bpm`, where it was left off, while it plays at
-/// another; what was played before is forgotten.
+/// Sets the song to `bpm`, where it was left off unless `why` says
+/// otherwise, while it plays at another; what was played before is
+/// forgotten.
 struct LeftOffTempo: View {
     let player: PlayerModel
     let bpm: Int
+    var why = "where you left off"
 
     var body: some View {
         if player.playingTempoBPM != bpm {
@@ -43,7 +45,7 @@ struct LeftOffTempo: View {
                 player.play(atBPM: bpm)
                 player.forgetPlayed()
             }
-            .help("Play the song at \(bpm) BPM, where you left off")
+            .help("Play the song at \(bpm) BPM, \(why)")
         }
     }
 }

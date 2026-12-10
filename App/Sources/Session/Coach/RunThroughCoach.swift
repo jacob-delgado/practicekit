@@ -41,8 +41,10 @@ struct RunThroughCoach: View {
             .disabled(!model.canMark(.clean))
         case .askingWhereItSlipped(_, let parts):
             if let line = model.stepFirstRunLine { Text(line) }
-            Text("Where did it slip first?").fontWeight(.semibold)
+            Text("Where did it slip?").fontWeight(.semibold)
                 .accessibilityAddTraits(.isHeader)
+            Text("More than one place? Pick the one that threw you off most.")
+                .fixedSize(horizontal: false, vertical: true)
             FlowLayout(spacing: 6) {
                 ForEach(parts, id: \.id) { part in
                     Button(Self.name(of: part, among: parts)) { model.runThroughSlipped(in: part) }
@@ -97,8 +99,12 @@ struct RunThroughOutcome: View {
             if let onceMore = model.onceMoreSaid {
                 Text(onceMore).fixedSize(horizontal: false, vertical: true)
             }
-            if let part = model.slippedPart, let player, model.isRepairing {
-                LoopPart(player: player, part: part, bpm: model.slipLoopBPM)
+            if let player, model.isRepairing {
+                if let part = model.slippedPart {
+                    LoopPart(player: player, part: part, bpm: model.slipLoopBPM)
+                } else if model.runThroughNext != nil, let bpm = model.slipLoopBPM {
+                    LeftOffTempo(player: player, bpm: bpm, why: "a little slower than the run")
+                }
             }
             if let slipping = model.slippingLine, let player, let songStatus {
                 if songStatus.status(of: player.song)?.canPlay == true {
@@ -138,6 +144,8 @@ struct RunThroughOutcome: View {
     #Preview("Review missed: did it keep going?") {
         coachPreview(on: .review) { session in
             session.record(.miss)
+            // As it shows a moment after it appears, taking answers.
+            session.questionAskedAt = .distantPast
         }
     }
 
@@ -145,7 +153,9 @@ struct RunThroughOutcome: View {
         coachPreview(on: .review) { session in
             session.runsPlayed = previewParts
             session.record(.miss)
-            session.record(.miss)
+            session.answer(.ended(.stopped))
+            // As it shows a moment after it appears, taking answers.
+            session.questionAskedAt = .distantPast
         }
     }
 
@@ -153,7 +163,7 @@ struct RunThroughOutcome: View {
         coachPreview(on: .review) { session in
             session.runsPlayed = previewParts
             session.record(.miss)
-            session.record(.miss)
+            session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
         }
     }
@@ -178,7 +188,7 @@ struct RunThroughOutcome: View {
             session.runsPlayed = previewParts
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
             session.record(.miss)
-            session.record(.miss)
+            session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
         }
         .focusedSceneValue(\.player, PlayerModel.preview())
@@ -189,7 +199,7 @@ struct RunThroughOutcome: View {
             session.runsPlayed = previewParts
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
             session.record(.miss)
-            session.record(.miss)
+            session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
             for _ in 1...3 { session.record(.clean) }
         }
@@ -201,7 +211,7 @@ struct RunThroughOutcome: View {
             session.runsPlayed = previewParts
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
             session.record(.miss)
-            session.record(.miss)
+            session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
             for _ in 1...3 { session.record(.clean) }
             session.record(.miss)
@@ -213,7 +223,7 @@ struct RunThroughOutcome: View {
             session.runsPlayed = previewParts
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
             session.record(.miss)
-            session.record(.miss)
+            session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
             for _ in 1...4 { session.record(.clean) }
         }
@@ -224,7 +234,7 @@ struct RunThroughOutcome: View {
         var status: SongStatusModel?
         return coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
             session.record(.miss)
-            session.record(.miss)
+            session.answer(.ended(.stopped))
         } prepared: { library in
             stoppedReview(of: PreviewLibrary.typicalSong, in: library)
             status = SongStatusModel(journal: library.journal, problems: library.problems)

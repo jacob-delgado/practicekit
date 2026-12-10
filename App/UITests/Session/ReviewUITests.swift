@@ -102,7 +102,7 @@ final class ReviewUITests: XCTestCase {
         // Assert: not asked where, as it slipped in the one part played
         XCTAssertTrue(
             app.staticTexts["You kept going: that's the skill."].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Where did it slip first?"].exists)
+        XCTAssertFalse(app.staticTexts["Where did it slip?"].exists)
     }
 
     @MainActor
