@@ -55,16 +55,20 @@ public enum Fretboard {
     ) -> (inPosition: [FretNote], outside: [FretNote]) {
         let fretted = Set(
             position == .open ? openPosition(scale) : box(scale, number: position.number ?? 1))
-        // The open position is one finger a fret from fret 1, whatever the
-        // scale has there; a box counts from its own lowest fret.
-        let lowest = position == .open ? 1 : fretted.map(\.fret).filter { $0 > 0 }.min() ?? 1
-        let fingers = fingering(
-            fretted, from: lowest,
-            stringByString: position != .open && scale.type.intervals.count == 7)
+        let fingers =
+            switch position {
+            // One finger a fret from fret 1, whatever the scale has there.
+            case .open:
+                Dictionary(
+                    uniqueKeysWithValues: fretted.filter { $0.fret > 0 }.map {
+                        ([$0.string, $0.fret], $0.fret)
+                    })
+            case .number where scale.type.intervals.count == 7: threeNotesFingering(fretted)
+            case .number: handFingering(fretted)
+            }
         let inPosition = fretted.map { note in
             FretNote(
-                string: note.string, fret: note.fret,
-                finger: fingers[[note.string, note.fret]].flatMap { $0 },
+                string: note.string, fret: note.fret, finger: fingers[[note.string, note.fret]],
                 isRoot: pitch(string: note.string, fret: note.fret) == scale.key)
         }
         .sorted { $0.string != $1.string ? $0.string > $1.string : $0.fret < $1.fret }
@@ -82,51 +86,45 @@ public enum Fretboard {
         return (inPosition, outside)
     }
 
-    /// Which finger plays each note, by string and fret; nil for an open
-    /// string. A box of four frets is one finger a fret from its lowest, and
-    /// a note past the box (the blues' flat fifth can be one) takes the
-    /// little finger, the notes below it moving down a finger to make room.
-    /// Three notes on a string span up to five frets, so each string starts
-    /// on the index and the hand shifts between strings: a half step then a
-    /// whole step, or two whole steps, is 1-2-4; a whole step then a half
-    /// step is 1-3-4.
-    private static func fingering(
-        _ notes: Set<FretNote>, from lowest: Int, stringByString: Bool
-    ) -> [[Int]: Int?] {
-        var fingers: [[Int]: Int?] = [:]
-        for string in 1...6 {
+    /// Which finger plays each note of a box, by string and fret: one
+    /// finger a fret from where the hand is. The hand starts at the box's
+    /// lowest fret and carries from string to string, low to high, moving
+    /// back when a string's lowest note is behind the first finger and up
+    /// when its highest is past the little finger, as box 3's B string
+    /// asks.
+    private static func handFingering(_ notes: Set<FretNote>) -> [[Int]: Int] {
+        var hand = notes.map(\.fret).min() ?? 1
+        var fingers: [[Int]: Int] = [:]
+        for string in (1...6).reversed() {
             let frets = notes.filter { $0.string == string }.map(\.fret).sorted()
-            let chosen = stringByString ? threeNotes(frets) : inBox(frets, lowest: lowest)
-            for (fret, finger) in zip(frets, chosen) {
-                fingers[[string, fret]] = finger
+            guard let lowest = frets.first, let highest = frets.last else { continue }
+            if lowest < hand {
+                hand = lowest
+            } else if highest > hand + 3 {
+                hand = highest - 3
+            }
+            for fret in frets {
+                fingers[[string, fret]] = fret - hand + 1
             }
         }
         return fingers
     }
 
-    /// Fingers in a four-fret box from `lowest`, rising along the string and
-    /// never past the little finger.
-    private static func inBox(_ frets: [Int], lowest: Int) -> [Int?] {
-        var room = 4
-        return frets.reversed().map { fret -> Int? in
-            guard fret > 0 else { return nil }
-            let finger = min(max(fret - lowest + 1, 1), room)
-            room = finger - 1
-            return finger
+    /// Fingers for three notes a string: each string starts on the index
+    /// and the hand shifts between strings: a half step then a whole step,
+    /// or two whole steps, is 1-2-4; a whole step then a half step is 1-3-4.
+    private static func threeNotesFingering(_ notes: Set<FretNote>) -> [[Int]: Int] {
+        var fingers: [[Int]: Int] = [:]
+        for string in 1...6 {
+            let frets = notes.filter { $0.string == string }.map(\.fret).sorted()
+            guard let first = frets.first, frets.count == 3 else { continue }
+            let middle = frets[1] - first == 1 ? 2 : frets[2] - frets[1] == 1 ? 3 : 2
+            let chosen = [1, middle, frets[2] - first == 2 ? 3 : 4]
+            for (fret, finger) in zip(frets, chosen) {
+                fingers[[string, fret]] = finger
+            }
         }
-        .reversed()
-    }
-
-    /// Fingers for three notes on one string, lowest fret first.
-    private static func threeNotes(_ frets: [Int]) -> [Int?] {
-        // Near the nut an open string is a note of its own, and the rest
-        // fall one finger a fret from fret 1.
-        guard let first = frets.first, first > 0 else {
-            return frets.map { $0 == 0 ? nil : min($0, 4) }
-        }
-        guard frets.count == 3 else { return frets.map { min($0 - first + 1, 4) } }
-        let middle = frets[1] - first == 1 ? 2 : frets[2] - frets[1] == 1 ? 3 : 2
-        return [1, middle, frets[2] - first == 2 ? 3 : 4]
+        return fingers
     }
 
     /// Every note of the scale from the nut to fret 4, the first position:
