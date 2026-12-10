@@ -104,6 +104,17 @@ struct ScaleHowToTests {
         #expect(said == "today")
     }
 
+    @Test func aPassInAnotherYearSaysWhichYear() {
+        // Arrange
+        let lastYear = Self.today - 400 * 86_400
+
+        // Act
+        let said = lastYear.dayName(today: Self.today, calendar: Self.calendar)
+
+        // Assert
+        #expect(said == "Nov 5, 2025")
+    }
+
     @Test(arguments: [
         ("A", ScaleType.dorian, 1, "Play A natural minor's position 1 with F♯ in place of each F."),
         (
