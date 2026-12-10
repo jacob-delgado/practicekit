@@ -118,7 +118,7 @@ extension QuizBank {
         for flats in [false, true] {
             let lowName = low.name(flats: flats)
             let highName = Spelling.name(high, stepsAbove: lowName, steps: letters)
-            if !highName.contains("𝄪") && !highName.contains("𝄫") { return (lowName, highName) }
+            if !Spelling.isDouble(highName) { return (lowName, highName) }
         }
         return (low.name(), high.name())
     }

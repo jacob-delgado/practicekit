@@ -53,7 +53,7 @@ extension ModeGuide {
         let written = scale.notes[0]
         let other = written == sharpName ? flatName : sharpName
         let otherNotes = ModalScale(home: scale.home, mode: scale.mode, writtenAs: other).notes
-        if otherNotes.contains(where: { $0.contains("𝄪") || $0.contains("𝄫") }) {
+        if otherNotes.contains(where: Spelling.isDouble) {
             let double = other == sharpName ? "sharp" : "flat"
             return
                 "Written \(written), not \(other): \(other) \(scale.mode.name) would need a double \(double)."
