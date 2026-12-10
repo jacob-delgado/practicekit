@@ -181,6 +181,25 @@ final class ColdRunUITests: XCTestCase {
     }
 
     @MainActor
+    func testARunForTheTeacherSetUpOtherwiseMidRunStopsItsTake() throws {
+        // Arrange: the run for the teacher under way
+        let app = Self.setUpForAColdRunThatCanCount()
+        app.checkBoxes["Record this run for your teacher"].click()
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.text("0:02", in: app).waitForExistence(timeout: 20))
+
+        // Act: the song in another key, which isn't the run the take is for
+        app.buttons["Raise Key"].click()
+
+        // Assert: the take stopped there, and was kept
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForNonExistence(timeout: 5))
+        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
+        XCTAssertTrue(take.firstMatch.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testTheSessionMenuArmsARunForTheTeacher() throws {
         // Arrange
         let app = Self.setUpForAColdRunThatCanCount()

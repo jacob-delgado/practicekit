@@ -400,7 +400,7 @@ extension SessionModel {
         do { try run.go(to: step, at: date) } catch { return Self.nothingToDo(error) }
         guard from != run.index else { return }
         now = date
-        runsPlayed?.stepEnded()
+        runsPlayed?.endTheRun()
         runsPlayed?.forgetPlayed()
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         // While paused, at the moment the pause began: no activity falls

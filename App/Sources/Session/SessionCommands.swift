@@ -69,7 +69,7 @@ struct SessionCommands: Commands {
             Toggle(
                 "Record This Run for Your Teacher",
                 isOn: Binding(
-                    get: { player?.recording == .armed || player?.recording.isTheRun == true },
+                    get: { player?.recording.isForTheRun == true },
                     set: { player?.armTheRun($0) })
             )
             .disabled(!canRecordTheRun || player?.isRecording == true)

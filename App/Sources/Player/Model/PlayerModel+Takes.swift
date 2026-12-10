@@ -4,11 +4,13 @@ import Foundation
 import Library
 
 /// What is recorded along with the song: nothing, a take, or a take of a
-/// session's run, armed to start with Play. A take answers one pass of the
-/// loop, so it ends as the loop wraps past the pass it began in; a run's
-/// ends too as the run is marked.
+/// session's run, armed to start with Play once the microphone is
+/// allowed. A take answers one pass of the loop, so it ends as the loop
+/// wraps past the pass it began in; a run's ends too as the run is marked.
 enum RecordingAlong: Equatable {
     case off
+    /// Arming a take of the run, the microphone being asked for.
+    case arming
     case armed
     case take(pass: Int)
     case run(pass: Int)
@@ -19,10 +21,19 @@ enum RecordingAlong: Equatable {
         return true
     }
 
+    /// Whether a take of a session's run is arming, armed or being
+    /// recorded: what Record this run for your teacher shows checked.
+    var isForTheRun: Bool {
+        switch self {
+        case .arming, .armed, .run: true
+        case .off, .take: false
+        }
+    }
+
     /// The loop pass the take began in; nil while nothing is recorded.
     var pass: Int? {
         switch self {
-        case .off, .armed: nil
+        case .off, .arming, .armed: nil
         case .take(let pass), .run(let pass): pass
         }
     }
@@ -64,21 +75,20 @@ extension PlayerModel {
     /// Arms a take of a session's run, or disarms it: Play then plays the
     /// song from the top after two bars counted in, recorded from the
     /// first click, and the take stops as the run is marked. The
-    /// microphone is asked for now, rather than as the song starts.
+    /// microphone is asked for now, rather than as the song starts; the
+    /// run ended while it is asked for, the take isn't armed.
     func armTheRun(_ armed: Bool) {
         guard armed else {
-            if recording == .armed { recording = .off }
+            if recording == .arming || recording == .armed { recording = .off }
             return
         }
         guard recording == .off else { return }
+        recording = .arming
         Task {
-            guard await InputProblem.microphoneAllowed() else {
-                recordingProblem = .microphoneNotAllowed
-                return
-            }
-            guard recording == .off else { return }
-            recording = .armed
-            recordingProblem = nil
+            let allowed = await InputProblem.microphoneAllowed()
+            guard recording == .arming else { return }
+            recording = allowed ? .armed : .off
+            recordingProblem = allowed ? nil : .microphoneNotAllowed
         }
     }
 
@@ -122,11 +132,12 @@ extension PlayerModel {
         finishRecording(player)
     }
 
-    /// Another step begins: a take of the run stops and is kept, and one
-    /// armed is not made.
-    func stepEnded() {
+    /// The run's take can no longer be the run's, as another step begins
+    /// or the song is set up otherwise: a take of it stops and is kept,
+    /// and one arming or armed is not made.
+    func endTheRun() {
         switch recording {
-        case .armed: recording = .off
+        case .arming, .armed: recording = .off
         case .run: if let player { finishRecording(player) }
         case .off, .take: break
         }

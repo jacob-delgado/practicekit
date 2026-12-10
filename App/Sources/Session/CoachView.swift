@@ -98,7 +98,7 @@ struct CoachView: View {
         // Set up otherwise once armed (slower, say), the run is no longer
         // the one the teacher's take is for.
         .onChange(of: player.map(model.canRecordTheRun(on:)) ?? false) { _, canRecord in
-            if !canRecord { player?.armTheRun(false) }
+            if !canRecord { player?.endTheRun() }
         }
     }
 
@@ -158,7 +158,7 @@ struct CoachView: View {
             Toggle(
                 "Record this run for your teacher",
                 isOn: Binding(
-                    get: { player.recording == .armed || player.recording.isTheRun },
+                    get: { player.recording.isForTheRun },
                     set: { player.armTheRun($0) })
             )
             .toggleStyle(.checkbox)
