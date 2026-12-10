@@ -257,6 +257,25 @@ struct SongImporterTests {
 /// Importing a song of a name the library has: the same song is redone in
 /// its folder, keeping what the person added; another goes beside it.
 struct SongImporterAgainTests {
+    @Test func aSongWhoseTracksCantBeMeasuredIsTheSameSongToRedo() async throws {
+        // Arrange: Song imported, then its drums damaged
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source)
+        let stems = try #require(StemFiles.find(in: folder.appending(path: "stems")))
+        try Data("not audio".utf8).write(to: stems.url(for: .drums))
+
+        // Act
+        let isImported = importer.isImported(source)
+        let destination = importer.destination(for: source)
+
+        // Assert: imported again, it repairs the song, not a copy beside it
+        #expect(isImported)
+        #expect(destination.lastPathComponent == "Song")
+    }
+
     @Test func importingAgainKeepsTheTagsTheFileDoesntHave() async throws {
         // Arrange: Song imported from a tagged file
         let workspace = try Workspace()
@@ -274,5 +293,24 @@ struct SongImporterAgainTests {
         let info = SongInfo.load(from: SongInfo.url(in: folder))
         #expect(info.title == "Harbor Road")
         #expect(info.artist == "The Tide")
+    }
+
+    @Test func aSongWhoseTracksWereDeletedKeepsItsFolderForItself() async throws {
+        // Arrange: Song imported, then its tracks deleted to save space
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let longer = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 4)
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source)
+        try FileManager.default.removeItem(at: folder.appending(path: "stems"))
+
+        // Act
+        let another = importer.destination(for: longer)
+        let same = importer.destination(for: source)
+
+        // Assert: another song goes beside it; the same one brings it back
+        #expect(another.lastPathComponent == "Song 2")
+        #expect(same.lastPathComponent == "Song")
     }
 }
