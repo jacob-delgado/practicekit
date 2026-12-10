@@ -156,7 +156,7 @@ struct CoachView: View {
                     .help(
                         "Plays the song and records you along with it; the take stops when you mark the run"
                     )
-            } else if player.recordingIsTheRuns {
+            } else if case .run = player.recording {
                 Text("Recording this run: it stops when you mark it, and your next report has it.")
                     .fixedSize(horizontal: false, vertical: true)
             }
