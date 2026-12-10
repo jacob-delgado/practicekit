@@ -29,6 +29,20 @@ extension PlayerModel {
         }
     }
 
+    /// Starts a take of a session's run, playing the song: it stops and is
+    /// kept as the run is marked, Clean or Miss.
+    func recordTheRun() {
+        guard !isRecording else { return }
+        toggleRecording()
+        recordingIsTheRuns = isRecording
+    }
+
+    /// The session's run was marked: a take of it stops and is kept.
+    func runMarked() {
+        guard recordingIsTheRuns, isRecording, let player else { return }
+        finishRecording(player)
+    }
+
     /// Plays take `id` along with the song, or not.
     func setHeard(_ heard: Bool, take id: UUID) {
         attempt("Couldn't change the take") {
@@ -109,6 +123,7 @@ extension PlayerModel {
         guard isRecording, let player else { return }
         isRecording = false
         recordingPass = nil
+        recordingIsTheRuns = false
         pause()
         guard let recording = player.stopRecording() else { return }
         let name = song.name
@@ -134,6 +149,7 @@ extension PlayerModel {
         guard isRecording, let player else { return }
         isRecording = false
         recordingPass = nil
+        recordingIsTheRuns = false
         guard let recording = player.stopRecording() else { return }
         do {
             _ = try TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
@@ -148,6 +164,7 @@ extension PlayerModel {
     private func finishRecording(_ player: PracticePlayer) {
         isRecording = false
         recordingPass = nil
+        recordingIsTheRuns = false
         guard let recording = player.stopRecording() else { return }
         let saving = TakeSaves.save(recording, in: song.folder, sampleRate: player.sampleRate)
         Task {

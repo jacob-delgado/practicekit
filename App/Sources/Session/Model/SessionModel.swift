@@ -337,6 +337,7 @@ final class SessionModel {
         } catch {
             return Self.nothingToDo(error)
         }
+        runsPlayed?.runMarked()
         if played.covering != .wholeSong { hasPlayedALoop = true }
         let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
         let date = Date.now

@@ -182,6 +182,8 @@ protocol RunsPlayed: AnyObject {
     /// Forgets what was played: another step begins, and what was played
     /// in the last (a listen in Hear It) is none of its runs.
     func forgetPlayed()
+    /// The run was marked: a take recorded of it stops and is kept.
+    func runMarked()
 }
 
 /// Whether the day's cold run can count toward playing the song alone.

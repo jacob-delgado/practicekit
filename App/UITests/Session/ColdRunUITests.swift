@@ -125,6 +125,30 @@ final class ColdRunUITests: XCTestCase {
     }
 
     @MainActor
+    func testAColdRunThatCanCountIsRecordedForTheTeacherUntilItIsMarked() throws {
+        // Arrange: Song 120 held at full speed yesterday, set up for a cold
+        // run that can count
+        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.buttons["Set Full Speed, Guitar Off"].click()
+
+        // Act: record it
+        app.buttons["Record This Run for Your Teacher"].click()
+
+        // Assert: recording, as the song plays
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+
+        // Act: the run is marked
+        app.buttons["Clean"].click()
+
+        // Assert: the take stopped with it, and was kept for the report
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForNonExistence(timeout: 5))
+        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
+        XCTAssertTrue(take.firstMatch.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testAColdRunWithKeyMovedSaysHowFar() throws {
         // Arrange: a session on Song 120, loaded, its key raised a half step
         let app = FixtureLibrary(songs: ["Song 120"]).launch()

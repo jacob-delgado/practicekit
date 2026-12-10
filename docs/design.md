@@ -557,7 +557,11 @@ Harbor Road 5 clean in a row at full speed. Now the cold run is the
 test: clean at full speed with the song's guitar off on 2 different
 days means you can play it. Today can be day 1.", with **Set Full
 Speed, Guitar Off**, which sets the player so, forgets what was played
-before it, and goes once it is. Nothing else says to set that up before
+before it, and goes once it is. Set up so, **Record This Run for Your
+Teacher** plays the song and records a take of it, which stops as the run
+is marked and is listed under the session in the next report: a beginner
+grades their own Clean generously, and the claim that the song is learned
+rests on this run. Nothing else says to set that up before
 the first note, and a cold run can't be taken again. What a miss does is
 said after one, where a day had counted: "That starts the 2 days over:
 next time can be day 1." A run to the click alone, the song's tracks
