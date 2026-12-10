@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Practice
 import Theory
 
 /// A practice report or a reply to one (docs/design.md, *Report file*): a
@@ -63,6 +64,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// section, a loop, or the whole song in a step on one part; nil
         /// in a report from before they were kept.
         public var passages: [StepTally.Passage]?
+        /// For a step on its session's song, the tempo the song was last
+        /// held at for clean runs in a row before the session: a cold run
+        /// slower than it says so. Nil for any other step, before the song
+        /// was held, and in a report from before it was kept.
+        public var lastHeldBPM: Int?
 
         /// Its reps, their tempos, what else they were over and its chord
         /// changes, to say in a line.
@@ -229,7 +235,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
         privateDays: Set<Date> = [], fullSpeeds: [String: Int] = [:],
-        calendar: Calendar = .current, at date: Date = .now
+        cleanInARow: Int = PracticeRules().cleanToPass, calendar: Calendar = .current,
+        at date: Date = .now
     ) throws -> PracticeReport {
         var report = PracticeReport(
             kind: .report, id: UUID(), personID: person.id, personName: person.name,
@@ -239,25 +246,21 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         let endings = try journal.endings(of: sessions)
         report.sessions = try sessions.map { session in
             let titles = try journal.details(of: session).mapValues(\.title)
+            let lastHeld = try session.songPath.flatMap { song in
+                try journal.cleanStreakTempos(
+                    for: person, in: DateInterval(start: .distantPast, end: session.startedAt),
+                    inARow: cleanInARow, calendar: calendar
+                )[song]?.last?.bpm
+            }
             return Session(
                 id: session.id, startedAt: session.startedAt,
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 song: session.songPath.map { URL(filePath: $0).lastPathComponent },
                 steps: try session.orderedSteps.map { step in
-                    let tally = try journal.tally(of: step)
-                    let passageOf = try journal.passageOfEachRep(in: step)
-                    let keyShifts = try journal.keyShifts(ofRepsIn: step)
-                    return Step(
-                        kind: step.kind, plannedMinutes: step.plannedMinutes, clean: tally.clean,
-                        missed: tally.missed, title: titles[step.order],
-                        cleanTempos: tally.cleanTempos, changes: tally.changes,
-                        reps: step.orderedReps.map {
-                            Rep(
-                                isClean: $0.isClean, isColdRun: $0.isColdRun,
-                                tempoBPM: $0.tempoBPM, over: passageOf[$0.id],
-                                keyShift: keyShifts[$0.id].map(KeyShift.init(semitones:)))
-                        }, passages: tally.passages)
+                    var shared = try Step(step, titled: titles[step.order], in: journal)
+                    if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld }
+                    return shared
                 },
                 feeling: session.feelingValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
@@ -316,5 +319,27 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public static func read(from url: URL) throws -> PracticeReport {
         return try FileCoding.decoder.decode(
             PracticeReport.self, from: Data(contentsOf: url.appending(path: "report.json")))
+    }
+}
+
+extension PracticeReport.Step {
+    /// `step` as shared, titled `title`: its tally, and every rep with
+    /// what else it was over and how far Key moved the song, from
+    /// `journal`.
+    @MainActor
+    init(_ step: SessionStep, titled title: String?, in journal: Journal) throws {
+        let tally = try journal.tally(of: step)
+        let passageOf = try journal.passageOfEachRep(in: step)
+        let keyShifts = try journal.keyShifts(ofRepsIn: step)
+        self.init(
+            kind: step.kind, plannedMinutes: step.plannedMinutes, clean: tally.clean,
+            missed: tally.missed, title: title, cleanTempos: tally.cleanTempos,
+            changes: tally.changes,
+            reps: step.orderedReps.map {
+                PracticeReport.Rep(
+                    isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM,
+                    over: passageOf[$0.id],
+                    keyShift: keyShifts[$0.id].map(KeyShift.init(semitones:)))
+            }, passages: tally.passages)
     }
 }

@@ -76,6 +76,40 @@ struct ReportStepLineTests {
             report.sessions.first?.steps.first?.line == "Cold run clean at 60 BPM, a half step up")
     }
 
+    @Test func aColdRunSlowerThanTheTempoLastHeldSaysThatTempo() throws {
+        // Arrange: Song A held at 70 for 5 clean in a row on Sunday, then
+        // Monday's cold run clean at 64 and Tuesday's at 72
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let days: [(coldRun: Int, reps: [Int])] = [
+            (66, Array(repeating: 70, count: 5)), (64, []), (72, []),
+        ]
+        for (index, played) in days.enumerated() {
+            let start = Self.monday + Double(index - 1) * 86_400
+            let session = try journal.startSession(
+                for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [("song", 10)],
+                at: start)
+            let step = try #require(session.orderedSteps.first)
+            for (offset, bpm) in ([played.coldRun] + played.reps).enumerated() {
+                try journal.recordRep(
+                    clean: true, coldRun: offset == 0, tempoBPM: bpm, in: step,
+                    at: start + Double(offset + 1) * 20)
+            }
+            try journal.finish(session, at: start + 600, pausedSeconds: 0)
+        }
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 2 * 86_400),
+            cleanInARow: 5)
+
+        // Assert: under it, a clean cold run would read as a success
+        #expect(
+            report.sessions.map { $0.steps.first?.line } == [
+                "Cold run clean at 64 BPM (last held 70)", "Cold run clean at 72 BPM",
+            ])
+    }
+
     @Test func aLongRunAtOneTempoIsCountedOnce() throws {
         // Arrange: a missed cold run, then six clean at 80
         let report = try Self.report(

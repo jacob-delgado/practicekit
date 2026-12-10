@@ -15,7 +15,7 @@ extension PracticeReport.Step {
         guard let reps else { return tally.line }
         let warm = reps.filter { !$0.isColdRun && $0.isOwn }
         let parts =
-            reps.filter(\.isColdRun).map(Self.coldRun)
+            reps.filter(\.isColdRun).map { Self.coldRun($0, lastHeldBPM: lastHeldBPM) }
             + [
                 Self.say(clean: warm.filter(\.isClean)),
                 Self.say(misses: warm.filter { !$0.isClean }),
@@ -28,11 +28,17 @@ extension PracticeReport.Step {
     }
 
     /// "cold run clean at 60 BPM", or without a tempo "cold run not
-    /// clean"; played in another key, "cold run clean at 60 BPM, a half
-    /// step up", which isn't the song in the band's key.
-    private static func coldRun(_ rep: PracticeReport.Rep) -> String {
-        "cold run \(rep.isClean ? "clean" : "not clean")"
-            + (rep.tempoBPM.map { " at \($0) BPM" } ?? "")
+    /// clean"; slower than `lastHeld`, the tempo last held, "cold run
+    /// clean at 64 BPM (last held 70)", as a clean one under it would read
+    /// as a success; played in another key, "cold run clean at 60 BPM, a
+    /// half step up", which isn't the song in the band's key.
+    private static func coldRun(_ rep: PracticeReport.Rep, lastHeldBPM lastHeld: Int?) -> String {
+        var tempo = ""
+        if let bpm = rep.tempoBPM {
+            tempo = " at \(bpm) BPM"
+            if let lastHeld, bpm < lastHeld { tempo += " (last held \(lastHeld))" }
+        }
+        return "cold run \(rep.isClean ? "clean" : "not clean")" + tempo
             + (rep.keyShift?.said.map { ", \($0)" } ?? "")
     }
 

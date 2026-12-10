@@ -283,7 +283,7 @@ struct ReportDraft {
             from: journal, for: person, in: interval, privateDays: privateDays,
             fullSpeeds: songs.reduce(into: [:]) { speeds, song in
                 speeds[song.relativePath] = song.info.fullSpeedBPM
-            })
+            }, cleanInARow: AppSettings.rules.cleanToPass)
         let takes = includesRecordings ? Self.takes(of: songs, in: interval) : []
         report.recordings = takes.map(\.recording)
         try report.write(
