@@ -72,7 +72,9 @@ final class ChordPairUITests: XCTestCase {
 
         // Assert: each in the shape beginners learn, the barre offered too
         XCTAssertTrue(app.staticTexts["Bm to F♯m"].waitForExistence(timeout: 10))
-        for (chord, charts) in [("Bm", ["xx4432", "x24432"]), ("F♯m", ["xx4222", "244222"])] {
+        for (chord, charts) in [
+            ("Bm", ["x-x-4-4-3-2", "x-2-4-4-3-2"]), ("F♯m", ["x-x-4-2-2-2", "2-4-4-2-2-2"]),
+        ] {
             for chart in charts {
                 XCTAssertTrue(way(chart, toPlay: chord, in: app).exists, "\(chord) \(chart)")
             }
