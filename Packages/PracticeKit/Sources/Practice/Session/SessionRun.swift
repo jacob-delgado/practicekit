@@ -49,6 +49,8 @@ public struct SessionRun: Equatable, Sendable {
         case noRunThrough
         /// The run through isn't asking that now.
         case notAsked
+        /// A review's run through, marked without saying what it played.
+        case runThroughUnsaid
     }
 
     /// The steps, in order.
@@ -228,19 +230,19 @@ public struct SessionRun: Equatable, Sendable {
 
     /// Counts a rep in the step on now, played over `played` of the song
     /// when it says. A review's run through, marked so, played
-    /// `runningThrough`: unless said, the whole song, with no parts marked.
+    /// `runningThrough`, which it must say.
     @discardableResult
     public mutating func record(
-        _ rep: Rep, over played: PlayedStretch? = nil,
-        runningThrough: RunThrough.Played = RunThrough.Played(.song(parts: []), atFullSpeed: nil)
+        _ rep: Rep, over played: PlayedStretch? = nil, runningThrough: RunThrough.Played? = nil
     ) throws(Failure) -> RepCoach.Recorded {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
         if runThrough?.isAsking == true { throw .asking }
+        if runThrough?.phase == .awaitingRun, runningThrough == nil { throw .runThroughUnsaid }
         guard step.kind.countsReps, let recorded = coaches[index].record(rep, over: played) else {
             throw .noReps
         }
         if recorded.wasColdRun { coldRunPlayedEarlier() }
-        if recorded.run == .runThrough {
+        if recorded.run == .runThrough, let runningThrough {
             // Awaiting its run, as the coach was: it takes the mark.
             do { try runThroughs[index]?.mark(rep, over: runningThrough) } catch {
                 throw .noReps

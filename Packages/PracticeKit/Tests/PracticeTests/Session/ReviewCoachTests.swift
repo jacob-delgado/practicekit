@@ -8,6 +8,8 @@ struct ReviewCoachTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
     private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...20)
     private static let bridge = SongFocus.Part(id: "bridge", name: "Bridge", seconds: 40...60)
+    /// A run through the whole song, its parts not marked.
+    private static let wholeSong = RunThrough.Played(.song(parts: []), atFullSpeed: nil)
 
     /// A review of 5 minutes, then eyes closed.
     private static func run() throws -> SessionRun {
@@ -99,7 +101,7 @@ struct ReviewCoachTests {
                 PlannedStep(.song(.whole(path: "Song A")), minutes: 5),
             ]).approve(),
             at: Self.start)
-        try run.record(.clean)
+        try run.record(.clean, runningThrough: Self.wholeSong)
         let afterTheReview = run.namedFirstRunStep
 
         // Act
@@ -111,12 +113,22 @@ struct ReviewCoachTests {
         #expect(run.namedFirstRunStep == 1)
     }
 
+    @Test func aRunThroughMarkedWithoutWhatItPlayedIsRefused() throws {
+        // Arrange
+        var run = try Self.run()
+
+        // Act & Assert
+        #expect(throws: SessionRun.Failure.runThroughUnsaid) { try run.record(.miss) }
+        #expect(run.runThrough?.phase == .awaitingRun)
+        #expect(run.coach.firstRun == nil)
+    }
+
     @Test func aMissedRunAsksHowItEndedBeforeAnotherRunCounts() throws {
         // Arrange
         var run = try Self.run()
 
         // Act
-        try run.record(.miss)
+        try run.record(.miss, runningThrough: Self.wholeSong)
 
         // Assert: Clean and Miss answer the question, marking no run
         #expect(run.runThrough?.phase == .askingIfItKeptGoing)
@@ -171,7 +183,7 @@ struct ReviewCoachTests {
     @Test func aPausedSessionTakesNoAnswer() throws {
         // Arrange
         var run = try Self.run()
-        try run.record(.miss)
+        try run.record(.miss, runningThrough: Self.wholeSong)
         try run.pause(at: Self.start + 60)
 
         // Act & Assert: as a paused session marks no run
