@@ -169,3 +169,28 @@ private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileR
     ) {}
     return bannerPreview(problems, width: 480)
 }
+
+#Preview("A damaged file set aside") {
+    let problems = LibraryProblems()
+    problems.noteDamaged("Harbor Road's sections", keptAs: "sections.damaged.json")
+    return bannerPreview(problems)
+}
+
+#Preview("Two damaged files set aside") {
+    let problems = LibraryProblems()
+    problems.noteDamaged("Harbor Road's sections", keptAs: "sections.damaged.json")
+    problems.noteDamaged("Harbor Road's chords", keptAs: "chords.damaged.json")
+    return bannerPreview(problems)
+}
+
+#Preview("A journal that didn't open") {
+    let problems = LibraryProblems()
+    problems.noteNotOpened()
+    return bannerPreview(problems)
+}
+
+#Preview("A journal that didn't open, narrow") {
+    let problems = LibraryProblems()
+    problems.noteNotOpened()
+    return bannerPreview(problems, width: 460)
+}
