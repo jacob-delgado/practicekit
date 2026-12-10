@@ -160,3 +160,56 @@ public struct RunThroughLength: Equatable, Sendable {
         minutes = Int(songMinutes) + 1
     }
 }
+
+extension ReviewTarget.Kind {
+    /// How fast a run through of this kind plays, over its song's full
+    /// speed `fullSpeedBPM`: a review at full speed; a play-through where
+    /// its song was left off, `leftOffBPM`, when both are known.
+    public func runSpeed(leftOffBPM: Int?, fullSpeedBPM: Int?) -> Double {
+        guard self == .playThrough, let leftOffBPM, let fullSpeedBPM, leftOffBPM > 0,
+            fullSpeedBPM > 0
+        else { return 1 }
+        return Double(leftOffBPM) / Double(fullSpeedBPM)
+    }
+}
+
+/// The part of its song a review plays once through when its step has
+/// time for one part only, and why that one.
+public struct ReviewPart: Equatable, Sendable {
+    /// Why a review plays the part it does.
+    public enum Reason: Equatable, Sendable {
+        /// The song's last run slipped in it.
+        case slippedLastTime
+        /// It comes after the part played last time, without a slip: the
+        /// parts take turns.
+        case after(SongFocus.Part)
+        /// Nothing says otherwise: the song's first part.
+        case first
+    }
+
+    /// The part to play.
+    public let part: SongFocus.Part
+    /// Why it is that one.
+    public let reason: Reason
+
+    /// `part`, played for `reason`.
+    public init(part: SongFocus.Part, reason: Reason) {
+        self.part = part
+        self.reason = reason
+    }
+
+    /// The part among `parts`, in the song's order, that a review plays:
+    /// the one its last run slipped in, `lastSlippedID`; or else the one
+    /// after the part it last played, `lastPlayedID`, and after the last,
+    /// the first; or else the first. Nil for a song with no parts.
+    public init?(among parts: [SongFocus.Part], lastSlippedID: String?, lastPlayedID: String?) {
+        guard let first = parts.first else { return nil }
+        if let slipped = parts.first(where: { $0.id == lastSlippedID }) {
+            self.init(part: slipped, reason: .slippedLastTime)
+        } else if let played = parts.firstIndex(where: { $0.id == lastPlayedID }) {
+            self.init(part: parts[(played + 1) % parts.count], reason: .after(parts[played]))
+        } else {
+            self.init(part: first, reason: .first)
+        }
+    }
+}

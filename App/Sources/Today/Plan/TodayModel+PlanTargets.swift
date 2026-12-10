@@ -55,12 +55,7 @@ extension TodayModel {
             let stems = song.stems
         else { return nil }
         let leftOff = heldLines?.songs[review.path]?.last?.bpm ?? lastSongTempos[review.path]
-        let speed =
-            switch (review.kind, leftOff, song.info.fullSpeedBPM) {
-            case (.playThrough, let leftOff?, let fullSpeed?) where leftOff > 0 && fullSpeed > 0:
-                Double(leftOff) / Double(fullSpeed)
-            default: 1.0
-            }
+        let speed = review.kind.runSpeed(leftOffBPM: leftOff, fullSpeedBPM: song.info.fullSpeedBPM)
         return ReviewRunSource(stem: stems.url(for: .drums), speed: speed)
     }
 
