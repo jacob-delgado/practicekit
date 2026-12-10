@@ -178,9 +178,10 @@ private struct KeepsWhatWasPracticed: ViewModifier {
 }
 
 /// The cold run asks for the tempo the song was left off at, which is
-/// what it tests: the song is set to it as the step begins, once the
-/// player knows the song's tempo, rather than left for a button to do.
-/// Once only, so a tempo the person sets after it stays.
+/// what it tests, and so does a play-through of another song: the song is
+/// set to it as the step begins, once the player knows the song's tempo,
+/// rather than left for a button to do. Once only, so a tempo the person
+/// sets after it stays.
 private struct LoadsTheLeftOffTempo: ViewModifier {
     let flow: SessionFlow
     let player: PlayerModel?
@@ -196,8 +197,8 @@ private struct LoadsTheLeftOffTempo: ViewModifier {
         guard let player, let session = flow.session,
             player.song.relativePath == session.stepSong?.path,
             player.song.info.tempoBPM != nil
-        else { return LeftOff(bpm: flow.session?.coldRunLeftOffBPM, canSet: false) }
-        return LeftOff(bpm: session.coldRunLeftOffBPM, canSet: true)
+        else { return LeftOff(bpm: flow.session?.leftOffBPM, canSet: false) }
+        return LeftOff(bpm: session.leftOffBPM, canSet: true)
     }
 
     func body(content: Content) -> some View {
