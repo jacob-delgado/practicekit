@@ -372,7 +372,7 @@ extension Journal {
         return new.count
     }
 
-    /// How far Key moved the song for each rep played moved.
+    /// How far Key moved the song for each rep played with it moved.
     private func restoreKeyShiftedReps(_ archive: JournalArchive) throws -> Int {
         let known = Set(try context.fetch(FetchDescriptor<KeyShiftedRep>()).map(\.id))
         let new = archive.keyShiftedReps.filter { !known.contains($0.id) }
