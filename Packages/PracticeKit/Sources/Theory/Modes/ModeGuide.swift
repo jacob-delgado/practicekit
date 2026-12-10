@@ -67,7 +67,7 @@ public enum ModeGuide {
         case .aeolian: "Minor itself, the natural minor: sad and serious."
         case .phrygian: "Minor with a flat 2nd (♭2): dark and tense."
         case .locrian:
-            "Minor with a flat 2nd and a flat 5th (♭2, ♭5): its home chord is diminished, so it rarely feels like home. You hear it over m7♭5 chords, the ii of a minor key."
+            "Minor with a flat 2nd and a flat 5th (♭2, ♭5): its home chord is diminished, so it rarely feels like home. You hear it over the second chord of a minor key, written m7♭5 in a chord chart."
         }
     }
 
