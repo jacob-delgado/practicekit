@@ -672,7 +672,10 @@ review stopped, as the one before it did, is slipping: "Harbor Road
 is slipping: it stopped in its last 2 reviews. Move it back to Working
 On?", with **Move to Working On**, and once moved, "Harbor Road is
 back in Working On." Its run reads "Once through: clean at 92 BPM", as
-a cold run's line does.
+a cold run's line does. The journal and a report say the run on its
+own, first, in the words of the buttons that rated it ("once through at
+92 BPM, guitar off: miss, kept going, slipped in the Bridge"), and count
+only the reps after it.
 
 Runs in a row are back to back over the same stretch: the song playing
 over another stretch than the step's last run starts the count again,

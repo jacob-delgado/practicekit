@@ -69,13 +69,16 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// slower than it says so. Nil for any other step, before the song
         /// was held, and in a report from before it was kept.
         public var lastHeldBPM: Int?
+        /// A review's run through, its first rep, said on its own: nil for
+        /// any other step, and in a report from before it was kept.
+        public var runThrough: StepTally.RunThrough?
 
         /// Its reps, their tempos, what else they were over and its chord
         /// changes, to say in a line.
         public var tally: StepTally {
             StepTally(
                 clean: clean, missed: missed, cleanTempos: cleanTempos, changes: changes ?? [],
-                passages: passages ?? [])
+                runThrough: runThrough, passages: passages ?? [])
         }
     }
 
@@ -336,6 +339,6 @@ extension PracticeReport.Step {
                     isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM,
                     over: passageOf[$0.id],
                     keyShift: keyShifts[$0.id].map(KeyShift.init(semitones:)))
-            }, passages: tally.passages)
+            }, passages: tally.passages, runThrough: tally.runThrough)
     }
 }
