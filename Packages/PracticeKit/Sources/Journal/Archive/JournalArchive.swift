@@ -4,8 +4,10 @@ import SwiftData
 /// Everything in a journal as plain values, for a backup file: people and
 /// all they did. Versioned, so a later app can read an older backup.
 public struct JournalArchive: Codable, Equatable, Sendable {
-    /// This format's version; raised when a field changes meaning.
-    public static let currentVersion = 1
+    /// This format's version; raised when a field changes meaning. In
+    /// version 2 a seven-note scale's numbered position is a rebuilt
+    /// shape, so a version 1 backup's progress on one is on another.
+    public static let currentVersion = 2
 
     /// A person.
     public struct PersonRecord: Codable, Equatable, Sendable {

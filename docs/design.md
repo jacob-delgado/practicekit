@@ -1829,7 +1829,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `LoopedRep` | the loop a rep over a section or a plain loop was played over: its start and end in seconds of the song, and how far an edge can move and still be that loop (a bar); a section's edges can move later, and a plain loop has no other record of where it was. A rep from before version 21 has none | `Rep` |
 | `KeyShiftedRep` | how far Key moved the song from its recorded key for a rep, in semitones, up when positive: a run a half step up isn't the song in the band's key. None means it was played as recorded; a rep from before version 22 has none | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
-| `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
+| `ScaleProgress` | scale, position, gates passed with dates, passed date. A seven-note scale's numbered positions were rebuilt, from three notes a string into its pentatonic box with two notes more, keeping positions 1 to 5's names: the progress on them, the open position's aside, was on shapes never played, so a journal forgets it, with its passes and runs from memory, when it first opens at version 23, and a backup of format 1 restores without it | `Person` |
 | `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |
 | `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done | `Person` |
@@ -1841,9 +1841,15 @@ verdicts and charts are derived from them, never stored as the truth.
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
 | `Comment` | author, target (day, song moment, session), text, from a report | `Person` |
 | `Recording` | file, song, section, length | `Person` |
+| `TidyDone` | a one-time change to what the journal keeps, by name, made when it first opens in the version that needs it, kept so it is made once | the journal |
 
 Settings that are not per person (appearance, library folder, keep awake)
 live in `UserDefaults`, not the journal.
+
+A backup holds the journal as plain values in a numbered format, raised
+when a field changes meaning; a backup in an older format restores as
+its records mean now. Format 2 is the first since the seven-note
+shapes were rebuilt.
 
 ## Report file
 

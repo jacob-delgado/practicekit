@@ -27,7 +27,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
             JournalSchemaV12.self, JournalSchemaV13.self, JournalSchemaV14.self,
             JournalSchemaV15.self, JournalSchemaV16.self, JournalSchemaV17.self,
             JournalSchemaV18.self, JournalSchemaV19.self, JournalSchemaV20.self,
-            JournalSchemaV21.self, JournalSchemaV22.self,
+            JournalSchemaV21.self, JournalSchemaV22.self, JournalSchemaV23.self,
         ]
     }
     /// The steps between them: each version so far only adds a model.
@@ -54,6 +54,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: JournalSchemaV19.self, toVersion: JournalSchemaV20.self),
             .lightweight(fromVersion: JournalSchemaV20.self, toVersion: JournalSchemaV21.self),
             .lightweight(fromVersion: JournalSchemaV21.self, toVersion: JournalSchemaV22.self),
+            .lightweight(fromVersion: JournalSchemaV22.self, toVersion: JournalSchemaV23.self),
         ]
     }
 }
@@ -74,14 +75,15 @@ public final class Journal {
     var context: ModelContext { container.mainContext }
     private let saving: @MainActor (ModelContext) throws -> Void
 
-    /// The journal stored at `url`, or kept in memory when `url` is nil.
-    /// `saving` writes the context's changes to the store; a test passes
-    /// one that fails, as a full disk would.
+    /// The journal stored at `url`, or kept in memory when `url` is nil,
+    /// given each one-time tidy it hasn't had. `saving` writes the
+    /// context's changes to the store; a test passes one that fails, as a
+    /// full disk would.
     public init(
         url: URL?, saving: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() }
     ) throws {
         self.saving = saving
-        let schema = Schema(versionedSchema: JournalSchemaV22.self)
+        let schema = Schema(versionedSchema: JournalSchemaV23.self)
         let configuration =
             if let url {
                 ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
@@ -95,6 +97,7 @@ public final class Journal {
         }
         container = try ModelContainer(
             for: schema, migrationPlan: JournalMigrationPlan.self, configurations: configuration)
+        try tidyOnce(named: RebuiltScaleShapes.tidyName) { try forgetRebuiltScaleShapes() }
     }
 
     /// Where a library keeps its journal: a hidden folder the song scanner

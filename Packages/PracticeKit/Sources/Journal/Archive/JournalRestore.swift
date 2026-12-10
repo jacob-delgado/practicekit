@@ -10,12 +10,16 @@ extension Journal {
 
     /// Adds what `archive` holds and this journal does not: records are
     /// matched by identity, so restoring the same backup twice, or onto the
-    /// journal it came from, adds nothing. Returns how many records were added.
+    /// journal it came from, adds nothing. A backup from before the
+    /// seven-note scales' numbered positions were rebuilt brings no
+    /// progress on them, as the journal forgot its own. Returns how many
+    /// records were added.
     @discardableResult
-    public func restore(_ archive: JournalArchive) throws -> Int {
-        guard archive.version <= JournalArchive.currentVersion else {
-            throw RestoreFailure.newerVersion(archive.version)
+    public func restore(_ backup: JournalArchive) throws -> Int {
+        guard backup.version <= JournalArchive.currentVersion else {
+            throw RestoreFailure.newerVersion(backup.version)
         }
+        let archive = backup.restorable
         func ids<T: PersistentModel>(_ type: T.Type, _ id: (T) -> UUID) throws -> Set<UUID> {
             Set(try context.fetch(FetchDescriptor<T>()).map(id))
         }
