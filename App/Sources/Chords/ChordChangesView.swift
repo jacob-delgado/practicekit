@@ -190,7 +190,17 @@ private struct WayButton: View {
             VStack(alignment: .leading, spacing: 6) {
                 // Two lines kept for every title, so the boxes in a row
                 // line up whichever titles wrap.
-                Text(way.title).font(.headline).lineLimit(2, reservesSpace: true)
+                HStack(alignment: .top, spacing: 4) {
+                    Text(way.title).font(.headline).lineLimit(2, reservesSpace: true)
+                    Spacer(minLength: 0)
+                    // A shape, not only the border's color, marks the
+                    // chosen way; VoiceOver hears it as selected.
+                    if isChosen {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.tint)
+                            .accessibilityHidden(true)
+                    }
+                }
                 ChordDiagramView(voicing: way)
                 Text(way.fretsByString).font(.callout.monospaced())
                 Text(difficulty).font(.caption.bold())
