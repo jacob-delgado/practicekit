@@ -40,7 +40,8 @@ struct ModeCircle: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Circle of fifths: \(modal.parent.name)'s family of modes")
+        .accessibilityLabel(
+            Spelling.spoken("Circle of fifths: \(modal.parent.name)'s family of modes"))
     }
 
     private static func index(of pitch: PitchClass) -> Int {

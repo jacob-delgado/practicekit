@@ -63,10 +63,11 @@ struct CircleOfFifths: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            minor
-                ? "\(key.relativeMinorName) minor, relative of \(key.name)"
-                    + (also.map { ", also written \($0.dropLast()) minor" } ?? "")
-                : key.name + (also.map { ", also written \($0) major" } ?? "")
+            Spelling.spoken(
+                minor
+                    ? "\(key.relativeMinorName) minor, relative of \(key.name)"
+                        + (also.map { ", also written \($0.dropLast()) minor" } ?? "")
+                    : key.name + (also.map { ", also written \($0) major" } ?? ""))
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

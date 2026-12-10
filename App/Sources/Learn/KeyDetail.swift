@@ -45,11 +45,12 @@ struct KeyDetail: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .accessibilityLabel("\(Key.numerals[index]): \(key.symbol(chord))")
+                    .accessibilityLabel(
+                        Spelling.spoken("\(Key.numerals[index]): \(key.symbol(chord))"))
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Chords in \(key.name)")
+            .accessibilityLabel(Spelling.spoken("Chords in \(key.name)"))
             // Wrapping like words, so a narrow panel never cuts a button short.
             FlowLayout(spacing: 8) {
                 Button("Play the Scale") { model.playScale() }

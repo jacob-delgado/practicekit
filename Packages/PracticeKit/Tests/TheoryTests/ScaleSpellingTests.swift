@@ -54,6 +54,21 @@ struct ScaleSpellingTests {
         #expect(said == why)
     }
 
+    @Test(arguments: [
+        ("B♭ major", "B flat major"),
+        ("♭VII: F", "flat VII: F"),
+        ("minor with D♯, the ♮6.", "minor with D sharp, the natural 6."),
+        ("Show the modes of G♭ major", "Show the modes of G flat major"),
+        ("C major (no sharps)", "C major (no sharps)"),
+    ])
+    func accidentalsAreSpokenAsWords(written: String, spoken: String) {
+        // Act
+        let said = Spelling.spoken(written)
+
+        // Assert
+        #expect(said == spoken)
+    }
+
     @Test func aWhiteKeyScaleNeedsNoRespelling() throws {
         // Arrange
         let scale = Scale(key: try #require(PitchClass(name: "A")), type: .naturalMinor)

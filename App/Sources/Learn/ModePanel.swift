@@ -116,14 +116,15 @@ struct ModePanel: View {
                         .frame(maxWidth: .infinity)
                     }
                     .accessibilityLabel(
-                        "\(chord.numeral): \(chord.name)"
-                            + (givesAway
-                                ? ", the chord the backing plays to bring out \(modal.mode.name)"
-                                : ""))
+                        Spelling.spoken(
+                            "\(chord.numeral): \(chord.name)"
+                                + (givesAway
+                                    ? ", the chord the backing plays to bring out \(modal.mode.name)"
+                                    : "")))
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Chords in \(modal.name)")
+            .accessibilityLabel(Spelling.spoken("Chords in \(modal.name)"))
         }
     }
 
@@ -253,7 +254,7 @@ private struct Ladder: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(rungName(mode))
+            .accessibilityLabel(Spelling.spoken(rungName(mode)))
             .accessibilityAddTraits(isShown ? .isSelected : [])
         }
     }
