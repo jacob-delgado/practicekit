@@ -54,6 +54,8 @@ final class TodayModel {
     /// Whether the two-chord chooser is open: asked for, or chord changes
     /// turned on with no song to take them from.
     var isChoosingChords = false
+    /// Whether Choose Scale is open, from its button or the Session menu.
+    var isChoosingScale = false
     /// Whether the song was played in an earlier sitting today, so the
     /// plan doesn't open by hearing it again.
     private(set) var songToday = SessionPlan.SongToday.notYetPlayed {

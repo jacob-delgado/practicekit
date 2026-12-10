@@ -59,9 +59,18 @@ final class ScaleStepUITests: XCTestCase {
         app.startSession(song: nil, drills: ["Scale"])
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
 
-        // Act: G major instead
-        app.buttons["Choose Scale…"].click()
+        // Act: open from the Session menu, then cancel
+        app.menuBars.menuBarItems["Session"].click()
+        app.menuBars.menuItems["Choose Scale…"].click()
+
+        // Assert: the sheet opens
         let homes = app.sheets.radioGroups.matching(identifier: "Key")
+        XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
+        app.sheets.buttons["Cancel"].click()
+        XCTAssertTrue(homes.firstMatch.waitForNonExistence(timeout: 5))
+
+        // Act: G major instead, from the step's button
+        app.buttons["Choose Scale…"].click()
         XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
         homes.radioButtons["G"].firstMatch.click()
         app.sheets.radioButtons.matching(NSPredicate(format: "label BEGINSWITH %@", "Major"))

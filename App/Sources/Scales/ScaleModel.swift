@@ -255,6 +255,14 @@ final class ScaleModel {
         }
     }
 
+    /// Whether Choose Scale is open, from the step's button or the
+    /// Session menu.
+    var isChoosing = false
+
+    /// Whether another scale can be chosen now: not while a scale is
+    /// played from memory, which choosing would skip.
+    var canChoose: Bool { check == nil && showsTheScale }
+
     /// Works on `choice` instead, from its start: what the person chose in
     /// the step.
     func choose(_ choice: Drill.ScaleChoice, on date: Date = .now) {

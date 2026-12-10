@@ -301,7 +301,8 @@ by the input and output latency; tempo and length lock once a loop exists.
     work lifts a section while the song's line stays flat, and the next
     step is the whole song a step faster.
   - Drills: *Warm-up* (today's exercise); *Scale*, the next on the path or
-    one chosen (*Choose Scale…* opens a sheet with both). The sheet fits the
+    one chosen (*Choose Scale…*, also in the Session menu with *Choose
+    Changes…*, opens a sheet with both). The sheet fits the
     smallest window without scrolling (only a mode's advice beside the
     song's scale makes it taller): the one-click choices first, the
     song's scale and the path's next; then, labels ending on one edge as

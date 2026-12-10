@@ -47,6 +47,18 @@ struct SessionCommands: Commands {
             ) { lessonToday?.toggle() }
             .disabled(lessonToday == nil)
             Divider()
+            // The step's own, in a session; else Today's.
+            Button("Choose Scale…") {
+                if let session {
+                    session.scales?.isChoosing = true
+                } else {
+                    today?.isChoosingScale = true
+                }
+            }
+            .disabled(session.map { !$0.canChooseScale } ?? (today == nil))
+            Button("Choose Changes…") { today?.isChoosingChords = true }
+                .disabled(today == nil || session != nil)
+            Divider()
             Button("Clean") {
                 guard !Self.isSheetInFront else { return }
                 if let session { session.record(.clean) } else { metronome?.clean() }

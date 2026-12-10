@@ -12,7 +12,6 @@ struct ScaleView: View {
     var choose: ((Drill.ScaleChoice) -> Void)?
     /// What the dots say: which finger, which note, or which degree.
     @State private var show = DotLabel.fingers
-    @State private var isChoosing = false
     @Environment(\.undoManager) private var undoManager
 
     enum DotLabel: String, CaseIterable, Identifiable {
@@ -50,6 +49,17 @@ struct ScaleView: View {
             .padding(24)
             .frame(maxWidth: 900, alignment: .leading)
         }
+        // On the step, not its button, so the Session menu opens it
+        // whatever the step shows.
+        .sheet(isPresented: $model.isChoosing) {
+            ScaleChooser(
+                initial: model.step, pathTitle: model.pathTitle(), songScale: model.songScale,
+                modesStillToDo: model.modesStillToDo
+            ) { drill in
+                if case .scale(let choice) = drill { choose?(choice) }
+                model.isChoosing = false
+            }
+        }
     }
 
     private func header(_ step: ScaleStep) -> some View {
@@ -72,18 +82,9 @@ struct ScaleView: View {
 
     /// Opens Choose Scale, to work on another scale in the step.
     @ViewBuilder private var chooseButton: some View {
-        if let choose {
-            Button("Choose Scale…") { isChoosing = true }
+        if choose != nil {
+            Button("Choose Scale…") { model.isChoosing = true }
                 .help("Practice another scale in this step: its key, type and place on the neck.")
-                .sheet(isPresented: $isChoosing) {
-                    ScaleChooser(
-                        initial: model.step, pathTitle: model.pathTitle(),
-                        songScale: model.songScale, modesStillToDo: model.modesStillToDo
-                    ) { drill in
-                        if case .scale(let choice) = drill { choose(choice) }
-                        isChoosing = false
-                    }
-                }
         }
     }
 
