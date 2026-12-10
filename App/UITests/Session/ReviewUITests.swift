@@ -1,7 +1,8 @@
 import XCTest
 
-/// The review: one run through a song played before, rated Clean or Miss,
-/// and for a miss, whether it kept going, on the same two keys.
+/// The review: planned the minutes its song takes, then one run through a
+/// song played before, rated Clean or Miss, and for a miss, whether it
+/// kept going, on the same two keys.
 final class ReviewUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -26,6 +27,27 @@ final class ReviewUITests: XCTestCase {
             format: "label BEGINSWITH 'Play Song B once' OR value BEGINSWITH 'Play Song B once'")
         XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.waitForExistence(timeout: 5))
         return app
+    }
+
+    @MainActor
+    func testThePlayThroughIsPlannedTheMinutesItsSongTakes() throws {
+        // Arrange: a song just over a minute long, and everything else
+        // chosen, which leaves its play-through two minutes
+        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        app.chooseSong("Song Long")
+        app.chooseDrill("Warm-up")
+        app.chooseDrill("Scale")
+        app.chooseDrill("Chord changes")
+
+        // Act
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+
+        // Assert: its length rounded up and a minute to set up, three
+        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].waitForExistence(timeout: 5))
+        let tile = NSPredicate(
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Play-through, 3 minutes",
+            "Play-through, 3 minutes")
+        XCTAssertTrue(app.staticTexts.matching(tile).firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor

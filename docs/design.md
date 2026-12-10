@@ -1895,6 +1895,14 @@ yet, so isn't a review; with no other song, of today's song. A passed
 scale is never the review: the scale step brings passed scales back from
 memory (*Scales*). Its reps count toward that song's goals.
 
+The review's step fits its song: the plan gives it at least the song's
+length at the tempo it is played (a review at full speed, a play-through
+where it was left off), rounded up, and a minute to set it up. The extra
+minutes come from the song's reps in the same stretch, so the steps keep
+their order and the day its length; the reps keep at least half their
+own, as they are the day's work. A stretch that can't spare the minutes
+leaves the review as weighed.
+
 | Length | Steps and weights |
 | --- | --- |
 | 5 min | Only what was chosen: song 3, scale 2, chord changes 2, warm-up 1 |
