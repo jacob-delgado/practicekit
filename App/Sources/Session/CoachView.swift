@@ -117,20 +117,22 @@ struct CoachView: View {
         }
     }
 
-    /// Sets the song up for a cold run that can count: full speed, and the
-    /// song's guitar off for the person to play; gone once it is, however
-    /// it was set. What was played before it is forgotten: a few bars
-    /// heard slower, with the guitar, are none of the cold run.
+    /// Sets the song up for a cold run that can count: full speed, in the
+    /// band's key, and the song's guitar off for the person to play; gone
+    /// once it is, however it was set. What was played before it is
+    /// forgotten: a few bars heard slower, with the guitar, are none of the
+    /// cold run.
     @ViewBuilder
     private var fullSpeedNoGuitar: some View {
-        if let player, player.speed != 1 || !player.guitarIsSilent {
+        if let player, player.speed != 1 || !player.guitarIsSilent || player.keyShift != .none {
             Button("Set Full Speed, Guitar Off") {
                 player.speed = 1
+                player.keyShift = .none
                 player.turnGuitarOff()
                 player.forgetPlayed()
             }
             .help(
-                "Play at full speed with the song's guitar off (No guitar in the mixer, which turns off keys and pads too)"
+                "Play at full speed, in the song's own key, with the song's guitar off (No guitar in the mixer, which turns off keys and pads too)"
             )
         } else if player != nil {
             // Said, not only in the help: the person hears less of the song.
@@ -148,7 +150,7 @@ struct CoachView: View {
     /// session.
     @ViewBuilder
     private var recordForTheTeacher: some View {
-        if let player, player.speed == 1, player.guitarIsSilent {
+        if let player, player.speed == 1, player.guitarIsSilent, player.keyShift == .none {
             if !player.isRecording {
                 Button("Record This Run for Your Teacher") { player.recordTheRun() }
                     .help(

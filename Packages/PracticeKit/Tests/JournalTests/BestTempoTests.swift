@@ -231,6 +231,30 @@ struct BestTempoTests {
             ])
     }
 
+    @Test func aColdRunWithKeyMovedSaysSo() throws {
+        // Arrange: Monday's cold run a whole step up
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Song A",
+            steps: [.init(kind: "song", minutes: 10)], at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: true, tempoBPM: 92, keyShiftSemitones: 2, in: step,
+            at: Self.monday)
+        try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
+
+        // Act
+        let coldRuns = try journal.coldRuns(for: sam, in: Self.week, calendar: Self.calendar)
+
+        // Assert
+        #expect(
+            coldRuns["Song A"] == [
+                ColdRunPoint(
+                    day: Self.monday, bpm: 92, isClean: true, guitar: .heard, keyShifted: true)
+            ])
+    }
+
     @Test func aDayWhoseColdRunWasOverALoopIsKeptApart() throws {
         // Arrange: Monday, the whole song's cold run; Tuesday, the chorus's
         // alone; Wednesday, a plain loop's

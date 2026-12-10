@@ -11,20 +11,24 @@ public struct ColdRunPoint: Equatable, Sendable {
     public let isClean: Bool
     /// Whether the song's guitar part was heard or left for the person.
     public let guitar: GuitarPart
+    /// Whether Key moved the song from the key it was recorded in.
+    public let keyShifted: Bool
 
-    /// A cold run on `day` at `bpm`, clean or not, with the guitar `guitar`.
-    public init(day: Date, bpm: Int, isClean: Bool, guitar: GuitarPart) {
+    /// A cold run on `day` at `bpm`, clean or not, with the guitar `guitar`,
+    /// in the song's key unless `keyShifted`.
+    public init(day: Date, bpm: Int, isClean: Bool, guitar: GuitarPart, keyShifted: Bool = false) {
         self.day = day
         self.bpm = bpm
         self.isClean = isClean
         self.guitar = guitar
+        self.keyShifted = keyShifted
     }
 
     /// Whether it tried what makes a song ready at `fullSpeed`, clean or
     /// not: at full speed or past it, with the guitar off so the person
-    /// played its part.
+    /// played its part, in the band's key.
     func triesAlone(atFullSpeed fullSpeed: Int) -> Bool {
-        bpm >= fullSpeed && guitar == .silent
+        bpm >= fullSpeed && guitar == .silent && !keyShifted
     }
 }
 
@@ -33,7 +37,8 @@ public struct ColdRunPoint: Equatable, Sendable {
 /// song at that tempo or faster with the guitar off, on as many days as
 /// the method asks, each after the day it first held full speed, and no
 /// such cold run missed since: a miss starts the count again. A cold run
-/// slower or with the guitar heard neither counts nor starts it again. A
+/// slower, with the guitar heard or with Key moved neither counts nor
+/// starts it again. A
 /// cold run comes before the day's reps, so one on that day came before it.
 public enum FullSpeedStage: Equatable, Sendable {
     /// Not yet held at full speed.
@@ -81,6 +86,7 @@ extension Journal {
         var cold: [String: [Date: ColdRunPoint]] = [:]
         let coverages = try coverages(of: person)
         let guitarOff = try guitarOffRepIDs(of: person)
+        let keyShifted = try keyShiftedRepIDs(of: person)
         for session in try sessions(for: person, in: interval) {
             guard let song = session.songPath else { continue }
             for step in session.orderedSteps where step.playsTheSessionsSong {
@@ -92,7 +98,8 @@ extension Journal {
                     guard cold[song]?[day] == nil else { continue }
                     cold[song, default: [:]][day] = ColdRunPoint(
                         day: day, bpm: bpm, isClean: rep.isClean,
-                        guitar: guitarOff.contains(rep.id) ? .silent : .heard)
+                        guitar: guitarOff.contains(rep.id) ? .silent : .heard,
+                        keyShifted: keyShifted.contains(rep.id))
                 }
             }
         }
