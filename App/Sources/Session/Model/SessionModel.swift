@@ -192,8 +192,8 @@ final class SessionModel {
     func chords(for source: ChordStepModel.Source) -> ChordStepModel? {
         let key =
             switch source {
-            case .song(let song): song.relativePath
-            case .pair(let change): "→" + change.id
+            case .song(let song): Self.chordStepKey(.fromSong, songPath: song.relativePath)
+            case .pair(let change): Self.chordStepKey(.pair(change), songPath: nil)
             }
         if let existing = chordSteps[key] { return existing }
         guard let person = record.person else { return nil }
@@ -203,6 +203,15 @@ final class SessionModel {
         model.followYourCapo(capoOnYourGuitar ?? 0)
         chordSteps[key] = model
         return model
+    }
+
+    /// Where `chordSteps` keeps the step drilling `choice`: by the song's
+    /// path (`songPath`) or the pair's change.
+    private static func chordStepKey(_ choice: Drill.ChangeChoice, songPath: String?) -> String {
+        switch choice {
+        case .fromSong: songPath ?? ""
+        case .pair(let change): "→" + change.id
+        }
     }
 
     /// Holds each chord minute, and the scale review's, while the session
@@ -478,7 +487,9 @@ extension SessionModel {
     /// Drills `choice` in the chord changes step for the rest of the
     /// session, and keeps it as what the step was, for the report.
     func chooseChanges(_ choice: Drill.ChangeChoice) {
-        guard case .drill(.changes) = run.step.step else { return }
+        guard case .drill(.changes(let before)) = practiceStep, choice != before else { return }
+        // A minute under way on the changes before is left, uncounted.
+        chordSteps[Self.chordStepKey(before, songPath: songPath)]?.stopDrill()
         changesChosen[run.index] = choice
         let step = PracticeStep.drill(.changes(choice))
         let title = step.detail(targets: PlanTargets(), on: now, songs: [])
