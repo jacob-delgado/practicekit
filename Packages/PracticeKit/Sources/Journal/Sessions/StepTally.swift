@@ -25,38 +25,57 @@ public struct StepTally: Codable, Equatable, Sendable {
     /// A review's run through its song, its first rep, said apart from
     /// the reps after it, as a song step's cold run is.
     public struct RunThrough: Codable, Equatable, Sendable {
-        /// How it went.
-        public let ending: ReviewRun.Ending
+        /// What it played and how it went.
+        public let rating: ReviewRun.Rating
         /// The tempo it was played at, if known.
         public let tempoBPM: Int?
         /// Whether the song's guitar was off.
         public let isGuitarOff: Bool
-        /// The part it slipped in, by name, when the person said.
-        public let slippedIn: String?
 
-        /// A run through ending `ending` at `tempoBPM`, with the guitar off
-        /// or not, slipped in the part `slippedIn`.
-        public init(ending: ReviewRun.Ending, tempoBPM: Int?, isGuitarOff: Bool, slippedIn: String?)
-        {
-            self.ending = ending
+        /// A run through as `rating` says, at `tempoBPM`, with the song's
+        /// guitar off or not.
+        public init(_ rating: ReviewRun.Rating, tempoBPM: Int?, isGuitarOff: Bool) {
+            self.rating = rating
             self.tempoBPM = tempoBPM
             self.isGuitarOff = isGuitarOff
-            self.slippedIn = slippedIn
         }
 
-        /// "once through at 92 BPM, guitar off: miss, kept going, slipped
-        /// in the Bridge", in the words of the buttons that rated it.
+        /// "once through at full speed (92 BPM), the song's guitar off:
+        /// miss, kept going, slipped in the Bridge": the part it played
+        /// first when one, its tempo against full speed, the guitar as a
+        /// review asks it, then how it went in the buttons' words.
         public var line: String {
-            var played = "once through" + (tempoBPM.map { " at \($0) BPM" } ?? "")
-            if isGuitarOff { played += ", guitar off" }
-            let rated =
-                switch ending {
+            var played = (rating.part.map { "the \($0.name) " } ?? "") + "once through" + tempo
+            if isGuitarOff {
+                played += ", the song's guitar off"
+            } else if rating.kind == .review {
+                played += ", the song's guitar on"
+            }
+            return played + ": " + rated
+        }
+
+        /// " at full speed (92 BPM)", " at 82 of 92 BPM", " at 92 BPM"
+        /// without a full speed, or nothing without a tempo.
+        private var tempo: String {
+            guard let tempoBPM else { return "" }
+            guard let fullSpeed = rating.fullSpeedBPM, fullSpeed > 0 else {
+                return " at \(tempoBPM) BPM"
+            }
+            return tempoBPM >= fullSpeed
+                ? " at full speed (\(fullSpeed) BPM)" : " at \(tempoBPM) of \(fullSpeed) BPM"
+        }
+
+        /// "clean", "miss", "miss, stopped, slipped in the Bridge".
+        public var rated: String {
+            let ended =
+                switch rating.ending {
                 case .clean: ["clean"]
+                case .missed: ["miss"]
                 case .keptGoing: ["miss", "kept going"]
                 case .stopped: ["miss", "stopped"]
                 }
-            let slipped = slippedIn.map { ["slipped in the \($0)"] } ?? []
-            return played + ": " + (rated + slipped).joined(separator: ", ")
+            let slipped = rating.slippedIn.map { ["slipped in the \($0.name)"] } ?? []
+            return (ended + slipped).joined(separator: ", ")
         }
     }
 

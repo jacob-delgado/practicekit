@@ -50,7 +50,7 @@ extension Journal {
         own: [RepRecord], passages: [PassageReps]
     ) {
         // The cold run and a review's run through are said on their own.
-        let apart = step.runThroughRep?.id
+        let apart = try keptRunThrough(of: step)?.repID
         let isWarm = { (rep: RepRecord) in !rep.isColdRun && rep.id != apart }
         guard step.playsTheSessionsSong, let coverages else {
             return (step.orderedReps.filter(isWarm), [])

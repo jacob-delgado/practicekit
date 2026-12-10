@@ -17,8 +17,12 @@ struct JournalArchiveTests {
             clean: true, coldRun: true, tempoBPM: 80, guitar: .silent, keyShiftSemitones: -2,
             covering: .section(id: "chorus-id", name: "Chorus"),
             over: RepLoop(seconds: 30...45, leeway: 2), in: step, at: noon + 30)
-        try journal.recordRunThrough(
-            .keptGoing, slippedIn: ReviewRun.Part(id: "chorus-id", name: "Chorus"), in: step)
+        try journal.keepRunThrough(
+            ReviewRun.Rating(
+                kind: .review, part: ReviewRun.Part(id: "verse-id", name: "Verse"),
+                fullSpeedBPM: 92, ending: .keptGoing,
+                slippedIn: ReviewRun.Part(id: "chorus-id", name: "Chorus")),
+            in: step)
         try journal.finish(session, at: noon + 600, pausedSeconds: 0)
         try journal.rate(session, feeling: .tooEasy, note: "Chorus is clean")
         try journal.addGoal("Verse", kind: .text, source: .person, for: sam, on: noon)

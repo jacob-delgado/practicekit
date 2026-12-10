@@ -61,18 +61,49 @@ extension SessionModel {
         answer(.slipped(in: part))
     }
 
-    /// Once a missed run is rated, keeps how it ended and where it slipped
-    /// beside it; a clean run's mark says all.
+    /// Keeps the run through as far as it is rated: as soon as it is
+    /// marked, so a miss the person moves on from unanswered is kept as a
+    /// miss, and again as each question is answered.
     func keepRunThrough() {
-        guard case .rated(let ending, let part) = run.runThrough?.phase, ending != .clean else {
-            return
-        }
+        guard let rating = runThroughRating else { return }
         let step = record.orderedSteps[run.index]
-        let slipped = part.map { ReviewRun.Part(id: $0.id, name: $0.name) }
-        problems.attempt(.notSaved("how your run through ended")) { [journal] in
-            try journal.recordRunThrough(
-                ending == .stopped ? .stopped : .keptGoing, slippedIn: slipped, in: step)
+        problems.attempt(.notSaved("how your run through went")) { [journal] in
+            try journal.keepRunThrough(rating, in: step)
         }
+    }
+
+    /// The run through as the journal keeps it: a review or a
+    /// play-through, of the song or one part, at the song's full speed,
+    /// and how it went so far; nil before it is played.
+    private var runThroughRating: ReviewRun.Rating? {
+        let ending: ReviewRun.Ending
+        var slipped: SongFocus.Part?
+        switch run.runThrough?.phase {
+        case .awaitingRun, nil: return nil
+        case .askingIfItKeptGoing: ending = .missed
+        case .askingWhereItSlipped(let soFar, _): ending = Self.kept(soFar)
+        case .rated(let rated, let part):
+            ending = Self.kept(rated)
+            slipped = part
+        }
+        return ReviewRun.Rating(
+            kind: review?.kind == .playThrough ? .playThrough : .review,
+            part: reviewPart.map(Self.kept), fullSpeedBPM: songPlaying.fullSpeedBPM,
+            ending: ending, slippedIn: slipped.map(Self.kept))
+    }
+
+    /// `ending` as the journal keeps it.
+    private static func kept(_ ending: RunThrough.Ending) -> ReviewRun.Ending {
+        switch ending {
+        case .clean: .clean
+        case .keptGoing: .keptGoing
+        case .stopped: .stopped
+        }
+    }
+
+    /// `part` as the journal keeps it, by its identity and its name now.
+    private static func kept(_ part: SongFocus.Part) -> ReviewRun.Part {
+        ReviewRun.Part(id: part.id, name: part.name)
     }
 
     /// The tempo a play-through's song was left off at, to play its run
