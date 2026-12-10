@@ -291,6 +291,83 @@ struct SongProgressRestoreTests {
         #expect(try journal.canPlayDates(for: person) == ["Song A": Self.start + 300])
     }
 
+    @Test func aSongMovedOnTheMacABackupCameFromTakesItsLaterPlaceAndDate() throws {
+        // Arrange: Song A able to play on one Mac, restored on another,
+        // then moved on both: back to Working On here, and there to
+        // Working On and able to play again, later
+        let there = try Journal(url: nil)
+        let sam = try there.addPerson(named: "Sam", role: .student)
+        try there.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start)
+        let here = try Journal(url: nil)
+        try here.restore(try there.archive())
+        let person = try #require(try here.people().first)
+        try there.setStatus(.workingOn, of: "Song A", for: sam, at: Self.start + 100)
+        try there.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 500)
+        try here.setStatus(.workingOn, of: "Song A", for: person, at: Self.start + 300)
+
+        // Act
+        try here.restore(try there.archive())
+
+        // Assert: where it was moved last, in Can play since it came back
+        #expect(try here.statuses(for: person) == ["Song A": .ableToPlay])
+        #expect(try here.canPlayDates(for: person) == ["Song A": Self.start + 500])
+    }
+
+    @Test func aSongRestoredIntoCanPlayKeepsTheBackupsDateNotOneFromBeforeItLeftHere() throws {
+        // Arrange: Song A able to play here at +200 and back to Working On
+        // at +250; the backup has it able to play since +100, then fully
+        // learned at +300, dated
+        let first = try Journal(url: nil)
+        let sam = try first.addPerson(named: "Sam", role: .student)
+        try first.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 100)
+        try first.setStatus(.fullyLearned, of: "Song A", for: sam, at: Self.start + 300)
+        let backup = try first.archive()
+        var withoutSongs = backup
+        withoutSongs.songProgress = []
+        withoutSongs.canPlayEntries = []
+        let journal = try Journal(url: nil)
+        try journal.restore(withoutSongs)
+        let person = try #require(try journal.people().first)
+        try journal.setStatus(.ableToPlay, of: "Song A", for: person, at: Self.start + 200)
+        try journal.setStatus(.workingOn, of: "Song A", for: person, at: Self.start + 250)
+
+        // Act
+        try journal.restore(backup)
+
+        // Assert: in Can play since the backup says, not since here
+        #expect(try journal.canPlayDates(for: person) == ["Song A": Self.start + 100])
+    }
+
+    @Test func aSongMovedWithinCanPlayByABackupKeepsWhenItCameHere() throws {
+        // Arrange: Song A able to play here since the start, from before
+        // its date was kept; a backup from then too, of it fully learned
+        // at +900 under another record
+        let first = try Journal(url: nil)
+        let sam = try first.addPerson(named: "Sam", role: .student)
+        try first.setStatus(.fullyLearned, of: "Song A", for: sam, at: Self.start + 900)
+        var backup = try first.archive()
+        backup.canPlayEntries = []
+        var withoutSongs = backup
+        withoutSongs.songProgress = []
+        let second = try Journal(url: nil)
+        try second.restore(withoutSongs)
+        try second.setStatus(
+            .ableToPlay, of: "Song A", for: try #require(try second.people().first),
+            at: Self.start)
+        var undated = try second.archive()
+        undated.canPlayEntries = []
+        let journal = try Journal(url: nil)
+        try journal.restore(undated)
+        let person = try #require(try journal.people().first)
+
+        // Act
+        try journal.restore(backup)
+
+        // Assert: fully learned, its reviews still counting from the start
+        #expect(try journal.statuses(for: person) == ["Song A": .fullyLearned])
+        #expect(try journal.canPlayDates(for: person) == ["Song A": Self.start])
+    }
+
     @Test func aRestoredSongAlreadyPlacedKeepsWhenItFirstCouldBePlayed() throws {
         // Arrange: played in Working On, after the backup's able to play
         let apart = try Self.songPlacedApart(backupSeconds: 0)
@@ -323,5 +400,34 @@ struct SongProgressRestoreTests {
         // Assert: its reviews still count from when it was last changed
         // before
         #expect(try restored.canPlayDates(for: person) == ["Song A": Self.start])
+    }
+}
+
+/// When a song came into Can play, as a restore settles it on a song both
+/// journals have placed.
+@MainActor
+struct SongProgressRestoredDateTests {
+    private static let start = Date(timeIntervalSince1970: 1_796_342_400)
+
+    @Test func aSongBackInCanPlayOnTheMacABackupCameFromCountsFromItsReturn() throws {
+        // Arrange: Song A able to play on one Mac, restored on another,
+        // then there back to Working On, able to play again and fully
+        // learned; here untouched
+        let there = try Journal(url: nil)
+        let sam = try there.addPerson(named: "Sam", role: .student)
+        try there.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start)
+        let here = try Journal(url: nil)
+        try here.restore(try there.archive())
+        let person = try #require(try here.people().first)
+        try there.setStatus(.workingOn, of: "Song A", for: sam, at: Self.start + 100)
+        try there.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 200)
+        try there.setStatus(.fullyLearned, of: "Song A", for: sam, at: Self.start + 300)
+
+        // Act
+        try here.restore(try there.archive())
+
+        // Assert: its reviews count from its return, as there
+        #expect(try here.statuses(for: person) == ["Song A": .fullyLearned])
+        #expect(try here.canPlayDates(for: person) == ["Song A": Self.start + 200])
     }
 }

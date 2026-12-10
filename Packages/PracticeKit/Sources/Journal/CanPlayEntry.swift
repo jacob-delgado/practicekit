@@ -71,6 +71,15 @@ extension Journal {
         context.insert(CanPlayEntry(personID: personID, songPath: songPath, at: lastChanged))
     }
 
+    /// Notes that `songPath` came back into Can play for `personID` at
+    /// `date`, unless it is noted as coming later.
+    func noteCameBack(_ songPath: String, for personID: UUID, at date: Date) throws {
+        guard let entry = try canPlayEntries(of: songPath, for: personID).first else {
+            return context.insert(CanPlayEntry(personID: personID, songPath: songPath, at: date))
+        }
+        entry.enteredAt = max(entry.enteredAt, date)
+    }
+
     private func canPlayEntries(of songPath: String, for personID: UUID) throws -> [CanPlayEntry] {
         try context.fetch(
             FetchDescriptor<CanPlayEntry>(predicate: #Predicate { $0.songPath == songPath })
