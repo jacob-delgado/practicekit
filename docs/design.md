@@ -997,7 +997,11 @@ suggestion the user takes is recorded.
   which is in G Mixolydian." A scale chosen on Today runs through the
   same gate, and once passed is a minute's review, counted in as the
   chord changes' minute is ("1 of 4").
-- **Chord changes,** in two tabs. *1. Choose shapes:* the song's key first,
+- **Chord changes,** in two tabs, with its own *Choose Changes…* beside
+  the step's title (and in the Session menu, from any screen): the same
+  sheet as Today's, so a step planned on G to D can drill A to D, or the
+  song's changes, instead; the step and its report name the changes
+  chosen, as the scale step's do. *1. Choose shapes:* the song's key first,
   "Key: G Mixolydian (probably)", with *Confirm Key* and *Change Key…* (home
   note; major, minor, Mixolydian or Dorian). The guess weighs the song's
   chords (typed, or else found) against the key heard in its sound; a key

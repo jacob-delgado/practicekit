@@ -57,8 +57,14 @@ struct SessionCommands: Commands {
                 }
             }
             .disabled(session.map { !$0.canChooseScale } ?? (today == nil))
-            Button("Choose Changes…") { today?.isChoosingChords = true }
-                .disabled(today == nil || session != nil)
+            Button("Choose Changes…") {
+                if let session {
+                    session.isChoosingChanges = true
+                } else {
+                    today?.isChoosingChords = true
+                }
+            }
+            .disabled(session.map { !$0.canChooseChanges } ?? (today == nil))
             Divider()
             Toggle(
                 "Record This Run for Your Teacher",
