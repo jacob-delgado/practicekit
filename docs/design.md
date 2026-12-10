@@ -823,10 +823,13 @@ suggestion the user takes is recorded.
   finger rests over fret 2."), after how the hand sits and presses ("Thumb behind the neck.
   One finger per fret where the shape allows, fingertips just behind the
   fret, pressing only hard enough to ring, fingers hovering close."),
-  where the first finger reaches back a fret for one note ("Your first
-  finger reaches back to fret 4 for B on the G string."), where the
-  hand moves up or back for a string (up a fret for box 3's B string),
-  and which strings stretch two whole steps (fingers 1, 2 and 4); in
+  then, string by string from the low E, where the hand moves up or
+  back, steps back a fret for one string only, or stretches across five
+  frets, with the frets and fingers there, so the words match the neck's
+  numbers ("Move your hand back a fret for the G string: frets 4, 5 and
+  7 with fingers 1, 2 and 4; then back up for the B string.", "Stretch
+  across five frets on the A string: frets 5, 7 and 9 with fingers 1, 2
+  and 4."); in
   the open position, which finger
   plays each fret ("your second finger plays fret 2 and your third finger
   plays fret 3"), and where it is box 1's shape at the nut (E minor

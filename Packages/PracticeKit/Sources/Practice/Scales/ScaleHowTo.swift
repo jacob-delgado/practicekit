@@ -35,8 +35,7 @@ public struct ScaleHowTo: Sendable {
         let hand = Fretboard.hand(for: step.scale, in: step.position)
         let link = linkLine
         return [shapeLine, boxLine, link].compactMap(\.self)
-            + [Self.frettingLine, handLine(hand, link: link)] + reachLines(hand)
-            + [movesLine(hand), stretchLine(hand)].compactMap(\.self)
+            + [Self.frettingLine, handLine(hand, link: link)] + handLines(hand)
             + [Self.pickingLine, step.clickAdvice(during: part), Self.evennessLine]
             + [colorLine].compactMap(\.self)
             + [Self.routine]
@@ -179,34 +178,46 @@ public struct ScaleHowTo: Sendable {
             ?? "the note"
     }
 
-    /// "Your first finger reaches back to fret 4 for B on the G string.":
-    /// one note a fret behind, the hand staying where it is.
-    private func reachLines(_ hand: HandGuide) -> [String] {
-        hand.reaches.map { reach in
-            "Your first finger reaches back to fret \(reach.fret) for "
-                + "\(noteName(string: reach.string, fret: reach.fret)) on the "
-                + "\(Self.name(reach.string)) string."
+    /// String by string, low to high, where the hand moves, steps back a
+    /// fret for one string, or stretches, with the frets and fingers
+    /// there: "Stretch across five frets on the A string: frets 5, 7 and 9
+    /// with fingers 1, 2 and 4."
+    private func handLines(_ hand: HandGuide) -> [String] {
+        let notes = Fretboard.notes(of: step.scale, in: step.position).inPosition
+            .filter { $0.fret > 0 }
+        let strings = (1...6).reversed().filter { string in notes.contains { $0.string == string } }
+        return strings.enumerated().compactMap { index, string in
+            let reaches = hand.reaches.contains { $0.string == string }
+            let move = hand.moves.first { $0.string == string }
+            let stretches = hand.stretches.contains(string)
+            guard reaches || move != nil || stretches else { return nil }
+            let name = "the \(Self.name(string)) string"
+            var actions: [String] = []
+            if reaches {
+                actions.append("move your hand back a fret for \(name)")
+            } else if let move {
+                let frets = abs(move.frets) == 1 ? "a fret" : "\(abs(move.frets)) frets"
+                actions.append(
+                    "move your hand \(move.frets > 0 ? "up" : "back") \(frets) for \(name)")
+            }
+            if stretches {
+                actions.append("stretch across five frets" + (actions.isEmpty ? " on \(name)" : ""))
+            }
+            let here = notes.filter { $0.string == string }.sorted { $0.fret < $1.fret }
+            let backUp =
+                reaches && index + 1 < strings.count
+                ? "; then back up for the \(Self.name(strings[index + 1])) string" : ""
+            let said = actions.joined(separator: " and ")
+            return said.prefix(1).uppercased() + said.dropFirst()
+                + ": frets \(Self.list(here.map { "\($0.fret)" })) with fingers "
+                + "\(Self.list(here.compactMap(\.finger).map(String.init)))\(backUp)."
         }
     }
 
-    private func movesLine(_ hand: HandGuide) -> String? {
-        guard !hand.moves.isEmpty else { return nil }
-        let moves = hand.moves.map { move in
-            let frets = abs(move.frets) == 1 ? "1 fret" : "\(abs(move.frets)) frets"
-            return
-                "\(move.frets > 0 ? "up" : "back") \(frets) for the \(Self.name(move.string)) string"
-        }
-        return "Move your hand " + moves.joined(separator: ", then ") + "."
-    }
-
-    private func stretchLine(_ hand: HandGuide) -> String? {
-        guard !hand.stretches.isEmpty else { return nil }
-        let names = hand.stretches.map(Self.name)
-        let list =
-            names.count == 1
-            ? names[0] : names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")
-        let strings = names.count == 1 ? "string" : "strings"
-        return "Stretch two whole steps on the \(list) \(strings): fingers 1, 2 and 4."
+    /// "5, 7 and 9".
+    private static func list(_ items: [String]) -> String {
+        guard let last = items.last, items.count > 1 else { return items.first ?? "" }
+        return items.dropLast().joined(separator: ", ") + " and " + last
     }
 
     /// "Your second finger plays fret 2 and your third finger plays fret
