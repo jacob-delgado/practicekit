@@ -31,6 +31,33 @@ public struct CountIn: Equatable, Sendable {
         self.songStarts = songStarts
     }
 
+    /// `bars` bars counting in to the song played from `start` seconds, on
+    /// the grid of the song's `clicks`: the last a click before the first
+    /// at or after `start`, the first on a bar's first beat of `bar`, so a
+    /// pickup before the song's first bar is counted as the end of the
+    /// last. A song second lasts `outputFramesPerSecond` output frames.
+    /// Nil without two clicks after `start` to time it by.
+    public init?(
+        bars: Int, before clicks: [ClickGrid.Click], of bar: ClickBar, from start: Double,
+        outputFramesPerSecond: Double
+    ) {
+        let ahead = clicks.drop { $0.seconds < start }
+        guard let first = ahead.first, ahead.count >= 2 else { return nil }
+        let gaps = min(bars * bar.beats, ahead.count - 1)
+        let seconds = (ahead[ahead.startIndex + gaps].seconds - first.seconds) / Double(gaps)
+        let pickup =
+            ahead.prefix(bar.beats).firstIndex { $0.startsABar(of: bar) }
+            .map { $0 - ahead.startIndex } ?? 0
+        let count = bars * bar.beats - pickup
+        let firstSecond = first.seconds - Double(count) * seconds
+        let songStarts = Int((max(0, start - firstSecond) * outputFramesPerSecond).rounded())
+        self.init(
+            clicks: count,
+            firstClick: max(0, Double(songStarts) + (firstSecond - start) * outputFramesPerSecond),
+            spacing: seconds * outputFramesPerSecond, beatsPerBar: bar.beats,
+            songStarts: songStarts)
+    }
+
     /// Whether click `index` starts a bar.
     func accents(click index: Int) -> Bool {
         index.isMultiple(of: max(beatsPerBar, 1))
