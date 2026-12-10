@@ -43,6 +43,18 @@ struct AudioFileTests {
         #expect(buffer.channels[1] == right)
     }
 
+    @Test func aFilesLengthIsReadFromItsHeader() throws {
+        // Arrange: two and a half seconds at 8 kHz
+        let url = try writeWAV([[Float](repeating: 0.1, count: 20_000)], sampleRate: 8_000)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        // Act
+        let seconds = try AudioFile.durationSeconds(of: url)
+
+        // Assert
+        #expect(seconds == 2.5)
+    }
+
     @Test func aMissingFileIsAnError() {
         // Arrange
         let missing = URL(filePath: "/nonexistent/stem.flac")

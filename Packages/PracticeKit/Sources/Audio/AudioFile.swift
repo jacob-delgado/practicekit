@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// Reads whole audio files into memory.
+/// Reads audio files: whole into memory, or how long they play.
 public enum AudioFile {
     /// Why a file could not be read.
     public enum Failure: Error, Equatable {
@@ -26,5 +26,14 @@ public enum AudioFile {
             Array(UnsafeBufferPointer(start: data[$0], count: frames))
         }
         return AudioSamples(channels: channels, sampleRate: format.sampleRate)
+    }
+
+    /// How long a file plays, in seconds, read from its header without
+    /// decoding it.
+    public static func durationSeconds(of url: URL) throws -> Double {
+        let file = try AVAudioFile(forReading: url)
+        let sampleRate = file.fileFormat.sampleRate
+        guard sampleRate > 0 else { throw Failure.unreadable }
+        return Double(file.length) / sampleRate
     }
 }
