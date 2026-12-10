@@ -1091,8 +1091,10 @@ suggestion the user takes is recorded.
   can't be opened (its permissions changed, say) is left out, and a banner
   names it, says its songs and practice are kept, and offers *Show in
   Finder* (every such folder) and *Try Again*, which reads every window's
-  list again; the rest are listed. A backup names it among what it left
-  out, and a reviewer's reply isn't taken in until it opens.
+  list again; the rest are listed. A backup names it apart from songs
+  with a file it couldn't read: none of its songs' files are in the
+  backup, though their practice is. A reviewer's reply isn't taken in
+  until it opens.
 - **A song's own file that can't be read** (its sections, mix and speed,
   key, tuning or chords; not one damaged, which is set aside) is said with
   *Show in Finder* and *Try Again*, and the song opens without it. Nothing

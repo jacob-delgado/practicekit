@@ -60,10 +60,13 @@ public struct LibraryBackup: Codable, Sendable {
     }
     private var savedRigs: [String: String]?
     /// The songs, by folder relative to the library, with a file that
-    /// couldn't be read as the backup was made, and the folders that
-    /// couldn't be opened, so aren't in it. Said when the backup is made;
-    /// never written into it.
-    public private(set) var leftOut: [String] = []
+    /// couldn't be read as the backup was made: their other files are in
+    /// it. Said when the backup is made; never written into it.
+    public private(set) var songsWithUnreadFiles: [String] = []
+    /// The folders, relative to the library, that couldn't be opened as
+    /// the backup was made, so none of the songs in them is in it. Said
+    /// when the backup is made; never written into it.
+    public private(set) var unopenedFolders: [String] = []
 
     private enum CodingKeys: String, CodingKey {
         case version, createdAt, songs, journal
@@ -79,19 +82,20 @@ public struct LibraryBackup: Codable, Sendable {
         createdAt = date
         savedRigs = rigs
         let scan = try LibraryScanner.scan(in: library)
-        var leftOut = scan.unopenedFolders
+        var unread: [String] = []
         songs = scan.songs.compactMap { song in
             var files: [String: String] = [:]
             for name in Self.songFileNames {
                 do {
                     files[name] = try Self.text(of: song.folder.appending(path: name))
                 } catch {
-                    if leftOut.last != song.relativePath { leftOut.append(song.relativePath) }
+                    if unread.last != song.relativePath { unread.append(song.relativePath) }
                 }
             }
             return files.isEmpty ? nil : SongFiles(relativePath: song.relativePath, files: files)
         }
-        self.leftOut = leftOut
+        songsWithUnreadFiles = unread
+        unopenedFolders = scan.unopenedFolders
         self.journal = try journal.archive()
     }
 

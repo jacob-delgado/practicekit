@@ -70,7 +70,8 @@ struct LibraryBackupTests {
         let backup = try LibraryBackup(library: LibraryLocation(folder: root), journal: journal)
 
         // Assert: the rest is backed up, and the song is named
-        #expect(backup.leftOut == ["Song A"])
+        #expect(backup.songsWithUnreadFiles == ["Song A"])
+        #expect(backup.unopenedFolders.isEmpty)
         #expect(backup.songs.map(\.relativePath).sorted() == ["Song A", "Song B"])
         let songA = backup.songs.first { $0.relativePath == "Song A" }
         #expect(songA?.files.keys.sorted() == ["info.json"])
@@ -92,8 +93,10 @@ struct LibraryBackupTests {
         // Act
         let backup = try LibraryBackup(library: LibraryLocation(folder: root), journal: journal)
 
-        // Assert: the rest is backed up, and the folder is named
-        #expect(backup.leftOut == ["Old"])
+        // Assert: the rest is backed up, and the folder is named apart
+        // from a song: none of its songs is in the backup
+        #expect(backup.unopenedFolders == ["Old"])
+        #expect(backup.songsWithUnreadFiles.isEmpty)
         #expect(backup.songs.map(\.relativePath) == ["Song B"])
     }
 

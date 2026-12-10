@@ -28,13 +28,35 @@ enum BackupActions {
             return report(
                 "The backup could not be saved there. Choose another place and try again.")
         }
-        if !backup.leftOut.isEmpty {
-            report(
-                "Some files of \(backup.leftOut.formatted(.list(type: .and))) couldn't be read, "
-                    + "so the backup has everything else. Check that your library's drive is "
-                    + "connected, then back up again.",
-                title: "Some Song Files Weren't Backed Up")
+        if let leftOut = leftOutSentence(of: backup) {
+            report(leftOut, title: "Some Song Files Weren't Backed Up")
         }
+    }
+
+    /// What `backup` left out, and what to do, or nil when it has it all.
+    private static func leftOutSentence(of backup: LibraryBackup) -> String? {
+        let (folders, songs) = (backup.unopenedFolders, backup.songsWithUnreadFiles)
+        guard !folders.isEmpty || !songs.isEmpty else { return nil }
+        var sentences: [String] = []
+        if !folders.isEmpty {
+            let isOne = folders.count == 1
+            sentences.append(
+                "Couldn't open the \(isOne ? "folder" : "folders") "
+                    + "\(folders.map { "“\($0)”" }.formatted(.list(type: .and))) in your library, "
+                    + "so the sections, chords and settings of the songs in \(isOne ? "it" : "them") "
+                    + "aren't in the backup. Your practice with them is.")
+        }
+        if !songs.isEmpty {
+            sentences.append(
+                "Some files of \(songs.formatted(.list(type: .and))) couldn't be read, "
+                    + "so they aren't in the backup.")
+        }
+        let check =
+            folders.isEmpty
+            ? "Check that your library's drive is connected"
+            : "Check that you can open \(folders.count == 1 ? "the folder" : "the folders") in Finder"
+        sentences.append("Everything else is backed up. \(check), then back up again.")
+        return sentences.joined(separator: " ")
     }
 
     static func restore() {
