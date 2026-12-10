@@ -12,7 +12,8 @@
         static let stuckVariable = "PRACTICEKIT_UI_TEST_STUCK_AT"
 
         /// A song held at `bpm`, 5 clean in a row, on an earlier day (its
-        /// full speed, as a test asks for it), and what came the day after.
+        /// full speed, or under it, as a test asks for it), and what came
+        /// the day after.
         struct Held {
             /// What the day after holding it brought, the day before the
             /// test's; with nothing, it was held that day.

@@ -220,9 +220,47 @@ final class ColdRunUITests: XCTestCase {
         // Act
         app.buttons["Clean"].click()
 
-        // Assert: clean, but under where it was left off
+        // Assert: clean, but under where it was left off, which it didn't
+        // test
         let said =
-            "Cold run: clean at 114 of 120 BPM; you left off at 120 BPM. Work back up from 114."
+            "Cold run: clean at 114 of 120 BPM; you left off at 120 BPM. It didn't test that "
+            + "tempo: start your reps at 114, then 120."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", said, said)
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheColdRunStartsAtTheTempoTheSongWasLeftOffAt() throws {
+        // Arrange: Song 120 held at 110 yesterday, under its full speed
+        let app = FixtureLibrary(songs: ["Song 120"], heldUnderFullSpeed: ("Song 120", 110))
+            .launch()
+
+        // Act
+        app.startSession(song: "Song 120")
+
+        // Assert: set to 110 of 120 BPM, with nothing left to set
+        XCTAssertTrue(app.staticTexts["92%"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Set 110 BPM"].exists)
+    }
+
+    @MainActor
+    func testAColdRunMissedAtFullSpeedSaysHowToPlayTheReps() throws {
+        // Arrange: Song 120 held at full speed yesterday, set up for a cold
+        // run that can count
+        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.buttons["Set Full Speed, Guitar Off"].click()
+
+        // Act
+        app.buttons["Miss"].click()
+
+        // Assert: the tempo and the guitar for the reps, named
+        let said =
+            "Play your reps at full speed (120 BPM) with the song's guitar still off, as the next "
+            + "cold run will be."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)

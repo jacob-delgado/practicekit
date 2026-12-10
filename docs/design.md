@@ -473,9 +473,11 @@ by the input and output latency; tempo and length lock once a loop exists.
   BPM), with the song's guitar off": a clean cold run at 72 is not the same day
   as one at full speed, and a tempo alone doesn't say how far from it),
   and, slower than the tempo the whole song was last held at, that tempo
-  ("Clean at 64 of 92 BPM; you left off at 70 BPM. Work back up from
-  64.", as the coach says it too: a clean cold run well under the last
-  day's isn't a success),
+  ("Clean at 64 of 92 BPM; you left off at 70 BPM": a clean cold run
+  well under the last day's isn't a success; the coach says so too, and
+  where to go from there: clean, "It didn't test that tempo: start your
+  reps at 64, then 70.", as the run didn't test the tempo left off at;
+  missed, "Work back up from 64."),
   most clean in a row (not "streak",
   which is the days') with what it was of, the tempo it held against
   the song's full speed, and what passes ("Harbor Road: 3 at 80 of 92
@@ -552,8 +554,9 @@ Road" when the session is on the chorus, whose cold run is the
 chorus's. Not "before warming up on it": it comes right after the
 warm-up, which warms the hands, not the song. Held before under full
 speed, it asks for the tempo it was left off at, which is what a cold
-run tests: "Play it at 80 BPM, where you left off.", with **Set 80
-BPM** until the song plays at it. Once the song holds full speed, its
+run tests: "Play it at 80 BPM, where you left off.", the song set to
+it as the step begins, and **Set 80 BPM** while the song plays at
+another. Once the song holds full speed, its
 cold run can count toward playing it alone (*Progress*), and the coach
 says so before it, in place of "A miss is normal": "You've played
 Harbor Road 5 clean in a row at full speed. Now the cold run is the
@@ -569,7 +572,9 @@ grades their own Clean generously, and the claim that the song is learned
 rests on this run. Nothing else says to set that up before
 the first note, and a cold run can't be taken again. What a miss does is
 said after one, where a day had counted: "That starts the 2 days over:
-next time can be day 1." A run to the click alone, the song's tracks
+next time can be day 1.", and, a day counted or not, how to play the
+reps, as the next cold run will be: "Play your reps at full speed (92
+BPM) with the song's guitar still off, as the next cold run will be." A run to the click alone, the song's tracks
 gone, is none of this: it counts for the day, but not toward holding
 full speed or playing the song alone. A *Cold run* step (*The method*) takes that one run and no other: then Clean and Miss, I'm Stuck
 and Feeling Tense wait for the next step, as there's nothing left to play
