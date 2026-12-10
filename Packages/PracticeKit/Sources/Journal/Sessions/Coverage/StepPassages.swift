@@ -49,8 +49,11 @@ extension Journal {
     ) throws -> (
         own: [RepRecord], passages: [PassageReps]
     ) {
+        // The cold run and a review's run through are said on their own.
+        let apart = step.runThroughRep?.id
+        let isWarm = { (rep: RepRecord) in !rep.isColdRun && rep.id != apart }
         guard step.playsTheSessionsSong, let coverages else {
-            return (step.orderedReps.filter { !$0.isColdRun }, [])
+            return (step.orderedReps.filter(isWarm), [])
         }
         let own = coverages.own(of: step)
         var ownReps: [RepRecord] = []
@@ -58,7 +61,7 @@ extension Journal {
         var before = step.startedAt
         for stretch in coverages.stretches(of: step) {
             defer { before = stretch.reps.last?.playedAt ?? before }
-            let warm = stretch.reps.filter { !$0.isColdRun }
+            let warm = stretch.reps.filter(isWarm)
             guard stretch.coverage != own, stretch.coverage != .wholeSong else {
                 ownReps += warm
                 continue
