@@ -85,18 +85,40 @@ public struct ScaleHowTo: Sendable {
             return "\(Self.fretsLine(hand.fingers)). Play the open strings too (the circles at "
                 + "the left), stopping each note as the next begins.\(boxOne)"
         }
-        return
-            "Start with your first finger at fret \(hand.start) on the \(Self.name(hand.startString)) string."
+        return startLine(hand)
+    }
+
+    /// "Start on G, fret 3 on the low E string, with your second finger;
+    /// your first finger rests over fret 2.": the first note itself, as
+    /// the fret under the first finger may be one the scale doesn't play.
+    private func startLine(_ hand: HandGuide) -> String {
+        let first = Fretboard.notes(of: step.scale, in: step.position).inPosition
+            .filter { $0.string == hand.startString }
+            .min { $0.fret < $1.fret }
+        guard let first, let finger = first.finger else {
+            return "Start with your first finger at fret \(hand.start) on the "
+                + "\(Self.name(hand.startString)) string."
+        }
+        let start =
+            "Start on \(noteName(string: first.string, fret: first.fret)), fret \(first.fret) "
+            + "on the \(Self.name(first.string)) string, with your \(Self.fingerName(finger)) finger"
+        return finger == 1
+            ? start + "." : start + "; your first finger rests over fret \(hand.start)."
+    }
+
+    private func noteName(string: Int, fret: Int) -> String {
+        let pitch = Fretboard.pitch(string: string, fret: fret)
+        return zip(step.scale.pitchClasses, step.scale.notes).first { $0.0 == pitch }?.1
+            ?? "the note"
     }
 
     /// "Your first finger reaches back to fret 4 for B on the G string.":
     /// one note a fret behind, the hand staying where it is.
     private func reachLines(_ hand: HandGuide) -> [String] {
         hand.reaches.map { reach in
-            let pitch = Fretboard.pitch(string: reach.string, fret: reach.fret)
-            let note = zip(step.scale.pitchClasses, step.scale.notes).first { $0.0 == pitch }?.1
-            return "Your first finger reaches back to fret \(reach.fret) for \(note ?? "the note") "
-                + "on the \(Self.name(reach.string)) string."
+            "Your first finger reaches back to fret \(reach.fret) for "
+                + "\(noteName(string: reach.string, fret: reach.fret)) on the "
+                + "\(Self.name(reach.string)) string."
         }
     }
 
@@ -124,10 +146,9 @@ public struct ScaleHowTo: Sendable {
     /// 3": one finger a fret, only those the position uses, each named in
     /// full so "third" can't be read as a fret.
     private static func fretsLine(_ fingers: [Int]) -> String {
-        let names = ["first", "second", "third", "little"]
         let clauses = fingers.map { finger in
             let your = finger == fingers.first ? "Your" : "your"
-            return "\(your) \(names[min(max(finger, 1), 4) - 1]) finger plays fret \(finger)"
+            return "\(your) \(fingerName(finger)) finger plays fret \(finger)"
         }
         guard let last = clauses.last, clauses.count > 1 else { return clauses.first ?? "" }
         return clauses.dropLast().joined(separator: ", ") + " and " + last
@@ -158,6 +179,10 @@ public struct ScaleHowTo: Sendable {
 
     private static let routine =
         "Play it once or twice, rest 10 to 20 seconds, repeat. Last time through, eyes closed."
+
+    private static func fingerName(_ finger: Int) -> String {
+        ["first", "second", "third", "little"][min(max(finger, 1), 4) - 1]
+    }
 
     private static func name(_ string: Int) -> String {
         ["high E", "B", "G", "D", "A", "low E"][min(max(string, 1), 6) - 1]
