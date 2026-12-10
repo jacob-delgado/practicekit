@@ -133,23 +133,14 @@ private struct ShapesTab: View {
             .font(.headline)
             Button(model.chords.progression.isEmpty ? "Add Chords…" : "Edit Chords…") {
                 text = model.progressionText
+                model.startTypingChords()
                 isEditing = true
             }
             .popover(isPresented: $isEditing, arrowEdge: .bottom) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("The song's chords in order, like G D Em C").font(.headline)
-                    TextField("Chords", text: $text, prompt: Text("G D Em C"))
-                        .frame(width: 320)
-                        .onSubmit { if model.setProgression(text) { isEditing = false } }
-                    HStack {
-                        Spacer()
-                        Button("Cancel", role: .cancel) { isEditing = false }
-                            .keyboardShortcut(.cancelAction)
-                        Button("Save") { if model.setProgression(text) { isEditing = false } }
-                            .keyboardShortcut(.defaultAction)
-                    }
-                }
-                .padding()
+                ProgressionEditor(
+                    text: $text, problem: model.chordsProblem,
+                    save: { if model.setProgression(text) { isEditing = false } },
+                    cancel: { isEditing = false })
             }
         }
         if let suggestion = model.suggestion {
@@ -173,6 +164,36 @@ private struct ShapesTab: View {
                 "Check \(outside) by ear: outside \(key.everydayName). Songs borrow chords, and finding them can be wrong."
             )
         }
+    }
+}
+
+/// Typing the song's chords, with why a chord typed isn't known under
+/// the field, where the person typing sees it.
+private struct ProgressionEditor: View {
+    @Binding var text: String
+    let problem: String?
+    let save: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("The song's chords in order, like G D Em C").font(.headline)
+            TextField("Chords", text: $text, prompt: Text("G D Em C"))
+                .onSubmit(save)
+            if let problem {
+                TintedIconLabel.problem(problem)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel, action: cancel)
+                    .keyboardShortcut(.cancelAction)
+                Button("Save", action: save)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .frame(width: 320)
+        .padding()
     }
 }
 
@@ -398,10 +419,12 @@ private func chordStepPreview(
     chordStepPreview(.song(PreviewLibrary.typicalSong))
 }
 
-#Preview("A chord it doesn't know") {
-    chordStepPreview(.song(PreviewLibrary.typicalSong)) { model in
-        model.setProgression("G D H C")
-    }
+#Preview("Typing a chord it doesn't know") {
+    @Previewable @State var text = "G D H C"
+    ProgressionEditor(
+        text: $text,
+        problem: "PracticeKit doesn't know H. Did you mean B? H is the German name for B.",
+        save: {}, cancel: {})
 }
 
 #Preview("Two chords, choosing shapes, dark") {

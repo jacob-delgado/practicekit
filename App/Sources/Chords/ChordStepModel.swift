@@ -38,6 +38,9 @@ final class ChordStepModel {
     /// The minute: the change chosen and where its minute is.
     private(set) var drill = MinuteDrill.none
     private(set) var problem: String?
+    /// Why the chords typed can't be used, said under the field they were
+    /// typed in.
+    private(set) var chordsProblem: String?
     private let journal: Journal
     private let problems: LibraryProblems
     private let person: Person
@@ -149,7 +152,7 @@ final class ChordStepModel {
         let symbols = text.split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init)
         let parsed = symbols.map { Chord(symbol: $0) }
         if let bad = zip(symbols, parsed).first(where: { $0.1 == nil })?.0 {
-            problem =
+            chordsProblem =
                 if let meant = Chord.suggestion(for: bad) {
                     "PracticeKit doesn't know \(bad). Did you mean \(meant.symbol)? H is the German name for B."
                 } else {
@@ -158,9 +161,15 @@ final class ChordStepModel {
             return false
         }
         chords.setProgression(parsed.compactMap { $0 })
+        chordsProblem = nil
         problem = nil
         save()
         return true
+    }
+
+    /// The chords are typed afresh: what was wrong last time is gone.
+    func startTypingChords() {
+        chordsProblem = nil
     }
 
     /// Plays `chord` the way `voicing` does, and remembers it for the song.
