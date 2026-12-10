@@ -161,6 +161,28 @@ final class QuizUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheResultsListTheQuestionsBeforeTheCharts() throws {
+        // Arrange: a first quiz, one question answered
+        let began = Date.now
+        let app = openQuiz()
+        app.buttons["Start Today's Quiz"].click()
+        let right = app.buttons["quiz-right-choice"]
+        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        right.click()
+
+        // Act: leave, then back to today's results
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+        app.outlines["Songs"].staticTexts["Daily Quiz"].click()
+
+        // Assert: what to act on first, the ratings after
+        try skipIfTheDayEnded(since: began)
+        let questions = app.staticTexts["Today's questions"]
+        let ratings = app.staticTexts["Your rating in each topic"]
+        XCTAssertTrue(questions.waitForExistence(timeout: 5))
+        XCTAssertLessThan(questions.frame.minY, ratings.frame.minY)
+    }
+
+    @MainActor
     func testChartsOfAFirstQuizSayNotEnoughYet() throws {
         // Arrange: a first quiz, one question answered
         let began = Date.now

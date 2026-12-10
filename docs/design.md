@@ -1563,15 +1563,22 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   days; after them folded under *How points work*, where read daily it
   was noise). A question heard is
   timed from its last playing, so listening again, the habit an ear
-  question wants, never costs the bonus.
+  question wants, never costs the bonus. The rule ends "Speed adds bonus
+  points but never lowers your rating", which time never touches.
+- **Ranks on questions:** each question's badge says "Beginner
+  question", not "Beginner", which reads as the player's own level. A
+  Beginner chord question offers no suspended chord among its choices
+  ("Esus4" beside E names a chord a beginner hasn't met).
 - **Results:** score out of 10, or for a quiz left early how far it got
   ("Stopped after 1 question: 1 right"), then points, time, streak (days
-  in a row taken, longest, perfect 10s), each topic's rating chart with
+  in a row taken, longest, perfect 10s), every question with its answer
+  and why (first, as it is what a learner acts on), each topic's rating
+  chart with
   its rank and today's change under its title ("Intermediate ↑ Up 2
   today", the arrow green up and gray down, "Up" saying what it means),
   the last 30 days' score (a day left early marked *Stopped*,
-  not drawn as a low score), points and time,
-  and every question with its answer and why. Progress shows the rating charts too; the Journal shows each
+  not drawn as a low score), points and time. Progress shows the rating
+  charts too; the Journal shows each
   day's quiz. A chart needs two days to draw a line. With fewer, a
   section draws no empty charts and says why once, under its heading:
   "Not enough yet" and when they start, for someone with fewer than two
