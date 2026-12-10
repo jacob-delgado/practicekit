@@ -579,12 +579,16 @@ plays from the top as you're recorded." Play (Space), or Record (R),
 then plays the song from the top after two bars of clicks on the
 song's own click grid, timed in its own render callback, the last a
 click before its first and a pickup counted as the end of the last
-bar; the take records from the first click. It stops as the run is
+bar; the take records from the first click, and keeps what answers the
+song from its first frame (none, stopped in the count-in). Until the
+song's beats are found there is nothing to count on: "Press Play: the
+song plays from the top as you're recorded." It stops as the run is
 marked, the song playing on, and is listed under the session in the
 next report: a beginner grades their own Clean generously, and the
-claim that the song is learned rests on this run. Another step stops a
-take begun and unarms one waiting, as does setting the song up
-otherwise (slower, say). Nothing else says to set that up before
+claim that the song is learned rests on this run. Only the step's own
+song is armed. Another step stops a take begun, keeping it, and unarms
+one waiting or still asking for the microphone, as does setting the
+song up otherwise (slower, say). Nothing else says to set that up before
 the first note, and a cold run can't be taken again. What a miss does is
 said after one, where a day had counted: "That starts the 2 days over:
 next time can be day 1.", and, a day counted or not, how to play the
