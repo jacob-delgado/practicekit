@@ -27,12 +27,12 @@ final class DrillChoiceUITests: XCTestCase {
         app.pick("5–10", in: "Position")
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
-                NSPredicate(format: "value BEGINSWITH %@", "F major, position 3: frets 5 to 10")
+                NSPredicate(format: "value BEGINSWITH %@", "F major: position 3, frets 5 to 10")
             ).firstMatch.exists)
         try app.auditAccessibility()
 
         // Act: hear it before choosing
-        app.sheets.buttons["Hear the Scale"].click()
+        app.sheets.buttons["Hear F Major"].click()
 
         // Assert: it plays, until stopped
         XCTAssertTrue(app.sheets.buttons["Stop the Scale"].waitForExistence(timeout: 5))
@@ -94,7 +94,9 @@ final class DrillChoiceUITests: XCTestCase {
 
         // Act: hear a scale in the chooser, which takes the click
         app.buttons["Choose Scale…"].click()
-        app.sheets.buttons["Hear the Scale"].click()
+        app.sheets.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Hear ' OR title BEGINSWITH 'Hear '")
+        ).firstMatch.click()
         let taken = bar.buttons["Start the Click"].waitForExistence(timeout: 5)
         app.sheets.buttons["Choose"].click()
 
