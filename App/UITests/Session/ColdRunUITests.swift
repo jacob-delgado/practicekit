@@ -150,27 +150,73 @@ final class ColdRunUITests: XCTestCase {
     }
 
     @MainActor
-    func testAColdRunThatCanCountIsRecordedForTheTeacherUntilItIsMarked() throws {
-        // Arrange: Song 120 held at full speed yesterday, set up for a cold
-        // run that can count
-        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
-        app.startSession(song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        app.buttons["Set Full Speed, Guitar Off"].click()
+    func testARunForTheTeacherIsArmedThenPlayedAndRecordedUntilItIsMarked() throws {
+        // Arrange: a 64-second song held at full speed yesterday, set up
+        // for a cold run that can count
+        let app = Self.setUpForAColdRunThatCanCount()
 
-        // Act: record it
-        app.buttons["Record This Run for Your Teacher"].click()
+        // Act: arm it
+        app.checkBoxes["Record this run for your teacher"].click()
 
-        // Assert: recording, as the song plays
+        // Assert: nothing recorded until Play, which it says
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Stop Recording"].exists)
+
+        // Act: Play, by its key, and into the song past its count-in
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: recording from the count-in on
         XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.text("0:02", in: app).waitForExistence(timeout: 20))
 
         // Act: the run is marked
-        app.buttons["Clean"].click()
+        app.typeKey(.return, modifierFlags: [])
 
-        // Assert: the take stopped with it, and was kept for the report
+        // Assert: the take stopped with it, the song playing on, and was
+        // kept for the report
         XCTAssertTrue(app.buttons["Stop Recording"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pause"].exists, "the song plays on")
         let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
         XCTAssertTrue(take.firstMatch.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testTheSessionMenuArmsARunForTheTeacher() throws {
+        // Arrange
+        let app = Self.setUpForAColdRunThatCanCount()
+
+        // Act
+        app.menuBars.menuBarItems["Session"].click()
+        app.menuItems["Record This Run for Your Teacher"].click()
+
+        // Assert
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertEqual(
+            app.checkBoxes["Record this run for your teacher"].value as? Int, 1, "checked")
+    }
+
+    /// The text `said`, as its label or value.
+    @MainActor
+    private static func text(_ said: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", said, said))
+            .firstMatch
+    }
+
+    /// What the coach says once a run for the teacher is armed.
+    private static let armedLine =
+        "Press Play: two bars count in, then the song plays from the top as you're recorded."
+
+    /// A session on a 64-second song held at full speed yesterday, set up
+    /// for a cold run that can count.
+    @MainActor
+    private static func setUpForAColdRunThatCanCount() -> XCUIApplication {
+        let app = FixtureLibrary(
+            songs: ["Long Song 120"], heldAtFullSpeed: ("Long Song 120", 120)
+        ).launch()
+        app.startSession(song: "Long Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        app.buttons["Set Full Speed, Guitar Off"].click()
+        return app
     }
 
     @MainActor

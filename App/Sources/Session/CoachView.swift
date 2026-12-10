@@ -95,6 +95,11 @@ struct CoachView: View {
                 help
             }
         }
+        // Set up otherwise once armed (slower, say), the run is no longer
+        // the one the teacher's take is for.
+        .onChange(of: player.map(model.canRecordTheRun(on:)) ?? false) { _, canRecord in
+            if !canRecord { player?.armTheRun(false) }
+        }
     }
 
     /// The help showing, or the buttons that ask for it.
@@ -144,24 +149,33 @@ struct CoachView: View {
     static let guitarOff = "The song's guitar is off, and keys and pads with it."
 
     /// Once set up for a cold run that can count, a take of it for the
-    /// teacher: a beginner grades their own Clean generously, and the
-    /// claim that the song is learned rests on this run. The take stops
-    /// as the run is marked, and the next report lists it under the
-    /// session.
+    /// teacher, armed here and started by Play: from the top, counted in,
+    /// as a lesson starts. The take stops as the run is marked, and the
+    /// next report lists it under the session.
     @ViewBuilder
     private var recordForTheTeacher: some View {
-        if let player, player.speed == 1, player.guitarIsSilent, player.keyShift == .none {
-            if !player.isRecording {
-                Button("Record This Run for Your Teacher") { player.recordTheRun() }
-                    .help(
-                        "Plays the song and records you along with it; the take stops when you mark the run"
-                    )
-            } else if case .run = player.recording {
+        if let player, model.canRecordTheRun(on: player) {
+            Toggle(
+                "Record this run for your teacher",
+                isOn: Binding(
+                    get: { player.recording == .armed || player.recording.isTheRun },
+                    set: { player.armTheRun($0) })
+            )
+            .toggleStyle(.checkbox)
+            .disabled(player.isRecording)
+            .help("Play then counts in two bars and plays the song from the top, recording you")
+            if player.recording == .armed {
+                Text(Self.armedLine).fixedSize(horizontal: false, vertical: true)
+            } else if player.recording.isTheRun {
                 Text("Recording this run: it stops when you mark it, and your next report has it.")
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
+
+    /// What Play does once a run for the teacher is armed.
+    static let armedLine =
+        "Press Play: two bars count in, then the song plays from the top as you're recorded."
 
     /// Sets the song to the tempo the cold run asks for, where it was left
     /// off; gone once it plays at it, however it was set. What was played
@@ -349,6 +363,19 @@ private struct HelpCard: View {
         }
         // A player with the song's guitar heard, which the button sets.
         .focusedSceneValue(\.player, PlayerModel.preview())
+    }
+
+    #Preview("Cold run first, set up as it counts, armed for the teacher") {
+        // Set up as Set Full Speed, Guitar Off sets it, with no engine.
+        let player = PlayerModel.preview()
+        player.mix[.other].isMuted = true
+        player.recording = .armed
+        return coachPreview(on: .song) { session in
+            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
+        } prepared: { library in
+            held(at: 92, in: library)
+        }
+        .focusedSceneValue(\.player, player)
     }
 
     #Preview("After a cold run slower than where the song was left off") {
