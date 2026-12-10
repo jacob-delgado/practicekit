@@ -425,6 +425,7 @@ extension SessionModel {
         now = date
         runsPlayed?.endTheRun()
         runsPlayed?.forgetPlayed()
+        stepShown?.since = nil
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         // While paused, at the moment the pause began: no activity falls
         // inside a pause, should the session be ended at launch instead.
