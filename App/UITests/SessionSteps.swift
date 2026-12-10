@@ -13,6 +13,13 @@ extension XCUIApplication {
         sheets.buttons["Done"].click()
     }
 
+    /// Picks `item` from the segments or radio buttons named `label` in the
+    /// open sheet.
+    @MainActor
+    func pick(_ item: String, in label: String) {
+        sheets.radioGroups.matching(identifier: label).firstMatch.radioButtons[item].click()
+    }
+
     /// On Today, turns on the drill whose switch is titled `title`:
     /// "Warm-up", "Scale" or "Chord changes".
     @MainActor
