@@ -25,34 +25,21 @@ struct LearnView: View {
     private var circleSize: CGFloat { model.showing == .modes ? 360 : 280 }
     /// Wide enough for the circle, the key's text and the card side by side.
     private var besideWidth: CGFloat { circleSize + 24 + 220 + 24 + 280 }
-    /// Wide enough for the circle and the key's text side by side.
-    private var pairWidth: CGFloat { circleSize + 24 + 220 }
+    /// Wide enough for the circle beside a column of the key's text with
+    /// the card under it.
+    private var pairWidth: CGFloat { circleSize + 24 + 280 }
 
-    /// The outer layout (the pair, then the card) and the inner one (the
-    /// circle, then the key's text), each a row or a column by width.
-    private var layouts: (AnyLayout, AnyLayout) {
-        let row = AnyLayout(HStackLayout(alignment: .top, spacing: 24))
-        let column = AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
-        if width >= besideWidth { return (row, row) }
-        return (column, width >= pairWidth ? row : column)
+    private var arrangement: TheoryLayout.Arrangement {
+        if width >= besideWidth { return .side }
+        return width >= pairWidth ? .cardUnderPanel : .stacked
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Theory and Cards").font(.pageTitle)
-                // Side by side on a wide window; the card under the circle
-                // and the key on a medium one; all three stacked on a 13-inch
-                // laptop's smallest window, so nothing is squeezed or cut off.
-                let (outer, inner) = layouts
-                outer {
-                    inner {
-                        circle
-                        panel
-                            .frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
-                    }
-                    FlashCard(model: model)
-                        .frame(width: 280)
+                TheoryLayout(arrangement: arrangement) {
+                    circle; panelColumn; card
                 }
                 // The picker beside the title, or under it when five views
                 // don't fit beside it, or a column of choices when they
@@ -151,6 +138,14 @@ struct LearnView: View {
         }
     }
 
+    private var panelColumn: some View {
+        panel.frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var card: some View {
+        FlashCard(model: model).frame(width: 280)
+    }
+
     private var neckTitle: some View {
         Text("\(shownName) on the neck").font(.title3.weight(.semibold))
             .accessibilityAddTraits(.isHeader)
@@ -225,7 +220,7 @@ private func mixolydianFromPentatonic() -> LearnModel {
         .preferredColorScheme(.dark)
 }
 
-#Preview("Keys, a medium window: the card under") {
+#Preview("Keys, a medium window: the card under the key") {
     learnPreview(.preview(), width: 760, height: 1100)
 }
 
