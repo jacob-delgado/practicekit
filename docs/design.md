@@ -760,12 +760,15 @@ suggestion the user takes is recorded.
   octave up, A minor pentatonic's box 4 at frets 12 to 15; five for
   every scale: a pentatonic's boxes, and a seven-note scale's its major
   or minor pentatonic's box with its two other notes, one finger a fret,
-  each in the box where it fits, for a mode on the string where its
-  major or minor has the note it changes, so one dot moves a fret, or
-  else the first finger reaching back a fret or the little finger one
-  up: A natural minor's position 1 at frets 4 to 8, B on the G string's
-  fourth fret, and A Dorian's the same with F♯ a fret above each F;
-  the
+  each in the box where it fits, else for a mode on the string where
+  its major or minor has the note it changes, or else the first finger
+  reaching back a fret or the little finger one up, never stretching a
+  string across frets 1 to 5, past a novice's hand (G Mixolydian's F on
+  the B string's sixth fret, not the high E's first), a box at the nut
+  that would still stretch there played an octave up in its shape (F
+  natural minor's position 1 at frets 12 to 16): A natural minor's
+  position 1 at frets 4 to 8, B on the G string's fourth fret, and A
+  Dorian's the same with F♯ a fret above each F; the
   step's header names the frets: "Box 1, frets 5 to 8.", a minor
   pentatonic's or the blues scale's position named a box as players call
   it, everywhere it is named, while a major pentatonic's stays a

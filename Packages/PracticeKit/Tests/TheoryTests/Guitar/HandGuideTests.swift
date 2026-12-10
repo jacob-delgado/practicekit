@@ -7,16 +7,20 @@ struct HandGuideTests {
     }
 
     @Test func aPositionSaysWhereTheHandStartsReachesAndStretches() throws {
-        // Act
-        let hand = Fretboard.hand(for: try Self.mixolydian(), in: .number(1))
+        // Arrange
+        let dorian = Scale(key: try #require(PitchClass(name: "A")), type: .dorian)
 
-        // Assert: first finger at fret 2 from the low E; on the high E it
-        // reaches back to fret 1 for F and stretches two whole steps
+        // Act
+        let hand = Fretboard.hand(for: dorian, in: .number(1))
+
+        // Assert: first finger at fret 5 from the low E; it stretches two
+        // whole steps on the A string and reaches back to fret 4 for the
+        // G string's B
         #expect(hand.startString == 6)
-        #expect(hand.start == 2)
+        #expect(hand.start == 5)
         #expect(hand.moves.isEmpty)
-        #expect(hand.reaches == [HandGuide.Reach(string: 1, fret: 1)])
-        #expect(hand.stretches == [1])
+        #expect(hand.reaches == [HandGuide.Reach(string: 3, fret: 4)])
+        #expect(hand.stretches == [5])
     }
 
     @Test func theFirstFingerReachesBackAFretForOneNote() throws {

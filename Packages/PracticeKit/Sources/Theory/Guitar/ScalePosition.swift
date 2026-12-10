@@ -186,10 +186,25 @@ public enum Fretboard {
     /// the box's lowest note to its highest, one finger a fret: in the box
     /// where it fits; else, for a mode, on the string where its major or
     /// minor has the note it changes, so one dot moves a fret; else the
-    /// first finger reaching back a fret, or the little finger one up.
+    /// first finger reaching back a fret, or the little finger one up;
+    /// never where it would stretch a string across five frets near the
+    /// nut. A box at the nut that would still stretch there is played an
+    /// octave up, in its shape, as box 4 of A minor is.
     private static func sevenNoteBox(_ scale: Scale, number: Int) -> [FretNote] {
+        let low = sevenNoteBox(scale, number: number, raisedBy: 0)
+        return low.contains(where: { stretchesNearTheNut($0, with: low) })
+            ? sevenNoteBox(scale, number: number, raisedBy: 12) : low
+    }
+
+    private static func sevenNoteBox(
+        _ scale: Scale, number: Int, raisedBy raise: Int
+    )
+        -> [FretNote]
+    {
         let family: ScaleType = scale.type.isMinor ? .minorPentatonic : .majorPentatonic
-        let box = pentatonicBox(Scale(key: scale.key, type: family), number: number)
+        let box = pentatonicBox(Scale(key: scale.key, type: family), number: number).map {
+            FretNote(string: $0.string, fret: $0.fret + raise, finger: nil)
+        }
         let frets = box.map(\.fret)
         let pitches = Set(box.map { midi(string: $0.string, fret: $0.fret) })
         guard let lowest = frets.min(), let highest = frets.max(), let low = pitches.min(),
@@ -198,19 +213,33 @@ public enum Fretboard {
         let yardstick = scale.type.mode?.yardstick.scaleType.map {
             sevenNoteBox(Scale(key: scale.key, type: $0), number: number)
         }
-        let added = (low...high).filter { scale.contains(PitchClass($0)) && !pitches.contains($0) }
-            .compactMap { note in
-                let parent = yardstick.flatMap { parentString(of: note, in: $0, scale: scale) }
-                return (1...6).map {
-                    FretNote(string: $0, fret: note - openStrings[$0 - 1], finger: nil)
-                }
-                .filter { (max(lowest - 1, 1)...highest + 1).contains($0.fret) }
-                .min {
-                    preference($0, box: lowest...highest, parent: parent)
-                        < preference($1, box: lowest...highest, parent: parent)
-                }
+        let missing = (low...high).filter {
+            scale.contains(PitchClass($0)) && !pitches.contains($0)
+        }
+        return missing.reduce(into: box) { notes, note in
+            let parent = yardstick.flatMap { parentString(of: note, in: $0, scale: scale) }
+            let placed = notes
+            let rank = { (place: FretNote) in
+                (
+                    stretchesNearTheNut(place, with: placed) ? 1 : 0,
+                    preference(place, box: lowest...highest, parent: parent)
+                )
             }
-        return box + added
+            let best = (1...6).map {
+                FretNote(string: $0, fret: note - openStrings[$0 - 1], finger: nil)
+            }
+            .filter { (max(lowest - 1, 1)...highest + 1).contains($0.fret) }
+            .min { rank($0) < rank($1) }
+            if let best { notes.append(best) }
+        }
+    }
+
+    /// Whether `place`, with `notes` on its string, spans five frets from
+    /// below fret 5: frets 1 to 5 under one hand.
+    private static func stretchesNearTheNut(_ place: FretNote, with notes: [FretNote]) -> Bool {
+        let frets = notes.filter { $0.string == place.string }.map(\.fret) + [place.fret]
+        guard let low = frets.min(), let high = frets.max() else { return false }
+        return high - low >= 4 && low < 5
     }
 
     /// Where an added note sits best, lowest first: in the box, on the

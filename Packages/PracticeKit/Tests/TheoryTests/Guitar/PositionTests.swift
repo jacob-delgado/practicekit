@@ -108,6 +108,34 @@ struct PositionTests {
         }
     }
 
+    @Test func noStringStretchesFourFretsNearTheNut() {
+        // Act
+        let numbered = Self.cases.filter { $0.position != .open }
+
+        // Assert: frets 1 to 5 under one hand is past a novice's reach; a
+        // note goes past the box instead, or the position an octave up
+        for each in numbered {
+            let notes = Fretboard.notes(of: each.scale, in: each.position).inPosition
+            for string in Self.strings(notes) {
+                guard let low = string.first?.fret, let high = string.last?.fret else { continue }
+                #expect(high - low < 4 || low >= 5, "\(each.testDescription), string \(string)")
+            }
+        }
+    }
+
+    @Test func aSevenNotePositionAtTheNutIsPlayedAnOctaveUpInItsShape() throws {
+        // Arrange: F natural minor's box 1 starts at fret 1, so its reach
+        // back for G would be the open G string
+        let fMinor = Scale(key: try #require(PitchClass(name: "F")), type: .naturalMinor)
+        let aMinor = Scale(key: try #require(PitchClass(name: "A")), type: .naturalMinor)
+
+        // Act
+        let shift = Fretboard.shift(from: aMinor, in: .number(1), to: fMinor, in: .number(1))
+
+        // Assert: A natural minor's shape, from fret 12
+        #expect(shift == 8)
+    }
+
     @Test func aBoxThatWouldReachTheNutIsPlayedAnOctaveUp() throws {
         // Arrange
         let aMinor = Scale(key: try #require(PitchClass(name: "A")), type: .minorPentatonic)
@@ -148,8 +176,8 @@ struct PositionTests {
         }
 
         // Assert: box N of the major or minor pentatonic on its home, every
-        // note of it, one finger a fret; a string stretching two whole steps
-        // is fingers 1, 2 and 4
+        // note of it, or an octave up; one finger a fret; a string
+        // stretching two whole steps is fingers 1, 2 and 4
         for each in numbered {
             let notes = Fretboard.notes(of: each.scale, in: each.position).inPosition
             let isMajor = [ScaleType.major, .lydian, .mixolydian].contains(each.scale.type)
@@ -158,7 +186,9 @@ struct PositionTests {
             let box = Fretboard.notes(of: pentatonic, in: each.position).inPosition
             let places = Set(notes.map { [$0.string, $0.fret] })
             #expect(
-                box.allSatisfy { places.contains([$0.string, $0.fret]) },
+                [0, 12].contains { raise in
+                    box.allSatisfy { places.contains([$0.string, $0.fret + raise]) }
+                },
                 "\(each.testDescription)")
             for string in Self.strings(notes) {
                 let frets = string.map(\.fret), fingers = string.compactMap(\.finger)
@@ -183,6 +213,7 @@ struct PositionTests {
         ("A", .phrygian, [[5, 6, 8], [5, 7, 8], [5, 7, 8], [5, 7], [5, 6, 8], [5, 6, 8]]),
         ("C", .major, [[8, 10], [7, 8, 10], [7, 9, 10], [7, 9, 10], [8, 10], [7, 8, 10]]),
         ("C", .lydian, [[8, 10], [7, 9, 10], [7, 9, 10], [7, 9], [7, 8, 10], [7, 8, 10]]),
+        ("G", .mixolydian, [[3, 5], [2, 3, 5], [2, 3, 5], [2, 4, 5], [3, 5, 6], [3, 5]]),
     ])
     func positionOneIsTheShapeATeacherDraws(key: String, type: ScaleType, frets: [[Int]]) throws {
         // Arrange
