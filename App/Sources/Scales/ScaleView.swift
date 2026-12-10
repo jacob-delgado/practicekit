@@ -76,16 +76,27 @@ struct ScaleView: View {
     }
 
     /// The scale on the neck, how to play it (folded away in a review,
-    /// where the minute is the work) and its sound.
+    /// where the minute is the work) and its sound: a mode's sound first,
+    /// as its gate tests the ear, a scale's after the hands.
     @ViewBuilder
     private func scale(_ step: ScaleStep) -> some View {
         board(step)
+        if step.scale.type.mode == nil {
+            howToPlay(step)
+            HearIt(scale: step.scale)
+        } else {
+            HearIt(scale: step.scale)
+            howToPlay(step)
+        }
+    }
+
+    @ViewBuilder
+    private func howToPlay(_ step: ScaleStep) -> some View {
         if case .review = model.mode {
             FoldedHowToPlay(step: step)
         } else {
             HowToPlay(step: step, part: model.partBeingPlayed)
         }
-        HearIt(scale: step.scale)
     }
 
     private func board(_ step: ScaleStep) -> some View {
