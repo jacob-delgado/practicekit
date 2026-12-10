@@ -560,7 +560,9 @@ Harbor Road 5 clean in a row at full speed. Now the cold run is the
 test: clean at full speed with the song's guitar off on 2 different
 days means you can play it. Today can be day 1.", with **Set Full
 Speed, Guitar Off**, which sets the player so, forgets what was played
-before it, and goes once it is. Set up so, **Record This Run for Your
+before it, and goes once it is, a line in its place saying what is off,
+as the "other" stem holds keys and pads too: "The song's guitar is off,
+and keys and pads with it." Set up so, **Record This Run for Your
 Teacher** plays the song and records a take of it, which stops as the run
 is marked and is listed under the session in the next report: a beginner
 grades their own Clean generously, and the claim that the song is learned
@@ -1445,8 +1447,9 @@ suggestion the user takes is recorded.
   the chart says so, then the step left, which only another day's first
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
   step: on 2 later days, make your cold run (the day's first play) clean
-  at full speed with the song's guitar off (No guitar in the mixer, which
-  turns off keys and pads too). A miss starts the 2 days over." A cold
+  at full speed with the song's guitar off: turn on No guitar in the
+  mixer, which turns off keys and pads too. A miss starts the 2 days
+  over." A cold
   run counts after the day full speed was first held, never that day's,
   which came before it, so the line names that day. A missed cold run at
   full speed with the guitar off starts the days again, so the latest

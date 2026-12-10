@@ -110,8 +110,10 @@ final class ColdRunUITests: XCTestCase {
         // Act: set up as it says
         app.buttons["Set Full Speed, Guitar Off"].click()
 
-        // Assert: set up, so the button goes
+        // Assert: set up, so the button goes, saying what is off
         XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["The song's guitar is off, and keys and pads with it."].exists)
 
         // Act: the cold run
         app.buttons["Clean"].click()
