@@ -92,6 +92,13 @@ extension PlayerModel {
         }
     }
 
+    /// Whether Play, with a take of the run armed, counts in: once the
+    /// song's beats are found to count on.
+    var countsInTheRun: Bool {
+        guard let player else { return false }
+        return countIn(from: loop?.lowerBound ?? 0, on: player) != nil
+    }
+
     /// Starts the armed take of the run: the song from the top (of its
     /// loop, if one is set), counted in two bars on its click, recorded
     /// from the first click.

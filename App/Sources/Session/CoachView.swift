@@ -165,7 +165,8 @@ struct CoachView: View {
             .disabled(player.isRecording)
             .help("Play then counts in two bars and plays the song from the top, recording you")
             if player.recording == .armed {
-                Text(Self.armedLine).fixedSize(horizontal: false, vertical: true)
+                Text(player.countsInTheRun ? Self.armedLine : Self.armedLineWithoutCountIn)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if player.recording.isTheRun {
                 Text("Recording this run: it stops when you mark it, and your next report has it.")
                     .fixedSize(horizontal: false, vertical: true)
@@ -176,6 +177,10 @@ struct CoachView: View {
     /// What Play does once a run for the teacher is armed.
     static let armedLine =
         "Press Play: two bars count in, then the song plays from the top as you're recorded."
+    /// What Play does once a run for the teacher is armed, before the
+    /// song's beats are found to count in on.
+    static let armedLineWithoutCountIn =
+        "Press Play: the song plays from the top as you're recorded."
 
     /// Sets the song to the tempo the cold run asks for, where it was left
     /// off; gone once it plays at it, however it was set. What was played
