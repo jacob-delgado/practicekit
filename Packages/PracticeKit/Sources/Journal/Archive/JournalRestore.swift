@@ -401,17 +401,35 @@ extension Journal {
         return new.count
     }
 
-    /// When songs came into Can play.
+    /// When songs came into Can play: one date a person's song, the later
+    /// where the journal has one, as it came back into Can play then.
     private func restoreCanPlayEntries(_ archive: JournalArchive) throws -> Int {
-        let known = Set(try context.fetch(FetchDescriptor<CanPlayEntry>()).map(\.id))
-        let new = archive.canPlayEntries.filter { !known.contains($0.id) }
-        for record in new {
+        let entries = try context.fetch(FetchDescriptor<CanPlayEntry>())
+        let known = Set(entries.map(\.id))
+        var dated = Dictionary(
+            entries.map { (CanPlaySong(personID: $0.personID, songPath: $0.songPath), $0) },
+            uniquingKeysWith: { first, _ in first })
+        var restored = 0
+        for record in archive.canPlayEntries where !known.contains(record.id) {
+            let song = CanPlaySong(personID: record.personID, songPath: record.songPath)
+            if let entry = dated[song] {
+                entry.enteredAt = max(entry.enteredAt, record.enteredAt)
+                continue
+            }
             let entry = CanPlayEntry(
                 personID: record.personID, songPath: record.songPath, at: record.enteredAt)
             entry.id = record.id
             context.insert(entry)
+            dated[song] = entry
+            restored += 1
         }
-        return new.count
+        return restored
+    }
+
+    /// A person's song, which has one date it came into Can play.
+    private struct CanPlaySong: Hashable {
+        let personID: UUID
+        let songPath: String
     }
 
     /// What each rep covered.

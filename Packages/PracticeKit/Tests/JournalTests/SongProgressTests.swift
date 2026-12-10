@@ -144,6 +144,29 @@ struct SongProgressTests {
         #expect(try restored.canPlayDates(for: person) == ["Song A": Self.start + 100])
     }
 
+    @Test func aRestoredDateForASongAlreadyDatedKeepsTheLater() throws {
+        // Arrange: a song able to play, restored without its date
+        // elsewhere, and learned again there, dated anew
+        let first = try Journal(url: nil)
+        let sam = try first.addPerson(named: "Sam", role: .student)
+        try first.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start)
+        let backup = try first.archive()
+        var undated = backup
+        undated.canPlayEntries = []
+        let second = try Journal(url: nil)
+        try second.restore(undated)
+        let person = try #require(try second.people().first)
+        try second.setStatus(.workingOn, of: "Song A", for: person, at: Self.start + 50)
+        try second.setStatus(.ableToPlay, of: "Song A", for: person, at: Self.start + 100)
+
+        // Act: the first backup, dated, restored there too
+        try second.restore(backup)
+
+        // Assert: one date, when it came back into Can play
+        #expect(try second.canPlayDates(for: person) == ["Song A": Self.start + 100])
+        #expect(try second.archive().canPlayEntries.count == 1)
+    }
+
     @Test func aSongThatCouldBePlayedBeforeItsDateWasKeptKeepsItWhenFullyLearned() throws {
         // Arrange: a song able to play, from a backup from before the
         // date was kept
