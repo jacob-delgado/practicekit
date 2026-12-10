@@ -164,7 +164,7 @@ final class ModesUITests: XCTestCase {
         // Assert: the key names the diamond as the sentence does
         XCTAssertTrue(
             app.staticTexts[
-                "G major pentatonic, a box you know. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian."
+                "The major pentatonic box you know, moved to G. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian."
             ].waitForExistence(timeout: 5))
         let key = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Marks:'"))
             .firstMatch

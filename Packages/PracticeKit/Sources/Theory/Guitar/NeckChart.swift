@@ -93,7 +93,7 @@ public struct NeckChart: Sendable {
                 let mark = mark(of: pitch, degree: degree, in: view, targets: targets)
                 return Dot(
                     note: FretNote(string: string, fret: fret, finger: nil, isRoot: mark == .home),
-                    label: label(degree: degree, in: view, mark: mark), mark: mark)
+                    label: label(degree: degree, in: view), mark: mark)
             }
         }
     }
@@ -155,7 +155,8 @@ public struct NeckChart: Sendable {
         let changedNotes = changes.map(\.note)
         let squares = pentatonic.added.filter { !changedNotes.contains($0) }
         let squaresNamed = squares.joined(separator: " and ")
-        let box = "\(pentatonic.name), a box you know."
+        // The box's shape is what the player knows, not that key's box.
+        let box = "The \(pentatonic.pentatonic.type.name) box you know, moved to \(names[0])."
         guard !changes.isEmpty else { return box + " It adds \(squaresNamed), the squares." }
         let diamonds = changes.count > 1 ? "the diamonds" : "the diamond"
         let makes = changes.count > 1 ? "make" : "makes"
@@ -183,14 +184,13 @@ public struct NeckChart: Sendable {
         }
     }
 
-    private func label(degree: Int, in view: View, mark: Mark) -> String {
+    private func label(degree: Int, in view: View) -> String {
         switch view {
         // A changed note as the legend and the diamond name it.
         case .degrees: degrees[degree]
         // The chord's 3rd and 5th as the scale has them: ♭3 in Dorian, ♭5 in Locrian.
         case .homeChord:
             degree == 0 ? "R" : [2, 4].contains(degree) ? degrees[degree] : names[degree]
-        case .fromPentatonic where mark == .added: "+" + names[degree]
         default: names[degree]
         }
     }
