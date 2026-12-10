@@ -1758,6 +1758,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `GuitarOffRep` | the rep was played with the guitar part silent (off for playing along, muted, its fader all the way down, or other parts soloed); none means it was heard | `Rep` |
 | `CoveredRep` | what a rep of a step on the session's song covered: the whole song, a section (its identity, and its name then) or a plain loop; a rep from before version 19 has none, and covered the whole song, or in a step on one part, that part | `Rep` |
 | `LoopedRep` | the loop a rep over a section or a plain loop was played over: its start and end in seconds of the song, and how far an edge can move and still be that loop (a bar); a section's edges can move later, and a plain loop has no other record of where it was. A rep from before version 21 has none | `Rep` |
+| `KeyShiftedRep` | how far Key moved the song from its recorded key for a rep, in semitones, up when positive: a run a half step up isn't the song in the band's key. None means it was played as recorded; a rep from before version 22 has none | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
 | `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
 | `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |

@@ -14,7 +14,7 @@ struct JournalArchiveTests {
             for: sam, plannedMinutes: 10, songPath: "Song", steps: [("song", 10)], at: noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 80, guitar: .silent,
+            clean: true, coldRun: true, tempoBPM: 80, guitar: .silent, keyShiftSemitones: -2,
             covering: .section(id: "chorus-id", name: "Chorus"),
             over: RepLoop(seconds: 30...45, leeway: 2), in: step, at: noon + 30)
         try journal.finish(session, at: noon + 600, pausedSeconds: 0)
@@ -64,10 +64,10 @@ struct JournalArchiveTests {
 
         // Assert: the same records, one of each kind (finishing the session
         // keeps how it ended, reviewing a card keeps the answer, passing a
-        // part keeps when, and a rep with the guitar off over a section's
-        // loop says all three, too)
+        // part keeps when, and a rep with the guitar off and Key down over
+        // a section's loop says all four, too)
         #expect(added == original.recordCount)
-        #expect(original.recordCount == 23)
+        #expect(original.recordCount == 24)
         #expect(try Self.sorted(restored.archive()) == Self.sorted(original))
     }
 

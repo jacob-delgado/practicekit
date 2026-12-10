@@ -322,7 +322,7 @@ extension Journal {
             return pass
         }
         return added + (try restoreGuitarOffReps(archive)) + (try restoreCoveredReps(archive))
-            + (try restoreLoopedReps(archive))
+            + (try restoreLoopedReps(archive)) + (try restoreKeyShiftedReps(archive))
             + (try restoreScaleColdRuns(archive))
     }
 
@@ -364,6 +364,19 @@ extension Journal {
                     leeway: record.leewaySeconds))
             looped.id = record.id
             context.insert(looped)
+        }
+        return new.count
+    }
+
+    /// How far Key moved the song for each rep played moved.
+    private func restoreKeyShiftedReps(_ archive: JournalArchive) throws -> Int {
+        let known = Set(try context.fetch(FetchDescriptor<KeyShiftedRep>()).map(\.id))
+        let new = archive.keyShiftedReps.filter { !known.contains($0.id) }
+        for record in new {
+            let shifted = KeyShiftedRep(
+                repID: record.repID, personID: record.personID, semitones: record.semitones)
+            shifted.id = record.id
+            context.insert(shifted)
         }
         return new.count
     }

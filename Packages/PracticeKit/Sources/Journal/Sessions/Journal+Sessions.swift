@@ -31,13 +31,14 @@ extension Journal {
     /// a plain loop, the `loop` it was played over.
     public func recordRep(
         clean: Bool, coldRun: Bool, tempoBPM: Int?, guitar: GuitarPart = .heard,
-        covering: RepCoverage = .wholeSong, over loop: RepLoop? = nil, in step: SessionStep,
-        at date: Date
+        keyShiftSemitones: Int = 0, covering: RepCoverage = .wholeSong,
+        over loop: RepLoop? = nil, in step: SessionStep, at date: Date
     ) throws {
         let rep = RepRecord(isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM, playedAt: date)
         context.insert(rep)
         rep.step = step
         if guitar == .silent { markGuitarOff(rep, in: step) }
+        markKeyShift(keyShiftSemitones, of: rep, in: step)
         markCoverage(covering, of: rep, in: step)
         markLoop(loop, of: rep, covering: covering, in: step)
         try commit()
