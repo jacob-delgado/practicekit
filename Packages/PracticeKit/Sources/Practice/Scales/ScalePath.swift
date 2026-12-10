@@ -43,16 +43,23 @@ public struct ScaleStep: Hashable, Sendable {
         return "box \(number)"
     }
 
+    /// The frets it spans, open strings included: "frets 5 to 8".
+    public var fretsSaid: String {
+        let frets = Fretboard.frets(of: scale, in: position)
+        return "frets \(frets.lowerBound) to \(frets.upperBound)"
+    }
+
+    /// Its shape and frets, in a sentence: "box 1, frets 5 to 8", "open
+    /// position, frets 0 to 3".
+    public var placeSaid: String { "\(placeName), \(fretsSaid)" }
+
     /// Where on the neck it sits, for the step's header: "Box 1, frets 5
     /// to 8"; "Open position" with its open strings. Positions are
     /// numbered from the scale's root, not up the neck, so the frets say
     /// where.
     public var placeOnTheNeck: String {
         guard position != .open else { return "Open position" }
-        let frets = Fretboard.frets(of: scale, in: position)
-        let place =
-            placeName.prefix(1).uppercased() + placeName.dropFirst()
-            + ", frets \(frets.lowerBound) to \(frets.upperBound)"
+        let place = placeSaid.prefix(1).uppercased() + placeSaid.dropFirst()
         guard scale.type == .majorPentatonic, let box = position.minorPentatonicBoxShape else {
             return place
         }
