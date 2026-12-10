@@ -13,6 +13,8 @@ public final class LibraryProblems {
     public struct Problem: Hashable {
         fileprivate enum Kind: Hashable {
             case notSaved, notRead, songFileNotRead, notListed, other
+            /// A change to a song file that couldn't be read first.
+            case songFileNotReadToChange
             /// A change refused over a song file that couldn't be read.
             case refused(SongFileReads.RefusedChange)
         }
@@ -45,6 +47,13 @@ public final class LibraryProblems {
             Problem(kind: .songFileNotRead, what: what, subject: AnyHashable(file))
         }
 
+        /// `what`, one of a song's files, `file`, couldn't be read to change
+        /// it: "Harbor Road's key". Another screen's read of the file
+        /// doesn't stand in for it, as Try Again also makes the change.
+        static func songFileNotReadToChange(_ what: String, file: URL) -> Problem {
+            Problem(kind: .songFileNotReadToChange, what: what, subject: AnyHashable(file))
+        }
+
         /// The library's songs couldn't be listed by `reader`, a window's
         /// list: each window's is tried again.
         public static func songsNotListed(by reader: some Hashable) -> Problem {
@@ -75,7 +84,7 @@ public final class LibraryProblems {
         /// The song file it couldn't read, or wouldn't save over.
         fileprivate var songFile: URL? {
             switch kind {
-            case .songFileNotRead, .refused: subject?.base as? URL
+            case .songFileNotRead, .songFileNotReadToChange, .refused: subject?.base as? URL
             case .notSaved, .notRead, .notListed, .other: nil
             }
         }
@@ -96,6 +105,9 @@ public final class LibraryProblems {
             case .songFileNotRead:
                 "\(couldnt) read \(what), so what was saved isn't shown; it's still in the "
                     + "song's folder."
+            case .songFileNotReadToChange:
+                "\(couldnt) read \(what) to save a change to it; what was saved is still in "
+                    + "the song's folder."
             case .refused(.isNotMade):
                 "Your change to \(what) wasn't saved: what was saved before couldn't be read, "
                     + "and saving would have erased it."
@@ -113,7 +125,7 @@ public final class LibraryProblems {
                 "Check that your library's drive is connected and that you can open the file "
                 + "in Finder"
             return switch kind {
-            case .songFileNotRead: "\(canOpen), then click Try Again."
+            case .songFileNotRead, .songFileNotReadToChange: "\(canOpen), then click Try Again."
             case .refused(.isNotMade): "\(canOpen), click Try Again, then make your change again."
             case .refused(.lastsUntilLeft):
                 "\(canOpen), then click Try Again to put back what was saved."
@@ -277,6 +289,19 @@ public final class LibraryProblems {
         }
     }
 
+    /// Says no more that `file`, a song's file, couldn't be read: a screen
+    /// has read it since. A change another screen refused over it stays
+    /// said, as that screen still holds what it couldn't read, and so does
+    /// a change that couldn't read it first, which Try Again makes.
+    func noteRead(_ file: URL) {
+        let isSaid = { (failed: Failed) in
+            failed.problem.kind == .songFileNotRead && failed.problem.songFile == file
+        }
+        // Nothing is written when nothing is said, as a write draws every
+        // notice again.
+        if failed.contains(where: isSaid) { failed.removeAll(where: isSaid) }
+    }
+
     /// Stops saying an earlier failure `problem` replaces. Only a failure
     /// to clear changes `failed`: any change redraws every view showing
     /// the notice, and work runs as views are made.
@@ -358,7 +383,7 @@ public final class LibraryProblems {
     public func readSongFile(
         _ what: String, file: URL, _ read: @escaping @MainActor () throws -> Void
     ) {
-        attempt(.songFileNotRead(what, file: file)) { [weak self] in
+        attempt(.songFileNotReadToChange(what, file: file)) { [weak self] in
             do {
                 try read()
             } catch SongFile.Failure.damaged(let name) {

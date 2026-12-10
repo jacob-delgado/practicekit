@@ -1,5 +1,7 @@
 import Foundation
 import Library
+import Observation
+import Synchronization
 import Testing
 
 /// A screen's reads of a song's files: one it couldn't read is never saved
@@ -132,6 +134,77 @@ struct SongFileReadsTests {
         #expect(
             problems.message?.contains(
                 "Your change to Song A's sections lasts only until you leave the song") == true)
+    }
+
+    @Test func aFileOneScreenReadIsNoLongerSaidUnread() {
+        // Arrange: one screen couldn't read the sections, and said so
+        let problems = LibraryProblems()
+        let drive = Drive()
+        Self.unreadSections(problems, drive: drive).sayUnread()
+        drive.isAway = false
+
+        // Act: the next screen reads them, and says what it read
+        Self.unreadSections(problems, drive: drive).sayUnread()
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+
+    @Test func aChangeThatCouldntReadItsFileWaitsForTryAgainThoughAnotherScreenReadsIt() {
+        // Arrange: the heard key to keep, its file unread, so not saved
+        let problems = LibraryProblems()
+        let drive = Drive()
+        let saved = Mutex(false)
+        problems.readSongFile("Song A's key", file: Self.sections) {
+            if drive.isAway { throw SongFile.Failure.unreadable }
+            saved.withLock { $0 = true }
+        }
+        drive.isAway = false
+
+        // Act: another screen reads the file, and says what it read
+        Self.unreadSections(problems, drive: drive).sayUnread()
+
+        // Assert: still said, and Try Again keeps the change
+        #expect(problems.message?.contains("Song A's key") == true)
+        problems.tryAgain()
+        #expect(saved.withLock { $0 })
+    }
+
+    @Test func aReadChangesNothingShownUntilTheScreenSaysWhatItRead() {
+        // Arrange: a file said unread, and a view showing the notice,
+        // which would draw again; the next screen is made in a view's
+        // initializer, which a change would run again, and again
+        let problems = LibraryProblems()
+        let drive = Drive()
+        Self.unreadSections(problems, drive: drive).sayUnread()
+        drive.isAway = false
+        let changed = Mutex(false)
+        withObservationTracking {
+            _ = problems.message
+        } onChange: {
+            changed.withLock { $0 = true }
+        }
+
+        // Act
+        _ = Self.unreadSections(problems, drive: drive)
+
+        // Assert
+        #expect(!changed.withLock { $0 })
+    }
+
+    @Test func aChangeRefusedOnOneScreenStaysSaidThoughAnotherReadsTheFile() {
+        // Arrange: a fader moved over sections one screen couldn't read
+        let problems = LibraryProblems()
+        let drive = Drive()
+        let reads = Self.unreadSections(problems, drive: drive)
+        _ = reads.allowsChange(to: Self.sections, .lastsUntilLeft)
+        drive.isAway = false
+
+        // Act: another screen reads them
+        _ = Self.unreadSections(problems, drive: drive)
+
+        // Assert: the first screen's change still won't be kept, and says so
+        #expect(problems.message?.contains("lasts only until you leave the song") == true)
     }
 
     @Test func aChangeThatLastsUntilTheSongIsLeftIsSaidOnce() {
