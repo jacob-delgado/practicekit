@@ -131,7 +131,7 @@ extension SessionModel {
         guard let rating = runThroughRating else { return nil }
         let line =
             StepTally.RunThrough(
-                rating, tempoBPM: stepFirstRunBPM, isGuitarOff: stepFirstRunWasGuitarOff
+                rating, tempoBPM: stepFirstRunBPM, isGuitarOff: stepFirstRunPlayed.guitar == .silent
             ).line
         return line.prefix(1).uppercased() + line.dropFirst()
     }
@@ -275,12 +275,17 @@ extension SessionModel {
     }
 
     /// What the rated run means: "You still know Harbor Road. Go on with
-    /// Next Step (⌘→)."; nil before it is rated.
+    /// Next Step (⌘→)."; nil before it is rated. A review played slower,
+    /// or with help, isn't the test of it, so it doesn't say it's known.
     var runThroughOutcome: String? {
         guard case .rated(let ending, _) = run.runThrough?.phase else { return nil }
         let isReview = review?.kind == .review
         return switch ending {
-        case .clean where isReview: "You still know \(reviewedName). Go on with Next Step (⌘→)."
+        case .clean where isReview:
+            testMissing.map {
+                "Clean as you played it. Next review, play it \($0): that's how you know you "
+                    + "still have it. Go on with Next Step (⌘→)."
+            } ?? "You still know \(reviewedName). Go on with Next Step (⌘→)."
         case .clean: "Go on with Next Step (⌘→)."
         case .keptGoing: "You kept going: that's the skill."
         case .stopped where isReview: "Normal for a song you haven't played in a while."
@@ -383,6 +388,21 @@ extension SessionModel {
 
     /// The review's song, as its step names it.
     private var reviewSongName: String { details[run.index] ?? "the song" }
+
+    /// What the run left out of the test a review asks, played as the
+    /// band plays it, over all the step had time for: "at full speed and
+    /// with the song's guitar off". Nil when it was the test.
+    private var testMissing: String? {
+        let played = stepFirstRunPlayed
+        let missing = [
+            (played.backing == .song, "with the band"),
+            (reviewPart != nil || played.covering == .wholeSong, "start to finish"),
+            ((played.tempoBPM ?? 0) >= (played.fullSpeedBPM ?? .max), "at full speed"),
+            (played.guitar == .silent, "with the song's guitar off"),
+            (played.keyShift == .none, "in the band's key"),
+        ].filter { !$0.0 }.map(\.1)
+        return missing.isEmpty ? nil : missing.formatted(.list(type: .and))
+    }
 
     /// What the review played: its song, or one part of it ("the Bridge
     /// of Harbor Road").

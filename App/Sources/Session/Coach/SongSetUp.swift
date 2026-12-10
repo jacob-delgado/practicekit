@@ -31,6 +31,19 @@ struct FullSpeedGuitarOff: View {
     }
 }
 
+/// Why a run of the whole song can't be played over the loop set, and
+/// the button that clears it.
+struct ClearTheLoop: View {
+    let warning: String
+    let player: PlayerModel?
+
+    var body: some View {
+        TintedIconLabel.problem(warning)
+        Button("Clear Loop") { player?.setLoop(nil) }
+            .help("Clear Loop (\\)")
+    }
+}
+
 /// Sets the song to `bpm`, where it was left off unless `why` says
 /// otherwise, while it plays at another; what was played before is
 /// forgotten.

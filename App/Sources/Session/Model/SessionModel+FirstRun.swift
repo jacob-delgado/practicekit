@@ -74,9 +74,8 @@ extension SessionModel {
     /// known.
     var stepFirstRunBPM: Int? { howFirstRunPlayed(inStep: run.index).tempoBPM }
 
-    /// Whether the step's first run was played with the song's guitar
-    /// off.
-    var stepFirstRunWasGuitarOff: Bool { howFirstRunPlayed(inStep: run.index).guitar == .silent }
+    /// How the step's first run was played.
+    var stepFirstRunPlayed: HowPlayed { howFirstRunPlayed(inStep: run.index) }
 
     /// How the first run of step `step` went, and, for a cold run of the
     /// whole song slower than where the song was left off, that tempo:
@@ -143,6 +142,17 @@ extension SessionModel {
     var coldRunIsOverALoop: Bool {
         guard run.coach.awaitsColdRun, case .whole = stepSong else { return false }
         return songPlaying.covering != .wholeSong
+    }
+
+    /// Why the run the step asks for can't be played as set up: a cold run
+    /// or a run through of the whole song, over a loop. Nil otherwise, and
+    /// for a run through of one part, which a loop plays.
+    var wholeRunLoopWarning: String? {
+        if coldRunIsOverALoop { return "Today's cold run is the whole song: clear the loop first." }
+        guard run.runThrough?.phase == .awaitingRun, reviewPart == nil,
+            case .whole = stepSong, songPlaying.covering != .wholeSong
+        else { return nil }
+        return "This run is the whole song: clear the loop first."
     }
 
     /// Whether a step whose runs are charted plays a loop that isn't one

@@ -25,6 +25,9 @@ struct RunThroughCoach: View {
             }
             // Above the buttons it decides.
             Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
+            if let warning = model.wholeRunLoopWarning {
+                ClearTheLoop(warning: warning, player: player)
+            }
             MarkButtons { model.record($0) }
                 .disabled(!model.canRecordRep)
         case .askingIfItKeptGoing:
@@ -270,9 +273,25 @@ struct RunThroughOutcome: View {
         }
     }
 
-    #Preview("Review clean") {
-        coachPreview(on: .review) { session in
+    #Preview("Review clean, slower than the test") {
+        coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
+            session.songPlaying = HowPlayed(tempoBPM: 80, fullSpeedBPM: 92, guitar: .silent)
             session.record(.clean)
+        }
+    }
+
+    #Preview("Review clean, at full speed with the guitar off") {
+        coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
+            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
+            session.record(.clean)
+        }
+    }
+
+    #Preview("Review asked for, a loop on") {
+        coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
+            session.songPlaying = HowPlayed(
+                tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent,
+                covering: .section(id: "bridge", name: "Bridge", loop: 60...75))
         }
     }
 #endif
