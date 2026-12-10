@@ -28,8 +28,11 @@ struct BackingCheckboxes: View {
                 .help("Loops until you stop it, with its own click")
                 // A slash chord said in words, which a beginner can't read.
                 if let slash = hearable.backing.lazy.compactMap(\.slashExplained).first {
+                    // Under the checkbox's words, as a checkbox's
+                    // description sits.
                     Text(slash + ".").font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, 22)
                 }
             }
             Toggle("A steady \(home) (a drone)", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
