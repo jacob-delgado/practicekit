@@ -19,6 +19,11 @@ public enum Spelling {
             .replacing("( ", with: "(")
     }
 
+    /// Whether `name` has a double sharp or flat: "F𝄪", "B𝄫".
+    public static func isDouble(_ name: String) -> Bool {
+        name.contains("𝄪") || name.contains("𝄫")
+    }
+
     /// The letter index (C is 0) of a note name such as "F♯".
     static func letter(of name: String) -> Int {
         letters.firstIndex(of: String(name.prefix(1))) ?? 0
@@ -52,7 +57,7 @@ public enum Spelling {
         let steps = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6]
         let offset = PitchClass(pitch.value - home.value).value
         let written = name(pitch, stepsAbove: homeName, steps: steps[offset])
-        return written.contains("𝄪") || written.contains("𝄫") ? nil : written
+        return isDouble(written) ? nil : written
     }
 
     /// The notes of `quality` on the root named `root`, by letter: a second
@@ -174,7 +179,7 @@ extension Scale {
         let otherNotes = parent.intervals.enumerated().map { steps, interval in
             Spelling.name(PitchClass(key.value + interval), stepsAbove: other, steps: steps)
         }
-        if otherNotes.contains(where: { $0.contains("𝄪") || $0.contains("𝄫") }) {
+        if otherNotes.contains(where: Spelling.isDouble) {
             let double = other == sharpName ? "sharp" : "flat"
             return
                 "Written \(home), not \(other): \(other) \(quality) would need a double \(double)."

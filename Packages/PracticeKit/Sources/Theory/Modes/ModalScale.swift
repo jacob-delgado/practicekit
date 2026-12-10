@@ -223,7 +223,7 @@ extension ModalScale {
         ]
         .compactMap { $0 }
         let spellings = candidates.map { notes(from: $0, mode: mode) }
-            .filter { !$0.contains { $0.contains("𝄪") || $0.contains("𝄫") } }
+            .filter { !$0.contains(where: Spelling.isDouble) }
         let marks = { (notes: [String]) in
             notes.filter { $0.contains("♯") || $0.contains("♭") }.count
         }
