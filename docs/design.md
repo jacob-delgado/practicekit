@@ -793,9 +793,9 @@ suggestion the user takes is recorded.
   and *A steady G (a drone)*, alone or under the chords, the two as
   checkboxes above the button, the same checkboxes as Theory's. A mode's step puts this
   before *How to play it*, as its gate tests the ear; a scale's step puts
-  it after. The gate's heading says "To pass this scale, play each part 5
-  times clean in a row", and a mode's adds "and get 4 right in the ear
-  check". A sound with its own click takes the bar's and gives it back
+  it after. The gate's heading is short, "To pass this scale" or "To pass
+  this mode", and under it "Play each part 5 times clean in a row", a
+  mode's adding "and get 4 right in the ear check". A sound with its own click takes the bar's and gives it back
   when stopped, or when its screen closes; starting the bar's
   click stops it and leaves the drone. A mode's **gate** is that shape
   in one part (the three runs above), then its **sound** (a minute over
