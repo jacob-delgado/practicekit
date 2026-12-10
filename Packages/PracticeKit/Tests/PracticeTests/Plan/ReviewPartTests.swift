@@ -87,4 +87,28 @@ struct ReviewPartTests {
         // Assert
         #expect(played == 1)
     }
+
+    @Test func aPlayThroughLeftOffPastFullSpeedPlaysAtFullSpeed() {
+        // Act: left off at 100, the song's full speed 92
+        let played = ReviewTarget.Kind.playThrough.runSpeed(leftOffBPM: 100, fullSpeedBPM: 92)
+        let tempo = ReviewTarget.Kind.playThrough.runTempoBPM(leftOffBPM: 100, fullSpeedBPM: 92)
+
+        // Assert: never faster than the recording
+        #expect(played == 1)
+        #expect(tempo == 92)
+    }
+
+    @Test(arguments: [
+        (ReviewTarget.Kind.review, Int?.some(69), Int?.some(92), Int?.none),
+        (.playThrough, 69, 92, 69), (.playThrough, 69, nil, 69), (.playThrough, nil, 92, nil),
+    ])
+    func aRunThroughsTempoIsWhereAPlayThroughWasLeftOff(
+        kind: ReviewTarget.Kind, leftOffBPM: Int?, fullSpeedBPM: Int?, tempoBPM: Int?
+    ) {
+        // Act
+        let tempo = kind.runTempoBPM(leftOffBPM: leftOffBPM, fullSpeedBPM: fullSpeedBPM)
+
+        // Assert
+        #expect(tempo == tempoBPM)
+    }
 }

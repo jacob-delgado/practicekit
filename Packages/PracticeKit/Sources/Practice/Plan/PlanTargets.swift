@@ -162,14 +162,24 @@ public struct RunThroughLength: Equatable, Sendable {
 }
 
 extension ReviewTarget.Kind {
+    /// The tempo a run through of this kind plays at: a play-through
+    /// where its song was left off, `leftOffBPM`, though never past its
+    /// full speed `fullSpeedBPM`; nil for a review, at full speed, and
+    /// for a song whose left-off tempo isn't known.
+    public func runTempoBPM(leftOffBPM: Int?, fullSpeedBPM: Int?) -> Int? {
+        guard self == .playThrough, let leftOffBPM, leftOffBPM > 0 else { return nil }
+        guard let fullSpeedBPM, fullSpeedBPM > 0 else { return leftOffBPM }
+        return min(leftOffBPM, fullSpeedBPM)
+    }
+
     /// How fast a run through of this kind plays, over its song's full
-    /// speed `fullSpeedBPM`: a review at full speed; a play-through where
-    /// its song was left off, `leftOffBPM`, when both are known.
+    /// speed `fullSpeedBPM`: a review at full speed; a play-through at
+    /// ``runTempoBPM(leftOffBPM:fullSpeedBPM:)``, when both are known.
     public func runSpeed(leftOffBPM: Int?, fullSpeedBPM: Int?) -> Double {
-        guard self == .playThrough, let leftOffBPM, let fullSpeedBPM, leftOffBPM > 0,
-            fullSpeedBPM > 0
+        guard let fullSpeedBPM, fullSpeedBPM > 0,
+            let tempo = runTempoBPM(leftOffBPM: leftOffBPM, fullSpeedBPM: fullSpeedBPM)
         else { return 1 }
-        return Double(leftOffBPM) / Double(fullSpeedBPM)
+        return Double(tempo) / Double(fullSpeedBPM)
     }
 }
 
