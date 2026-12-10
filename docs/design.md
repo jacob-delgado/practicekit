@@ -1447,8 +1447,12 @@ read as written.
   key, with the notes it adds as squares (Locrian grows from neither). A
   key under the neck draws each mark the board shows and says what it
   means: home note (root), finger, the note that makes the mode (the
-  notes, for Locrian's two), added note, open string where one is played,
-  faded notes; each note plays.
+  notes, for Locrian's two), added note (named plainly, "C", not "+C",
+  which reads as C augmented), Targets' bright notes ("the chord's notes,
+  to land on", the legend naming the chord), open string where one is played, faded
+  notes, and "Click any note to hear it". The From Pentatonic legend
+  names the box by its shape: "The major pentatonic box you know, moved
+  to G."
 - **Flash card** linked to everything: decks *Due*, *A Fifth Up* (the key
   or mode a fifth up from the one on the page, spelled by letter as the
   page's neighbors are, so the answer is never on the page), *Which Mode*

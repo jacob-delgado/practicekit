@@ -42,6 +42,10 @@ struct FretboardView: View {
     var pentatonic: String?
     /// Whether a key under the board says what its marks mean.
     var showsKey = false
+    /// What the bright notes are, for the key, where the board picks some
+    /// out from the faded rest: "Bright: the chord's notes, to land on".
+    /// Nil where every note is the scale's.
+    var litAre: String?
     /// Called with the note under a click, to play it.
     var play: ((FretNote) -> Void)?
 
@@ -62,14 +66,17 @@ struct FretboardView: View {
         // closed box, one of the faded notes, which aren't played here.
         let drawsOpenStrings = shownFrets.contains(0) && notes.contains { $0.fret == 0 }
         let fadesOpenStrings = shownFrets.contains(0) && faded.contains { $0.fret == 0 }
-        let shown: [(FretboardKey.Mark, Bool)] = [
-            (.home, notes.contains(where: \.isRoot)), (.finger, showsFingers),
-            (.makesTheMode(notes: modeNotes), !marked.isEmpty),
-            (.added(to: pentatonic), !squared.isEmpty),
-            (.openString, drawsOpenStrings),
-            (.faded(fadedAre, withOpenStrings: fadesOpenStrings), !faded.isEmpty),
+        let shown: [FretboardKey.Mark?] = [
+            notes.contains(where: \.isRoot) ? .home : nil,
+            showsFingers ? .finger : nil,
+            marked.isEmpty ? nil : .makesTheMode(notes: modeNotes),
+            squared.isEmpty ? nil : .added(to: pentatonic),
+            litAre.map(FretboardKey.Mark.lit),
+            drawsOpenStrings ? .openString : nil,
+            faded.isEmpty ? nil : .faded(fadedAre, withOpenStrings: fadesOpenStrings),
+            play == nil ? nil : .playable,
         ]
-        return shown.filter(\.1).map(\.0)
+        return shown.compactMap { $0 }
     }
 
     /// The frets drawn: those asked for, or enough for the notes and bars.

@@ -133,6 +133,24 @@ final class ModesUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheTargetsKeyNamesTheBrightNotes() {
+        // Arrange
+        let app = openMixolydian()
+
+        // Act
+        app.radioButtons["Targets"].click()
+
+        // Assert: the key says what the bright dots are, and that notes play
+        let key = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH 'Marks:' OR value BEGINSWITH 'Marks:'")
+        ).firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        let marks = [key.label, key.value as? String ?? ""].joined(separator: " ")
+        XCTAssertTrue(marks.contains("Bright: the chord's notes, to land on"), marks)
+        XCTAssertTrue(marks.contains("Click any note to hear it"), marks)
+    }
+
+    @MainActor
     func testTheTargetsFollowTheBackingChords() throws {
         // Arrange
         let app = openMixolydian()

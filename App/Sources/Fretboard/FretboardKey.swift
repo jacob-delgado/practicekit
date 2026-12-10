@@ -13,7 +13,12 @@ struct FretboardKey: View {
         case makesTheMode(notes: Int)
         /// A square: a note a mode adds to `pentatonic`, when it is named.
         case added(to: String?)
+        /// The bright dots of a view that picks some notes out, saying
+        /// what they are: the chord's notes, to land on.
+        case lit(String)
         case openString
+        /// A board whose notes play when clicked.
+        case playable
         /// Faded dots, and faded rings when `withOpenStrings`: one row,
         /// as a ring means an open string whether faded or not.
         case faded(Faded, withOpenStrings: Bool)
@@ -25,6 +30,8 @@ struct FretboardKey: View {
             case .makesTheMode(let notes):
                 notes == 1 ? "The note that makes the mode" : "The notes that make the mode"
             case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
+            case .lit(let words): words
+            case .playable: "Click any note to hear it"
             case .openString: "Open string, played without fretting"
             case .faded(let faded, let withOpenStrings):
                 faded.words + (withOpenStrings ? "; a ring is an open string" : "")
@@ -107,6 +114,8 @@ struct FretboardKey: View {
                 }
         case .makesTheMode: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
+        case .lit: Circle().fill(Color.accentColor)
+        case .playable: Image(systemName: "cursorarrow.click").foregroundStyle(.primary)
         case .openString: Circle().strokeBorder(Color.accentColor, lineWidth: 2)
         case .faded: Circle().fill(Color.accentColor.opacity(0.25))
         }
@@ -151,9 +160,10 @@ private struct Diamond: Shape {
 extension FretboardKey.Mark {
     /// Every mark, for the previews.
     fileprivate static let all: [Self] = [
-        .home, .finger, .makesTheMode(notes: 1), .added(to: "G major pentatonic"), .openString,
+        .home, .finger, .makesTheMode(notes: 1), .added(to: "G major pentatonic"),
+        .lit("Bright: the chord's notes, to land on"), .openString,
         .faded(.otherPositions, withOpenStrings: true),
-        .faded(.restOfTheScale, withOpenStrings: false),
+        .faded(.restOfTheScale, withOpenStrings: false), .playable,
     ]
 }
 
