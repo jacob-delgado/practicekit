@@ -60,7 +60,7 @@ struct SessionView: View {
             if let scales = model.scales {
                 // Paused, the step holds: its review's minute can't start,
                 // nor a scale be marked known.
-                ScaleView(model: scales).disabled(model.isPaused)
+                ScaleView(model: scales, choose: model.chooseScale).disabled(model.isPaused)
                     .task(id: model.songPath) {
                         scales.readSongScale(of: model.songPath.flatMap { song(.whole(path: $0)) })
                     }

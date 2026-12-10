@@ -50,6 +50,32 @@ final class ScaleStepUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheStepCanWorkOnAnotherScale() throws {
+        // Arrange: the path's first scale
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+
+        // Act: G major instead
+        app.buttons["Choose Scale…"].click()
+        let homes = app.sheets.radioGroups.matching(identifier: "Key")
+        XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
+        homes.radioButtons["G"].firstMatch.click()
+        app.sheets.radioButtons.matching(NSPredicate(format: "label BEGINSWITH %@", "Major"))
+            .firstMatch
+            .click()
+        app.sheets.buttons["Choose"].click()
+
+        // Assert: the step works on it, and says so under its name
+        XCTAssertTrue(app.staticTexts["G major"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["A minor pentatonic"].exists)
+        let detail = app.staticTexts.matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@", "G major, position 1", "G major, position 1"))
+        XCTAssertTrue(detail.firstMatch.exists)
+    }
+
+    @MainActor
     func testACleanRunUnderThePartsTempoHoldsTheCount() throws {
         // Arrange: the scale step, three clean at 80, then the click
         // slowed to 70

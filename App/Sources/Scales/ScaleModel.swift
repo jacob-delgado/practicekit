@@ -76,6 +76,9 @@ final class ScaleModel {
     private var histories: [ScaleHistory] = []
     /// When each of the person's gate parts passed, as last read.
     private var partPasses: [PartPassed] = []
+    /// What the modes build on that is still to do, said in Choose Scale
+    /// when a mode is chosen; nil once all are done.
+    private(set) var modesStillToDo: String?
 
     init(
         journal: Journal, person: Person, choice: Drill.ScaleChoice,
@@ -252,6 +255,22 @@ final class ScaleModel {
         }
     }
 
+    /// Works on `choice` instead, from its start: what the person chose in
+    /// the step.
+    func choose(_ choice: Drill.ScaleChoice, on date: Date = .now) {
+        coldRunResult = nil
+        problem = nil
+        load(choice, on: date)
+    }
+
+    /// The path's button in Choose Scale, naming what choosing it plays
+    /// today: "Next on Your Path (G major, open position)".
+    func pathTitle(on date: Date = .now) -> String {
+        ScalePath.forDay(histories, on: date, rules: rules).map {
+            "Next on Your Path (\($0.step.title))"
+        } ?? "Next on Your Path"
+    }
+
     /// Once every scale on the path is passed, reviews the one played
     /// longest ago now rather than waiting for the review day.
     func reviewNow() {
@@ -265,6 +284,9 @@ final class ScaleModel {
             progress = try journal.scaleProgress(for: person)
             histories = try journal.scaleHistories(for: person)
             partPasses = try journal.gatePartPasses(for: person)
+            modesStillToDo = TheoryLesson.modesStillToDo(
+                done: try journal.theoryLessonsDone(for: person),
+                passedScales: Set(progress.filter { $0.value.passedAt != nil }.keys))
         } catch {
             mode = .failed("Your scale progress couldn't be read.")
             return

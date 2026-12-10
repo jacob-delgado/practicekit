@@ -878,7 +878,11 @@ suggestion the user takes is recorded.
   last, that it was); a scale chosen off the path names the path's next
   instead. With every scale on the path passed, the step says so and
   offers *Review Now* on the one played longest ago, or any scale through
-  Choose Scale on Today. A teacher can send a different order. The path
+  *Choose Scale…*. The step has its own *Choose Scale…* beside the
+  scale's name (not while a scale is played from memory first), the
+  same sheet as Today's: the step works on the scale chosen from its
+  start, and the session's step and its report name that scale. A
+  teacher can send a different order. The path
   is not tied to the song's key; beside it, once the song's key is
   confirmed, Today and Choose Scale offer the song's own scale as the
   song's Key plays it ("The Song's Scale (G Mixolydian)", in the path's

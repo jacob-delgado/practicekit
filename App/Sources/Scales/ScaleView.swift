@@ -8,8 +8,11 @@ import Theory
 /// a minute's review).
 struct ScaleView: View {
     @Bindable var model: ScaleModel
+    /// Works on another scale in the step; nil where the step can't change.
+    var choose: ((Drill.ScaleChoice) -> Void)?
     /// What the dots say: which finger, which note, or which degree.
     @State private var show = DotLabel.fingers
+    @State private var isChoosing = false
     @Environment(\.undoManager) private var undoManager
 
     enum DotLabel: String, CaseIterable, Identifiable {
@@ -57,9 +60,30 @@ struct ScaleView: View {
             mode.flatMap(Self.diamonds),
         ]
         return VStack(alignment: .leading, spacing: 4) {
-            Text(step.scale.name.capitalizedFirst).font(.pageTitle)
+            HStack(alignment: .firstTextBaseline) {
+                Text(step.scale.name.capitalizedFirst).font(.pageTitle)
+                Spacer()
+                chooseButton
+            }
             Text(line.compactMap(\.self).joined(separator: " "))
             if let bridge = mode.flatMap(ModeGuide.bridge) { Text(bridge) }
+        }
+    }
+
+    /// Opens Choose Scale, to work on another scale in the step.
+    @ViewBuilder private var chooseButton: some View {
+        if let choose {
+            Button("Choose Scale…") { isChoosing = true }
+                .help("Practice another scale in this step: its key, type and place on the neck.")
+                .sheet(isPresented: $isChoosing) {
+                    ScaleChooser(
+                        initial: model.step, pathTitle: model.pathTitle(),
+                        songScale: model.songScale, modesStillToDo: model.modesStillToDo
+                    ) { drill in
+                        if case .scale(let choice) = drill { choose(choice) }
+                        isChoosing = false
+                    }
+                }
         }
     }
 
@@ -227,12 +251,11 @@ struct ScaleView: View {
                 "Each \(Self.weekday(model.reviewDay)), this step is a minute's review of the one you played longest ago."
             )
             if let review {
-                Text(
-                    "To play one now, review \(review.title) here, or after this session choose any scale with Choose Scale on Today."
-                )
+                Text("To play one now, review \(review.title) here, or choose any scale.")
                 Button("Review Now") { model.reviewNow() }
                     .help("Play \(review.title) for a minute, as the weekly review would.")
             }
+            chooseButton
         case .failed(let sentence):
             TintedIconLabel.problem(sentence)
             Text("Go on to the next step, or stop the session.")
@@ -377,7 +400,7 @@ private func scaleStepPreview(
     }
     if let model { setUp(model) }
     return Group {
-        if let model { ScaleView(model: model) }
+        if let model { ScaleView(model: model) { model.choose($0) } }
     }
     .environment(ScaleListener(offline: true))
     .environment(MetronomeModel(offline: true))
