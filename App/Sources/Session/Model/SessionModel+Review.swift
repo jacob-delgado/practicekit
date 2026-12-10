@@ -304,7 +304,9 @@ extension SessionModel {
         guard case .rated(let ending, let part) = run.runThrough?.phase, ending != .clean,
             isRepairing, coach.onceMore == nil
         else { return nil }
-        let then = "to \(coach.target) clean in a row; then play \(playedOnceMore) once more."
+        let then =
+            "to \(coach.target) clean in a row; then play \(playedOnceMore) once more. Finish "
+            + "it even past the step's time."
         guard let part else {
             let tempo = slipLoopBPM.map { ", at \($0) BPM," } ?? ""
             return "Only that first run counts. Set a loop around where it slipped: press [ a bar "
@@ -317,6 +319,16 @@ extension SessionModel {
     /// Whether a missed run's part is still being looped: until it holds
     /// and the run once more after it is clean.
     var isRepairing: Bool { !coach.awaitsOnceMore && !coach.isDone }
+
+    /// Whether the step is asked to finish past its time: a missed run
+    /// through, its slip looped and the song played once more, which the
+    /// step's minutes, planned for one run, don't hold.
+    var stepMayRunOver: Bool {
+        guard case .rated(let ending, _) = run.runThrough?.phase, ending != .clean else {
+            return false
+        }
+        return !coach.isDone
+    }
 
     /// Once the part it slipped in holds: "3 clean in a row on the
     /// Bridge: it holds. Now play Harbor Road through once more, as you

@@ -339,15 +339,19 @@ struct StepsPanel: View {
 
 /// A step's time left. Past its plan it keeps counting, below zero and in
 /// red ("−0:05"); the minus sign and VoiceOver's "over" say so without
-/// relying on the color.
+/// relying on the color. A step the coach asks to finish past its time
+/// (`mayRunOver`) isn't red: running over is what it asks.
 struct StepCountdown: View {
     let remaining: Double
+    var mayRunOver = false
 
     var body: some View {
         let isOver = remaining < 0
         Text((isOver ? "−" : "") + StepsPanel.clock(abs(remaining)))
             .monospacedDigit()
-            .foregroundStyle(isOver ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+            .foregroundStyle(
+                isOver && !mayRunOver ? AnyShapeStyle(.red) : AnyShapeStyle(.primary)
+            )
             .accessibilityLabel(
                 isOver
                     ? "\(StepsPanel.spoken(-remaining)) over"
@@ -364,7 +368,7 @@ private struct CurrentStep: View {
             HStack {
                 Text(model.stepTitle).font(.title3.bold())
                 Spacer()
-                StepCountdown(remaining: model.stepRemaining)
+                StepCountdown(remaining: model.stepRemaining, mayRunOver: model.stepMayRunOver)
             }
             if let detail = model.details[model.index] {
                 Text(detail)
@@ -418,7 +422,7 @@ private struct FocusedStep: View {
     var body: some View {
         VStack(spacing: 12) {
             Text(model.stepTitle).font(.pageTitle)
-            StepCountdown(remaining: model.stepRemaining)
+            StepCountdown(remaining: model.stepRemaining, mayRunOver: model.stepMayRunOver)
                 .font(.system(size: 64, weight: .light))
             PausedBanner(model: model)
             if model.step.countsReps {
@@ -520,6 +524,12 @@ private func stemsDeletedSong(tempoBPM: Double) -> Song {
 
 #Preview("A step over its time") {
     StepCountdown(remaining: -35)
+        .font(.system(size: 64, weight: .light))
+        .padding()
+}
+
+#Preview("A step over its time, as its coach asks") {
+    StepCountdown(remaining: -35, mayRunOver: true)
         .font(.system(size: 64, weight: .light))
         .padding()
 }

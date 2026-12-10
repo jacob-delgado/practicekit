@@ -676,7 +676,10 @@ stopped, "Normal: songs slip between reviews. That's what they catch." (a
 play-through: "a song you're still learning"). After a miss, "Only that
 first run counts. Loop the Bridge a little slower, playing into it from
 the bar before, to 3 clean in a row; then play Harbor Road through once
-more.", counted by three dots; with no part said, it says how to loop
+more. Finish it even past the step's time.", counted by three dots: the
+step's minutes are planned for one run, and its clock past them stays
+the color of the rest, not red, until the run once more is clean; with
+no part said, it says how to loop
 it ("Set a loop around where it slipped: press [ a bar before it and ] a
 bar after. Play it a little slower, at 83 BPM, …"), with **Set 83 BPM**.
 **Loop the Bridge at 83 BPM** sets that loop: from a bar before the
