@@ -109,4 +109,38 @@ struct SongProgressTests {
         // Assert: its playing before starts over
         #expect(try journal.canPlayDates(for: sam) == ["Song A": Self.start + 200])
     }
+
+    @Test func revisitsCountFromTheFirstTimeThoughLearnedAgain() throws {
+        // Arrange: played the day after it could be, then moved back
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start)
+        try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 86_400, seconds: 60)
+        try journal.setStatus(.workingOn, of: "Song A", for: sam, at: Self.start + 2 * 86_400)
+
+        // Act
+        try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start + 3 * 86_400)
+
+        // Assert
+        #expect(try journal.time(on: "Song A", for: sam).revisits == 1)
+    }
+
+    @Test func aSongThatCouldBePlayedBeforeItsDateWasKeptCountsFromItsLastChange() throws {
+        // Arrange: a backup from before the date was kept, of a song able
+        // to play, then mastered
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: "Song A", for: sam, at: Self.start)
+        try journal.setStatus(.fullyLearned, of: "Song A", for: sam, at: Self.start + 100)
+        var backup = try journal.archive()
+        backup.canPlayEntries = []
+        let restored = try Journal(url: nil)
+
+        // Act
+        try restored.restore(backup)
+
+        // Assert: as before it was kept
+        let person = try #require(try restored.people().first)
+        #expect(try restored.canPlayDates(for: person) == ["Song A": Self.start + 100])
+    }
 }

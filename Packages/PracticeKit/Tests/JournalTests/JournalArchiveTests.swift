@@ -26,7 +26,7 @@ struct JournalArchiveTests {
         try journal.finish(session, at: noon + 600, pausedSeconds: 0)
         try journal.rate(session, feeling: .tooEasy, note: "Chorus is clean")
         try journal.addGoal("Verse", kind: .text, source: .person, for: sam, on: noon)
-        try journal.setStatus(.workingOn, of: "Song", for: sam, at: noon)
+        try journal.setStatus(.ableToPlay, of: "Song", for: sam, at: noon)
         try journal.recordPlay(of: "Song", for: sam, from: noon, seconds: 120)
         try journal.pass("one", of: "9-minorPentatonic-1", allParts: ["one"], for: sam, at: noon)
         try journal.recordColdRun(
@@ -71,9 +71,10 @@ struct JournalArchiveTests {
         // Assert: the same records, one of each kind (finishing the session
         // keeps how it ended, reviewing a card keeps the answer, passing a
         // part keeps when, a rep with the guitar off and Key down over a
-        // section's loop says all four, and a run through says how it ended)
+        // section's loop says all four, a run through says how it ended,
+        // and a song able to play says since when)
         #expect(added == original.recordCount)
-        #expect(original.recordCount == 25)
+        #expect(original.recordCount == 26)
         #expect(try Self.sorted(restored.archive()) == Self.sorted(original))
     }
 

@@ -328,6 +328,7 @@ extension Journal {
         return added + (try restoreGuitarOffReps(archive)) + (try restoreCoveredReps(archive))
             + (try restoreLoopedReps(archive)) + (try restoreKeyShiftedReps(archive))
             + (try restoreRunThroughs(archive)) + (try restoreScaleColdRuns(archive))
+            + (try restoreCanPlayEntries(archive))
     }
 
     /// The runs of passed scales from memory.
@@ -396,6 +397,19 @@ extension Journal {
             run.id = record.id
             run.onceMoreRepIDs = record.onceMoreRepIDs
             context.insert(run)
+        }
+        return new.count
+    }
+
+    /// When songs came into Can play.
+    private func restoreCanPlayEntries(_ archive: JournalArchive) throws -> Int {
+        let known = Set(try context.fetch(FetchDescriptor<CanPlayEntry>()).map(\.id))
+        let new = archive.canPlayEntries.filter { !known.contains($0.id) }
+        for record in new {
+            let entry = CanPlayEntry(
+                personID: record.personID, songPath: record.songPath, at: record.enteredAt)
+            entry.id = record.id
+            context.insert(entry)
         }
         return new.count
     }
