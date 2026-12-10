@@ -330,10 +330,12 @@ final class TodayModel {
         let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
-        lastPassedScale = passed.max {
-            ($0.value.passedAt ?? .distantPast) < ($1.value.passedAt ?? .distantPast)
-        }
-        .flatMap { ScaleStep(id: $0.key) }
+        // An id saved for a position no longer offered names no scale.
+        lastPassedScale =
+            passed.compactMap { id, progress in
+                ScaleStep(id: id).map { (step: $0, passedAt: progress.passedAt ?? .distantPast) }
+            }
+            .max { $0.passedAt < $1.passedAt }?.step
         let sessions = try journal.sessions(
             for: person, in: DateInterval(start: .distantPast, end: now))
         var seen = Set<String>()
