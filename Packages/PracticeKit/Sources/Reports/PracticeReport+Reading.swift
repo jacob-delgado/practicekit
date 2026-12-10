@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Practice
+import Theory
 
 extension PracticeReport.Step {
     /// What the step came to, for a teacher to judge readiness by: the
@@ -26,10 +27,13 @@ extension PracticeReport.Step {
             .joined(separator: " · ")
     }
 
-    /// "cold run clean at 60 BPM", or without a tempo "cold run not clean".
+    /// "cold run clean at 60 BPM", or without a tempo "cold run not
+    /// clean"; played in another key, "cold run clean at 60 BPM, a half
+    /// step up", which isn't the song in the band's key.
     private static func coldRun(_ rep: PracticeReport.Rep) -> String {
         "cold run \(rep.isClean ? "clean" : "not clean")"
             + (rep.tempoBPM.map { " at \($0) BPM" } ?? "")
+            + (rep.keyShift?.said.map { ", \($0)" } ?? "")
     }
 
     /// Clean `reps`: "clean at 61, 63 BPM" when each has a tempo, "2

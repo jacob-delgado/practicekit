@@ -36,6 +36,22 @@ public struct KeyShift: Hashable, Sendable, Strideable, Codable {
     /// fret 2 is played in the recording's shapes.
     public func down(by frets: Int) -> KeyShift { KeyShift(semitones: semitones - frets) }
 
+    /// The move in words, as a run played with it is named: "a half step
+    /// up", "a whole step down", "3 half steps up", "an octave down"; nil
+    /// for the song as recorded. Any shift a file holds is said, past
+    /// what Key offers too.
+    public var said: String? {
+        guard semitones != 0 else { return nil }
+        let steps =
+            switch semitones.magnitude {
+            case 1: "a half step"
+            case 2: "a whole step"
+            case 12: "an octave"
+            case let count: "\(count) half steps"
+            }
+        return "\(steps) \(semitones > 0 ? "up" : "down")"
+    }
+
     /// The move back: what undoes this one.
     public var reversed: KeyShift { KeyShift(semitones: -semitones) }
 

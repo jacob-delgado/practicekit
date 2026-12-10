@@ -48,4 +48,26 @@ struct KeyShiftTests {
         #expect(json == #"{"keyShift":-2}"#)
         #expect(read == Saved(keyShift: .up(3)))
     }
+
+    @Test(arguments: [
+        (KeyShift.up(1), "a half step up"), (.down(2), "a whole step down"),
+        (.up(3), "3 half steps up"), (.down(12), "an octave down"),
+    ])
+    func aShiftIsSaidInSteps(shift: KeyShift, words: String) {
+        // Act & Assert
+        #expect(shift.said == words)
+    }
+
+    @Test func anyShiftReadFromAFileIsSaid() {
+        // Arrange: past what Key offers, as a damaged report could hold
+        let shift = KeyShift(semitones: .min)
+
+        // Act & Assert
+        #expect(shift.said == "\(Int.min.magnitude) half steps down")
+    }
+
+    @Test func theSongAsRecordedSaysNothing() {
+        // Act & Assert
+        #expect(KeyShift.none.said == nil)
+    }
 }

@@ -53,6 +53,29 @@ struct ReportStepLineTests {
         #expect(line == "Cold run clean at 60 BPM · clean at 61, 63, 65, 65 BPM · miss at 67 BPM")
     }
 
+    @Test func aColdRunInAnotherKeySaysHowFar() throws {
+        // Arrange: a cold run with Key a half step up, as a retuned guitar
+        // or a singer's key would play it
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [("song", 10)],
+            at: Self.monday)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: true, tempoBPM: 60, keyShiftSemitones: 1, in: step,
+            at: Self.monday + 20)
+        try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400))
+
+        // Assert
+        #expect(
+            report.sessions.first?.steps.first?.line == "Cold run clean at 60 BPM, a half step up")
+    }
+
     @Test func aLongRunAtOneTempoIsCountedOnce() throws {
         // Arrange: a missed cold run, then six clean at 80
         let report = try Self.report(
