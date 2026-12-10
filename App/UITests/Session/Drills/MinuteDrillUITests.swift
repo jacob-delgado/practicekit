@@ -128,7 +128,8 @@ final class MinuteDrillUITests: XCTestCase {
         app.buttons["Save"].click()
 
         // Assert
-        let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 23.'"))
+        let saved = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Saved: 23 clean changes.'"))
         XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
     }
 
@@ -224,7 +225,8 @@ final class MinuteDrillUITests: XCTestCase {
         // Assert: the field gave way to +, and Return saved its 1, not the
         // 23 typed
         XCTAssertTrue(closed)
-        let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 1.'"))
+        let saved = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Saved: 1 clean change.'"))
         XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
     }
 

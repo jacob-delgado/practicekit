@@ -167,7 +167,8 @@ final class DrillStepUITests: XCTestCase {
         app.buttons["Save"].click()
 
         // Assert
-        let saved = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Saved 1.'"))
+        let saved = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Saved: 1 clean change.'"))
         XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }

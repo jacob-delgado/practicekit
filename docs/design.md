@@ -929,9 +929,10 @@ suggestion the user takes is recorded.
   its count-in, as nothing has been played yet before then. When it is
   up, "Time's up. How many clean changes?" asks for the count, with the
   change's last and best beside it to measure it against ("Last 18, best
-  21."), and once saved, "Saved 21.", the change's row above showing its
-  last and best. *Start the Minute* is the step's one prominent button
-  (not the default one: Return is Clean), and *Hear the Change* sits
+  21."), and once saved, "Saved: 21 clean changes.", the change's row
+  above showing its last and best. *Start the Minute* is the step's one
+  large button (not a prominent one, which reads as the default: Return
+  is Clean), and *Hear the Change* sits
   under the change's two boxes. The count is stepped with − and +, or
   typed: it is drawn as a
   field, which opens when clicked or when a digit is pressed (typed in
