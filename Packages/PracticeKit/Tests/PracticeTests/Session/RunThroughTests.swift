@@ -104,6 +104,24 @@ struct RunThroughTests {
         #expect(runThrough.ending == .keptGoing)
     }
 
+    @Test(arguments: [
+        (RunThrough.Span.song(parts: []), RunThrough.Miss.stopped, true),
+        (.part(bridge), .stopped, false), (.song(parts: []), .keptGoing, false),
+    ])
+    func onlyAStopOverTheWholeSongSaysItIsFading(
+        span: RunThrough.Span, miss: RunThrough.Miss, isFading: Bool
+    ) throws {
+        // Arrange
+        var runThrough = RunThrough()
+        try runThrough.mark(.miss, over: Self.over(span))
+
+        // Act
+        try runThrough.answer(miss)
+
+        // Assert: one part stopping says nothing of the whole song
+        #expect(runThrough.stoppedOverTheWholeSong == isFading)
+    }
+
     @Test func onlyTheFirstRunIsRated() throws {
         // Arrange
         var runThrough = RunThrough()

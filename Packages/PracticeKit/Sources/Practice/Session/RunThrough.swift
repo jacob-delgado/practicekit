@@ -104,6 +104,14 @@ public struct RunThrough: Equatable, Sendable {
         }
     }
 
+    /// Whether the run stopped over the whole song: what, review after
+    /// review, makes a learned song fading. One part stopping says
+    /// nothing of the rest.
+    public var stoppedOverTheWholeSong: Bool {
+        guard case .rated(.stopped, _) = phase, case .song = played?.span else { return false }
+        return true
+    }
+
     /// The run, marked `rep`, having played `played`: clean is rated; a
     /// miss asks whether it kept going.
     public mutating func mark(_ rep: Rep, over played: Played) throws(Failure) {

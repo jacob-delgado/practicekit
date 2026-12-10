@@ -409,12 +409,11 @@ extension SessionModel {
         return stepFirstRunBPM.map { max($0 - down, 1) }
     }
 
-    /// Whether a learned song's review stopped as often in a row as
-    /// makes it fading, with the reviews before it: then it is offered
-    /// back to Working On.
+    /// Whether a learned song's review stopped over the whole song as
+    /// often in a row as makes it fading, with the reviews before it:
+    /// then it is offered back to Working On.
     var reviewIsFading: Bool {
-        guard let review, review.kind == .review,
-            case .rated(.stopped, _) = run.runThrough?.phase
+        guard let review, review.kind == .review, run.runThrough?.stoppedOverTheWholeSong == true
         else { return false }
         let song = ReviewTarget.LearnedSong(
             path: review.path, lastReviewed: now,
