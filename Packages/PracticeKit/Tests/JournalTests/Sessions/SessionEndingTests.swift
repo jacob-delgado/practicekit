@@ -81,6 +81,42 @@ struct SessionEndingTests {
         #expect(details[1]?.item == "F-major-3")
     }
 
+    @Test func aStepWorkingOnSomethingElseKeepsWhatItBecame() throws {
+        // Arrange: the scale step planned as F major
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.session(
+            journal, for: sam,
+            steps: [
+                .init(kind: "tune", minutes: 1),
+                .init(kind: "scale", minutes: 4, title: "F major, position 3", item: "F-major-3"),
+            ])
+
+        // Act: changed in the step to D Dorian
+        try journal.change(
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1", for: sam)
+
+        // Assert
+        let details = try journal.details(of: session)
+        #expect(details.keys.sorted() == [1])
+        #expect(details[1]?.title == "D Dorian, position 1")
+        #expect(details[1]?.item == "D-dorian-1")
+    }
+
+    @Test func aStepPlannedWithoutATitleKeepsTheOneItWasGiven() throws {
+        // Arrange: a scale step whose kind said it all
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.session(journal, for: sam)
+
+        // Act
+        try journal.change(
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1", for: sam)
+
+        // Assert
+        #expect(try journal.details(of: session)[1]?.title == "D Dorian, position 1")
+    }
+
     @Test func anUnfinishedSessionIsEndedAtItsLastActivityAsInterrupted() throws {
         // Arrange: a session left open with a rep at 7 minutes, and one
         // started after the cutoff, still running
