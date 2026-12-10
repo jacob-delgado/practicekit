@@ -78,7 +78,7 @@ struct ScalePathCard: View {
     /// What the row says beside the scale: "Passed Nov 20", "Learning now", "Next".
     private static func note(_ status: ScalePath.Row.Status) -> String {
         switch status {
-        case .passed(let date): "Passed \(day(date))"
+        case .passed(let date): "Passed \(date.dayName())"
         case .now: "Learning now"
         case .next: "Next"
         case .notYet: ""
@@ -88,17 +88,11 @@ struct ScalePathCard: View {
     private static func label(_ row: ScalePath.Row) -> String {
         let title = title(row.step)
         return switch row.status {
-        case .passed(let date): "Passed \(day(date)): \(title)."
+        case .passed(let date): "Passed \(date.dayName()): \(title)."
         case .now: "Learning now: \(title)."
         case .next: "Next: \(title)."
         case .notYet: "Not yet: \(title)."
         }
-    }
-
-    /// "today", or the day: "Nov 20".
-    static func day(_ date: Date) -> String {
-        Calendar.current.isDateInToday(date)
-            ? "today" : date.formatted(.dateTime.month(.abbreviated).day())
     }
 }
 
