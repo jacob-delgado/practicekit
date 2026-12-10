@@ -202,7 +202,9 @@ private struct Ladder: View {
             // Equal columns, all seven in a row where they fit, and rows
             // read left to right where they don't: brighter to darker at
             // any width.
-            ColumnsLayout(minimumWidth: 66, spacing: 5) { rungs }
+            ColumnsLayout(minimumWidth: 66, spacing: 5, maximumColumns: Mode.allCases.count) {
+                rungs
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Brighter to darker")
