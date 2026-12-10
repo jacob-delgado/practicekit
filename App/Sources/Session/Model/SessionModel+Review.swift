@@ -226,11 +226,34 @@ extension SessionModel {
 
     /// What a run marked now plays as the review's run through: the part
     /// chosen, or the whole song with the parts its player has, at the
-    /// song's full speed showing.
+    /// song's full speed showing. With the step's player closed (marked
+    /// on another screen), as it last showed.
     var runThroughPlaying: RunThrough.Played {
+        if runsPlayed == nil, let shown = runThroughShown, shown.step == run.index {
+            return shown.played
+        }
+        return runThroughOnThePlayer
+    }
+
+    private var runThroughOnThePlayer: RunThrough.Played {
         RunThrough.Played(
             reviewPart.map { .part($0) } ?? .song(parts: runsPlayed?.songParts ?? []),
             atFullSpeed: songPlaying.fullSpeedBPM)
+    }
+
+    /// Has a player newly handed over forget what it played before, and
+    /// the run through note what it shows.
+    func playerHandedOver() {
+        runsPlayed?.forgetPlayed()
+        noteRunThroughShown()
+    }
+
+    /// Keeps what the step's run through plays while its player shows it.
+    func noteRunThroughShown() {
+        guard run.step.kind == .review, runsPlayed != nil, songPlaying.songSeconds != nil else {
+            return
+        }
+        runThroughShown = (run.index, runThroughOnThePlayer)
     }
 
     /// The tempo the step's first run asks for, where its song was left

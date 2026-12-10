@@ -275,6 +275,7 @@ final class SessionModel {
                 sessionSongFullSpeedBPM = fullSpeed
             }
             run.songPlays(atFullSpeed: songPlaying.fullSpeedBPM)
+            noteRunThroughShown()
             carryRuns(from: oldValue.covering)
             if songPlaying.fullSpeedBPM != oldValue.fullSpeedBPM { fullSpeedShowingChanged() }
         }
@@ -304,8 +305,12 @@ final class SessionModel {
     /// chorus before the session, or in a step with no song, is none of
     /// this step's runs.
     @ObservationIgnored weak var runsPlayed: (any RunsPlayed)? {
-        didSet { if runsPlayed !== oldValue { runsPlayed?.forgetPlayed() } }
+        didSet { if runsPlayed !== oldValue { playerHandedOver() } }
     }
+    /// What the step's run through plays, as its player last showed it:
+    /// a run marked on another screen, the player closed, is rated over
+    /// that (``runThroughPlaying``).
+    @ObservationIgnored var runThroughShown: (step: Int, played: RunThrough.Played)?
     /// The capo on the person's guitar, from the player showing the
     /// session's song in standard tuning; nil otherwise. The song's chord
     /// changes with no way chosen yet are shown behind it.
