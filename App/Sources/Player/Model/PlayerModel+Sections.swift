@@ -102,3 +102,18 @@ extension PlayerModel: RunsPlayed {
             })
     }
 }
+
+extension HowPlayed {
+    /// How `player`'s song is playing: its tempo, its full speed, its
+    /// guitar part and what of it the loop covers.
+    @MainActor init(showing player: PlayerModel) {
+        self.init(
+            tempoBPM: player.playingTempoBPM,
+            fullSpeedBPM: player.song.info.fullSpeedBPM,
+            guitar: player.guitarIsSilent ? .silent : .heard, keyShift: player.keyShift,
+            covering: player.loopCovers,
+            wholeRunSeconds: player.durationSeconds > 0 && player.speed > 0
+                ? player.durationSeconds / player.speed : nil,
+            songSeconds: player.durationSeconds > 0 ? player.durationSeconds : nil)
+    }
+}

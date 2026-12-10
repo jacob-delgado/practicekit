@@ -607,20 +607,11 @@ extension MainWindow {
         sessions.session?.runsPlayed = sessionPlayer
     }
 
-    /// How the song the session's step plays is playing: its tempo, its
-    /// full speed, its guitar part and what of it the loop covers; no
-    /// tempo, the guitar heard and the whole song, when the player shows
-    /// another song or none.
+    /// How the song the session's step plays is playing; no tempo, the
+    /// guitar heard and the whole song, when the player shows another
+    /// song or none.
     fileprivate var sessionPlaying: HowPlayed {
-        guard let player = sessionPlayer else { return HowPlayed() }
-        return HowPlayed(
-            tempoBPM: player.playingTempoBPM,
-            fullSpeedBPM: player.song.info.fullSpeedBPM,
-            guitar: player.guitarIsSilent ? .silent : .heard, keyShift: player.keyShift,
-            covering: player.loopCovers,
-            wholeRunSeconds: player.durationSeconds > 0 && player.speed > 0
-                ? player.durationSeconds / player.speed : nil,
-            songSeconds: player.durationSeconds > 0 ? player.durationSeconds : nil)
+        sessionPlayer.map(HowPlayed.init(showing:)) ?? HowPlayed()
     }
 
     /// The player, while it shows the song the session's step plays.

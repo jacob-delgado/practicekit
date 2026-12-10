@@ -275,7 +275,6 @@ final class SessionModel {
                 sessionSongFullSpeedBPM = fullSpeed
             }
             run.songPlays(atFullSpeed: songPlaying.fullSpeedBPM)
-            noteRunThroughShown()
             carryRuns(from: oldValue.covering)
             if songPlaying.fullSpeedBPM != oldValue.fullSpeedBPM { fullSpeedShowingChanged() }
         }
@@ -305,12 +304,12 @@ final class SessionModel {
     /// chorus before the session, or in a step with no song, is none of
     /// this step's runs.
     @ObservationIgnored weak var runsPlayed: (any RunsPlayed)? {
-        didSet { if runsPlayed !== oldValue { playerHandedOver() } }
+        didSet { if runsPlayed !== oldValue { runsPlayed?.forgetPlayed() } }
     }
-    /// What the step's run through plays, as its player last showed it:
-    /// a run marked on another screen, the player closed, is rated over
-    /// that (``runThroughPlaying``).
-    @ObservationIgnored var runThroughShown: (step: Int, played: RunThrough.Played)?
+    /// What the step's player showed as it closed, as the person went to
+    /// another screen: a run marked there is taken as played so
+    /// (SessionModel+FirstRun.swift).
+    @ObservationIgnored var stepShown: StepShown?
     /// The capo on the person's guitar, from the player showing the
     /// session's song in standard tuning; nil otherwise. The song's chord
     /// changes with no way chosen yet are shown behind it.
@@ -388,7 +387,7 @@ final class SessionModel {
     private func noteFirstRun(played: HowPlayed, at tempo: Int?, on date: Date) {
         firstRuns[run.index] = FirstRun(
             played: HowPlayed(
-                tempoBPM: tempo, fullSpeedBPM: songPlaying.fullSpeedBPM, guitar: played.guitar,
+                tempoBPM: tempo, fullSpeedBPM: played.fullSpeedBPM, guitar: played.guitar,
                 keyShift: played.keyShift, covering: played.covering, backing: played.backing),
             at: date)
     }

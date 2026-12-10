@@ -134,7 +134,8 @@ struct SessionView: View {
             PlayerView(
                 song: song, stems: stems, problems: problems, recordsPlaying: false,
                 loop: focus.part?.seconds, importAgain: importAgain,
-                loaded: { model.playerOpened(focus.path, phase: $0) }
+                loaded: { model.playerOpened(focus.path, phase: $0) },
+                closing: { model.playerClosing($0) }
             )
             .id(song.id)
         } else if let click = model.stepClickInstead {

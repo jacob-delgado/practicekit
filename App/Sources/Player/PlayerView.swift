@@ -26,13 +26,14 @@ struct PlayerView: View {
         song: Song, stems: StemFiles, problems: LibraryProblems, recordsPlaying: Bool = true,
         guitarOff: Bool = false, loop: ClosedRange<Double>? = nil,
         importAgain: (() -> Void)? = nil, loaded: ((PlayerModel.Phase) -> Void)? = nil,
+        closing: ((PlayerModel) -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         self.init(
             model: PlayerModel(song: song, stems: stems, problems: problems),
             recordsPlaying: recordsPlaying,
             guitarOff: guitarOff, loop: loop, importAgain: importAgain, loaded: loaded,
-            learn: learn, practice: practice)
+            closing: closing, learn: learn, practice: practice)
         librarySong = song
     }
 
@@ -42,10 +43,12 @@ struct PlayerView: View {
         model: PlayerModel, recordsPlaying: Bool = true, guitarOff: Bool = false,
         loop: ClosedRange<Double>? = nil, importAgain: (() -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
+        closing: ((PlayerModel) -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         _model = State(initialValue: model)
         self.loaded = loaded
+        self.closing = closing
         self.recordsPlaying = recordsPlaying
         self.guitarOff = guitarOff
         startLoop = loop
@@ -60,6 +63,9 @@ struct PlayerView: View {
     /// Told each time the song loads or fails to: a session takes no runs
     /// of a song that can't play.
     private let loaded: ((PlayerModel.Phase) -> Void)?
+    /// Told as the player closes, with what it shows then: a session
+    /// takes a run marked on another screen as played so.
+    private let closing: ((PlayerModel) -> Void)?
     /// Opens Theory and Cards on a key ("Learn with this song").
     private let learn: ((Key) -> Void)?
 
@@ -128,6 +134,7 @@ struct PlayerView: View {
             }
             .task(id: model.isPlaying) { songStatus?.readTime(on: model.song) }
             .onDisappear {
+                closing?(model)
                 model.finishRecordingOnLeaving()
                 model.reportPlaying()
                 model.saveNow()
