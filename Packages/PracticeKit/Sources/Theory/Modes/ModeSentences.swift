@@ -67,7 +67,7 @@ extension ModeGuide {
 }
 
 /// How many sharps or flats a spelled scale has, in words: "5 sharps".
-private struct Accidentals: CustomStringConvertible {
+struct Accidentals: CustomStringConvertible {
     let count: Int
     let kind: String
 
