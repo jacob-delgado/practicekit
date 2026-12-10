@@ -45,7 +45,7 @@ struct HearIt: View {
             Toggle("Backing chords: \(chords)", isOn: toggle(\.hasChords) { $0.togglingChords() })
                 .help("Loops until you stop it, with its own click")
         }
-        Toggle("Drone on \(home)", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
+        Toggle("A steady \(home) (a drone)", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
             .help("A held \(home) under whatever you play, and under the click")
     }
 
@@ -84,13 +84,13 @@ struct HearIt: View {
 
     private var comparisonHelp: String {
         Hearable(scale).heard.map(\.name).joined(separator: ", then ")
-            + ", up and down over a drone on \(home), at \(Int(metronome.settings.tempoBPM)) BPM with its own click"
+            + ", up and down over a steady \(home), at \(Int(metronome.settings.tempoBPM)) BPM with its own click"
     }
 
     private var advice: String {
         guard let mode else {
             return
-                "Hear it up and down over a drone on \(home), then play it over the drone alone, ending each run on \(home)."
+                "Hear it up and down over a steady \(home), a drone, then play it over the drone alone, ending each run on \(home)."
         }
         let notes = mode.changes.map(\.note).joined(separator: " and ")
         let homeChord = ModeGuide.backing(home: mode.home, mode: mode.mode).first?.symbol ?? home

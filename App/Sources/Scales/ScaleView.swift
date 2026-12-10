@@ -145,13 +145,25 @@ struct ScaleView: View {
         PitchClass(Fretboard.midi(string: note.string, fret: note.fret))
     }
 
+    /// What passes `step`: each part played clean in a row, and a mode's
+    /// ear check, which the app grades.
+    private static func gateHeading(_ step: ScaleStep, cleanToPass: Int) -> String {
+        let played =
+            "play each part \(cleanToPass) times clean in a row, counting each run with Clean or Miss"
+        guard step.gate.contains(.ear) else {
+            return "To pass this scale, \(played)."
+        }
+        return
+            "To pass this mode, \(played), and get \(EarCheck.needed) right in the ear check."
+    }
+
     @ViewBuilder
     private var content: some View {
         switch model.mode {
         case .checking(let check, _):
             ScaleCheckView(step: check, nextMissSlips: model.nextMissSlips(check))
         case .learning(let step, let gate):
-            Text("The gate: 5 clean in a row pass each part. Count each run with Clean or Miss.")
+            Text(Self.gateHeading(step, cleanToPass: model.rules.cleanToPass))
                 .font(.headline)
             ForEach(step.gate, id: \.self) { part in
                 if part == .ear {

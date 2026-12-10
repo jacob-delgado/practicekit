@@ -137,7 +137,9 @@ struct ModePanel: View {
             )
             .help("Loops until you stop it, with its own click")
         }
-        Toggle("Drone on \(modal.notes[0])", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
+        Toggle(
+            "A steady \(modal.notes[0]) (a drone)",
+            isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
     }
 
     /// The scale played over what plays, and against its yardstick.
@@ -158,7 +160,7 @@ struct ModePanel: View {
             {
                 change(to: listener.sound.togglingComparison())
             }
-            .help("\(yardstick.name), then \(modal.name), over a drone on \(modal.notes[0])")
+            .help("\(yardstick.name), then \(modal.name), over a steady \(modal.notes[0])")
         }
     }
 
