@@ -12,7 +12,8 @@ public struct NeckChart: Sendable {
         case homeChord = "Home Chord"
         /// The notes to land on over the chord playing, the rest faded.
         case targets = "Targets"
-        /// The pentatonic box the mode grows from, and the notes it adds.
+        /// The pentatonic box the mode grows from, and the notes it adds,
+        /// its first box bright and the rest faded.
         case fromPentatonic = "From Pentatonic"
 
         /// Itself, for `ForEach`.
@@ -54,6 +55,8 @@ public struct NeckChart: Sendable {
     private let mode: Mode?
     private let changes: [ModalScale.Change]
     private let pentatonic: PentatonicBase?
+    /// The frets of the pentatonic's first box, the one a player knows.
+    private let box: ClosedRange<Int>?
 
     /// `key`'s major scale.
     public init(_ key: Key) {
@@ -65,6 +68,7 @@ public struct NeckChart: Sendable {
         mode = nil
         changes = []
         pentatonic = nil
+        box = nil
     }
 
     /// `modal`, its changed notes marked.
@@ -77,6 +81,14 @@ public struct NeckChart: Sendable {
         mode = modal.mode
         changes = modal.changes
         pentatonic = modal.fromPentatonic
+        box = pentatonic.map { Fretboard.frets(of: $0.pentatonic, in: .number(1)) }
+    }
+
+    /// The frets `view` draws: 0 to 12, or to the end of the pentatonic's
+    /// box where it runs past the 12th fret (D's, from fret 10).
+    public func frets(_ view: View) -> ClosedRange<Int> {
+        guard view == .fromPentatonic, let box else { return 0...12 }
+        return 0...max(12, box.upperBound)
     }
 
     /// The notes `view` shows, string by string; for targets, over `chord`
@@ -85,12 +97,16 @@ public struct NeckChart: Sendable {
         let homeTriad = Set([0, 2, 4].map { pitches[$0] })
         let targets = chord.map { Set($0.tonesMIDI.map(PitchClass.init)) } ?? homeTriad
         return (1...6).flatMap { string in
-            (0...12).compactMap { fret in
+            frets(view).compactMap { fret in
                 let pitch = Fretboard.pitch(string: string, fret: fret)
                 guard let degree = pitches.firstIndex(of: pitch),
                     view != .homeChord || homeTriad.contains(pitch) || changed.contains(pitch)
                 else { return nil }
-                let mark = mark(of: pitch, degree: degree, in: view, targets: targets)
+                let outsideTheBox =
+                    view == .fromPentatonic && box.map { !$0.contains(fret) } == true
+                let mark =
+                    outsideTheBox
+                    ? .rest : mark(of: pitch, degree: degree, in: view, targets: targets)
                 return Dot(
                     note: FretNote(string: string, fret: fret, finger: nil, isRoot: mark == .home),
                     label: label(degree: degree, in: view), mark: mark)
@@ -156,13 +172,18 @@ public struct NeckChart: Sendable {
         let squares = pentatonic.added.filter { !changedNotes.contains($0) }
         let squaresNamed = squares.joined(separator: " and ")
         // The box's shape is what the player knows, not that key's box.
-        let box = "The \(pentatonic.pentatonic.type.name) box you know, moved to \(names[0])."
-        guard !changes.isEmpty else { return box + " It adds \(squaresNamed), the squares." }
+        let box =
+            "The \(pentatonic.pentatonic.type.name) box you know, moved to \(names[0]), bright."
+        let faded = " Faded: the rest of the scale."
+        guard !changes.isEmpty else {
+            return box + " It adds \(squaresNamed), the squares." + faded
+        }
         let diamonds = changes.count > 1 ? "the diamonds" : "the diamond"
         let makes = changes.count > 1 ? "make" : "makes"
         let degreesNamed = changes.map(\.said).joined(separator: " and ")
         return box
             + " It adds \(squaresNamed), \(squares.count > 1 ? "the squares" : "a square"), and \(changedNotes.joined(separator: " and ")), \(diamonds): the \(degreesNamed) that \(makes) it \(modeName)."
+            + faded
     }
 
     private func mark(
