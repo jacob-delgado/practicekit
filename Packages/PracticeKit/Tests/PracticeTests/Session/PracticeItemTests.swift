@@ -32,7 +32,8 @@ struct PracticeItemTests {
         // Arrange: kept as the journal keeps it, A minor next on the path
         // and Song B to review
         let item = step.item(
-            targets: PlanTargets(pathScale: Self.aMinor, review: .song(path: "Song B")))
+            targets: PlanTargets(
+                pathScale: Self.aMinor, review: ReviewTarget(path: "Song B", kind: .review)))
 
         // Act
         let read = PracticeItem(step: step.kind, item: item, songPath: "Song A")
@@ -54,9 +55,9 @@ struct PracticeItemTests {
         #expect(step.song == .whole(path: "Song A"))
     }
 
-    @Test func aReviewOfAScaleReadsBackAsTheScale() {
+    @Test func aReviewOfAScaleSavedBeforeReviewsWereSongsReadsBackAsTheScale() {
         // Arrange
-        let item = PracticeStep.review.item(targets: PlanTargets(review: .scale(Self.fMajor)))
+        let item = PracticeItem.scale(id: Self.fMajor.id).key
 
         // Act
         let read = PracticeItem(step: .review, item: item, songPath: "Song A")

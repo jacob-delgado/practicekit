@@ -70,12 +70,10 @@ struct SessionView: View {
         case .drill(.changes(let choice)):
             changesStep(choice)
         case .review:
-            switch model.review {
-            case .song(let path): songStep(.whole(path: path))
-            case .scale(let step):
-                instructions(
-                    "Play \(step.title) up and down, from memory, start to finish.")
-            case nil: instructions("Play something you learned before, start to finish.")
+            if let review = model.review {
+                songStep(.whole(path: review.path))
+            } else {
+                instructions("Play something you learned before, start to finish.")
             }
         case .rest:
             instructions(

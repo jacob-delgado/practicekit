@@ -117,7 +117,7 @@ extension SessionModel {
     /// The song step `index` plays: a song step's, or the song a review is
     /// of.
     func song(ofStep index: Int) -> SongFocus? {
-        if case .review = steps[index], case .song(let path) = review { return .whole(path: path) }
+        if case .review = steps[index], let review { return .whole(path: review.path) }
         return steps[index].song
     }
 }
