@@ -120,7 +120,7 @@ struct ScaleView: View {
         if case .review = model.mode {
             FoldedHowToPlay(step: step)
         } else {
-            HowToPlay(step: step, part: model.partBeingPlayed)
+            HowToPlay(step: step, part: model.partBeingPlayed, passed: model.passedOn)
         }
     }
 

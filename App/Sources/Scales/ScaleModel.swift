@@ -140,6 +140,14 @@ final class ScaleModel {
         return ScalePath.stretch(around: step, histories: histories)
     }
 
+    /// Each passed scale's id with the day it passed, so a how-to names
+    /// a shape the person knows.
+    var passedOn: [String: Date] {
+        Dictionary(
+            histories.compactMap { history in history.passedAt.map { (history.scaleID, $0) } },
+            uniquingKeysWith: max)
+    }
+
     /// The day each passed part of the gate being played passed; a part
     /// passed before the journal kept when has none.
     var partsPassedOn: [GatePart: Date] {
