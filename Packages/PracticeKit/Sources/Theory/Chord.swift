@@ -15,6 +15,24 @@ public enum ChordQuality: String, CaseIterable, Sendable, Codable {
     case minor7Flat5 = "m7♭5"
     case sixth = "6"
     case add9
+
+    /// The quality said aloud: "minor", "seven", "minor seven flat five".
+    public var spokenName: String {
+        switch self {
+        case .major: "major"
+        case .minor: "minor"
+        case .dominant7: "seven"
+        case .minor7: "minor seven"
+        case .major7: "major seven"
+        case .sus2: "sus two"
+        case .sus4: "sus four"
+        case .power: "five"
+        case .diminished: "diminished"
+        case .minor7Flat5: "minor seven flat five"
+        case .sixth: "six"
+        case .add9: "add nine"
+        }
+    }
 }
 
 /// A chord by name: a root and a quality, like "F♯m7".

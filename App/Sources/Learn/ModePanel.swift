@@ -115,11 +115,11 @@ struct ModePanel: View {
                         .frame(maxWidth: .infinity)
                     }
                     .accessibilityLabel(
-                        Spelling.spoken(
-                            "\(chord.numeral): \(chord.name)"
-                                + (givesAway
-                                    ? ", the chord the backing plays to bring out \(modal.mode.name)"
-                                    : "")))
+                        "\(Spelling.spoken(numeral: chord.numeral)): "
+                            + Spelling.spoken(chord: chord.chord, as: chord.name)
+                            + (givesAway
+                                ? ", the chord the backing plays to bring out \(modal.mode.name)"
+                                : ""))
                 }
             }
             .accessibilityElement(children: .contain)
@@ -144,6 +144,10 @@ struct ModePanel: View {
             {
                 change(to: listener.sound.togglingComparison())
             }
+            .accessibilityLabel(
+                Spelling.spoken(
+                    comparing ? "Stop the Comparison" : "Compare with \(yardstick.name.titleCased)")
+            )
             .help("\(yardstick.name), then \(modal.name), over a steady \(modal.notes[0])")
         }
     }
@@ -160,6 +164,7 @@ struct ModePanel: View {
                     practice(.scale(.chosen(ScalePath.step(practicing: scale))))
                 }
                 .fixedSize()
+                .accessibilityLabel(Spelling.spoken("Practice \(scale.name.titleCased) in Today"))
                 if let place = ScalePath.place(of: modal) {
                     Text(place).fixedSize(horizontal: false, vertical: true)
                 }

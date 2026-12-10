@@ -20,6 +20,11 @@ struct BackingCheckboxes: View {
                     "Backing chords: \(hearable.backing.map(\.symbol).joined(separator: " – "))",
                     isOn: toggle(\.hasChords) { $0.togglingChords() }
                 )
+                .accessibilityLabel(
+                    "Backing chords: "
+                        + hearable.backing.map { Spelling.spoken(chord: $0.chord, as: $0.symbol) }
+                        .joined(separator: ", ")
+                )
                 .help("Loops until you stop it, with its own click")
                 // A slash chord said in words, which a beginner can't read.
                 if let slash = hearable.backing.lazy.compactMap(\.slashExplained).first {

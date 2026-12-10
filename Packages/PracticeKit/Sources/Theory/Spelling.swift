@@ -19,6 +19,27 @@ public enum Spelling {
             .replacing("( ", with: "(")
     }
 
+    /// A chord as VoiceOver should say it, its root as `symbol` writes
+    /// it: "A minor", "F sharp diminished", and a slash chord's bass after
+    /// "over": "F major over G".
+    public static func spoken(chord: Chord, as symbol: String) -> String {
+        let parts = symbol.split(separator: "/", maxSplits: 1).map(String.init)
+        let name = parts.first ?? symbol
+        let root = String(name.dropLast(chord.quality.rawValue.count))
+        let bass = parts.count == 2 ? " over \(parts[1])" : ""
+        return spoken("\(root) \(chord.quality.spokenName)\(bass)")
+    }
+
+    /// A roman numeral as the degree said aloud: "♭VII" is "flat 7". Its
+    /// quality is the chord's to say, so "vii°" is "7".
+    public static func spoken(numeral: String) -> String {
+        let accidental = numeral.prefix { "♭♯".contains($0) }
+        let roman = numeral.dropFirst(accidental.count).prefix { "IViv".contains($0) }
+        let degrees = ["I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7]
+        guard let degree = degrees[roman.uppercased()] else { return spoken(numeral) }
+        return spoken("\(accidental)\(degree)")
+    }
+
     /// Whether `name` has a double sharp or flat: "F𝄪", "B𝄫".
     public static func isDouble(_ name: String) -> Bool {
         name.contains("𝄪") || name.contains("𝄫")
