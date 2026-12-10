@@ -1403,7 +1403,10 @@ One page with no scrolling:
   note that makes the mode" ("the F chord", since chord and note share a
   name). The same sounds as the scale step's *Hear what makes it* (backing
   chords, drone, the scale over them, the comparison with major or minor),
-  sharing the click the same way, and *Practice G Mixolydian in Today*,
+  sharing the click the same way: *Hear the Scale over a Drone*, named for
+  what it plays over, and a slash chord in the backing said in words
+  under its checkbox ("F/G, an F chord over G in the bass."). Then
+  *Practice G Mixolydian in Today*,
   which sets Today's scale to it, in the path's shape where the path has
   it so its runs count toward the path's gate. A line says where the path
   brings a drilled mode: "Your scale path reaches it after G major", or

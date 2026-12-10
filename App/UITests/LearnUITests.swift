@@ -111,6 +111,7 @@ final class LearnUITests: XCTestCase {
         XCTAssertTrue(
             app.buttons["Backing chords: G – F/G"].exists
                 || app.checkBoxes["Backing chords: G – F/G"].exists)
+        XCTAssertTrue(app.buttons["Hear the Scale over a Drone"].exists)
         try app.auditAccessibility()
     }
 
