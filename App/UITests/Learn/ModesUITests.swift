@@ -181,11 +181,15 @@ final class ModesUITests: XCTestCase {
         // Act
         app.radioButtons["From Pentatonic"].click()
 
-        // Assert: the key names the diamond as the sentence does
+        // Assert: the key names the diamond as the sentence does (a query
+        // string over 128 characters is refused, so a predicate)
+        let legend =
+            "The major pentatonic box you know, moved to G, bright. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
         XCTAssertTrue(
-            app.staticTexts[
-                "The major pentatonic box you know, moved to G. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian."
-            ].waitForExistence(timeout: 5))
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", legend, legend)
+            )
+            .firstMatch.waitForExistence(timeout: 5))
         let key = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Marks:'"))
             .firstMatch
         let marks = key.value as? String ?? ""

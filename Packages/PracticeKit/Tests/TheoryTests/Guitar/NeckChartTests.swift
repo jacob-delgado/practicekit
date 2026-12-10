@@ -7,7 +7,11 @@ struct NeckChartTests {
 
     /// The dot on the low E string at `fret`: F at 1, G at 3, A at 5, C at 8.
     private static func lowE(_ fret: Int, in dots: [NeckChart.Dot]) -> NeckChart.Dot? {
-        dots.first { $0.note.string == 6 && $0.note.fret == fret }
+        dot(string: 6, fret: fret, in: dots)
+    }
+
+    private static func dot(string: Int, fret: Int, in dots: [NeckChart.Dot]) -> NeckChart.Dot? {
+        dots.first { $0.note.string == string && $0.note.fret == fret }
     }
 
     @Test func aKeyHasThreeViewsAndAModeFive() {
@@ -122,11 +126,43 @@ struct NeckChartTests {
         let dots = Self.mixolydian.dots(.fromPentatonic)
 
         // Assert: G major pentatonic's box, plus C and F; F is what makes it Mixolydian
-        #expect(Self.lowE(8, in: dots)?.mark == .added)
-        #expect(Self.lowE(8, in: dots)?.label == "C")
-        #expect(Self.lowE(1, in: dots)?.mark == .changed)
+        #expect(Self.dot(string: 5, fret: 3, in: dots)?.mark == .added)
+        #expect(Self.dot(string: 5, fret: 3, in: dots)?.label == "C")
+        #expect(Self.dot(string: 4, fret: 3, in: dots)?.mark == .changed)
         #expect(Self.lowE(5, in: dots)?.mark == .plain)
         #expect(Self.lowE(3, in: dots)?.mark == .home)
+    }
+
+    @Test func fromThePentatonicOneBoxIsBrightAndTheRestFaded() {
+        // Arrange: G major pentatonic's first box
+        let box = Fretboard.frets(
+            of: Scale(key: Self.gHome, type: .majorPentatonic), in: .number(1))
+
+        // Act
+        let dots = Self.mixolydian.dots(.fromPentatonic)
+
+        // Assert
+        let outside = dots.filter { !box.contains($0.note.fret) }
+        #expect(!outside.isEmpty)
+        #expect(outside.allSatisfy { $0.mark == .rest })
+        #expect(dots.filter { box.contains($0.note.fret) }.allSatisfy { $0.mark != .rest })
+    }
+
+    @Test func aBoxPastTheTwelfthFretWidensTheNeck() {
+        // Arrange: D minor pentatonic's first box starts at fret 10
+        let dorian = NeckChart(ModalScale(home: PitchClass(2), mode: .dorian))
+        let box = Fretboard.frets(
+            of: Scale(key: PitchClass(2), type: .minorPentatonic), in: .number(1))
+
+        // Act
+        let frets = dorian.frets(.fromPentatonic)
+        let dots = dorian.dots(.fromPentatonic)
+
+        // Assert: the whole box is on the neck, and the other views stop at 12
+        #expect(frets == 0...box.upperBound)
+        #expect(box.upperBound > 12)
+        #expect(dots.contains { $0.note.fret == box.upperBound && $0.mark != .rest })
+        #expect(dorian.frets(.notes) == 0...12)
     }
 
     @Test func locrianGrowsFromNoPentatonic() {
@@ -154,7 +190,7 @@ struct NeckChartTests {
         ),
         (
             .fromPentatonic,
-            "The major pentatonic box you know, moved to G. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian."
+            "The major pentatonic box you know, moved to G, bright. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
         ),
     ])
     func eachViewSaysWhatItShows(view: NeckChart.View, legend: String) {
@@ -193,6 +229,7 @@ struct NeckChartTests {
         // Assert
         #expect(
             legend
-                == "The major pentatonic box you know, moved to G. It adds C and F♯, the squares.")
+                == "The major pentatonic box you know, moved to G, bright. It adds C and F♯, the squares. Faded: the rest of the scale."
+        )
     }
 }

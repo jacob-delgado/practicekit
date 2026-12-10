@@ -159,23 +159,32 @@ struct LearnView: View {
         .fixedSize()
     }
 
+    /// What the bright notes are, where the view fades the rest.
+    private var litAre: String? {
+        switch model.neckView {
+        case .targets: "Bright: the chord's notes, to land on"
+        case .fromPentatonic where model.modal.fromPentatonic != nil: "Bright: the box you know"
+        default: nil
+        }
+    }
+
     private var board: some View {
         let dots = model.boardDots
+        let frets = model.neckChart.frets(model.neckView)
         let places = { (marks: Set<NeckChart.Mark>) in
             Set(dots.filter { marks.contains($0.mark) }.map { "\($0.note.string)-\($0.note.fret)" })
         }
         return FretboardView(
             notes: dots.filter { $0.mark != .rest }.map(\.note),
-            faded: dots.filter { $0.mark == .rest }.map(\.note), frets: 0...12,
+            faded: dots.filter { $0.mark == .rest }.map(\.note), frets: frets,
             summary:
-                "Fretboard: the notes of \(shownName), frets 0 to 12, showing \(model.neckView.rawValue.lowercased()); click a note to hear it",
+                "Fretboard: the notes of \(shownName), frets 0 to \(frets.upperBound), showing \(model.neckView.rawValue.lowercased()); click a note to hear it",
             labels: Dictionary(
                 uniqueKeysWithValues: dots.map { ("\($0.note.string)-\($0.note.fret)", $0.label) }),
             marked: places([.changed]), modeNotes: model.modal.changes.count,
             squared: places([.added]),
             pentatonic: model.modal.fromPentatonic?.name, showsKey: true,
-            litAre: model.neckView == .targets
-                ? "Bright: the chord's notes, to land on" : nil,
+            litAre: litAre,
             play: { model.play(note: $0) }
         )
         // The targets follow the backing chord: read it as the bars go by.
