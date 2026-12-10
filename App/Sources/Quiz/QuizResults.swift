@@ -203,7 +203,7 @@ private struct QuestionList: View {
                         .accessibilityHidden(true)
                         Text(question.item.question.prompt).fontWeight(.semibold)
                         Spacer()
-                        RankBadge(rank: question.item.question.rank)
+                        RankBadge(rank: question.item.question.rank, holder: .question)
                     }
                     Text(answerLine(question))
                     Text(question.item.question.explanation).font(.callout)

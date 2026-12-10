@@ -13,7 +13,7 @@ struct QuizQuestionView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 8) {
                     Text("Question \(asked.order + 1) of \(QuizPlanner.length)")
-                    RankBadge(rank: question.rank)
+                    RankBadge(rank: question.rank, holder: .question)
                     Text(question.topic.title).font(.caption)
                     if asked.item.isReview {
                         Text("Review").font(.caption)
