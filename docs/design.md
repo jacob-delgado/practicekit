@@ -310,8 +310,8 @@ by the input and output latency; tempo and length lock once a loop exists.
     a black key with both its names (D♭/C♯); *Scales* and *Modes* side by
     side, each with what it is, a mode by the note it changes on that home
     ("G major with F, not F♯"); the shape by its frets, up the neck, the
-    open position left out where a box plays its notes (A minor
-    pentatonic's box 4); and
+    open position left out where a box plays its notes (F♯ major
+    pentatonic's box 1); and
     what is chosen, with its notes, how a mode reaches its parent key's
     notes and why a black-key home is written as it is, for any scale
     ("Written C♯, not D♭: D♭ minor would need a double flat."), a mode's
@@ -753,7 +753,9 @@ suggestion the user takes is recorded.
 - **Scale** (one scale at a time until it passes): key, type (major, natural
   minor, major/minor pentatonic, blues, and the modes Lydian, Mixolydian,
   Dorian and Phrygian), positions (open, frets 0–4, then numbered from
-  the root on the low E, so position 1 can sit above position 3; the
+  the root on the low E, so position 1 can sit above position 3, and
+  never with an open string, a box that would reach the nut played an
+  octave up, A minor pentatonic's box 4 at frets 12 to 15; the
   step's header names the frets: "Position 1 (box 1), frets 5 to 8.", a
   pentatonic's or the blues scale's position also named as players call
   it, a box) on a 15-fret neck with notes outside the position faded, an
