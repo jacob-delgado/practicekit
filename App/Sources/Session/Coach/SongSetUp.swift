@@ -49,8 +49,9 @@ struct LeftOffTempo: View {
 }
 
 /// Loops `part` from a bar before it, so the person comes in on time, to
-/// its end, at `bpm` when given; gone once the loop is on it. What was
-/// played before is forgotten.
+/// a bar after it, so they play through its last change, at `bpm` when
+/// given; gone once the loop is on it at that tempo. What was played
+/// before is forgotten.
 struct LoopPart: View {
     let player: PlayerModel
     let part: SongFocus.Part
@@ -58,15 +59,17 @@ struct LoopPart: View {
 
     var body: some View {
         let start = max(0, part.seconds.lowerBound - player.barSeconds)
-        let loop = start...part.seconds.upperBound
-        if !Self.isLooping(player, over: loop) {
-            Button("Loop the \(part.name)") {
+        let end = part.seconds.upperBound + player.barSeconds
+        let loop = start...(player.durationSeconds > 0 ? min(end, player.durationSeconds) : end)
+        if !Self.isLooping(player, over: loop) || (bpm != nil && player.playingTempoBPM != bpm) {
+            Button("Loop the \(part.name)" + (bpm.map { " at \($0) BPM" } ?? "")) {
                 player.setLoop(loop)
                 if let bpm { player.play(atBPM: bpm) }
                 player.forgetPlayed()
             }
             .help(
-                "Loop the \(part.name) from a bar before it" + (bpm.map { ", at \($0) BPM" } ?? ""))
+                "Loop the \(part.name) from a bar before it to a bar after"
+                    + (bpm.map { ", at \($0) BPM" } ?? ""))
         }
     }
 
