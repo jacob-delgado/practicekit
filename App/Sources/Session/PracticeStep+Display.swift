@@ -19,7 +19,7 @@ extension PracticeStep {
         case .drill(.scale(.chosen(let step))):
             return step.title
         case .drill(.scale(.nextOnPath)):
-            return targets.pathScale?.title ?? "Your scale path"
+            return targets.pathScale?.title ?? ScalePath.title
         case .drill(.changes(.fromSong)):
             return "The song's chords"
         case .drill(.changes(.pair(let change))):

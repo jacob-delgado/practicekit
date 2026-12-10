@@ -201,6 +201,16 @@ extension ScaleStep {
 /// brings back the one played longest ago for a minute's review instead.
 /// The scale is not tied to the song's key.
 public enum ScalePath {
+    /// What a step on the path's next scale is called before the scale is
+    /// known.
+    public static let title = "Your scale path"
+
+    /// The button that chooses the path's next scale, `next`, naming it:
+    /// "Next on Your Path (G major, open position)".
+    public static func nextTitle(_ next: ScaleStep?) -> String {
+        next.map { "Next on Your Path (\($0.title))" } ?? "Next on Your Path"
+    }
+
     /// The order, easiest first: the minor pentatonic box most players learn
     /// first, then open shapes, the blues, the major scale, and the rest of
     /// the pentatonic boxes. Then the four modes, most played first, each
