@@ -9,6 +9,7 @@ extension PlayerModel {
 
     /// Reads lyrics from an .lrc (or plain text) file and keeps them.
     func importLyrics(from url: URL) {
+        guard mayChangeLyrics else { return }
         let opened = url.startAccessingSecurityScopedResource()
         defer { if opened { url.stopAccessingSecurityScopedResource() } }
         let text: String
@@ -29,6 +30,7 @@ extension PlayerModel {
     /// Asks LRCLIB for the song's lyrics, by its title, artist, album and
     /// length. Only called when the person asks, by Look Up Lyrics.
     func lookUpLyrics(using lookup: LyricsLookup) async {
+        guard mayChangeLyrics else { return }
         let title = song.info.title ?? song.name
         guard let artist = song.info.artist else {
             lyricsProblem =
@@ -62,6 +64,13 @@ extension PlayerModel {
         } catch {
             lyricsProblem = "The lyrics couldn't be removed from beside the song."
         }
+    }
+
+    /// Whether the lyrics may be changed: not while they couldn't be read,
+    /// which is said, as a change would erase them (an .lrc the person
+    /// corrected, say).
+    private var mayChangeLyrics: Bool {
+        reads.allowsChange(to: SongLyrics.url(in: song.folder), .isNotMade)
     }
 
     private func keep(_ found: SongLyrics) {
