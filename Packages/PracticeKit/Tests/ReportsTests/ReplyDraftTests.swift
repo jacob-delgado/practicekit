@@ -55,6 +55,69 @@ struct ReplyDraftTests {
         #expect(try journal.pendingSuggestions(for: reported.sam).count == 2)
     }
 
+    @Test func anEditedReplySentAgainBringsTheEdit() throws {
+        // Arrange: a comment and a mark sent, then both changed
+        let reported = try Reported()
+        let journal = reported.journal
+        var draft = ReplyDraft()
+        draft[day: Self.monday] = "Lovely tone"
+        draft.mark("Basket Case", as: "ableToPlay")
+        try draft.reply(to: reported.report, by: "Ms. Lee").takeIn(
+            to: journal, songPaths: [Self.basketCase])
+        draft[day: Self.monday] = "Lovely tone. Mind the bridge."
+        draft.mark("Basket Case", as: "fullyLearned")
+
+        // Act
+        let changed = try draft.reply(to: reported.report, by: "Ms. Lee").takeIn(
+            to: journal, songPaths: [Self.basketCase])
+
+        // Assert: the latest send wins, each once, said as a change
+        #expect(changed == 2)
+        #expect(
+            try journal.comments(for: reported.sam).map(\.text) == ["Lovely tone. Mind the bridge."]
+        )
+        #expect(try journal.pendingSuggestions(for: reported.sam).map(\.status) == ["fullyLearned"])
+    }
+
+    @Test func aMarkAnsweredThenChangedIsOfferedAgain() throws {
+        // Arrange: a mark sent and declined, then changed
+        let reported = try Reported()
+        let journal = reported.journal
+        var draft = ReplyDraft()
+        draft.mark("Basket Case", as: "ableToPlay")
+        try draft.reply(to: reported.report, by: "Ms. Lee").takeIn(
+            to: journal, songPaths: [Self.basketCase])
+        let declined = try #require(journal.pendingSuggestions(for: reported.sam).first)
+        try journal.decline(declined)
+        draft.mark("Basket Case", as: "fullyLearned")
+
+        // Act
+        try draft.reply(to: reported.report, by: "Ms. Lee").takeIn(
+            to: journal, songPaths: [Self.basketCase])
+
+        // Assert: waiting for an answer again, as changed
+        #expect(try journal.pendingSuggestions(for: reported.sam).map(\.status) == ["fullyLearned"])
+    }
+
+    @Test func aMarkAnsweredIsNotOfferedAgainByTheSameReply() throws {
+        // Arrange: a mark sent and accepted
+        let reported = try Reported()
+        let journal = reported.journal
+        var draft = ReplyDraft()
+        draft.mark("Basket Case", as: "ableToPlay")
+        let reply = draft.reply(to: reported.report, by: "Ms. Lee")
+        try reply.takeIn(to: journal, songPaths: [Self.basketCase])
+        let accepted = try #require(journal.pendingSuggestions(for: reported.sam).first)
+        try journal.accept(accepted, for: reported.sam)
+
+        // Act
+        let changed = try reply.takeIn(to: journal, songPaths: [Self.basketCase])
+
+        // Assert
+        #expect(changed == 0)
+        #expect(try journal.pendingSuggestions(for: reported.sam).isEmpty)
+    }
+
     @Test func aCommentWrittenOnKeepsItsIdentity() throws {
         // Arrange
         let report = try Reported().report

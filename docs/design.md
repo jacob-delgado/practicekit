@@ -2564,7 +2564,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   played. A reply taken in again adds nothing, and so does the same
   reply sent twice (saved again with a word added, or after AirDrop
   failed): each comment and mark keeps the identity it had as it was
-  first written, so the person never sees one twice.
+  first written, so the person never sees one twice. The latest send
+  wins: a comment edited since is changed in place, and a mark changed
+  since replaces the one waiting, or, already answered, waits for an
+  answer again; the reply is said as taken in, not "already taken in".
 
 ### Settings
 

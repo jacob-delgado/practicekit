@@ -77,6 +77,23 @@ public final class ReportSuggestion {
     public var kind: Kind { Kind(rawValue: kindValue) ?? .goal }
     /// Where the person stands on it.
     public var answer: Answer { Answer(rawValue: answerValue) ?? .pending }
+
+    /// Whether it suggests what `other` does: the same goal on the same
+    /// day, or the same status of the same song.
+    func says(the other: ReportSuggestion) -> Bool {
+        kindValue == other.kindValue && text == other.text && day == other.day
+            && songPath == other.songPath && status == other.status
+    }
+
+    /// Suggests what `edited` does instead, waiting for an answer again.
+    func offerAgain(as edited: ReportSuggestion) {
+        kindValue = edited.kindValue
+        text = edited.text
+        day = edited.day
+        songPath = edited.songPath
+        status = edited.status
+        answerValue = Answer.pending.rawValue
+    }
 }
 
 /// The days a reviewer's comment on a report's days as a whole is about.
@@ -177,17 +194,22 @@ public enum JournalSchemaV7: VersionedSchema {
 }
 
 extension Journal {
-    /// Adds `comment` unless one with its identity is already there, with
-    /// `days`, the days of a report it is about as a whole, when it is on
-    /// them rather than on one day or session, unless it has them already:
-    /// an older version took such a comment in without them. Returns
-    /// whether anything was added.
+    /// Adds `comment`, or where one with its identity is already there,
+    /// gives it `comment`'s text: a reply sent again after an edit brings
+    /// the edit, the latest send winning. With `days`, the days of a
+    /// report it is about as a whole, when it is on them rather than on
+    /// one day or session, unless it has them already: an older version
+    /// took such a comment in without them. Returns whether anything was
+    /// added or changed.
     @discardableResult
     public func receive(_ comment: ReportComment, about days: DateInterval? = nil) throws -> Bool {
         let id = comment.id
-        let isNew =
-            try context.fetchCount(
-                FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })) == 0
+        let kept = try context.fetch(
+            FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })
+        ).first
+        let isNew = kept == nil
+        let isEdited = kept.map { $0.text != comment.text } ?? false
+        if let kept, isEdited { kept.text = comment.text }
         if isNew { context.insert(comment) }
         let hasDays =
             try context.fetchCount(
@@ -198,7 +220,7 @@ extension Journal {
             context.insert(
                 ReportCommentPeriod(commentID: id, personID: comment.personID, days: days))
         }
-        guard isNew || addsDays else { return false }
+        guard isNew || isEdited || addsDays else { return false }
         try commit()
         return true
     }
@@ -216,18 +238,24 @@ extension Journal {
         }
     }
 
-    /// Adds `suggestion`, pending, unless one with its identity is there,
-    /// with `target`, a suggested goal's number, beside it unless it has
-    /// one already: an older version took such a goal in without it.
-    /// Returns whether anything was added.
+    /// Adds `suggestion`, pending, or where one with its identity is
+    /// already there and `suggestion` says something else, gives it what
+    /// `suggestion` says and waits for an answer again, though it had one:
+    /// a reply sent again after an edit brings the edit, the latest send
+    /// winning. With `target`, a suggested goal's number, beside it unless
+    /// it has one already: an older version took such a goal in without
+    /// it. Returns whether anything was added or changed.
     @discardableResult
     public func receive(
         _ suggestion: ReportSuggestion, target: SuggestedGoalTarget? = nil
     ) throws -> Bool {
         let id = suggestion.id
-        let isNew =
-            try context.fetchCount(
-                FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id })) == 0
+        let kept = try context.fetch(
+            FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id })
+        ).first
+        let isNew = kept == nil
+        let isEdited = kept.map { !$0.says(the: suggestion) } ?? false
+        if let kept, isEdited { kept.offerAgain(as: suggestion) }
         if isNew { context.insert(suggestion) }
         let hasTarget =
             try context.fetchCount(
@@ -235,7 +263,7 @@ extension Journal {
                     predicate: #Predicate { $0.suggestionID == id })) > 0
         let addsTarget = target != nil && !hasTarget
         if let target, addsTarget { context.insert(target) }
-        guard isNew || addsTarget else { return false }
+        guard isNew || isEdited || addsTarget else { return false }
         try commit()
         return true
     }

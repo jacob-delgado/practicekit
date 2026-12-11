@@ -16,9 +16,11 @@ extension PracticeReport {
     /// Takes in this reply: its comments go into the person's journal and its
     /// goals and marks wait there for the person to accept or decline.
     /// Anything already taken in is skipped, so importing twice adds
-    /// nothing. Returns how many items were added. A song named in a goal
-    /// or a mark is the one of `songPaths` the report's sessions played
-    /// by that name, as two songs can share one, else the first so named.
+    /// nothing, unless the reviewer has edited it since, when the edit
+    /// replaces it. Returns how many items were added or changed. A song
+    /// named in a goal or a mark is the one of `songPaths` the report's
+    /// sessions played by that name, as two songs can share one, else the
+    /// first so named.
     @MainActor
     @discardableResult
     public func takeIn(to journal: Journal, songPaths: [String], at date: Date = .now) throws -> Int
@@ -39,7 +41,7 @@ extension PracticeReport {
     }
 
     /// Takes in the comments, one on all the days with those days; returns
-    /// how many were new.
+    /// how many were new or edited.
     @MainActor
     private func takeInComments(to journal: Journal, at date: Date) throws -> Int {
         var added = 0
@@ -56,7 +58,7 @@ extension PracticeReport {
     }
 
     /// Takes in the suggested goals, each with its number when it has one;
-    /// returns how many were new.
+    /// returns how many were new or edited.
     @MainActor
     private func takeInGoals(to journal: Journal, songs: SongsByName) throws -> Int {
         var added = 0
@@ -72,7 +74,7 @@ extension PracticeReport {
     }
 
     /// Takes in the progress marks on songs found in `songs`; returns how
-    /// many were new.
+    /// many were new or changed.
     @MainActor
     private func takeInMarks(to journal: Journal, songs: SongsByName) throws -> Int {
         var added = 0
