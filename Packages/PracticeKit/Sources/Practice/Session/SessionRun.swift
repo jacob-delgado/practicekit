@@ -270,44 +270,6 @@ public struct SessionRun: Equatable, Sendable {
         do { try runThroughs[index]?.slipped(in: part) } catch { throw .notAsked }
     }
 
-    /// The song plays over `now`, where it played over `earlier`: runs of
-    /// the step on now over a plain loop saved as a section carry over to
-    /// it (``RepCoach/carryRuns(from:to:)``). Returns how many.
-    @discardableResult
-    public mutating func carryRuns(from earlier: PlayedStretch, to now: PlayedStretch) -> Int {
-        coaches[index].carryRuns(from: earlier, to: now)
-    }
-
-    /// The day's cold run of the session's song is played, earlier today
-    /// or in this session: a later step on the song asks for a warm first
-    /// run instead.
-    public mutating func coldRunPlayedEarlier() {
-        for step in coaches.indices { coaches[step].coldRunPlayedEarlier() }
-    }
-
-    /// The session's song plays at `fullSpeed` BPM, nil when that isn't
-    /// known: the coaches' help slows it down by a share of it.
-    public mutating func songPlays(atFullSpeed fullSpeed: Int?) {
-        for step in coaches.indices { coaches[step].songFullSpeedBPM = fullSpeed }
-    }
-
-    /// Offers the step's coach's help for `reason`.
-    public mutating func askForHelp(_ reason: HelpReason) throws(Failure) {
-        guard !isEnded else { throw .ended }
-        coaches[index].ask(reason)
-    }
-
-    /// The person is trying `suggestion`.
-    public mutating func take(_ suggestion: Suggestion) throws {
-        guard !isEnded else { throw Failure.ended }
-        try coaches[index].take(suggestion)
-    }
-
-    /// Puts the step's help away.
-    public mutating func dismissHelp() {
-        coaches[index].dismissHelp()
-    }
-
     /// Asks to stop at `date`; time stands still until it's answered.
     public mutating func askToStop(at date: Date) throws(Failure) {
         guard case .underway(let underway) = state else {
@@ -392,5 +354,46 @@ public struct SessionRun: Equatable, Sendable {
             pausedTotal += Self.span(since, date)
         }
         state = .ended(ending, at: date)
+    }
+}
+
+/// What the step on now works on, and its coach.
+extension SessionRun {
+    /// The song plays over `now`, where it played over `earlier`: runs of
+    /// the step on now over a plain loop saved as a section carry over to
+    /// it (``RepCoach/carryRuns(from:to:)``). Returns how many.
+    @discardableResult
+    public mutating func carryRuns(from earlier: PlayedStretch, to now: PlayedStretch) -> Int {
+        coaches[index].carryRuns(from: earlier, to: now)
+    }
+
+    /// The day's cold run of the session's song is played, earlier today
+    /// or in this session: a later step on the song asks for a warm first
+    /// run instead.
+    public mutating func coldRunPlayedEarlier() {
+        for step in coaches.indices { coaches[step].coldRunPlayedEarlier() }
+    }
+
+    /// The session's song plays at `fullSpeed` BPM, nil when that isn't
+    /// known: the coaches' help slows it down by a share of it.
+    public mutating func songPlays(atFullSpeed fullSpeed: Int?) {
+        for step in coaches.indices { coaches[step].songFullSpeedBPM = fullSpeed }
+    }
+
+    /// Offers the step's coach's help for `reason`.
+    public mutating func askForHelp(_ reason: HelpReason) throws(Failure) {
+        guard !isEnded else { throw .ended }
+        coaches[index].ask(reason)
+    }
+
+    /// The person is trying `suggestion`.
+    public mutating func take(_ suggestion: Suggestion) throws {
+        guard !isEnded else { throw Failure.ended }
+        try coaches[index].take(suggestion)
+    }
+
+    /// Puts the step's help away.
+    public mutating func dismissHelp() {
+        coaches[index].dismissHelp()
     }
 }
