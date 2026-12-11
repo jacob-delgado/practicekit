@@ -109,7 +109,7 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(mixer.waitForExistence(timeout: 5))
         mixer.scroll(byDeltaX: 0, deltaY: -3_000)
         let lows = app.radioButtons.matching(
-            NSPredicate(format: "label BEGINSWITH 'Hear only, Lows:' AND value == 1"))
+            NSPredicate(format: "label BEGINSWITH 'Pick out a range, Lows:' AND value == 1"))
         XCTAssertTrue(lows.firstMatch.waitForExistence(timeout: 5))
     }
 

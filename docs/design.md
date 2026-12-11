@@ -1460,7 +1460,7 @@ suggestion the user takes is recorded.
   it. Choosing your library folder again usually fixes it.") with
   *Choose Library Folder…*; tapping still reads, to check the estimate.
   Behind the sheet, the Playback menu's keys that change what the song
-  plays (Record, the loop, sections, speed, key, Hear Only, the other
+  plays (Record, the loop, sections, speed, key, Pick Out a Range, the other
   sheets) do nothing. Importing the song again never replaces a
   confirmed tempo with one found afresh; it keeps the new one as the
   tempo found. Runs to the click keep theirs.
@@ -1502,7 +1502,17 @@ suggestion the user takes is recorded.
   it plays."); instruments on/off ("Off: you play
   this"), with *No guitar* first in the mixer, which turns off Guitar &
   Other for playing the part yourself, saying it takes keys and anything
-  else that isn't drums, bass or vocals with it; speed and key; metronome.
+  else that isn't drums, bass or vocals with it, as the player's "The
+  guitar part is off" line, Play's button and the strip's Mute say too.
+  Each strip shows its level beside its fader, "Off" at zero (a part at
+  3% still sounds), and places it Left, Center or Right. *Pick Out a
+  Range* (not "Hear Only", as Solo already means hearing only a part)
+  filters the faders to Lows, Low Mids, High Mids or Highs, each saying
+  what it holds and its frequencies in a help tag; while one is on, the
+  player says so ("Lows only: bass, kick drum and low strings.") with
+  *Hear the Whole Song*. *Match Your Tuner* says how far the recording
+  is from A440 as a tuner would ("It was recorded 23 cents sharp of
+  A440"); speed and key; metronome.
 - A banner says what is being recorded: *Practicing*, *Just playing*,
   *Revisiting a mastered song*, or *In today's session*.
 

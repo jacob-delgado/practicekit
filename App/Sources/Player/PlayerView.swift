@@ -231,8 +231,18 @@ struct PlayerView: View {
             PlayerControls(model: model)
             if model.guitarIsOff {
                 HStack {
-                    Label("The guitar part is off: play it yourself.", systemImage: "guitars")
+                    Label(
+                        "The guitar part is off, with anything else that isn't drums, bass or vocals: play it yourself.",
+                        systemImage: "guitars")
                     Button("Bring the Guitar Back") { model.bringGuitarBack() }
+                }
+            }
+            // A sign of the muffled sound outside the inspector, with the
+            // way back.
+            if let band = model.focus {
+                HStack {
+                    Label("\(band.title) only: \(band.heard).", systemImage: "waveform")
+                    Button("Hear the Whole Song") { model.focus = nil }
                 }
             }
             TakesList(model: model)
