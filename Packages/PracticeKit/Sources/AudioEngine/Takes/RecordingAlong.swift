@@ -1,7 +1,8 @@
 /// What is recorded along with the song: nothing, a take, or a take of a
 /// session's run, armed to start with Play once the microphone is
 /// allowed. A take answers one pass of the loop, so it ends as the loop
-/// wraps past the pass it began in; a run's ends too as the run is marked.
+/// moves on from that pass, or as the song is moved elsewhere; a run's
+/// ends too as the run is marked.
 public enum RecordingAlong: Equatable, Sendable {
     /// Nothing is recorded.
     case off
@@ -9,10 +10,37 @@ public enum RecordingAlong: Equatable, Sendable {
     case arming
     /// A take of the run waits for Play.
     case armed
-    /// A take, begun in the loop's pass `pass`, counted from 0.
-    case take(pass: Int)
-    /// A take of the session's run, begun in the loop's pass `pass`.
-    case run(pass: Int)
+    /// A take, answering `pass` of the loop.
+    case take(Pass)
+    /// A take of the session's run, answering `pass` of the loop.
+    case run(Pass)
+
+    /// The pass of the loop a take answers.
+    public enum Pass: Equatable, Sendable {
+        /// The pass playing as the take began, counted from 0.
+        case playing(Int)
+        /// The loop's first time again: the take began once the loop had
+        /// played its last time, `played` of them, and Play's seek to the
+        /// loop's start, which counts them again, is still to be taken up.
+        case firstAgain(after: Int)
+
+        /// The pass once the loop has played `passes` times; nil once the
+        /// take ends. A count that rises has moved on from the pass; one
+        /// that falls was counted again by a seek or a new loop the take
+        /// didn't start, unless it is Play's seek to the loop's start that
+        /// the take awaits.
+        func afterLoop(played passes: Int) -> Pass? {
+            switch self {
+            case .playing(let pass): passes == pass ? self : nil
+            case .firstAgain(let played):
+                switch passes {
+                case played: self
+                case ..<played: .playing(passes)
+                default: nil
+                }
+            }
+        }
+    }
 
     /// Whether a take of a session's run is being recorded.
     public var isTheRun: Bool {
@@ -29,24 +57,30 @@ public enum RecordingAlong: Equatable, Sendable {
         }
     }
 
-    /// The loop pass the take began in; nil while nothing is recorded.
-    public var pass: Int? {
+    /// Whether a take, of the run or not, is being recorded.
+    public var isRecording: Bool {
         switch self {
-        case .off, .arming, .armed: nil
-        case .take(let pass), .run(let pass): pass
+        case .off, .arming, .armed: false
+        case .take, .run: true
         }
     }
 
     /// What is recorded once the loop has played `passes` times, as the
-    /// player counts them: nil once the take ends, the loop having wrapped
-    /// past the pass it began in. A count that falls, as Play's seek to the
-    /// loop's start after its last time counts its passes again, is the
-    /// take's pass from then on: it records on, through that pass.
+    /// player counts them: nil once the take ends, the loop having moved
+    /// on from the pass it answers.
     public func afterLoop(played passes: Int) -> RecordingAlong? {
         switch self {
         case .off, .arming, .armed: self
-        case .take(let pass): passes > pass ? nil : .take(pass: passes)
-        case .run(let pass): passes > pass ? nil : .run(pass: passes)
+        case .take(let pass): pass.afterLoop(played: passes).map(RecordingAlong.take)
+        case .run(let pass): pass.afterLoop(played: passes).map(RecordingAlong.run)
         }
+    }
+
+    /// What is recorded once the song is moved elsewhere, by a seek Play
+    /// or Record didn't make: nil for a take, which ends there, as the
+    /// rest of it would play against the wrong place; anything else waits
+    /// on.
+    public var afterSeek: RecordingAlong? {
+        isRecording ? nil : self
     }
 }

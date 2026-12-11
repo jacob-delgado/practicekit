@@ -7,7 +7,7 @@ import Library
 /// beside it (#5).
 extension PlayerModel {
     /// Whether a take is being recorded.
-    var isRecording: Bool { recording.pass != nil }
+    var isRecording: Bool { recording.isRecording }
 
     /// Starts recording (and playing, if paused) or stops and keeps the
     /// take; a take of the run armed starts as Play starts it.
@@ -28,7 +28,7 @@ extension PlayerModel {
         do {
             try player.startRecording(
                 channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
-            recording = .take(pass: player.completedLoopPasses)
+            recording = .take(passBegun(on: player))
             recordingProblem = nil
             if !isPlaying { togglePlay() }
         } catch {
@@ -74,17 +74,27 @@ extension PlayerModel {
             return
         }
         let start = loop?.lowerBound ?? 0
+        // Before Play's seek, which counts a loop that played its times again.
+        let pass = passBegun(on: player)
         play(fromSeconds: start, countingIn: countIn(from: start, on: player))
         do {
             try player.startRecording(
                 channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
-            recording = .run(pass: player.completedLoopPasses)
+            recording = .run(pass)
             recordingProblem = nil
         } catch {
             recording = .off
             togglePlay()
             recordingProblem = .noInput
         }
+    }
+
+    /// The pass of the loop a take begun now answers: the one playing, or,
+    /// the loop having played its times, its first time again, which
+    /// Play's seek to its start counts.
+    private func passBegun(on player: PracticePlayer) -> RecordingAlong.Pass {
+        let passes = player.completedLoopPasses
+        return player.hasStoppedAfterPasses ? .firstAgain(after: passes) : .playing(passes)
     }
 
     /// Two bars counted in to the song from `seconds`, on its click and as
@@ -177,6 +187,14 @@ extension PlayerModel {
         takes = kept
         unreadableTakes = unreadable
         player.use(TakeList(kept.filter(\.isHeard).map(\.take)))
+    }
+
+    /// The song was moved elsewhere, not by Play or Record: a take being
+    /// recorded ends there and is kept, as the rest of it would play
+    /// against the wrong place.
+    func endTakeAtSeek() {
+        guard let player, recording.afterSeek == nil else { return }
+        finishRecording(player)
     }
 
     /// While recording, moves the input off its thread; a recording ends
