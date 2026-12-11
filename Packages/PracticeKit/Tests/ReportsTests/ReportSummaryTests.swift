@@ -85,7 +85,7 @@ struct ReportSummaryTests {
             summary == [
                 "Practiced on 3 days: 53 of 60 min",
                 "Cold runs clean: 2 of 3",
-                "Chord changes in a minute, first to last: G→C 18 to 26",
+                "Chord changes in a minute, G→C: first 18, best 26, last 26",
                 "Felt: 2 too hard, 1 about right",
             ])
     }
@@ -108,8 +108,29 @@ struct ReportSummaryTests {
             summary == [
                 "Practiced on 1 day: 10 of 10 min",
                 "Cold runs clean: 1 of 1",
-                "Chord changes in a minute, first to last: G→C 21",
+                "Chord changes in a minute, G→C: 21",
             ])
+    }
+
+    @Test func aChangeSaysItsBestMinuteAsWellAsItsFirstAndLast() throws {
+        // Arrange: G→C timed at 18, then 22, then 19
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (day, changes) in [18, 22, 19].enumerated() {
+            try Self.practice(
+                Sitting(
+                    start: Self.monday + Double(day) * 86_400, planned: 10, practiced: 10,
+                    changes: changes),
+                in: journal, for: sam)
+        }
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: Self.week, calendar: Self.calendar)
+
+        // Act
+        let summary = report.summary(calendar: Self.calendar)
+
+        // Assert: the best, which the minute's drill tracks, not hidden
+        #expect(summary.contains("Chord changes in a minute, G→C: first 18, best 22, last 19"))
     }
 
     @Test func theMinutesAreAddedBeforeTheyAreRounded() throws {

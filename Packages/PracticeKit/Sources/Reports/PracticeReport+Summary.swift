@@ -4,10 +4,10 @@ import Journal
 extension PracticeReport {
     /// The report's days at a glance, a line each, for the top of a
     /// review: the days practiced and the minutes against the plan, the
-    /// cold runs clean, each chord change from its first minute timed to
-    /// its last, and how the sessions felt. "Practiced on 4 days: 95 of
-    /// 120 min", "Cold runs clean: 3 of 5", "Chord changes in a minute,
-    /// first to last: G→C 18 to 26", "Felt: 3 about right, 1 too hard". A
+    /// cold runs clean, each chord change's first, best and last minute
+    /// timed, and how the sessions felt. "Practiced on 4 days: 95 of 120
+    /// min", "Cold runs clean: 3 of 5", "Chord changes in a minute, G→C:
+    /// first 18, best 22, last 19", "Felt: 1 too hard, 3 about right". A
     /// line with nothing to say is left out, and with no session, all.
     public func summary(calendar: Calendar = .current) -> [String] {
         guard !sessions.isEmpty else { return [] }
@@ -33,9 +33,10 @@ extension PracticeReport {
         return "Cold runs clean: \(coldRuns.filter(\.isClean).count) of \(coldRuns.count)"
     }
 
-    /// "Chord changes in a minute, first to last: G→C 18 to 26; D→G 12":
-    /// each change's first minute timed and its last, a change timed once
-    /// by its one, in the order first timed; nil with none.
+    /// "Chord changes in a minute, G→C: first 18, best 22, last 19; D→G:
+    /// 12": each change's first minute timed, its best, which the drill
+    /// tracks, and its last; a change timed once by its one, in the order
+    /// first timed; nil with none.
     private var changesLine: String? {
         var order: [String] = []
         var counts: [String: [Int]] = [:]
@@ -48,14 +49,15 @@ extension PracticeReport {
         guard !order.isEmpty else { return nil }
         let trends = order.map { change in
             let counts = counts[change, default: []]
-            let first = counts.first.map(String.init) ?? ""
-            guard counts.count > 1, let last = counts.last else { return "\(change) \(first)" }
-            return "\(change) \(first) to \(last)"
+            guard counts.count > 1, let first = counts.first, let best = counts.max(),
+                let last = counts.last
+            else { return "\(change): \(counts.first.map(String.init) ?? "")" }
+            return "\(change): first \(first), best \(best), last \(last)"
         }
-        return "Chord changes in a minute, first to last: " + trends.joined(separator: "; ")
+        return "Chord changes in a minute, " + trends.joined(separator: "; ")
     }
 
-    /// "Felt: 3 about right, 1 too hard", hardest first; nil with none
+    /// "Felt: 1 too hard, 3 about right", hardest first; nil with none
     /// rated.
     private var feelingsLine: String? {
         let felt = sessions.compactMap { $0.feeling.flatMap(PracticeSession.Feeling.init) }
