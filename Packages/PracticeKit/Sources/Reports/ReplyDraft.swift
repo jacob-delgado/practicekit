@@ -4,7 +4,9 @@ import Foundation
 /// days, on its sessions and on its days, goals suggested and progress
 /// marks. Each keeps the identity it was given as it was first written,
 /// so the same reply sent twice (saved again with a word added, or after
-/// AirDrop failed) is taken in once.
+/// AirDrop failed) is taken in once, and the latest send wins: a comment
+/// or mark edited since an earlier send replaces what that one brought,
+/// and a mark answered already is offered again as changed.
 public struct ReplyDraft: Equatable, Sendable {
     /// What a comment is on.
     private enum Subject: Hashable, Sendable {
