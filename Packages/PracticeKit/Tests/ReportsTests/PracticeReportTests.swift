@@ -63,6 +63,31 @@ struct PracticeReportTests {
                 atPath: folder.appending(path: "recordings").path(percentEncoded: false)))
     }
 
+    @Test func aReportsLastDayIsTheDayItsDaysEndOn() throws {
+        // Arrange: Monday and Tuesday chosen, ending as Wednesday begins
+        let (journal, sam) = try Self.journal()
+        let start = Self.calendar.startOfDay(for: Self.monday)
+        let days = DateInterval(start: start, end: start + 2 * 86_400)
+
+        // Act
+        let report = try PracticeReport.make(from: journal, for: sam, in: days)
+
+        // Assert: Tuesday, not the Wednesday its end is the start of
+        #expect(Self.calendar.isDate(report.lastDay, inSameDayAs: Self.monday + 86_400))
+    }
+
+    @Test func aReportOfNoTimeEndsOnTheDayItStarts() throws {
+        // Arrange
+        let (journal, sam) = try Self.journal()
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 0))
+
+        // Assert
+        #expect(report.lastDay == Self.monday)
+    }
+
     @Test func aReportCarriesTheTakesItIsGivenAsRecordings() throws {
         // Arrange: a take's file, and a report that lists it
         let (journal, sam) = try Self.journal()

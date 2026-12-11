@@ -197,7 +197,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public var id: UUID
     /// The person the report is about.
     public var personID: UUID, personName: String
-    /// The days it covers.
+    /// The days it covers: from the start of the first to where the last
+    /// ends, now, or as the next day begins.
     public var from: Date, to: Date
     /// When it was made.
     public var createdAt: Date
@@ -295,6 +296,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         .sorted { $0.song < $1.song }
         return report
     }
+
+    /// A moment in the last day it covers, to name that day by: `to` can
+    /// be the start of the day after.
+    public var lastDay: Date { max(from, to.addingTimeInterval(-1)) }
 
     /// An empty reply to this report, by `reviewer`.
     public func reply(by reviewer: String, at date: Date = .now) -> PracticeReport {
