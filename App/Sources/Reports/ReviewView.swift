@@ -369,6 +369,14 @@ extension ReviewView {
             return
         }
         unplayable = nil
+        #if DEBUG
+            // UI tests have no sound device to play to, and a take that
+            // plays on until stopped holds still for its test to read.
+            if UITestLibrary.isActive {
+                playback = .playing(recording.id)
+                return
+            }
+        #endif
         do {
             try player.play(PracticeReport.file(of: recording, in: url)) {
                 playback = playback.ended(recording.id)

@@ -214,9 +214,8 @@ final class ReportReviewUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
-        // Long enough to play on through the audit: a take that plays to
-        // its end offers Play again, and no moment to comment on.
-        sleep(10)
+        // Recording a moment, so the take holds sound to keep.
+        sleep(2)
         app.typeKey("r", modifierFlags: [])
 
         // Act: this week's report, opened for review
