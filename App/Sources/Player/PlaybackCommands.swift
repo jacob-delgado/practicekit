@@ -134,8 +134,15 @@ struct PlaybackCommands: Commands {
             Divider()
             // Escape stops it from the setlist's banner, as a dialog's
             // Cancel: in the menu, it would take Escape from a popover.
-            Button("Next Song in Setlist") { setlistRun?.playNext() }
-                .disabled(setlistRun?.next == nil)
+            // While the next waits, it starts; mid-song, it moves on.
+            Button("Next Song in Setlist") {
+                if setlistRun?.isAwaitingNext == true {
+                    setlistRun?.playNextNow()
+                } else {
+                    setlistRun?.playNext()
+                }
+            }
+            .disabled(setlistRun?.next == nil)
             Button("Stop Setlist") { setlistRun?.finish(pausing: player) }
                 .disabled(setlistRun == nil)
             Divider()

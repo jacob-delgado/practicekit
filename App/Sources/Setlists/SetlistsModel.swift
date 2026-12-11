@@ -3,6 +3,7 @@ import Foundation
 import Journal
 import Library
 import Observation
+import Practice
 import Theory
 
 /// The person's setlists: making, naming, filling and ordering them.
@@ -108,12 +109,12 @@ final class SetlistsModel {
     /// to Drop D, capo on 1"; nil where nothing changes, or a song's setup
     /// isn't known, which a run passes over.
     func guitarChanges(along paths: [String]) -> [String?] {
-        var before = GuitarSetup()
-        return paths.map { path in
-            guard let guitar = rows[path]?.guitar else { return nil }
-            defer { before = guitar }
-            return guitar.change(from: before)
-        }
+        SetlistPlaythrough.changes(along: guitars(along: paths))
+    }
+
+    /// The guitar each song asks for, nil where it isn't known.
+    func guitars(along paths: [String]) -> [GuitarSetup?] {
+        paths.map { rows[$0]?.guitar }
     }
 
     var selected: Setlist? { setlists.first { $0.id == selectedID } ?? setlists.first }

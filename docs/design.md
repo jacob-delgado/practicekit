@@ -1960,21 +1960,39 @@ read as written.
 A person's ordered lists of songs (#8). *New Setlist…* names one; *Add
 Songs…* or a song's *Add to Setlist* menu fills it; songs can be dragged
 into order or moved with the context menu (and VoiceOver actions). Each
-row says what to play the song with, in the player's words: "Key: A (up 2
-frets), 96 BPM (85%), Drop D, Capo 2", the tempo at its saved speed, and
-the tuning and capo the guitar needs (none of the band's when the saved
-Key makes up for them); a song needing another tuning than the one before
-it (standard before the first) says *Retune to Drop D*.
+row says, under the song's name, what the guitar needs changed from the
+song before that plays (standard with no capo before the first): "Retune
+to Drop D, capo on 1", "Capo on 2", "Move the capo to 3", "Capo off", or
+as it stays ("Guitar: Drop D, capo 1"); then the key and tempo in the
+player's words, "Key: A (up 2 frets) · about 78 BPM (85%)". The guitar is
+the one that plays the band's shapes along with the song as Key moved it:
+the band's capo moved with the song (none below the nut), and standard
+wherever Key makes up for the song's tuning (an E♭-standard song moved up
+2 frets is standard with capo 1). A library's old `transpose.txt` is read
+for a song not yet opened, without saving.
 *Play Setlist* opens each song with its own mix, speed and key and plays
 it, and *Play at Full Speed* plays every song at 100%, as at a gig,
-keeping the speed saved for each unless the person changes it; when it ends, the next opens after a four-second countdown (Play skips
-it). A banner over the player says where the run is ("Friday Night: song 1
-of 3", and the next song), with *Next Song* to move on at once and *Stop
-Setlist* (Escape) to stop the song and leave; after the last song, *Play
-Again* starts from the top and *Done* (Escape) leaves. The Playback menu
-has *Next Song in Setlist* and *Stop Setlist* too, Escape left to the
-banner so it still closes a popover. Going anywhere else ends the run. Each
-song's time is kept as playing time, as playing it from the library is.
+keeping the speed saved for each (a speed changed during the run is for
+the run). When a song ends, the next opens after a four-second countdown
+(Play skips it), unless the guitar needs changing for it: then it waits,
+saying what to change ("Next: Morning Light. Retune to Drop D, capo on 1,
+then press Play."), as no one retunes in four seconds. The first song
+waits the same way when the guitar in standard tuning without a capo
+needs changing for it, and *Play Again* after the last song when the
+first needs a change from it. Each song that starts sets the player's
+tuning and capo to its guitar, so its chords, notes and tab name the
+shapes in the person's hands. A banner over the
+player says where the run is ("Song 1 of 3 · Friday Night", the name cut
+short before the count, and the next song with what it needs), with *Next
+Song* to move on at once and *Stop Setlist* (Escape) to stop the song and
+leave; *Next Song* to a song that needs the guitar changed pauses the song
+and waits for Play. After the last song ("All 3 songs played"), *Play
+Again* starts from the top and *Done* (Escape) leaves. A stopped run moves
+on no more.
+The Playback menu has *Next Song in Setlist* and *Stop Setlist* too,
+Escape left to the banner so it still closes a popover. Going anywhere
+else ends the run. Each song's time is kept as playing time, as playing it
+from the library is.
 
 ### Daily Quiz
 
