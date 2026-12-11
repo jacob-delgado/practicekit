@@ -164,6 +164,20 @@ public struct ModalScale: Hashable, Sendable {
             }
     }
 
+    /// The notes that make it a mode, as the fretboard's key names its
+    /// diamonds; nil for major and minor themselves.
+    public var whatMakesIt: String? {
+        let changes = changes
+        guard !changes.isEmpty else { return nil }
+        // At most two: Locrian's ♭2 and ♭5. Joined by hand, not by the
+        // locale's list format: the app is in English.
+        let notes = changes.map { "\($0.note) (\($0.degree))" }.joined(separator: " and ")
+        let yardstick = ModalScale(home: home, mode: mode.yardstick, writtenAs: self.notes[0])
+        let plain = mode.yardstick.plainName ?? mode.yardstick.name
+        let these = changes.count == 1 ? "the note that turns" : "the notes that turn"
+        return "\(notes): \(these) \(yardstick.notes[0]) \(plain) into \(name)"
+    }
+
     /// The step from the next brighter mode on this home, as any mode is
     /// written; nil for Lydian.
     public var darkerStep: DarkerStep? {

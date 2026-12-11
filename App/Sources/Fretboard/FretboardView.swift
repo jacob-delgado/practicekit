@@ -1,3 +1,4 @@
+import AppKit
 import Practice
 import SwiftUI
 import Theory
@@ -32,9 +33,10 @@ struct FretboardView: View {
     /// Notes drawn as a diamond, by "string-fret": the notes that make a
     /// mode.
     var marked: Set<String> = []
-    /// How many notes the diamonds mark, for the key: a mode's changed
-    /// notes, one but for Locrian's two.
-    var modeNotes = 1
+    /// What the diamonds mark, for the key: the mode's changed notes and
+    /// what they change ("F (♭7): the note that turns G major into G
+    /// Mixolydian"), which "the note that makes the mode" didn't say.
+    var markedAre: String?
     /// Notes drawn as a square, by "string-fret": what a mode adds to a
     /// pentatonic.
     var squared: Set<String> = []
@@ -69,7 +71,8 @@ struct FretboardView: View {
         let shown: [FretboardKey.Mark?] = [
             notes.contains(where: \.isRoot) ? .home : nil,
             showsFingers ? .finger : nil,
-            marked.isEmpty ? nil : .makesTheMode(notes: modeNotes),
+            marked.isEmpty
+                ? nil : .makesTheMode(markedAre ?? "The note that makes the mode"),
             squared.isEmpty ? nil : .added(to: pentatonic),
             litAre.map(FretboardKey.Mark.lit),
             drawsOpenStrings ? .openString : nil,
@@ -127,7 +130,10 @@ struct FretboardView: View {
                 }
             }
         }
-        .frame(minHeight: 160, idealHeight: 200)
+        // No lower than the height whose string gap holds an 8-point dot
+        // beside a home note's ring (FretboardLayout.smallestRadius); at
+        // 160 it fell to 7.4.
+        .frame(minHeight: 168, idealHeight: 200)
         .accessibilityElement()
         .accessibilityAddTraits(.isImage)
         .accessibilityLabel(summary)
@@ -215,7 +221,7 @@ struct FretboardView: View {
         context.fill(Path(roundedRect: bar, cornerRadius: radius), with: .color(.accentColor))
         context.draw(
             Text("\(barre.finger)").font(.system(size: radius * 1.1, weight: .semibold))
-                .foregroundStyle(.white),
+                .foregroundStyle(Self.ink(on: .accentColor, in: context.environment)),
             at: low)
     }
 
@@ -240,7 +246,7 @@ struct FretboardView: View {
             x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
         let place = "\(note.string)-\(note.fret)"
         let isMarked = marked.contains(place)
-        let color: Color = note.isRoot ? .orange : isMarked ? .purple : .accentColor
+        let color: Color = note.isRoot ? Self.home : isMarked ? .purple : .accentColor
         // The note that makes the mode is a diamond, so its shape says it as
         // well as its color.
         let shape =
@@ -248,10 +254,17 @@ struct FretboardView: View {
             ? Self.diamond(around: center, radius: radius * 1.2)
             : squared.contains(place)
                 ? Path(roundedRect: dot, cornerRadius: radius * 0.3) : Path(ellipseIn: dot)
-        if note.fret == 0 {
-            context.stroke(shape, with: .color(color.opacity(faded ? 0.35 : 1)), lineWidth: 2)
+        // A faded note, an open string's too, is a pale dot with a thin
+        // outline in its full color: 3:1 against the board where a pale
+        // fill alone measured under 2:1, and unlike a played open string's
+        // empty ring, which it read as.
+        if faded {
+            context.fill(shape, with: .color(color.opacity(Self.fadedFill)))
+            context.stroke(shape, with: .color(color), lineWidth: 1)
+        } else if note.fret == 0 {
+            context.stroke(shape, with: .color(color), lineWidth: 2)
         } else {
-            context.fill(shape, with: .color(color.opacity(faded ? 0.25 : 1)))
+            context.fill(shape, with: .color(color))
         }
         // Home is ringed, so its shape says it as well as its color.
         if note.isRoot {
@@ -260,7 +273,7 @@ struct FretboardView: View {
                 Path(
                     ellipseIn: CGRect(
                         x: center.x - ring, y: center.y - ring, width: ring * 2, height: ring * 2)),
-                with: .color(color.opacity(faded ? 0.35 : 1)), lineWidth: 1.5)
+                with: .color(color), lineWidth: faded ? 1 : 1.5)
         }
         if let text = labels["\(note.string)-\(note.fret)"] ?? note.finger.map(String.init), !faded
         {
@@ -268,20 +281,39 @@ struct FretboardView: View {
                 Text(text).font(
                     .system(size: radius * (text.count > 1 ? 0.8 : 1.1), weight: .semibold)
                 )
-                .foregroundStyle(Self.labelStyle(for: note)),
+                .foregroundStyle(
+                    note.fret == 0 ? .primary : Self.ink(on: color, in: context.environment)),
                 at: center)
         }
     }
 }
 
 extension FretboardView {
-    /// A label's color: an open string's ring is empty, so its label is in
-    /// the window's text color; on a filled dot, white, except on orange,
-    /// where white is about 2:1 and dark text reads.
-    fileprivate static func labelStyle(for note: FretNote) -> Color {
-        if note.fret == 0 { return .primary }
-        return note.isRoot ? .black : .white
+    /// A digit's color on a dot filled with `fill`, as `environment` draws
+    /// it: black or white, whichever reads better (``DotInk``). An open
+    /// string's ring is empty, so its digit is in the text color instead.
+    static func ink(on fill: Color, in environment: EnvironmentValues) -> Color {
+        let drawn = fill.resolve(in: environment)
+        let ink = DotInk(
+            onLinearRed: Double(drawn.linearRed), green: Double(drawn.linearGreen),
+            blue: Double(drawn.linearBlue))
+        return switch ink {
+        case .dark: .black
+        case .light: .white
+        }
     }
+
+    /// How much of its color a faded note's dot is filled with.
+    static let fadedFill = 0.25
+
+    /// Home's orange: the system's in the dark appearance; darker in the
+    /// light one, where the system's measured 2.1:1 against the board, under
+    /// the 3:1 a mark needs.
+    static let home = Color(
+        nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? .systemOrange : NSColor(srgbRed: 0.76, green: 0.37, blue: 0, alpha: 1)
+        })
 }
 
 #Preview("A minor pentatonic, box 1, the rest faded") {

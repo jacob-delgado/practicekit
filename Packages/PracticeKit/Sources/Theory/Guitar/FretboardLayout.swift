@@ -54,11 +54,10 @@ public struct FretboardLayout: Sendable {
 
     /// Room left of the first fret line, after the names: on a board from
     /// the nut, or with a string muted, the widest open string's ring or
-    /// cross with a home note's ring around it (a dot's radius is at most
-    /// 0.36 of a string gap), and its gap to the neck.
+    /// cross with a home note's ring around it, and its gap to the neck.
     private var leading: CGFloat {
         let marksBeforeTheNeck = frets.lowerBound == 0 || !muted.isEmpty
-        let widest = stringGap * 0.36 * Self.homeRing * 2 + 10
+        let widest = Self.shownRadius(notesApart: stringGap) * Self.homeRing * 2 + 10
         return namesWidth + (marksBeforeTheNeck ? max(inset, widest) : 8)
     }
 
@@ -79,12 +78,24 @@ public struct FretboardLayout: Sendable {
     /// Where `string` runs along the neck; string 1 is the high E.
     public func y(string: Int) -> CGFloat { inset + CGFloat(string - 1) * stringGap }
 
+    /// The smallest a shown note's dot is drawn where the board has room,
+    /// so the finger or degree in it, drawn about its radius high, reads.
+    public static let smallestRadius: CGFloat = 8
+
     /// A note's radius when drawn as `dot`.
     public func radius(of dot: Dot) -> CGFloat {
-        switch dot {
-        case .shown: min(stringGap, fretWidth) * 0.36
-        case .faded: min(stringGap, fretWidth) * 0.24
+        let apart = min(stringGap, fretWidth)
+        return switch dot {
+        case .shown: Self.shownRadius(notesApart: apart)
+        case .faded: apart * 0.24
         }
+    }
+
+    /// A shown dot's radius where notes are `apart` points apart: about a
+    /// third of that, no smaller than ``smallestRadius``, but never so big
+    /// that a home note's ring meets the next note's dot.
+    private static func shownRadius(notesApart apart: CGFloat) -> CGFloat {
+        min(max(apart * 0.36, smallestRadius), (apart - 1) / (homeRing + 1))
     }
 
     /// How far out a home note's ring is drawn, in its dot's radii: the

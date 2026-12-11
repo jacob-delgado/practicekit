@@ -247,4 +247,35 @@ struct ModalScaleTests {
         #expect(sharps == ["D♭ major", "A♭ major", "F♯ major"])
         #expect(flats == ["G♭ major", "B major"])
     }
+
+    /// A mode and what the fretboard's key says of its diamonds.
+    struct MarkedMode: Sendable, CustomTestStringConvertible {
+        let home: String
+        let mode: Mode
+        let said: String?
+
+        var testDescription: String { "\(home) \(mode.name)" }
+    }
+
+    @Test(arguments: [
+        MarkedMode(
+            home: "G", mode: .mixolydian,
+            said: "F (♭7): the note that turns G major into G Mixolydian"),
+        MarkedMode(
+            home: "D", mode: .dorian, said: "B (♮6): the note that turns D minor into D Dorian"),
+        MarkedMode(
+            home: "B", mode: .locrian,
+            said: "C (♭2) and F (♭5): the notes that turn B minor into B Locrian"),
+        MarkedMode(home: "G", mode: .ionian, said: nil),
+    ])
+    func whatMakesTheModeNamesEachChangedNoteAndWhatItChanges(_ marked: MarkedMode) throws {
+        // Arrange
+        let scale = ModalScale(home: try #require(PitchClass(name: marked.home)), mode: marked.mode)
+
+        // Act
+        let said = scale.whatMakesIt
+
+        // Assert
+        #expect(said == marked.said)
+    }
 }

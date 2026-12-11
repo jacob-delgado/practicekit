@@ -5,12 +5,14 @@ import Theory
 /// shows, drawn as the board draws them, so a beginner can read the board
 /// without being told.
 struct FretboardKey: View {
+    @Environment(\.self) private var environment
+
     /// A mark the board can show.
     enum Mark: Hashable {
         case home, finger
         /// A diamond: the note, or notes, a mode changes from its home's
         /// major or minor.
-        case makesTheMode(notes: Int)
+        case makesTheMode(String)
         /// A square: a note a mode adds to `pentatonic`, when it is named.
         case added(to: String?)
         /// The bright dots of a view that picks some notes out, saying
@@ -26,15 +28,14 @@ struct FretboardKey: View {
         var words: String {
             switch self {
             case .home: "Home note (root)"
-            case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 little"
-            case .makesTheMode(let notes):
-                notes == 1 ? "The note that makes the mode" : "The notes that make the mode"
+            case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 pinky"
+            case .makesTheMode(let words): words
             case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
             case .lit(let words): words
             case .playable: "Click any note to hear it"
             case .openString: "Open string, played without fretting"
             case .faded(let faded, let withOpenStrings):
-                faded.words + (withOpenStrings ? "; a ring left of the nut is an open string" : "")
+                faded.words + (withOpenStrings ? "; one left of the nut is an open string" : "")
             }
         }
     }
@@ -97,25 +98,18 @@ struct FretboardKey: View {
         }
     }
 
-    /// Room for the widest symbol: three swatches when faded rings are
-    /// shown, two otherwise.
-    private var swatchesWidth: CGFloat {
-        marks.contains(.faded(.otherPositions, withOpenStrings: true))
-            || marks.contains(.faded(.restOfTheScale, withOpenStrings: true)) ? 46 : 30
-    }
+    /// Room for the widest symbol: the faded row's two swatches.
+    private var swatchesWidth: CGFloat { 30 }
 
     @ViewBuilder
     private func symbol(of mark: Mark) -> some View {
         switch mark {
-        // Both faded colors, since the board fades its home notes too,
-        // and a faded open string's ring as the board draws it.
-        case .faded(_, let withOpenStrings):
+        // Both faded colors, since the board fades its home notes too; a
+        // faded open string is drawn as the others are.
+        case .faded:
             HStack(spacing: 2) {
-                swatch(HomeMark(fill: 0.25, ring: 0.35))
-                swatch(Circle().fill(Color.accentColor.opacity(0.25)))
-                if withOpenStrings {
-                    swatch(Circle().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 2))
-                }
+                swatch(HomeMark(isFaded: true))
+                swatch(FadedDot())
             }
         default: swatch(shape(of: mark))
         }
@@ -124,18 +118,19 @@ struct FretboardKey: View {
     @ViewBuilder
     private func shape(of mark: Mark) -> some View {
         switch mark {
-        case .home: HomeMark(fill: 1, ring: 1)
+        case .home: HomeMark(isFaded: false)
         case .finger:
             Circle().fill(Color.accentColor)
                 .overlay {
-                    Text("1").font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
+                    Text("1").font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(FretboardView.ink(on: .accentColor, in: environment))
                 }
         case .makesTheMode: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
         case .lit: Circle().fill(Color.accentColor)
         case .playable: Image(systemName: "cursorarrow.click").foregroundStyle(.primary)
         case .openString: Circle().strokeBorder(Color.accentColor, lineWidth: 2)
-        case .faded: Circle().fill(Color.accentColor.opacity(0.25))
+        case .faded: FadedDot()
         }
     }
 
@@ -145,20 +140,36 @@ struct FretboardKey: View {
 }
 
 /// Home as the board draws it: an orange dot inside an orange ring, its
-/// shape saying it as well as its color; `fill` and `ring` are their
-/// opacities, lower for a faded note.
+/// shape saying it as well as its color; faded, a pale dot outlined.
 private struct HomeMark: View {
-    let fill: Double
-    let ring: Double
+    let isFaded: Bool
 
     var body: some View {
         // The ring's line at the swatch's edge, and the dot inside it as
         // much smaller as the board draws it.
-        let dot = (14 - 1.5) / FretboardLayout.homeRing
+        let line: CGFloat = isFaded ? 1 : 1.5
+        let dot = (14 - line) / FretboardLayout.homeRing
         ZStack {
-            Circle().strokeBorder(Color.orange.opacity(ring), lineWidth: 1.5)
-            Circle().fill(Color.orange.opacity(fill)).frame(width: dot, height: dot)
+            Circle().strokeBorder(FretboardView.home, lineWidth: line)
+            Group {
+                if isFaded {
+                    FadedDot(color: FretboardView.home)
+                } else {
+                    Circle().fill(FretboardView.home)
+                }
+            }
+            .frame(width: dot, height: dot)
         }
+    }
+}
+
+/// A faded note as the board draws it: a pale dot, outlined in its color.
+private struct FadedDot: View {
+    var color = Color.accentColor
+
+    var body: some View {
+        Circle().fill(color.opacity(FretboardView.fadedFill))
+            .overlay { Circle().strokeBorder(color, lineWidth: 1) }
     }
 }
 
@@ -178,7 +189,8 @@ private struct Diamond: Shape {
 extension FretboardKey.Mark {
     /// Every mark, for the previews.
     fileprivate static let all: [Self] = [
-        .home, .finger, .makesTheMode(notes: 1), .added(to: "G major pentatonic"),
+        .home, .finger, .makesTheMode("F (♭7): the note that turns G major into G Mixolydian"),
+        .added(to: "G major pentatonic"),
         .lit("Bright: the chord's notes, to land on"), .openString,
         .faded(.otherPositions, withOpenStrings: true),
         .faded(.restOfTheScale, withOpenStrings: false), .playable,
