@@ -8,6 +8,9 @@ struct Click {
     let metronome: MetronomeModel
     /// The song open, whose beats its own click follows.
     let player: PlayerModel?
+    /// The tempo of the session's step, if it has one: a click started
+    /// beside a paused song starts at it, as the bar promises.
+    var stepTempoBPM: Int?
 
     /// Who clicks, as things stand.
     var handOff: ClickHandOff {
@@ -33,7 +36,7 @@ struct Click {
 
     /// The bar's button, or ⌘K.
     func toggle() {
-        make(handOff.pressed())
+        make(handOff.pressed(inAStepAt: stepTempoBPM))
     }
 
     /// The Metronome window's Start or Stop: the song's own click while
@@ -51,16 +54,23 @@ struct Click {
     private func make(_ changes: [ClickHandOff.Change]) {
         for change in changes {
             switch change {
-            case .startMetronome: if !metronome.isRunning { metronome.toggle() }
-            case .startMetronomeAtTheSongsTempo:
-                guard !metronome.isRunning else { break }
-                if let bpm = songsTempo() { metronome.settings.tempoBPM = bpm }
-                metronome.toggle()
+            case .startMetronome: start(at: nil)
+            case .startMetronomeAtTheSongsTempo: start(at: songsTempo())
+            case .startMetronomeAtTheStepsTempo(let bpm): start(at: Double(bpm))
             case .stopMetronome: if metronome.isRunning { metronome.toggle() }
             case .turnSongClickOn: player?.songClick.turnOn()
             case .turnSongClickOff: player?.songClick.turnOff()
             }
         }
+    }
+
+    /// Starts the metronome, unless it clicks already, at `tempo` if there
+    /// is one, else its own. Worked out only to start, as the song's
+    /// tempo, once taken, is kept (``TempoFromSong``).
+    private func start(at tempo: @autoclosure () -> Double?) {
+        guard !metronome.isRunning else { return }
+        if let tempo = tempo() { metronome.settings.tempoBPM = tempo }
+        metronome.toggle()
     }
 
     /// The tempo the song's click plays on its beats; a song whose beats

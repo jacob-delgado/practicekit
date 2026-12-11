@@ -13,7 +13,9 @@ struct ClickControls: View {
     @Environment(MetronomeModel.self) private var metronome
     @Environment(\.openWindow) private var openWindow
 
-    private var click: Click { Click(metronome: metronome, player: player) }
+    private var click: Click {
+        Click(metronome: metronome, player: player, stepTempoBPM: stepTempo)
+    }
 
     var body: some View {
         // As much as fits: everything, with a step's "Click off" said in
