@@ -261,6 +261,7 @@ struct SongFileReadsTests {
 
         // Assert
         #expect(problems.message?.hasSuffix("as sections.damaged.json.") == true)
+        #expect(problems.toShowInFinder.map(\.lastPathComponent) == ["sections.damaged.json"])
         #expect(reads.allowsChange(to: Self.sections, .isNotMade))
     }
 

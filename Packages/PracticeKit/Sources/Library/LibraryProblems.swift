@@ -227,10 +227,14 @@ public final class LibraryProblems {
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
 
-    /// A song's file set aside as damaged: what it held, and its new name.
+    /// A song's file set aside as damaged: what it held, its new name, and
+    /// the folder it was kept in, when known, to show in Finder.
     private struct SetAside {
         let what: String
         let name: String
+        let folder: URL?
+
+        var file: URL? { folder?.appending(path: name) }
     }
 
     /// The song files set aside, each said until dismissed.
@@ -247,22 +251,29 @@ public final class LibraryProblems {
                 + "saved. Connect the drive your library is on and reopen PracticeKit, or choose "
                 + "another library folder."
         }
-        guard let latest = failed.last else {
-            guard !setAside.isEmpty else { return nil }
-            return setAside.map {
-                "Couldn't read \($0.what): its file was damaged, so that part starts empty. "
-                    + "The damaged file is kept beside the song as \($0.name)."
-            }
-            .joined(separator: " ")
-        }
+        guard let latest = failed.last else { return setAsideSentence }
         return latest.sentence + " " + latest.advice
     }
 
+    /// The song files set aside, said in one sentence however many.
+    private var setAsideSentence: String? {
+        guard let first = setAside.first else { return nil }
+        guard setAside.count > 1 else {
+            return "Couldn't read \(first.what): its file was damaged, so that part starts "
+                + "empty. The damaged file is kept beside the song as \(first.name)."
+        }
+        let what = setAside.map(\.what).formatted(.list(type: .and))
+        let names = setAside.map(\.name).formatted(.list(type: .and))
+        return "Couldn't read \(what): their files were damaged, so those parts start empty. "
+            + "The damaged files are kept in their songs' folders as \(names)."
+    }
+
     /// What to show in Finder, as what's said is there: the folders of the
-    /// library that couldn't be opened, or the song file that couldn't be
-    /// read; none otherwise.
+    /// library that couldn't be opened, the song file that couldn't be
+    /// read, or the damaged files set aside; none otherwise.
     public var toShowInFinder: [URL] {
-        guard !isNotOpened, let latest = failed.last else { return [] }
+        guard !isNotOpened else { return [] }
+        guard let latest = failed.last else { return setAside.compactMap(\.file) }
         if let unopened = latest.unopened { return unopened.urls }
         return latest.problem.songFile.map { [$0] } ?? []
     }
@@ -425,7 +436,7 @@ extension LibraryProblems {
         retry: @escaping @MainActor () throws -> Void
     ) {
         if case SongFile.Failure.damaged(let name) = error {
-            return noteDamaged(what, keptAs: name)
+            return noteDamaged(what, keptAs: name, in: file.deletingLastPathComponent())
         }
         say(.songFileNotRead(what, file: file), failedWith: error, retry: retry)
     }
@@ -442,15 +453,16 @@ extension LibraryProblems {
             do {
                 try read()
             } catch SongFile.Failure.damaged(let name) {
-                self?.noteDamaged(what, keptAs: name)
+                self?.noteDamaged(what, keptAs: name, in: file.deletingLastPathComponent())
             }
         }
     }
 
     /// Says that `what`, one of a song's files, was damaged and set aside
     /// beside the song as `name`, found by work that went on without it:
-    /// saving a take over a damaged list of takes, say.
-    public func noteDamaged(_ what: String, keptAs name: String) {
-        setAside.append(SetAside(what: what, name: name))
+    /// saving a take over a damaged list of takes, say. Show in Finder
+    /// selects it in `folder`, the song's, when given.
+    public func noteDamaged(_ what: String, keptAs name: String, in folder: URL? = nil) {
+        setAside.append(SetAside(what: what, name: name, folder: folder))
     }
 }
