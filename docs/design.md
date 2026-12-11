@@ -456,7 +456,12 @@ by the input and output latency; tempo and length lock once a loop exists.
   count it: a loop or another step between ends it. A section looped in
   a step on the whole song counts for that section, not the song, and a
   plain loop for neither. Beside it, the best run so far ("best run today: 3
-  of 5"). Met goals check themselves off.
+  of 5"). Met goals check themselves off. A teacher's goal, accepted from
+  a reply, runs from the day it is taken in until its date, as "by Dec
+  18" means every day until then: on Today each of those days, "By Dec
+  18" beside it, its reps counted across them ("best run so far: 3 of
+  5", minutes added up), and checked off on whichever day its number is
+  reached. One taken in after its date is that day's alone.
 - **Not moving** card when a tempo has not improved for 5 practice days, with
   advice and *Add as today's goal*. The song's tempo is its whole runs';
   a section played alone that is getting faster is the song moving too,
@@ -2306,9 +2311,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   clean in a row at 90 BPM").
 - **Reply:** comments go into the journal, one on all the report's days
   with those days, above them; each suggested goal and progress mark is
-  accepted or declined by the person. A goal accepted is Today's goal of
-  its kind, from the teacher, tracked and checked off as the person's
-  own are; one on a song the person's library has by no such name comes
+  accepted or declined by the person, a goal said with its date ("Ms. Lee
+  suggests a goal by Dec 18: …"). A goal accepted is Today's goal of
+  its kind, from the teacher, until its date, tracked and checked off as
+  the person's own are; one on a song the person's library has by no such name comes
   in words, checked off by hand. A goal or mark names its song as the
   report did, by name; where two songs share it (`Green Day/Basket
   Case`, `Covers/Basket Case`), it is the one the report's sessions
@@ -2467,7 +2473,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `ScaleProgress` | scale, position, gates passed with dates, passed date. A seven-note scale's numbered positions were rebuilt, from three notes a string into its pentatonic box with two notes more, keeping positions 1 to 5's names: the progress on them, the open position's aside, was on shapes never played, so a journal forgets it, with its passes and runs from memory, when it first opens at version 23, and a backup of format 1 restores without it | `Person` |
 | `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |
-| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
+| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done, and for a teacher's goal the day it is due by (`GoalDueDay`, version 27), running from its day until then; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
 | `Lesson` | date, teacher, rating, notes | `Person` |
 | `Note` | day, what broke, what fixed it, how it felt, tags (relaxed, sore, tense, recorded) | `Person` |
 | `HelpTaken` | trigger (misses, stuck, tense, no progress), suggestion taken | `Step` |

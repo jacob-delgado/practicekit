@@ -97,4 +97,71 @@ struct GoalTargetTests {
         // Assert
         #expect(try journal.targets(of: [goal]) == [goal.id: 80])
     }
+
+    @Test func aDueDayGoesWithItsGoal() throws {
+        // Arrange: a teacher's goal from today until next week
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let goal = try journal.addGoal(
+            "Verse by heart", kind: .text, source: .teacher, for: sam, on: Self.noon,
+            by: Self.noon + 7 * 86_400)
+
+        // Act
+        try journal.remove(goal)
+
+        // Assert: no longer on any of its days
+        #expect(try journal.goals(for: sam, on: Self.noon + 86_400).isEmpty)
+        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GoalDueDay>()) == 0)
+    }
+
+    @Test func aDueDayIsBackedUpAndRestored() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let goal = try journal.addGoal(
+            "Verse by heart", kind: .text, source: .teacher, for: sam, on: Self.noon,
+            by: Self.noon + 7 * 86_400)
+        let days = try journal.days(of: [goal])
+
+        // Act
+        let restored = try Journal(url: nil)
+        try restored.restore(
+            JSONDecoder().decode(
+                JournalArchive.self, from: JSONEncoder().encode(journal.archive())))
+
+        // Assert
+        let person = try #require(try restored.people().first)
+        let back = try restored.goals(for: person, on: Self.noon + 3 * 86_400)
+        #expect(back.map(\.text) == ["Verse by heart"])
+        #expect(try restored.days(of: back)[goal.id] == days[goal.id])
+    }
+
+    @Test func aVersion26JournalOpensAndTakesADueDay() throws {
+        // Arrange: a store written by version 26, with Sam
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "VersionTwentySeven-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = Journal.url(inLibrary: folder)
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        do {
+            let schema = Schema(versionedSchema: JournalSchemaV26.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: ModelConfiguration(
+                    schema: schema, url: url, cloudKitDatabase: .none))
+            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
+            try container.mainContext.save()
+        }
+
+        // Act: opened, and a teacher's goal until next week added
+        let journal = try Journal(url: url)
+        let sam = try #require(try journal.people().first)
+        try journal.addGoal(
+            "Verse by heart", kind: .text, source: .teacher, for: sam, on: Self.noon,
+            by: Self.noon + 7 * 86_400)
+
+        // Assert
+        #expect(try journal.goals(for: sam, on: Self.noon + 86_400).count == 1)
+    }
 }

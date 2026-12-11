@@ -235,8 +235,10 @@ extension Journal {
                 predicate: #Predicate { $0.personID == id && $0.answerValue == pending }))
     }
 
-    /// Accepts `suggestion`: a goal joins its day as the reviewer's, with
-    /// its number when it has one; a status becomes the song's.
+    /// Accepts `suggestion` at `date`: a goal is the reviewer's, with its
+    /// number when it has one, from that day until the day it is for, or
+    /// that day alone once that day has passed; a status becomes the
+    /// song's.
     public func accept(
         _ suggestion: ReportSuggestion, for person: Person, at date: Date = .now
     ) throws {
@@ -249,7 +251,7 @@ extension Journal {
             ).first
             try addGoal(
                 suggestion.text, kind: target?.kind ?? .text, target: target?.value,
-                item: target?.item, source: .teacher, for: person, on: suggestion.day ?? date)
+                item: target?.item, source: .teacher, for: person, on: date, by: suggestion.day)
         case .status:
             if let status = SongProgress.Status(rawValue: suggestion.status) {
                 try setStatus(status, of: suggestion.songPath, for: person, at: date)
