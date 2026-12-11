@@ -21,7 +21,10 @@ struct PersonMenu: View {
                 Avatar(person: model.current)
                 // One line, however long the name: the toolbar has no room
                 // for two, and the full name is in the label and the chooser.
+                // Primary, as a borderless button's gray is faint at body
+                // size; dimmed while switching waits for the session.
                 Text(model.current?.name ?? "Nobody").lineLimit(1)
+                    .foregroundStyle(isLocked ? HierarchicalShapeStyle.secondary : .primary)
                 Image(systemName: "chevron.down").font(.caption).accessibilityHidden(true)
             }
         }
@@ -85,14 +88,30 @@ struct PersonMenu: View {
 /// A person's initial in their color.
 struct Avatar: View {
     let person: Person?
+    @Environment(\.self) private var environment
 
     var body: some View {
+        let fill = Self.color(person?.color)
         Text(person?.name.first.map(String.init) ?? "?")
             .font(.caption.bold())
-            .foregroundStyle(.white)
+            .foregroundStyle(Self.ink(on: fill.resolve(in: environment)))
             .frame(width: 22, height: 22)
-            .background(Self.color(person?.color), in: .circle)
+            .background(fill, in: .circle)
             .accessibilityHidden(true)
+    }
+
+    /// Black or white, whichever reads better on `fill` as it is drawn now
+    /// (light or dark, more contrast or not): white on the system green,
+    /// orange or teal falls under 3:1, and the better of the two is always
+    /// at least 4.5:1.
+    private static func ink(on fill: Color.Resolved) -> Color {
+        let components = [fill.linearRed, fill.linearGreen, fill.linearBlue].map {
+            Double(min(max($0, 0), 1))
+        }
+        // WCAG's relative luminance; above this, black contrasts more
+        // than white.
+        let luminance = 0.2126 * components[0] + 0.7152 * components[1] + 0.0722 * components[2]
+        return luminance > 0.179 ? .black : .white
     }
 
     static func color(_ name: String?) -> Color {
@@ -132,12 +151,13 @@ struct PersonSheet: View {
             Text(title).font(.title2.bold())
             Form {
                 LabeledContent("Name") {
-                    TextField("Name", text: $name, prompt: Text("Sam"))
+                    TextField("Name", text: $name, prompt: Text("First name or nickname"))
                         .labelsHidden()
                 }
                 Picker("Role", selection: $role) {
                     Text("Student: practices and keeps a journal").tag(Person.Role.student)
-                    Text("Teacher: reads students' journals and comments").tag(Person.Role.teacher)
+                    Text("Teacher: reads each student's journal and comments on it")
+                        .tag(Person.Role.teacher)
                 }
                 .pickerStyle(.radioGroup)
             }
@@ -199,7 +219,9 @@ private func menuPreview(_ model: PeopleModel, isLocked: Bool = false) -> some V
     menuPreview(PeopleModel(journal: nil, problems: LibraryProblems(), defaults: .previews))
 }
 
-#Preview("Avatars, every color") {
+/// An avatar in each color a person can have, and nobody's.
+@MainActor
+private var everyAvatar: some View {
     HStack {
         Avatar(person: nil)
         ForEach(Person.colors, id: \.self) { color in
@@ -207,6 +229,16 @@ private func menuPreview(_ model: PeopleModel, isLocked: Bool = false) -> some V
         }
     }
     .padding()
+}
+
+#Preview("Avatars, every color") {
+    everyAvatar
+}
+
+#Preview("Avatars, every color, dark") {
+    everyAvatar
+        .background(.background)
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Add a Person: no name yet") {
