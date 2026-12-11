@@ -18,6 +18,10 @@ public struct LooperControl: Equatable, Sendable {
     public var undo = 0
     /// Remove every layer.
     public var clear = 0
+    /// The Record requests left out, up to this count: a layer one armed
+    /// or is recording stops unkept, keeping those recorded, and one not
+    /// armed yet never is.
+    public var recordsDropped = 0
 
     /// Nothing asked yet.
     public init() {}
@@ -131,7 +135,13 @@ public final class LoopTrack {
                 phase = .empty
             }
         }
-        if control.record != applied.record, phase == .empty || phase == .looping,
+        if control.recordsDropped != applied.recordsDropped, phase == .armed || phase == .recording
+        {
+            target = nil
+            phase = layerCount > 0 ? .looping : .empty
+        }
+        if control.record != applied.record, control.record > control.recordsDropped,
+            phase == .empty || phase == .looping,
             layerCount < Self.maximumLayers
         {
             arm(bars: control.bars, bpm: control.bpm)

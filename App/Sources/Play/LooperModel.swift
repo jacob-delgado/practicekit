@@ -1,3 +1,4 @@
+import Accessibility
 import AudioEngine
 import Foundation
 import Observation
@@ -11,6 +12,14 @@ final class LooperModel {
     enum Backing: Hashable {
         case groove(DrumGroove.Style)
         case click
+    }
+
+    /// Off; on, in the rig's engine; or paused as the amp went off, its
+    /// layers kept for the amp coming back on, the layer armed or being
+    /// recorded then left out.
+    enum Power: Equatable {
+        case off, on
+        case paused(droppedLayer: Bool)
     }
 
     var backing = Backing.groove(.rock) {
@@ -29,7 +38,7 @@ final class LooperModel {
     var throughRig = true {
         didSet { play.captureLooper(wet: throughRig) }
     }
-    private(set) var isOn = false
+    private(set) var power = Power.off
     private(set) var phase = LoopTrack.Phase.empty
     private(set) var layers = 0
     private(set) var beat = 0
@@ -45,8 +54,12 @@ final class LooperModel {
     init(play: PlayModel, offline: Bool) {
         self.play = play
         self.offline = offline
-        play.rigStopped = { [weak self] in self?.stop() }
+        play.rigStopped = { [weak self] in self?.pauseWithTheAmp() }
+        play.rigStarted = { [weak self] in self?.resumeWithTheAmp() }
     }
+
+    /// Whether it is on, playing or paused.
+    var isOn: Bool { power != .off }
 
     /// Whether the loop can change tempo or length: not once recorded.
     var isEmpty: Bool { phase == .empty && layers == 0 }
@@ -54,12 +67,9 @@ final class LooperModel {
     /// Starts the looper (and playing, if it wasn't). A rig that can't
     /// start leaves it off, Play saying why.
     func start() {
-        guard !isOn else { return }
+        guard power == .off else { return }
         if !play.isPlaying { play.toggle() }
         guard play.isPlaying else { return }
-        // On before attaching: a rig whose engine can't start again once
-        // rewired stops, and stops the looper with it.
-        isOn = true
         let rate = play.outputSampleRate
         if offline {
             offlineTrack = LoopTrack(sampleRate: rate)
@@ -68,24 +78,58 @@ final class LooperModel {
             self.looper = looper
             play.attach(looper, wet: throughRig)
         }
-        guard isOn else { return }
+        // A rig whose engine couldn't start again once rewired stopped,
+        // Play saying why: with nothing recorded, the looper stays off.
+        guard play.isPlaying else { return takeOut() }
+        power = .on
         sendBacking()
         sendControl()
         poll()
     }
 
-    /// Stops the looper, as asked or as the rig stops.
+    /// Stops the looper and empties it, as asked or as Play is left.
     func stop() {
-        guard isOn else { return }
-        // Off first: taking the looper out can stop the rig, which stops
-        // the looper again.
-        isOn = false
+        guard power != .off else { return }
+        // Off first: taking the looper out can stop the rig, which would
+        // pause the looper.
+        power = .off
+        takeOut()
+    }
+
+    /// Takes the looper out of the rig's engine, emptied.
+    private func takeOut() {
         polling?.cancel()
         play.detachLooper()
         looper = nil
         offlineTrack = nil
         phase = .empty
         layers = 0
+    }
+
+    /// The amp went off, or lost its input: the loop's clock stops with its
+    /// engine, so the looper pauses, keeping its layers, and leaves out the
+    /// layer armed or being recorded, which the guitar no longer reaches.
+    private func pauseWithTheAmp() {
+        guard power == .on else { return }
+        polling?.cancel()
+        let isRecording = phase == .armed || phase == .recording
+        power = .paused(droppedLayer: isRecording)
+        // A Record asked since the last poll is left out too.
+        control.recordsDropped = control.record
+        sendControl()
+        if isRecording { phase = layers > 0 ? .looping : .empty }
+        AccessibilityNotification.Announcement(
+            isRecording
+                ? "Looper paused with the amp. The layer being recorded wasn't kept."
+                : "Looper paused with the amp."
+        ).post()
+    }
+
+    /// The amp came back on: the loop plays on from where it paused.
+    private func resumeWithTheAmp() {
+        guard case .paused = power else { return }
+        power = .on
+        poll()
     }
 
     /// Records the first loop, or overdubs a layer, from the next bar or

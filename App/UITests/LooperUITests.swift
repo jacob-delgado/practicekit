@@ -68,17 +68,52 @@ final class LooperUITests: XCTestCase {
     }
 
     @MainActor
-    func testTurningTheAmpOffStopsTheLooper() throws {
-        // Arrange: a loop being recorded
+    func testTurningTheAmpOffPausesTheLoopUntilItComesBackOn() throws {
+        // Arrange: a loop recorded
         let app = openLooper()
         app.buttons["Record"].click()
+        XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").waitForExistence(timeout: 10))
 
         // Act: the amp off, from the bar
         app.groups["PlayerBar"].buttons["Turn Amp Off"].click()
 
-        // Assert: the looper off with it, never recording with nothing on
-        XCTAssertTrue(app.buttons["Start Looper"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Stop Looper"].exists)
+        // Assert: paused, saying why, the loop kept
+        XCTAssertTrue(
+            status(app, "Paused while the amp is off. Turn the amp on to go on.")
+                .waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stop Looper"].exists)
+
+        // Act: the amp back on, by Space as on Play
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: the loop plays on
+        XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheAmpGoingOffMidRecordingLeavesTheLayerOut() throws {
+        // Arrange: four bars being recorded, over ten seconds
+        let app = openLooper()
+        app.radioButtons["4 bars"].click()
+        app.buttons["Record"].click()
+        XCTAssertTrue(status(app, "Recording…").waitForExistence(timeout: 10))
+
+        // Act: the amp off, from the bar
+        app.groups["PlayerBar"].buttons["Turn Amp Off"].click()
+
+        // Assert: said
+        XCTAssertTrue(
+            status(
+                app,
+                "Paused while the amp is off, and the layer being recorded wasn't kept. Turn the amp on to go on."
+            ).waitForExistence(timeout: 5))
+
+        // Act: the amp back on, by Space as on Play
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: nothing kept to loop, ready to record again
+        XCTAssertTrue(
+            status(app, "Ready: Record starts on the next bar.").waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -90,8 +125,10 @@ final class LooperUITests: XCTestCase {
         // Act: Start Looper, which turns the amp on, refused
         let app = openLooper(library)
 
-        // Assert: still offered, as nothing plays to loop over
-        XCTAssertTrue(app.buttons["Start Looper"].waitForExistence(timeout: 5))
+        // Assert: Play says why, and the looper is still to start, as
+        // nothing plays to loop over
+        XCTAssertTrue(app.buttons["Open Privacy Settings…"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start Looper"].exists)
         XCTAssertFalse(app.buttons["Stop Looper"].exists)
     }
 

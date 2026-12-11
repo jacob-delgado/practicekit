@@ -59,6 +59,11 @@ public final class RigPlayer {
                 disconnectCapture()
                 connectCapture(wet: looperWet)
             }
+        } else {
+            // Started again with a looper paused in it, as the amp comes back
+            // on: the input and the output start apart, so the guitar is
+            // placed afresh by when it is played, as after a rewire.
+            looper?.restartCapture()
         }
         chain.apply(rig)
         if passesThrough { chain.passThrough(true, otherwise: rig) }

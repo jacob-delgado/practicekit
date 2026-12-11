@@ -117,6 +117,84 @@ struct LoopTrackTests {
         #expect(track.phase == .empty)
     }
 
+    @Test func anOverdubDroppedLeavesTheLayersLooping() {
+        // Arrange: a one-bar loop of 0.1s, and 0.2s being overdubbed on it
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: 1_999)
+        [Float](repeating: 0.1, count: 2_000).withUnsafeBufferPointer {
+            track.capture($0, at: 2_000)
+        }
+        Self.render(track, control, frames: 2_500)
+        control.record += 1
+        Self.render(track, control, frames: 2_000)
+        [Float](repeating: 0.2, count: 500).withUnsafeBufferPointer {
+            track.capture($0, at: 6_000)
+        }
+
+        // Act: dropped, as the amp goes off mid-take; then the loop's start
+        control.recordsDropped = control.record
+        Self.render(track, control, frames: 1_500)
+        let heard = Self.render(track, control, frames: 10)
+
+        // Assert: the first layer alone, looping on
+        #expect(track.phase == .looping)
+        #expect(track.layerCount == 1)
+        #expect(abs(heard[0] - 0.1) < 0.000_1)
+    }
+
+    @Test func aFirstRecordingDroppedLeavesTheLooperEmpty() {
+        // Arrange: the first loop armed for the next bar
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: 10)
+
+        // Act
+        control.recordsDropped = control.record
+        Self.render(track, control, frames: 4_000)
+
+        // Assert: nothing recorded, ready to record again
+        #expect(track.phase == .empty)
+        #expect(track.loopFrames == 0)
+        #expect(track.layerCount == 0)
+    }
+
+    @Test func aRecordAskedJustBeforeTheDropNeverArms() {
+        // Arrange: Record asked, not yet taken up by a block
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+
+        // Act: dropped in the same block
+        control.recordsDropped = control.record
+        Self.render(track, control, frames: 4_000)
+
+        // Assert
+        #expect(track.phase == .empty)
+    }
+
+    @Test func aRecordAskedAfterTheDropArms() {
+        // Arrange: a first recording dropped, not yet taken up by a block
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: 10)
+        control.recordsDropped = control.record
+
+        // Act: Record asked again before the next block
+        control.record += 1
+        Self.render(track, control, frames: 10)
+
+        // Assert: the old take left out, the new one waiting for its bar
+        #expect(track.phase == .armed)
+    }
+
     @Test func theGrooveRepeatsOnTheBar() {
         // Arrange: a groove bar with a single hit at its start
         let track = LoopTrack(sampleRate: Self.rate)
