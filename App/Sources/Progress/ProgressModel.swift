@@ -31,12 +31,44 @@ final class ProgressModel {
         }
     }
 
-    /// A measure of getting better: its verdict and what it is built from.
+    /// A measure of getting better: its verdict, the figures behind it,
+    /// and what it is built from, or what starts it.
     struct Measure: Identifiable {
         let name: String
         let trend: Trend
+        /// The figures behind the verdict ("72% → 75% clean"); nil before
+        /// one.
+        let figures: String?
+        /// What it is built from, and from how many; how far it is from a
+        /// verdict; or, with nothing to compare, what starts it.
         let evidence: String
         var id: String { name }
+
+        /// How a measure says what it is built from.
+        struct Wording {
+            /// What it is built from: "Share of reps played clean".
+            let about: String
+            /// What it counts, a plural: "sessions".
+            let things: String
+            /// With nothing to compare, what starts it, a sentence.
+            let toStart: String
+        }
+
+        /// `name`'s measure from `comparison`, with `figures` behind its
+        /// verdict, said as `wording` says.
+        init(name: String, comparison: Comparison, figures: String?, wording: Wording) {
+            self.name = name
+            trend = comparison.trend
+            self.figures = figures
+            evidence =
+                switch comparison.reading {
+                case .nothingYet: "\(wording.about). \(wording.toStart)"
+                case .soFar(let recent, let before):
+                    "\(wording.about): \(Comparison.said(recent: recent, before: before, counting: wording.things))."
+                case .verdict:
+                    "\(wording.about), from \(comparison.recent.count) recent and \(comparison.before.count) earlier \(wording.things)."
+                }
+        }
     }
 
     struct DayMinutes: Identifiable {

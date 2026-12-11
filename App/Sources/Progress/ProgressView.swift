@@ -44,15 +44,9 @@ struct PracticeProgressView: View {
     private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                PageHeader(title: "Progress") {
-                    Picker("Range", selection: $model.range) {
-                        ForEach(ProgressModel.Range.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                }
+                Text("Progress").font(.pageTitle).accessibilityAddTraits(.isHeader)
                 gettingBetter
+                rangeHeader
                 totals
                 BestTempoChart(model: model, songs: songs) { model.refresh(for: person) }
                 MinutesChart(days: model.minutesByDay)
@@ -135,20 +129,46 @@ struct PracticeProgressView: View {
     private var gettingBetter: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Are you getting better?").font(.title2.weight(.semibold))
-            Text("The last 7 days against the 30 before them.")
+            // Its window is fixed, so it says so: the range below is the
+            // charts'.
+            Text(
+                "Always the last 7 days against the 30 before them, whatever range you choose below."
+            )
             ForEach(model.measures) { measure in
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(measure.name).fontWeight(.medium)
                         Text(measure.evidence).font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
-                    // Its words and symbol say "not enough yet"; secondary
-                    // gray at body size fails contrast.
-                    Label(Self.verdict(measure.trend), systemImage: Self.symbol(measure.trend))
+                    VStack(alignment: .trailing, spacing: 2) {
+                        // Its words and symbol say "not enough yet";
+                        // secondary gray at body size fails contrast.
+                        Label(Self.verdict(measure.trend), systemImage: Self.symbol(measure.trend))
+                        if let figures = measure.figures {
+                            Text(figures).font(.caption).monospacedDigit()
+                        }
+                    }
                 }
                 .accessibilityElement(children: .combine)
             }
+        }
+    }
+
+    /// The range, at the head of what it governs: the totals and the
+    /// charts, not the comparison above, whose window is fixed.
+    private var rangeHeader: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Totals and charts").font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Picker("Range", selection: $model.range) {
+                ForEach(ProgressModel.Range.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
         }
     }
 

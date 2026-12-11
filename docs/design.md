@@ -1758,8 +1758,9 @@ suggestion the user takes is recorded.
   journal's does, in place of a stack of empty charts. Otherwise a chart
   with too little to draw says what fills it, and how far there is to go
   where it needs more than one ("1 of 2 sessions so far").
-- Filters: time range (week, 30 days, 12-week block, all) and, for the
-  tempo line, the song or section: *Choose Song or Section…* at the end
+- Filters: time range (week, 30 days, 12-week block, all), at the head
+  of the totals and charts it governs, below *Are you getting better?*,
+  whose window is fixed and says so; and, for the tempo line, the song or section: *Choose Song or Section…* at the end
   of the chart's title row (the title names it, "Harbor Road – Chorus",
   a dash and not a comma, which a song's name may hold) opens a bordered
   list with a search, since the songs grow with the library. The list
@@ -1777,8 +1778,12 @@ suggestion the user takes is recorded.
   own earlier drills, so a hard new pair isn't the old one slipping. Cards right first time is
   each day's share of cards answered right the first time they came up
   that day. Each says *Clearly better*, *Better* or *About the same*
-  (within the person's normal ups and downs) and what it is built from.
-  Below the evidence floor it says *Not enough yet*.
+  (within the person's normal ups and downs), the figures behind it
+  ("72% → 75% clean", "4 of 6 clean, against 3 of 10 before", "4%
+  faster than before") and what it is built from. Below the evidence
+  floor it says *Not enough yet* and how far each span is from it ("1
+  of 3 recent sessions and 4 of 5 earlier so far"); with nothing in
+  either span, no counts of nothing, but what starts it.
 - **Totals:** practiced, the day streak (one day off a week; and the
   longest), sessions, songs by status, cards learned, lessons.
 - **Charts** (hover for values; a table view for each): each day's best
