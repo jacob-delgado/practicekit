@@ -14,10 +14,20 @@ final class LayoutUITests: XCTestCase {
         continueAfterFailure = true
     }
 
+    /// The app with scroll bars always showing, as on CI's Mac and any Mac
+    /// with a mouse: each takes a page's width from what it lays out, so
+    /// a page that fits beside overlay scroll bars can overflow there.
+    @MainActor
+    private static var withScrollBars: XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleShowScrollBars", "Always"]
+        return app
+    }
+
     @MainActor
     func testEveryScreenFitsTheUsualWindow() throws {
         // Arrange
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let app = FixtureLibrary(songs: ["Song A"]).launch(Self.withScrollBars)
 
         // Act & Assert
         try checkEveryScreen(in: app)
@@ -27,7 +37,8 @@ final class LayoutUITests: XCTestCase {
     func testEveryScreenFitsTheSmallestWindow() throws {
         // Arrange: 90% of 800 by 600 is under the window's minimum, so the
         // window opens at that minimum
-        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch(
+            Self.withScrollBars)
 
         // Act & Assert
         try checkEveryScreen(in: app)
@@ -36,7 +47,8 @@ final class LayoutUITests: XCTestCase {
     @MainActor
     func testEveryScreenFitsTheSmallestWindowWithTheRigOn() throws {
         // Arrange: the bar at its fullest, the rig's controls in it
-        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch(
+            Self.withScrollBars)
         let play = app.outlines["Songs"].staticTexts["Play"]
         XCTAssertTrue(play.waitForExistence(timeout: 10))
         // The window settles at its minimum size before the click lands.
