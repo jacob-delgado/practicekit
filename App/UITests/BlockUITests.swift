@@ -28,7 +28,9 @@ final class BlockUITests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(week.waitForExistence(timeout: 10))
         let said = week.value as? String ?? ""
-        XCTAssertTrue(said.hasSuffix("song Song 120: 5 clean in a row at 120 of 120 BPM"), said)
+        XCTAssertTrue(
+            said.hasSuffix("song Song 120, new this week: 5 clean in a row at 120 BPM, full speed"),
+            said)
         XCTAssertFalse(said.contains("scale"), said)
     }
 
@@ -58,7 +60,7 @@ final class BlockUITests: XCTestCase {
         XCTAssertTrue(said.contains("1 short day"), said)
         XCTAssertTrue(
             said.hasSuffix(
-                "song Song Parts 120: Chorus alone 5 clean in a row at 120 of 120 BPM, the whole song not yet"
+                "song Song Parts 120, new this week: Chorus alone 5 clean in a row at 120 BPM, full speed, the whole song not yet"
             ), said)
     }
 

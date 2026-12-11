@@ -1707,9 +1707,14 @@ suggestion the user takes is recorded.
   passed by the week's end ("2 of 3"; the scale of the week's last pass,
   or the path's next scale), not a tempo, since two notes a click at 60
   outplays one at 80; and the song practiced longest, with its tempo
-  for 5 clean in a row as a share of its full speed ("86%", read out as
+  for 5 clean in a row as a percent of its full speed ("86%", read out as
   "Harbor Road: 5 clean in a row at 79 of 92 BPM"), Progress's measure,
-  since one lucky run would overstate it. Longest, by the time in its
+  since one lucky run would overstate it. Below full speed it is never
+  rounded up to 100%, which would read as there; at or past it, "Full"
+  (hover and VoiceOver: "96 BPM, past full speed (92)"), as 104% read
+  as a figure to beat. The song's name, cut to the week's width, sits
+  under the week a new song began (read out as "song Harbor Road, new
+  this week"), so a figure that drops for it isn't read as ground lost. Longest, by the time in its
   steps, pauses left out: clean runs favor a song already known and reps
   a short loop, and an older song played faster can't hide the one being
   learned. A
@@ -1726,7 +1731,8 @@ suggestion the user takes is recorded.
   weeks sit in one row when they fit, else in two or three. The legend,
   at callout size, draws each bar as the weeks do, the gray of a day
   without practice too, and says what parentheses and no figure mean
-  (each cause of no figure on a line of its own), that a short day
+  (each cause of no figure on a line of its own), what Full and the
+  name under a week mean, that a short day
   under 10 minutes still counts as a practice day, and the scale's
   figure as "how many parts of its test were passed", not "gate parts";
   VoiceOver reads it; it folds under What the bars and numbers mean,

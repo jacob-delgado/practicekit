@@ -395,4 +395,24 @@ struct BlockWeekFigureTests {
         // Assert: not another song's figure in its place
         #expect(song == nil)
     }
+
+    @Test(arguments: [
+        (84, 92, "91%", "84 of 92 BPM"),
+        (91, 92, "99%", "91 of 92 BPM"),
+        (92, 92, "Full", "92 BPM, full speed"),
+        (96, 92, "Full", "96 BPM, past full speed (92)"),
+    ])
+    func aSongsTempoIsSaidAgainstItsFullSpeed(
+        bpm: Int, fullSpeed: Int, figure: String, said: String
+    ) throws {
+        // Arrange
+        let tempo = SongTempo(path: "A", bpm: bpm, fullSpeedBPM: fullSpeed)
+
+        // Act
+        let share = try #require(tempo.fullSpeedShare)
+
+        // Assert: never 100% below it, nor over 100% past it
+        #expect(share.figure == figure)
+        #expect(tempo.said == said)
+    }
 }
