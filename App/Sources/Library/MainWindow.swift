@@ -513,7 +513,9 @@ extension MainWindow {
         case .progress:
             PracticeProgressView(model: progress, person: people.current, songs: library.songs)
         case .journal:
-            JournalView(model: journalScreen, person: people.current, songs: library.songs)
+            JournalView(
+                model: journalScreen, person: people.current, songs: library.songs,
+                startSession: planSession)
         case .importSongs:
             ImportView(model: imports)
         case .song, nil:

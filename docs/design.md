@@ -1563,8 +1563,10 @@ suggestion the user takes is recorded.
   out as "Chorus alone 5 clean in a row at 72 of 92 BPM, the whole song
   not yet"), so section work isn't a lost week nor a clean song; a week
   of plain loops alone has the song's time but no figure. The legend,
-  at callout size, says what parentheses and no figure mean, and
-  VoiceOver reads it; it folds under What the bars and numbers mean,
+  at callout size, says what parentheses and no figure mean (each cause
+  of no figure on a line of its own), that a short day under 10 minutes
+  still counts as a practice day, and the scale's figure as "how many
+  parts of its test were passed", not "gate parts"; VoiceOver reads it; it folds under What the bars and numbers mean,
   closed until opened and then kept open, as once read it's in the way.
   Weeks
   that hit the goal circled. Under the weeks, a line for each figure
@@ -1591,6 +1593,10 @@ suggestion the user takes is recorded.
   Today as a Lesson Day*) on Today or the Journal; the calendar's caption
   names all three. Each title is a verb, as the HIG asks of a button.
 - *Share report…* and *Open a report…* in the toolbar.
+
+- **An empty month** says "No practice this month yet. Sessions you
+  finish appear here.", with **Start Today's Session**, which goes to
+  Today to plan one.
 
 ### Progress
 

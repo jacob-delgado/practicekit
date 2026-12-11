@@ -11,6 +11,8 @@ struct JournalView: View {
     @Bindable var model: JournalModel
     let person: Person?
     let songs: [Song]
+    /// Goes to Today to start a session.
+    let startSession: () -> Void
 
     var body: some View {
         ScrollViewReader { scroller in
@@ -41,7 +43,9 @@ struct JournalView: View {
                 }
                 daysHeader
                 if model.entryDates.isEmpty {
+                    // An empty month says what fills it, and goes there.
                     Text("No practice this month yet. Sessions you finish appear here.")
+                    Button("Start Today's Session", action: startSession)
                 } else {
                     ForEach(model.entryDates, id: \.self) { date in
                         if let day = model.day(date) {
@@ -453,7 +457,8 @@ private struct QuizDayRow: View {
 #Preview("A month of practice") {
     let library = PreviewLibrary.practiced()
     return JournalView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        startSession: {}
     )
     .frame(width: 760, height: 900)
 }
@@ -461,7 +466,8 @@ private struct QuizDayRow: View {
 #Preview("A month of practice, dark") {
     let library = PreviewLibrary.practiced()
     return JournalView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        startSession: {}
     )
     .frame(width: 760, height: 900)
     .preferredColorScheme(.dark)
@@ -471,8 +477,10 @@ private struct QuizDayRow: View {
     let library = PreviewLibrary.practiced()
     let model = JournalModel.preview(library)
     model.expandAll()
-    return JournalView(model: model, person: library.person, songs: PreviewLibrary.songs)
-        .frame(width: 760, height: 900)
+    return JournalView(
+        model: model, person: library.person, songs: PreviewLibrary.songs, startSession: {}
+    )
+    .frame(width: 760, height: 900)
 }
 
 #Preview("A lesson day, rated, open") {
@@ -482,14 +490,17 @@ private struct QuizDayRow: View {
         model.rateLesson(day, .aboutRight, for: library.person)
     }
     model.expandAll()
-    return JournalView(model: model, person: library.person, songs: PreviewLibrary.songs)
-        .frame(width: 760, height: 900)
+    return JournalView(
+        model: model, person: library.person, songs: PreviewLibrary.songs, startSession: {}
+    )
+    .frame(width: 760, height: 900)
 }
 
 #Preview("No practice yet") {
     let library = PreviewLibrary.empty()
     return JournalView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        startSession: {}
     )
     .frame(width: 760, height: 900)
 }
