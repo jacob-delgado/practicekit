@@ -299,18 +299,7 @@ private struct ImportRow: View {
         case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
         case .alreadyInLibrary: "Already in your library"
         case .stopped: "Stopped"
-        case .failed(let failure): Self.sentence(for: failure)
-        }
-    }
-
-    private static func sentence(for failure: ImportFailure) -> String {
-        switch failure {
-        case .notAudio: "PracticeKit can't import this kind of file."
-        case .unreadable: "This file isn't audio PracticeKit can read."
-        case .silent: "This file has no sound in it."
-        case .modelUnavailable:
-            "The separation model could not be loaded. Import again to download it again."
-        case .unexpected: "Something went wrong while importing. Import it again to retry."
+        case .failed(let failure): failure.explanation
         }
     }
 }

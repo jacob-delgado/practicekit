@@ -28,6 +28,18 @@ public enum ImportFailure: Error, Equatable, Sendable {
         }
     }
 
+    /// The sentence the import screen shows, and VoiceOver says.
+    public var explanation: String {
+        switch self {
+        case .notAudio: "PracticeKit can't import this kind of file."
+        case .unreadable: "This file isn't audio PracticeKit can read."
+        case .silent: "This file has no sound in it."
+        case .modelUnavailable:
+            "The separation model could not be loaded. Import again to download it again."
+        case .unexpected: "Something went wrong while importing. Import it again to retry."
+        }
+    }
+
     /// Whether importing the same file again could end differently.
     public var canTryAgain: Bool {
         switch self {
