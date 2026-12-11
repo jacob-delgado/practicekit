@@ -247,4 +247,36 @@ struct ModalScaleTests {
         #expect(sharps == ["D♭ major", "A♭ major", "F♯ major"])
         #expect(flats == ["G♭ major", "B major"])
     }
+
+    @Test func aModePlaysItsParentKeysNotes() {
+        // Arrange
+        let gMixolydian = ModalScale(home: PitchClass(7), mode: .mixolydian)
+
+        // Act
+        let playsCMajors = gMixolydian.playsTheNotes(of: Key(PitchClass(0)))
+        let playsGMajors = gMixolydian.playsTheNotes(of: Key(PitchClass(7)))
+
+        // Assert
+        #expect(playsCMajors)
+        #expect(!playsGMajors)
+    }
+
+    /// A song on G that isn't in G major, listed with G major by its home.
+    @Test(arguments: [
+        (Mode.mixolydian, 7, true),
+        (Mode.aeolian, 7, true),
+        (Mode.dorian, 7, true),
+        (Mode.ionian, 7, false),
+        (Mode.mixolydian, 9, false),
+    ])
+    func aModeOnAKeysTonicSharesOnlyItsHome(mode: Mode, home: Int, sharesOnlyTheHome: Bool) {
+        // Arrange
+        let scale = ModalScale(home: PitchClass(home), mode: mode)
+
+        // Act
+        let shares = scale.sharesOnlyTheHome(of: Key(PitchClass(7)))
+
+        // Assert
+        #expect(shares == sharesOnlyTheHome)
+    }
 }

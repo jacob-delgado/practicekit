@@ -127,13 +127,10 @@ struct LearnView: View {
     private var panel: some View {
         switch model.showing {
         case .keys:
+            let keyed = songs.compactMap { song in songKeys[song.id].map { (song: song, key: $0) } }
             KeyDetail(
-                model: model,
-                songs: songs.compactMap { song in
-                    songKeys[song.id].flatMap { key in
-                        key.parent.tonic == model.key.tonic ? (song, key) : nil
-                    }
-                },
+                model: model, songs: keyed.filter { $0.key.playsTheNotes(of: model.key) },
+                homeSongs: keyed.filter { $0.key.sharesOnlyTheHome(of: model.key) },
                 openSong: openSong)
         case .modes:
             ModePanel(model: model, practice: practice)
