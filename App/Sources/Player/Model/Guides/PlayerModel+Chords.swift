@@ -24,6 +24,14 @@ extension PlayerModel {
         heardKey.behind(capo: yourCapo + (yourTuning.shapesOffset ?? 0))
     }
 
+    /// A chord by the shape to play, and by what it sounds as when the
+    /// two differ, with a capo or a tuning of the person's: "G (sounds A)".
+    func bothNames(of chord: Chord) -> String {
+        let shape = shapesKey.name(of: chord)
+        let heard = heardKey.name(of: chord)
+        return shape == heard ? shape : "\(shape) (sounds \(heard))"
+    }
+
     /// "Shapes for capo 2", "Shapes for E♭ standard (half step down)", or
     /// nil when the shapes are named as heard.
     var shapesCaption: String? {
