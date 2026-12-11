@@ -19,8 +19,12 @@ struct SetlistPlayback: ViewModifier {
                 model.onFinished = { run.songEnded() }
             }
             .onChange(of: run == nil) {
-                // Left: the song's end no longer moves a setlist on.
-                if run == nil { model.onFinished = nil }
+                // Left: the song's end no longer moves a setlist on, and
+                // the speed is the practice speed again.
+                if run == nil {
+                    model.onFinished = nil
+                    model.returnToSavedSpeed()
+                }
             }
             .onChange(of: model.phase) {
                 guard model.phase == .ready, let run, run.takeStart() else { return }

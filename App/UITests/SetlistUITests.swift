@@ -85,9 +85,14 @@ final class SetlistUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "At full speed.").exists)
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10))
 
-        // Act: stop the setlist, leave the song and come back
+        // Act: stop the setlist
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Setlist"].waitForNonExistence(timeout: 5))
+
+        // Assert: back at its practice speed
+        XCTAssertTrue(app.staticTexts["75%"].waitForExistence(timeout: 5), "75% again")
+
+        // Act: leave the song and come back
         app.typeKey(.upArrow, modifierFlags: .option)  // a change, so the song's setup is saved
         app.outlines["Songs"].staticTexts["Song B"].click()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
