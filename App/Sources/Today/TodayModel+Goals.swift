@@ -240,7 +240,7 @@ extension TodayModel {
             try journal.addGoal(
                 text, kind: kind, target: target, item: item, source: .person, for: person,
                 on: day)
-            refresh(for: person)
+            refreshIfShowing(person)
         }
         newGoal = ""
         newGoalTarget = nil
@@ -257,7 +257,7 @@ extension TodayModel {
             try journal.addGoal(
                 goal.text, kind: goal.kind, target: goal.target, item: goal.item?.key,
                 source: .suggested, for: person, on: day)
-            refresh(for: person)
+            refreshIfShowing(person)
         }
     }
 
@@ -293,7 +293,7 @@ extension TodayModel {
         let isDone = !goal.isDone
         problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [self] in
             try journal.setDone(goal, isDone)
-            refresh(for: person)
+            refreshIfShowing(person)
         }
     }
 
@@ -301,7 +301,7 @@ extension TodayModel {
         guard let journal else { return }
         problems.attempt(.couldNot("remove your goal")) { [self] in
             try journal.remove(goal)
-            refresh(for: person)
+            refreshIfShowing(person)
         }
     }
 }

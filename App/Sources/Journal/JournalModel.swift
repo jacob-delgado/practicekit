@@ -43,6 +43,8 @@ final class JournalModel {
     private let journal: Journal?
     private let problems: LibraryProblems
     private let calendar = Calendar.current
+    /// Whose practice the screen shows, as last refreshed.
+    private var personShown: UUID?
 
     init(journal: Journal?, problems: LibraryProblems, now: Date = .now) {
         self.journal = journal
@@ -84,14 +86,23 @@ final class JournalModel {
     }
 
     func refresh(for person: Person?) {
+        personShown = person?.id
         guard let journal, let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
             days = []
             return
         }
         problems.attempt(.notRead("this month's practice")) { [self] in
+            guard personShown == person.id else { return }
             try load(for: person, from: journal, in: interval, now: .now)
         }
+    }
+
+    /// Reads `person`'s month again after work for them, while the screen
+    /// shows them still: work Try Again redoes after it moved on to
+    /// someone else saves for them, and leaves the screen as it is.
+    private func refreshIfShowing(_ person: Person) {
+        if personShown == person.id { refresh(for: person) }
     }
 
     /// Reads `person`'s practice in the month `interval`, and their block
@@ -180,7 +191,7 @@ final class JournalModel {
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
             let isLesson = try journal.lesson(on: date, for: person, calendar: calendar) == nil
             try journal.setLessonDay(isLesson, on: date, for: person, calendar: calendar)
-            refresh(for: person)
+            refreshIfShowing(person)
         }
     }
 
@@ -192,7 +203,7 @@ final class JournalModel {
             let note = try journal.lesson(on: date, for: person, calendar: calendar)?.note ?? ""
             try journal.rateLesson(
                 on: date, for: person, feeling: feeling, note: note, calendar: calendar)
-            refresh(for: person)
+            refreshIfShowing(person)
         }
     }
 
