@@ -24,7 +24,7 @@ struct ClickControls: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 full
-                if let stepTempo, !metronome.isRunning {
+                if let stepTempo = click.handOff.stepTempoUnheard(stepTempo) {
                     Text("This step plays at \(stepTempo) BPM")
                 }
             }
@@ -99,10 +99,11 @@ struct ClickControls: View {
     }
 
     /// "Click off: this step plays at 80 BPM", in a step with a tempo
-    /// whose click is off.
+    /// whose click is off, as the button says Start.
     private var offInStep: String? {
-        guard let stepTempo, !metronome.isRunning else { return nil }
-        return "Click off: this step plays at \(stepTempo) BPM"
+        click.handOff.stepTempoUnheard(stepTempo).map {
+            "Click off: this step plays at \($0) BPM"
+        }
     }
 
     /// "Click: 92 BPM, on the song's beats", the tempo the click plays
@@ -240,6 +241,16 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
 
 #Preview("On the song's beats, clicking") {
     clickPreview(player: songWithBeats(clicking: true), metronome: MetronomeModel(offline: true))
+}
+
+#Preview("A plain click over a paused song, at its tempo") {
+    clickPreview(player: songWithBeats(clicking: false), metronome: clickingMetronome())
+}
+
+#Preview("A step's tempo beside a song whose click is on") {
+    clickPreview(
+        stepTempo: 80, player: songWithBeats(clicking: true),
+        metronome: MetronomeModel(offline: true))
 }
 
 #Preview("Narrow: the button and the tempo") {
