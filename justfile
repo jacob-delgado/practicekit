@@ -19,6 +19,8 @@ coverage_min_lines := "80"
 coverage_min_regions := "70"
 # The app's own code (App/Sources), as the UI tests exercise it.
 app_coverage_min_lines := "80"
+# The app the UI tests launch, as the system shows it running.
+app_executable := derived_data + "/Build/Products/Debug/PracticeKit.app/Contents/MacOS/PracticeKit"
 xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data
 # A hung UI test fails on its own after three minutes, with a spindump.
 ui_test_flags := "-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180"
@@ -58,7 +60,7 @@ build: gen
 #
 # Build the app, open it on a small library, and fail if it stays busy
 check-launch: build
-    scripts/check-app-settles.sh "{{ derived_data }}/Build/Products/Debug/PracticeKit.app/Contents/MacOS/PracticeKit"
+    scripts/check-app-settles.sh "{{ app_executable }}"
 
 # Release optimizes across modules, which crashed the compiler where
 # Debug built cleanly (0.2.0 and 0.2.1 never shipped), so CI builds both.
@@ -112,9 +114,10 @@ test-ui: check-launch
 test-ui-only +tests: check-launch
     {{ xcodebuild }} test -quiet {{ ui_test_flags }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
 
-# One of several parts of the UI tests, as CI runs them side by side, keeping its coverage
+# One of several parts of the UI tests, as CI runs them side by side, keeping its coverage,
+# and samples of an app a hung test left stuck (tmp/hang-samples)
 test-ui-shard shard shards: check-launch
-    only="$(scripts/ui-test-shard.sh {{ shard }} {{ shards }} | sed 's|^|-only-testing:PracticeKitUITests/|')"; {{ xcodebuild }} test -quiet {{ ui_test_flags }} ${only}
+    scripts/sample-hung-app.sh "{{ app_executable }}" tmp/hang-samples & watcher=$!; trap 'kill "${watcher}" 2>/dev/null || true' EXIT; only="$(scripts/ui-test-shard.sh {{ shard }} {{ shards }} | sed 's|^|-only-testing:PracticeKitUITests/|')"; {{ xcodebuild }} test -quiet {{ ui_test_flags }} ${only}
     xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/ui-coverage-{{ shard }}.json
     scripts/check-ui-test-leftovers.sh
 
