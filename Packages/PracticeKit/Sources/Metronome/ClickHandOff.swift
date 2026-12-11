@@ -88,6 +88,15 @@ public enum ClickHandOff: Equatable, Sendable {
         }
     }
 
+    /// In a session step with a tempo, `stepTempoBPM`, while the click
+    /// shown is off: the bar says "Click off: this step plays at 80 BPM",
+    /// as its button says Start. Nil with no step tempo, or while the
+    /// button says Stop.
+    public func stepTempoUnheard(_ stepTempoBPM: Int?) -> Int? {
+        guard let stepTempoBPM, !isClicking else { return nil }
+        return stepTempoBPM
+    }
+
     /// The bar's button, or ⌘K: the click shown starts or stops. Started
     /// over a paused song, it is heard at once, at the song's tempo.
     /// Stopping the metronome over a paused song turns the song's click

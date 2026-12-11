@@ -163,4 +163,40 @@ struct ClickHandOffTests {
         // Assert
         #expect(changes.isEmpty)
     }
+
+    @Test(arguments: [
+        ClickHandOff.metronome(isRunning: false), .songPaused(clickIsOn: false),
+        .songPlaying(clickIsOn: false, metronomeAlsoClicks: true),
+    ])
+    func aStepsTempoIsSaidWhileTheClickShownIsOff(handOff: ClickHandOff) {
+        // Act
+        let said = handOff.stepTempoUnheard(80)
+
+        // Assert
+        #expect(said == 80)
+    }
+
+    @Test(arguments: [
+        ClickHandOff.metronome(isRunning: true), .songPaused(clickIsOn: true),
+        .songPlaying(clickIsOn: true, metronomeAlsoClicks: false),
+        .metronomeOverPausedSong(songClickIsOn: false),
+    ])
+    func aStepsTempoIsNotSaidWhileTheButtonSaysStop(handOff: ClickHandOff) {
+        // Act
+        let said = handOff.stepTempoUnheard(80)
+
+        // Assert: the button's words and its value agree
+        #expect(said == nil)
+    }
+
+    @Test func withNoStepTempoNothingIsSaid() {
+        // Arrange
+        let handOff = ClickHandOff.metronome(isRunning: false)
+
+        // Act
+        let said = handOff.stepTempoUnheard(nil)
+
+        // Assert
+        #expect(said == nil)
+    }
 }
