@@ -639,3 +639,13 @@ extension PlayerModel {
         return .speakers
     }
 }
+
+extension PlayerModel {
+    /// Slower or Faster, a step of the practice method's tempos at a time.
+    func nudgeSpeed(_ nudge: SpeedNudge) {
+        let fullSpeed = song.info.fullSpeedBPM
+        speed = SongSettings.speed(
+            speed, nudged: nudge, stepBPM: AppSettings.rules.tempoUp(forFullSpeed: fullSpeed),
+            fullSpeedBPM: fullSpeed)
+    }
+}

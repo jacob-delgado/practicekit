@@ -1325,7 +1325,11 @@ suggestion the user takes is recorded.
   Tempo…*; once confirmed, *Change Tempo…*; with none found, "Not
   found" and *Set Tempo…*. Each opens *Song Tempo* (⌥⌘B). The speed
   goes from 25% to 125%, and reads "100% · 92 BPM", the tempo the speed
-  plays the song at, "about" while it is estimated.
+  plays the song at, "about" while it is estimated. With a tempo, the
+  slider stops on every whole BPM, and *Slower* and *Faster* (− and =, a
+  pedal's too) move a step of the method's tempos, counted from full
+  speed (6 BPM on a 120 BPM song: 114, 108), so the coach's next tempo
+  is a press away and full speed is always a stop; without one, 5%.
   The sheet opens saying the tempo is how many times a minute the foot
   taps, that the click follows it when it can and Progress measures
   runs against it, and that it doesn't change how fast the song plays
