@@ -233,4 +233,31 @@ final class SessionFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["92%"].waitForExistence(timeout: 2))
     }
+
+    @MainActor
+    func testAPedalOnAnotherScreenMarksNoRunOfASongWhoseTracksWentThere() throws {
+        // Arrange: on Song A's step, then over to Play, where Song A's
+        // separated tracks are deleted in Settings
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: "Song A")
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        goToPlay(app)
+        app.typeKey(",", modifierFlags: .command)
+        app.toolbars.buttons["Library"].click()
+        app.buttons["Delete Tracks of Song A"].click()
+        app.buttons["Delete Tracks"].click()
+        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+
+        // Act: Clean, as a MIDI pedal sends it, then back to the session
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Pedal: Clean"].click()
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: the cold run is still to come, so nothing was recorded
+        XCTAssertTrue(app.buttons["Import Again…"].waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts[
+                "Cold run first: play Song A once, before practicing it. A miss is normal: it shows what to work on today."
+            ].exists)
+    }
 }

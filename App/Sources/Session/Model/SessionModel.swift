@@ -169,8 +169,8 @@ final class SessionModel {
     }
 
     /// The library's songs that can play, by path: those at the start, kept
-    /// current by the session's view, so a song whose files go mid-session
-    /// stops taking runs.
+    /// current by the window on every screen, so a song whose files go
+    /// mid-session stops taking runs, from a pedal on any screen too.
     var playableSongPaths: Set<String>
     /// Songs the player couldn't open, by path: tracks that can't be read,
     /// or sound that won't start.

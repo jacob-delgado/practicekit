@@ -92,6 +92,7 @@ struct SessionPresentation: ViewModifier {
             }
             .modifier(SessionQuestions(flow: flow))
             .modifier(KeepsWhatWasPracticed(flow: flow))
+            .modifier(FollowsWhatCanPlay(flow: flow, songs: songs))
             .modifier(LoadsTheLeftOffTempo(flow: flow, player: player))
             // Focus belongs to the session's screen: turning it on goes
             // there, and leaving the screen turns it off. So do Choose
@@ -174,6 +175,20 @@ private struct KeepsWhatWasPracticed: ViewModifier {
                 (note.object as? UUID).map(flow.personWillBeRemoved)
             }
             .onDisappear { flow.interrupt() }
+    }
+}
+
+/// The session knows which of the library's songs can play on every
+/// screen, not only its own: a pedal's Clean on another marks no run of a
+/// song whose tracks were deleted there.
+private struct FollowsWhatCanPlay: ViewModifier {
+    let flow: SessionFlow
+    let songs: [Song]
+
+    func body(content: Content) -> some View {
+        content.onChange(of: songs) { _, songs in
+            flow.session?.playableSongPaths = Set(songs.filter(\.isPlayable).map(\.relativePath))
+        }
     }
 }
 
