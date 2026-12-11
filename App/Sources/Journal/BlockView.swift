@@ -186,9 +186,12 @@ private struct BlockLegend: View {
                 .accessibilityLabel("A ringed week number: \(goalDays) or more practice days")
             }
             Text(
-                "A full day is 10 minutes or more, or a lesson. Any practice counts, even 5 minutes."
+                "A full day is 10 minutes or more, or a lesson. A short day, under 10 minutes, "
+                    + "still counts as a practice day."
             )
-            FigureKey(kind: .scale, meaning: "Scale: gate parts passed by the week's end")
+            FigureKey(
+                kind: .scale,
+                meaning: "Scale: how many parts of its test were passed by the week's end")
             FigureKey(
                 kind: .song,
                 meaning:
@@ -197,9 +200,16 @@ private struct BlockLegend: View {
             Text(
                 "In parentheses, as (78%): the whole song never played \(inARow) clean in a row that week, so its best section played on its own."
             )
-            Text(
-                "No figure: no scale that week; neither the song nor a section played \(inARow) clean in a row (a loop on its own doesn't count); or the song's tempo isn't known."
-            )
+            // One cause a line, where one sentence of three clauses hid them.
+            Text("No figure, when:")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("• no scale was practiced that week;")
+                Text(
+                    "• neither the song nor a section was played \(inARow) clean in a row "
+                        + "(a loop on its own doesn't count);")
+                Text("• or the song's tempo isn't known.")
+            }
+            .padding(.leading, 8)
         }
         .font(.callout)
         .fixedSize(horizontal: false, vertical: true)
@@ -252,7 +262,7 @@ private struct WeekCell: View {
         var parts = [days(week.fullDays, "full"), days(week.shortDays, "short")]
         if let scale {
             parts.append(
-                "scale \(scale.step.scale.name) in \(scale.step.placeName): \(scale.partsPassed) of \(scale.parts) gate parts passed"
+                "scale \(scale.step.scale.name) in \(scale.step.placeName): \(scale.partsPassed) of \(scale.parts) parts of its test passed"
             )
         }
         if let song, let songName {
