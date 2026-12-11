@@ -410,6 +410,27 @@ private struct LoopBarsSheet: View {
         .showingProblems(of: model)
 }
 
+#Preview("A tab, Key moved up 2 frets") {
+    let model = PlayerModel.preview(withFilesIn: "Tab") { folder in
+        let (setting, _) = try SongTab.adopt(
+            Data(PlayerModel.previewTab.utf8), named: "Harbor Road.musicxml", in: folder)
+        try setting.save(to: folder)
+        // A bar each of G, D, Em and C, as the tab picks them out.
+        let changes = ["G", "D", "Em", "C"].enumerated().compactMap { bar, symbol in
+            Chord(symbol: symbol).map {
+                ChordTimeline.Change(time: PlayerModel.previewBeats[bar * 4], chord: $0)
+            }
+        }
+        try ChordTimeline(changes: changes).save(to: folder)
+    }
+    model.tabLane.beats = PlayerModel.previewBeats
+    model.keyShift = .up(2)
+    return TabPanel(model: model)
+        .frame(width: 720)
+        .padding()
+        .showingProblems(of: model)
+}
+
 #Preview("Loop bars") {
     LoopBarsSheet(bars: 32) { _, _ in }
 }
