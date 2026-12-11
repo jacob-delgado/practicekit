@@ -86,6 +86,14 @@ public struct HeardKey: Equatable, Sendable {
         return "\(Self.name(of: heard)) (\(move))"
     }
 
+    /// The key as a guitarist names it, for a list of songs: "G", "E
+    /// minor", "A (up 2 frets)" moved from G; with the recording's key
+    /// unknown only the move, "down 1 fret", and nil when it isn't moved.
+    public var named: String? {
+        guard shift == .none else { return phrase }
+        return heard.map(Self.name(of:))
+    }
+
     /// The key for VoiceOver: "Original", "A, up 2 frets" for a song in G,
     /// or "Down 1 fret" when the recording's key isn't known.
     public var spoken: String {
