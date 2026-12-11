@@ -3,6 +3,19 @@ import Testing
 import Theory
 
 struct CardsTests {
+    @Test func theChordNotesDeckStartsOnTheOpenChords() {
+        // Act
+        let order = Cards.chordNotesInDailyOrder(on: Date(timeIntervalSince1970: 0))
+
+        // Assert: the eight open chords a beginner plays first, then the
+        // rest of the 24
+        let open = ["E", "Em", "A", "Am", "D", "Dm", "G", "C"].map {
+            "Which notes are in the \($0) chord?"
+        }
+        #expect(Set(order.prefix(8).map(\.prompt)) == Set(open))
+        #expect(order.count == 24)
+    }
+
     @Test func theFretboardDeckStartsOnTheLowEThenTheAString() {
         // Act
         let order = Cards.fretboardInDailyOrder(on: Date(timeIntervalSince1970: 0))
@@ -43,7 +56,8 @@ struct CardsTests {
         #expect(answer("What is the relative minor of C major?") == "A minor")
         #expect(answer("What is the V chord in G major?") == "D")
         #expect(answer("What is the IV chord in F major?") == "B♭")
-        #expect(answer("Which notes are in Am?") == "A C E")
+        #expect(answer("Which notes are in the Am chord?") == "A C E (root, ♭3rd, 5th)")
+        #expect(answer("Which notes are in the D chord?") == "D F♯ A (root, 3rd, 5th)")
         #expect(answer("Which notes are in the A major scale?") == "A B C♯ D E F♯ G♯")
         #expect(answer("How many semitones are in a perfect fifth?") == "7")
         #expect(answer("Which key is a fifth above D major?") == "A major")

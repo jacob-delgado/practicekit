@@ -1822,6 +1822,10 @@ read as written.
   and then the A string, where a beginner learns root notes, then the
   others, an order kept while the deck is open; the neck's note names hidden
   while a card asks, as they would answer it, and back with the answer),
+  *Chord Notes* ("Which notes are in the D chord?", answered "D F♯ A
+  (root, 3rd, 5th)", ♭3rd in a minor chord; the cards due first, then the
+  new ones from the open chords a beginner plays first, E, Em, A, Am, D,
+  Dm, G and C, then the rest, each group in the day's order),
   *Intervals* (by ear and by
   size, lesson 2's, in the day's order too). A deck keeps the order of the
   day it was chosen while it's open. *Play the

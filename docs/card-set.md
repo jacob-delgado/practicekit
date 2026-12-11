@@ -185,35 +185,35 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 
 | Prompt | Answer |
 | --- | --- |
-| Which notes are in C? | C E G |
-| Which notes are in G? | G B D |
-| Which notes are in D? | D F♯ A |
-| Which notes are in A? | A C♯ E |
-| Which notes are in E? | E G♯ B |
-| Which notes are in B? | B D♯ F♯ |
-| Which notes are in F♯? | F♯ A♯ C♯ |
-| Which notes are in D♭? | D♭ F A♭ |
-| Which notes are in A♭? | A♭ C E♭ |
-| Which notes are in E♭? | E♭ G B♭ |
-| Which notes are in B♭? | B♭ D F |
-| Which notes are in F? | F A C |
+| Which notes are in the C chord? | C E G (root, 3rd, 5th) |
+| Which notes are in the G chord? | G B D (root, 3rd, 5th) |
+| Which notes are in the D chord? | D F♯ A (root, 3rd, 5th) |
+| Which notes are in the A chord? | A C♯ E (root, 3rd, 5th) |
+| Which notes are in the E chord? | E G♯ B (root, 3rd, 5th) |
+| Which notes are in the B chord? | B D♯ F♯ (root, 3rd, 5th) |
+| Which notes are in the F♯ chord? | F♯ A♯ C♯ (root, 3rd, 5th) |
+| Which notes are in the D♭ chord? | D♭ F A♭ (root, 3rd, 5th) |
+| Which notes are in the A♭ chord? | A♭ C E♭ (root, 3rd, 5th) |
+| Which notes are in the E♭ chord? | E♭ G B♭ (root, 3rd, 5th) |
+| Which notes are in the B♭ chord? | B♭ D F (root, 3rd, 5th) |
+| Which notes are in the F chord? | F A C (root, 3rd, 5th) |
 
 ## Notes in minor chords (12)
 
 | Prompt | Answer |
 | --- | --- |
-| Which notes are in Cm? | C E♭ G |
-| Which notes are in Gm? | G B♭ D |
-| Which notes are in Dm? | D F A |
-| Which notes are in Am? | A C E |
-| Which notes are in Em? | E G B |
-| Which notes are in Bm? | B D F♯ |
-| Which notes are in F♯m? | F♯ A C♯ |
-| Which notes are in C♯m? | C♯ E G♯ |
-| Which notes are in G♯m? | G♯ B D♯ |
-| Which notes are in E♭m? | E♭ G♭ B♭ |
-| Which notes are in B♭m? | B♭ D♭ F |
-| Which notes are in Fm? | F A♭ C |
+| Which notes are in the Cm chord? | C E♭ G (root, ♭3rd, 5th) |
+| Which notes are in the Gm chord? | G B♭ D (root, ♭3rd, 5th) |
+| Which notes are in the Dm chord? | D F A (root, ♭3rd, 5th) |
+| Which notes are in the Am chord? | A C E (root, ♭3rd, 5th) |
+| Which notes are in the Em chord? | E G B (root, ♭3rd, 5th) |
+| Which notes are in the Bm chord? | B D F♯ (root, ♭3rd, 5th) |
+| Which notes are in the F♯m chord? | F♯ A C♯ (root, ♭3rd, 5th) |
+| Which notes are in the C♯m chord? | C♯ E G♯ (root, ♭3rd, 5th) |
+| Which notes are in the G♯m chord? | G♯ B D♯ (root, ♭3rd, 5th) |
+| Which notes are in the E♭m chord? | E♭ G♭ B♭ (root, ♭3rd, 5th) |
+| Which notes are in the B♭m chord? | B♭ D♭ F (root, ♭3rd, 5th) |
+| Which notes are in the Fm chord? | F A♭ C (root, ♭3rd, 5th) |
 
 ## Intervals by ear (24)
 
