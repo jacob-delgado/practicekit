@@ -53,8 +53,10 @@ disagree, fix one of them in the same change.
    where to turn it back on (*Open on the tuner*, Settings › General), and
    goes on as *Skip* does. While it shows, the sidebar has nothing
    chosen, as the tuner is none of its screens: choosing one there,
-   Today's too, or dropping songs on the window leaves the tuner for that
-   screen.
+   Today's too, *Start a Session…* in the bottom bar, or dropping songs
+   on the window leaves the tuner for that screen. Left that way, the
+   guitar counts as tuned, as *I'm in tune* does, when the last string the
+   tuner heard was in tune, so a plan made then leaves Tune out.
 2. **Play** opens with the person's current rig on.
 3. Today's session, Progress and everything else are one click away in the
    sidebar.

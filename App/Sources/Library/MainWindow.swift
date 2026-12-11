@@ -122,7 +122,7 @@ struct MainWindow: View {
             PlayerBar(
                 player: player, session: session, rig: play,
                 startSession: planSession,
-                showPlay: { library.selection = .play })
+                showPlay: { show(.play) })
         }
         .frame(minWidth: 760, minHeight: 560)
         .focusedSceneValue(\.importer, imports)
@@ -135,7 +135,7 @@ struct MainWindow: View {
         // screen opened, by a drop or a menu, leaves the launch tuner.
         .onChange(of: library.selection) { _, selection in
             if let song = playingAlong, selection != .song(song) { playingAlong = nil }
-            if isTuningFirst { isTuningFirst = false }
+            leaveLaunchTuner()
         }
         .modifier(
             FollowsSetlists(
@@ -525,8 +525,7 @@ extension MainWindow {
         Binding {
             isTuningFirst && tuner != nil ? nil : library.selection
         } set: { chosen in
-            isTuningFirst = false
-            library.selection = chosen
+            show(chosen)
         }
     }
 
@@ -687,6 +686,25 @@ extension MainWindow {
     }
 }
 
+/// Leaving the tuner the window opens on for another screen.
+extension MainWindow {
+    /// Shows `item`, leaving the launch tuner for it: a screen chosen
+    /// while the tuner shows, the one under it too, is the person's way
+    /// past it.
+    fileprivate func show(_ item: SidebarItem?) {
+        leaveLaunchTuner()
+        library.selection = item
+    }
+
+    /// Leaves the launch tuner, if it shows, without "I'm in Tune" or
+    /// Skip: the guitar is in tune if the last string heard was.
+    fileprivate func leaveLaunchTuner() {
+        guard isTuningFirst else { return }
+        isTuningFirst = false
+        tuner?.leftLaunchTuner()
+    }
+}
+
 /// Starting a guided session.
 extension MainWindow {
     /// The window's session, if one is on.
@@ -695,7 +713,7 @@ extension MainWindow {
     /// Goes to Today to plan a session, remembering where from.
     fileprivate func planSession() {
         sessions.plan(from: library.selection)
-        library.selection = .today
+        show(.today)
     }
 
     fileprivate func startSession() {

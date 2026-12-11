@@ -109,7 +109,9 @@ struct PracticeKitApp: App {
     @MainActor
     private static func tunerInput() -> any SampleSource {
         #if DEBUG
-            if isUITest { return SynthesizedInput(.aString(cents: 8)) }
+            if isUITest {
+                return SynthesizedInput(.aString(cents: UITestLibrary.tunerHearsInTune ? 0 : 8))
+            }
         #endif
         return LiveInput()
     }

@@ -40,6 +40,12 @@
                 == "muted-chords-on-the-neck"
         }
 
+        /// Whether the tuner hears the A string in tune, where it hears it
+        /// 8 cents sharp unless asked.
+        static var tunerHearsInTune: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_TUNER"] == "in-tune"
+        }
+
         /// Whether the test makes a song's sound output fail to start.
         static var soundUnavailable: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"] == "unavailable"
