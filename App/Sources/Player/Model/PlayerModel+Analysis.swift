@@ -4,8 +4,20 @@ import AudioEngine
 import Library
 import Theory
 
-/// The click's bar, as the person chooses it.
+/// Where the search for a song's beats is, which runs once its stems load.
+enum BeatSearch {
+    case underWay
+    case found
+    /// The search ended without beats: the drums are silent or too loose
+    /// to follow.
+    case noneFound
+}
+
+/// The click on the beats found, and its bar.
 extension PlayerModel {
+    /// Whether the song's beats were found, so it can have a click.
+    var hasBeats: Bool { beatSearch == .found }
+
     /// Beats in a bar, as the person chooses them.
     var beatsPerBar: Int {
         get { bar.beats }
@@ -42,9 +54,12 @@ extension PlayerModel {
         readKey()
         guard let grid, let rate = stems[.drums]?.sampleRate ?? stems[.other]?.sampleRate,
             grid.beats.count > 1
-        else { return }
+        else {
+            beatSearch = .noneFound
+            return
+        }
         player.use(BeatList(frames: grid.beats.map { Int(($0 * rate).rounded()) }))
-        hasBeats = true
+        beatSearch = .found
         beatStrengths = grid.strengths
         beatTimes = grid.beats
         foundBeatsBPM = grid.tempoBPM

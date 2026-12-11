@@ -4,9 +4,10 @@
 @MainActor
 enum Click {
     case song(PlayerModel)
-    /// The metronome, and a paused song with beats whose own click stops
-    /// with it, so one press of Stop leaves no click on.
-    case metronome(MetronomeModel, pausedSong: PlayerModel?)
+    /// The metronome, and the song open, if any: one with beats is paused,
+    /// and its own click stops with the metronome, so one press of Stop
+    /// leaves no click on; one without starts the metronome at its tempo.
+    case metronome(MetronomeModel, song: PlayerModel?)
 
     /// The song's click when `player` has found beats, playing or paused,
     /// so the bar shows one tempo, the song's; the metronome when there is
@@ -16,7 +17,7 @@ enum Click {
         if let player, player.hasBeats, player.isPlaying || !metronome.isRunning {
             self = .song(player)
         } else {
-            self = .metronome(metronome, pausedSong: player?.hasBeats == true ? player : nil)
+            self = .metronome(metronome, song: player)
         }
     }
 
@@ -39,11 +40,20 @@ enum Click {
     func toggle() {
         switch self {
         case .song(let player): player.clickVolume = isRunning ? 0 : Self.songLevel
-        case .metronome(let metronome, let pausedSong):
+        case .metronome(let metronome, let song):
             // Only a click that's on is turned off: each change is saved
             // beside the song.
-            if metronome.isRunning, let pausedSong, pausedSong.clickVolume > 0 {
-                pausedSong.clickVolume = 0
+            if metronome.isRunning, let song, song.hasBeats, song.clickVolume > 0 {
+                song.clickVolume = 0
+            }
+            // A song whose beats weren't found, or aren't yet, still has a
+            // tempo to click.
+            if !metronome.isRunning, let song, song.beatSearch != .found,
+                let bpm = song.song.info.fullSpeedBPM
+            {
+                metronome.settings.tempoBPM = song.metronomeTempo.tempo(
+                    forSong: (Double(bpm) * song.speed).rounded(),
+                    metronomeAt: metronome.settings.tempoBPM)
             }
             metronome.toggle()
         }
