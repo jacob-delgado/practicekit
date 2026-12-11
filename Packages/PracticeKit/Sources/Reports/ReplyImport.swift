@@ -16,8 +16,10 @@ extension PracticeReport {
     /// Takes in this reply: its comments go into the person's journal and its
     /// goals and marks wait there for the person to accept or decline.
     /// Anything already taken in is skipped, so importing twice adds
-    /// nothing, unless the reviewer has edited it since, when the edit
-    /// replaces it. Returns how many items were added or changed. A song
+    /// nothing, unless this reply was sent after the one it came in and
+    /// the reviewer has edited it since, when the edit replaces it: a
+    /// reply sent earlier, opened again, changes nothing. Returns how many
+    /// items were added or changed. A song
     /// named in a goal or a mark is the one of `songPaths` the report's
     /// sessions played by that name, as two songs can share one, else the
     /// first so named.
@@ -52,7 +54,7 @@ extension PracticeReport {
             record.sessionID = comment.sessionID
             record.day = comment.day
             let days = comment.isOnAllTheDays ? DateInterval(start: from, end: max(from, to)) : nil
-            if try journal.receive(record, about: days) { added += 1 }
+            if try journal.receive(record, sentAt: createdAt, about: days) { added += 1 }
         }
         return added
     }
@@ -68,7 +70,7 @@ extension PracticeReport {
             record.text = goal.text
             record.day = goal.day
             let target = goal.target.flatMap { target(of: goal.id, $0, songs: songs) }
-            if try journal.receive(record, target: target) { added += 1 }
+            if try journal.receive(record, sentAt: createdAt, target: target) { added += 1 }
         }
         return added
     }
@@ -84,7 +86,7 @@ extension PracticeReport {
                 id: mark.id, personID: personID, author: reviewer, kind: .status)
             record.songPath = path
             record.status = mark.status
-            if try journal.receive(record) { added += 1 }
+            if try journal.receive(record, sentAt: createdAt) { added += 1 }
         }
         return added
     }

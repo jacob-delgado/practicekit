@@ -79,10 +79,17 @@ public final class ReportSuggestion {
     public var answer: Answer { Answer(rawValue: answerValue) ?? .pending }
 
     /// Whether it suggests what `other` does: the same goal on the same
-    /// day, or the same status of the same song.
+    /// day, or the same status of the song the reviewer named alike.
     func says(the other: ReportSuggestion) -> Bool {
         kindValue == other.kindValue && text == other.text && day == other.day
-            && songPath == other.songPath && status == other.status
+            && songName == other.songName && status == other.status
+    }
+
+    /// The song a status is for, by the name the reviewer gave it: its
+    /// folder's, which stays as the folder moves, while the path, found
+    /// in the library as each reply is taken in, changes with it.
+    private var songName: String {
+        songPath.isEmpty ? "" : URL(filePath: songPath).lastPathComponent
     }
 
     /// Suggests what `edited` does instead, waiting for an answer again.
@@ -173,6 +180,37 @@ public final class SuggestedGoalTarget {
     public var kind: Goal.Kind { Goal.Kind(rawValue: kindValue) ?? .text }
 }
 
+/// When the reply a reviewer's comment or suggestion last came in was
+/// sent, by the item's identity: a reply sent before it, opened again,
+/// changes neither. Kept beside them, as ``ReportCommentPeriod`` is, so
+/// adding it changed no earlier model; an item without one came in before
+/// it was kept, and any reply counts as sent after it.
+@Model
+final class ReplyItemSent {
+    /// The comment's or the suggestion's identity.
+    var itemID = UUID()
+    /// Whose journal: a ``Person/id``.
+    var personID = UUID()
+    /// When the reviewer sent the reply it last came in.
+    var sentAt = Date.distantPast
+
+    init(itemID: UUID, personID: UUID, sentAt: Date) {
+        self.itemID = itemID
+        self.personID = personID
+        self.sentAt = sentAt
+    }
+}
+
+/// Version 28 adds ``ReplyItemSent``.
+public enum JournalSchemaV28: VersionedSchema {
+    /// 28.0.0.
+    public static let versionIdentifier = Schema.Version(28, 0, 0)
+    /// Every model in this version.
+    public static var models: [any PersistentModel.Type] {
+        JournalSchemaV27.models + [ReplyItemSent.self]
+    }
+}
+
 /// Version 26 adds ``ReportCommentPeriod`` and ``SuggestedGoalTarget``.
 public enum JournalSchemaV26: VersionedSchema {
     /// 26.0.0.
@@ -194,23 +232,27 @@ public enum JournalSchemaV7: VersionedSchema {
 }
 
 extension Journal {
-    /// Adds `comment`, or where one with its identity is already there,
-    /// gives it `comment`'s text: a reply sent again after an edit brings
-    /// the edit, the latest send winning. With `days`, the days of a
-    /// report it is about as a whole, when it is on them rather than on
-    /// one day or session, unless it has them already: an older version
-    /// took such a comment in without them. Returns whether anything was
-    /// added or changed.
+    /// Adds `comment`, from a reply the reviewer sent at `sentAt`, or
+    /// where one with its identity is already there, gives it `comment`'s
+    /// text when that reply is the latest it has come in: a reply sent
+    /// again after an edit brings the edit, and an earlier one opened
+    /// again changes nothing. With `days`, the days of a report it is
+    /// about as a whole, when it is on them rather than on one day or
+    /// session, unless it has them already: an older version took such a
+    /// comment in without them. Returns whether anything was added or
+    /// changed.
     @discardableResult
-    public func receive(_ comment: ReportComment, about days: DateInterval? = nil) throws -> Bool {
+    public func receive(
+        _ comment: ReportComment, sentAt: Date, about days: DateInterval? = nil
+    ) throws -> Bool {
         let id = comment.id
         let kept = try context.fetch(
             FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })
         ).first
-        let isNew = kept == nil
-        let isEdited = kept.map { $0.text != comment.text } ?? false
+        let isLatest = try noteSent(sentAt, of: id, for: comment.personID)
+        let isEdited = isLatest && (kept.map { $0.text != comment.text } ?? false)
         if let kept, isEdited { kept.text = comment.text }
-        if isNew { context.insert(comment) }
+        if kept == nil { context.insert(comment) }
         let hasDays =
             try context.fetchCount(
                 FetchDescriptor<ReportCommentPeriod>(predicate: #Predicate { $0.commentID == id }))
@@ -220,8 +262,25 @@ extension Journal {
             context.insert(
                 ReportCommentPeriod(commentID: id, personID: comment.personID, days: days))
         }
-        guard isNew || isEdited || addsDays else { return false }
+        let isChanged = kept == nil || isEdited || addsDays
+        guard isChanged || isLatest else { return false }
         try commit()
+        return isChanged
+    }
+
+    /// Notes that the item `itemID` of `personID`'s journal came in a reply
+    /// sent at `sentAt`, unless one sent later is noted, and returns
+    /// whether that reply is the latest, so what it says stands.
+    private func noteSent(_ sentAt: Date, of itemID: UUID, for personID: UUID) throws -> Bool {
+        let noted = try context.fetch(
+            FetchDescriptor<ReplyItemSent>(predicate: #Predicate { $0.itemID == itemID })
+        ).first
+        guard let noted else {
+            context.insert(ReplyItemSent(itemID: itemID, personID: personID, sentAt: sentAt))
+            return true
+        }
+        guard sentAt > noted.sentAt else { return false }
+        noted.sentAt = sentAt
         return true
     }
 
@@ -238,34 +297,37 @@ extension Journal {
         }
     }
 
-    /// Adds `suggestion`, pending, or where one with its identity is
-    /// already there and `suggestion` says something else, gives it what
-    /// `suggestion` says and waits for an answer again, though it had one:
-    /// a reply sent again after an edit brings the edit, the latest send
-    /// winning. With `target`, a suggested goal's number, beside it unless
-    /// it has one already: an older version took such a goal in without
-    /// it. Returns whether anything was added or changed.
+    /// Adds `suggestion`, pending, from a reply the reviewer sent at
+    /// `sentAt`, or where one with its identity is already there and
+    /// `suggestion` says something else, gives it what `suggestion` says
+    /// and waits for an answer again, though it had one, when that reply
+    /// is the latest it has come in: a reply sent again after an edit
+    /// brings the edit, and an earlier one opened again changes nothing.
+    /// With `target`, a suggested goal's number, beside it unless it has
+    /// one already: an older version took such a goal in without it.
+    /// Returns whether anything was added or changed.
     @discardableResult
     public func receive(
-        _ suggestion: ReportSuggestion, target: SuggestedGoalTarget? = nil
+        _ suggestion: ReportSuggestion, sentAt: Date, target: SuggestedGoalTarget? = nil
     ) throws -> Bool {
         let id = suggestion.id
         let kept = try context.fetch(
             FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id })
         ).first
-        let isNew = kept == nil
-        let isEdited = kept.map { !$0.says(the: suggestion) } ?? false
+        let isLatest = try noteSent(sentAt, of: id, for: suggestion.personID)
+        let isEdited = isLatest && (kept.map { !$0.says(the: suggestion) } ?? false)
         if let kept, isEdited { kept.offerAgain(as: suggestion) }
-        if isNew { context.insert(suggestion) }
+        if kept == nil { context.insert(suggestion) }
         let hasTarget =
             try context.fetchCount(
                 FetchDescriptor<SuggestedGoalTarget>(
                     predicate: #Predicate { $0.suggestionID == id })) > 0
         let addsTarget = target != nil && !hasTarget
         if let target, addsTarget { context.insert(target) }
-        guard isNew || isEdited || addsTarget else { return false }
+        let isChanged = kept == nil || isEdited || addsTarget
+        guard isChanged || isLatest else { return false }
         try commit()
-        return true
+        return isChanged
     }
 
     /// `person`'s comments on a report's days as a whole, with those days,
@@ -340,5 +402,6 @@ extension Journal {
         try context.delete(
             model: SuggestedGoalTarget.self, where: #Predicate { $0.personID == id })
         try context.delete(model: ReportSuggestion.self, where: #Predicate { $0.personID == id })
+        try context.delete(model: ReplyItemSent.self, where: #Predicate { $0.personID == id })
     }
 }

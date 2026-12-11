@@ -102,7 +102,7 @@ struct ReplyTests {
             ReportComment(
                 id: UUID(), personID: sam.id, author: "Ms. Lee", text: "A steady two weeks",
                 receivedAt: dec12),
-            about: DateInterval(start: first, end: end(dec12)))
+            sentAt: dec12, about: DateInterval(start: first, end: end(dec12)))
         return (journal, sam)
     }
 
@@ -151,7 +151,7 @@ struct ReplyTests {
         try journal.receive(
             ReportComment(
                 id: UUID(), personID: sam.id, author: "Ms. Lee", text: "Good", receivedAt: dec1),
-            about: DateInterval(start: dec1, duration: 86_400))
+            sentAt: dec1, about: DateInterval(start: dec1, duration: 86_400))
         let december = try #require(calendar.dateInterval(of: .month, for: dec1))
 
         // Act
@@ -191,6 +191,56 @@ struct ReplyTests {
         #expect(Array(try journal.commentPeriods(for: sam).values) == [Self.week])
     }
 
+    /// A journal from before sends were noted: what it took in has no time
+    /// beside it, so any reply counts as sent after it.
+    @Test func aVersion27JournalKeepsWhatItTookInAndItsAnswers() throws {
+        // Arrange: a store written by version 27, with Sam, a comment
+        // taken in and a mark declined
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "VersionTwentySeven-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = Journal.url(inLibrary: folder)
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let comment = PracticeReport.Comment(sessionID: nil, day: Self.monday, text: "Lovely tone")
+        let mark = PracticeReport.SongStatus(song: "Basket Case", status: "ableToPlay")
+        do {
+            let schema = Schema(versionedSchema: JournalSchemaV27.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: ModelConfiguration(
+                    schema: schema, url: url, cloudKitDatabase: .none))
+            let sam = Person(name: "Sam", role: .student, color: "blue")
+            container.mainContext.insert(sam)
+            let kept = ReportComment(
+                id: comment.id, personID: sam.id, author: "Ms. Lee", text: comment.text,
+                receivedAt: Self.monday)
+            kept.day = comment.day
+            container.mainContext.insert(kept)
+            let declined = ReportSuggestion(
+                id: mark.id, personID: sam.id, author: "Ms. Lee", kind: .status)
+            declined.songPath = "Green Day/Basket Case"
+            declined.status = mark.status
+            declined.answerValue = ReportSuggestion.Answer.declined.rawValue
+            container.mainContext.insert(declined)
+            try container.mainContext.save()
+        }
+
+        // Act: opened, and the reply taken in again
+        let journal = try Journal(url: url)
+        let sam = try #require(try journal.people().first)
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee")
+        reply.comments = [comment]
+        reply.marks = [mark]
+        let changed = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
+
+        // Assert: the comment once, the mark still declined
+        #expect(changed == 0)
+        #expect(try journal.comments(for: sam).map(\.text) == ["Lovely tone"])
+        #expect(try journal.pendingSuggestions(for: sam).isEmpty)
+    }
+
     /// An older PracticeKit took in a comment on all the days and a goal
     /// with a number without what it now keeps beside them; taking the
     /// reply in again adds those.
@@ -208,12 +258,13 @@ struct ReplyTests {
         try journal.receive(
             ReportComment(
                 id: comment.id, personID: sam.id, author: "Ms. Lee", text: comment.text,
-                receivedAt: Self.monday))
+                receivedAt: Self.monday),
+            sentAt: Self.monday)
         let suggestion = ReportSuggestion(
             id: goal.id, personID: sam.id, author: "Ms. Lee", kind: .goal)
         suggestion.text = goal.text
         suggestion.day = goal.day
-        try journal.receive(suggestion)
+        try journal.receive(suggestion, sentAt: Self.monday)
 
         // Act
         let added = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
