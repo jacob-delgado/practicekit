@@ -168,10 +168,10 @@ final class PlayerModel {
     var takeProblem: String?
     /// Counts the takes' loads, so only the latest one asked for lands.
     @ObservationIgnored var takesLoad = 0
-    /// The click on the song's own beats: 0 is off.
-    var clickVolume: Float = 0 {
+    /// The click on the song's own beats, on or off, and how loud.
+    var songClick = SongClickSetting() {
         didSet {
-            player?.clickVolume = clickVolume
+            player?.clickVolume = songClick.volume
             saveSettings()
         }
     }
@@ -326,7 +326,7 @@ final class PlayerModel {
             let player = try Self.makePlayer(decoded.stems)
             player.mix = heardMix
             player.speed = speed
-            player.clickVolume = clickVolume
+            player.clickVolume = songClick.volume
             player.volume = songVolume
             player.beatsPerBar = bar.beats
             player.accentOffset = bar.accentOffset

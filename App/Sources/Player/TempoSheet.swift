@@ -1,4 +1,5 @@
 import AppKit
+import AudioEngine
 import Journal
 import Library
 import Metronome
@@ -39,8 +40,8 @@ struct TempoSheet: View {
     /// Opens the tempo field: digits pressed, or the empty own row chosen;
     /// nil once the field has the keyboard, or is closed.
     @State private var fieldOpening: TempoField.Opening?
-    /// The click's volume before the sheet opened, to put back.
-    @State private var clickBefore: Float?
+    /// The click as it was before the sheet opened, to put back.
+    @State private var clickBefore: SongClickSetting?
     /// What a preview has done before it opens; nil in the app.
     private let before: Before?
 
@@ -135,7 +136,7 @@ struct TempoSheet: View {
                 tapRow
                 // Two lines kept, so nothing moves as the hint grows.
                 Text(tapHint).lineLimit(2, reservesSpace: true)
-                if let clickLine = words.clickLine(isOn: model.clickVolume > 0) {
+                if let clickLine = words.clickLine(isOn: model.songClick.isOn) {
                     ZStack(alignment: .topLeading) {
                         Text("\n").hidden().accessibilityHidden(true)
                         Text(clickLine)
@@ -395,9 +396,9 @@ extension TempoSheet {
     /// chosen is heard.
     private var clickIsOn: Binding<Bool> {
         Binding {
-            model.clickVolume > 0
+            model.songClick.isOn
         } set: {
-            model.clickVolume = $0 ? Click.songLevel : 0
+            $0 ? model.songClick.turnOn() : model.songClick.turnOff()
         }
     }
 
@@ -419,14 +420,14 @@ extension TempoSheet {
     /// found: as the sheet opens, or as they're found after.
     private func clickOn() {
         guard model.hasBeats, clickBefore == nil else { return }
-        clickBefore = model.clickVolume
-        if model.clickVolume == 0 { model.clickVolume = Click.songLevel }
+        clickBefore = model.songClick
+        if !model.songClick.isOn { model.songClick.turnOn() }
     }
 
     /// The click goes back to the song's tempo, and to how it was before.
     private func disappear() {
         model.tempoTried = nil
-        if let clickBefore, model.clickVolume != clickBefore { model.clickVolume = clickBefore }
+        if let clickBefore, model.songClick != clickBefore { model.songClick = clickBefore }
     }
 
     /// Reads what a correction moves. One that can't be read leaves the

@@ -10,7 +10,7 @@ extension PlayerModel {
     var currentSettings: SongSettings {
         SongSettings(
             mix: mix, speed: keptSpeed ?? speed, keyShift: keyShift, correctsTuning: correctsTuning,
-            clickVolume: clickVolume, beatsPerBar: bar.beats, accentOffset: bar.accentOffset)
+            clickVolume: songClick.volume, beatsPerBar: bar.beats, accentOffset: bar.accentOffset)
     }
 
     /// Applies the mix, speed and key saved beside the song, if any,
@@ -29,7 +29,7 @@ extension PlayerModel {
         speed = saved.speed
         keyShift = saved.keyShift
         correctsTuning = saved.correctsTuning
-        clickVolume = saved.clickVolume
+        songClick = SongClickSetting(volume: saved.clickVolume)
         bar = ClickBar(beats: saved.beatsPerBar, accentOffset: saved.accentOffset)
     }
 

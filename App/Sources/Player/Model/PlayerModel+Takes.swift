@@ -103,7 +103,7 @@ extension PlayerModel {
         var countIn = CountIn(
             bars: 2, before: clickGrid.clicks(onBeatsAt: beatTimes), of: bar, from: seconds,
             outputFramesPerSecond: player.sampleRate / speed)
-        countIn?.volume = Click.songLevel
+        countIn?.volume = SongClickSetting.startingLevel
         return countIn
     }
 

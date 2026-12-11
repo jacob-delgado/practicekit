@@ -9,9 +9,6 @@ struct Click {
     /// The song open, whose beats its own click follows.
     let player: PlayerModel?
 
-    /// The song's click level when it is turned on.
-    static let songLevel: Float = 0.8
-
     /// Who clicks, as things stand.
     var handOff: ClickHandOff {
         ClickHandOff(song: songWithBeats, metronomeIsRunning: metronome.isRunning)
@@ -20,7 +17,7 @@ struct Click {
     /// The song open, as the hand-off sees it, if its beats were found.
     private var songWithBeats: ClickHandOff.Song? {
         guard let player, player.hasBeats else { return nil }
-        return ClickHandOff.Song(isPlaying: player.isPlaying, clickIsOn: player.clickVolume > 0)
+        return ClickHandOff.Song(isPlaying: player.isPlaying, clickIsOn: player.songClick.isOn)
     }
 
     /// The metronome, when the bar shows its click: the song's click
@@ -53,8 +50,8 @@ struct Click {
                 if let bpm = player?.clickTempoBPM { metronome.settings.tempoBPM = Double(bpm) }
                 if !metronome.isRunning { metronome.toggle() }
             case .stopMetronome: if metronome.isRunning { metronome.toggle() }
-            case .turnSongClickOn: player?.clickVolume = Self.songLevel
-            case .turnSongClickOff: player?.clickVolume = 0
+            case .turnSongClickOn: player?.songClick.turnOn()
+            case .turnSongClickOff: player?.songClick.turnOff()
             }
         }
     }

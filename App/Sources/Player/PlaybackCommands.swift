@@ -95,7 +95,7 @@ struct PlaybackCommands: Commands {
             Button(click.isRunning ? "Stop the Click" : "Start the Click") { click.toggle() }
                 .keyboardShortcut("k", modifiers: .command)
             Button("Move Accent") { player?.moveAccent() }
-                .disabled(player?.hasBeats != true || player?.clickVolume == 0)
+                .disabled(player?.hasBeats != true || player?.songClick.isOn != true)
             Button("Click Slower") { click.shownMetronome?.nudge(-5) }
                 .disabled(click.shownMetronome == nil)
             Button("Click Faster") { click.shownMetronome?.nudge(5) }
