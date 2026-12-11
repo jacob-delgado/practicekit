@@ -47,10 +47,12 @@ final class SessionModel {
     /// library has it no more; nil without a song.
     let songName: String?
     /// The session as it runs: its state, steps, time and coaches
-    /// (Practice's ``SessionRun``).
-    private(set) var run: SessionRun
-    /// The moment the views show the session at, advanced each second.
-    private(set) var now: Date
+    /// (Practice's ``SessionRun``). Changed only by the model's own files
+    /// (SessionModel+Ending, +Help), which Swift's private can't span.
+    var run: SessionRun
+    /// The moment the views show the session at, advanced each second;
+    /// set only by the model's own files, as `run` is.
+    var now: Date
     /// Today's goals met and set, for the summary; nil on a day with none.
     /// Read as the summary draws, so goals ticked off as the session ended
     /// count.
@@ -67,8 +69,9 @@ final class SessionModel {
     /// Whether the session's first run is the day's cold run, for the
     /// summary to name it.
     private(set) var startsWithDaysColdRun = true
-    /// The ended session's longest clean run, for the summary.
-    private(set) var longestCleanRun: CleanRun?
+    /// The ended session's longest clean run, for the summary; set as it
+    /// ends (SessionModel+Ending).
+    var longestCleanRun: CleanRun?
 
     /// The method's numbers the session coaches by.
     let rules: PracticeRules
@@ -85,7 +88,7 @@ final class SessionModel {
     /// Each chord changes step's model, by the song's path or the pair's
     /// change.
     @ObservationIgnored private var chordSteps: [String: ChordStepModel] = [:]
-    @ObservationIgnored private let wakeLock = WakeLock(reason: "Practicing a guided session")
+    @ObservationIgnored let wakeLock = WakeLock(reason: "Practicing a guided session")
     /// What each step reviews, by its place: what a review step plays in
     /// turn (``PlanTargets/reviewTargets(of:)``), nil for any other step.
     let reviews: [ReviewTarget?]
@@ -219,7 +222,7 @@ final class SessionModel {
 
     /// Holds each chord minute, and the scale review's, while the session
     /// isn't running, and runs it on once it is again.
-    private func holdMinutes(at date: Date) {
+    func holdMinutes(at date: Date) {
         for chords in chordSteps.values {
             if run.isRunning { chords.resume(at: date) } else { chords.hold(at: date) }
         }
@@ -586,153 +589,6 @@ extension SessionModel {
     /// them, whose song can play.
     var canRecordRep: Bool { run.canRecordRep && !stepSongCantPlay }
 
-}
-
-/// Help: offered, asked for, taken and put away, each recorded.
-extension SessionModel {
-    /// The help showing, if any.
-    var help: Help? {
-        guard case .offered(let reason, let suggestions, let taken) = run.coach.help else {
-            return nil
-        }
-        return Help(reason: reason, suggestions: suggestions, taken: taken)
-    }
-
-    /// The person asked for help.
-    func askForHelp(_ reason: HelpReason) {
-        do { try run.askForHelp(reason) } catch { return Self.nothingToDo(error) }
-        noteHelpShown()
-    }
-
-    func dismissHelp() {
-        run.dismissHelp()
-    }
-
-    /// Records that the person is trying `suggestion` (docs/design.md:
-    /// every suggestion taken is recorded).
-    func take(_ suggestion: Suggestion) {
-        guard let person = record.person else { return }
-        do {
-            try run.take(suggestion)
-        } catch {
-            // The help has gone (put away, or the session ended) or never
-            // offered it: there is nothing to take.
-            return
-        }
-        let date = Date.now
-        problems.attempt(.notSaved("the help you tried")) { [journal, record] in
-            try journal.recordHelpTaken(suggestion.text, in: record, for: person, at: date)
-        }
-    }
-
-    /// Each time help appears, why is recorded (docs/design.md, *Coach per
-    /// step*).
-    private func noteHelpShown() {
-        guard let help, let person = record.person else { return }
-        let date = Date.now
-        problems.attempt(.notSaved("why help was offered")) { [journal, record] in
-            try journal.recordHelpShown(help.title, in: record, for: person, at: date)
-        }
-    }
-}
-
-/// Stopping, finishing and saving how it went.
-extension SessionModel {
-    /// Whether Stop was asked and awaits an answer.
-    var isAskingToStop: Bool {
-        if case .askingToStop = run.state { true } else { false }
-    }
-
-    /// How the session ended, once it has.
-    var ending: SessionRun.Ending? {
-        if case .ended(let ending, _) = run.state { ending } else { nil }
-    }
-
-    /// Whether this is the last step, where the session finishes and saves.
-    var isOnLastStep: Bool { run.isOnLastStep }
-
-    /// Asks to stop: time stands still until the person answers.
-    func askToStop() {
-        let date = Date.now
-        do { try run.askToStop(at: date) } catch { return Self.nothingToDo(error) }
-        holdMinutes(at: date)
-        now = date
-    }
-
-    /// Keeps practicing, as it was before Stop was asked.
-    func cancelStop() {
-        let date = Date.now
-        do { try run.cancelStop(at: date) } catch { return Self.nothingToDo(error) }
-        wakeLock.hold(run.isRunning)
-        holdMinutes(at: date)
-        now = date
-        // A part found as Stop was asked waits for practice to go on.
-        findThePartMissedMostIfDue()
-    }
-
-    /// Stops as of the moment Stop was asked; what was practiced is kept.
-    func stop() {
-        do { try run.stop() } catch { return Self.nothingToDo(error) }
-        end(at: .now)
-    }
-
-    /// Ends the session because the app, the window or the person is going
-    /// away; what was practiced is kept.
-    func interrupt() {
-        let date = Date.now
-        do { try run.interrupt(at: date) } catch { return Self.nothingToDo(error) }
-        end(at: date)
-    }
-
-    /// The Mac is going to sleep: time asleep isn't practice, so the session
-    /// pauses, saying why, until the person resumes it.
-    func macWillSleep() {
-        let date = Date.now
-        do { try run.pause(.macSlept, at: date) } catch { return Self.nothingToDo(error) }
-        holdMinutes(at: date)
-        wakeLock.hold(false)
-        now = date
-    }
-
-    /// Finishes on the last step and saves; the summary asks how it felt.
-    func finish() {
-        let date = Date.now
-        do { try run.finish(at: date) } catch { return Self.nothingToDo(error) }
-        end(at: date)
-    }
-
-    /// Writes the ended run to the journal: the step left, how it ended, the
-    /// time paused and each paced step's time, in one save.
-    private func end(at date: Date) {
-        guard case .ended(let ending, let endedAt) = run.state else { return }
-        now = date
-        let left = record.orderedSteps[run.index]
-        let paused = run.paused(at: endedAt)
-        let paced = run.pacedSeconds
-        problems.attempt(.notSaved("the end of the session")) { [journal, record] in
-            try journal.leave(left, at: endedAt)
-            try journal.end(
-                record, as: PracticeSession.Ending(rawValue: ending.rawValue) ?? .finished,
-                at: endedAt, pausedSeconds: paused, stepSeconds: paced)
-        }
-        problems.attempt(.notRead("your longest clean run")) { [self] in
-            longestCleanRun = try journal.longestCleanRun(
-                in: record, passingAt: rules.cleanToPass)
-        }
-        wakeLock.hold(false)
-    }
-
-    /// Saves how the session felt, and the same for its song when it has
-    /// one: one question asks about both.
-    func save(feeling: PracticeSession.Feeling?, note: String) {
-        problems.attempt(.notSaved("how the session felt", of: record.id)) { [journal, record] in
-            try journal.rate(record, feeling: feeling, note: note)
-        }
-        guard let feeling, let person = record.person, let path = record.songPath else { return }
-        problems.attempt(.notSaved("how the song felt", of: record.id)) { [journal, record] in
-            try journal.rate(song: path, in: record, for: person, feeling: feeling)
-        }
-    }
 }
 
 /// Marking a run, or answering what a review's run through asks.
