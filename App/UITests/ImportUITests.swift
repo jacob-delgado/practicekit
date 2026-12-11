@@ -129,6 +129,19 @@ final class ImportUITests: XCTestCase {
     }
 
     @MainActor
+    func testAFileThatIsntAudioIsNotOfferedToImportAgain() throws {
+        // Act
+        let app = FixtureLibrary(songs: [], imports: ["Notes.pdf"]).launch()
+
+        // Assert: why, and no way to try what can't work
+        let queue = app.descendants(matching: .any)["Import Queue"]
+        XCTAssertTrue(
+            queue.staticTexts["PracticeKit can't import this kind of file."]
+                .waitForExistence(timeout: 10))
+        XCTAssertFalse(queue.buttons["Import Again"].exists)
+    }
+
+    @MainActor
     func testWhatAnalysisFoundIsShownWithTheSong() throws {
         // Arrange
         let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
