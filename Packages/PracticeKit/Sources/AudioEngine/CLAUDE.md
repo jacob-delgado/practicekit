@@ -124,3 +124,5 @@ other modules:
 | What is recorded along | `RecordingAlong` | `RecordingAlongTests` |
 | The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
 | The metronome clicking or counting in | `ClickState` (Metronome) | `ClickStateTests` |
+| Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff` (Metronome) | `ClickHandOffTests` |
+| The song's own click, on or off at a kept level | `SongClickSetting` | `SongClickSettingTests` |
