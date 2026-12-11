@@ -15,7 +15,7 @@ struct SuggestedGoalsSection: View {
     var body: some View {
         Section("Suggested goals") {
             ForEach(goals) { goal in
-                Text("\(goal.day.formatted(date: .abbreviated, time: .omitted)): \(goal.text)")
+                Text("By \(goal.day.formatted(date: .abbreviated, time: .omitted)): \(goal.text)")
             }
             Button("Suggest a Goal…") { isAdding = true }
                 .popover(isPresented: $isAdding, arrowEdge: .bottom) {

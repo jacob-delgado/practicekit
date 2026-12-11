@@ -5,7 +5,9 @@ import SwiftUI
 /// A goal a reviewer suggests, as Today's goals are set: in words, or a
 /// number to reach (a tempo to play clean at, clean runs in a row,
 /// minutes of practice) that the person's Today tracks and checks off
-/// once met. A tempo or a streak is for a song the report practiced.
+/// once met, by a day. A tempo or a streak is for a song the report
+/// practiced. The goal's own field takes the keys as it opens, and the
+/// day comes last: first, it took them, and arrow keys moved the date.
 struct SuggestedGoalEntry: View {
     /// The songs a tempo or streak can be for.
     let songs: [String]
@@ -18,6 +20,7 @@ struct SuggestedGoalEntry: View {
     @State private var song: String?
     /// A week out: a goal is for the next lesson, not today.
     @State private var day = Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now
+    @FocusState private var isFieldFocused: Bool
 
     /// An entry of `kind` at first, for one of `songs`, the first chosen.
     init(
@@ -33,7 +36,6 @@ struct SuggestedGoalEntry: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            DatePicker("For", selection: $day, displayedComponents: .date)
             Picker("Kind", selection: $kind) {
                 Text("In Words").tag(Goal.Kind.text)
                 Text("Tempo").tag(Goal.Kind.tempo)
@@ -45,12 +47,29 @@ struct SuggestedGoalEntry: View {
             if kind == .tempo || kind == .streak {
                 songChoice
             }
+            field
             HStack {
-                field
+                // Today or later: the person takes it in after it's sent.
+                DatePicker(
+                    "By", selection: $day, in: Calendar.current.startOfDay(for: .now)...,
+                    displayedComponents: .date
+                )
+                // The Mac shows the title beside the picker without naming
+                // it; VoiceOver needs the name on it.
+                .accessibilityLabel("Due by")
+                .fixedSize()
+                Spacer()
                 Button("Add", action: addGoal)
                     .keyboardShortcut(.defaultAction)
                     .disabled(goal == nil)
             }
+        }
+        .defaultFocus($isFieldFocused, true)
+        // A number typed for one kind isn't one for another: 90 under
+        // Tempo would otherwise offer "90 minutes of practice".
+        .onChange(of: kind) {
+            number = nil
+            isFieldFocused = true
         }
         .padding(12)
         // As wide as its content, as Today's entry: a fixed width cut off
@@ -65,6 +84,7 @@ struct SuggestedGoalEntry: View {
         case .text:
             TextField("Goal", text: $text, prompt: Text("Play the bridge without looking"))
                 .accessibilityLabel("Goal")
+                .focused($isFieldFocused)
                 .onSubmit(addGoal)
         case .tempo: numberField(before: "\(cleanInARow) clean in a row at", after: "BPM")
         case .streak: numberField(before: nil, after: "clean in a row")
@@ -95,6 +115,7 @@ struct SuggestedGoalEntry: View {
                 .frame(width: 56)
                 .multilineTextAlignment(.trailing)
                 .accessibilityLabel([before, after].compactMap { $0 }.joined(separator: " … "))
+                .focused($isFieldFocused)
                 .onSubmit(addGoal)
             Text(after)
             Spacer()
