@@ -1,3 +1,5 @@
+import Analysis
+import Audio
 import AudioEngine
 import Foundation
 import Library
@@ -42,4 +44,32 @@ extension PlayerModel {
     func zoomIn() { zoom = min(zoom * 2, Self.maximumZoom) }
     func zoomOut() { zoom = max(zoom / 2, 1) }
     func zoomToFit() { zoom = 1 }
+}
+
+/// Reading the stems: their sound for the player, and the shapes the
+/// waveform draws.
+extension PlayerModel {
+    struct Decoded: Sendable {
+        let stems: [Stem: AudioSamples]
+        let peaks: [Float]
+        let stemPeaks: [Stem: [Float]]
+        let durationSeconds: Double
+    }
+
+    nonisolated static func decode(_ files: StemFiles) throws -> Decoded {
+        var stems: [Stem: AudioSamples] = [:]
+        for stem in Stem.allCases { stems[stem] = try AudioFile.load(files.url(for: stem)) }
+        var stemPeaks: [Stem: [Float]] = [:]
+        for (stem, samples) in stems {
+            stemPeaks[stem] = WaveformPeaks(of: samples, buckets: peakBuckets).values
+        }
+        // The whole song's shape from the stems' finer peaks: reading every
+        // sample again would only find the same largest ones.
+        let peaks = WaveformPeaks(
+            combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800)
+        let drums = stems[.drums]
+        return Decoded(
+            stems: stems, peaks: peaks.values, stemPeaks: stemPeaks,
+            durationSeconds: Double(drums?.frameCount ?? 0) / (drums?.sampleRate ?? 44_100))
+    }
 }

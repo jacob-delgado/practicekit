@@ -1,9 +1,29 @@
 import Library
 import Practice
 
-/// Editing a song's sections: names, confirming suggestions, removing, and
-/// the rig each one plays with.
+/// Moving between a song's sections, saving the loop as one, and editing
+/// them: names, confirming suggestions, removing, and the rig each one
+/// plays with.
 extension PlayerModel {
+    /// Jumps to the next section after the play position, or the previous
+    /// one (the start of the one playing when it has played a moment).
+    func jumpToSection(forward: Bool) {
+        let now = positionSeconds
+        let target =
+            forward
+            ? sections.all.first { $0.start > now + 0.01 }
+            : sections.all.last { $0.start < now - 1 }
+        if let target { jump(to: target) }
+    }
+
+    /// Saves the loop as a section called `name`.
+    func saveLoop(as name: String) {
+        guard let loop else { return }
+        changeSections {
+            $0.add(SongSection(name: name, start: loop.lowerBound, end: loop.upperBound))
+        }
+    }
+
     /// Jumps to the start of `section`.
     func jump(to section: SongSection) {
         seek(toSeconds: section.start)

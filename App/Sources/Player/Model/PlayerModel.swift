@@ -15,29 +15,6 @@ import Tuner
 @MainActor
 @Observable
 final class PlayerModel {
-    /// Loading the song's stems, ready with the player they make, or
-    /// unable to load and why. One value, so there is a player exactly
-    /// while the song is ready.
-    enum Phase: Equatable {
-        case loading
-        case ready(PracticePlayer)
-        case failed(LoadFailure)
-
-        /// Whether the song has loaded, its player ready.
-        var isReady: Bool {
-            if case .ready = self { true } else { false }
-        }
-
-        static func == (lhs: Phase, rhs: Phase) -> Bool {
-            switch (lhs, rhs) {
-            case (.loading, .loading): true
-            case (.ready(let left), .ready(let right)): left === right
-            case (.failed(let left), .failed(let right)): left == right
-            case (.loading, _), (.ready, _), (.failed, _): false
-            }
-        }
-    }
-
     /// The song, with its info as last saved: correcting its tempo here
     /// replaces it (PlayerModel+Tempo.swift), and the library read again
     /// after a correction in any window does too (PlayerView). The click
@@ -515,35 +492,8 @@ extension PlayerModel {
     }
 }
 
-/// Reading the stems: their sound for the player, and the shapes the
-/// waveform draws.
-extension PlayerModel {
-    private struct Decoded: Sendable {
-        let stems: [Stem: AudioSamples]
-        let peaks: [Float]
-        let stemPeaks: [Stem: [Float]]
-        let durationSeconds: Double
-    }
-
-    nonisolated private static func decode(_ files: StemFiles) throws -> Decoded {
-        var stems: [Stem: AudioSamples] = [:]
-        for stem in Stem.allCases { stems[stem] = try AudioFile.load(files.url(for: stem)) }
-        var stemPeaks: [Stem: [Float]] = [:]
-        for (stem, samples) in stems {
-            stemPeaks[stem] = WaveformPeaks(of: samples, buckets: peakBuckets).values
-        }
-        // The whole song's shape from the stems' finer peaks: reading every
-        // sample again would only find the same largest ones.
-        let peaks = WaveformPeaks(
-            combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800)
-        let drums = stems[.drums]
-        return Decoded(
-            stems: stems, peaks: peaks.values, stemPeaks: stemPeaks,
-            durationSeconds: Double(drums?.frameCount ?? 0) / (drums?.sampleRate ?? 44_100))
-    }
-}
-
-/// The song's sections: suggested, saved from a loop, renamed, and jumped between.
+/// The song's sections: suggested as it loads, and changed and saved
+/// beside it.
 extension PlayerModel {
     /// A song that has never had sections gets suggested ones, unconfirmed
     /// ("Chorus?", dashed) until the person confirms or edits them. A song
@@ -568,25 +518,6 @@ extension PlayerModel {
                     isConfirmed: false))
         }
         saveSections()
-    }
-
-    /// Jumps to the next section after the play position, or the previous
-    /// one (the start of the one playing when it has played a moment).
-    func jumpToSection(forward: Bool) {
-        let now = positionSeconds
-        let target =
-            forward
-            ? sections.all.first { $0.start > now + 0.01 }
-            : sections.all.last { $0.start < now - 1 }
-        if let target { jump(to: target) }
-    }
-
-    /// Saves the loop as a section called `name`.
-    func saveLoop(as name: String) {
-        guard let loop else { return }
-        changeSections {
-            $0.add(SongSection(name: name, start: loop.lowerBound, end: loop.upperBound))
-        }
     }
 
     /// Changes the sections and saves them beside the song; not while
@@ -763,57 +694,6 @@ extension PlayerModel {
 }
 
 extension PlayerModel {
-    /// Why a song couldn't load.
-    enum LoadFailure: Equatable {
-        /// Its separated tracks are there but couldn't be read.
-        case tracksUnreadable
-        /// Its tracks were read, but the sound output wouldn't start.
-        case soundUnavailable
-
-        /// What happened and what to do, in a sentence or two.
-        var message: String {
-            switch self {
-            case .tracksUnreadable:
-                "This song's separated tracks couldn't be read. Check that your library's drive is "
-                    + "connected and try again, or import the song again."
-            case .soundUnavailable:
-                "This song couldn't reach your speakers or headphones. Check Sound settings, "
-                    + "then try again."
-            }
-        }
-    }
-}
-
-extension PlayerModel {
-    /// The player for `stems`, on `output`.
-    private static func makePlayer(_ stems: [Stem: AudioSamples]) throws -> PracticePlayer {
-        #if DEBUG
-            if UITestLibrary.soundUnavailable { throw NoSoundOutput() }
-        #endif
-        return try PracticePlayer(stems: stems, output: output)
-    }
-
-    #if DEBUG
-        /// A UI test's stand-in for a sound output that won't start.
-        private struct NoSoundOutput: Error {}
-    #endif
-
-    /// Speakers, except under UI test, where the player renders offline so
-    /// tests never need a sound device.
-    private static var output: PracticePlayer.Output {
-        #if DEBUG
-            if UITestLibrary.isActive { return .offline }
-        #endif
-        return .speakers
-    }
-}
-
-extension PlayerModel {
-    /// Whether the song failed to load: nothing to play or to mix.
-    var cannotPlay: Bool {
-        if case .failed = phase { true } else { false }
-    }
-
     /// Slower or Faster, a step of the practice method's tempos at a time.
     func nudgeSpeed(_ nudge: SpeedNudge) {
         let fullSpeed = song.info.fullSpeedBPM
