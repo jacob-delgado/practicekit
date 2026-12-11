@@ -47,8 +47,12 @@ final class TunerModel {
     }
     /// The tuner the app opens on, in this run of the app: the last string
     /// it heard, and when the guitar was in tune there. Never saved: the
-    /// next launch opens on the tuner again.
-    private var launch = LaunchTuning()
+    /// next launch opens on the tuner again. Not observed: it hears every
+    /// reading, many a second, and every window reads when it was tuned.
+    @ObservationIgnored private var launch = LaunchTuning()
+    /// When the guitar was in tune at the tuner the app opened on: every
+    /// window's plan made within the hour after leaves Tune out.
+    private(set) var launchTunedAt: Date?
     private let source: any SampleSource
     /// Whether `source` may be heard: by default, whether the person allows
     /// the microphone, asked the first time.
@@ -103,19 +107,17 @@ final class TunerModel {
         target.choose(.auto)
     }
 
-    /// When the guitar was in tune at the tuner the app opened on: every
-    /// window's plan made within the hour after leaves Tune out.
-    var launchTunedAt: Date? { launch.tunedAt }
-
     /// The person pressed "I'm in Tune" at the tuner the app opened on.
     func tunedAtLaunch() {
         launch.sayTuned(at: .now)
+        launchTunedAt = launch.tunedAt
     }
 
     /// The person left the tuner the app opened on for another screen:
     /// the guitar is in tune if the last string heard was.
     func leftLaunchTuner() {
         launch.leave(at: .now)
+        launchTunedAt = launch.tunedAt
     }
 
     private func show(_ hertz: Double?) {
