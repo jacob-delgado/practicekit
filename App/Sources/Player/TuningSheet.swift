@@ -9,20 +9,16 @@ struct TuningSheet: View {
     @Bindable var model: PlayerModel
     let retune: (GuitarTuning) -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var showsRecording = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Tuning and Capo").font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, TempoSheet.formInset)
+            // What the person does first, then how to play along; how the
+            // song was recorded, which a novice rarely knows, folded below.
             Form {
-                Section("How the song was recorded") {
-                    Picker("Tuning", selection: $model.songTuning.tuning) {
-                        ForEach(GuitarTuning.allCases, id: \.self) { Text($0.name).tag($0) }
-                    }
-                    .pickerStyle(.radioGroup)
-                    capoPicker("Band's capo", selection: $model.songTuning.recordedCapo)
-                }
                 Section("Your guitar") {
                     capoPicker("Your capo", selection: $model.yourCapo)
                     if let easiest = model.easiestCapo {
@@ -38,21 +34,27 @@ struct TuningSheet: View {
                         }
                     }
                 }
-            }
-            .formStyle(.grouped)
-            // Pinned under the scrolling choices, above Done: the ways to
-            // play along are always in sight, however long the list of
-            // tunings.
-            Form {
                 Section("Play along") {
                     if let advice = model.ownShapesAdvice { Text(advice) }
                     standardRow
                     retuneRow
                 }
+                Section {
+                    DisclosureGroup(isExpanded: $showsRecording) {
+                        Picker("Tuning", selection: $model.songTuning.tuning) {
+                            ForEach(GuitarTuning.allCases, id: \.self) { Text($0.name).tag($0) }
+                        }
+                        .pickerStyle(.radioGroup)
+                        capoPicker("Band's capo", selection: $model.songTuning.recordedCapo)
+                    } label: {
+                        Text("How the song was recorded: \(recording)")
+                    }
+                } footer: {
+                    Text("Not sure? Leave it at Standard: most songs are.")
+                        .foregroundStyle(.primary)
+                }
             }
             .formStyle(.grouped)
-            .scrollDisabled(true)
-            .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
@@ -66,6 +68,12 @@ struct TuningSheet: View {
         // list of tunings, the capo and how to play along, show at once,
         // and on a smaller window the form scrolls with Done in sight.
         .presentationSizing(.page)
+    }
+
+    /// "Drop D, band's capo on fret 2": the recording's tuning and capo.
+    private var recording: String {
+        let capo = model.songTuning.recordedCapo
+        return model.songTuning.tuning.name + (capo == 0 ? "" : ", band's capo on fret \(capo)")
     }
 
     /// Shifting the song to standard tuning, when a shift can match it:
