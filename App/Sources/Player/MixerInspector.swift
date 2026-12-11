@@ -31,23 +31,25 @@ struct MixerInspector: View {
             }
             ForEach(Stem.allCases, id: \.self) { stem in
                 Section(stem.displayName) {
-                    StemStrip(name: stem.displayName, settings: $model.mix[stem])
+                    StemStrip(stem: stem, settings: $model.mix[stem])
                 }
             }
             // Radio buttons, not segments: five choices in words don't fit
             // the inspector's width as segments, and a pop-up fails the
             // audit.
+            // Not "Hear Only": Solo above already means hearing only a part.
             Section {
-                Picker("Hear only", selection: $model.focus) {
+                Picker("Pick out a range", selection: $model.focus) {
                     Text("Whole Song").tag(FocusBand?.none)
                     ForEach(FocusBand.allCases, id: \.self) { band in
                         Text("\(band.title): \(band.heard)").tag(FocusBand?.some(band))
+                            .help(band.hertz)
                     }
                 }
                 .pickerStyle(.radioGroup)
                 .labelsHidden()
             } header: {
-                Text("Hear Only")
+                Text("Pick Out a Range")
             } footer: {
                 Text(
                     "Filters what the faders let through. To pick out the guitar, solo Guitar & Other first."
@@ -55,7 +57,13 @@ struct MixerInspector: View {
                 .foregroundStyle(.primary)
             }
             Section("Tuning") {
-                Toggle("Match standard tuning (A440)", isOn: $model.correctsTuning)
+                Toggle(isOn: $model.correctsTuning) {
+                    Text("Match Your Tuner")
+                    // The system draws a switch's second line gray, which
+                    // fails contrast at this size.
+                    Text(tuningWords).foregroundStyle(.primary)
+                }
+                .accessibilityLabel("Match Your Tuner")
             }
         }
         .formStyle(.grouped)
@@ -63,19 +71,40 @@ struct MixerInspector: View {
         // player beside it.
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
+
+    /// How far the recording is from A440, which a tuner tunes the guitar
+    /// to, as the tuner says it: "23 cents sharp".
+    private var tuningWords: String {
+        guard let offset = model.song.info.tuningOffset else {
+            return "Its tuning hasn't been measured yet, so there's nothing to match."
+        }
+        let cents = Int((offset.value * 100).rounded())
+        guard cents != 0 else { return "It was recorded in tune with A440." }
+        return
+            "It was recorded \(abs(cents)) cents \(cents > 0 ? "sharp" : "flat") of A440. On, it plays in tune with a guitar tuned by a tuner."
+    }
 }
 
 private struct StemStrip: View {
-    let name: String
+    let stem: Stem
     @Binding var settings: StemSettings
 
+    private var name: String { stem.displayName }
+
     var body: some View {
-        Slider(value: $settings.volume, in: 0...1) {
-            Text("Volume")
+        // The level beside it, "Off" at zero: at 3% a part still sounds.
+        HStack {
+            Slider(value: $settings.volume, in: 0...1) {
+                Text("Volume")
+            }
+            .accessibilityLabel("\(name) volume")
+            .accessibilityValue(level)
+            Text(level).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
+                .accessibilityHidden(true)
         }
-        .accessibilityLabel("\(name) volume")
         Toggle("Mute", isOn: $settings.isMuted)
             .accessibilityLabel("Mute \(name)")
+            .help("Silences \(stem.holds)")
         // "Solo" can read as a guitar solo; the help and VoiceOver say
         // what it does, and that two parts set to Solo both play.
         Toggle("Solo", isOn: $settings.isSoloed)
@@ -84,11 +113,15 @@ private struct StemStrip: View {
             .help("Hear only \(name), and any other part set to Solo")
         Picker("Speaker", selection: $settings.placement) {
             Text("Left").tag(Placement.left)
-            Text("Both").tag(Placement.center)
+            Text("Center").tag(Placement.center)
             Text("Right").tag(Placement.right)
         }
         .pickerStyle(.segmented)
         .accessibilityLabel("\(name) speaker")
+    }
+
+    private var level: String {
+        settings.volume == 0 ? "Off" : "\(Int((settings.volume * 100).rounded()))%"
     }
 }
 
@@ -100,6 +133,17 @@ extension Stem {
         case .bass: "Bass"
         case .other: "Guitar & Other"
         case .vocals: "Vocals"
+        }
+    }
+
+    /// What its track holds, said where turning it off would surprise:
+    /// Guitar & Other takes keys and the rest with the guitar.
+    var holds: String {
+        switch self {
+        case .drums: "the drums"
+        case .bass: "the bass"
+        case .other: "the guitar, and keys or anything else that isn't drums, bass or vocals"
+        case .vocals: "the singing"
         }
     }
 }
@@ -128,6 +172,14 @@ extension FocusBand {
         case .highs: "cymbals, hi-hat and breath"
         }
     }
+
+    /// Its frequencies, for a help tag: "250 Hz to 1 kHz".
+    var hertz: String {
+        let named = { (hertz: Double) in
+            hertz >= 1_000 ? "\(Int(hertz / 1_000)) kHz" : "\(Int(hertz)) Hz"
+        }
+        return "\(named(range.lowerBound)) to \(named(range.upperBound))"
+    }
 }
 
 #Preview("Whole song") {
@@ -138,7 +190,7 @@ extension FocusBand {
 #Preview("Hearing only the lows") {
     let model = PlayerModel.preview()
     model.focus = .lows
-    // Scrolled to the end, near which Hear Only is, at the inspector's size.
+    // Scrolled to the end, near which Pick Out a Range is, at the inspector's size.
     return MixerInspector(model: model)
         .defaultScrollAnchor(.bottom)
         .frame(width: 300, height: 760)

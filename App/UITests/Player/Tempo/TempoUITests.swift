@@ -149,7 +149,7 @@ final class TempoUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
 
         // Act: Record, Slower, Set Loop Start, Loop Section, Next Section
-        // and Hear Only Lows' keys, then close it
+        // and Pick Out a Range's Lows keys, then close it
         for key in ["r", "-", "["] { app.typeKey(key, modifierFlags: []) }
         app.typeKey("l", modifierFlags: .command)
         app.typeKey(.rightArrow, modifierFlags: [.command, .option])
@@ -167,7 +167,7 @@ final class TempoUITests: XCTestCase {
         XCTAssertTrue(mixer.waitForExistence(timeout: 5))
         mixer.scroll(byDeltaX: 0, deltaY: -3_000)
         let wholeSong = app.radioButtons.matching(
-            NSPredicate(format: "label == 'Hear only, Whole Song' AND value == 1"))
+            NSPredicate(format: "label == 'Pick out a range, Whole Song' AND value == 1"))
         XCTAssertTrue(wholeSong.firstMatch.waitForExistence(timeout: 5))
     }
 

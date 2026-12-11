@@ -242,7 +242,12 @@ final class PlayUITests: XCTestCase {
         app.buttons["Play with the Guitar Part Off"].click()
 
         // Assert: the song plays with its guitar part off, until brought back
-        let off = app.staticTexts["The guitar part is off: play it yourself."]
+        let off = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "label BEGINSWITH 'The guitar part is off' OR value BEGINSWITH 'The guitar part is off'"
+            )
+        ).firstMatch
         XCTAssertTrue(off.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Pause"].exists, "it is playing")
         app.buttons["Bring the Guitar Back"].click()

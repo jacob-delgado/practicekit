@@ -93,6 +93,7 @@ struct PlayAlongView: View {
             Button("Play with the Guitar Part Off", systemImage: "play.fill") {
                 if let song = songs.first(where: { $0.id == chosenSong }) { playSong(song) }
             }
+            .help("Plays the song without \(Stem.other.holds), for you to play the part")
             .disabled(chosenSong == nil)
         }
     }

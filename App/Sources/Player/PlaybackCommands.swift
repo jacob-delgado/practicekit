@@ -138,8 +138,8 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("b", modifiers: [.command, .option])
                 .disabled(player == nil)
             Divider()
-            Menu("Hear Only") {
-                Picker("Hear Only", selection: focus) {
+            Menu("Pick Out a Range") {
+                Picker("Pick Out a Range", selection: focus) {
                     Text("Whole Song").tag(FocusBand?.none)
                         .keyboardShortcut("0", modifiers: [.command, .control])
                     ForEach(Array(FocusBand.allCases.enumerated()), id: \.element) { index, band in
