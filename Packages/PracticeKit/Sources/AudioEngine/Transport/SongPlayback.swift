@@ -38,9 +38,9 @@ public enum SongPlayback: Equatable, Sendable {
     /// Why a transition wasn't taken.
     public enum Refusal: Error, Equatable, Sendable {
         /// The song is playing already.
-        case playing
-        /// The song is paused.
-        case paused
+        case alreadyPlaying
+        /// The song is paused already.
+        case alreadyPaused
         /// A take of the run is arming or armed: Play starts the run.
         case runArmed
         /// A take is being recorded.
@@ -94,7 +94,7 @@ extension SongPlayback {
     /// (``startTheRun(answering:)``).
     public mutating func play(after halt: PracticeRenderer.Halt?) throws(Refusal) -> Start {
         switch self {
-        case .playing: throw .playing
+        case .playing: throw .alreadyPlaying
         case .paused(.armed): throw .runArmed
         case .paused(.off): self = .playing(.waiting(.off))
         case .paused(.arming): self = .playing(.waiting(.arming))
@@ -106,7 +106,7 @@ extension SongPlayback {
     /// and one of the run arming or armed waits on. Returns whether a take
     /// ended, for the caller to stop the input and keep it.
     public mutating func pause() throws(Refusal) -> Bool {
-        guard case .playing(let along) = self else { throw .paused }
+        guard case .playing(let along) = self else { throw .alreadyPaused }
         switch along {
         case .waiting(let runTake): self = .paused(runTake)
         case .take, .run:

@@ -49,7 +49,7 @@ struct SongPlaybackTests {
         var playback = SongPlayback.playing(.waiting(.off))
 
         // Act & Assert
-        #expect(throws: SongPlayback.Refusal.playing) { try playback.play(after: nil) }
+        #expect(throws: SongPlayback.Refusal.alreadyPlaying) { try playback.play(after: nil) }
     }
 
     @Test(arguments: [RecordingAlong.RunTake.off, .arming, .armed])
@@ -86,7 +86,7 @@ struct SongPlaybackTests {
         var playback = SongPlayback.paused(.armed)
 
         // Act & Assert
-        #expect(throws: SongPlayback.Refusal.paused) { _ = try playback.pause() }
+        #expect(throws: SongPlayback.Refusal.alreadyPaused) { _ = try playback.pause() }
         #expect(playback == .paused(.armed))
     }
 
