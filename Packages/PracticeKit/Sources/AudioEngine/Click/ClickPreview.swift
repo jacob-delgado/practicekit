@@ -3,9 +3,11 @@ import Audio
 /// The song's click played on while the song is paused, in the song's own
 /// callback: its beats from where it stands, at the speed it plays, as if
 /// it played on unheard. Play starts the song so its own click's first
-/// lands on the next of these, which play on until then: one steady click
-/// throughout, never a gap or a click twice, and a change of speed while
-/// paused followed at once. Never allocates while rendering.
+/// lands on the next of these in the same place in a bar, which play on
+/// until then: one steady click throughout, never a gap or a click twice,
+/// and every bar whole, so the song comes in on the preview's bar as
+/// after a count-in. A change of speed while paused is followed at once.
+/// Never allocates while rendering.
 struct ClickPreview {
     private var click: SongClick
     /// The song frame the next block's clicks are counted from, as if the
@@ -47,19 +49,36 @@ struct ClickPreview {
 
     /// Play was pressed: how many output frames the song, played from
     /// `songFrame`, waits for its own click's first to land on the next
-    /// click here, which clicks on until then. Less than a beat; none, and
-    /// stopped, when either runs out of beats.
+    /// click here in the same place in a bar, which clicks on until then.
+    /// Less than a bar; none, and stopped, when either runs out of beats.
     mutating func handOver(toSongAt songFrame: Int, control: PlaybackControl) -> Int {
         let grid = control.clickGrid
-        guard let position, let songs = click.clickFrame(atOrAfter: songFrame, grid: grid),
-            let landing = click.clickFrame(atOrAfter: position + songs - songFrame, grid: grid)
+        guard let position, let songs = click.click(atOrAfter: songFrame, grid: grid),
+            let landing = landing(
+                atOrAfter: position + songs.frame - songFrame, inBarPlaceOf: songs.number,
+                control: control)
         else {
             stop()
             return 0
         }
         handsOverAt = landing
-        let waiting = Double(landing - position - (songs - songFrame)) - pendingInput
+        let waiting = Double(landing - position - (songs.frame - songFrame)) - pendingInput
         return max(0, Int((waiting / control.speed).rounded()))
+    }
+
+    /// The source frame of the first click at or after `frame` in the same
+    /// place in `control`'s bar as click `number`: within a bar's clicks,
+    /// as each click's number is one more than the last's.
+    private func landing(
+        atOrAfter frame: Int, inBarPlaceOf number: Int, control: PlaybackControl
+    ) -> Int? {
+        let bar = max(control.beatsPerBar, 1)
+        var next = click.click(atOrAfter: frame, grid: control.clickGrid)
+        while let found = next {
+            if (found.number - number).isMultiple(of: bar) { return found.frame }
+            next = click.click(atOrAfter: found.frame + 1, grid: control.clickGrid)
+        }
+        return nil
     }
 
     /// Adds the clicks due in the next `frames` to `destination`, at

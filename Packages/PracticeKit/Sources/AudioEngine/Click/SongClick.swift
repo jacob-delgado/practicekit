@@ -273,9 +273,15 @@ struct SongClick {
         }
     }
 
-    /// The source frame of the first click `grid` plays at or after
-    /// `frame`; nil past the last.
-    func clickFrame(atOrAfter frame: Int, grid: ClickGrid) -> Int? {
+    /// A click `grid` plays: the source frame it falls on, and its number,
+    /// counted from 0 at the first played, which says its place in a bar.
+    struct Placed {
+        let frame: Int
+        let number: Int
+    }
+
+    /// The first click `grid` plays at or after `frame`; nil past the last.
+    func click(atOrAfter frame: Int, grid: ClickGrid) -> Placed? {
         guard let beats else { return nil }
         var index = max(beats.firstIndex(atOrAfter: frame) - 1, 0)
         while index < beats.frames.count {
@@ -284,7 +290,9 @@ struct SongClick {
                 let gap = index + 1 < beats.frames.count ? beats.frames[index + 1] - start : 0
                 let parts = gap > 0 ? grid.clicksPerBeat : 1
                 for part in 0..<parts where start + gap * part / parts >= frame {
-                    return start + gap * part / parts
+                    return Placed(
+                        frame: start + gap * part / parts,
+                        number: grid.clickNumber(beat: index, part: part))
                 }
             }
             index += 1

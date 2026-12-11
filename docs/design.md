@@ -153,9 +153,10 @@ Two strips stay visible on every screen, and the bar holds the click:
      the bar says the click comes in as it plays: "Click: about 92 BPM,
      following the band when it plays". *Start the Click* on a paused
      song plays the song's own click on from where it stands, heard at
-     once, in the song's own sound: at Play the song waits less than a
-     beat, so its own click's first lands on the next one heard, and the
-     click carries on with no gap and none twice. A metronome the person
+     once, in the song's own sound. Play comes in on the click's bar, as
+     after a count-in: the song waits less than a bar, so its own click's
+     first lands on the next one heard in the same place in the bar, and
+     the click carries on with no gap, none twice, and every bar whole. A metronome the person
      started before the song opened, or before its beats were found,
      hands over to the song's click when it plays. ⌘K, the bar and the
      Metronome window all answer for the song open last, so ⌘K with the
