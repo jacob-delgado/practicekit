@@ -7,8 +7,9 @@ import SwiftUI
 /// A song's fastest 5 clean runs in a row, day by day, held at the
 /// slowest of the 5, against its full speed (docs/design.md, *Progress*:
 /// the tempo line, with the goal line): the coach's own measure, which
-/// one lucky run would overstate, so a day's fastest clean run alone is a
-/// faint dot beside it. Each day's cold run is a point beside it, where
+/// one lucky run would overstate, so a day's fastest clean run alone is
+/// said on hover and in its values, not drawn. Each day's cold run is a
+/// point beside it, where
 /// the song stood before warming up: a ring when clean, a square when
 /// clean with the guitar off, a small gray cross when not. With several
 /// lines, Choose Song or Section… beside the title picks one, a song's or
@@ -63,7 +64,7 @@ struct BestTempoChart: View {
     private var chart: some View {
         Chart {
             TempoMarks(
-                held: model.bestTempos, fastest: fastest, wholeSong: model.wholeSongTempos,
+                held: model.bestTempos, wholeSong: model.wholeSongTempos,
                 coldRuns: model.coldRuns, fullSpeed: fullSpeed.map { ($0, fullSpeedName) },
                 ableToPlayDay: model.ableToPlayDay,
                 pointedAt: hovered.flatMap { day in describe(day).map { (day, $0) } })
@@ -72,10 +73,12 @@ struct BestTempoChart: View {
         .chartSymbolScale(domain: TempoSeries.names, range: TempoSeries.shapes)
         .chartLegend(position: .bottom, alignment: .leading) { legend }
         .chartLegend(
-            model.coldRuns.isEmpty && model.wholeSongTempos.isEmpty && fastest.isEmpty
+            model.coldRuns.isEmpty && model.wholeSongTempos.isEmpty && fullSpeed == nil
                 ? .hidden : .visible
         )
-        .chartYAxisLabel("Tempo (BPM)")
+        // Along the axis, not above it, where the Able to Play line's name
+        // sat on it.
+        .chartYAxisLabel("Tempo (BPM)", position: .trailing, alignment: .center)
         // From near the slowest or most of full speed, not zero, which
         // flattened a climb from 55 to 76, to a little above the fastest.
         .chartYScale(domain: axis)
@@ -119,30 +122,29 @@ struct BestTempoChart: View {
     }
 
     /// The marks' names in the primary color, where the chart's own legend
-    /// draws them in a gray too faint at its size; the line, and the other
-    /// kinds of point charted.
+    /// draws them in a gray too faint at its size; the line, the other
+    /// kinds of point charted, and the full speed with its tempo.
     private var legend: some View {
         let charted = Set(model.coldRuns.map(ColdRunKind.init))
         return HStack(spacing: 16) {
             LegendEntry(name: TempoSeries.held, symbol: "circle.fill", color: .accentColor)
-            if !fastest.isEmpty {
-                LegendEntry(
-                    name: TempoSeries.fastest, symbol: "circle.fill",
-                    color: TempoSeries.fastestColor
-                )
-            }
             if !model.wholeSongTempos.isEmpty {
                 LegendEntry(name: TempoSeries.wholeSong, symbol: "circle.fill", color: .gray)
             }
             ForEach(ColdRunKind.allCases.filter { charted.contains($0) }, id: \.self) {
                 LegendEntry(name: $0.name, symbol: $0.legendSymbol, color: $0.color)
             }
+            if let fullSpeed {
+                LegendEntry(
+                    name: "\(fullSpeedName), \(fullSpeed) BPM", symbol: "minus", color: .gray)
+            }
         }
         .font(.callout)
     }
 
     /// Each day's fastest clean run alone, where it was faster than the
-    /// line: one no faster sits under the line's dot.
+    /// line, for the days hovered and listed: not drawn, as one run says
+    /// less than the line.
     private var fastest: [DayTempo] {
         let held = Dictionary(
             model.bestTempos.map { ($0.day, $0.bpm) }, uniquingKeysWith: { first, _ in first })
@@ -152,8 +154,7 @@ struct BestTempoChart: View {
     /// The tempo axis, from every point charted and the full speed.
     private var axis: ClosedRange<Int> {
         let bpms =
-            (model.bestTempos + fastest + model.wholeSongTempos).map(\.bpm)
-            + model.coldRuns.map(\.bpm)
+            (model.bestTempos + model.wholeSongTempos).map(\.bpm) + model.coldRuns.map(\.bpm)
         // Never drawn without a point: the card says what fills it then.
         return TempoAxis.domain(bpms: bpms, fullSpeedBPM: fullSpeed) ?? 0...100
     }

@@ -3,15 +3,14 @@ import Journal
 import SwiftUI
 
 /// The tempo chart's marks (docs/design.md, *Progress*): the line charted,
-/// a day's fastest clean run alone as a faint dot beside it, the whole
-/// song's line in gray behind a section's, each day's cold run told apart
-/// by shape, the full speed, the day the song was marked Able to Play,
-/// and the day pointed at.
+/// the whole song's line in gray behind a section's, each day's cold run
+/// told apart by shape, the full speed, the day the song was marked Able
+/// to Play, and the day pointed at. A day's fastest clean run alone is
+/// said on hover and in the values, not drawn: a faint dot of the line's
+/// shape under its own dot, and a fifth name in the legend, said little.
 struct TempoMarks: ChartContent {
     /// The line charted.
     let held: [DayTempo]
-    /// Its days' fastest clean runs alone, those faster than the line.
-    let fastest: [DayTempo]
     /// Behind a section's line, its whole song's.
     let wholeSong: [DayTempo]
     let coldRuns: [ColdRunPoint]
@@ -24,7 +23,7 @@ struct TempoMarks: ChartContent {
 
     var body: some ChartContent {
         lines
-        dots
+        coldRunDots
         references
     }
 
@@ -47,15 +46,8 @@ struct TempoMarks: ChartContent {
         }
     }
 
-    /// Each day's fastest clean run alone, small and faint, and its cold
-    /// run.
-    @ChartContentBuilder private var dots: some ChartContent {
-        ForEach(fastest, id: \.day) { point in
-            PointMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
-                .foregroundStyle(by: .value("Run", TempoSeries.fastest))
-                .symbol(by: .value("Run", TempoSeries.fastest))
-                .symbolSize(30)
-        }
+    /// Each day's cold run.
+    @ChartContentBuilder private var coldRunDots: some ChartContent {
         ForEach(coldRuns, id: \.day) { point in
             PointMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
                 .foregroundStyle(by: .value("Run", ColdRunKind(point).name))
@@ -71,20 +63,21 @@ struct TempoMarks: ChartContent {
     /// at.
     @ChartContentBuilder private var references: some ChartContent {
         if let fullSpeed {
-            // Gray, a reference, not a third tempo.
+            // Gray, a reference, not a third tempo; named in the legend,
+            // as its name in the plot sat on a gridline or a point.
             RuleMark(y: .value("Full speed", fullSpeed.bpm))
                 .foregroundStyle(Color.gray)
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                .annotation(position: .top, alignment: .leading) {
-                    Text("\(fullSpeed.name), \(fullSpeed.bpm) BPM").font(.caption)
-                }
+                .accessibilityLabel(fullSpeed.name)
+                .accessibilityValue("\(fullSpeed.bpm) BPM")
         }
         if let ableToPlayDay {
             // When the student first played it alone, so whether the
-            // tempo held after it shows.
+            // tempo held after it shows. Two points wide: at one, a
+            // dotted green line fell short of 3:1 against the plot.
             RuleMark(x: .value("Day", ableToPlayDay, unit: .day))
                 .foregroundStyle(Color.green)
-                .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                .lineStyle(StrokeStyle(lineWidth: 2, dash: [3, 2]))
                 .accessibilityLabel("Marked Able to Play")
                 .accessibilityValue(ableToPlayDay.formatted(.dateTime.month().day()))
                 .annotation(position: .top, alignment: .trailing) {
@@ -110,19 +103,15 @@ struct TempoMarks: ChartContent {
 enum TempoSeries {
     /// The line's name, as the legend says it.
     static var held: String { "\(AppSettings.rules.cleanToPass) clean runs in a row" }
-    /// A day's fastest clean run alone.
-    static let fastest = "Fastest clean run"
     /// The whole song's line behind a section's.
     static let wholeSong = "Whole song"
-    /// Faint, as one run says less than the line.
-    static let fastestColor = Color.accentColor.opacity(0.4)
 
-    static var names: [String] { [held, fastest, wholeSong] + ColdRunKind.allCases.map(\.name) }
+    static var names: [String] { [held, wholeSong] + ColdRunKind.allCases.map(\.name) }
     static var colors: [Color] {
-        [Color.accentColor, fastestColor, Color.gray] + ColdRunKind.allCases.map(\.color)
+        [Color.accentColor, Color.gray] + ColdRunKind.allCases.map(\.color)
     }
     static var shapes: [AnyChartSymbolShape] {
-        [AnyChartSymbolShape(.circle), AnyChartSymbolShape(.circle), AnyChartSymbolShape(.circle)]
+        [AnyChartSymbolShape(.circle), AnyChartSymbolShape(.circle)]
             + ColdRunKind.allCases.map(\.shape)
     }
 }

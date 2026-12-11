@@ -152,7 +152,8 @@ final class ProgressModel {
     private(set) var heldEver: [DayTempo] = []
     private(set) var coldRunsEver: [ColdRunPoint] = []
     /// The charted line's fastest clean run alone each day in the range:
-    /// a faint dot beside its line, which one lucky run would overstate.
+    /// said on hover and in the values, not drawn, as one lucky run would
+    /// overstate the line.
     private(set) var fastestRuns: [DayTempo] = []
     /// The day the charted song came into Can play, when the line is the
     /// whole song's and the day is in the range: a teacher sees whether

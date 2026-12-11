@@ -1818,11 +1818,14 @@ suggestion the user takes is recorded.
   the tempo axis runs from the lower of the slowest point and 80% of
   full speed, rounded down to 10, to the higher of full speed and the
   fastest point, plus 5: not from zero, so a climb from 55 to 76 shows,
-  and a 1 BPM wobble near full speed can't fill the plot. A day's
-  fastest clean run alone, where it was faster than the line, is a
-  small faint dot beside it ("Fastest clean run" in the legend). The day
-  the song came into Can play is a dashed vertical line, "Able to
-  Play", so whether the tempo held after it shows. What the chart says
+  and a 1 BPM wobble near full speed can't fill the plot; its title,
+  "Tempo (BPM)", runs along the axis, leaving the top edge to the line
+  named there. A day's fastest clean run alone, where it was faster than
+  the line, is said on hover and in the values, not drawn: a faint dot
+  of the line's own shape under its dot, and a fifth name in the legend,
+  said little. The day the song came into Can play is a dotted vertical
+  line two points wide (one fell short of 3:1), "Able to Play" above the
+  plot, so whether the tempo held after it shows. What the chart says
   next sits between it and its values, which opening would otherwise
   push it away. Under a song's chart, its sections with a line, each at
   its latest tempo ("Chorus, 72 BPM"), each a button that charts its
@@ -1875,8 +1878,9 @@ suggestion the user takes is recorded.
   clean"); hovering a day, and its values, name every number ("Dec 3: 5
   clean runs in a row at 92 BPM; fastest clean run at 96 BPM; cold run
   clean at 80 BPM, with the song's guitar off"), and a whole song's day
-  without a cold run says "no cold run"; the goal line, gray as a reference, says
-  its tempo ("Full speed, 76 BPM"). Once the whole song holds full speed
+  without a cold run says "no cold run"; the goal line, gray as a
+  reference, is named with its tempo in the legend ("Full speed, 76
+  BPM"), as its name in the plot sat on a gridline or a point. Once the whole song holds full speed
   the chart says so, then the step left, which only another day's first
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
   step: on 2 later days, make your cold run (the day's first play) clean
