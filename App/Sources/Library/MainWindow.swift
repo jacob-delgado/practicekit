@@ -124,6 +124,7 @@ struct MainWindow: View {
         // An object, never a closure: a closure is new on every redraw and
         // would redraw the menu bar and the window without end.
         .focusedSceneValue(\.rigs, play)
+        .focusedSceneValue(\.setlistRun, setlistRun)
         .modifier(FollowsSession(isUnderway: sessions.isUnderway, people: people, play: play))
         // Playing along with a song is for that visit only.
         .onChange(of: library.selection) { _, selection in
@@ -366,9 +367,9 @@ extension MainWindow {
         let songs = setlist.songPaths.compactMap { path in
             library.songs.first { $0.relativePath == path && $0.isPlayable }
         }
-        let run = SetlistRun(name: setlist.name, songs: songs) { song in
-            library.selection = .song(song.id)
-        }
+        let run = SetlistRun(
+            name: setlist.name, songs: songs, end: { setlistRun = nil },
+            open: { song in library.selection = .song(song.id) })
         setlistRun = run
         run.start()
     }

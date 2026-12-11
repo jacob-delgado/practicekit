@@ -9,7 +9,9 @@ struct SetlistPlayback: ViewModifier {
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .top, spacing: 0) {
-                if let run { SetlistBanner(run: run) }
+                if let run {
+                    SetlistBanner(run: run) { run.finish(pausing: model) }
+                }
             }
             .onAppear {
                 guard let run else { return }
@@ -20,8 +22,9 @@ struct SetlistPlayback: ViewModifier {
                     model.togglePlay()
                 }
             }
-            // The same song twice in a row: it doesn't reopen, so start it here.
-            .onChange(of: run?.index) {
+            // The same song twice in a row, or again from the top: it
+            // doesn't reopen, so start it here.
+            .onChange(of: run?.starts) {
                 // Only the view of the song now current: the one being left
                 // must not take the next song's start.
                 guard run?.current?.id == model.song.id else { return }
@@ -37,21 +40,35 @@ struct SetlistPlayback: ViewModifier {
     }
 }
 
-/// "Setlist Friday: 2 of 5. Next: Song C", the countdown, and Stop.
+/// "Friday: song 2 of 5. Next: Song C", the countdown, and the ways on:
+/// the next song now, stop, or at the end play it again or be done.
 private struct SetlistBanner: View {
     let run: SetlistRun
+    /// Stops the song and leaves the setlist.
+    let stop: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "music.note.list").accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Setlist \(run.name): \(run.index + 1) of \(run.songs.count)")
+                Text("\(run.name): song \(run.index + 1) of \(run.songs.count)")
                     .fontWeight(.semibold)
                 Text(detail).font(.callout)
             }
             Spacer()
-            if run.countdown != nil {
-                Button("Play Next Now") { run.skipCountdown() }
+            if run.isFinished {
+                Button("Play Again") { run.playAgain() }
+                Button("Done", action: stop)
+                    .keyboardShortcut(.cancelAction)
+            } else {
+                if run.countdown != nil {
+                    Button("Play Next Now") { run.skipCountdown() }
+                } else if run.next != nil {
+                    Button("Next Song") { run.playNext() }
+                }
+                Button("Stop Setlist", action: stop)
+                    .keyboardShortcut(.cancelAction)
+                    .help("Stop the song and leave the setlist (Esc)")
             }
         }
         .padding(.horizontal, 16)
@@ -94,7 +111,7 @@ private struct SetlistBanner: View {
 /// The banner over a player as wide as the window's main area.
 @MainActor
 private func bannerPreview(_ run: SetlistRun) -> some View {
-    SetlistBanner(run: run).frame(width: 700)
+    SetlistBanner(run: run) {}.frame(width: 700)
 }
 
 /// A run through the sample songs, moved on to its last song.
