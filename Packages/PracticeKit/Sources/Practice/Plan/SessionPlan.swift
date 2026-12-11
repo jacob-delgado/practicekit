@@ -290,7 +290,9 @@ public enum SessionPlan {
     }
 
     /// The scale, the chord changes and the song in `place`: a middle
-    /// stretch of a song's day leaves the drills out. The chord changes
+    /// stretch of a song's day leaves the drills out, and the last of
+    /// several puts the song back together, played through whole after
+    /// the day's work on it and its parts. The chord changes
     /// come before the song, so it plays changes already drilled. But
     /// drilling the song's own changes would warm up its cold run, due in
     /// the first stretch unless the song was played earlier today, so then
@@ -311,6 +313,7 @@ public enum SessionPlan {
         {
             steps.insert(.coldRun(song), at: changes)
         }
+        if place.isLast, !place.isFirst { return steps + [.putBackTogether(path: song.path)] }
         return steps + [.song(song)]
     }
 
