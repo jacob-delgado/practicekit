@@ -117,6 +117,44 @@ struct ReplyTests {
         #expect(Array(try journal.commentPeriods(for: sam).values) == [Self.week])
     }
 
+    /// An older PracticeKit took in a comment on all the days and a goal
+    /// with a number without what it now keeps beside them; taking the
+    /// reply in again adds those.
+    @Test func aReplyTakenInByAnOlderVersionGetsWhatItLeftOut() throws {
+        // Arrange: the comment and the suggestion, as an older version kept them
+        let (journal, sam) = try Self.journal()
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee")
+        let comment = PracticeReport.Comment(sessionID: nil, day: nil, text: "A steady week")
+        let goal = PracticeReport.SuggestedGoal(
+            day: Self.monday + 7 * 86_400, target: .tempo(song: "Basket Case", bpm: 90),
+            cleanInARow: 5)
+        reply.comments = [comment]
+        reply.suggestedGoals = [goal]
+        try journal.receive(
+            ReportComment(
+                id: comment.id, personID: sam.id, author: "Ms. Lee", text: comment.text,
+                receivedAt: Self.monday))
+        let suggestion = ReportSuggestion(
+            id: goal.id, personID: sam.id, author: "Ms. Lee", kind: .goal)
+        suggestion.text = goal.text
+        suggestion.day = goal.day
+        try journal.receive(suggestion)
+
+        // Act
+        let added = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
+
+        // Assert: the comment on its days, the goal tracked by its number
+        #expect(added == 2)
+        #expect(try journal.comments(for: sam).count == 1)
+        #expect(try journal.commentPeriods(for: sam) == [comment.id: Self.week])
+        let pending = try #require(try journal.pendingSuggestions(for: sam).first)
+        try journal.accept(pending, for: sam, at: Self.monday)
+        let goals = try journal.goals(for: sam, on: goal.day)
+        #expect(goals.map(\.kind) == [.tempo])
+        #expect(try journal.targets(of: goals).values.first == 90)
+    }
+
     @Test func aDeclinedSuggestionChangesNothing() throws {
         // Arrange
         let (journal, sam) = try Self.journal()
