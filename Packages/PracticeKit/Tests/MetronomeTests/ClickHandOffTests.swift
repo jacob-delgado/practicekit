@@ -110,15 +110,15 @@ struct ClickHandOffTests {
         #expect(pressed == changes)
     }
 
-    @Test func aPressOnAPausedSongWhoseClickIsOffTurnsItsClickOn() {
-        // Arrange: today's, silent until Play
+    @Test func aPressOnAPausedSongWhoseClickIsOffStartsAPlainClick() {
+        // Arrange: the song's own click would sound only once it plays
         let handOff = ClickHandOff.songPaused(clickIsOn: false)
 
         // Act
         let pressed = handOff.pressed()
 
         // Assert
-        #expect(pressed == [.turnSongClickOn])
+        #expect(pressed == [.startMetronomeAtTheSongsTempo])
     }
 
     @Test(arguments: [

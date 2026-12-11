@@ -137,7 +137,9 @@ Two strips stay visible on every screen, and the bar holds the click:
      the band where it speeds up or slows down, and the bar shows the
      song's tempo alone, paused or playing. A metronome the person started
      keeps clicking while the song is paused and hands over to the song's
-     click when it plays, so two clicks never play at once. On a song
+     click when it plays, so two clicks never play at once. *Start the
+     Click* on a paused song whose click is off plays a plain click at the
+     song's tempo, heard at once, until Play hands it over. On a song
      whose beats weren't found, or are still being sought, the metronome
      starts at the song's tempo at its speed, not the last one set, and
      once the search ends without beats, the *Click* row says the drums

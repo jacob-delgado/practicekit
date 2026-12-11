@@ -49,6 +49,9 @@ struct Click {
                 guard !metronome.isRunning else { break }
                 takeTheTempoOfASongWithoutBeats()
                 metronome.toggle()
+            case .startMetronomeAtTheSongsTempo:
+                if let bpm = player?.clickTempoBPM { metronome.settings.tempoBPM = Double(bpm) }
+                if !metronome.isRunning { metronome.toggle() }
             case .stopMetronome: if metronome.isRunning { metronome.toggle() }
             case .turnSongClickOn: player?.clickVolume = Self.songLevel
             case .turnSongClickOff: player?.clickVolume = 0

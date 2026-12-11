@@ -172,6 +172,33 @@ final class ClickUITests: XCTestCase {
     }
 
     @MainActor
+    func testCommandKOnAPausedSongPlaysAPlainClickUntilItPlays() throws {
+        // Arrange: the song open, its beats found, its own click off
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        let songClick = app.checkBoxes["Click on the beats found"]
+        XCTAssertTrue(songClick.waitForExistence(timeout: 30))
+
+        // Act: ⌘K while paused, then play
+        app.typeKey("k", modifierFlags: .command)
+        let plain = bar(app).buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Click: ")
+        ).firstMatch.waitForExistence(timeout: 5)
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: a click heard at once, the metronome's at the song's
+        // tempo, then the song's own on its beats
+        XCTAssertTrue(plain)
+        let following = bar(app).staticTexts.matching(
+            NSPredicate(
+                format: "label ENDSWITH[c] %@ OR value ENDSWITH[c] %@", "on the beats found",
+                "on the beats found")
+        ).firstMatch.waitForExistence(timeout: 10)
+        XCTAssertTrue(following)
+        XCTAssertEqual(songClick.value as? Int, 1)
+    }
+
+    @MainActor
     func testStoppingTheMetronomeOverAPausedSongStopsEveryClick() throws {
         // Arrange: the song's own click on, the song paused, and the
         // metronome started from its window
