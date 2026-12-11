@@ -107,7 +107,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.ui == 'true'
     runs-on: xcode-27
-    timeout-minutes: 55
+    timeout-minutes: 65
     strategy:
       # Every part runs to its end, so one run shows every failure.
       fail-fast: false
@@ -124,14 +124,15 @@ jobs:
       # this step and the steps below still run; a job cancelled at its own
       # limit left nothing to read. A step cut off leaves a result bundle
       # that can't be read either, so the limits leave room: a part's tests
-      # take some 25 minutes, its build and launch 9 more, and each test
-      # that hangs 3, stopped by just's ui_test_flags.
+      # take some 37 minutes, up to a fifth more on a slow runner, its build
+      # and launch 4 more, and each test that hangs 3, stopped by just's
+      # ui_test_flags.
       # Spotlight indexing a fresh build slowed the app's launch past
       # XCTest's limit; the runner needs no search index.
       - name: Turn off Spotlight
         run: sudo mdutil -a -i off || true
       - run: just test-ui-shard "${SHARD}" "${SHARDS}"
-        timeout-minutes: 45
+        timeout-minutes: 55
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
