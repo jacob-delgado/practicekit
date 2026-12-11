@@ -133,6 +133,16 @@ public enum QuizRating {
         }
     }
 
+    /// The rating charts' one scale, for every topic: from 700 or below
+    /// the lowest of `ratings`, to 1,000 or above the highest, in whole
+    /// hundreds. Shared, so equal slopes in two topics are equal changes,
+    /// where each topic's own scale made them look alike.
+    public static func chartDomain(_ ratings: [Double]) -> ClosedRange<Double> {
+        let low = min(ratings.min() ?? 800, 700)
+        let high = max(ratings.max() ?? 800, 1_000)
+        return (low / 100).rounded(.down) * 100...(high / 100).rounded(.up) * 100
+    }
+
     /// The order questions were asked in: by day, then place.
     static func asked(_ first: QuizAnswerRecord, _ second: QuizAnswerRecord) -> Bool {
         (first.day, first.order) < (second.day, second.order)
