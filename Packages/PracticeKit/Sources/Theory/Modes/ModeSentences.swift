@@ -135,14 +135,15 @@ extension ModeGuide {
         return "in \(listed)"
     }
 
-    /// The mode on the brightness ladder: Lydian as the brightest, the rest
-    /// by the note their step lowers on home and its degree ("F (♭7)" in G
-    /// Mixolydian), under the mode's feel, which names major and minor.
+    /// The mode on the brightness ladder by what sets it apart from major
+    /// or minor on its home, as its lesson and the diamond name it: "F
+    /// (♭7)" in G Mixolydian, "no change" for major and minor themselves.
+    /// The step from the rung before is ``darkerStep(of:)``'s to say.
     public static func ladderLabel(_ scale: ModalScale) -> String {
-        guard let step = scale.darkerStep else { return "brightest" }
-        // Ionian's 4 was Lydian's ♯4: lowered to natural.
-        let degree = step.degree.first?.isNumber == true ? "♮" + step.degree : step.degree
-        return "\(step.to) (\(degree))"
+        let changes = scale.changes
+        guard !changes.isEmpty else { return "no change" }
+        let notes = changes.map(\.note).joined(separator: " ")
+        return "\(notes) (\(changes.map(\.degree).joined(separator: " ")))"
     }
 
     /// Each rung's step on `shown`'s ladder from the rung before it, as the

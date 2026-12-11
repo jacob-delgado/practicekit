@@ -60,6 +60,29 @@ final class ModesUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheRowOfModesStepsBrighterAndDarkerByArrowKey() throws {
+        // Arrange: G Mixolydian chosen on the row, which takes the keys
+        let app = openMixolydian()
+        XCTAssertTrue(
+            app.staticTexts["G Mixolydian on the neck"].waitForExistence(timeout: 5))
+
+        // Act: one step darker, back, then ↓ and ⌘→, which are the page's
+        // and the app's
+        app.typeKey(.rightArrow, modifierFlags: [])
+        let darker = app.staticTexts["G Dorian on the neck"].waitForExistence(timeout: 5)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        let back = app.staticTexts["G Mixolydian on the neck"].waitForExistence(timeout: 5)
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.rightArrow, modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(darker, "→ went one step darker")
+        XCTAssertTrue(back, "← came back")
+        XCTAssertTrue(ladderRung("G Mixolydian", in: app).isSelected, "↓ and ⌘→ left it")
+        XCTAssertFalse(app.staticTexts["G Dorian on the neck"].exists)
+    }
+
+    @MainActor
     func testAroundTheArcHomeMovesAndTheNotesStay() throws {
         // Arrange
         let app = openLearn()

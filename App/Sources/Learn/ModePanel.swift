@@ -48,9 +48,15 @@ struct ModePanel: View {
             practiceRow
         }
         .modifier(SharesTheClick(listener: listener, metronome: metronome))
-        // Another mode stops the sound, unless a lesson just started its own.
+        // Another mode plays what was playing, so each step along the row
+        // is heard, unless a lesson just started its own sound; a
+        // comparison stops on major or minor, which have none.
         .onChange(of: modal.name) {
-            if listener.scale != hearable { listener.play(.silent, of: hearable, click: metronome) }
+            guard listener.scale != hearable else { return }
+            let next =
+                hearable.yardstick == nil && listener.sound == .comparison
+                ? .silent : listener.sound
+            listener.play(next, of: hearable, click: metronome)
         }
     }
 
@@ -188,17 +194,19 @@ struct ModePanel: View {
 }
 
 /// The seven modes on one home, brightest to darkest, each step lowering
-/// one note. Home stays and one note moves.
+/// one note. Home stays and one note moves. One control, as a segmented
+/// one is: a rung clicked gives it the keys, and ← and → step brighter or
+/// darker; ↑, ↓, Home and End still scroll the page.
 private struct Ladder: View {
     let modal: ModalScale
     let choose: (Mode) -> Void
 
+    @FocusState private var takesKeys: Bool
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Each step's label is the note it lowers, which isn't the
-            // note that makes that mode: Dorian's step lowers the 3.
             Text(
-                "\(ModeGuide.ladderHome(of: modal)) Brighter to darker; the note each step lowers:"
+                "\(ModeGuide.ladderHome(of: modal)) Brighter to darker, each with the notes that set it apart from major or minor:"
             )
             .fixedSize(horizontal: false, vertical: true)
             // Equal columns, all seven in a row where they fit, and rows
@@ -207,6 +215,12 @@ private struct Ladder: View {
             ColumnsLayout(minimumWidth: 66, spacing: 5, maximumColumns: Mode.allCases.count) {
                 rungs
             }
+            .focusable()
+            // Focus shows as a table's does, in the shown rung's color,
+            // not as a ring round the whole row.
+            .focusEffectDisabled()
+            .focused($takesKeys)
+            .onKeyPress(keys: [.leftArrow, .rightArrow]) { step($0) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Brighter to darker")
@@ -218,6 +232,7 @@ private struct Ladder: View {
             let isShown = mode == modal.mode
             Button {
                 choose(mode)
+                takesKeys = true
             } label: {
                 VStack(spacing: 0) {
                     Text(mode.name).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.75)
@@ -230,16 +245,12 @@ private struct Ladder: View {
                 .padding(.horizontal, 4).padding(.vertical, 4)
                 // Each rung its column's width and its row's height.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // A selected row's colors, which keep white text readable
-                // in Dark Mode, where the accent is too light for it.
-                .background(
-                    isShown
-                        ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor))
-                        : AnyShapeStyle(.clear),
-                    in: .rect(cornerRadius: 8)
-                )
+                // A selected row's colors, emphasized while the row has
+                // the keys, as a table's are; they keep white text
+                // readable in Dark Mode, where the accent is too light.
+                .background(selection(isShown), in: .rect(cornerRadius: 8))
                 .foregroundStyle(
-                    isShown
+                    isShown && takesKeys
                         ? AnyShapeStyle(Color(nsColor: .alternateSelectedControlTextColor))
                         : AnyShapeStyle(.primary)
                 )
@@ -247,9 +258,33 @@ private struct Ladder: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            // The row is one stop on the way round the window.
+            .focusable(false)
             .accessibilityLabel(Spelling.spoken(rungName(scale)))
             .accessibilityAddTraits(isShown ? .isSelected : [])
         }
+    }
+
+    private func selection(_ isShown: Bool) -> AnyShapeStyle {
+        guard isShown else { return AnyShapeStyle(.clear) }
+        return AnyShapeStyle(
+            Color(
+                nsColor: takesKeys
+                    ? .selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor)
+        )
+    }
+
+    /// Chooses the mode a step brighter (←) or darker (→), none past
+    /// either end; with ⌘, ⌥ or ⌃ held the key is the app's.
+    private func step(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .option, .control]) else {
+            return .ignored
+        }
+        let modes = ModeGuide.ladder(from: modal).map(\.mode)
+        guard let shown = modes.firstIndex(of: modal.mode) else { return .ignored }
+        let next = press.key == .leftArrow ? max(shown - 1, 0) : min(shown + 1, modes.count - 1)
+        if next != shown { choose(modes[next]) }
+        return .handled
     }
 
     /// "G Mixolydian, bluesy major. One step darker than G Ionian: F♯

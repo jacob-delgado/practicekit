@@ -6,17 +6,20 @@ struct ModePanelTests {
         ModalScale(home: try #require(PitchClass(name: home)), mode: mode)
     }
 
-    @Test func theLadderNamesTheNoteEachStepLowersOnHome() {
+    @Test func theLadderNamesTheNotesThatMakeEachMode() {
         // Arrange
         let onG = Mode.allCases.map { ModalScale(home: PitchClass(7), mode: $0) }
 
         // Act
         let labels = onG.map(ModeGuide.ladderLabel)
 
-        // Assert: each by the note lowered on G and its degree, as its feel
-        // names major and minor
+        // Assert: each by what sets it apart from major or minor on G, as
+        // its lesson and the diamond name it
         #expect(
-            labels == ["brightest", "C (♮4)", "F (♭7)", "B♭ (♭3)", "E♭ (♭6)", "A♭ (♭2)", "D♭ (♭5)"])
+            labels == [
+                "C♯ (♯4)", "no change", "F (♭7)", "E (♮6)", "no change", "A♭ (♭2)",
+                "A♭ D♭ (♭2 ♭5)",
+            ])
     }
 
     @Test(arguments: [
@@ -42,8 +45,8 @@ struct ModePanelTests {
         #expect(ModeGuide.ladderHome(of: shown) == "Home: C♭, written B in the other six.")
     }
 
-    @Test(arguments: [("G♭", "C♭ (♮4)"), ("C♯", "F♯ (♮4)")])
-    func theShownRungIsWrittenAsTheShownMode(key: String, label: String) throws {
+    @Test(arguments: [("G♭", "D♭"), ("C♯", "G♯")])
+    func theShownRungIsWrittenAsTheShownMode(key: String, fifth: String) throws {
         // Arrange: a key's own Ionian, written as the key is, not as
         // F♯ or D♭ Ionian would be
         let shown = try #require(Key(named: key)).mode(.ionian)
@@ -53,7 +56,7 @@ struct ModePanelTests {
 
         // Assert
         #expect(rung == shown)
-        #expect(ModeGuide.ladderLabel(rung) == label)
+        #expect(rung.notes[4] == fifth)
     }
 
     @Test func eachStepDarkerSaysWhichNoteFell() throws {
