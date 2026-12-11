@@ -1958,7 +1958,9 @@ suggestion the user takes is recorded.
 One page, scrolling: at the default window size the circle, the key or
 mode beside it and the card fit the first screen, the neck and lessons
 below. On a medium window the card goes under the key's text, in its
-column; on the smallest, under everything. VoiceOver hears the sharps,
+column; where that column is narrower than the card, under the circle
+and the key's text, which stays beside the circle with its chords in
+view; on the smallest, under everything. VoiceOver hears the sharps,
 flats and naturals of the circles' keys and modes, the chord buttons
 and the ladder's rungs as words ("B flat major", "flat 7: F major"), not
 as however a voice reads the symbols; the sentences around them are

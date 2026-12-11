@@ -269,6 +269,12 @@ private func mixolydianFromPentatonic() -> LearnModel {
     learnPreview(.preview(), width: 760, height: 1100)
 }
 
+// The usual window's page, with scroll bars showing: too narrow for the
+// card under the key's text, wide enough for the text beside the circle.
+#Preview("Keys, the usual window: the card under both") {
+    learnPreview(.preview(), width: 660, height: 1100)
+}
+
 // The smallest window (760) less the sidebar as it opens (240).
 #Preview("Keys, the smallest window: all stacked") {
     learnPreview(.preview(), width: 520, height: 1500)
