@@ -61,10 +61,8 @@ pre-push:
       run: scripts/check-file-length.sh
     - name: package-size
       run: scripts/check-package-size.sh
-    # Launches the app: a SwiftUI redraw loop shows a window and never
-    # crashes, so nothing else here would catch it.
-    - name: app-settles
-      run: just check-launch
+    # Launching the app (just check-launch) is left to CI, which runs it
+    # before every UI test shard: a push waits only on lint and unit tests.
 
 commit-msg:
   jobs:
