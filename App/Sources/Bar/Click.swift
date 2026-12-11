@@ -46,6 +46,16 @@ struct Click {
         make(handOff.metronomeWindowPressed())
     }
 
+    /// A session step with a tempo, or a sound giving back the click it
+    /// borrowed, asks for the click: the song's own while it plays on its
+    /// beats, never the metronome beside it. Returns what it changed.
+    @discardableResult
+    func askForTheClick() -> [ClickHandOff.Change] {
+        let changes = handOff.clickAskedFor()
+        make(changes)
+        return changes
+    }
+
     /// The song started playing on its beats: its click takes over.
     func songStartedPlaying() {
         make(handOff.songStartedPlaying())

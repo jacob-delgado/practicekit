@@ -172,6 +172,22 @@ public enum ClickHandOff: Equatable, Sendable {
         return [metronomeIsRunning ? .stopMetronome : .startMetronome]
     }
 
+    /// Something other than the person asks for the click: a session
+    /// step with a tempo beginning, or a sound giving back the click it
+    /// borrowed. Over a song playing on its found beats its own click goes
+    /// on, as ⌘K would, never the metronome beside it; otherwise the
+    /// metronome starts, and a paused song's click takes over once it
+    /// plays. A click already on stays as it is.
+    public func clickAskedFor() -> [Change] {
+        switch self {
+        case .songPlaying(let clickIsOn, let metronomeAlsoClicks):
+            clickIsOn || metronomeAlsoClicks ? [] : [.turnSongClickOn]
+        case .metronome, .metronomeBesideASongWithoutBeats, .songPaused,
+            .metronomeOverPausedSong:
+            metronomeIsRunning ? [] : [.startMetronome]
+        }
+    }
+
     /// The song with found beats started playing, or its beats were found
     /// as it plays: its click takes over from a metronome running, as two
     /// clicks would fight.

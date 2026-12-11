@@ -85,8 +85,15 @@ final class MetronomeModel {
         }
     }
 
-    /// Whether a session step started the click, so leaving it stops it.
-    @ObservationIgnored private var startedForStep = false
+    /// Which click a session step started, so leaving it stops that one,
+    /// never one the person started themselves.
+    private enum StepClick {
+        case none
+        case metronome
+        /// The song's own, as the step began while it played on its beats.
+        case songsOwn
+    }
+    @ObservationIgnored private var startedForStep = StepClick.none
     /// Whether a sound that clicks the beat itself has the click, to give
     /// back when it stops.
     @ObservationIgnored private var isLent = false
@@ -100,30 +107,51 @@ final class MetronomeModel {
     }
 
     /// Starts the click a sound had (``lend()``), unless it has been the
-    /// person's or the step's to stop since.
+    /// person's or the step's to stop since: the song's own, if it plays on
+    /// its beats by now (``askForTheClick()``).
     func giveBack() {
-        if isLent { toggle() }
+        guard isLent else { return }
+        isLent = false
+        askForTheClick()
+    }
+
+    /// Asks for the click as a step or a sound does, never the metronome
+    /// beside a song playing on its beats (``ClickHandOff/clickAskedFor()``).
+    @discardableResult
+    private func askForTheClick() -> [ClickHandOff.Change] {
+        Click(metronome: self, player: songBeside).askForTheClick()
     }
     /// The clicks a beat the steps set aside, to give back.
     @ObservationIgnored private var stepTime = StepTime()
 
     /// Keeps time for a session step: a step with a tempo starts the click
-    /// at it, once a beat; leaving it stops a click the step started, never
-    /// one the person started themselves, and gives back the clicks a beat
-    /// they chose.
+    /// at it, once a beat, or the song's own while it plays on its beats;
+    /// leaving it stops a click the step started, never one the person
+    /// started themselves, and gives back the clicks a beat they chose.
     func follow(stepTempo: Int?) {
         stepTime.follow(stepTempo, in: &settings)
         if stepTempo != nil {
-            if !isRunning {
-                toggle()
-                startedForStep = isRunning
+            let changes = askForTheClick()
+            if changes.contains(.turnSongClickOn) {
+                startedForStep = .songsOwn
+            } else if changes.contains(.startMetronome) {
+                startedForStep = isRunning ? .metronome : .none
             }
-        } else if startedForStep {
-            // The step's click, even lent out, ends with the step.
-            if isRunning { toggle() }
-            isLent = false
-            startedForStep = false
+        } else {
+            endStepClick()
         }
+    }
+
+    /// Stops the click the step started; the step's click, even lent out,
+    /// ends with the step.
+    private func endStepClick() {
+        switch startedForStep {
+        case .none: return
+        case .metronome: if isRunning { toggle() }
+        case .songsOwn: songBeside?.songClick.turnOff()
+        }
+        isLent = false
+        startedForStep = .none
     }
 
     func tap() {
