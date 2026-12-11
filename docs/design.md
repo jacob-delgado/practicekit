@@ -2217,7 +2217,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 - **Share:** days (this week, since the last lesson, 30 days, custom); include
   journal and metrics, notes (any day can be left out, each listed with
   the start of what it says, not by date alone), recordings of the
-  person playing. Songs go by name and section only, never their audio;
+  person playing, in a group of their own (*Recordings to share*), as
+  under the notes they read as part of them. Songs go by name and section only, never their audio;
   the sheet says so as "the songs' own audio is never sent", beside the
   person's recordings, which go along when they choose. Days with no
   session and no recording make no report: the sheet says there's
