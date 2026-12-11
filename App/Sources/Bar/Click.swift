@@ -11,13 +11,15 @@ struct Click {
 
     /// Who clicks, as things stand.
     var handOff: ClickHandOff {
-        ClickHandOff(song: songWithBeats, metronomeIsRunning: metronome.isRunning)
+        ClickHandOff(song: song, metronomeIsRunning: metronome.isRunning)
     }
 
-    /// The song open, as the hand-off sees it, if its beats were found.
-    private var songWithBeats: ClickHandOff.Song? {
-        guard let player, player.hasBeats else { return nil }
-        return ClickHandOff.Song(isPlaying: player.isPlaying, clickIsOn: player.songClick.isOn)
+    /// The song open, as the hand-off sees it.
+    private var song: ClickHandOff.Song? {
+        player.map {
+            ClickHandOff.Song(
+                beatsFound: $0.hasBeats, isPlaying: $0.isPlaying, clickIsOn: $0.songClick.isOn)
+        }
     }
 
     /// The metronome, when the bar shows its click: the song's click
@@ -42,13 +44,11 @@ struct Click {
     private func make(_ changes: [ClickHandOff.Change]) {
         for change in changes {
             switch change {
-            case .startMetronome:
-                guard !metronome.isRunning else { break }
-                takeTheTempoOfASongWithoutBeats()
-                metronome.toggle()
+            case .startMetronome: if !metronome.isRunning { metronome.toggle() }
             case .startMetronomeAtTheSongsTempo:
-                if let bpm = player?.clickTempoBPM { metronome.settings.tempoBPM = Double(bpm) }
-                if !metronome.isRunning { metronome.toggle() }
+                guard !metronome.isRunning else { break }
+                if let bpm = songsTempo() { metronome.settings.tempoBPM = bpm }
+                metronome.toggle()
             case .stopMetronome: if metronome.isRunning { metronome.toggle() }
             case .turnSongClickOn: player?.songClick.turnOn()
             case .turnSongClickOff: player?.songClick.turnOff()
@@ -56,14 +56,15 @@ struct Click {
         }
     }
 
-    /// A song whose beats weren't found, or aren't yet, still has a tempo
-    /// to click: the metronome starts at it, until its tempo is set
-    /// otherwise (``TempoFromSong``).
-    private func takeTheTempoOfASongWithoutBeats() {
-        guard let player, player.beatSearch != .found,
-            let bpm = player.song.info.fullSpeedBPM
-        else { return }
-        metronome.settings.tempoBPM = player.metronomeTempo.tempo(
+    /// The tempo the song's click plays on its beats; a song whose beats
+    /// weren't found, or aren't yet, still has a tempo to click: its own
+    /// at the speed it plays, until the metronome's is set otherwise
+    /// (``TempoFromSong``). Nil when the song has no tempo.
+    private func songsTempo() -> Double? {
+        guard let player else { return nil }
+        if player.hasBeats { return player.clickTempoBPM.map(Double.init) }
+        guard let bpm = player.song.info.fullSpeedBPM else { return nil }
+        return player.metronomeTempo.tempo(
             forSong: (Double(bpm) * player.speed).rounded(),
             metronomeAt: metronome.settings.tempoBPM)
     }
