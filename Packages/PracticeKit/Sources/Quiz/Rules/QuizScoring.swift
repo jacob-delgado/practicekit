@@ -1,4 +1,5 @@
 import Foundation
+import Practice
 
 /// Points and streaks. Time only ever adds a bonus; slow is never punished.
 public enum QuizScoring {
@@ -100,30 +101,15 @@ public enum QuizScoring {
         }
     }
 
-    /// The streak of `days` as of `today`.
+    /// The streak of `days` as of `today`, by practice's rule: one day off
+    /// a week keeps the run, so the app has one streak rule, not two.
     public static func streak(
         _ days: [Day], today: Date, calendar: Calendar = .current
     ) -> Streak {
-        let taken = Set(days.map { calendar.startOfDay(for: $0.day) })
-        let sorted = taken.sorted()
-        var longest = 0
-        var run = 0
-        var previous: Date?
-        for day in sorted {
-            let follows = previous.map { calendar.date(byAdding: .day, value: 1, to: $0) == day }
-            run = follows == true ? run + 1 : 1
-            longest = max(longest, run)
-            previous = day
-        }
-        let start = calendar.startOfDay(for: today)
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: start) ?? start
-        var current = 0
-        var cursor = taken.contains(start) ? start : yesterday
-        while taken.contains(cursor) {
-            current += 1
-            cursor = calendar.date(byAdding: .day, value: -1, to: cursor) ?? cursor
-        }
+        let run = Practice.Streak.days(
+            practiced: Set(days.map(\.day)), today: today, calendar: calendar)
         return Streak(
-            current: current, longest: longest, perfect: days.filter { $0.score == 10 }.count)
+            current: run.current, longest: run.longest,
+            perfect: days.filter { $0.score == 10 }.count)
     }
 }

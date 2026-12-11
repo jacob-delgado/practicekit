@@ -68,7 +68,9 @@ private struct QuizStart: View {
             TopicRanks(standings: model.standings)
             let streak = model.summary.streak
             if streak.current > 0 {
-                Label("^[\(streak.current) day](inflect: true) in a row", systemImage: "flame")
+                Label(
+                    "Quiz streak: ^[\(streak.current) day](inflect: true). Missing one day a week won't break it.",
+                    systemImage: "flame")
             }
             Button("Start Today's Quiz") { model.start() }
                 .keyboardShortcut(.defaultAction)

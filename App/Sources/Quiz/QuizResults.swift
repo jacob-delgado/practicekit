@@ -58,8 +58,10 @@ private struct Summary: View {
                 pointsRule
             }
             HStack(spacing: 16) {
-                Label("^[\(streak.current) day](inflect: true) in a row", systemImage: "flame")
-                Text("Longest \(streak.longest)")
+                // Not "in a row": as practice's, a quiz streak survives
+                // one day off a week (QuizScoring.streak).
+                Label("Quiz streak: ^[\(streak.current) day](inflect: true)", systemImage: "flame")
+                Text("Longest: ^[\(streak.longest) day](inflect: true)")
                 if streak.perfect > 0 {
                     Label(
                         streak.perfect == 1 ? "1 perfect 10" : "\(streak.perfect) perfect 10s",
