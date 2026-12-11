@@ -60,14 +60,29 @@ public struct SongLyrics: Equatable, Sendable {
         return lyrics.lines.isEmpty ? nil : lyrics
     }
 
+    /// The mark left beside a song whose lyrics the person removed.
+    static let removedMark = ".lyrics-removed"
+
     /// Saves the lyrics beside the song, replacing the file atomically.
     public func save(to songFolder: URL) throws {
         try Data(lrc.utf8).write(to: songFolder.appending(path: Self.fileName), options: .atomic)
+        try Self.removeIfThere(songFolder.appending(path: Self.removedMark))
     }
 
-    /// Removes the lyrics saved beside the song, if any.
+    /// Removes the lyrics saved beside the song, if any, and marks them
+    /// removed, so they aren't looked up again unasked.
     public static func remove(from songFolder: URL) throws {
-        let url = songFolder.appending(path: fileName)
+        try removeIfThere(songFolder.appending(path: fileName))
+        try Data().write(to: songFolder.appending(path: removedMark), options: .atomic)
+    }
+
+    /// Whether the person removed the song's lyrics since they were last
+    /// saved.
+    public static func wereRemoved(in songFolder: URL) -> Bool {
+        FileManager.default.fileExists(atPath: songFolder.appending(path: removedMark).path)
+    }
+
+    private static func removeIfThere(_ url: URL) throws {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         try FileManager.default.removeItem(at: url)
     }

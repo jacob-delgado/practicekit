@@ -1338,9 +1338,12 @@ suggestion the user takes is recorded.
   line being sung bold on a tinted band and kept in view, the rest in
   the primary color; untimed lyrics read as plain text.
   They come from an imported `.lrc` (or text) file, or from LRCLIB when the
-  person allows it, and are kept beside the song as `lyrics.lrc`. *Remove
-  Lyrics* is in the lines' menu (and a VoiceOver action on the heading),
-  never a trash can beside them.
+  person allows it, and are kept beside the song as `lyrics.lrc`. Allowed,
+  a song's lyrics are looked up on their own when it opens, quietly: a
+  song LRCLIB lacks, or a lookup that fails, says nothing until the person
+  asks with *Look Up Lyrics*. *Remove Lyrics* is in the lines' menu (and a
+  VoiceOver action on the heading), never a trash can beside them, and
+  leaves a mark (`.lyrics-removed`) so they aren't looked up again unasked.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
   (standard, E♭/D/C♯/B standard, Drop D/C♯/C, Open G/D/E/A/C, DADGAD;
   Drop C♯ spelled in flats as E♭ standard is, "Drop C♯ (D♭)") and the
