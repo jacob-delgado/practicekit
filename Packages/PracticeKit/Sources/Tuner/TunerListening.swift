@@ -1,0 +1,119 @@
+/// What the tuner hears, and how many screens show it: the Tuner window,
+/// the tuner the app opens on and a session's Tune step share one input.
+/// The first to open starts it, once, however many open while the
+/// microphone is asked for; it stops only as the last closes, so a screen
+/// still open never shows a tuner that hears nothing, and a start answered
+/// after every screen closed leaves the microphone off. One value, so the
+/// screens never show a problem while the tuner hears.
+public enum TunerListening: Equatable, Sendable {
+    /// No screen shows the tuner, and the input is off; why the last start
+    /// failed, if it did, is still said, as a screen opening again shows it
+    /// until its own start is answered.
+    case closed(after: Failure?)
+    /// `screens` open and the input starting for them, the microphone
+    /// asked for; why the last start failed, if one did, is said meanwhile.
+    case starting(screens: Int, after: Failure?)
+    /// `screens` open, hearing; the latest reading, while a note sounds.
+    case listening(screens: Int, reading: TunerReading?)
+    /// `screens` open and the input off: its start failed, for `failure`.
+    case unavailable(screens: Int, Failure)
+
+    /// Why the input couldn't start.
+    public enum Failure: Equatable, Sendable {
+        /// The person hasn't let the app use the microphone.
+        case microphoneNotAllowed
+        /// No sound input is connected, or none is chosen.
+        case noInput
+    }
+
+    /// Whether a start is still to go on: a screen is open, and no other
+    /// start has heard the input or failed since this one began.
+    public var isStarting: Bool {
+        if case .starting = self { true } else { false }
+    }
+
+    /// Whether the input is heard.
+    public var isListening: Bool {
+        if case .listening = self { true } else { false }
+    }
+
+    /// The latest reading while listening.
+    public var reading: TunerReading? {
+        if case .listening(_, let reading) = self { reading } else { nil }
+    }
+
+    /// Why the screens can't hear the guitar, if they can't: the last
+    /// start failed, and none has heard since.
+    public var failure: Failure? {
+        switch self {
+        case .closed(let failure), .starting(_, let failure): failure
+        case .unavailable(_, let failure): failure
+        case .listening: nil
+        }
+    }
+
+    /// A screen opens; returns whether it starts the input: none heard it
+    /// or was starting it, as at first or after a start failed.
+    public mutating func open() -> Bool {
+        switch self {
+        case .closed(let failure):
+            self = .starting(screens: 1, after: failure)
+            return true
+        case .unavailable(let screens, let failure):
+            self = .starting(screens: screens + 1, after: failure)
+            return true
+        case .starting(let screens, let failure):
+            self = .starting(screens: screens + 1, after: failure)
+            return false
+        case .listening(let screens, let reading):
+            self = .listening(screens: screens + 1, reading: reading)
+            return false
+        }
+    }
+
+    /// A screen closes; returns whether the input stops: the last closed
+    /// while it was heard. The last closing while it starts leaves it off
+    /// with nothing to stop, and a close with none open changes nothing.
+    public mutating func close() -> Bool {
+        switch self {
+        case .closed:
+            return false
+        case .starting(let screens, let failure):
+            self =
+                screens > 1
+                ? .starting(screens: screens - 1, after: failure) : .closed(after: failure)
+            return false
+        case .unavailable(let screens, let failure):
+            self =
+                screens > 1 ? .unavailable(screens: screens - 1, failure) : .closed(after: failure)
+            return false
+        case .listening(let screens, let reading):
+            guard screens > 1 else {
+                self = .closed(after: nil)
+                return true
+            }
+            self = .listening(screens: screens - 1, reading: reading)
+            return false
+        }
+    }
+
+    /// The start going on heard the input, nothing sounding yet; a start
+    /// no longer going on changes nothing.
+    public mutating func inputStarted() {
+        guard case .starting(let screens, _) = self else { return }
+        self = .listening(screens: screens, reading: nil)
+    }
+
+    /// The start going on failed, for `failure`; a start no longer going
+    /// on changes nothing.
+    public mutating func couldNotListen(_ failure: Failure) {
+        guard case .starting(let screens, _) = self else { return }
+        self = .unavailable(screens: screens, failure)
+    }
+
+    /// The input heard `reading`, or no note; nothing unless listening.
+    public mutating func heard(_ reading: TunerReading?) {
+        guard case .listening(let screens, _) = self else { return }
+        self = .listening(screens: screens, reading: reading)
+    }
+}
