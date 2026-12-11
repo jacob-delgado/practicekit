@@ -1470,8 +1470,11 @@ suggestion the user takes is recorded.
   a song the library already has it is *Separate Again*, asked first, as
   "Import Again" there read as making a second copy. A file that
   became a song of another name says so ("Imported as “Harbor Road 2”: a
-  different recording from the Harbor Road in your library"), and its Import
-  again, its notification and its skip name that song.
+  different recording from the Harbor Road in your library"), and its
+  notification and its skip name that song, as does *Separate Again* on
+  one the library already has. A file that isn't there any more (moved,
+  or on a disk since disconnected) and a disk that filled each say what
+  to do, and can be imported again.
 - **A song's folder** is named for its file. A file of the same name and
   length is the song already there, and skipped; one of another length is a
   different song, imported beside it as "Name 2". A song whose tracks were
