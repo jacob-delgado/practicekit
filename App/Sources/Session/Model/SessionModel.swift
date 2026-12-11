@@ -493,10 +493,15 @@ extension SessionModel {
         scales.choose(choice)
         // Unread, the step says so and the journal keeps what it was.
         if case .failed = scales.mode { return }
-        let title = scales.step?.title ?? ScalePath.title
+        keep(scales.step?.title ?? ScalePath.title, item: scales.step?.id, as: "the scale chosen")
+    }
+
+    /// Keeps `title`, `item` by identity, as what the step on now works
+    /// on, in its list and for the report, saying `what` wasn't saved
+    /// should it not be.
+    private func keep(_ title: String, item: String?, as what: String) {
         details[run.index] = title
-        let item = scales.step?.id
-        problems.attempt(.notSaved("the scale chosen")) { [journal, record, index = run.index] in
+        problems.attempt(.notSaved(what)) { [journal, record, index = run.index] in
             try journal.change(stepAt: index, of: record, to: title, item: item)
         }
     }
@@ -519,14 +524,11 @@ extension SessionModel {
         chordSteps[Self.chordStepKey(before, songPath: songPath)]?.stopDrill()
         changesChosen[run.index] = choice
         let step = PracticeStep.drill(.changes(choice))
-        let title = step.detail(pathScale: nil, review: nil, on: now, songs: [])
-        details[run.index] = title
-        guard let title else { return }
-        let item = step.item(pathScale: nil, review: nil)
-        let index = run.index
-        problems.attempt(.notSaved("the changes chosen")) { [journal, record] in
-            try journal.change(stepAt: index, of: record, to: title, item: item)
+        guard let title = step.detail(pathScale: nil, review: nil, on: now, songs: []) else {
+            details[run.index] = nil
+            return
         }
+        keep(title, item: step.item(pathScale: nil, review: nil), as: "the changes chosen")
     }
 }
 
