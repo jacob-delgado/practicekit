@@ -83,7 +83,13 @@ extension XCTestCase {
         // Near its start: where the player is narrow, beside a session's
         // steps, the next short section's band lies over its end.
         verse.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).click()
-        app.buttons["Rename…"].click()
+        // Once the Verse's own buttons show: a click as they appear can
+        // miss.
+        let section = app.groups["Section"]
+        XCTAssertTrue(
+            section.staticTexts.matching(NSPredicate.text(beginning: "Verse")).firstMatch
+                .waitForExistence(timeout: 5))
+        section.buttons["Rename…"].click()
         XCTAssertTrue(app.sheets.staticTexts["Rename Section"].waitForExistence(timeout: 5))
         app.sheets.textFields.firstMatch.click()
         app.typeKey("a", modifierFlags: .command)
