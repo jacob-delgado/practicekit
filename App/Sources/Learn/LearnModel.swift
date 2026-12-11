@@ -395,6 +395,13 @@ extension LearnModel {
     /// The button opening `newCardsDeck`.
     var newCardsTitle: String { reviews.isEmpty ? "Start Fretboard Cards" : "Learn New Cards" }
 
+    /// Whether the card shown asks what the circle of fifths shows: a key
+    /// a fifth from another, or a relative minor, inside its major.
+    var circleAnswersTheCard: Bool {
+        guard !isShowingAnswer, let card = currentCard else { return false }
+        return [.circle, .relativeMinors].contains(card.deck)
+    }
+
     /// Where on the neck the Fretboard card shown asks about, which the
     /// neck then shows alone; nil for another card.
     var cardPlace: FretNote? { (answerShown ?? currentCard).flatMap(Cards.place(of:)) }

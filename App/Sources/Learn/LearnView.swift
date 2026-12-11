@@ -113,7 +113,19 @@ struct LearnView: View {
     private var circle: some View {
         switch model.showing {
         case .keys:
+            // Hidden while a card asks what it shows, as the neck hides
+            // its names.
             CircleOfFifths(selected: model.key) { model.choose($0) }
+                .opacity(model.circleAnswersTheCard ? 0 : 1)
+                .accessibilityHidden(model.circleAnswersTheCard)
+                .disabled(model.circleAnswersTheCard)
+                .overlay {
+                    if model.circleAnswersTheCard {
+                        Text("The circle is hidden until you show the answer.")
+                            .multilineTextAlignment(.center)
+                            .frame(width: circleSize * 0.6)
+                    }
+                }
                 .frame(width: circleSize, height: circleSize)
         case .modes:
             VStack(spacing: 4) {

@@ -1830,7 +1830,10 @@ read as written.
   neck", with no other notes to count from and no home ring: a question
   mark and the strings numbered 6 to 1 while it asks, as the letters would
   answer an open string, then the note's name with the answer; the view's
-  switch waits, and a line says to choose another deck to see the key),
+  switch waits, and a line says to choose another deck to see the key;
+  likewise the circle of fifths hides, "The circle is hidden until you
+  show the answer.", while a card asks a key a fifth from another or a
+  relative minor, which it would answer),
   *Chord Notes* ("Which notes are in the D chord?", answered "D F♯ A
   (root, 3rd, 5th)", ♭3rd in a minor chord; the cards due first, then the
   new ones from the open chords a beginner plays first, E, Em, A, Am, D,
