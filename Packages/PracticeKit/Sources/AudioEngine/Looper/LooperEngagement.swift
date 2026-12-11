@@ -3,10 +3,10 @@
 /// never kept here: in the rig and the rig playing, it plays; in the rig
 /// and the rig stopped, it waits, its layers kept.
 ///
-/// A layer armed or being recorded as the rig stops is left out: the
-/// looper's model says so in its control while the rig is stopped, and
-/// ``LoopTrack`` applies it on its first block after the rig plays again,
-/// before it records any more.
+/// A layer armed or being recorded as the rig stops is left out: the rig
+/// tells the looper as it stops its engine, and ``LoopTrack`` leaves the
+/// layer out on its first block after the engine runs again, before it
+/// records any more. Following the rig here only says so.
 public enum LooperEngagement: Equatable, Sendable {
     /// Out of the rig, with no layers.
     case off

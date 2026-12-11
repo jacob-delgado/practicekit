@@ -117,7 +117,7 @@ struct LoopTrackTests {
         #expect(track.phase == .empty)
     }
 
-    @Test func anOverdubDroppedLeavesTheLayersLooping() {
+    @Test func anOverdubCutByAStopLeavesTheLayersLooping() {
         // Arrange: a one-bar loop of 0.1s, and 0.2s being overdubbed on it
         let track = LoopTrack(sampleRate: Self.rate)
         var control = Self.control()
@@ -134,8 +134,8 @@ struct LoopTrackTests {
             track.capture($0, at: 6_000)
         }
 
-        // Act: dropped, as the amp goes off mid-take; then the loop's start
-        control.recordsDropped = control.record
+        // Act: the amp goes off mid-take; then on, to the loop's start
+        track.rigStopped(recordsAsked: control.record)
         Self.render(track, control, frames: 1_500)
         let heard = Self.render(track, control, frames: 10)
 
@@ -145,7 +145,7 @@ struct LoopTrackTests {
         #expect(abs(heard[0] - 0.1) < 0.000_1)
     }
 
-    @Test func aFirstRecordingDroppedLeavesTheLooperEmpty() {
+    @Test func aFirstRecordingCutByAStopLeavesTheLooperEmpty() {
         // Arrange: the first loop armed for the next bar
         let track = LoopTrack(sampleRate: Self.rate)
         var control = Self.control()
@@ -154,7 +154,7 @@ struct LoopTrackTests {
         Self.render(track, control, frames: 10)
 
         // Act
-        control.recordsDropped = control.record
+        track.rigStopped(recordsAsked: control.record)
         Self.render(track, control, frames: 4_000)
 
         // Assert: nothing recorded, ready to record again
@@ -163,31 +163,52 @@ struct LoopTrackTests {
         #expect(track.layerCount == 0)
     }
 
-    @Test func aRecordAskedJustBeforeTheDropNeverArms() {
-        // Arrange: Record asked, not yet taken up by a block
+    @Test func aLayerThatWouldFinishInTheStopsTurnIsntKept() {
+        // Arrange: the first loop, one bar, ten frames from its end
         let track = LoopTrack(sampleRate: Self.rate)
         var control = Self.control()
         Self.render(track, control, frames: 1)
         control.record += 1
+        Self.render(track, control, frames: 3_989)
+        #expect(track.phase == .recording)
 
-        // Act: dropped in the same block
-        control.recordsDropped = control.record
+        // Act: stopped and started again in one turn, before any block
+        track.rigStopped(recordsAsked: control.record)
+        Self.render(track, control, frames: 512)
+
+        // Assert: cut, so not kept, though its bar ended in the next block
+        #expect(track.layerCount == 0)
+        #expect(track.loopFrames == 0)
+        #expect(track.phase == .empty)
+    }
+
+    @Test func aRecordAskedBeforeTheStopNeverArms() {
+        // Arrange: Record asked, not yet taken up by a block
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        let before = control
+        control.record += 1
+
+        // Act: the stop, then blocks with the control as last read and as now
+        track.rigStopped(recordsAsked: control.record)
+        Self.render(track, before, frames: 100)
         Self.render(track, control, frames: 4_000)
 
         // Assert
         #expect(track.phase == .empty)
     }
 
-    @Test func aRecordAskedAfterTheDropArms() {
-        // Arrange: a first recording dropped, not yet taken up by a block
+    @Test func aRecordAskedAfterTheStopArms() {
+        // Arrange: a first recording cut by a stop
         let track = LoopTrack(sampleRate: Self.rate)
         var control = Self.control()
         Self.render(track, control, frames: 1)
         control.record += 1
         Self.render(track, control, frames: 10)
-        control.recordsDropped = control.record
+        track.rigStopped(recordsAsked: control.record)
 
-        // Act: Record asked again before the next block
+        // Act: Record asked again once the rig plays
         control.record += 1
         Self.render(track, control, frames: 10)
 

@@ -18,10 +18,6 @@ public struct LooperControl: Equatable, Sendable {
     public var undo = 0
     /// Remove every layer.
     public var clear = 0
-    /// The Record requests left out, up to this count: a layer one armed
-    /// or is recording stops unkept, keeping those recorded, and one not
-    /// armed yet never is.
-    public var recordsDropped = 0
 
     /// Nothing asked yet.
     public init() {}
@@ -61,6 +57,9 @@ public final class LoopTrack {
     /// recording still arrives once its loop is playing.
     private var target: Int?
     private var acceptsUntil = 0
+    /// The Record requests left out by the rig's stops, up to this count:
+    /// one not armed yet by then never is.
+    private var recordsLeftOut = 0
 
     /// A looper at `sampleRate` holding loops up to `maximumSeconds` long.
     public init(sampleRate: Double, maximumSeconds: Double = 24) {
@@ -103,6 +102,19 @@ public final class LoopTrack {
         advance(by: frames)
     }
 
+    /// The rig's engine stopped, and the looper's clock with it: called on
+    /// the render thread before its first block after the engine runs
+    /// again. The layer armed or being recorded, which the guitar no longer
+    /// reached, is left out, the layers recorded kept, and so is every
+    /// Record asked by the stop, `recordsAsked`, not taken up yet.
+    public func rigStopped(recordsAsked: Int) {
+        if phase == .armed || phase == .recording {
+            target = nil
+            phase = layerCount > 0 ? .looping : .empty
+        }
+        recordsLeftOut = max(recordsLeftOut, recordsAsked)
+    }
+
     /// Writes captured guitar, `samples` played at clock frame `start`
     /// (latency already taken off), into the layer being recorded.
     public func capture(_ samples: UnsafeBufferPointer<Float>, at start: Int) {
@@ -135,12 +147,7 @@ public final class LoopTrack {
                 phase = .empty
             }
         }
-        if control.recordsDropped != applied.recordsDropped, phase == .armed || phase == .recording
-        {
-            target = nil
-            phase = layerCount > 0 ? .looping : .empty
-        }
-        if control.record != applied.record, control.record > control.recordsDropped,
+        if control.record != applied.record, control.record > recordsLeftOut,
             phase == .empty || phase == .looping,
             layerCount < Self.maximumLayers
         {

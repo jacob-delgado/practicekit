@@ -65,6 +65,17 @@ public final class RigLooper {
         shared.tapBlock()
     }
 
+    /// The rig's engine stopped, and the looper's clock with it; the rig
+    /// says so as it stops it. On its first block after the engine runs
+    /// again, before it records any more, the looper leaves out the layer
+    /// armed or being recorded, which the guitar no longer reached, and
+    /// every Record asked by now: none is asked while the rig is stopped.
+    func rigStopped() {
+        // Before the releasing count: a block that sees the stop sees these.
+        shared.recordsAskedByStop.store(control.record, ordering: .relaxed)
+        shared.rigStops.wrappingAdd(1, ordering: .releasing)
+    }
+
     /// Starts capturing afresh: the next block's time sets where it lands,
     /// and what the ring held from before is left unread.
     func restartCapture() {
@@ -74,7 +85,8 @@ public final class RigLooper {
 
 /// What the main actor, the input thread and the render thread share.
 /// `control`, `groove`, the ring and the atomics are synchronized; the
-/// track and the capture position are touched only by the render thread.
+/// track, the capture position and the stops taken up are touched only by
+/// the render thread.
 final class LooperShared: @unchecked Sendable {
     let control = Mutex(LooperControl())
     let groove = Mutex<[Float]?>(nil)
@@ -85,6 +97,10 @@ final class LooperShared: @unchecked Sendable {
     /// before the capture restarted.
     let firstSample = Atomic<Int>(0)
     let latencyFrames = Atomic<Int>(0)
+    /// How many times the rig's engine has stopped, counted by the main
+    /// actor as the rig stops it, and the Records asked by the latest stop.
+    let rigStops = Atomic<Int>(0)
+    let recordsAskedByStop = Atomic<Int>(0)
     let phase = Atomic<Int>(0)
     let layers = Atomic<Int>(0)
     let beat = Atomic<Int>(0)
@@ -93,6 +109,7 @@ final class LooperShared: @unchecked Sendable {
     private var captureStart: Int?
     private var captured = 0
     private var capturedFromHost: UInt64 = 0
+    private var rigStopsTaken = 0
 
     init(track: LoopTrack) {
         self.track = track
@@ -107,6 +124,13 @@ final class LooperShared: @unchecked Sendable {
                 return kAudioUnitErr_InvalidParameter
             }
             if let latest = control.withLockIfAvailable({ $0 }) { lastControl = latest }
+            // First, so nothing captured or rendered lands in a layer the
+            // rig's stop cut.
+            let stops = rigStops.load(ordering: .acquiring)
+            if stops != rigStopsTaken {
+                rigStopsTaken = stops
+                track.rigStopped(recordsAsked: recordsAskedByStop.load(ordering: .relaxed))
+            }
             _ = groove.withLockIfAvailable { bar in
                 if let bar { track.use(groove: bar) }
                 bar = nil
