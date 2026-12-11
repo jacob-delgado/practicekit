@@ -357,7 +357,7 @@ private func addGoalsAndSuggestion(to library: PreviewLibrary) {
             id: UUID(), personID: person.id, author: "Ms. Rivera", kind: .goal)
         suggestion.text = "Play the chorus with the click at 70 BPM"
         suggestion.day = .now.addingTimeInterval(7 * 86_400)
-        try journal.receive(suggestion)
+        try journal.receive(suggestion, sentAt: .now)
     }
 }
 

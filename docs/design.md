@@ -2588,9 +2588,15 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   reply sent twice (saved again with a word added, or after AirDrop
   failed): each comment and mark keeps the identity it had as it was
   first written, so the person never sees one twice. The latest send
-  wins: a comment edited since is changed in place, and a mark changed
-  since replaces the one waiting, or, already answered, waits for an
-  answer again; the reply is said as taken in, not "already taken in".
+  wins, by when the reviewer sent it: a comment edited since is changed
+  in place, and a mark changed since replaces the one waiting, or,
+  already answered, waits for an answer again; the reply is said as
+  taken in, not "already taken in". An earlier send opened after a
+  later one changes nothing, so it never puts back an old comment or
+  undoes an answer; and a mark is the same mark while it names the same
+  song and status, even once the song's folder has moved. What a
+  journal took in before sends were timed counts as sent before any
+  reply.
 
 ### Settings
 
@@ -2777,7 +2783,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Card` | deck, prompt, answer, sound, generated from | the app (shared) |
 | `CardReview` | right or wrong, box after | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
-| `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report | `Person` |
+| `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent (`ReplyItemSent`, version 28), so an earlier send changes neither | `Person` |
 | `Recording` | file, song, section, length | `Person` |
 | `TidyDone` | a one-time change to what the journal keeps, by name, made when it first opens in the version that needs it, kept so it is made once | the journal |
 

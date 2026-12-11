@@ -90,7 +90,8 @@ struct JournalVersionSevenTests {
         let sam = try #require(try journal.people().first)
         let added = try journal.receive(
             ReportComment(
-                id: UUID(), personID: sam.id, author: "Ms. Lee", text: "Good", receivedAt: .now))
+                id: UUID(), personID: sam.id, author: "Ms. Lee", text: "Good", receivedAt: .now),
+            sentAt: .now)
 
         // Assert
         #expect(added)

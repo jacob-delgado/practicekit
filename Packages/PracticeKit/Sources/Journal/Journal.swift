@@ -29,7 +29,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
             JournalSchemaV18.self, JournalSchemaV19.self, JournalSchemaV20.self,
             JournalSchemaV21.self, JournalSchemaV22.self, JournalSchemaV23.self,
             JournalSchemaV24.self, JournalSchemaV25.self, JournalSchemaV26.self,
-            JournalSchemaV27.self,
+            JournalSchemaV27.self, JournalSchemaV28.self,
         ]
     }
     /// The steps between them: each version so far only adds a model.
@@ -61,6 +61,7 @@ public enum JournalMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: JournalSchemaV24.self, toVersion: JournalSchemaV25.self),
             .lightweight(fromVersion: JournalSchemaV25.self, toVersion: JournalSchemaV26.self),
             .lightweight(fromVersion: JournalSchemaV26.self, toVersion: JournalSchemaV27.self),
+            .lightweight(fromVersion: JournalSchemaV27.self, toVersion: JournalSchemaV28.self),
         ]
     }
 }
@@ -89,7 +90,7 @@ public final class Journal {
         url: URL?, saving: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() }
     ) throws {
         self.saving = saving
-        let schema = Schema(versionedSchema: JournalSchemaV27.self)
+        let schema = Schema(versionedSchema: JournalSchemaV28.self)
         let configuration =
             if let url {
                 ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)

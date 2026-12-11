@@ -519,6 +519,7 @@ private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
                 id: UUID(), personID: person.id, author: "Ms. Lee",
                 text: "Two steady weeks. Keep the chorus slow until it's clean five times.",
                 receivedAt: .now),
+            sentAt: .now,
             about: DateInterval(start: Calendar.current.startOfDay(for: start), end: .now))
     }
 }
