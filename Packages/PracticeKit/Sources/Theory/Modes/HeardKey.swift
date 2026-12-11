@@ -33,9 +33,9 @@ public struct HeardKey: Equatable, Sendable {
 
     /// What to play behind a capo of the person's own on fret `capo`, on
     /// a guitar in `tuning`: "Play G shapes with capo 2; the song stays in
-    /// A.", and on a guitar tuned a half step down, D shapes for a song in
-    /// E♭, which sound a half step higher there. Nil when the recording's
-    /// key isn't known.
+    /// A.", and on a guitar tuned a half step down, D shapes with capo 2
+    /// for a song in E♭: the capo raises them two frets and the tuning
+    /// lowers them one. Nil when the recording's key isn't known.
     public func shapesAdvice(capo: Int, tuning: GuitarTuning = .standard) -> String? {
         let offset = tuning.shapesOffset ?? 0
         guard let heard, let shapes = behind(capo: capo + offset).heard else { return nil }
