@@ -72,15 +72,25 @@ final class TunerModel {
         tone = ReferenceTone(silent: silentReference)
     }
 
-    /// A screen showing the tuner opened.
-    func screenOpened() {
-        screens.opened()
+    /// A screen showing the tuner opened: the first starts listening,
+    /// asking for the microphone the first time, and so does one opening
+    /// after listening couldn't start.
+    func open() {
+        guard screens.open() else { return }
+        // Not the screen's own task: the microphone's prompt can outlast
+        // the screen that asked, and the start asks after it whether a
+        // screen is still open to hear.
+        Task { await start() }
     }
 
-    /// Starts listening, asking for the microphone the first time.
-    func start() async {
-        guard !isListening else { return }
-        guard await mayListen() else {
+    /// Starts listening, once the microphone is allowed, unless every
+    /// screen closed while it was asked for, or another start heard the
+    /// input first: a second tap on the input would crash the app.
+    private func start() async {
+        let allowed = await mayListen()
+        guard screens.isStarting else { return }
+        guard allowed else {
+            screens.finishStart(hearing: false)
             state = .unavailable(.microphoneNotAllowed)
             return
         }
@@ -90,17 +100,18 @@ final class TunerModel {
                 let pitch = detector.add(samples, rate: rate)
                 Task { @MainActor [weak self] in self?.show(pitch) }
             }
+            screens.finishStart(hearing: true)
             state = .listening(nil)
         } catch {
+            screens.finishStart(hearing: false)
             state = .unavailable(.noInput)
         }
     }
 
     /// A screen showing the tuner closed: listening stops with the last,
     /// so the Tuner window keeps hearing as a Tune step ends.
-    func screenClosed() {
-        let wasLast = screens.closed()
-        guard wasLast, isListening else { return }
+    func close() {
+        guard screens.close() else { return }
         source.stop()
         state = .idle
     }
@@ -166,6 +177,9 @@ extension TunerModel {
             model.target.choose(.string(string))
         }
         if allowed, case .string(let hertz) = signal {
+            // Heard already, as by a screen open before: the preview's own
+            // screen opening starts nothing.
+            if model.screens.open() { model.screens.finishStart(hearing: true) }
             model.state = .listening(model.target.reading(hertz: hertz, pitchOfA: pitch))
         }
         return model
