@@ -94,8 +94,8 @@ struct ClickControls: View {
     /// the rest. A button, not a pop-up menu, which assistive apps can't
     /// press.
     private var tempoButton: some View {
-        let tempo = Int(metronome.settings.tempoBPM)
-        return Button(metronome.isRunning ? "Click: \(tempo) BPM" : "Click off (\(tempo) BPM)") {
+        let tempo = metronome.settings.saidTempo
+        return Button(metronome.isRunning ? "Click: \(tempo)" : "Click off (\(tempo))") {
             openWindow(id: "metronome")
         }
         .monospacedDigit()
@@ -145,6 +145,20 @@ struct ClickControls: View {
         Button("Faster", systemImage: "plus") { metronome.nudge(5) }
             .labelStyle(.evenIcon)
             .help("Click 5 BPM faster")
+    }
+}
+
+extension MetronomeSettings {
+    /// "23 BPM, in eighths": the tempo, kept true, and how the click
+    /// spaces it where a click a beat would be too far apart or too close
+    /// (``spacing``).
+    var saidTempo: String {
+        let bpm = "\(Int(tempoBPM.rounded())) BPM"
+        return switch spacing {
+        case .asSet: bpm
+        case .twiceABeat: bpm + ", in eighths"
+        case .everyOtherBeat: bpm + ", every other beat"
+        }
     }
 }
 
@@ -241,6 +255,13 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
     let meter = Meter(beats: 7, noteValue: 8)
     metronome.settings.setMeter(meter)
     if let grouping = meter.groupings.first { metronome.settings.apply(.grouped(grouping)) }
+    metronome.toggle()
+    return clickPreview(metronome: metronome)
+}
+
+#Preview("Clicking at a quarter of a 92 BPM song, in eighths") {
+    let metronome = MetronomeModel(offline: true)
+    metronome.settings.tempoBPM = 23
     metronome.toggle()
     return clickPreview(metronome: metronome)
 }

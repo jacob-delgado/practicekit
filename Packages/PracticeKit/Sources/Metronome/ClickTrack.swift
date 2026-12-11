@@ -67,16 +67,21 @@ public struct ClickTrack: Sendable {
         }
     }
 
+    /// Frames from one click to the next, as the settings space them.
     private func framesPerClick() -> Double {
-        sampleRate * 60 / settings.tempoBPM / Double(settings.clicksPerBeat)
+        sampleRate * 60 / settings.tempoBPM * Double(settings.beatsPerPlayedBeat)
+            / Double(settings.playedClicksPerBeat)
     }
 
     private mutating func startClick() {
-        let perBar = settings.clicksPerBeat * settings.beatsPerBar
-        bar = clickIndex / perBar
-        let inBar = clickIndex % perBar
-        let beat = inBar / settings.clicksPerBeat
-        let isSubdivision = inBar % settings.clicksPerBeat != 0
+        let perBeat = settings.playedClicksPerBeat
+        // Counted in clicks a beat; every other beat played counts two.
+        let counted = clickIndex * settings.beatsPerPlayedBeat
+        let perBar = perBeat * settings.beatsPerBar
+        bar = counted / perBar
+        let inBar = counted % perBar
+        let beat = inBar / perBeat
+        let isSubdivision = inBar % perBeat != 0
         clickIndex += 1
         if !isSubdivision { lastBeat = Position(bar: bar, beat: beat) }
         guard let voices = sounds.voices(for: settings.sound) else { return }

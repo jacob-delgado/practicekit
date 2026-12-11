@@ -27,19 +27,21 @@ struct TempoFromSongTests {
         #expect(tempo == 68)
     }
 
-    /// A song slowed below the slowest the metronome clicks takes that
-    /// slowest, and still follows the song once it speeds up again.
-    @Test func aTempoTheMetronomeCantClickIsTakenAsItsNearest() {
-        // Arrange: started at a quarter speed, which the metronome can't click
+    /// A song slowed to a quarter keeps its true tempo, which the click
+    /// plays twice a beat, and still follows the song once it speeds up.
+    @Test func aSongSlowedBelowTheSlowestTempoKeepsItsTrueTempo() {
+        // Arrange: started at a quarter speed
         var taken = TempoFromSong()
         var settings = MetronomeSettings()
-        settings.tempoBPM = taken.tempo(forSong: 25, metronomeAt: settings.tempoBPM)
 
-        // Act: started again at full speed
-        settings.tempoBPM = taken.tempo(forSong: 100, metronomeAt: settings.tempoBPM)
+        // Act: started there, then again at full speed
+        settings.tempoBPM = taken.tempo(forSong: 23, metronomeAt: settings.tempoBPM)
+        let slowed = settings.tempoBPM
+        settings.tempoBPM = taken.tempo(forSong: 92, metronomeAt: settings.tempoBPM)
 
         // Assert
-        #expect(settings.tempoBPM == 100)
+        #expect(slowed == 23)
+        #expect(settings.tempoBPM == 92)
     }
 
     /// The speed trainer stepped it up, or the person tapped a tempo:

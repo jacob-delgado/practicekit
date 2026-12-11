@@ -10,12 +10,12 @@ public struct TempoFromSong: Equatable, Sendable {
     public init() {}
 
     /// The tempo to start at, the metronome being at `metronomeAt` beats a
-    /// minute and the song at `forSong`: the song's, or the nearest the
-    /// metronome clicks, while the metronome still has the tempo it last
-    /// took from it.
+    /// minute and the song at `forSong`: the song's, kept true however
+    /// slow or fast it plays (``MetronomeSettings/spacing``), while the
+    /// metronome still has the tempo it last took from it.
     public mutating func tempo(forSong songBPM: Double, metronomeAt current: Double) -> Double {
         guard taken.map({ $0 == current }) ?? true else { return current }
-        let range = MetronomeSettings.tempoRange
+        let range = MetronomeSettings.clickableTempos
         let clickable = min(max(songBPM, range.lowerBound), range.upperBound)
         taken = clickable
         return clickable
