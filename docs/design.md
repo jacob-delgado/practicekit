@@ -1281,15 +1281,21 @@ suggestion the user takes is recorded.
   ready before it comes. *Find Chords* drafts them from the
   guitar and bass (spectral-peak chroma on each beat, the bass's note for the
   root, the key favoring its own chords, a Viterbi pass so they don't
-  flicker); the person corrects it: rename or remove a chord from its menu,
-  from *Rename G…* and *Remove G* beside the lane for the chord now, or as
-  VoiceOver actions, or add one at the play position as it changes (⌃⌘K).
-  The naming sheet says how to type one ("the letter, then the kind: G,
-  Am, D7…; # or b for a sharp or flat"), with no placeholder that reads
-  as the answer. Behind a capo of the person's own, or on a guitar tuned
-  down, a chord says both names, the shape and what it sounds as: "G
-  (sounds A)". Kept beside the song
-  as `chord-timeline.json`; finding again over corrections asks first.
+  flicker); the person corrects it: add one at the play position as it
+  changes (*Add Chord Here…*, ⌃⌘K), and rename or remove a chord from its
+  menu (*Rename G…*, *Remove G*), from the same buttons beside the lane for
+  the chord at the play position while paused (playing, they'd act on
+  whichever chord had come by), or as VoiceOver actions; Edit › *Undo
+  Remove Chord* puts one back. The naming sheet says how to type one ("the
+  letter, then the kind: G, Am, D7…; # or b for a sharp or flat"), with no
+  placeholder that reads as the answer, and behind a capo or on a guitar
+  tuned down, to type the shape played ("Shapes for capo 2: type the
+  shape you play. A G shape here sounds as A."). There, a chord says both
+  names, the shape and what it sounds as: "G (sounds A)". When a capo
+  makes the song's chords easier than the person's does, the lane says so
+  ("Easier with capo 3: G shapes.", *Use Capo 3*). Kept beside the song
+  as `chord-timeline.json`; finding again over corrections asks first
+  (*Find Chords Again…*, the ellipsis only then).
 - **Tab** (#36): *Show Tab* (⌃⌘T) shows a tab imported from Guitar Pro 7/8
   (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
   with its setting in `tab.json`. With none, it says where one comes from:

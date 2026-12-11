@@ -75,10 +75,22 @@ public struct ChordTimeline: Equatable, Sendable, Codable {
     }
 
     /// Removes the change at `index`: the chord before it lasts longer.
-    public mutating func remove(_ index: Int) {
-        guard changes.indices.contains(index) else { return }
+    /// Returns what went, for `putBack(_:)`: the change, and the one after
+    /// it when that repeated the chord before and so merged away.
+    @discardableResult
+    public mutating func remove(_ index: Int) -> [Change] {
+        guard changes.indices.contains(index) else { return [] }
+        let before = changes
         changes.remove(at: index)
         changes = Self.tidy(changes)
+        isCorrected = true
+        return before.filter { !changes.contains($0) }
+    }
+
+    /// Puts back changes `remove(_:)` took, among the changes made since:
+    /// undoing a removal without undoing what came after it.
+    public mutating func putBack(_ removed: [Change]) {
+        changes = Self.tidy(changes + removed)
         isCorrected = true
     }
 

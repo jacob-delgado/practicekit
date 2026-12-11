@@ -142,7 +142,7 @@ final class ChordsUITests: XCTestCase {
 
         // Act
         chord.rightClick()
-        app.menuItems["Rename…"].click()
+        app.menuItems["Rename Am7…"].click()
         app.typeKey("a", modifierFlags: .command)
         name("G", in: app)
 
@@ -170,9 +170,41 @@ final class ChordsUITests: XCTestCase {
 
         // Assert
         XCTAssertTrue(renamed)
-        XCTAssertTrue(
-            blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'G,'")).firstMatch
-                .waitForNonExistence(timeout: 5))
+        let chord = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'G,'")).firstMatch
+        XCTAssertTrue(chord.waitForNonExistence(timeout: 5))
+
+        // Act: Edit › Undo
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert: back
+        XCTAssertTrue(chord.waitForExistence(timeout: 5))
+    }
+
+    /// A new draft replaces the chords: Undo can't put a chord removed
+    /// from the old ones back into it.
+    @MainActor
+    func testFindingAgainLeavesNoRemovalToUndo() throws {
+        // Arrange: a chord added, then removed
+        let app = openChords()
+        app.typeKey("k", modifierFlags: [.command, .control])
+        name("D", in: app)
+        XCTAssertTrue(app.buttons["Remove D"].waitForExistence(timeout: 5))
+        app.buttons["Remove D"].click()
+
+        // Act: find the chords again, then Edit › Undo
+        app.buttons["Find Chords Again…"].click()
+        let replace = app.staticTexts["Replace your corrected chords?"]
+        XCTAssertTrue(replace.waitForExistence(timeout: 5))
+        app.buttons["Find Chords Again"].firstMatch.click()
+        XCTAssertTrue(replace.waitForNonExistence(timeout: 5))
+        let draft = app.buttons["Find Chords Again"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 20), "a new draft, uncorrected")
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert: the draft stands as found
+        XCTAssertFalse(
+            app.buttons["Find Chords Again…"].waitForExistence(timeout: 2), "nothing put back")
+        XCTAssertTrue(draft.exists)
     }
 
     @MainActor
