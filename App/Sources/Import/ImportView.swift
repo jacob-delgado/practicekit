@@ -21,7 +21,8 @@ struct ImportView: View {
                 EmptyStateView(
                     title: "Drop Songs Here", symbol: "square.and.arrow.down",
                     message:
-                        "Drag songs (M4A, MP3, WAV, FLAC, AIFF) or videos (MOV, MP4) into this window, or choose them."
+                        "Drag songs (M4A, MP3, WAV, FLAC, AIFF) or videos (MOV, MP4) into this window, or choose them.",
+                    actions: [.init(title: "Choose Songs…") { model.isChoosingFiles = true }]
                 )
             } else {
                 queue
@@ -33,12 +34,16 @@ struct ImportView: View {
         .task { await model.measureFreeSpace() }
     }
 
+    /// The title, and the queue's buttons once there is a queue: until
+    /// then, Choose Songs… is the empty list's own.
     private var header: some View {
         PageHeader(title: "Import Songs") {
             if model.queue.items.contains(where: { $0.status.isSettled }) {
                 Button("Clear Finished") { model.clearFinished() }
             }
-            Button("Choose Songs…") { model.isChoosingFiles = true }
+            if !model.queue.items.isEmpty {
+                Button("Choose Songs…") { model.isChoosingFiles = true }
+            }
         }
     }
 

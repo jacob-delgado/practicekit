@@ -575,7 +575,8 @@ extension MainWindow {
         if library.songs.isEmpty {
             EmptyStateView(
                 title: "No Songs Yet", symbol: "music.note.list",
-                message: "Drag songs into this window, or choose File > Import Songs…")
+                message: "Drag songs into this window, or choose some to import.",
+                actions: [.init(title: "Import Songs…") { imports.isChoosingFiles = true }])
         } else if let song = library.selectedSong {
             if let stems = song.stems {
                 PlayerView(
@@ -607,7 +608,9 @@ extension MainWindow {
         } else {
             EmptyStateView(
                 title: "Choose a Song", symbol: "music.note",
-                message: "Pick a song from the sidebar to practice with it.")
+                message:
+                    "Pick a song from the sidebar to practice with it, or plan a session in Today.",
+                actions: [.init(title: "Go to Today") { library.selection = .today }])
         }
     }
 }
