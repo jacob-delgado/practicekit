@@ -18,7 +18,7 @@ struct PlayerBar: View {
             // Room goes first to the session's and the rig's controls, then to
             // the click, which shrinks to fit; the display takes the rest.
             Transport(player: player)
-            ClickControls(stepTempo: session?.clickTempo, player: player)
+            ClickControls(player: player)
                 .layoutPriority(1)
             Display(player: player, session: session)
                 .frame(minWidth: 160, maxWidth: .infinity)

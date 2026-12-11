@@ -6,16 +6,13 @@ import SwiftUI
 /// window for the rest. In a step played to the click, the bar says when
 /// it is off. While a song plays on found beats, the click is the song's.
 struct ClickControls: View {
-    /// The tempo the session's step is played at, if it has one.
-    let stepTempo: Int?
-    /// The song in the bar, whose beats the click follows while it plays.
+    /// The song in the window, whose beats the click follows; else the
+    /// song the metronome has beside it.
     let player: PlayerModel?
     @Environment(MetronomeModel.self) private var metronome
     @Environment(\.openWindow) private var openWindow
 
-    private var click: Click {
-        Click(metronome: metronome, player: player, stepTempoBPM: stepTempo)
-    }
+    private var click: Click { Click(metronome: metronome, focused: player) }
 
     var body: some View {
         // As much as fits: everything, with a step's "Click off" said in
@@ -26,7 +23,7 @@ struct ClickControls: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 full
-                if let stepTempo = click.handOff.stepTempoUnheard(stepTempo) {
+                if let stepTempo = click.handOff.stepTempoUnheard {
                     Text("This step plays at \(stepTempo) BPM")
                 }
             }
@@ -44,11 +41,11 @@ struct ClickControls: View {
             .fixedSize()
             toggle
         }
-        // The song's beats take over a running click: two would fight.
-        // The Metronome window, apart from this one, hands over to them too.
-        .onChange(of: player?.isPlaying == true && player?.hasBeats == true) { _, songClicks in
+        // A song's beats take over a metronome running beside it as it
+        // plays, or as they're found while it plays: a steady click would
+        // fight a band that drifts.
+        .onChange(of: songPlaysOnBeats) { _, songClicks in
             guard songClicks else { return }
-            metronome.songBeside = player
             click.songStartedPlaying()
         }
         .task(id: metronome.isRunning) {
@@ -61,10 +58,15 @@ struct ClickControls: View {
         .accessibilityLabel("Metronome")
     }
 
+    /// Whether the song beside the click plays on its found beats.
+    private var songPlaysOnBeats: Bool {
+        click.player?.isPlaying == true && click.player?.hasBeats == true
+    }
+
     private var full: some View {
         HStack(spacing: 6) {
             toggle
-            if click.handOff.showsTheSongsClick, let player {
+            if click.handOff.showsTheSongsClick, let player = click.player {
                 songTempo(player)
             } else {
                 metronomeTempo
@@ -106,7 +108,7 @@ struct ClickControls: View {
     /// "Click off: this step plays at 80 BPM", in a step with a tempo
     /// whose click is off, as the button says Start.
     private var offInStep: String? {
-        click.handOff.stepTempoUnheard(stepTempo).map {
+        click.handOff.stepTempoUnheard.map {
             "Click off: this step plays at \($0) BPM"
         }
     }
@@ -117,8 +119,7 @@ struct ClickControls: View {
     /// the beats found, and says so: "on the beats found (song's tempo:
     /// 104)".
     private func songTempo(_ song: PlayerModel) -> some View {
-        let beats = song.songClickTempo
-        return Text(song.songClick.isOn ? "Click: \(beats)" : "Click off (\(beats))")
+        Text(click.songsClickSaid(song))
             .monospacedDigit()
             .help(
                 "Clicking twice a beat, or on every other? Correct the tempo in Song Tempo… (⌥⌘B)")
@@ -145,6 +146,19 @@ struct ClickControls: View {
         Button("Faster", systemImage: "plus") { metronome.nudge(5) }
             .labelStyle(.evenIcon)
             .help("Click 5 BPM faster")
+    }
+}
+
+extension Click {
+    /// The song's own click as the bar and the Metronome window say it,
+    /// on, off, or on for when the song plays.
+    func songsClickSaid(_ song: PlayerModel) -> String {
+        let beats = song.songClickTempo
+        return switch handOff {
+        case .songPaused(.waitsForPlay): "Click: \(beats), when the song plays"
+        case .songPaused(.off), .songPlaying(clickIsOn: false): "Click off (\(beats))"
+        default: "Click: \(beats)"
+        }
     }
 }
 
@@ -204,10 +218,9 @@ private struct BeatLights: View {
 /// The click as the bar holds it, `width` wide.
 @MainActor
 private func clickPreview(
-    stepTempo: Int? = nil, player: PlayerModel? = nil, metronome: MetronomeModel,
-    width: CGFloat = 720
+    player: PlayerModel? = nil, metronome: MetronomeModel, width: CGFloat = 720
 ) -> some View {
-    ClickControls(stepTempo: stepTempo, player: player)
+    ClickControls(player: player)
         .environment(metronome)
         .frame(width: width, alignment: .leading)
         .padding()
@@ -237,13 +250,13 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
 }
 
 #Preview("A step's click, off") {
-    clickPreview(stepTempo: 80, metronome: MetronomeModel(offline: true))
+    clickPreview(metronome: stepClickOff())
 }
 
 #Preview("A step's click, clicking at the step's tempo") {
     let metronome = MetronomeModel(offline: true)
     metronome.follow(stepTempo: 80)
-    return clickPreview(stepTempo: 80, metronome: metronome)
+    return clickPreview(metronome: metronome)
 }
 
 #Preview("Clicking") {
@@ -275,24 +288,43 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
     clickPreview(player: songWithBeats(clicking: false), metronome: MetronomeModel(offline: true))
 }
 
-#Preview("On the song's beats, clicking") {
+#Preview("A paused song's click, on for when it plays") {
     clickPreview(player: songWithBeats(clicking: true), metronome: MetronomeModel(offline: true))
 }
 
-#Preview("A plain click over a paused song, at its tempo") {
-    clickPreview(player: songWithBeats(clicking: false), metronome: clickingMetronome())
+#Preview("A paused song's click played on, as ⌘K starts it") {
+    let metronome = MetronomeModel(offline: true)
+    let player = songWithBeats(clicking: false)
+    Click(metronome: metronome, focused: player).toggle()
+    return clickPreview(player: player, metronome: metronome)
 }
 
-#Preview("A step's tempo beside a song whose click is on") {
-    clickPreview(
-        stepTempo: 80, player: songWithBeats(clicking: true),
-        metronome: MetronomeModel(offline: true))
+#Preview("A step's own tempo beside a song with beats, clicking") {
+    let metronome = MetronomeModel(offline: true)
+    metronome.follow(stepTempo: 80)
+    return clickPreview(player: songWithBeats(clicking: true), metronome: metronome)
+}
+
+#Preview("A step's own tempo beside a song with beats, off") {
+    let metronome = MetronomeModel(offline: true)
+    metronome.follow(stepTempo: 80)
+    metronome.toggle()
+    return clickPreview(player: songWithBeats(clicking: true), metronome: metronome)
+}
+
+/// A metronome in a step at 80 BPM, its click stopped.
+@MainActor
+private func stepClickOff() -> MetronomeModel {
+    let metronome = MetronomeModel(offline: true)
+    metronome.follow(stepTempo: 80)
+    metronome.toggle()
+    return metronome
 }
 
 #Preview("Narrow: the button and the tempo") {
-    clickPreview(stepTempo: 80, metronome: MetronomeModel(offline: true), width: 200)
+    clickPreview(metronome: stepClickOff(), width: 200)
 }
 
 #Preview("Narrowest: the button alone") {
-    clickPreview(stepTempo: 80, metronome: MetronomeModel(offline: true), width: 40)
+    clickPreview(metronome: stepClickOff(), width: 40)
 }
