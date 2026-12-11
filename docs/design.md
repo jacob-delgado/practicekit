@@ -1765,7 +1765,8 @@ suggestion the user takes is recorded.
   journal's does, in place of a stack of empty charts. Otherwise a chart
   with too little to draw says what fills it, and how far there is to go
   where it needs more than one ("1 of 2 sessions so far").
-- Filters: time range (week, 30 days, 12-week block, all), at the head
+- Filters: time range (week, 30 days, 12-week block, all; each that
+  many whole days, today among them), at the head
   of the totals and charts it governs, below *Are you getting better?*,
   whose window is fixed and says so; and, for the tempo line, the song or section: *Choose Song or Section…* at the end
   of the chart's title row (the title names it, "Harbor Road – Chorus",
@@ -1795,7 +1796,11 @@ suggestion the user takes is recorded.
   either span, no counts of nothing, but what starts it.
 - **Totals:** practiced, the day streak (one day off a week; and the
   longest), sessions, songs by status, cards learned, lessons.
-- **Charts** (hover for values; a table view for each): each day's
+- **Charts** (hover for values; a table view for each; a chart over
+  days runs along the range's whole days to today, over All from its
+  first day charted and a week at least, marked by day, week or month
+  as the span needs and labeled with dates, so one day is one narrow
+  bar or dot under its date, never a day spread over clock hours): each day's
   fastest 5 clean runs in a row (the coach's measure, held at the run's
   slowest rep, cold runs aside; one lucky run would overstate it), a song
   at a time, titled as a record, "Fastest 5 clean runs in a row: Harbor

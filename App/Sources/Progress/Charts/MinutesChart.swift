@@ -1,4 +1,5 @@
 import Charts
+import Practice
 import SwiftUI
 
 /// Minutes practiced each day against the minutes planned, with the
@@ -7,6 +8,8 @@ import SwiftUI
 /// one could say what they were.
 struct MinutesChart: View {
     let days: [ProgressModel.DayMinutes]
+    /// The range's days, along the bottom.
+    let axis: DayAxis
     @State private var hovered: Date?
 
     var body: some View {
@@ -48,6 +51,7 @@ struct MinutesChart: View {
             ])
             .chartLegend(position: .bottom, alignment: .leading) { legend }
             .chartYAxisLabel("Minutes")
+            .dayAxis(axis)
             .dayHover(days.map(\.day), selected: $hovered)
         } values: {
             ForEach(days) { day in
@@ -88,13 +92,25 @@ struct MinutesChart: View {
             day: Calendar.current.date(byAdding: .day, value: offset - 13, to: today) ?? today,
             practiced: Double(10 + offset % 5 * 5), planned: 25)
     }
-    return MinutesChart(days: days)
-        .frame(width: 812)
-        .padding()
+    return MinutesChart(
+        days: days, axis: DayAxis(lastDays: 30, dataDays: days.map(\.day), today: .now)
+    )
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("One day") {
+    let today = Calendar.current.startOfDay(for: .now)
+    let days = [ProgressModel.DayMinutes(day: today, practiced: 12, planned: 15)]
+    return MinutesChart(
+        days: days, axis: DayAxis(lastDays: 30, dataDays: [today], today: .now)
+    )
+    .frame(width: 812)
+    .padding()
 }
 
 #Preview("No practice yet") {
-    MinutesChart(days: [])
+    MinutesChart(days: [], axis: DayAxis(lastDays: 30, dataDays: [], today: .now))
         .frame(width: 812)
         .padding()
 }

@@ -1,4 +1,5 @@
 import Charts
+import Practice
 import Quiz
 import SwiftUI
 
@@ -13,6 +14,8 @@ import SwiftUI
 struct QuizRatingCharts: View {
     let points: [RatingPoint]
     let standings: [QuizTopic: QuizStanding]
+    /// The days shown, along each chart's bottom.
+    let axis: DayAxis
     /// Today's change in each topic, shown after a quiz.
     var changes: [QuizTopic: Int] = [:]
 
@@ -22,7 +25,7 @@ struct QuizRatingCharts: View {
                 TopicRatingChart(
                     topic: topic, points: points.filter { $0.topic == topic },
                     standing: standings[topic] ?? .start, change: changes[topic],
-                    domain: domain)
+                    domain: domain, axis: axis)
             }
         }
         .accessibilityElement(children: .contain)
@@ -44,6 +47,8 @@ private struct TopicRatingChart: View {
     let change: Int?
     /// The scale every topic's chart shares.
     let domain: ClosedRange<Double>
+    /// The days along the bottom, which every topic's chart shares.
+    let axis: DayAxis
 
     /// Where each rank above Beginner begins.
     private static let bands: [(QuizRank, Double)] = [
@@ -109,7 +114,16 @@ private struct TopicRatingChart: View {
                 AxisValueLabel { Text(rankName(at: value)) }
             }
         }
-        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) }
+        // Whole days, few enough to fit a narrow column, as dates: two
+        // days alone were otherwise marked in clock hours.
+        .chartXScale(domain: axis.domain)
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+            }
+        }
         .frame(height: 130)
         // One element with the rating in words: Swift Charts' data
         // points have no role the accessibility audit knows, and on a
@@ -152,17 +166,21 @@ extension QuizScoring.Shortfall {
 }
 
 #Preview("No answers yet") {
-    QuizRatingCharts(points: [], standings: [:])
-        .frame(width: 712)
-        .padding()
+    QuizRatingCharts(
+        points: [], standings: [:], axis: DayAxis(lastDays: 30, dataDays: [], today: .now)
+    )
+    .frame(width: 712)
+    .padding()
 }
 
 #Preview("One day of ratings") {
     let today = Calendar.current.startOfDay(for: .now)
     let ratings = QuizTopic.allCases.map { RatingPoint(day: today, topic: $0, rating: 824) }
-    return QuizRatingCharts(points: ratings, standings: [:])
-        .frame(width: 712)
-        .padding()
+    return QuizRatingCharts(
+        points: ratings, standings: [:], axis: DayAxis(lastDays: 30, dataDays: [], today: .now)
+    )
+    .frame(width: 712)
+    .padding()
 }
 
 #Preview("Two weeks of ratings, today's change") {
@@ -171,6 +189,7 @@ extension QuizScoring.Shortfall {
     model.previewFinish()
     return QuizRatingCharts(
         points: model.summary.ratingPoints, standings: model.standings,
+        axis: DayAxis(lastDays: 30, dataDays: [], today: .now),
         changes: Dictionary(
             uniqueKeysWithValues: QuizTopic.allCases.map { ($0, model.change(in: $0)) })
     )

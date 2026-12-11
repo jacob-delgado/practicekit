@@ -178,6 +178,9 @@ final class ProgressModel {
     private(set) var quizDays = 0
     /// How many scales of the scale path are at each stage.
     private(set) var scaleStages: [Stage] = []
+    /// The moment the numbers were read up to: the charts' days end with
+    /// its day.
+    private(set) var readAt = Date.now
     let journal: Journal?
     private let problems: LibraryProblems
     let calendar = Calendar.current
@@ -198,9 +201,9 @@ final class ProgressModel {
     /// Reads everything for `person` up to `now`.
     private func load(for person: Person, from journal: Journal, now: Date) throws {
         let all = DateInterval(start: .distantPast, end: now)
-        let start =
-            range.days.flatMap { calendar.date(byAdding: .day, value: -$0, to: now) }
-            ?? .distantPast
+        readAt = now
+        // The range's whole days, as its charts draw them; All, every day.
+        let start = range.days == nil ? .distantPast : dayAxis(for: []).domain.lowerBound
         let span = DateInterval(start: start, end: now)
         let days = try journal.days(for: person, in: span)
         let sessions = days.flatMap(\.sessions)
@@ -268,33 +271,6 @@ final class ProgressModel {
 
     static func reps(in session: PracticeSession) -> [RepRecord] {
         session.orderedSteps.flatMap(\.orderedReps)
-    }
-
-    /// Plain findings, each with its evidence; none where the data is thin.
-    private func noticed(times: [StepTime]) -> [String] {
-        var found: [String] = []
-        let total = paces.values.reduce(0, +)
-        if total >= 10, let over = paces[.over], over > 0 {
-            let byKind = Dictionary(
-                grouping: times.filter {
-                    StepPace.of(planned: $0.plannedSeconds, actual: $0.actualSeconds) == .over
-                },
-                by: \.kind)
-            let most = byKind.max { $0.value.count < $1.value.count }?.key
-            let name = most.flatMap(StepKind.init(rawValue:))?.title.lowercased()
-            found.append(
-                "\(over) of \(total) steps ran over their time\(name.map { ", most often \($0)" } ?? "")."
-            )
-        }
-        if let best = bestTimes.filter({ _ in bestTimes.count >= BestTimes.slotsToChart }).max(by: {
-            $0.share < $1.share
-        }) {
-            let weekday = calendar.weekdaySymbols[best.weekday - 1]
-            found.append(
-                "Your cleanest reps come on \(weekday) \(Self.name(best.part)): \(Int((best.share * 100).rounded()))% clean."
-            )
-        }
-        return found
     }
 
     /// The tempo lines, most recently charted first, and the chosen one's
@@ -402,6 +378,14 @@ extension ProgressModel {
             read[line.songPath] = kept
             starts[line] = kept.all.first { $0.id.uuidString == line.sectionID }?.start
         }
+    }
+}
+
+extension ProgressModel {
+    /// A chart's days: the range shown, ending today, or over All, every
+    /// day from the first of `days`.
+    func dayAxis(for days: [Date]) -> DayAxis {
+        DayAxis(lastDays: range.days, dataDays: days, today: readAt, calendar: calendar)
     }
 }
 

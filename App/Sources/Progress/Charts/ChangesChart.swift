@@ -1,4 +1,5 @@
 import Charts
+import Practice
 import SwiftUI
 
 /// Chord changes per minute over time, one line per change (docs/design.md,
@@ -7,6 +8,8 @@ import SwiftUI
 /// all that tells them apart.
 struct ChangesChart: View {
     let days: [ProgressModel.ChangeDay]
+    /// The range's days, along the bottom.
+    let axis: DayAxis
 
     var body: some View {
         ChartCard(
@@ -27,6 +30,7 @@ struct ChangesChart: View {
             .chartForegroundStyleScale(domain: changes, range: Self.colors)
             .chartSymbolScale(domain: changes, range: Self.shapes)
             .chartYAxisLabel("Changes a minute")
+            .dayAxis(axis)
             .chartLegend(position: .bottom, alignment: .leading) { legend }
             .frame(height: 160)
         } values: {
@@ -78,13 +82,25 @@ struct ChangesChart: View {
                 count: 14 + index * 4 + offset)
         }
     }
-    return ChangesChart(days: days)
-        .frame(width: 812)
-        .padding()
+    return ChangesChart(
+        days: days, axis: DayAxis(lastDays: 30, dataDays: days.map(\.day), today: .now)
+    )
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("One day") {
+    let today = Calendar.current.startOfDay(for: .now)
+    return ChangesChart(
+        days: [ProgressModel.ChangeDay(change: "G to C", day: today, count: 18)],
+        axis: DayAxis(lastDays: 7, dataDays: [today], today: .now)
+    )
+    .frame(width: 812)
+    .padding()
 }
 
 #Preview("No changes yet") {
-    ChangesChart(days: [])
+    ChangesChart(days: [], axis: DayAxis(lastDays: 30, dataDays: [], today: .now))
         .frame(width: 812)
         .padding()
 }
