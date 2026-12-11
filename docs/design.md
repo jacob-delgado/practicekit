@@ -169,8 +169,9 @@ Two strips stay visible on every screen, and the bar holds the click:
      drums have no steady beat; a tempo the speed trainer or the person
      sets after that stays when the click stops and starts again.
    - The song's click is turned on in the player's controls, its *Click*
-     row's box reading *On the beats found* until the tempo is confirmed
-     and clicked as it is, then *On the song's beats*;
+     row's box reading *Following the band*, in the bar's words, with
+     "; tempo not checked" until the tempo is confirmed, and "; the
+     song's tempo is 104" when the click can't play it;
      turned on, its volume appears beside it (between two speakers), as
      the person left it when it was last on (kept with the song), and
      *Beats in a bar* (2, 3, 4 or 6) below. The row's labels keep the

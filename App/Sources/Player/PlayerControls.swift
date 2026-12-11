@@ -286,12 +286,11 @@ extension PlayerControls {
         "Accent on click \(model.bar.accentPlace) of \(model.bar.beats)"
     }
 
-    /// "On the song's beats" once the tempo is confirmed and the click
-    /// plays it; until then, or when it can't, "On the beats found", as
-    /// the bar says.
+    /// "Following the band", in the bar's words for the song's own click,
+    /// with "; tempo not checked" until its tempo is confirmed, or "; the
+    /// song's tempo is 104" when the click can't play it.
     fileprivate var clickWhose: String {
-        model.song.info.isTempoConfirmed && model.tempoTheClickMisses == nil
-            ? "On the song's beats" : "On the beats found"
+        "Following the band" + model.clickTempoCaveat
     }
 
     /// The click's volume, beside it, between a quiet and a loud speaker.
