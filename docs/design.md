@@ -1752,6 +1752,12 @@ suggestion the user takes is recorded.
 
 ### Progress
 
+- **Empty:** with no practice at all (no practice day, card, quiz, song
+  placed or scale begun), the page is one empty state, "No Practice
+  Yet", with *Start Today's Session*, which goes to Today as the empty
+  journal's does, in place of a stack of empty charts. Otherwise a chart
+  with too little to draw says what fills it, and how far there is to go
+  where it needs more than one ("1 of 2 sessions so far").
 - Filters: time range (week, 30 days, 12-week block, all) and, for the
   tempo line, the song or section: *Choose Song or Section…* at the end
   of the chart's title row (the title names it, "Harbor Road – Chorus",

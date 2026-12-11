@@ -12,7 +12,12 @@ struct CardsChart: View {
     var rightFirstTime: Double?
 
     var body: some View {
-        ChartCard(title: "Flash cards", isEmpty: tally.boxes.isEmpty) {
+        ChartCard(
+            title: "Flash cards",
+            whatFillsIt: tally.boxes.isEmpty
+                ? "Answer flash cards in Theory and Cards: how often each one comes up shows here."
+                : nil
+        ) {
             VStack(alignment: .leading, spacing: 6) {
                 Chart(tally.boxes) { box in
                     BarMark(x: .value("Box", box.name), y: .value("Cards", box.cards))

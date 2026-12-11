@@ -6,15 +6,42 @@ import SwiftUI
 
 /// Progress: are you getting better, the totals, the charts and what we
 /// noticed (docs/design.md, *Progress*). Each chart has its values as a
-/// table too, and a chart with nothing to show says so instead of drawing
-/// zeros.
+/// table too, and a chart with too little to show says what fills it
+/// instead of drawing zeros. With no practice at all, one empty state
+/// with the way to start, where nine empty charts gave none.
 struct PracticeProgressView: View {
     @Bindable var model: ProgressModel
     let person: Person?
     /// The library's songs, for the tempo chart's names and full speeds.
     var songs: [Song] = []
+    /// Goes to Today to start a session.
+    let startSession: () -> Void
 
     var body: some View {
+        Group {
+            if model.hasNothingYet {
+                nothingYet
+            } else {
+                page
+            }
+        }
+        .task(id: person?.id) { model.refresh(for: person) }
+        .onChange(of: model.range) { model.refresh(for: person) }
+    }
+
+    private var nothingYet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Progress").font(.pageTitle).accessibilityAddTraits(.isHeader)
+                .padding(24)
+            EmptyStateView(
+                title: "No Practice Yet", symbol: "chart.line.uptrend.xyaxis",
+                message:
+                    "Finish a session and your progress shows here: your tempos, your minutes, how clean your reps go, and whether you're getting better.",
+                actions: [.init(title: "Start Today's Session", perform: startSession)])
+        }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 PageHeader(title: "Progress") {
@@ -29,7 +56,7 @@ struct PracticeProgressView: View {
                 totals
                 BestTempoChart(model: model, songs: songs) { model.refresh(for: person) }
                 MinutesChart(days: model.minutesByDay)
-                ChartCard(title: "Clean reps by session", isEmpty: model.cleanBySession.count < 2) {
+                ChartCard(title: "Clean reps by session", whatFillsIt: cleanRepsFillIt) {
                     Chart(model.cleanBySession) { session in
                         LineMark(
                             x: .value("Session", session.date),
@@ -47,7 +74,12 @@ struct PracticeProgressView: View {
                             value: "\(Int((session.share * 100).rounded()))% clean")
                     }
                 }
-                ChartCard(title: "Steps on time", isEmpty: model.paces.isEmpty) {
+                ChartCard(
+                    title: "Steps on time",
+                    whatFillsIt: model.paces.isEmpty
+                        ? "Finish a step of a session: whether it ended early, on time or over its minutes shows here."
+                        : nil
+                ) {
                     // Each pace's name just above its bar, as in StagesChart:
                     // as axis labels, a bar sat nearer the next pace's name.
                     Chart(StepPace.allCases, id: \.self) { pace in
@@ -90,8 +122,14 @@ struct PracticeProgressView: View {
             .padding(24)
             .frame(maxWidth: 860, alignment: .leading)
         }
-        .task(id: person?.id) { model.refresh(for: person) }
-        .onChange(of: model.range) { model.refresh(for: person) }
+    }
+
+    /// The clean-reps line needs two sessions with reps marked.
+    private var cleanRepsFillIt: String? {
+        let soFar = SoFar(model.cleanBySession.count, of: 2)
+        guard !soFar.isEnough else { return nil }
+        return
+            "Each session's share of reps played clean shows here once you mark reps Clean or Miss in \(soFar.needed) sessions: \(soFar.said("sessions"))."
     }
 
     private var gettingBetter: some View {
@@ -216,57 +254,11 @@ private struct Total: View {
     }
 }
 
-/// A chart with its title, or a line saying there is nothing yet, and its
-/// values as a list for anyone who would rather read them.
-struct ChartCard<ChartContent: View, Values: View, Accessory: View>: View {
-    let title: String
-    let isEmpty: Bool
-    @ViewBuilder let chart: ChartContent
-    @ViewBuilder let values: Values
-    /// A control at the end of the title's row, acting on the chart.
-    @ViewBuilder let accessory: Accessory
-    @State private var showsValues = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.headline)
-                Spacer()
-                accessory
-            }
-            if isEmpty {
-                Text("Not enough practice yet to draw this.")
-            } else {
-                chart.frame(minHeight: 160)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("Chart: \(title)")
-                DisclosureGroup("Show values", isExpanded: $showsValues) {
-                    VStack(alignment: .leading, spacing: 4) { values }
-                }
-            }
-        }
-        // Its own height, whatever it's offered: a chart of fixed-height
-        // rows offered less drew over the title and the values.
-        .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-extension ChartCard where Accessory == EmptyView {
-    /// A chart with nothing beside its title.
-    init(
-        title: String, isEmpty: Bool, @ViewBuilder chart: () -> ChartContent,
-        @ViewBuilder values: () -> Values
-    ) {
-        self.init(
-            title: title, isEmpty: isEmpty, chart: chart, values: values, accessory: { EmptyView() }
-        )
-    }
-}
-
 #Preview("Three weeks of practice") {
     let library = PreviewLibrary.practiced()
     return PracticeProgressView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        startSession: {}
     )
     .frame(width: 900, height: 900)
 }
@@ -274,16 +266,29 @@ extension ChartCard where Accessory == EmptyView {
 #Preview("Three weeks of practice, dark") {
     let library = PreviewLibrary.practiced()
     return PracticeProgressView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        startSession: {}
     )
     .frame(width: 900, height: 900)
     .preferredColorScheme(.dark)
 }
 
+#Preview("One short session") {
+    // A page, though most charts have too little to draw
+    let library = PreviewLibrary.empty()
+    library.practice(.warmUp, minutes: 5, at: .now.addingTimeInterval(-3_600))
+    return PracticeProgressView(
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        startSession: {}
+    )
+    .frame(width: 900, height: 900)
+}
+
 #Preview("No practice yet") {
     let library = PreviewLibrary.empty()
     return PracticeProgressView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        startSession: {}
     )
     .frame(width: 900, height: 900)
 }

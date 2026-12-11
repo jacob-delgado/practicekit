@@ -24,7 +24,7 @@ struct BestTempoChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ChartCard(title: title, isEmpty: model.bestTempos.isEmpty) {
+            ChartCard(title: title, whatFillsIt: model.bestTempos.isEmpty ? whatFillsIt : nil) {
                 Chart {
                     tempoMarks
                     coldRunMarks
@@ -230,6 +230,11 @@ struct BestTempoChart: View {
     private func describe(_ day: Date) -> String? {
         guard days.contains(day) else { return nil }
         return "\(day.formatted(.dateTime.month().day())): \(values(on: day))"
+    }
+
+    /// What fills an empty chart.
+    private var whatFillsIt: String {
+        "Play a song, or a section of it, \(AppSettings.rules.cleanToPass) times clean in a row in a session: each day's tempo for it shows here."
     }
 
     private var title: String {

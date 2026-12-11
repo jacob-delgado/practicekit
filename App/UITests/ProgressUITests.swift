@@ -6,28 +6,60 @@ final class ProgressUITests: XCTestCase {
     }
 
     @MainActor
-    func testProgressSaysWhenThereIsNotEnoughYetAndPassesTheAudit() throws {
+    func testWithNoPracticeYetProgressOffersToStartASession() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
 
+        // Act: open
+        app.outlines["Songs"].staticTexts["Progress"].click()
+
+        // Assert: one empty state in place of empty charts
+        XCTAssertTrue(app.staticTexts["No Practice Yet"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Are you getting better?"].exists)
+        try app.auditAccessibility()
+
+        // Act: start
+        app.buttons["Start Today's Session"].click()
+
+        // Assert: Today, to plan it
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testProgressSaysWhenThereIsNotEnoughYetAndPassesTheAudit() throws {
+        // Arrange: one short session, too little to compare
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession()
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
         // Act
         app.outlines["Songs"].staticTexts["Progress"].click()
 
-        // Assert: a new journal has no verdicts and draws no empty charts
+        // Assert: no verdicts, and the empty charts say what fills them
         XCTAssertTrue(app.staticTexts["Are you getting better?"].waitForExistence(timeout: 5))
         // Each verdict reads as its measure, then the verdict.
         let verdict = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Not enough yet'"))
         XCTAssertTrue(verdict.firstMatch.exists)
+        let fillsIt =
+            "Time a minute of chord changes in a session: your best minute each day shows here."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", fillsIt, fillsIt)
+            ).firstMatch.exists, fillsIt)
         try app.auditAccessibility()
     }
 
     @MainActor
     func testBestCleanTempoAnswersFirst() throws {
-        // Arrange
+        // Arrange: one short session
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.startSession()
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
 
         // Act
         app.outlines["Songs"].staticTexts["Progress"].click()

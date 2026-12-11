@@ -27,7 +27,7 @@ struct BestTimesChart: View {
     }
 
     var body: some View {
-        ChartCard(title: "When you play cleanest", isEmpty: slots.count < 3) {
+        ChartCard(title: "When you play cleanest", whatFillsIt: whatFillsIt) {
             // Cells placed by number, each row and column a unit: on a
             // category axis, Swift Charts keeps room in each row for its
             // name and draws the cell as a strip at the row's foot, where it
@@ -66,6 +66,15 @@ struct BestTimesChart: View {
                 LabeledContent(Self.name(of: slot.weekday, slot.part), value: Self.clean(slot))
             }
         }
+    }
+
+    /// What fills the grid, and how far there is to go, until there are
+    /// enough slots to draw it.
+    private var whatFillsIt: String? {
+        let soFar = SoFar(slots.count, of: 3)
+        guard !soFar.isEnough else { return nil }
+        return
+            "When your reps go cleanest shows here once you've practiced at \(soFar.needed) different times of the week, a day and a part of the day each: \(soFar.said("times"))."
     }
 
     /// The scale, with its unit, what gray means, and that each rep is

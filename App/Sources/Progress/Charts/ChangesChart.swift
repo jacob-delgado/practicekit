@@ -8,7 +8,12 @@ struct ChangesChart: View {
     let days: [ProgressModel.ChangeDay]
 
     var body: some View {
-        ChartCard(title: "Chord changes per minute", isEmpty: days.isEmpty) {
+        ChartCard(
+            title: "Chord changes per minute",
+            whatFillsIt: days.isEmpty
+                ? "Time a minute of chord changes in a session: your best minute each day shows here."
+                : nil
+        ) {
             Chart(days) { day in
                 LineMark(x: .value("Day", day.day, unit: .day), y: .value("Changes", day.count))
                     .foregroundStyle(by: .value("Change", day.change))
