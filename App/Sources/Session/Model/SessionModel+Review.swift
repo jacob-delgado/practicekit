@@ -251,11 +251,11 @@ extension SessionModel {
     /// off: a cold run's, or a play-through's.
     var leftOffBPM: Int? { coldRunLeftOffBPM ?? runThroughLeftOffBPM }
 
-    /// The tempo to set the step's song to as a player shows it, its
+    /// Takes the tempo to set the step's song to as a player shows it, its
     /// tempo known: where it was left off, once a step; nil after, so a
     /// tempo the person chooses stays on coming back to it.
-    func leftOffTempoToSet() -> Int? {
-        leftOffSetUp.playerShown(asking: leftOffBPM)
+    func takeLeftOffTempo() -> Int? {
+        leftOffSetUp.take(leftOffBPM)
     }
 
     /// The current step's name: "Review", or "Play-through" for a review

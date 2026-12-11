@@ -20,16 +20,16 @@ final class PlayModel {
 
     private(set) var state = State.stopped {
         didSet {
-            if oldValue == .playing, state != .playing { rigStopped?() }
-            if oldValue != .playing, state == .playing { rigStarted?() }
+            if oldValue == .playing, state != .playing { onRigStop?() }
+            if oldValue != .playing, state == .playing { onRigStart?() }
         }
     }
     /// Called as the rig stops playing, turned off or its input lost: what
     /// plays in its engine, the looper, pauses with it.
-    @ObservationIgnored var rigStopped: (() -> Void)?
+    @ObservationIgnored var onRigStop: (() -> Void)?
     /// Called as the rig starts playing again: a looper paused with it
     /// plays on.
-    @ObservationIgnored var rigStarted: (() -> Void)?
+    @ObservationIgnored var onRigStart: (() -> Void)?
     private(set) var rigs = Rig.starters
     var slot = 0 {
         didSet { player.rig = rigs[slot] }

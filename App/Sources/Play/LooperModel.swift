@@ -54,8 +54,8 @@ final class LooperModel {
     init(play: PlayModel, offline: Bool) {
         self.play = play
         self.offline = offline
-        play.rigStopped = { [weak self] in self?.pauseWithTheAmp() }
-        play.rigStarted = { [weak self] in self?.resumeWithTheAmp() }
+        play.onRigStop = { [weak self] in self?.pauseWithTheAmp() }
+        play.onRigStart = { [weak self] in self?.resumeWithTheAmp() }
     }
 
     /// Whether it is on, playing or paused.
