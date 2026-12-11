@@ -2147,19 +2147,28 @@ read as written.
   the chosen lesson's text; choosing a lesson shows its chapter's view,
   and the toolbar's switch changes only the view, never the lesson
   chosen. Lessons point at
-  the circle, the fretboard or the songs. The eight Modes lessons run from
+  the circle, the fretboard or the songs. Each lesson teaches what the
+  later ones lean on: lesson 1 the whole step, and E to F and B to C a
+  half step with nothing between, so the low E string can be named;
+  lesson 2 the fourth and the minor third too, each sound named by a
+  tune ("Twinkle, Twinkle", "When the Saints"); a lesson on the
+  relative minor, the inner ring, before chords; lesson 5 builds a
+  chord from 1, 3 and 5; lesson 6 has a task, finding home on the E and
+  A strings and sliding a shape there. The eight Modes lessons run from
   one note changed on the same home to the family on the circle, told on
   the home shown, a mode's own lesson opening on the sentence that names
   its home ("G Mixolydian is G major with F♯ lowered to F: the notes of
   C major, with G as home.") and saying a term where it first counts
   ("major's leading tone, F♯, a half step under G and pulling up to
   it"), Mixolydian, Dorian, Lydian and Phrygian each with a lesson of
-  its own; five have a button that shows the mode and plays it
+  its own and a thing to play, then *Find a song's mode by one chord*,
+  which names them all (its II means Lydian only when it rocks back
+  home; one that moves on to V is just leading there); five have a button that shows the mode and plays it
   after major or minor, or over its chords. Keys lesson 2's button,
   *Hear a Fifth, Then a Major Third*, plucks them on the low E string
   (open, fret 7; open, fret 4) without leaving Keys, and its text adds
-  the power chord: a fifth is also 2 frets up on the next string (3 from
-  the G string to the B). Keys then Modes is one path:
+  the power chord: a fifth is also 2 frets up on the next thinner string
+  (3 from the G string to the B). Keys then Modes is one path:
   a lesson is done when the person ticks *Lesson done* under its text (nothing
   is inferred), the first lesson not done is *Next*, one across both
   chapters, and the page opens on it. The modes never lock; advice

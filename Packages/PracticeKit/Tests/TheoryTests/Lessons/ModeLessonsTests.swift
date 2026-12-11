@@ -11,9 +11,9 @@ struct ModeLessonsTests {
                 "Same home, one note changed",
                 "Mixolydian: major with a flat 7th",
                 "Dorian: minor with a raised 6th",
-                "Find a song’s mode by one chord",
                 "Lydian: major with a raised 4th",
                 "Phrygian: minor with a flat 2nd",
+                "Find a song’s mode by one chord",
                 "Locrian, explained",
                 "The family on the circle",
             ])
@@ -26,7 +26,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[1].text
-                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major's leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Play the backing chords (G – F/G, an F chord over G in the bass) and land on F over the G chord."
+                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major’s leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Play the backing chords (G – F/G, an F chord over G in the bass) and land on F over the G chord."
         )
         #expect(
             onE[1].text.hasPrefix(
@@ -41,7 +41,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[2].text
-                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass)."
+                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass). Play them and land on E over the C chord, where the raised 6th is the chord’s 3rd."
         )
         #expect(
             onE[2].text.hasPrefix(
@@ -50,20 +50,25 @@ struct ModeLessonsTests {
 
     @Test func lydianIsMajorWithARaisedFourthOnTheHomeShown() {
         // Act
-        let lydian = Self.onG[4]
+        let lydian = Self.onG[3]
 
         // Assert
         #expect(
             lydian.text.hasPrefix(
                 "G Lydian is G major with C raised to C♯: the notes of D major, with G as home."))
-        #expect(lydian.text.contains("raised to C♯, it rings over the G chord instead"))
+        #expect(
+            lydian.text.contains(
+                "rubs a half step above B, the G chord’s 3rd; raised to C♯, it rings over the G chord instead"
+            ))
+        #expect(lydian.text.contains("Fleetwood Mac’s “Dreams”"))
         #expect(lydian.text.contains("lean on C♯ over the G chord"))
         #expect(lydian.hear?.label == "Hear G Major, Then G Lydian")
+        #expect(lydian.hear?.sound == .comparison(ModalScale(home: PitchClass(7), mode: .lydian)))
     }
 
     @Test func phrygianIsMinorWithAFlatSecondOnTheHomeShown() {
         // Act
-        let phrygian = Self.onG[5]
+        let phrygian = Self.onG[4]
 
         // Assert
         #expect(
@@ -72,6 +77,8 @@ struct ModeLessonsTests {
             ))
         #expect(phrygian.text.contains("A♭, a half step above G"))
         #expect(phrygian.hear?.label == "Hear G Natural Minor, Then G Phrygian")
+        #expect(
+            phrygian.hear?.sound == .comparison(ModalScale(home: PitchClass(7), mode: .phrygian)))
     }
 
     @Test func theFamilyNamesTheParentKey() {
@@ -90,7 +97,7 @@ struct ModeLessonsTests {
         // and minor iv, as Dorian and Phrygian have a ♭VII too
         #expect(
             rules.text.contains(
-                "In a major song on G, an F chord (♭VII, a whole step below home) means Mixolydian, and an A chord (II, a whole step above) means Lydian. In a minor song on G, a C chord (IV) means Dorian, and an A♭ chord (♭II, a half step above) means Phrygian; an E♭ chord (♭VI) beside C minor (iv), with neither of those, is plain minor."
+                "In a major song on G, an F chord (♭VII, a whole step below home) means Mixolydian, and an A chord (II, a whole step above) means Lydian when it rocks back to G; if it moves on to D, it’s only leading to V. In a minor song on G, a C chord (IV) means Dorian, and an A♭ chord (♭II, a half step above) means Phrygian; an E♭ chord (♭VI) beside C minor (iv), with neither of those, is plain minor."
             ))
     }
 
@@ -140,9 +147,9 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             labels == [
-                "Hear G Major, Then G Mixolydian", "Hear G Mixolydian Over Its Chords",
-                "Hear G Natural Minor, Then G Dorian", nil, "Hear G Major, Then G Lydian",
-                "Hear G Natural Minor, Then G Phrygian", nil, nil,
+                "Hear G Major, Then G Mixolydian", "Hear G Mixolydian over Its Chords",
+                "Hear G Natural Minor, Then G Dorian", "Hear G Major, Then G Lydian",
+                "Hear G Natural Minor, Then G Phrygian", nil, nil, nil,
             ])
     }
 }
