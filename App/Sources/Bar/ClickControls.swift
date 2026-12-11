@@ -130,7 +130,10 @@ struct ClickControls: View {
     @ViewBuilder
     private var metronomeTempo: some View {
         nudgedTempo
+        // "Tap" alone doesn't say to tap in time, or what it sets.
         Button("Tap") { metronome.tap() }
+            .accessibilityLabel("Tap Tempo")
+            .help("Tap in time, a few taps or more, to set the click's tempo")
         BeatLights(settings: metronome.settings, beat: metronome.isRunning ? metronome.beat : nil)
     }
 
@@ -140,9 +143,11 @@ struct ClickControls: View {
     private var nudgedTempo: some View {
         Button("Slower", systemImage: "minus") { metronome.nudge(-5) }
             .labelStyle(.evenIcon)
+            .help("Click 5 BPM slower")
         tempoButton
         Button("Faster", systemImage: "plus") { metronome.nudge(5) }
             .labelStyle(.evenIcon)
+            .help("Click 5 BPM faster")
     }
 }
 
