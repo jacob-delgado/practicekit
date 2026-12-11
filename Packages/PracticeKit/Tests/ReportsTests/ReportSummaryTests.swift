@@ -112,6 +112,26 @@ struct ReportSummaryTests {
             ])
     }
 
+    @Test func theMinutesAreAddedBeforeTheyAreRounded() throws {
+        // Arrange: four sittings of seven and a half minutes each
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for sitting in 0..<4 {
+            let start = Self.monday + Double(sitting) * 3_600
+            let session = try journal.startSession(
+                for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)], at: start)
+            try journal.finish(session, at: start + 450, pausedSeconds: 0)
+        }
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: Self.week, calendar: Self.calendar)
+
+        // Act
+        let summary = report.summary(calendar: Self.calendar)
+
+        // Assert: 30 minutes, not four 8s
+        #expect(summary.first == "Practiced on 1 day: 30 of 40 min")
+    }
+
     @Test func daysWithNoSessionHaveNothingToSum() throws {
         // Arrange
         let journal = try Journal(url: nil)
