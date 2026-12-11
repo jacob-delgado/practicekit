@@ -84,7 +84,7 @@ final class LearnUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Theory and Cards"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["C major on the neck"].waitForExistence(timeout: 5))
         // And the song is listed with its own key, a link back to it
-        XCTAssertTrue(app.staticTexts["Your songs with these notes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your songs in C major’s notes"].waitForExistence(timeout: 5))
         app.links["Song Long (A minor)"].click()
         XCTAssertTrue(app.links["Learn This Key"].waitForExistence(timeout: 30))
     }

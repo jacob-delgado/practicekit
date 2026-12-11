@@ -1978,13 +1978,18 @@ read as written.
   neighbors in plain words ("Beside it on the circle: F major, a fifth
   below, and G major, a fifth above. Their chords, F and G, are its IV
   and V."; a chord whose key is written the other way says so: C♯
-  major's V is "G♯ (the same as A♭)"), the seven chords (each plays), the person's songs in
-  the key's notes (its relative minor and modes too), then those with
+  major's V is "G♯ (the same as A♭)"), the seven chords (each plays,
+  numbered I to vii°), *Hear the Scale over a Drone* (up and back
+  down, over a drone on the tonic, as a mode's scale plays), *Hear C,
+  F, G, C* (named by its chords, "I, IV, V, I" in its help), *Show Its
+  Modes*; "Hear", as the Modes view says it, since "Play" reads as
+  homework for the guitarist. Below the buttons, so they stay on the
+  first screen, the person's songs in the key's notes (*Your songs in G
+  major's notes*: its relative minor and modes too), then those with
   its tonic as home and other notes (*Your songs with G as home*: G
-  Mixolydian, G minor), *Play the Scale over a Drone* (up and back down, over a drone on the
-  tonic, as a mode's scale plays), *Play C, F, G, C* (named by its chords,
-  "I, IV, V, I" in its help), *Show Its Modes*. Lesson 5 says what the
-  numerals mean: upper case major, lower case minor, ° diminished.
+  Mixolydian, G minor), five of each until *Show All 9*. Lesson 5 says
+  what the numerals mean: upper case major, lower case minor, °
+  diminished.
 - **Modes: the key's family on the circle.** An arc covers the seven notes
   of one major key, each captioned with the mode it starts (F Lydian, C
   Ionian, G Mixolydian…); choosing one moves home and keeps the notes. A
