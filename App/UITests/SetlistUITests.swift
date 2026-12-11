@@ -128,16 +128,15 @@ final class SetlistUITests: XCTestCase {
         // Act
         app.buttons["Play Setlist"].click()
 
-        // Assert: Song A plays, then counts down to Song B, which plays to
-        // its end. Song B's four seconds can pass before a slow runner looks
-        // for its Pause button, so its end, which stays said, is what's read.
+        // Assert: Song A plays, then after its countdown Song B plays to its
+        // end. The countdown and Song B last four seconds each, which a slow
+        // runner can pass between two looks (CI's did, and missed the
+        // countdown), so the end, which stays said, is what's read. Play
+        // Next Now is SetlistPlaythroughTests' to prove.
         XCTAssertTrue(text(app, containing: "Song 1 of 2").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10), "Song A starts")
-        XCTAssertTrue(text(app, containing: "Song B starts in").waitForExistence(timeout: 15))
-        app.buttons["Play Next Now"].click()
-        XCTAssertTrue(text(app, containing: "Song 2 of 2").waitForExistence(timeout: 5))
-        let ended = text(app, containing: "That was the last song.")
-        XCTAssertTrue(ended.waitForExistence(timeout: 15))
+        XCTAssertTrue(text(app, containing: "All 2 songs played").waitForExistence(timeout: 30))
+        XCTAssertTrue(text(app, containing: "That was the last song.").exists)
     }
 
     @MainActor
