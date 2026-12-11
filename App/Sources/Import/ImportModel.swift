@@ -3,7 +3,6 @@ import Foundation
 import Library
 import Observation
 import Pipeline
-import Separation
 
 /// The import queue for one window: adds dropped or chosen songs, imports
 /// them one at a time, and keeps the Mac awake and the person informed while
