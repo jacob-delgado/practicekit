@@ -101,6 +101,21 @@ public enum Cards {
         return [lowE, aString, rest].flatMap { inDailyOrder($0, on: date, calendar: calendar) }
     }
 
+    /// The Chord Notes decks in an order of the day, the open chords a
+    /// beginner plays first (E, Em, A, Am, D, Dm, G, C), then the rest.
+    public static func chordNotesInDailyOrder(
+        on date: Date, calendar: Calendar = .current
+    ) -> [Card] {
+        let openChords: [(Int, ChordQuality)] = [
+            (4, .major), (4, .minor), (9, .major), (9, .minor), (2, .major), (2, .minor),
+            (7, .major), (0, .major),
+        ]
+        let open = openChords.map { chordNotes(of: Key(PitchClass($0)), $1) }
+        let openIDs = Set(open.map(\.id))
+        let rest = chordNotes.filter { !openIDs.contains($0.id) }
+        return [open, rest].flatMap { inDailyOrder($0, on: date, calendar: calendar) }
+    }
+
     /// FNV-1a over the day, then the card's id: a scramble that is the same
     /// on every launch, as Swift's own hashing is not. The day goes first,
     /// so every byte after it carries it through.
@@ -166,20 +181,22 @@ public enum Cards {
     }
 
     private static var chordNotes: [Card] {
-        let kinds: [(ChordQuality, Card.Deck)] = [
-            (.major, .majorChordNotes), (.minor, .minorChordNotes),
-        ]
-        return Key.circle.flatMap { key in
-            kinds.map { quality, deck in
-                // Spelled as charts write it (C♯m, not D♭m); the id stays
-                // the key's, so reviews from before carry over.
-                let chord = Chord(root: key.tonic, quality: quality)
-                return card(
-                    deck, key.tonicName + quality.rawValue, "Which notes are in \(chord.symbol)?",
-                    Spelling.chord(root: chord.rootName, quality: quality).joined(separator: " "),
-                    .chord(triad(key.tonic, quality: quality)))
-            }
-        }
+        Key.circle.flatMap { key in [chordNotes(of: key, .major), chordNotes(of: key, .minor)] }
+    }
+
+    /// The card asking the notes of `key`'s tonic chord of `quality`,
+    /// naming what each note is to the root.
+    private static func chordNotes(of key: Key, _ quality: ChordQuality) -> Card {
+        // Spelled as charts write it (C♯m, not D♭m); the id stays the
+        // key's, so reviews from before carry over.
+        let chord = Chord(root: key.tonic, quality: quality)
+        let notes = Spelling.chord(root: chord.rootName, quality: quality).joined(separator: " ")
+        let third = quality == .minor ? "♭3rd" : "3rd"
+        return card(
+            quality == .minor ? .minorChordNotes : .majorChordNotes,
+            key.tonicName + quality.rawValue,
+            "Which notes are in the \(chord.symbol) chord?", "\(notes) (root, \(third), 5th)",
+            .chord(triad(key.tonic, quality: quality)))
     }
 
     private static var intervals: [Card] {

@@ -74,6 +74,23 @@ final class FlashCardUITests: XCTestCase {
     }
 
     @MainActor
+    func testChordNoteCardsHaveADeck() throws {
+        // Arrange
+        let app = openLearn()
+
+        // Act
+        app.radioButtons["Chord Notes"].click()
+
+        // Assert: an open chord's notes asked first
+        let question = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "label BEGINSWITH 'Which notes are in' OR value BEGINSWITH 'Which notes are in'"
+            ))
+        XCTAssertTrue(question.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testLessonTwosIntervalCardsHaveADeck() throws {
         // Arrange
         let app = openLearn()

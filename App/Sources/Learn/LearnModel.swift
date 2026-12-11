@@ -17,9 +17,10 @@ final class LearnModel {
     typealias Showing = TheoryLesson.Chapter
 
     /// The flash card decks: what is due, the key or mode shown, telling
-    /// the modes apart, and the fretboard.
+    /// the modes apart, the fretboard, the notes in each chord, and
+    /// intervals.
     enum Deck: CaseIterable, Identifiable {
-        case due, shown, modes, fretboard, intervals
+        case due, shown, modes, fretboard, chordNotes, intervals
         var id: Self { self }
     }
 
@@ -324,6 +325,10 @@ extension LearnModel {
         case .fretboard:
             Leitner.studyOrder(
                 Cards.fretboardInDailyOrder(on: deckDay), standings: deckStandings, now: deckDay)
+        // Due first, the missed first, then new from the open chords.
+        case .chordNotes:
+            Leitner.studyOrder(
+                Cards.chordNotesInDailyOrder(on: deckDay), standings: deckStandings, now: deckDay)
         case .intervals:
             Cards.inDailyOrder(
                 Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) },
@@ -339,6 +344,7 @@ extension LearnModel {
         case .shown: "A Fifth Up"
         case .modes: "Which Mode"
         case .fretboard: "Fretboard"
+        case .chordNotes: "Chord Notes"
         case .intervals: "Intervals"
         }
     }
