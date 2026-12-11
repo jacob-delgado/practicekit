@@ -156,20 +156,26 @@ public enum JournalSchemaV7: VersionedSchema {
 extension Journal {
     /// Adds `comment` unless one with its identity is already there, with
     /// `days`, the days of a report it is about as a whole, when it is on
-    /// them rather than on one day or session. Returns whether it was
-    /// added.
+    /// them rather than on one day or session, unless it has them already:
+    /// an older version took such a comment in without them. Returns
+    /// whether anything was added.
     @discardableResult
     public func receive(_ comment: ReportComment, about days: DateInterval? = nil) throws -> Bool {
         let id = comment.id
-        guard
+        let isNew =
             try context.fetchCount(
                 FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })) == 0
-        else { return false }
-        context.insert(comment)
-        if let days {
+        if isNew { context.insert(comment) }
+        let hasDays =
+            try context.fetchCount(
+                FetchDescriptor<ReportCommentPeriod>(predicate: #Predicate { $0.commentID == id }))
+            > 0
+        let addsDays = days != nil && !hasDays
+        if let days, addsDays {
             context.insert(
                 ReportCommentPeriod(commentID: id, personID: comment.personID, days: days))
         }
+        guard isNew || addsDays else { return false }
         try commit()
         return true
     }
@@ -188,20 +194,25 @@ extension Journal {
     }
 
     /// Adds `suggestion`, pending, unless one with its identity is there,
-    /// with `target`, a suggested goal's number, beside it. Returns
-    /// whether it was added.
+    /// with `target`, a suggested goal's number, beside it unless it has
+    /// one already: an older version took such a goal in without it.
+    /// Returns whether anything was added.
     @discardableResult
     public func receive(
         _ suggestion: ReportSuggestion, target: SuggestedGoalTarget? = nil
     ) throws -> Bool {
         let id = suggestion.id
-        guard
+        let isNew =
             try context.fetchCount(
-                FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id }))
-                == 0
-        else { return false }
-        context.insert(suggestion)
-        if let target { context.insert(target) }
+                FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id })) == 0
+        if isNew { context.insert(suggestion) }
+        let hasTarget =
+            try context.fetchCount(
+                FetchDescriptor<SuggestedGoalTarget>(
+                    predicate: #Predicate { $0.suggestionID == id })) > 0
+        let addsTarget = target != nil && !hasTarget
+        if let target, addsTarget { context.insert(target) }
+        guard isNew || addsTarget else { return false }
         try commit()
         return true
     }

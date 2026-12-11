@@ -2492,7 +2492,9 @@ UUID, and the person's time zone, which names its days) and
 (on a session, a day, or with neither, all the report's days), `Goal`
 (source teacher; in words, or a tempo or clean streak on a song by name,
 or minutes) and status suggestions that point at the original
-UUIDs. Importing is idempotent: a record already present is skipped. A
+UUIDs. Importing is idempotent: a record already present is skipped,
+though what an older version kept without, a comment's days or a
+goal's number, is added to it. A
 field added since a report was made reads as absent, so people's
 earlier reports still open.
 
