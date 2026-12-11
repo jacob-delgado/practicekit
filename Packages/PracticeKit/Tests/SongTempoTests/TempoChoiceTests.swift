@@ -1,0 +1,293 @@
+import Library
+import SongTempo
+import Testing
+
+/// Song Tempo's choice and its tempo field, as the sheet changes them.
+struct TempoChoiceTests {
+    /// A song at 92 found at 92: Halve gives 46, Double 184.
+    private static let tempo = CorrectableTempo(fullSpeed: 92)
+
+    @Test func aListedRowIsChosen() {
+        // Arrange
+        var choice = TempoChoice()
+
+        // Act
+        choice.choose(.halve)
+
+        // Assert
+        #expect(choice.chosen == .halve)
+    }
+
+    @Test(arguments: [(92, nil), (46, TempoCorrection.halve), (120, .typed(bpm: 120))])
+    func typingATempoChoosesWhatGivesIt(bpm: Int, chosen: TempoCorrection?) {
+        // Arrange
+        var choice = TempoChoice()
+
+        // Act
+        choice.choose(typing: bpm, in: Self.tempo)
+
+        // Assert
+        #expect(choice.chosen == chosen)
+    }
+
+    @Test func aTempoTypedThatNothingListedGivesIsThePersonsOwn() {
+        // Arrange
+        var choice = TempoChoice()
+
+        // Act
+        choice.choose(typing: 120, in: Self.tempo)
+        choice.choose(nil)
+
+        // Assert: kept, to choose again
+        #expect(choice.own == .typed(bpm: 120))
+        #expect(!choice.isOwnChosen)
+    }
+
+    @Test func theOwnRowChoosesTheOwnTempo() {
+        // Arrange
+        var choice = TempoChoice()
+        choice.choose(typing: 120, in: Self.tempo)
+        choice.choose(nil)
+
+        // Act
+        choice.chooseOwn()
+
+        // Assert
+        #expect(choice.chosen == .typed(bpm: 120))
+        #expect(choice.isOwnChosen)
+        #expect(choice.field == .closed)
+    }
+
+    @Test func theOwnRowWithNoOwnTempoOpensTheFieldEmpty() {
+        // Arrange
+        var choice = TempoChoice()
+
+        // Act
+        choice.chooseOwn()
+
+        // Assert
+        #expect(choice.chosen == nil)
+        #expect(choice.opening?.digits == nil)
+        #expect(!choice.isTyping)
+    }
+
+    @Test func digitsPressedBeforeTheFieldHasTheKeyboardAreAllKept() {
+        // Arrange
+        var choice = TempoChoice()
+        choice.press(digit: 1)
+        let first = choice.opening
+
+        // Act: a second before the field opens, a third as it types
+        choice.press(digit: 2)
+        choice.beginTyping()
+        choice.press(digit: 0)
+
+        // Assert: each a request of its own
+        #expect(first?.digits == "1")
+        #expect(choice.opening?.digits == "120")
+        #expect(choice.opening?.request != first?.request)
+        #expect(choice.isTyping)
+    }
+
+    @Test func whatsTypedIsChosenAsItsTyped() {
+        // Arrange
+        var choice = TempoChoice()
+        choice.beginTyping()
+
+        // Act
+        choice.type(46, in: Self.tempo)
+
+        // Assert
+        #expect(choice.chosen == .halve)
+        #expect(choice.canUse(hasTempo: true, canCorrect: true))
+    }
+
+    @Test(arguments: [nil, 300.0, 12.0])
+    func whatIsNoSongsTempoCantBeUsed(typed: Double?) {
+        // Arrange
+        var choice = TempoChoice()
+        choice.beginTyping()
+
+        // Act
+        choice.type(typed, in: Self.tempo)
+
+        // Assert: nothing chosen from it, and Return does nothing
+        #expect(choice.chosen == nil)
+        #expect(!choice.canUse(hasTempo: true, canCorrect: true))
+    }
+
+    @Test func aRefusalIsSaidUntilTypingGoesOn() {
+        // Arrange
+        var choice = TempoChoice()
+        choice.beginTyping()
+        choice.type(300, in: Self.tempo)
+
+        // Act: Return, then another digit
+        choice.refuse(300)
+        let said = choice.refused
+        choice.type(30, in: Self.tempo)
+
+        // Assert
+        #expect(said?.bpm == 300)
+        #expect(choice.refused == nil)
+    }
+
+    @Test func aRefusalGoesWithTheField() {
+        // Arrange
+        var choice = TempoChoice()
+        choice.beginTyping()
+        choice.refuse(nil)
+
+        // Act
+        choice.endTyping()
+
+        // Assert
+        #expect(choice.refused == nil)
+        #expect(choice.field == .closed)
+    }
+
+    @Test func aRowChosenWhileTypingForgetsTheRefusal() {
+        // Arrange
+        var choice = TempoChoice()
+        choice.beginTyping()
+        choice.refuse(300)
+
+        // Act
+        choice.choose(.double)
+
+        // Assert
+        #expect(choice.refused == nil)
+    }
+
+    @Test func noRefusalIsSaidWithTheFieldClosed() {
+        // Arrange
+        var choice = TempoChoice()
+
+        // Act
+        choice.refuse(300)
+
+        // Assert
+        #expect(choice.refused == nil)
+    }
+
+    @Test func escapePutsBackWhatWasChosenAsTypingBegan() {
+        // Arrange: Halve chosen, then 120 typed
+        var choice = TempoChoice(chosen: .halve)
+        choice.beginTyping()
+        choice.type(120, in: Self.tempo)
+
+        // Act
+        choice.cancelTyping()
+
+        // Assert
+        #expect(choice.chosen == .halve)
+        #expect(choice.own == nil)
+        #expect(choice.field == .closed)
+    }
+
+    @Test func theFieldClosedKeepsWhatWasTyped() {
+        // Arrange
+        var choice = TempoChoice()
+        choice.press(digit: 1)
+        choice.beginTyping()
+        choice.type(120, in: Self.tempo)
+
+        // Act
+        choice.endTyping()
+
+        // Assert
+        #expect(choice.chosen == .typed(bpm: 120))
+        #expect(choice.opening == nil)
+    }
+
+    @Test(arguments: [
+        (TapReading.matchesTempo, nil),
+        (.matches(.double), TempoCorrection.double),
+        (.tooFast, .halve),
+        (.tooSlow, .halve),
+    ])
+    func tapsAgreeingWithATempoListedChooseIt(reading: TapReading, chosen: TempoCorrection?) {
+        // Arrange
+        var choice = TempoChoice(chosen: .halve)
+
+        // Act
+        choice.hear(reading, hasTempo: true)
+
+        // Assert
+        #expect(choice.chosen == chosen)
+    }
+
+    @Test func tapsOfTheirOwnBesideATempoListedAreOfferedNotChosen() {
+        // Arrange
+        var choice = TempoChoice()
+
+        // Act
+        choice.hear(.differs(bpm: 120), hasTempo: true)
+
+        // Assert: taps rush
+        #expect(choice.own == .tapped(bpm: 120))
+        #expect(choice.chosen == nil)
+    }
+
+    @Test func tapsOfTheirOwnAreChosenWithNoTempoToKeep() {
+        // Arrange
+        var choice = TempoChoice()
+
+        // Act
+        choice.hear(.differs(bpm: 120), hasTempo: false)
+
+        // Assert
+        #expect(choice.chosen == .tapped(bpm: 120))
+    }
+
+    @Test func tapsGoingOnMoveTheOwnTempoOnceChosen() {
+        // Arrange
+        var choice = TempoChoice()
+        choice.hear(.near(nil, bpm: 98), hasTempo: true)
+        choice.chooseOwn()
+
+        // Act
+        choice.hear(.near(nil, bpm: 97), hasTempo: true)
+
+        // Assert
+        #expect(choice.chosen == .tapped(bpm: 97))
+    }
+
+    @Test(arguments: [
+        (nil, true, false, false),
+        (nil, true, true, true),
+        (nil, false, false, true),
+        (TempoCorrection.halve, true, false, true),
+    ])
+    func cancelIsOfferedWithSomethingToCancel(
+        chosen: TempoCorrection?, hasTempo: Bool, isEstimated: Bool, offered: Bool
+    ) {
+        // Arrange
+        let choice = TempoChoice(chosen: chosen)
+
+        // Act
+        let canCancel = choice.canCancel(hasTempo: hasTempo, isEstimated: isEstimated)
+
+        // Assert
+        #expect(canCancel == offered)
+    }
+
+    @Test(arguments: [
+        (nil, true, false, true),
+        (nil, false, true, false),
+        (TempoCorrection.halve, true, true, true),
+        (TempoCorrection.halve, true, false, false),
+    ])
+    func returnUsesATempoOnlyWhereItCan(
+        chosen: TempoCorrection?, hasTempo: Bool, canCorrect: Bool, usable: Bool
+    ) {
+        // Arrange
+        let choice = TempoChoice(chosen: chosen)
+
+        // Act
+        let canUse = choice.canUse(hasTempo: hasTempo, canCorrect: canCorrect)
+
+        // Assert
+        #expect(canUse == usable)
+    }
+}
