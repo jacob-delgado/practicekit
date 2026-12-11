@@ -165,6 +165,33 @@ extension GuitarTuning {
         return "the \(string), fret \(lowest.fret)\(fromCapo)"
     }
 
+    /// What tuning a guitar from `start` to this tuning asks, string by
+    /// string, in words a novice can follow: "tune your low E string down
+    /// to D (2 frets lower)", or "tune every string down 1 fret" when all
+    /// move alike. Nil when the two are the same.
+    public func retuning(from start: GuitarTuning) -> String? {
+        let moves = zip(midi, start.midi).map { $0 - $1 }
+        guard moves.contains(where: { $0 != 0 }) else { return nil }
+        if Set(moves).count == 1, let move = moves.first {
+            return "tune every string \(move < 0 ? "down" : "up") \(Self.frets(abs(move)))"
+        }
+        let strings = moves.indices.filter { moves[$0] != 0 }.map { index in
+            let move = moves[index]
+            return "your \(start.stringWords(index)) \(move < 0 ? "down" : "up") to "
+                + "\(stringNames[index]) (\(Self.frets(abs(move))) \(move < 0 ? "lower" : "higher"))"
+        }
+        let listed =
+            strings.count > 1
+            ? strings.dropLast().joined(separator: ", ") + " and " + (strings.last ?? "")
+            : strings.joined()
+        return "tune \(listed)"
+    }
+
+    /// "1 fret", "2 frets".
+    private static func frets(_ count: Int) -> String {
+        count == 1 ? "1 fret" : "\(count) frets"
+    }
+
     /// "low E string", "A string", or "4th string (D)" for a string whose
     /// name another shares, low and high being the outer strings alone:
     /// open D's middle D, open G's second G.

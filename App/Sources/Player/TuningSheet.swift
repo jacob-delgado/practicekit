@@ -46,12 +46,13 @@ struct TuningSheet: View {
                         }
                         .pickerStyle(.radioGroup)
                         capoPicker("Band's capo", selection: $model.songTuning.recordedCapo)
+                        // Inside, where the choice it eases is: under the
+                        // closed disclosure it read as about the person's
+                        // own guitar.
+                        Text("Not sure? Standard is right for most songs.")
                     } label: {
                         Text("How the song was recorded: \(recording)")
                     }
-                } footer: {
-                    Text("Not sure? Leave it at Standard: most songs are.")
-                        .foregroundStyle(.primary)
                 }
             }
             .formStyle(.grouped)
@@ -63,6 +64,9 @@ struct TuningSheet: View {
         }
         .padding(20)
         .frame(width: 480)
+        // Escape closes it, as Done does: it changes as it goes, with
+        // nothing to cancel.
+        .onExitCommand { dismiss() }
         // As tall as the window allows (`.page`), not the little the form
         // asks for: on a window of the default size the choices below the
         // list of tunings, the capo and how to play along, show at once,
@@ -112,15 +116,21 @@ struct TuningSheet: View {
                     model.playRetuned()
                     retune(tuning)
                 }
-                Text(
-                    (tuning.offsetFromStandard == nil
-                        ? "\(tuning.name) can't be matched by shifting the song. " : "")
-                        + "Opens the tuner with the song's strings: "
-                        + "\(tuning.stringNames.joined(separator: " "))."
-                )
-                .font(.callout)
+                Text(retuneWords(to: tuning))
+                    .font(.callout)
             }
         }
+    }
+
+    /// "To play along, tune your low E string down to D (2 frets lower).
+    /// Shifting the song can't match Drop D. The tuner opens with its
+    /// strings: D A D G B E."
+    private func retuneWords(to tuning: GuitarTuning) -> String {
+        let how = tuning.retuning(from: model.yourTuning).map { "To play along, \($0). " } ?? ""
+        let shift =
+            tuning.offsetFromStandard == nil ? "Shifting the song can't match \(tuning.name). " : ""
+        return how + shift
+            + "The tuner opens with its strings: \(tuning.stringNames.joined(separator: " "))."
     }
 
     /// A capo control like the Key control: minus, the fret, plus.

@@ -1365,8 +1365,10 @@ suggestion the user takes is recorded.
   tuning, the band's capo). A capo of the person's own, at another fret,
   is for shapes of their own: the song stays in its key, no shift is
   offered, and the sheet says what to play ("Play G shapes with capo 2;
-  the song stays in A"); *Retune* opens the tuner on the song's tuning. Drop
-  and open tunings can only be retuned to. Once the person retunes, the
+  the song stays in A"); *Retune* opens the tuner on the song's tuning,
+  saying which strings move and how far ("To play along, tune your low E
+  string down to D (2 frets lower)"). Drop and open tunings can only be
+  retuned to. Once the person retunes, the
   chord lane names each chord by the shape they finger, E and not E♭ on a
   guitar tuned down for an E♭-standard song, and says so ("Shapes for E♭
   standard (half step down)"); a tab names its chords by the shapes its
@@ -1375,9 +1377,10 @@ suggestion the user takes is recorded.
   whose easiest shapes need a capo, the Key row offers it too ("Or capo 1
   and play E shapes", *Use Capo 1*). *Tuning and Capo…* starts with the
   person's guitar (their capo), then the ways to play along, and folds
-  how the song was recorded ("How the song was recorded: Standard") under
-  "Not sure? Leave it at Standard: most songs are.", since a novice rarely
-  knows. Export shifts by the tuning.
+  how the song was recorded ("How the song was recorded: Standard"), since
+  a novice rarely knows, with "Not sure? Standard is right for most
+  songs." inside it. Escape closes it, as Done does. Export shifts by the
+  tuning.
 - **A song that can't play** ("Can't Play This Song") has no mixer: its
   button leaves the toolbar, and an open mixer closes, with nothing to
   mix.
