@@ -17,19 +17,25 @@ extension PracticeReport {
     /// goals and marks wait there for the person to accept or decline.
     /// Anything already taken in is skipped, so importing twice adds
     /// nothing. Returns how many items were added. A song named in a goal
-    /// or a mark is matched to `songPaths` by name.
+    /// or a mark is the one of `songPaths` the report's sessions played
+    /// by that name, as two songs can share one, else the first so named.
     @MainActor
     @discardableResult
     public func takeIn(to journal: Journal, songPaths: [String], at date: Date = .now) throws -> Int
     {
         guard kind == .reply else { throw ReplyFailure.notAReply }
         guard version <= Self.currentVersion else { throw ReplyFailure.newerVersion(version) }
-        guard try journal.people().contains(where: { $0.id == personID }) else {
+        guard let person = try journal.people().first(where: { $0.id == personID }) else {
             throw ReplyFailure.unknownPerson
         }
+        let songs = SongsByName(
+            practiced: try journal.sessions(
+                for: person, in: DateInterval(start: from, end: max(from, to))
+            ).reversed().compactMap(\.songPath),
+            inLibrary: songPaths)
         return try takeInComments(to: journal, at: date)
-            + takeInGoals(to: journal, songPaths: songPaths)
-            + takeInMarks(to: journal, songPaths: songPaths)
+            + takeInGoals(to: journal, songs: songs)
+            + takeInMarks(to: journal, songs: songs)
     }
 
     /// Takes in the comments, one on all the days with those days; returns
@@ -52,26 +58,26 @@ extension PracticeReport {
     /// Takes in the suggested goals, each with its number when it has one;
     /// returns how many were new.
     @MainActor
-    private func takeInGoals(to journal: Journal, songPaths: [String]) throws -> Int {
+    private func takeInGoals(to journal: Journal, songs: SongsByName) throws -> Int {
         var added = 0
         for goal in suggestedGoals {
             let record = ReportSuggestion(
                 id: goal.id, personID: personID, author: reviewer, kind: .goal)
             record.text = goal.text
             record.day = goal.day
-            let target = goal.target.flatMap { target(of: goal.id, $0, songPaths: songPaths) }
+            let target = goal.target.flatMap { target(of: goal.id, $0, songs: songs) }
             if try journal.receive(record, target: target) { added += 1 }
         }
         return added
     }
 
-    /// Takes in the progress marks on songs found in `songPaths`; returns
-    /// how many were new.
+    /// Takes in the progress marks on songs found in `songs`; returns how
+    /// many were new.
     @MainActor
-    private func takeInMarks(to journal: Journal, songPaths: [String]) throws -> Int {
+    private func takeInMarks(to journal: Journal, songs: SongsByName) throws -> Int {
         var added = 0
         for mark in marks {
-            guard let path = Self.path(of: mark.song, in: songPaths) else { continue }
+            guard let path = songs.path(of: mark.song) else { continue }
             let record = ReportSuggestion(
                 id: mark.id, personID: personID, author: reviewer, kind: .status)
             record.songPath = path
@@ -82,15 +88,15 @@ extension PracticeReport {
     }
 
     /// `target` kept as Today keeps a goal's number, for the suggestion
-    /// `id`, on its song as found in `songPaths`; nil for a song not
-    /// there, whose goal then comes in words, checked off by hand.
+    /// `id`, on its song as found in `songs`; nil for a song not there,
+    /// whose goal then comes in words, checked off by hand.
     @MainActor
     private func target(
-        of id: UUID, _ target: SuggestedGoal.Target, songPaths: [String]
+        of id: UUID, _ target: SuggestedGoal.Target, songs: SongsByName
     ) -> SuggestedGoalTarget? {
         var item: String?
         if let song = target.song {
-            guard let path = Self.path(of: song, in: songPaths) else { return nil }
+            guard let path = songs.path(of: song) else { return nil }
             item = PracticeItem.song(path: path).key
         }
         return SuggestedGoalTarget(
@@ -98,8 +104,23 @@ extension PracticeReport {
             item: item)
     }
 
-    /// The song called `name` among `songPaths`, by its folder's name.
-    private static func path(of name: String, in songPaths: [String]) -> String? {
-        songPaths.first { URL(filePath: $0).lastPathComponent == name }
+}
+
+/// The library's songs a reply names, by their folder's name: a report
+/// names a song so, and two can share one (`Green Day/Basket Case`,
+/// `Covers/Basket Case`).
+private struct SongsByName {
+    /// The songs the report's sessions played, the latest first.
+    let practiced: [String]
+    /// The library's songs.
+    let inLibrary: [String]
+
+    /// The song called `name`: the latest the report's sessions played,
+    /// which the reviewer read, when the library has it still; else the
+    /// first of the library's.
+    func path(of name: String) -> String? {
+        let named = { (path: String) in URL(filePath: path).lastPathComponent == name }
+        return practiced.first { named($0) && inLibrary.contains($0) }
+            ?? inLibrary.first(where: named)
     }
 }
