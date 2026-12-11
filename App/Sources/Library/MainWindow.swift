@@ -447,8 +447,8 @@ extension MainWindow {
         case .markLoopEnd: player?.setLoopEnd()
         case .previousSection: player?.jumpToSection(forward: false)
         case .nextSection: player?.jumpToSection(forward: true)
-        case .slower: player?.changeSpeed(by: -0.05)
-        case .faster: player?.changeSpeed(by: 0.05)
+        case .slower: player?.nudgeSpeed(.slower)
+        case .faster: player?.nudgeSpeed(.faster)
         default: break
         }
     }
