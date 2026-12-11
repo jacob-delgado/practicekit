@@ -38,10 +38,15 @@ public enum RecordingAlong: Equatable, Sendable {
     }
 
     /// What is recorded once the loop has played `passes` times, as the
-    /// player counts them: nil once the take ends, the loop having moved
-    /// on from the pass it began in.
+    /// player counts them: nil once the take ends, the loop having wrapped
+    /// past the pass it began in. A count that falls, as Play's seek to the
+    /// loop's start after its last time counts its passes again, is the
+    /// take's pass from then on: it records on, through that pass.
     public func afterLoop(played passes: Int) -> RecordingAlong? {
-        guard let pass, passes != pass else { return self }
-        return nil
+        switch self {
+        case .off, .arming, .armed: self
+        case .take(let pass): passes > pass ? nil : .take(pass: passes)
+        case .run(let pass): passes > pass ? nil : .run(pass: passes)
+        }
     }
 }

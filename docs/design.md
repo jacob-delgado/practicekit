@@ -1721,7 +1721,8 @@ suggestion the user takes is recorded.
   nothing until ] makes the loop; with one, it gives the loop's times, the time through it
   ("2nd time") and *Stop after* 3, 5 or 10 times, after which Play plays
   the loop again from its first time, as Play at the song's end plays
-  the song again; instruments on/off ("Off: you play
+  the song again, and so does Record, whose take answers that first
+  time; instruments on/off ("Off: you play
   this"), with *No guitar* first in the mixer, which turns off Guitar &
   Other for playing the part yourself, saying it takes keys and anything
   else that isn't drums, bass or vocals with it, as the player's "The
