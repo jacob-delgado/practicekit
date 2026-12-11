@@ -1352,7 +1352,10 @@ suggestion the user takes is recorded.
   transcription.
 - **Lyrics** (#10): *Show Lyrics* (⌥⌘L) puts them under the waveform, the
   line being sung bold on a tinted band and kept in view, the rest in
-  the primary color; untimed lyrics read as plain text.
+  the primary color; untimed lyrics read as plain text. Where the song
+  has chords, each timed line is led by its own, as a chord sheet writes
+  them and named by the shape the person plays: the one sounding as the
+  line starts and each change before the next ("G C").
   They come from an imported `.lrc` (or text) file, or from LRCLIB when the
   person allows it, and are kept beside the song as `lyrics.lrc`. Allowed,
   a song's lyrics are looked up on their own when it opens, quietly: a
