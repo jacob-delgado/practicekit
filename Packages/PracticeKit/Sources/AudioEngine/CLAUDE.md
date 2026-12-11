@@ -36,7 +36,7 @@ applies.
 - **Wait for a lock.** They take shared state with
   `Mutex.withLockIfAvailable` only. A busy lock means carry on with what
   they had (`lastControl` in each `…Shared`), or publish next block
-  (`publishPlayhead` returns false, and `appliedSeek` waits for it). The
+  (`publishPlayhead` returns false, and `takenUp` waits for it). The
   main actor's `withLock` holds a lock only to copy a value in or out.
 - **Allocate.** Every buffer is made in an initializer: `PracticeRenderer`'s
   scratch, `reads` slots and `JumpTail`, `StemBank`, `LoopTrack`'s layers,
@@ -65,6 +65,9 @@ applies.
     released when its copy goes, but never freed there, as the main actor
     still holds it (above): copying `HandedTakes` out of its `Mutex`, and
     `Handoff.take()`, both retain.
+- **Touch the main actor's objects.** No `@Observable` model and nothing
+  `@MainActor`: what the audio side needs crosses as *How state crosses*
+  says, and it publishes only through atomics or `withLockIfAvailable`.
 - **Do I/O, log, or schedule work.** No files, `print`, `Logger`, `Task`,
   `await` or dispatch. The only Objective-C message sent there is
   `AVAudioTime.seconds(forHostTime:)`, a class method that converts a host
@@ -104,22 +107,37 @@ main actor, in one place:
   into a `Mutex` (`PlaybackControl`, `MetronomeControl`, `LooperControl`);
   the audio thread takes it at the start of a block. Something to do once
   travels as a number that only grows: a seek's `generation`
-  (`SeekRequest`), the metronome's start `generation`, the looper's
-  `record`, `undo` and `clear` counters. The audio side acts when the
-  number differs from the one it applied last, so the same control can be
-  handed over on every block.
+  (`SeekRequest`), a change of the loop or its times
+  (`PlaybackControl.passesGeneration`, counted by the control itself), the
+  metronome's start `generation`, the looper's `record`, `undo` and `clear`
+  counters. The audio side acts when the number differs from the one it
+  applied last, so the same control can be handed over on every block.
+- **What must happen before the engine runs again is told, not observed.**
+  `RigPlayer.stop()` tells its `RigLooper` as it stops the engine: it
+  stores the Records asked by then (`recordsAskedByStop`, relaxed) and adds
+  one to `rigStops`, releasing; the looper's first block after takes the
+  count up, acquiring, before anything else, so the layer the stop cut is
+  left out before any more is recorded. A model observing the rig would
+  see the stop a turn late, after the engine had run again.
 - **Audio threads to the main actor: atomics.** A reading drawn on its own
   is `.relaxed`: the metronome's and looper's `beat`, the looper's `phase`
   and `layers`, the input meter's level, `outputLatency` and
   `latencyFrames` the other way. Where the reader goes on to read what was
   written before it, the store is `.releasing` and the load `.acquiring`:
-  - `appliedSeek` is stored after the halt (`stoppedAfterPasses`,
-    `reachedEnd`) and only once a playhead after the seek is out, so a
-    reader who sees the seek taken up reads this block's halt and position;
-    until then `PracticePlayer` answers from the seek asked for;
+  - `takenUp` holds the latest seek's generation and the latest loop
+    change's (`TakenUp`, one `WordPair`), stored after the halt and only
+    once a playhead after them is out, so a reader who sees them taken up
+    reads this block's halt and position. Until then `PracticePlayer`
+    answers from what it asked for: every change the audio thread answers
+    by clearing published state reads as pending until acknowledged, so
+    `halt` is nil while a seek waits and hides `passesDone` while a loop or
+    stop-after change does;
   - `takenGeneration` says which take lists the main actor may let go;
   - `firstHost` (a take's and the looper's capture) says when the first
     sample came, before the samples it places are read.
+- **States that exclude each other cross as one value in one atomic**,
+  never as separate flags: the halt (`PublishedHalt`: playable, the song's
+  end, or the loop's passes done) and what is taken up (`TakenUp`).
 - **Larger readings: try-locked the other way.** The playhead
   (`PlayheadStamp`) and the take anchor (`PublishedAnchor`) are published
   with `withLockIfAvailable` and read by the main actor with `withLock`.
@@ -154,11 +172,13 @@ other modules:
 
 | Machine | Type | Tested in |
 | --- | --- | --- |
-| Why playback stopped by itself | `PracticeRenderer.Halt` | `PracticeRendererTests` |
+| Why playback stopped by itself | `PracticeRenderer.Halt` | `PracticeRendererTests`, `PracticePlayerHaltTests` |
+| What the song's player is doing: paused or playing, and what is recorded along | `SongPlayback` | `SongPlaybackTests`, `SongPlaybackRunTests`, `SongPlaybackRefusalTests` |
 | Position, loop and passes | `Transport` | `TransportTests` |
 | Loop marking (`[` and `]`) | `LoopMarker` | `LoopMarkerTests` |
 | What is recorded along | `RecordingAlong` | `RecordingAlongTests` |
 | The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
+| The looper in the rig, and the rig's stops it has seen | `LooperEngagement` | `LooperEngagementTests` |
 | The metronome clicking or counting in | `ClickState` (Metronome) | `ClickStateTests` |
 | Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff` (Metronome) | `ClickHandOffTests`, `ClickHandOffSequenceTests` |
 | The song's own click, on or off at a kept level | `SongClickSetting` | `SongClickSettingTests` |
