@@ -164,4 +164,97 @@ struct ChordTimelineTests {
         #expect(timeline.changes.map(\.chord.symbol) == ["G", "C", "G", "D"])
         #expect(timeline.changes.map(\.time) == [0, 4, 8, 12])
     }
+
+    /// Intro 0–8, verse 8–24, chorus 24–40, verse 40–56.
+    private static let sections = SongSections([
+        SongSection(name: "Intro", start: 0, end: 8), SongSection(name: "Verse", start: 8, end: 24),
+        SongSection(name: "Chorus", start: 24, end: 40),
+        SongSection(name: "Verse", start: 40, end: 56),
+    ])
+
+    /// G and D in the intro, C in both verses, D again in the chorus.
+    private static let song = ChordTimeline(changes: [
+        .init(time: 0, chord: chord("G")), .init(time: 4, chord: chord("D")),
+        .init(time: 8, chord: chord("G")), .init(time: 12, chord: chord("C")),
+        .init(time: 16, chord: chord("G")), .init(time: 24, chord: chord("D")),
+        .init(time: 32, chord: chord("G")), .init(time: 44, chord: chord("C")),
+        .init(time: 48, chord: chord("G")),
+    ])
+
+    @Test(arguments: [("C", "Verse"), ("D", nil), ("G", nil), ("E", nil)] as [(String, String?)])
+    func aChordIsPlacedInASectionOnlyWhenItSoundsInNoOther(symbol: String, section: String?) {
+        // Act & Assert
+        #expect(Self.song.onlySection(of: Self.chord(symbol), in: Self.sections) == section)
+    }
+
+    @Test func aChordFoundAMomentBeforeItsSectionCountsInIt() {
+        // Arrange: C found just before the verse starts, lasting into it
+        let timeline = ChordTimeline(changes: [
+            .init(time: 0, chord: Self.chord("G")), .init(time: 7.8, chord: Self.chord("C")),
+            .init(time: 16, chord: Self.chord("G")),
+        ])
+
+        // Act
+        let section = timeline.onlySection(of: Self.chord("C"), in: Self.sections)
+
+        // Assert
+        #expect(section == "Verse")
+    }
+
+    @Test func aChordOutsideEverySectionIsPlacedNowhere() {
+        // Arrange
+        let timeline = ChordTimeline(changes: [
+            .init(time: 10, chord: Self.chord("C")), .init(time: 14, chord: Self.chord("G")),
+            .init(time: 60, chord: Self.chord("C7")),
+        ])
+
+        // Act
+        let inside = timeline.onlySection(of: Self.chord("C"), in: Self.sections)
+        let outside = timeline.onlySection(of: Self.chord("C7"), in: Self.sections)
+
+        // Assert
+        #expect(inside == "Verse")
+        #expect(outside == nil)
+    }
+
+    @Test func aSectionOnlyGuessedIsNotNamed() {
+        // Arrange: the first verse a guess the person hasn't kept
+        let sections = SongSections([
+            SongSection(name: "Verse", start: 8, end: 24, isConfirmed: false),
+            SongSection(name: "Verse", start: 40, end: 56),
+        ])
+
+        // Act
+        let section = Self.song.onlySection(of: Self.chord("C"), in: sections)
+
+        // Assert
+        #expect(section == nil)
+    }
+
+    @Test func aSectionInsideAnotherIsNamedAsThePlayerShowsIt() {
+        // Arrange: a solo inside the verse, as the player names it there
+        let sections = SongSections([
+            SongSection(name: "Verse", start: 0, end: 40),
+            SongSection(name: "Solo", start: 20, end: 30),
+        ])
+        let timeline = ChordTimeline(changes: [
+            .init(time: 0, chord: Self.chord("G")), .init(time: 22, chord: Self.chord("E7")),
+            .init(time: 28, chord: Self.chord("G")),
+        ])
+
+        // Act
+        let section = timeline.onlySection(of: Self.chord("E7"), in: sections)
+
+        // Assert
+        #expect(section == "Solo")
+    }
+
+    @Test(arguments: [("Intro", ["G", "D"]), ("Verse", ["G", "C"]), ("Chorus", ["D", "G"])])
+    func eachSectionsChordsAreThoseThatSoundThereEachOnce(name: String, symbols: [String]) {
+        // Act
+        let chords = Self.song.chords(inSection: name, of: Self.sections)
+
+        // Assert
+        #expect(chords.map(\.symbol) == symbols)
+    }
 }

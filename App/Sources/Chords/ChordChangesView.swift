@@ -61,6 +61,9 @@ private struct ShapesTab: View {
         if model.song != nil {
             SongKeyRow(model: model)
             progression
+            if let lead = model.outsideChordsLead {
+                OutsideChordLines(lead: lead, lines: model.outsideChords)
+            }
         }
         if model.chords.capos.count > 1 {
             capo
@@ -199,11 +202,17 @@ private struct ShapesTab: View {
             Text("Found in the song: \(suggestion.map(\.symbol).joined(separator: " "))")
             Button("Use These Chords") { model.useSuggestion() }
         }
-        if let key = model.key, !model.toCheckByEar.isEmpty {
-            let outside = model.toCheckByEar.map(\.symbol).formatted(.list(type: .and))
-            Text(
-                "Check \(outside) by ear: outside \(key.everydayName). Songs borrow chords, and finding them can be wrong."
-            )
+        if let line = model.checkByEarLine {
+            Text(line)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(Spelling.spoken(line))
+            HStack {
+                ForEach(model.changesToCheckByEar, id: \.self) { change in
+                    let title = "Hear \(change.from.symbol) to \(change.to.symbol)"
+                    Button(title, systemImage: "speaker.wave.2") { model.hear(change) }
+                        .accessibilityLabel(Spelling.spoken(title))
+                }
+            }
         }
     }
 }
@@ -435,6 +444,13 @@ private func chordStepPreview(
     chordStepPreview(.song(PreviewLibrary.typicalSong)) { model in
         _ = model.setProgression("G C")
         model.followYourCapo(3)
+    }
+}
+
+#Preview("A D major song's chords outside its key") {
+    chordStepPreview(.song(PreviewLibrary.typicalSong)) { model in
+        _ = model.setProgression("D C G E7 A")
+        model.chooseKey(ModalScale(home: PitchClass(2), mode: .ionian))
     }
 }
 
