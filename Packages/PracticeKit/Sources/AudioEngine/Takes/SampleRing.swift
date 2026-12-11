@@ -49,6 +49,21 @@ public final class SampleRing: @unchecked Sendable {
         }
     }
 
+    /// Samples written since the ring was made: where the next write
+    /// begins. The writer notes it to mark where fresh input starts.
+    public var writtenCount: Int { written.load(ordering: .acquiring) }
+
+    /// Frees, unread, what was written before `position` (a
+    /// ``writtenCount`` the writer noted): the reader's, as ``read(_:)``
+    /// is. Real-time safe.
+    public func skip(to position: Int) {
+        let tail = consumed.load(ordering: .relaxed)
+        let head = written.load(ordering: .acquiring)
+        let target = min(position, head)
+        guard target > tail else { return }
+        consumed.store(target, ordering: .releasing)
+    }
+
     /// Hands everything written so far to `body`, in one or two pieces, and
     /// frees its room.
     public func read(_ body: (UnsafeBufferPointer<Float>) -> Void) {

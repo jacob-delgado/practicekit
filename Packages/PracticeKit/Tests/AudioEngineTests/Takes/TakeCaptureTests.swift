@@ -44,6 +44,23 @@ struct TakeCaptureTests {
         #expect(read == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     }
 
+    @Test func aReaderSkippingToWhereTheWriterNotedReadsOnlyWhatCameAfter() {
+        // Arrange: written before a restart, never read; then the writer
+        // notes where it is and writes on
+        let ring = SampleRing(capacity: 8)
+        ring.write([1, 2, 3])
+        let fresh = ring.writtenCount
+        ring.write([4, 5])
+
+        // Act
+        ring.skip(to: fresh)
+        var read = [Float]()
+        ring.read { read += $0 }
+
+        // Assert
+        #expect(read == [4, 5])
+    }
+
     @Test func aFullRingDropsWhatDoesNotFitAndSaysSo() {
         // Arrange
         let ring = SampleRing(capacity: 4)
