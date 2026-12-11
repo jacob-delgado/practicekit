@@ -4,22 +4,37 @@ import Theory
 /// The circle in the Modes view: each note a key whose family of modes it
 /// shows, as on the Keys circle, and along an arc the seven modes that
 /// share the shown key's notes. Around the arc the notes stay and home
-/// moves.
+/// moves; another family turns the arc to it the short way round, and its
+/// captions fade in, unless Reduce Motion is on.
 struct ModeCircle: View {
     let modal: ModalScale
     let chooseFamily: (Key) -> Void
     let choose: (ModalScale) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Where the arc starts, in places round the circle: counted on past
+    /// twelve, or back past nought, so it turns the short way.
+    @State private var arcStart: Double
+
+    init(
+        modal: ModalScale, chooseFamily: @escaping (Key) -> Void,
+        choose: @escaping (ModalScale) -> Void
+    ) {
+        self.modal = modal
+        self.chooseFamily = chooseFamily
+        self.choose = choose
+        _arcStart = State(initialValue: Double(Self.index(of: modal.parent.tonic) - 1))
+    }
+
     var body: some View {
         GeometryReader { geometry in
             let size = min(geometry.size.width, geometry.size.height)
             let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
-            let parent = Self.index(of: modal.parent.tonic)
             let family = modal.parent.modes
             ZStack {
-                ArcBand(first: parent - 1, count: 7, inner: size * 0.25, outer: size * 0.37)
+                ArcBand(first: arcStart, count: 7, inner: size * 0.25, outer: size * 0.37)
                     .fill(.tint.opacity(0.15))
-                ArcBand(first: parent - 1, count: 7, inner: size * 0.25, outer: size * 0.37)
+                ArcBand(first: arcStart, count: 7, inner: size * 0.25, outer: size * 0.37)
                     .stroke(.tint, lineWidth: 1.5)
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.12)
                 // Each note, then the mode the arc captions it with, so
@@ -32,6 +47,7 @@ struct ModeCircle: View {
                             .position(Self.point(center, radius: size * 0.45, index: index))
                     }
                 }
+                .animation(reduceMotion ? nil : .smooth, value: modal.parent)
                 VStack(spacing: 0) {
                     Text(modal.notes[0]).font(.largeTitle.weight(.bold))
                     Text(modal.mode.name).font(.headline)
@@ -44,6 +60,11 @@ struct ModeCircle: View {
                     Spelling.spoken("\(modal.name) shares its notes with \(modal.parent.name)")
                 )
                 .accessibilityAddTraits(.isStaticText)
+            }
+        }
+        .onChange(of: modal.parent.tonic) { old, new in
+            withAnimation(reduceMotion ? nil : .smooth) {
+                arcStart += Double(Key.circlePlaces(from: old, to: new))
             }
         }
         .accessibilityElement(children: .contain)
@@ -124,16 +145,22 @@ struct ModeCircle: View {
     }
 }
 
-/// A band round the circle over `count` of its twelve places from `first`.
+/// A band round the circle over `count` of its twelve places from `first`,
+/// which turns as it changes.
 private struct ArcBand: Shape {
-    let first: Int
+    var first: Double
     let count: Int
     let inner: CGFloat
     let outer: CGFloat
 
+    var animatableData: Double {
+        get { first }
+        set { first = newValue }
+    }
+
     func path(in rect: CGRect) -> Path {
         let center = CGPoint(x: rect.midX, y: rect.midY)
-        let start = Angle.degrees(Double(first) * 30 - 90 - 15)
+        let start = Angle.degrees(first * 30 - 90 - 15)
         let end = start + .degrees(Double(count) * 30)
         var path = Path()
         path.addArc(
