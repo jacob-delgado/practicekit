@@ -350,7 +350,10 @@ playing inside the rig's own engine, so the backing, the guitar and the loop
 share one clock and stay sample-locked (the Metronome window stays separate;
 starting the looper stops any Play Along). *Record* starts on the next bar
 and lasts 1, 2 or 4 bars; *Overdub* adds a layer from the next loop start;
-*Undo* takes the newest off; *Clear* empties it. The guitar is recorded as
+*Undo* takes the newest off; *Clear* empties it. Turning the amp off,
+or the amp stopping as its input goes, stops the looper with it, and a
+looper whose amp can't start stays off, Play saying why: it never shows
+*Recording…* with nothing playing. The guitar is recorded as
 heard through the rig, or without its effects. Captured guitar is placed by host time, back
 by the input and output latency; tempo and length lock once a loop exists.
 

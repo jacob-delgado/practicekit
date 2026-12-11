@@ -6,9 +6,12 @@ final class LooperUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Play's looper opened and started, one bar long, in `library`.
     @MainActor
-    private func openLooper() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+    private func openLooper(
+        _ library: FixtureLibrary = FixtureLibrary(songs: ["Song A"])
+    ) -> XCUIApplication {
+        let app = library.launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
         XCTAssertTrue(app.buttons["Turn Amp On"].waitForExistence(timeout: 5))
@@ -62,6 +65,34 @@ final class LooperUITests: XCTestCase {
         // Assert
         XCTAssertTrue(
             status(app, "Ready: Record starts on the next bar.").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTurningTheAmpOffStopsTheLooper() throws {
+        // Arrange: a loop being recorded
+        let app = openLooper()
+        app.buttons["Record"].click()
+
+        // Act: the amp off, from the bar
+        app.groups["PlayerBar"].buttons["Turn Amp Off"].click()
+
+        // Assert: the looper off with it, never recording with nothing on
+        XCTAssertTrue(app.buttons["Start Looper"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Stop Looper"].exists)
+    }
+
+    @MainActor
+    func testTheLooperStaysOffWhenTheAmpCantStart() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.microphoneRefused = true
+
+        // Act: Start Looper, which turns the amp on, refused
+        let app = openLooper(library)
+
+        // Assert: still offered, as nothing plays to loop over
+        XCTAssertTrue(app.buttons["Start Looper"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Stop Looper"].exists)
     }
 
     @MainActor

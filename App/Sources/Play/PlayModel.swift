@@ -18,7 +18,14 @@ final class PlayModel {
         case unavailable(InputProblem)
     }
 
-    private(set) var state = State.stopped
+    private(set) var state = State.stopped {
+        didSet {
+            if oldValue == .playing, state != .playing { rigStopped?() }
+        }
+    }
+    /// Called as the rig stops playing, turned off or its input lost: what
+    /// plays in its engine, the looper, stops with it.
+    @ObservationIgnored var rigStopped: (() -> Void)?
     private(set) var rigs = Rig.starters
     var slot = 0 {
         didSet { player.rig = rigs[slot] }
