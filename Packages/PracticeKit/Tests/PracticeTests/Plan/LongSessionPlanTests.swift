@@ -104,8 +104,44 @@ struct LongSessionPlanTests {
         #expect(plan.first?.step == .tune)
         #expect(plan.filter { $0.step == .tune }.count == 1)
         #expect(plan.filter { $0.step == .drill(.warmUp) }.count == 1)
-        #expect(plan.filter { $0.step == .song(Self.song) }.count == 2)
+        #expect(plan.filter { $0.step == .song(Self.song) }.count == 1)
+        #expect(plan.filter { $0.step == .putBackTogether(path: "Song A") }.count == 1)
         #expect(plan.last?.step == .eyesClosed(Self.song))
+    }
+
+    @Test func aLongPlansLastStretchPutsAPartBackIntoTheWholeSong() throws {
+        // Arrange
+        let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 40...65)
+        let part = SongFocus.part(path: "Song A", chorus)
+        var focus = PracticeFocus()
+        focus.choose(part)
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 60, focus: focus)
+
+        // Assert: the first stretch on the part, the last on the whole
+        // song played through, then the review, then the part with eyes
+        // closed
+        let stretches = plan.split { $0.step == .rest }.map { $0.map(\.step) }
+        #expect(stretches.count == 2)
+        #expect(stretches.first?.contains(.song(part)) == true)
+        #expect(
+            stretches.last?.suffix(3) == [
+                .putBackTogether(path: "Song A"), .review, .eyesClosed(part),
+            ])
+    }
+
+    @Test func aPlanInOneStretchPlaysTheSongAsChosen() throws {
+        // Arrange
+        var focus = PracticeFocus()
+        focus.choose(Self.song)
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 30, focus: focus)
+
+        // Assert
+        #expect(plan.contains { $0.step == .song(Self.song) })
+        #expect(!plan.contains { $0.step == .putBackTogether(path: "Song A") })
     }
 
     @Test(arguments: [(30, [30]), (90, [90]), (91, [46, 45]), (120, [60, 60]), (180, [90, 90])])
@@ -137,7 +173,7 @@ struct LongSessionPlanTests {
             stretches == [
                 [.tune, .hearIt(song), scale, .coldRun(song), changes, .song(song)],
                 [.song(song), .review],
-                [scale, changes, .song(song), .eyesClosed(song)],
+                [scale, changes, .putBackTogether(path: "Song A"), .eyesClosed(song)],
             ])
     }
 
