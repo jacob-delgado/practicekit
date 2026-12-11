@@ -13,66 +13,97 @@ struct LaunchTunerScreenTests {
         #expect(screen == (first && opensOnTuner ? .showing : .notShown))
     }
 
-    @Test func inTuneGoesOnToPlayThroughTheRig() throws {
+    @Test func inTuneGoesOnToPlayRecordingTheGuitarTuned() throws {
+        // Arrange
+        var screen = LaunchTunerScreen.showing
+
         // Act
-        let screen = try LaunchTunerScreen.showing.inTune()
+        try screen.inTune()
 
         // Assert
-        #expect(screen == .left(.toPlay(startsPlaying: true)))
+        #expect(screen == .left(.toPlay(recordsTheGuitarTuned: true)))
     }
 
-    @Test func skipGoesOnToPlayWithTheRigOff() throws {
+    @Test func skipGoesOnToPlayWithoutRecordingTheGuitarTuned() throws {
+        // Arrange
+        var screen = LaunchTunerScreen.showing
+
         // Act
-        let screen = try LaunchTunerScreen.showing.skipped()
+        try screen.skipped()
 
         // Assert
-        #expect(screen == .left(.toPlay(startsPlaying: false)))
+        #expect(screen == .left(.toPlay(recordsTheGuitarTuned: false)))
     }
 
     @Test func ownTunerSaysWhereToTurnItBackOnThenGoesOnToPlay() throws {
-        // Act: the button, then the words read
-        let saying = try LaunchTunerScreen.showing.usingOwnTuner()
-        let left = try saying.toldWhereToTurnItBackOn()
+        // Arrange
+        var screen = LaunchTunerScreen.showing
+
+        // Act: the button
+        try screen.usingOwnTuner()
 
         // Assert: still filling the window while it says so
-        #expect(saying == .sayingWhereToTurnItBackOn)
-        #expect(saying.isShown)
-        #expect(left == .left(.toPlay(startsPlaying: false)))
+        #expect(screen == .sayingWhereToTurnItBackOn)
+        #expect(screen.isShown)
+
+        // Act: the words read
+        try screen.toldWhereToTurnItBackOn()
+
+        // Assert: on to Play
+        #expect(screen == .left(.toPlay(recordsTheGuitarTuned: false)))
     }
 
     @Test(arguments: [LaunchTunerScreen.showing, .sayingWhereToTurnItBackOn])
-    func aScreenChosenLeavesTheTunerForIt(screen: LaunchTunerScreen) {
+    func aScreenChosenLeavesTheTunerForIt(shown: LaunchTunerScreen) {
+        // Arrange
+        var screen = shown
+
         // Act
-        let chosen = screen.screenChosen()
+        screen.screenChosen()
 
         // Assert
-        #expect(chosen == .left(.forAScreen))
-        #expect(!chosen.isShown)
+        #expect(screen == .left(.forAScreen))
+        #expect(!screen.isShown)
     }
 
     @Test(arguments: [
-        LaunchTunerScreen.notShown, .left(.forAScreen), .left(.toPlay(startsPlaying: true)),
+        LaunchTunerScreen.notShown, .left(.forAScreen), .left(.toPlay(recordsTheGuitarTuned: true)),
     ])
-    func aScreenChosenWithNoTunerShowingChangesNothing(screen: LaunchTunerScreen) {
+    func aScreenChosenWithNoTunerShowingChangesNothing(before: LaunchTunerScreen) {
+        // Arrange
+        var screen = before
+
         // Act
-        let chosen = screen.screenChosen()
+        screen.screenChosen()
 
         // Assert: how it was left stays as it was
-        #expect(chosen == screen)
+        #expect(screen == before)
     }
 
     @Test(arguments: [LaunchTunerScreen.notShown, .left(.forAScreen), .sayingWhereToTurnItBackOn])
-    func theTunersButtonsDoNothingOffIt(screen: LaunchTunerScreen) {
+    func theTunersButtonsDoNothingOffIt(before: LaunchTunerScreen) {
+        // Arrange
+        var screen = before
+
         // Act & Assert
         #expect(throws: LaunchTunerScreen.Refusal.notShowing) { try screen.inTune() }
         #expect(throws: LaunchTunerScreen.Refusal.notShowing) { try screen.skipped() }
         #expect(throws: LaunchTunerScreen.Refusal.notShowing) { try screen.usingOwnTuner() }
+
+        // Assert: refused, it stays as it was
+        #expect(screen == before)
     }
 
     @Test func theWordsOnTheOwnTunerAreAnsweredOnlyWhileShown() {
+        // Arrange
+        var screen = LaunchTunerScreen.showing
+
         // Act & Assert
         #expect(throws: LaunchTunerScreen.Refusal.notSayingWhereToTurnItBackOn) {
-            try LaunchTunerScreen.showing.toldWhereToTurnItBackOn()
+            try screen.toldWhereToTurnItBackOn()
         }
+
+        // Assert: still showing
+        #expect(screen == .showing)
     }
 }
