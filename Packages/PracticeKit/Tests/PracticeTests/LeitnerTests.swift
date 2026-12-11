@@ -15,10 +15,36 @@ struct LeitnerTests {
     }
 
     @Test func rightMovesUpAndWrongGoesBackToBoxOne() {
+        // Arrange
+        let now = Self.day(7)
+        let dueInBoxOne = Leitner.Standing(box: 1, reviewed: Self.day(0))
+        let dueInBoxThree = Leitner.Standing(box: 3, reviewed: Self.day(0))
+
         // Act & Assert
-        #expect(Leitner.box(after: 1, wasRight: true) == 2)
-        #expect(Leitner.box(after: 3, wasRight: true) == 3)
-        #expect(Leitner.box(after: 3, wasRight: false) == 1)
+        #expect(Leitner.box(after: nil, wasRight: true, now: now, calendar: Self.calendar) == 2)
+        #expect(
+            Leitner.box(after: dueInBoxOne, wasRight: true, now: now, calendar: Self.calendar) == 2)
+        #expect(
+            Leitner.box(after: dueInBoxThree, wasRight: true, now: now, calendar: Self.calendar)
+                == 3)
+        #expect(
+            Leitner.box(after: dueInBoxThree, wasRight: false, now: now, calendar: Self.calendar)
+                == 1)
+    }
+
+    @Test func aRightAnswerBeforeTheCardIsDueKeepsItsBox() {
+        // Arrange: in box 2 since yesterday, due in three days
+        let standing = Leitner.Standing(box: 2, reviewed: Self.day(0))
+
+        // Act
+        let right = Leitner.box(
+            after: standing, wasRight: true, now: Self.day(1), calendar: Self.calendar)
+        let wrong = Leitner.box(
+            after: standing, wasRight: false, now: Self.day(1), calendar: Self.calendar)
+
+        // Assert: answered early it waits its days again; missed, it starts over
+        #expect(right == 2)
+        #expect(wrong == 1)
     }
 
     @Test func eachBoxComesBackAfterItsDays() {
