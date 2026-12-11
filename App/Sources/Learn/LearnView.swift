@@ -90,7 +90,7 @@ struct LearnView: View {
             ToolbarItem(placement: .principal) {
                 Picker(
                     "Show",
-                    selection: Binding(get: { model.showing }, set: { model.chooseView($0) })
+                    selection: Binding(get: { model.showing }, set: { model.show($0) })
                 ) {
                     ForEach(LearnModel.Showing.allCases) { Text($0.title).tag($0) }
                 }
@@ -133,7 +133,7 @@ struct LearnView: View {
         case .modes:
             VStack(spacing: 4) {
                 ModeCircle(
-                    modal: model.modal, chooseFamily: { model.chooseFamily($0) },
+                    modal: model.modal, chooseFamily: { model.choose($0) },
                     choose: { model.choose($0) }
                 )
                 .frame(width: circleSize, height: circleSize)
