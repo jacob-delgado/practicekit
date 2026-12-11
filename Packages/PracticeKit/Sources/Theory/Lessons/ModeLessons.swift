@@ -8,9 +8,9 @@ extension TheoryLesson {
             oneNoteChanged(mixolydian),
             mixolydianLesson(mixolydian),
             dorianLesson(dorian),
-            songByOneChord(home: home),
             lydianLesson(ModalScale(home: home, mode: .lydian)),
             phrygianLesson(ModalScale(home: home, mode: .phrygian)),
+            songByOneChord(home: home),
             TheoryLesson(
                 id: "modes.locrian", chapter: .modes, title: "Locrian, explained",
                 text:
@@ -26,6 +26,7 @@ extension TheoryLesson {
     private static func songByOneChord(home: PitchClass) -> TheoryLesson {
         let major = ModalScale(home: home, mode: .ionian).notes[0]
         let minor = ModalScale(home: home, mode: .aeolian).notes
+        let fifth = ModalScale(home: home, mode: .ionian).chords()[4].name
         func chord(_ mode: Mode, _ degree: Int) -> String {
             let written = mode.isMajor ? major : minor[0]
             let name = ModalScale(home: home, mode: mode, writtenAs: written).chords()[degree].name
@@ -35,7 +36,7 @@ extension TheoryLesson {
             id: "modes.song-by-one-chord", chapter: .modes,
             title: "Find a song’s mode by one chord",
             text:
-                "Find home first: the chord the song keeps coming back to, and whether it’s major or minor. Then look for the chord that holds the note that makes the mode. In a major song on \(major), \(chord(.mixolydian, 6)) (♭VII, a whole step below home) means Mixolydian, and \(chord(.lydian, 1)) (II, a whole step above) means Lydian. In a minor song on \(minor[0]), \(chord(.dorian, 3)) (IV) means Dorian, and \(chord(.phrygian, 1)) (♭II, a half step above) means Phrygian; \(chord(.aeolian, 5)) (♭VI) beside \(minor[3]) minor (iv), with neither of those, is plain minor. Many songs mix; “mostly Mixolydian” is a fine answer.",
+                "Find home first: the chord the song keeps coming back to, and whether it’s major or minor. Then look for the chord that holds the note that makes the mode. In a major song on \(major), \(chord(.mixolydian, 6)) (♭VII, a whole step below home) means Mixolydian, and \(chord(.lydian, 1)) (II, a whole step above) means Lydian when it rocks back to \(major); if it moves on to \(fifth), it’s only leading to V. In a minor song on \(minor[0]), \(chord(.dorian, 3)) (IV) means Dorian, and \(chord(.phrygian, 1)) (♭II, a half step above) means Phrygian; \(chord(.aeolian, 5)) (♭VI) beside \(minor[3]) minor (iv), with neither of those, is plain minor. Many songs mix; “mostly Mixolydian” is a fine answer.",
             hear: nil)
     }
 
@@ -58,20 +59,22 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.mixolydian", chapter: .modes, title: "Mixolydian: major with a flat 7th",
             text:
-                "\(bridge) Without major's leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Play the backing chords (\(chords.joined(separator: " – "))) and land on \(change?.note ?? "") over the \(home) chord.",
+                "\(bridge) Without major’s leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Play the backing chords (\(chords.joined(separator: " – "))) and land on \(change?.note ?? "") over the \(home) chord.",
             hear: Hear(
-                label: "Hear \(mixolydian.name) Over Its Chords", sound: .chords(mixolydian))
+                label: "Hear \(mixolydian.name) over Its Chords", sound: .chords(mixolydian))
         )
     }
 
     private static func dorianLesson(_ dorian: ModalScale) -> TheoryLesson {
         let home = dorian.notes[0]
+        let change = dorian.changes.first
+        let fourth = dorian.chords()[3].name
         let bridge = ModeGuide.bridge(of: dorian) ?? ""
         let chords = ModeGuide.backing(of: dorian).map(\.explained)
         return TheoryLesson(
             id: "modes.dorian", chapter: .modes, title: "Dorian: minor with a raised 6th",
             text:
-                "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))).",
+                "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))). Play them and land on \(change?.note ?? "") over the \(fourth) chord, where the raised 6th is the chord’s 3rd.",
             hear: Hear(
                 label: "Hear \(home) Natural Minor, Then \(dorian.name)",
                 sound: .comparison(dorian))
@@ -86,7 +89,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.lydian", chapter: .modes, title: "Lydian: major with a raised 4th",
             text:
-                "\(bridge) Major’s 4th, \(change?.instead ?? ""), rubs a half step above the chord’s 3rd; raised to \(change?.note ?? ""), it rings over the \(home) chord instead, bright and floating: the brightest mode you’ll drill, heard in dreamy film and TV themes. Play the backing chords (\(chords.joined(separator: " – "))) and lean on \(change?.note ?? "") over the \(home) chord.",
+                "\(bridge) Major’s 4th, \(change?.instead ?? ""), rubs a half step above \(lydian.notes[2]), the \(home) chord’s 3rd; raised to \(change?.note ?? ""), it rings over the \(home) chord instead, bright and floating: the brightest of the seven modes, heard in Fleetwood Mac’s “Dreams” and dreamy film themes. Play the backing chords (\(chords.joined(separator: " – "))) and lean on \(change?.note ?? "") over the \(home) chord.",
             hear: Hear(
                 label: "Hear \(home) Major, Then \(lydian.name)", sound: .comparison(lydian)))
     }
@@ -99,7 +102,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.phrygian", chapter: .modes, title: "Phrygian: minor with a flat 2nd",
             text:
-                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, dark and tense, heard in flamenco and metal. Play the backing chords (\(chords.joined(separator: " – "))) and let \(change?.note ?? "") fall to \(home). Locrian, darker still, comes next.",
+                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, tense, heard in metal and Spanish-flavored guitar. Play the backing chords (\(chords.joined(separator: " – "))) and let \(change?.note ?? "") fall to \(home).",
             hear: Hear(
                 label: "Hear \(home) Natural Minor, Then \(phrygian.name)",
                 sound: .comparison(phrygian)))

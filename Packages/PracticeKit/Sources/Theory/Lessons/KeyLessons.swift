@@ -1,38 +1,45 @@
 extension TheoryLesson {
     /// The Keys chapter, in order: notes, intervals, the circle's sharps
-    /// and flats, a key's chords, and finding a key on the neck.
+    /// and flats, the relative minor, a key's chords, and finding a key on
+    /// the neck.
     public static let keys = [
         TheoryLesson(
             id: "keys.notes", chapter: .keys, title: "Notes and half steps",
             text:
-                "Each fret is a half step. Name every note on the low E string up to fret 12, then check yourself with the Fretboard cards.",
+                "Each fret is a half step, and two frets a whole step. Letter names are a whole step apart, with a sharp or flat between, except E to F and B to C, a half step with nothing between: the low E string runs E, F at fret 1, F♯ at 2, G at 3. Name every note on the low E and A strings up to fret 12, then check yourself with the Fretboard cards.",
             hear: nil),
         TheoryLesson(
             id: "keys.intervals", chapter: .keys, title: "Intervals by sound and fret",
             text:
-                "A perfect fifth is 7 frets; a major third is 4. Play each on one string and say what you hear, then check yourself with the Intervals cards. A fifth is also 2 frets up on the next string (3 from the G string to the B): play the two notes together and that's a power chord.",
+                "A perfect fifth is 7 frets, and a perfect fourth 5. A major third is 4 frets and a minor third 3: the third makes a chord major or minor. Play each on one string and listen: the fifth is the leap that starts “Twinkle, Twinkle, Little Star”, and the major third the first two notes of “When the Saints Go Marching In”. Then check yourself with the Intervals cards. A fifth is also 2 frets up on the next thinner string: play the two notes together and that’s a power chord. A fourth is the same fret on the next thinner string, as you tune. From the G string to the B, add a fret to each.",
             hear: Hear(
                 label: "Hear a Fifth, Then a Major Third",
                 sound: .melody([40, 47, 40, 44]))),
         TheoryLesson(
             id: "keys.sharps", chapter: .keys, title: "Each step clockwise adds a sharp",
             text:
-                "Count five letter names starting on C (C D E F G) to reach G: G major is C major with F raised to F♯. The new sharp is always the new key's 7th note, a fret below its name: F♯ in G, C♯ in D, G♯ in A, so each sharp is a fifth above the last. The circle shows each key's count. Choose C, G, D and A on the circle and watch each new sharp appear on the neck below. After F♯'s six sharps the circle carries on in flats: D♭ major has five flats, the same notes as C♯ major's seven sharps.",
+                "Count five letter names starting on C (C D E F G) to reach G: G major is C major with F raised to F♯. The new sharp is always the new key’s 7th note, a fret below its home note: F♯ in G, C♯ in D, G♯ in A, so each sharp is a fifth above the last. The circle shows each key’s count. Choose C, G, D and A on the circle: each key’s line names its sharps, the newest last. After F♯’s six sharps the circle carries on in flats: D♭ major has five flats, the same sounds on the same frets as C♯ major’s seven sharps.",
             hear: nil),
         TheoryLesson(
             id: "keys.flats", chapter: .keys, title: "Flat keys go the other way",
             text:
-                "Counter-clockwise from C, each step adds a flat: F has B♭, B♭ adds E♭. The new flat is always the new key's 4th note, so each flat is a fourth above the last (B♭ E♭ A♭ D♭), and from B♭ on, a key is named by its next-to-last flat: E♭ major has B♭, E♭ and A♭.",
+                "Counterclockwise from C, each step adds a flat: F major has B♭, and B♭ major adds E♭. The new flat is always the new key’s 4th note, 5 frets above its home note (count four letter names: F G A B♭), so each flat is a fourth above the last (B♭ E♭ A♭ D♭). From B♭ on, a key is named by its next-to-last flat: E♭ major has B♭, E♭ and A♭.",
+            hear: nil),
+        TheoryLesson(
+            id: "keys.relative-minor", chapter: .keys,
+            title: "Every major key has a relative minor",
+            text:
+                "Each major key shares its notes with a minor key, its relative minor, on the circle’s inner ring: the same seven notes with home on the 6th, 3 frets below the major’s home. E minor is G major’s notes from E to E, and Em is G major’s vi chord. The A minor pentatonic you know uses C major’s notes. On the circle each minor key sits inside its relative major, and choosing either shows those notes.",
             hear: nil),
         TheoryLesson(
             id: "keys.chords", chapter: .keys, title: "Chords that live in a key",
             text:
-                "The chord row shows the seven chords of the key you choose, each numbered by the note of the scale it starts on: upper case is major (I, IV, V), lower case minor (ii, iii, vi), and ° diminished (vii°). The button named for I, IV, V, I (in G major, Play G, C, D, G) plays home, away and home again.",
+                "The chord row shows the seven chords of the key you choose. Each stacks every other note of the scale, 1, 3 and 5 from its root, and is numbered by the scale note it’s built on: upper case is major (I, IV, V), lower case minor (ii, iii, vi), and ° diminished (vii°). In G major, Hear G, C, D, G plays I, IV, V and I: home, away and home again.",
             hear: nil),
         TheoryLesson(
             id: "keys.find-any-key", chapter: .keys, title: "Find any key on the neck",
             text:
-                "Show Degrees on the fretboard to see where 1 sits in every position, in any key.",
+                "Show Degrees on the fretboard to see where 1, home, sits in any key. Choose D and find every 1 on the low E and A strings: those are where a shape starts. A shape with no open strings slides: put its home on the new home note and it plays the new key, so C major’s position 1 moved up two frets is D major’s.",
             hear: nil),
     ]
 }
