@@ -56,6 +56,16 @@ struct SessionView: View {
             songStep(focus)
         case .putBackTogether(let path):
             songStep(.whole(path: path))
+        case .partMissedMost(let focus):
+            // Unlooped: the coach's Loop button loops the part found from
+            // a bar before it, and whatever is chosen in the step after.
+            songStep(.whole(path: focus.path))
+                .sheet(isPresented: $model.isChoosingPart) {
+                    ChoosePartSheet(
+                        parts: model.partsToChoose, misses: model.missesInParts,
+                        current: model.partWorkedOn, chose: model.choosePart,
+                        cancel: { model.isChoosingPart = false })
+                }
         case .drill(.warmUp):
             WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
         case .drill(.scale), .scaleFromMemory:

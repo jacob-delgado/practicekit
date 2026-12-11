@@ -51,10 +51,13 @@ public struct SessionRun: Equatable, Sendable {
         case notAsked
         /// A review's run through, marked without saying what it played.
         case runThroughUnsaid
+        /// The step on now works on what its plan says, not a part found
+        /// or chosen for it.
+        case takesNoPart
     }
 
     /// The steps, in order.
-    public let steps: [PlannedStep]
+    public private(set) var steps: [PlannedStep]
     /// When it started.
     public let startedAt: Date
     /// Seconds in a planned minute: 60 (fewer under test).
@@ -365,6 +368,21 @@ extension SessionRun {
     @discardableResult
     public mutating func carryRuns(from earlier: PlayedStretch, to now: PlayedStretch) -> Int {
         coaches[index].carryRuns(from: earlier, to: now)
+    }
+
+    /// Works on `focus` in the step on now, a long day's step on the part
+    /// missed most, its song's: its runs pass on it from now on, counted
+    /// afresh, the step's runs so far and a pass kept. Its focus already,
+    /// nothing changes.
+    public mutating func workOn(_ focus: SongFocus) throws(Failure) {
+        guard case .underway = state else { throw isEnded ? .ended : .notUnderway }
+        guard case .partMissedMost(let planned) = step.step, planned.path == focus.path else {
+            throw .takesNoPart
+        }
+        guard planned != focus else { return }
+        let focused = PracticeStep.partMissedMost(focus)
+        steps[index] = PlannedStep(focused, minutes: step.minutes, id: step.id)
+        coaches[index].refocus(on: focused)
     }
 
     /// The day's cold run of the session's song is played, earlier today

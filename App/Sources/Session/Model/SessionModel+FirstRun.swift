@@ -193,9 +193,14 @@ protocol RunsPlayed: AnyObject {
     /// Forgets what was played: another step begins, and what was played
     /// in the last (a listen in Hear It) is none of its runs.
     func forgetPlayed()
+    /// The song it shows, by its path in the library.
+    var songPath: String { get }
     /// The song's parts the person confirmed: where a review's run
     /// through can have slipped.
     var songParts: [SongFocus.Part] { get }
+    /// Loops `part` from a bar before it to a bar after, or with none
+    /// clears the loop: what was played before is forgotten.
+    func loop(_ part: SongFocus.Part?)
     /// The run was marked: a take recorded of it stops and is kept.
     func runMarked()
     /// The run's take can no longer be the run's, as another step begins
@@ -206,6 +211,20 @@ protocol RunsPlayed: AnyObject {
 
 /// Whether the day's cold run can count toward playing the song alone.
 extension SessionModel {
+    /// What a first run after the day's cold run asks for: a step on a
+    /// part plays the part, and on the part missed most from the bar
+    /// before it, where the loop it sets starts.
+    var firstRunPrompt: String {
+        let counts = "It counts toward \(coach.target) clean in a row."
+        guard let part = run.step.step.song?.part else {
+            return "First run: play it once, straight through. \(counts)"
+        }
+        guard case .partMissedMost = run.step.step else {
+            return "First run: play the \(part.name) once. \(counts)"
+        }
+        return "First run: play the \(part.name) once, from the bar before. \(counts)"
+    }
+
     /// How far the song was past full speed as the session started, by
     /// its full speed as last shown; nil until it shows one.
     var fullSpeedStage: FullSpeedStage? {

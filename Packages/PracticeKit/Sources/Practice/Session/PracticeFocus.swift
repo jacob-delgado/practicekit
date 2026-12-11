@@ -4,16 +4,73 @@ public enum SongFocus: Hashable, Sendable {
     public struct Part: Hashable, Sendable {
         /// The part's identity, its section's.
         public let id: String
-        /// Its name: "Chorus".
+        /// Its name: "Chorus", or "Chorus 2" where the song has more than
+        /// one.
         public let name: String
         /// Where it starts and ends in the song, in seconds.
         public let seconds: ClosedRange<Double>
+        /// The name it shares with the song's other parts of the same
+        /// music, before they were numbered: "Chorus" for each chorus.
+        /// Not part of its identity.
+        public let sharedName: String
 
         /// The part `name`, `seconds` into the song.
         public init(id: String, name: String, seconds: ClosedRange<Double>) {
+            self.init(id: id, name: name, seconds: seconds, sharedName: name)
+        }
+
+        private init(id: String, name: String, seconds: ClosedRange<Double>, sharedName: String) {
             self.id = id
             self.name = name
             self.seconds = seconds
+            self.sharedName = sharedName
+        }
+
+        /// Whether the two are the same part, under the same name.
+        public static func == (lhs: Part, rhs: Part) -> Bool {
+            lhs.id == rhs.id && lhs.name == rhs.name && lhs.seconds == rhs.seconds
+        }
+
+        /// Hashes what ``==`` compares.
+        public func hash(into hasher: inout Hasher) {
+            hasher.combine(id)
+            hasher.combine(name)
+            hasher.combine(seconds)
+        }
+
+        /// Of `parts`, in the song's order, those missed most by
+        /// `misses`, counted by a part's identity: parts of one name
+        /// count theirs together, the same music missed in each, and of
+        /// the name missed most, the part missed most itself is the one
+        /// to work on. A tie goes to the first. Nil with none missed.
+        public static func missedMost(of parts: [Part], misses: [String: Int]) -> MostMissed? {
+            var byName: [String: Int] = [:]
+            for part in parts { byName[part.sharedName, default: 0] += misses[part.id, default: 0] }
+            let most = byName.values.max() ?? 0
+            guard most > 0,
+                let name = parts.first(where: { byName[$0.sharedName] == most })?.sharedName
+            else { return nil }
+            let named = parts.filter { $0.sharedName == name }
+            let mostOfOne = named.map { misses[$0.id, default: 0] }.max() ?? 0
+            guard let part = named.first(where: { misses[$0.id, default: 0] == mostOfOne }) else {
+                return nil
+            }
+            return MostMissed(
+                part: part, name: name, misses: most,
+                isTied: byName.values.count { $0 == most } > 1)
+        }
+
+        /// The part to work on of those missed most today.
+        public struct MostMissed: Equatable, Sendable {
+            /// The part to loop.
+            public let part: Part
+            /// The name its misses are counted under: "Chorus" for the
+            /// song's every chorus.
+            public let name: String
+            /// The misses under that name.
+            public let misses: Int
+            /// Whether another name was missed as many times.
+            public let isTied: Bool
         }
 
         /// `parts`, in the song's order, with those of the same name
@@ -25,7 +82,9 @@ public enum SongFocus: Hashable, Sendable {
                 guard parts.count(where: { $0.name == part.name }) > 1 else { return part }
                 let number = seen[part.name, default: 0] + 1
                 seen[part.name] = number
-                return Part(id: part.id, name: "\(part.name) \(number)", seconds: part.seconds)
+                return Part(
+                    id: part.id, name: "\(part.name) \(number)", seconds: part.seconds,
+                    sharedName: part.name)
             }
         }
     }
