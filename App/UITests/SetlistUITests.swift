@@ -184,8 +184,12 @@ final class SetlistUITests: XCTestCase {
         // Act
         app.typeKey(.space, modifierFlags: [])
 
-        // Assert: it plays to its end, then counts down to Song A
-        XCTAssertTrue(text(app, containing: "Song A starts in").waitForExistence(timeout: 15))
+        // Assert: it plays to its end, then waits to retune back for
+        // Song A, in standard tuning
+        XCTAssertTrue(
+            text(app, containing: "Next: Song A. Retune to").waitForExistence(timeout: 15))
+        XCTAssertTrue(text(app, containing: "then press Play Next").exists)
+        XCTAssertTrue(app.buttons["Play Next"].exists)
     }
 
     @MainActor

@@ -2017,7 +2017,7 @@ keeping the speed saved for each (a speed changed during the run is for
 the run). When a song ends, the next opens after a four-second countdown
 (Play skips it), unless the guitar needs changing for it: then it waits,
 saying what to change ("Next: Morning Light. Retune to Drop D, capo on 1,
-then press Play."), as no one retunes in four seconds. The first song
+then press Play Next."), as no one retunes in four seconds. The first song
 waits the same way when the guitar in standard tuning without a capo
 needs changing for it, and *Play Again* after the last song when the
 first needs a change from it. Each song that starts sets the player's

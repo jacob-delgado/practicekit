@@ -140,7 +140,8 @@ private struct SetlistBanner: View {
         }
         switch run.phase {
         case .countingDown(let left): return "\(next.name) starts in \(left)…"
-        case .waitingToChange(let change): return "Next: \(next.name). \(change), then press Play."
+        case .waitingToChange(let change):
+            return "Next: \(next.name). \(change), then press Play Next."
         case .playing, .finished, .ended:
             guard let change = run.changeForNext else { return "Next: \(next.name)" }
             return "Next: \(next.name) (\(change.prefix(1).lowercased() + change.dropFirst()))"
