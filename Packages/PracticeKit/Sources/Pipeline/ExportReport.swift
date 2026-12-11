@@ -174,8 +174,7 @@ public struct ExportPlan: Equatable, Sendable {
         let list = mixes.formatted(.list(type: .and))
         let speeds = slowerSpeeds.filter { $0 != 1 }
         guard !speeds.isEmpty else { return list }
-        let first = NumberFormatter.localizedString(
-            from: slowed.count as NSNumber, number: .spellOut)
+        let first = Self.spelledOut(slowed.count)
         let percents = speeds.map { "\(Int(($0 * 100).rounded()))%" }
         return "\(list); the first \(first) also at \(percents.formatted(.list(type: .and))) speed"
     }
@@ -195,6 +194,15 @@ public struct ExportPlan: Equatable, Sendable {
     /// The mixes never made in another key: "drums only".
     private static let untransposed = MixRecipe.all.filter { !$0.isTransposed }.map(\.said)
         .formatted(.list(type: .and))
+
+    /// "four": a count said in words, in the sheet's English whatever
+    /// the Mac's language.
+    private static func spelledOut(_ count: Int) -> String {
+        let words = NumberFormatter()
+        words.numberStyle = .spellOut
+        words.locale = Locale(identifier: "en_US")
+        return words.string(from: count as NSNumber) ?? "\(count)"
+    }
 
     /// "1 mix", "12 mixes".
     static func mixes(_ count: Int) -> String {
