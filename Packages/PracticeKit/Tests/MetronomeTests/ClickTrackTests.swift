@@ -319,15 +319,66 @@ struct ClickTrackTests {
         #expect(clicks.map(\.frame) == [0, 12_000, 36_000])
     }
 
-    @Test func tempoStaysWithinRange() {
+    @Test(arguments: [(1_000.0, 480.0), (2, 10), (23, 23), (260, 260)])
+    func tempoKeepsItsTrueBPMWithinWhatTheClickPlays(set: Double, kept: Double) {
         // Arrange
         var settings = MetronomeSettings()
 
         // Act
-        settings.tempoBPM = 400
+        settings.tempoBPM = set
 
         // Assert
-        #expect(settings.tempoBPM == 240)
+        #expect(settings.tempoBPM == kept)
+    }
+
+    /// A song of 92 BPM at a quarter of its speed: a click a beat would
+    /// come every 2.6 seconds, too far apart to keep time by.
+    @Test func belowTheSlowestTempoItClicksTwiceABeat() {
+        // Arrange: no count-in, the beat at 23 BPM
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 23
+        settings.countInBars = 0
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 5)
+
+        // Assert: an eighth's click between beats, softer, and true to 23
+        let eighth = Self.rate * 60 / 23 / 2
+        #expect(settings.spacing == .twiceABeat)
+        #expect(clicks.count == 4)
+        for (index, click) in clicks.enumerated() {
+            #expect(abs(Double(click.frame) - (Double(index) * eighth).rounded(.up)) <= 1)
+        }
+        #expect(clicks[1].peak < clicks[2].peak)
+    }
+
+    @Test func aBeatAlreadyDividedBelowTheSlowestTempoPlaysAsSet() {
+        // Arrange: triplets at 23
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 23
+        settings.clicksPerBeat = 3
+
+        // Act & Assert
+        #expect(settings.spacing == .asSet)
+    }
+
+    /// Twice the speed of a fast song: too close to hear one click from the
+    /// next.
+    @Test func aboveTheFastestTempoItClicksEveryOtherBeat() {
+        // Arrange: no count-in, 300 BPM, eighths asked for
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 300
+        settings.clicksPerBeat = 2
+        settings.countInBars = 0
+
+        // Act
+        let clicks = Self.clicks(settings, seconds: 1.3)
+
+        // Assert: beats 1 and 3, each 0.4 s apart, 1 accented
+        #expect(settings.spacing == .everyOtherBeat)
+        #expect(clicks.map(\.frame) == [0, 19_200, 38_400, 57_600])
+        #expect(clicks[0].peak > clicks[1].peak * 1.2)
+        #expect(abs(clicks[2].peak - clicks[0].peak) < 0.01)
     }
 }
 

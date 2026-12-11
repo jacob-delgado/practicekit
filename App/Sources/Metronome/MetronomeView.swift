@@ -17,6 +17,9 @@ struct MetronomeView: View {
                 if let counting = Self.counting(model.settings.meter) {
                     Text(counting)
                 }
+                if let spacing = Self.spacing(of: model.settings) {
+                    Text(spacing)
+                }
             }
             Section("Rhythm") {
                 Picker("Time signature", selection: meter) {
@@ -295,6 +298,20 @@ extension MetronomeView {
     /// "1 bar", "3 bars".
     private static func bars(_ count: Int) -> String { count == 1 ? "1 bar" : "\(count) bars" }
 
+    /// How the click plays a tempo too slow or too fast for a click a
+    /// beat; nil for one it clicks as set.
+    private static func spacing(of settings: MetronomeSettings) -> String? {
+        switch settings.spacing {
+        case .asSet: nil
+        case .twiceABeat:
+            "Below \(Int(MetronomeSettings.tempoRange.lowerBound)) BPM the click plays twice a "
+                + "beat, in eighths, to keep time by."
+        case .everyOtherBeat:
+            "Above \(Int(MetronomeSettings.tempoRange.upperBound)) BPM the click plays every "
+                + "other beat, so each can be heard."
+        }
+    }
+
     /// What a beat is in a meter counted in eighths; nil in quarters.
     private static func counting(_ meter: Meter) -> String? {
         if meter.isCompound {
@@ -411,6 +428,13 @@ private func grouped(_ meter: Meter) -> MetronomeModel {
     // Tall enough to show the Practice section below the fold.
     return MetronomeView(model: model)
         .frame(width: 560, height: 1_100)
+}
+
+#Preview("A song's tempo at a quarter speed, in eighths") {
+    let model = MetronomeModel(offline: true)
+    model.settings.tempoBPM = 23
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
 }
 
 #Preview("Stopped, dark") {

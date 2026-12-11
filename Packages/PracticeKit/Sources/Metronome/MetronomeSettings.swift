@@ -46,16 +46,55 @@ public enum ClickSound: String, CaseIterable, Sendable {
 /// Everything the metronome plays by (docs/design.md, *Metronome*). A plain
 /// value with no arrays, so the audio thread can copy it without allocating.
 public struct MetronomeSettings: Equatable, Sendable {
-    /// The slowest and fastest tempos offered.
+    /// The slowest and fastest tempos offered, which the click plays a
+    /// click a beat: slower, its beats are too far apart to keep time by;
+    /// faster, too close to hear apart (``spacing``).
     public static let tempoRange = 30.0...240.0
+    /// Every tempo the click keeps true: a song's slowest at a quarter of
+    /// its speed, to its fastest at twice.
+    public static let clickableTempos = 10.0...480.0
 
-    /// Beats per minute, kept within ``tempoRange``; in 6/8 a beat is a
-    /// dotted quarter.
+    /// Beats per minute, kept within ``clickableTempos``; in 6/8 a beat is
+    /// a dotted quarter. Outside ``tempoRange`` it is kept true, and
+    /// clicked as ``spacing`` says.
     public var tempoBPM = 100.0 {
         didSet {
-            tempoBPM = min(max(tempoBPM, Self.tempoRange.lowerBound), Self.tempoRange.upperBound)
+            let clickable = Self.clickableTempos
+            tempoBPM = min(max(tempoBPM, clickable.lowerBound), clickable.upperBound)
         }
     }
+
+    /// How the click spaces its clicks at ``tempoBPM``.
+    public enum ClickSpacing: Equatable, Sendable {
+        /// As set: a click a beat, or each beat divided as chosen.
+        case asSet
+        /// Below ``tempoRange``, a beat played alone clicks twice, in
+        /// eighths, as a click every two seconds or more is too far apart
+        /// to keep time by.
+        case twiceABeat
+        /// Above ``tempoRange``, a click on every other beat, as clicks
+        /// closer are too close to hear apart.
+        case everyOtherBeat
+    }
+
+    /// How the click spaces its clicks at ``tempoBPM``.
+    public var spacing: ClickSpacing {
+        if tempoBPM > Self.tempoRange.upperBound { return .everyOtherBeat }
+        if tempoBPM < Self.tempoRange.lowerBound, clicksPerBeat == 1 { return .twiceABeat }
+        return .asSet
+    }
+
+    /// Clicks each beat played gets, as ``spacing`` plays them.
+    public var playedClicksPerBeat: Int {
+        switch spacing {
+        case .asSet: clicksPerBeat
+        case .twiceABeat: 2
+        case .everyOtherBeat: 1
+        }
+    }
+
+    /// Beats from one beat played to the next, as ``spacing`` plays them.
+    public var beatsPerPlayedBeat: Int { spacing == .everyOtherBeat ? 2 : 1 }
     /// The time signature.
     public private(set) var meter = Meter(beats: 4, noteValue: 4)
     /// Clicks per beat: in 4/4, 1 the quarters, 2 eighths, 3 triplets, 4
