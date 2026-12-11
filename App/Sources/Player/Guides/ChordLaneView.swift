@@ -15,36 +15,8 @@ struct ChordLaneView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Chords").font(.headline)
-                if let now {
-                    Text("Now: \(now)").monospacedDigit()
-                        .accessibilityLabel("Chord now")
-                        .accessibilityValue(now)
-                }
-                if let next {
-                    Text("Next: \(next)").monospacedDigit()
-                        .accessibilityLabel("Next chord")
-                        .accessibilityValue(next)
-                }
-                if let shapes = model.shapesCaption {
-                    Text(shapes)
-                        .help("Each chord is named by the shape to play on your guitar as set up")
-                }
-                Spacer()
-                Button("Add Chord Here…") { naming = .add(at: model.positionSeconds) }
-                    .keyboardShortcut("k", modifiers: [.command, .control])
-                    .help("Starts a chord at the play position: press it as the change happens")
-                if lane.isFinding {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Button(
-                        lane.timeline == nil ? "Find Chords" : "Find Chords Again…",
-                        action: findDraft
-                    )
-                    .help("A first draft from the guitar and bass, to correct by ear")
-                }
-            }
+            header
+            actions
             if let timeline = lane.timeline {
                 ChordBlocks(model: model, timeline: timeline, naming: $naming)
             } else if !lane.isFinding {
@@ -73,6 +45,56 @@ struct ChordLaneView: View {
         }
     }
 
+    /// The chord now and next, and how they're named.
+    private var header: some View {
+        HStack {
+            Text("Chords").font(.headline)
+            if let now {
+                Text("Now: \(now)").monospacedDigit()
+                    .accessibilityLabel("Chord now")
+                    .accessibilityValue(now)
+            }
+            if let next {
+                Text("Next: \(next)").monospacedDigit()
+                    .accessibilityLabel("Next chord")
+                    .accessibilityValue(next)
+            }
+            if let shapes = model.shapesCaption {
+                Text(shapes)
+                    .help("Each chord is named by the shape to play on your guitar as set up")
+            }
+        }
+        .lineLimit(1)
+    }
+
+    /// A row of its own: beside the chord now and next, four buttons
+    /// crowd a narrow player until its words wrap and its last is cut.
+    private var actions: some View {
+        HStack {
+            // The chord now's Rename and Remove, outside its context
+            // menu, which a novice doesn't think to open.
+            if let index = nowIndex, let name = now.map({ _ in shapeName(at: index) }) {
+                Button("Rename \(name)…") { naming = .rename(index) }
+                    .help("Rename the chord playing now")
+                Button("Remove \(name)") { lane.remove(index) }
+                    .help("Remove the chord playing now")
+            }
+            Button("Add Chord Here…") { naming = .add(at: model.positionSeconds) }
+                .keyboardShortcut("k", modifiers: [.command, .control])
+                .help("Starts a chord at the play position: press it as the change happens")
+            Spacer()
+            if lane.isFinding {
+                ProgressView().controlSize(.small)
+            } else {
+                Button(
+                    lane.timeline == nil ? "Find Chords" : "Find Chords Again…",
+                    action: findDraft
+                )
+                .help("A first draft from the guitar and bass, to correct by ear")
+            }
+        }
+    }
+
     /// Which chord sounds at the play position.
     private var nowIndex: Int? { lane.timeline?.index(at: model.positionSeconds) }
 
@@ -81,6 +103,10 @@ struct ChordLaneView: View {
     private var now: String? {
         guard let timeline = lane.timeline, let index = nowIndex else { return nil }
         return model.bothNames(of: timeline.changes[index].chord)
+    }
+
+    private func shapeName(at index: Int) -> String {
+        lane.timeline.map { model.shapesKey.name(of: $0.changes[index].chord) } ?? ""
     }
 
     /// The next chord, and the beats counted until it: "D in 3 beats".
@@ -176,6 +202,8 @@ private struct ChordBlocks: View {
             Button("Rename…") { naming = .rename(index) }
             Button("Remove Chord", role: .destructive) { model.chordLane.remove(index) }
         }
+        .accessibilityAction(named: "Rename") { naming = .rename(index) }
+        .accessibilityAction(named: "Remove") { model.chordLane.remove(index) }
     }
 }
 
