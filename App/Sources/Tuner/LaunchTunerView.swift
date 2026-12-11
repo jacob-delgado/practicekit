@@ -23,14 +23,30 @@ struct LaunchTunerView: View {
         VStack(spacing: 24) {
             Text("Tune Up").font(.pageTitle)
             TunerView(model: model) {
-                opensOnTuner = false
-                move(screen.usingOwnTuner)
+                do throws(LaunchTunerScreen.Refusal) {
+                    try screen.usingOwnTuner()
+                    opensOnTuner = false
+                } catch {
+                    Self.staysAsItIs(refusing: error)
+                }
             }
             HStack {
-                Button("Skip") { move(screen.skipped) }
-                    .keyboardShortcut(.cancelAction)
-                Button("I'm in Tune, Start Playing") { move(screen.inTune) }
-                    .keyboardShortcut(.defaultAction)
+                Button("Skip") {
+                    do throws(LaunchTunerScreen.Refusal) {
+                        try screen.skipped()
+                    } catch {
+                        Self.staysAsItIs(refusing: error)
+                    }
+                }
+                .keyboardShortcut(.cancelAction)
+                Button("I'm in Tune, Start Playing") {
+                    do throws(LaunchTunerScreen.Refusal) {
+                        try screen.inTune()
+                    } catch {
+                        Self.staysAsItIs(refusing: error)
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
             }
             .controlSize(.large)
         }
@@ -42,7 +58,12 @@ struct LaunchTunerView: View {
             isPresented: Binding(
                 get: { screen == .sayingWhereToTurnItBackOn },
                 set: { showing in
-                    if !showing { move(screen.toldWhereToTurnItBackOn) }
+                    guard !showing else { return }
+                    do throws(LaunchTunerScreen.Refusal) {
+                        try screen.toldWhereToTurnItBackOn()
+                    } catch {
+                        Self.staysAsItIs(refusing: error)
+                    }
                 })
         ) {
             Button("OK") {}
@@ -52,16 +73,12 @@ struct LaunchTunerView: View {
     }
 }
 
-/// Moves the tuner on as a button asks; a button that isn't on the tuner
-/// as it shows (a second press as it goes) changes nothing.
 extension LaunchTunerView {
-    private func move(_ press: () throws(LaunchTunerScreen.Refusal) -> LaunchTunerScreen) {
-        do {
-            screen = try press()
-        } catch {
-            switch error {
-            case .notShowing, .notSayingWhereToTurnItBackOn: break
-            }
+    /// A button that isn't on the tuner as it shows (a second press as it
+    /// goes) changes nothing, and has nothing to tell the person.
+    fileprivate static func staysAsItIs(refusing refusal: LaunchTunerScreen.Refusal) {
+        switch refusal {
+        case .notShowing, .notSayingWhereToTurnItBackOn: break
         }
     }
 }

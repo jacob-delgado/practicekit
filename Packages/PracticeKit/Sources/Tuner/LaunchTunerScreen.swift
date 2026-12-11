@@ -15,10 +15,12 @@ public enum LaunchTunerScreen: Equatable, Sendable {
 
     /// How the tuner was left.
     public enum Leaving: Equatable, Sendable {
-        /// On to Play: playing through the rig after "I'm in Tune, Start
-        /// Playing", the guitar tuned; with the rig off after Skip or the
-        /// person's own tuner.
-        case toPlay(startsPlaying: Bool)
+        /// On to Play. After "I'm in Tune, Start Playing" it
+        /// `recordsTheGuitarTuned`: the rig plays, and the guitar counts as
+        /// tuned now, so today's plan leaves its Tune step out for the
+        /// hour. After Skip or the person's own tuner it doesn't, and the
+        /// rig is off.
+        case toPlay(recordsTheGuitarTuned: Bool)
         /// For a screen the person chose (the sidebar, a drop, a menu,
         /// Start a Session…): the guitar counts as tuned if the last string
         /// heard was.
@@ -28,7 +30,9 @@ public enum LaunchTunerScreen: Equatable, Sendable {
     /// Why a button's press changed nothing: it isn't on the tuner as it
     /// shows now.
     public enum Refusal: Error, Equatable {
-        /// Pressed with the tuner not showing.
+        /// A tuner button (In Tune, Skip, or the person's own tuner) pressed
+        /// with the tuner not there to tune with: never shown, left, or
+        /// saying where to turn it back on.
         case notShowing
         /// Answered with no word of where to turn it back on showing.
         case notSayingWhereToTurnItBackOn
@@ -50,32 +54,32 @@ public enum LaunchTunerScreen: Equatable, Sendable {
     }
 
     /// "I'm in Tune, Start Playing" (Return).
-    public func inTune() throws(Refusal) -> Self {
+    public mutating func inTune() throws(Refusal) {
         guard self == .showing else { throw .notShowing }
-        return .left(.toPlay(startsPlaying: true))
+        self = .left(.toPlay(recordsTheGuitarTuned: true))
     }
 
     /// Skip (Escape).
-    public func skipped() throws(Refusal) -> Self {
+    public mutating func skipped() throws(Refusal) {
         guard self == .showing else { throw .notShowing }
-        return .left(.toPlay(startsPlaying: false))
+        self = .left(.toPlay(recordsTheGuitarTuned: false))
     }
 
     /// "I'll Use My Own Tuner": it says where to turn it back on first.
-    public func usingOwnTuner() throws(Refusal) -> Self {
+    public mutating func usingOwnTuner() throws(Refusal) {
         guard self == .showing else { throw .notShowing }
-        return .sayingWhereToTurnItBackOn
+        self = .sayingWhereToTurnItBackOn
     }
 
     /// The words on where to turn it back on were read: on to Play.
-    public func toldWhereToTurnItBackOn() throws(Refusal) -> Self {
+    public mutating func toldWhereToTurnItBackOn() throws(Refusal) {
         guard self == .sayingWhereToTurnItBackOn else { throw .notSayingWhereToTurnItBackOn }
-        return .left(.toPlay(startsPlaying: false))
+        self = .left(.toPlay(recordsTheGuitarTuned: false))
     }
 
     /// A screen was chosen, which the tuner gives way to if it shows. A
     /// screen chosen with no tuner showing leaves things as they are.
-    public func screenChosen() -> Self {
-        isShown ? .left(.forAScreen) : self
+    public mutating func screenChosen() {
+        if isShown { self = .left(.forAScreen) }
     }
 }

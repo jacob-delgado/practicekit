@@ -730,7 +730,9 @@ extension MainWindow {
     /// Leaves the launch tuner, if it shows, without "I'm in Tune" or
     /// Skip: the guitar is in tune if the last string heard was.
     fileprivate func leaveLaunchTuner() {
-        moveLaunchTuner(to: launchTuner.screenChosen())
+        var next = launchTuner
+        next.screenChosen()
+        moveLaunchTuner(to: next)
     }
 
     /// Moves the launch tuner on to `next`, doing what leaving it asks:
@@ -741,10 +743,10 @@ extension MainWindow {
         launchTuner = next
         guard case .left(let leaving) = next else { return }
         switch leaving {
-        case .toPlay(let startsPlaying):
+        case .toPlay(let recordsTheGuitarTuned):
             library.selection = .play
             play.load(for: people.current)
-            if startsPlaying {
+            if recordsTheGuitarTuned {
                 play.startAfterTuning()
                 tuner?.tunedAtLaunch()
             }
