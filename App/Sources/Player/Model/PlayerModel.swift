@@ -71,12 +71,22 @@ final class PlayerModel {
     private(set) var positionSeconds = 0.0
     /// The loop pass playing now, from 1.
     private(set) var loopPass = 1
-    private(set) var isPlaying = false {
+    /// Paused or playing, and what is recorded along with it: changed
+    /// only by its own transitions, through ``changePlayback(_:)`` and
+    /// ``notePlayback(_:)``.
+    private(set) var playback = SongPlayback.paused(.off) {
         didSet {
-            wakeLock.hold(isPlaying)
-            if isPlaying { playingStretch = (.now, playRecorder?()) } else { reportPlaying() }
+            guard playback.isPlaying != oldValue.isPlaying else { return }
+            wakeLock.hold(playback.isPlaying)
+            if playback.isPlaying {
+                playingStretch = (.now, playRecorder?())
+            } else {
+                reportPlaying()
+            }
         }
     }
+    /// Whether the song is playing.
+    var isPlaying: Bool { playback.isPlaying }
     /// Makes, as each stretch of playing starts, what records it once it
     /// ends: from when, for how many seconds. Made at the start, so the
     /// stretch is kept for whoever was practicing then.
@@ -161,7 +171,7 @@ final class PlayerModel {
     /// The takes whose sound couldn't be read, to delete.
     var unreadableTakes: [TakeFiles.Listed] = []
     /// What is recorded along with the song now.
-    var recording = RecordingAlong.off
+    var recording: RecordingAlong { playback.recording }
     /// Why recording could not start, to say so.
     var recordingProblem: InputProblem?
     /// Why a take couldn't be saved, muted or deleted, to say so.
@@ -411,10 +421,12 @@ extension PlayerModel {
         positionSeconds = clamped
     }
 
-    /// Plays from `seconds` into the song after `countIn`'s clicks, or at
-    /// once without one.
-    func play(fromSeconds seconds: Double, countingIn countIn: CountIn?) {
-        guard let player else { return }
+    /// Plays `player` from `seconds` into the song after `countIn`'s
+    /// clicks, or at once without one; the transition that plays it is
+    /// the caller's.
+    func play(
+        fromSeconds seconds: Double, countingIn countIn: CountIn?, on player: PracticePlayer
+    ) {
         let clamped = min(max(0, seconds), durationSeconds)
         if let countIn {
             player.play(fromSeconds: clamped, countingIn: countIn)
@@ -424,7 +436,63 @@ extension PlayerModel {
         }
         playsClickWhilePaused = false
         positionSeconds = clamped
-        if !isPlaying { isPlaying = true }
+    }
+
+    /// Plays `player` from `start`, where Play's transition said, a bar
+    /// early into the loop with the lead-in on.
+    func startPlaying(_ player: PracticePlayer, from start: SongPlayback.Start) {
+        switch start {
+        case .whereItIs: break
+        case .songStart: seekForPlay(toSeconds: 0)
+        case .loopStart: if let loop { seekForPlay(toSeconds: loop.lowerBound) }
+        }
+        leadIntoLoop()
+        // Hands a click played on while paused to the song's own, in the
+        // same change of the player's controls.
+        player.play()
+        playsClickWhilePaused = false
+    }
+}
+
+/// Changing what the player is doing, only by the playback's transitions.
+extension PlayerModel {
+    typealias Refusal = SongPlayback.Refusal
+
+    /// Changes ``playback`` by `transition`, one of its own, returning what
+    /// it says to do; one its mode refuses throws, leaving it as it was.
+    func changePlayback<Outcome>(
+        _ transition: (inout SongPlayback) throws(Refusal) -> Outcome
+    ) throws(Refusal) -> Outcome {
+        var next = playback
+        let outcome = try transition(&next)
+        if next != playback { playback = next }
+        return outcome
+    }
+
+    /// Changes ``playback`` by `transition`, one of its own that every mode
+    /// takes, as the player reports the loop or the song moved. Only a
+    /// change is set: the loop is followed many times a second.
+    func notePlayback<Outcome>(_ transition: (inout SongPlayback) -> Outcome) -> Outcome {
+        var next = playback
+        let outcome = transition(&next)
+        if next != playback { playback = next }
+        return outcome
+    }
+
+    /// What a change of the playback its mode doesn't take needs: nothing,
+    /// as Pause while paused, or the microphone answering for a run no
+    /// longer being armed.
+    static func nothingToDo(_ refusal: Refusal) {
+        switch refusal {
+        case .playing, .paused, .runArmed, .recording, .notRecording, .runNotArmed, .notArming,
+            .notTheRun:
+            break
+        }
+    }
+
+    /// Shows `playback` with no sound following it. For previews.
+    func preview(_ playback: SongPlayback) {
+        self.playback = playback
     }
 }
 
@@ -525,29 +593,30 @@ extension PlayerModel {
     /// instead: an armed take starts its run, a song played to its end
     /// starts again, and a loop played its times plays the loop again.
     func play() {
-        guard let player, !isPlaying else { return }
-        if recording == .armed {
-            startTheRun()
-            return
+        guard let player else { return }
+        let start: SongPlayback.Start
+        do {
+            start = try changePlayback { playback throws(Refusal) in
+                try playback.play(after: player.halt)
+            }
+        } catch .runArmed {
+            return startTheRun()
+        } catch {
+            return Self.nothingToDo(error)
         }
-        switch player.halt {
-        case .endOfSong: seekForPlay(toSeconds: 0)
-        case .passesDone: if let loop { seekForPlay(toSeconds: loop.lowerBound) }
-        case nil: break
-        }
-        isPlaying = true
-        leadIntoLoop()
-        // Hands a click played on while paused to the song's own, in the
-        // same change of the player's controls.
-        player.play()
-        playsClickWhilePaused = false
+        startPlaying(player, from: start)
     }
 
-    /// Pauses, if playing.
+    /// Pauses, if playing: a take being recorded ends there and is kept.
     func pause() {
-        guard isPlaying else { return }
-        isPlaying = false
+        let endsTake: Bool
+        do {
+            endsTake = try changePlayback { playback throws(Refusal) in try playback.pause() }
+        } catch {
+            return Self.nothingToDo(error)
+        }
         player?.pause()
+        if endsTake, let player { keepTake(from: player) }
     }
 
     /// Plays the song's own click on while it is paused, from where it
@@ -592,10 +661,11 @@ extension PlayerModel {
         notePlayed(from: positionSeconds, to: position)
         positionSeconds = position
         loopPass = player.completedLoopPasses + 1
-        followRecording(player)
+        followTake(on: player)
+        // Stopped by itself, at the song's end or after the loop's times:
+        // paused there, and a setlist hears of the end.
         guard isPlaying, let halt = player.halt else { return }
-        isPlaying = false
-        player.pause()
+        pause()
         if halt == .endOfSong { onFinished?() }
     }
 
