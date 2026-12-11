@@ -16,18 +16,24 @@ struct LearnCommands: Commands {
     var body: some Commands {
         CommandMenu("Cards") {
             // One Return item named for what it does now, as the card's
-            // one Return button is.
-            Button(returnTitle) { pressReturn() }
-                .keyboardShortcut(.return, modifiers: [])
-                .disabled(!keysAreTheCards || !canPressReturn)
-            Button("Not Yet") {
-                guard let theory, let card = theory.currentCard else { return }
-                theory.answer(card, knewIt: false)
+            // one Return button is. The items stay for the pointer while
+            // a session takes their keys.
+            Button(returnTitle) {
+                guard !Self.isSheetInFront else { return }
+                pressReturn()
             }
-            .keyboardShortcut(.delete, modifiers: [])
-            .disabled(!keysAreTheCards || theory?.isShowingAnswer != true)
+            .keyboardShortcut(keys.takesReturn ? KeyboardShortcut(.return, modifiers: []) : nil)
+            .disabled(!canPressReturn)
+            Button("Not Yet") {
+                guard !Self.isSheetInFront else { return }
+                theory?.answer(knewIt: false)
+            }
+            .keyboardShortcut(keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil)
+            .disabled(theory?.isShowingAnswer != true)
             Divider()
+            // A key for hearing it again with both hands on the guitar.
             Button("Play the Sound") { theory?.playCard() }
+                .keyboardShortcut("p", modifiers: [])
                 .disabled(theory?.currentCard == nil)
         }
         CommandGroup(after: .toolbar) {
@@ -46,33 +52,49 @@ struct LearnCommands: Commands {
     }
 }
 
-extension LearnCommands {
-    /// Return and Delete are a session's Clean and Miss while it counts
-    /// runs, as on the card.
-    private var keysAreTheCards: Bool {
-        theory != nil && session?.canRecordRep != true
+/// Which of Return and Delete the flash card takes: each one a session in
+/// the window doesn't, as Clean and Miss or a review's answers, as the
+/// Session menu decides.
+struct CardKeys {
+    /// Whether Return shows the answer, says I Knew It, or learns new cards.
+    let takesReturn: Bool
+    /// Whether Delete says Not Yet.
+    let takesDelete: Bool
+
+    /// The keys the card takes beside `session`, the window's.
+    @MainActor
+    init(beside session: SessionModel?) {
+        takesReturn = session?.canMark(.clean) != true
+        takesDelete = session?.canMark(.miss) != true
     }
+}
+
+extension LearnCommands {
+    private var keys: CardKeys { CardKeys(beside: session) }
+
+    /// A key a sheet has no use for passes on to the menu, which mustn't
+    /// answer a card behind it.
+    private static var isSheetInFront: Bool { NSApp.keyWindow?.sheetParent != nil }
 
     private var returnTitle: String {
-        guard let theory, theory.currentCard != nil else { return "Learn New Cards" }
-        return theory.isShowingAnswer ? "I Knew It" : "Show Answer"
+        guard let theory else { return "Show Answer" }
+        if theory.isShowingAnswer { return "I Knew It" }
+        return theory.currentCard == nil ? "Learn New Cards" : "Show Answer"
     }
 
     private var canPressReturn: Bool {
         guard let theory else { return false }
-        return theory.currentCard != nil || theory.deck == .due
+        return theory.isShowingAnswer || theory.currentCard != nil || theory.deck == .due
     }
 
     private func pressReturn() {
         guard let theory else { return }
-        guard let card = theory.currentCard else {
-            theory.deck = .shown
-            return
-        }
         if theory.isShowingAnswer {
-            theory.answer(card, knewIt: true)
-        } else {
+            theory.answer(knewIt: true)
+        } else if theory.currentCard != nil {
             theory.showAnswer()
+        } else {
+            theory.deck = .shown
         }
     }
 }
