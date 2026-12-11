@@ -94,7 +94,7 @@ struct PlayerView: View {
             .sheet(isPresented: $model.isShowingTempo) {
                 TempoSheet(model: model, undoManager: undoManager)
             }
-            .inspector(isPresented: $showsMixer) {
+            .inspector(isPresented: mixerShown) {
                 MixerInspector(model: model)
                     .inspectorColumnWidth(min: 260, ideal: 300)
             }
@@ -271,9 +271,12 @@ struct PlayerView: View {
                     .help("Plan today's session with this song")
             }
         }
-        ToolbarItem(placement: .primaryAction) {
-            Button(showsMixer ? "Hide Mixer" : "Show Mixer", systemImage: "slider.vertical.3") {
-                showsMixer.toggle()
+        // Not for a song that can't play: there is nothing to mix.
+        if !model.cannotPlay {
+            ToolbarItem(placement: .primaryAction) {
+                Button(showsMixer ? "Hide Mixer" : "Show Mixer", systemImage: "slider.vertical.3") {
+                    showsMixer.toggle()
+                }
             }
         }
     }
@@ -437,6 +440,13 @@ extension PlayerView {
                 },
             ]
         }
+    }
+}
+
+extension PlayerView {
+    /// The mixer, never beside a song that can't play.
+    fileprivate var mixerShown: Binding<Bool> {
+        Binding(get: { showsMixer && !model.cannotPlay }, set: { showsMixer = $0 })
     }
 }
 

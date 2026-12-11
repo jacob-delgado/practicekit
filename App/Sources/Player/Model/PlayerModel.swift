@@ -641,6 +641,11 @@ extension PlayerModel {
 }
 
 extension PlayerModel {
+    /// Whether the song failed to load: nothing to play or to mix.
+    var cannotPlay: Bool {
+        if case .failed = phase { true } else { false }
+    }
+
     /// Slower or Faster, a step of the practice method's tempos at a time.
     func nudgeSpeed(_ nudge: SpeedNudge) {
         let fullSpeed = song.info.fullSpeedBPM
