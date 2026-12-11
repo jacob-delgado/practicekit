@@ -182,13 +182,13 @@ public struct ExportPlan: Equatable, Sendable {
     /// What songs not in standard tuning add: their mixes again in
     /// standard tuning, all but those of drums alone.
     private var inStandardTuning: String {
-        let mixes = "each mix but \(Self.untransposed)"
+        let mixes = "every mix except \(Self.untransposed) is also made in standard tuning"
         if case .chosen = songs {
-            return "It isn't in standard tuning, so \(mixes) is made in standard tuning too."
+            return "It isn't in standard tuning, so \(mixes)."
         }
         return songsRetuned == 1
-            ? "The song not in standard tuning gets \(mixes) in standard tuning too."
-            : "The \(songsRetuned) songs not in standard tuning get \(mixes) in standard tuning too."
+            ? "For the song not in standard tuning, \(mixes)."
+            : "For the \(songsRetuned) songs not in standard tuning, \(mixes)."
     }
 
     /// The mixes never made in another key: "drums only".
