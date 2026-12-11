@@ -35,8 +35,8 @@ final class PlayAlongModel {
     var volume: Float = 0.7 {
         didSet { backing.volume = volume }
     }
-    private(set) var isPlaying = false
-    private(set) var problem: String?
+    /// Playing, stopped, or unable to start.
+    private(set) var state = PlayAlongState.stopped
     @ObservationIgnored private let backing: BackingPlayer
 
     static let bpmRange = 40.0...220.0
@@ -44,6 +44,15 @@ final class PlayAlongModel {
     init(offline: Bool = false) {
         backing = BackingPlayer(silent: offline)
         backing.volume = volume
+    }
+
+    var isPlaying: Bool { state.isPlaying }
+
+    /// Why it isn't playing, and what to do, if its last start failed.
+    var problem: String? {
+        guard state == .couldNotStart else { return nil }
+        return
+            "PracticeKit could not reach your speakers or headphones. Check Sound settings, then try again."
     }
 
     /// The drone's root in the guitar's low octave (C2 to B2, 65 to 123 Hz).
@@ -57,7 +66,7 @@ final class PlayAlongModel {
 
     func stop() {
         backing.stop()
-        isPlaying = false
+        state.stop()
     }
 
     private func start() {
@@ -72,16 +81,18 @@ final class PlayAlongModel {
         }
         do {
             try backing.loop(samples)
-            isPlaying = true
-            problem = nil
+            state.started()
         } catch {
-            isPlaying = false
-            problem =
-                "PracticeKit could not reach your speakers or headphones. Check Sound settings, then try again."
+            state.startFailed()
         }
     }
 
     private func restartIfPlaying() {
         if isPlaying { start() }
+    }
+
+    /// Shows `state` with nothing playing. For previews.
+    func preview(_ state: PlayAlongState) {
+        self.state = state
     }
 }
