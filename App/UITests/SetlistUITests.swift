@@ -65,8 +65,8 @@ final class SetlistUITests: XCTestCase {
         // Assert: its tempo and tuning, and the retune it needs
         let row = text(app, containing: "2, Song Dropped 120")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertTrue(text(app, containing: "120 BPM, Drop D").waitForExistence(timeout: 5))
-        XCTAssertTrue(text(app, containing: "Retune to Drop D").exists)
+        XCTAssertTrue(text(app, containing: "Retune to Drop D").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "about 120 BPM").exists)
         XCTAssertFalse(text(app, containing: "Retune to Standard").exists, "Song A needs none")
     }
 
@@ -81,13 +81,14 @@ final class SetlistUITests: XCTestCase {
         app.buttons["Play at Full Speed"].click()
 
         // Assert: at full speed, said
-        XCTAssertTrue(text(app, containing: "Gig: song 1 of 1").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Song 1 of 1").waitForExistence(timeout: 10))
         XCTAssertTrue(text(app, containing: "At full speed.").exists)
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10))
 
         // Act: stop the setlist, leave the song and come back
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(text(app, containing: "Gig: song").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stop Setlist"].waitForNonExistence(timeout: 5))
+        app.typeKey(.upArrow, modifierFlags: .option)  // a change, so the song's setup is saved
         app.outlines["Songs"].staticTexts["Song B"].click()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Song Slowed"].click()
@@ -125,40 +126,87 @@ final class SetlistUITests: XCTestCase {
         // Assert: Song A plays, then counts down to Song B, which plays to
         // its end. Song B's four seconds can pass before a slow runner looks
         // for its Pause button, so its end, which stays said, is what's read.
-        XCTAssertTrue(text(app, containing: "Friday: song 1 of 2").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Song 1 of 2").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10), "Song A starts")
         XCTAssertTrue(text(app, containing: "Song B starts in").waitForExistence(timeout: 15))
         app.buttons["Play Next Now"].click()
-        XCTAssertTrue(text(app, containing: "Friday: song 2 of 2").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Song 2 of 2").waitForExistence(timeout: 5))
         let ended = text(app, containing: "That was the last song.")
         XCTAssertTrue(ended.waitForExistence(timeout: 15))
     }
 
     @MainActor
     func testASetlistMovesOnPlaysAgainAndStops() throws {
-        // Arrange: a setlist of two four-second songs, playing
-        let app = openSetlists()
-        makeSetlist(app, "Friday", songs: ["Song A", "Song B"])
+        // Arrange: a setlist of a 64-second song, which a slow runner can't
+        // see end before Next Song, then a four-second one, playing
+        let app = openSetlists(songs: ["Song Long", "Song B"])
+        makeSetlist(app, "Friday", songs: ["Song Long", "Song B"])
         XCTAssertTrue(text(app, containing: "2, Song B").waitForExistence(timeout: 5))
         app.buttons["Play Setlist"].click()
-        XCTAssertTrue(app.buttons["Next Song"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Next Song"].waitForExistence(timeout: 5))
 
         // Act: on to Song B at once
         app.buttons["Next Song"].click()
 
-        // Assert: Song B, then at its end, Play Again goes back to Song A
-        XCTAssertTrue(text(app, containing: "Friday: song 2 of 2").waitForExistence(timeout: 5))
+        // Assert: Song B, then at its end, Play Again goes back to the first
+        XCTAssertTrue(text(app, containing: "Song 2 of 2").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Play Again"].waitForExistence(timeout: 15))
         app.buttons["Play Again"].click()
-        XCTAssertTrue(text(app, containing: "Friday: song 1 of 2").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Song 1 of 2").waitForExistence(timeout: 5))
 
         // Act: Escape stops the setlist
         app.typeKey(.escape, modifierFlags: [])
 
         // Assert
         XCTAssertTrue(
-            text(app, containing: "Friday: song").waitForNonExistence(timeout: 5),
+            app.buttons["Stop Setlist"].waitForNonExistence(timeout: 5),
             "the banner is gone")
+    }
+
+    @MainActor
+    func testAFirstSongThatNeedsARetuneWaitsForPlay() throws {
+        // Arrange: a setlist opening with a song recorded in Drop D
+        let app = openSetlists(songs: ["Song Dropped 120", "Song A"])
+        makeSetlist(app, "Friday", songs: ["Song Dropped 120", "Song A"])
+        XCTAssertTrue(text(app, containing: "2, Song A").waitForExistence(timeout: 5))
+        app.buttons["Play Setlist"].click()
+        XCTAssertTrue(
+            text(app, containing: "Retune to Drop D, then press Play").waitForExistence(timeout: 10)
+        )
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10), "waiting, not playing")
+
+        // Act
+        app.typeKey(.space, modifierFlags: [])
+
+        // Assert: it plays to its end, then counts down to Song A
+        XCTAssertTrue(text(app, containing: "Song A starts in").waitForExistence(timeout: 15))
+    }
+
+    @MainActor
+    func testNextSongThatNeedsARetunePausesTheSongAndWaits() throws {
+        // Arrange: a 64-second song, then one recorded in Drop D, playing
+        let app = openSetlists(songs: ["Song Long", "Song Dropped 120"])
+        makeSetlist(app, "Friday", songs: ["Song Long", "Song Dropped 120"])
+        XCTAssertTrue(text(app, containing: "2, Song Dropped 120").waitForExistence(timeout: 5))
+        app.buttons["Play Setlist"].click()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+
+        // Act: on to the next song mid-song
+        app.buttons["Next Song"].click()
+
+        // Assert: the song pauses while the guitar is retuned
+        XCTAssertTrue(
+            text(app, containing: "Retune to Drop D, then press Play").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5), "paused for the retune")
+
+        // Act: Escape stops the setlist
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: still on the first song, which doesn't start
+        XCTAssertTrue(app.buttons["Stop Setlist"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.windows["Song Long"].exists, "still on Song Long")
+        XCTAssertTrue(app.buttons["Play"].exists, "still paused")
     }
 
     @MainActor

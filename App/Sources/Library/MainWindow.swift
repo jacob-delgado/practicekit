@@ -368,7 +368,9 @@ extension MainWindow {
             library.songs.first { $0.relativePath == path && $0.isPlayable }
         }
         let run = SetlistRun(
-            name: setlist.name, songs: songs, pace: pace, end: { setlistRun = nil },
+            name: setlist.name, songs: songs, pace: pace,
+            guitars: setlists.guitars(along: songs.map(\.relativePath)),
+            end: { setlistRun = nil },
             open: { song in library.selection = .song(song.id) })
         setlistRun = run
         run.start()

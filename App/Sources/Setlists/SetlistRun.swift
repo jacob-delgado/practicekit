@@ -1,15 +1,19 @@
 import Foundation
 import Library
 import Observation
+import Practice
+import Theory
 
 /// A setlist being played through: each song opens with its saved mix,
 /// speed and key and plays; when it ends the next opens after a short
-/// countdown (Play skips it), until the last.
+/// countdown (Play skips it), or, when the guitar must be retuned or its
+/// capo moved for it, once the person presses Play; until the last.
+/// `SetlistPlaythrough` decides where the run goes; this opens the songs
+/// and keeps the countdown's time.
 @MainActor
 @Observable
 final class SetlistRun {
-    /// Seconds between one song's end and the next song starting.
-    static let pause = 4
+    typealias Phase = SetlistPlaythrough.Phase
 
     /// How fast the songs play.
     enum Pace {
@@ -23,42 +27,51 @@ final class SetlistRun {
     /// The songs to play, in order; songs no longer in the library are left out.
     let songs: [Song]
     let pace: Pace
-    private(set) var index = 0
-    /// Seconds left before the next song, while counting down.
-    private(set) var countdown: Int?
+    private(set) var playthrough: SetlistPlaythrough
     /// Whether the song now open should start playing as soon as it loads.
     private(set) var startsWhenLoaded = true
-    /// Whether the last song has played.
-    private(set) var isFinished = false
-    /// How many times a song has been started, counting the same song
-    /// started again, which doesn't reopen.
-    private(set) var starts = 0
 
     @ObservationIgnored private let open: (Song) -> Void
     @ObservationIgnored private let end: () -> Void
     @ObservationIgnored private var timer: Task<Void, Never>?
 
-    /// A run through `songs` at `pace`, opening each with `open`; `end`
-    /// ends it, on Stop Setlist or Done.
+    /// A run through `songs` at `pace`, opening each with `open`;
+    /// `guitars` are the guitars they ask for, nil where not known, and
+    /// `end` ends the run, on Stop Setlist or Done.
     init(
-        name: String, songs: [Song], pace: Pace = .saved, end: @escaping () -> Void = {},
-        open: @escaping (Song) -> Void
+        name: String, songs: [Song], pace: Pace = .saved, guitars: [GuitarSetup?] = [],
+        end: @escaping () -> Void = {}, open: @escaping (Song) -> Void
     ) {
         self.name = name
         self.songs = songs
         self.pace = pace
+        playthrough = SetlistPlaythrough(
+            guitars: songs.indices.map { guitars.indices.contains($0) ? guitars[$0] : nil })
         self.end = end
         self.open = open
     }
 
+    var phase: Phase { playthrough.phase }
+    var index: Int { playthrough.index }
+    /// How many times a song has been started, counting the same song
+    /// started again, which doesn't reopen.
+    var starts: Int { playthrough.starts }
     /// The song playing or about to.
     var current: Song? { songs.indices.contains(index) ? songs[index] : nil }
-    /// The song after it, if any.
-    var next: Song? { songs.indices.contains(index + 1) ? songs[index + 1] : nil }
+    /// The song after it, or the first again, if any.
+    var next: Song? { playthrough.next.map { songs[$0] } }
+    /// What the guitar needs changed for the next song, if anything.
+    var changeForNext: String? { playthrough.changeForNext }
+    /// The guitar the song on asks for.
+    var guitar: GuitarSetup { playthrough.guitar }
+    /// Whether the next song waits to start: Play starts it.
+    var isAwaitingNext: Bool { playthrough.isAwaitingNext }
 
-    /// Opens the first song.
+    /// Opens the first song, which waits for Play if the guitar must be
+    /// changed for it.
     func start() {
         guard let current else { return }
+        startsWhenLoaded = !isAwaitingNext
         open(current)
     }
 
@@ -68,72 +81,64 @@ final class SetlistRun {
         return startsWhenLoaded
     }
 
-    /// The current song played to its end: count down to the next, or
-    /// finish after the last.
-    func songEnded() {
-        guard next != nil else {
-            isFinished = true
-            return
-        }
-        countdown = Self.pause
-        timer?.cancel()
-        timer = Task { [weak self] in
-            while let left = self?.countdown, left > 0 {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { return }
-                self?.countdown = left - 1
-            }
-            guard !Task.isCancelled else { return }
-            self?.advance()
-        }
-    }
+    /// The current song played to its end: finish after the last, wait for
+    /// a guitar change the next needs, or count down to it.
+    func songEnded() { move { $0.songEnded() } }
 
-    /// Opens the next song now, without waiting out the countdown.
-    func skipCountdown() {
-        guard countdown != nil else { return }
-        timer?.cancel()
-        advance()
-    }
+    /// Opens the next song now, counting down or waiting for the guitar.
+    func playNextNow() { move { $0.playNextNow() } }
 
-    /// Moves on to the next song now, mid-song or counting down.
-    func playNext() {
-        guard next != nil else { return }
-        timer?.cancel()
-        advance()
-    }
+    /// Moves on mid-song: to the next song, or to wait for a change it
+    /// needs.
+    func playNext() { move { $0.playNext() } }
 
     /// Plays the setlist through again from its first song.
-    func playAgain() {
-        timer?.cancel()
-        countdown = nil
-        isFinished = false
-        index = 0
-        begin()
-    }
+    func playAgain() { move { $0.playAgain() } }
 
-    private func advance() {
-        countdown = nil
-        index += 1
-        begin()
-    }
-
-    private func begin() {
-        startsWhenLoaded = true
-        starts += 1
-        if let current { open(current) }
-    }
-
-    /// Stops the run where it is.
-    func stop() {
-        timer?.cancel()
-        countdown = nil
-    }
+    /// Stops the run where it is, for good.
+    func stop() { move { $0.stop() } }
 
     /// Pauses `player` and leaves the run: Stop Setlist, or Done after
     /// the last song.
     func finish(pausing player: PlayerModel?) {
-        if let player, player.isPlaying { player.togglePlay() }
+        player?.pause()
         stop()
         end()
+    }
+
+    /// Moves the run on, then opens the song it started, if it did, and
+    /// keeps the countdown's time while it counts.
+    private func move(_ transition: (inout SetlistPlaythrough) -> Void) {
+        let started = playthrough.starts
+        transition(&playthrough)
+        if playthrough.starts != started { begin() }
+        if case .countingDown = phase {
+            if timer == nil { countDown() }
+        } else {
+            timer?.cancel()
+            timer = nil
+        }
+    }
+
+    private func begin() {
+        startsWhenLoaded = true
+        if let current { open(current) }
+    }
+
+    private func countDown() {
+        timer = Task { [weak self] in
+            while true {
+                do {
+                    try await Task.sleep(for: .seconds(1))
+                } catch {
+                    return  // cancelled: moved on or stopped
+                }
+                // A sleep that ended just before the run moved on still
+                // returns; then the task is cancelled, and its tick
+                // mustn't move the run a second time.
+                guard !Task.isCancelled, let self, case .countingDown = self.phase else { return }
+                self.move { $0.tick() }
+            }
+        }
     }
 }

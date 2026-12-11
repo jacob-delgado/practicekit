@@ -342,21 +342,13 @@ final class PlayerModel {
         }
     }
 
+    /// Play or Pause, unless something plays instead (``playInstead``).
     func togglePlay() {
         if let playInstead {
             playInstead()
             return
         }
-        guard let player else { return }
-        if !isPlaying, recording == .armed {
-            startTheRun()
-            return
-        }
-        // Played to the end: Play starts the song again.
-        if !isPlaying, player.hasReachedEnd { seek(toSeconds: 0) }
-        isPlaying.toggle()
-        if isPlaying { leadIntoLoop() }
-        if isPlaying { player.play() } else { player.pause() }
+        if isPlaying { pause() } else { play() }
     }
 
     func seek(toSeconds seconds: Double) {
@@ -495,6 +487,21 @@ extension PlayerModel {
 }
 
 extension PlayerModel {
+    /// Plays the song from where it is, if paused, whatever Play does
+    /// instead: an armed take starts its run, and a song played to its end
+    /// starts again.
+    func play() {
+        guard let player, !isPlaying else { return }
+        if recording == .armed {
+            startTheRun()
+            return
+        }
+        if player.hasReachedEnd { seek(toSeconds: 0) }
+        isPlaying = true
+        leadIntoLoop()
+        player.play()
+    }
+
     /// Pauses, if playing.
     func pause() {
         guard isPlaying else { return }
