@@ -18,15 +18,8 @@ final class PlayModel {
         case unavailable(InputProblem)
     }
 
-    private(set) var state = State.stopped {
-        didSet {
-            if state != oldValue { onRigChange?(state) }
-        }
-    }
-    /// Called with the rig's new state as it changes: what plays in its
-    /// engine, the looper, pauses as it stops, turned off or its input
-    /// lost, says why while it can't play, and plays on as it starts.
-    @ObservationIgnored var onRigChange: ((State) -> Void)?
+    /// What plays in the rig's engine, the looper, follows this.
+    private(set) var state = State.stopped
     private(set) var rigs = Rig.starters
     var slot = 0 {
         didSet { player.rig = rigs[slot] }
@@ -228,6 +221,12 @@ final class PlayModel {
 
     func stop() {
         if isPlaying { toggle() }
+    }
+
+    /// Shows the rig as `state` without starting or stopping anything. For
+    /// previews.
+    func preview(_ state: State) {
+        self.state = state
     }
 
     private func save() {

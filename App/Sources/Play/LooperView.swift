@@ -180,7 +180,7 @@ struct LooperView: View {
     let looper = LooperModel(play: play, offline: true)
     looper.start()
     // As the rig says it lost its input, which an offline rig never does.
-    play.onRigChange?(.unavailable(.inputStopped))
+    play.preview(.unavailable(.inputStopped))
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {})
         .frame(width: 720, alignment: .leading)
