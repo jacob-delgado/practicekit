@@ -735,7 +735,9 @@ then plays the song from the top after two bars of clicks on the
 song's own click grid, timed in its own render callback, the last a
 click before its first and a pickup counted as the end of the last
 bar; the take records from the first click, and keeps what answers the
-song from its first frame (none, stopped in the count-in). Until the
+song from its first frame (none, stopped in the count-in by Record).
+Paused in the count-in, the take isn't made and stays armed, and the
+next Play counts in again. Until the
 song's beats are found there is nothing to count on: "Press Play: the
 song plays from the top as you're recorded." It stops as the run is
 marked, the song playing on, and is listed under the session in the

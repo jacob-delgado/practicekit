@@ -330,4 +330,53 @@ struct PracticePlayerTests {
         #expect(counting == 44_100)
         #expect(player.position > 44_100)
     }
+
+    @Test func countingInSaysSoUntilTheSongIsHeard() throws {
+        // Arrange: a second in, the song a quarter second after the first click
+        let player = try player()
+        let countIn = CountIn(
+            clicks: 2, firstClick: 0, spacing: 5_000, beatsPerBar: 4, songStarts: 11_025)
+
+        // Act
+        player.play(fromSeconds: 1, countingIn: countIn)
+        let asked = player.isCountingIn
+        _ = try player.renderOffline(frames: 8_192)
+        let counting = player.isCountingIn
+        _ = try player.renderOffline(frames: 8_192)
+
+        // Assert
+        #expect(asked)
+        #expect(counting)
+        #expect(!player.isCountingIn)
+    }
+
+    @Test func movingTheSongInTheCountInPlaysItUncounted() throws {
+        // Arrange
+        let player = try player()
+        let countIn = CountIn(
+            clicks: 2, firstClick: 0, spacing: 5_000, beatsPerBar: 4, songStarts: 11_025)
+        player.play(fromSeconds: 1, countingIn: countIn)
+        _ = try player.renderOffline(frames: 512)
+
+        // Act
+        player.seek(toSeconds: 0.5)
+
+        // Assert
+        #expect(!player.isCountingIn)
+    }
+
+    @Test func pausedInTheCountInIsntCountingIn() throws {
+        // Arrange
+        let player = try player()
+        let countIn = CountIn(
+            clicks: 2, firstClick: 0, spacing: 5_000, beatsPerBar: 4, songStarts: 11_025)
+        player.play(fromSeconds: 1, countingIn: countIn)
+        _ = try player.renderOffline(frames: 512)
+
+        // Act
+        player.pause()
+
+        // Assert
+        #expect(!player.isCountingIn)
+    }
 }
