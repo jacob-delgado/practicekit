@@ -1808,7 +1808,12 @@ read as written.
   leaves out any card naming the page's key, beside its other name too,
   or whose answer is its home chord, which the page answers: G major's
   neighbors line answers "a fifth above G major?", its own key "a fifth
-  below D major?", and its I chord "the IV chord in D major?"), *Which Mode*
+  below D major?", and its I chord "the IV chord in D major?"; a mode's
+  asks what changes, its parent key, its chords, and where each note
+  that makes it sits on the low E string from its home there, "On the
+  low E string, A is at fret 5. Where is F♯, the raised 6th that makes A
+  Dorian?" answered "Fret 2, 3 frets below A", the fret nearest home, a
+  shape the hand learns), *Which Mode*
   (a drone, then the scale up and down or the mode's backing chords over
   it: which mode? Each showing draws one of the twelve homes, never the
   one just heard, and one of the two sounds, so neither names the mode:
