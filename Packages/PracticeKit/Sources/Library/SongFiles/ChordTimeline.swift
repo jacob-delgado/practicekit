@@ -153,3 +153,41 @@ public struct ChordTimeline: Equatable, Sendable, Codable {
         try FileManager.default.removeItem(at: file)
     }
 }
+
+extension ChordTimeline {
+    /// The name of the one kind of section `chord` sounds in, every time
+    /// it sounds: "Verse" when C comes only in the verses, for "the verse
+    /// borrows C". Each time counts in the section it sounds in
+    /// (``section(of:in:)``). Nil when the chord sounds in sections of two
+    /// names, outside them all, or never.
+    public func onlySection(of chord: Chord, in sections: SongSections) -> String? {
+        let names = Set(
+            changes.indices.filter { changes[$0].chord == chord }.map {
+                section(of: $0, in: sections)
+            })
+        guard names.count == 1, let only = names.first else { return nil }
+        return only
+    }
+
+    /// The chords that sound in the sections called `name`, each once, in
+    /// the order each first sounds there.
+    public func chords(inSection name: String, of sections: SongSections) -> [Chord] {
+        var chords: [Chord] = []
+        for change in changes.indices.filter({ section(of: $0, in: sections) == name })
+            .map({ changes[$0] }) where !chords.contains(change.chord)
+        {
+            chords.append(change.chord)
+        }
+        return chords
+    }
+
+    /// The name of the section the change at `index` sounds in: where its
+    /// middle falls, so a chord found a moment before its section starts
+    /// is still in it, and the last change, with no next to end it, where
+    /// it starts. Only a section the person kept counts, as a guess isn't
+    /// named as fact; of two there, the later, as the player names it.
+    private func section(of index: Int, in sections: SongSections) -> String? {
+        let middle = (changes[index].time + end(of: index, songEnd: changes[index].time)) / 2
+        return sections.all.last { $0.isConfirmed && $0.range.contains(middle) }?.name
+    }
+}

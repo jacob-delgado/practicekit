@@ -81,16 +81,89 @@ public enum Spelling {
     }
 
     /// The root of `chord` named by its degree, as ``degreeName(_:home:homeName:)``
-    /// names a note, except a diminished chord's, which leads up to the
-    /// note above and takes the raised degree, its letter kept so it
-    /// leads up a step: C♯dim, not D♭dim, in C; E♯dim, not Fdim, in B.
+    /// names a note, except on the flat fifth and for a diminished chord
+    /// (``letterSteps(ofRootOf:home:homeName:)``): B♭ in E, not A♯; C♯dim,
+    /// not D♭dim, in C; E♯dim, not Fdim, in B.
     public static func degreeName(
         ofRootOf chord: Chord, home: PitchClass, homeName: String
     ) -> String? {
-        guard [.diminished, .minor7Flat5].contains(chord.quality) else {
-            return degreeName(chord.root, home: home, homeName: homeName)
+        let steps = letterSteps(ofRootOf: chord, home: home, homeName: homeName)
+        let written = name(chord.root, stepsAbove: homeName, steps: steps)
+        guard !isDouble(written) else { return nil }
+        return isDiminished(chord) ? written : plainLetter(written)
+    }
+
+    /// How many letters above home (written `homeName`) the root of
+    /// `chord`, off the major scale on home, is written: ♭2, ♭3, ♭6 or ♭7
+    /// as rock's borrowed chords are; on the tritone ♯4 for a minor chord,
+    /// which leads up to the 5th, else ♭5, as the blues writes its
+    /// dominants (B♭7 into A in E); and a diminished chord raised, as it
+    /// leads up to the note above: ♯1, ♯2, ♯4, ♯5, ♯6. Where that takes a
+    /// double sharp or flat, the other way; for any but a minor chord,
+    /// also where it takes C♭ or F♭: G, not A𝄫, in D♭; F♯7, not G♭7, in C;
+    /// D, not C𝄪, for a diminished chord in E.
+    static func letterSteps(ofRootOf chord: Chord, home: PitchClass, homeName: String) -> Int {
+        let offset = PitchClass(chord.root.value - home.value).value
+        if offset == 6, [.minor, .minor7].contains(chord.quality) {
+            let raised = Spelling.chord(
+                root: name(chord.root, stepsAbove: homeName, steps: 3), quality: chord.quality)
+            return raised.contains(where: isDouble) ? 4 : 3
         }
-        return degreeName(chord.root, home: home, homeName: homeName, steps: sharpDegreeSteps)
+        let choices =
+            if isDiminished(chord) {
+                [sharpDegreeSteps[offset], flatDegreeSteps[offset]]
+            } else if offset == 6 {
+                [4, 3]
+            } else {
+                [flatDegreeSteps[offset]]
+            }
+        return leastAwkward(choices, for: chord, homeName: homeName) ?? flatDegreeSteps[offset]
+    }
+
+    /// Of `choices`, letters above home (written `homeName`), the one that
+    /// writes `chord` easiest to read, the first of equals: fewest double
+    /// sharps or flats, counted two each, and notes of `odd`, one each, by
+    /// default C♭ and F♭, and for any but a diminished chord, which keeps
+    /// them, E♯ and B♯. Never one whose letter can't reach the root with a
+    /// sharp or flat or two; nil without one.
+    static func leastAwkward(
+        _ choices: [Int], for chord: Chord, homeName: String, odd: Set<String>? = nil
+    ) -> Int? {
+        let odd = odd ?? (isDiminished(chord) ? ["C♭", "F♭"] : ["C♭", "F♭", "E♯", "B♯"])
+        let readable = choices.filter { steps in
+            var offset = (chord.root.value - naturals[(letter(of: homeName) + steps) % 7]) % 12
+            if offset > 6 { offset -= 12 }
+            if offset < -6 { offset += 12 }
+            return abs(offset) <= 2
+        }
+        let awkwardness = { (steps: Int) in
+            let root = name(chord.root, stepsAbove: homeName, steps: steps)
+            return Spelling.chord(root: root, quality: chord.quality).reduce(0) { count, note in
+                count + (isDouble(note) ? 2 : odd.contains(note) ? 1 : 0)
+            }
+        }
+        return readable.min { awkwardness($0) < awkwardness($1) }
+    }
+
+    private static func isDiminished(_ chord: Chord) -> Bool {
+        [.diminished, .minor7Flat5].contains(chord.quality)
+    }
+
+    /// `written` as a guitarist reads it: C♭, F♭, E♯, B♯ and a double
+    /// sharp or flat as the note it sounds ("B" for C♭, "G" for F𝄪), any
+    /// other as written.
+    public static func sounding(_ written: String) -> String {
+        guard isDouble(written) || ["C♭", "F♭", "E♯", "B♯"].contains(written),
+            let pitch = PitchClass(name: written)
+        else { return written }
+        return pitch.name(flats: written.contains("♭") || written.contains("𝄫"))
+    }
+
+    /// `written` with the note it sounds after it when a guitarist reads
+    /// that otherwise (``sounding(_:)``): "C♭ (B)", "F𝄪 (G)", "B♭".
+    public static func glossed(_ written: String) -> String {
+        let plain = sounding(written)
+        return plain == written ? written : "\(written) (\(plain))"
     }
 
     /// The letters above home each semitone is written on: ♭2, ♭3, ♯4,
