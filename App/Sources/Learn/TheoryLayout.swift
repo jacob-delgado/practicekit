@@ -9,11 +9,14 @@ import SwiftUI
 struct TheoryLayout: Layout {
     /// Where the card goes: beside the circle and the key on a wide
     /// window; under the key's text, in its column, on a medium one, so no
-    /// space is left empty beside it; under everything on a 13-inch
+    /// space is left empty beside it; under the circle and the key's text
+    /// where their column is narrower than the card, so the key's chords
+    /// stay in view beside the circle; under everything on a 13-inch
     /// laptop's smallest window, so nothing is squeezed or cut off.
     private enum Arrangement {
         case side
         case cardUnderPanel
+        case cardUnderBoth
         case stacked
     }
 
@@ -41,8 +44,10 @@ struct TheoryLayout: Layout {
     /// a card `card` wide: in the panel's column only where the column is
     /// as wide as the card.
     private func arrangement(in width: CGFloat, circle: CGFloat, card: CGFloat) -> Arrangement {
-        if width >= circle + spacing + panelMinimumWidth + spacing + card { return .side }
-        return width >= circle + spacing + card ? .cardUnderPanel : .stacked
+        let besideCircle = circle + spacing
+        if width >= besideCircle + panelMinimumWidth + spacing + card { return .side }
+        if width >= besideCircle + max(card, panelMinimumWidth) { return .cardUnderPanel }
+        return width >= besideCircle + panelMinimumWidth ? .cardUnderBoth : .stacked
     }
 
     /// The circle's, the panel's and the card's frames, in that order,
@@ -75,6 +80,15 @@ struct TheoryLayout: Layout {
                 CGRect(origin: CGPoint(x: besideCircle, y: 0), size: panelSize),
                 CGRect(
                     origin: CGPoint(x: besideCircle, y: panelSize.height + rowSpacing), size: card),
+            ]
+        case .cardUnderBoth:
+            let besideCircle = circle.width + spacing
+            let panelSize = panel(max(width - besideCircle, 0))
+            let cardTop = max(circle.height, panelSize.height) + rowSpacing
+            return [
+                CGRect(origin: .zero, size: circle),
+                CGRect(origin: CGPoint(x: besideCircle, y: 0), size: panelSize),
+                CGRect(origin: CGPoint(x: 0, y: cardTop), size: card),
             ]
         case .stacked:
             let panelSize = panel(width)
