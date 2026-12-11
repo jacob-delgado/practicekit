@@ -25,7 +25,7 @@ final class LibraryModel {
     /// waits rather than say there are none.
     private(set) var listing = SongListing.notYetRead
     private let problems: LibraryProblems
-    private(set) var history = History<SidebarItem>(start: .today)
+    private(set) var history: History<SidebarItem>
     /// The read of the songs under way, given up for a later one.
     @ObservationIgnored private var reading: Task<Void, Never>?
 
@@ -39,10 +39,12 @@ final class LibraryModel {
     func goForward() { history.goForward() }
 
     /// The songs of the library at `location`, whose reads that fail are
-    /// said by `problems`.
-    init(location: LibraryLocation, problems: LibraryProblems) {
+    /// said by `problems`, showing `start` first: Today, as a window opens.
+    init(location: LibraryLocation, problems: LibraryProblems, showing start: SidebarItem? = .today)
+    {
         self.location = location
         self.problems = problems
+        history = History(start: start)
     }
 
     /// Where the library is: a synthesized one under UI test, else the folder
