@@ -328,17 +328,12 @@ final class TodayModel {
         guard let journal, let person else { return }
         shown.person = person
         problems.attempt(.notRead("today's goals and your week")) { [self] in
+            guard shown.shows(person) else { return }
             defer { replan() }
             try load(for: person, from: journal, now: .now)
             restoreSitting(for: person)
         }
         checkProgress()
-    }
-
-    /// Reads `person`'s day again after work for them, while Today shows
-    /// them still.
-    func refreshIfShowing(_ person: Person) {
-        if shown.shows(person) { refresh(for: person) }
     }
 
     /// Reads `person`'s goals, week and scale path as of `now`.
@@ -395,6 +390,15 @@ final class TodayModel {
     }
 }
 
+/// Work done for someone, which Try Again can redo after Today moved on.
+extension TodayModel {
+    /// Reads `person`'s day again after work for them, while Today shows
+    /// them still.
+    func refreshIfShowing(_ person: Person) {
+        if shown.shows(person) { refresh(for: person) }
+    }
+}
+
 extension TodayModel {
     /// The chosen song's section held a tempo step or more ahead of the
     /// whole song, with the tempo to try the song at, never past the full
@@ -415,6 +419,7 @@ extension TodayModel {
     private func checkProgress() {
         guard let journal, let person = shown.person, let songPath else {
             isSongStuck = false
+            stuckTempo = nil
             if songToday != .notYetPlayed { songToday = .notYetPlayed }
             return
         }
@@ -427,9 +432,13 @@ extension TodayModel {
         // Unread, the song is planned as new today: heard first again.
         if songToday != today { songToday = today }
         let read = problems.attempt(.notRead("your recent practice with this song")) { [self] in
+            guard shown.shows(person), self.songPath == songPath else { return }
             try checkProgress(of: songPath, for: person, in: journal, now: .now)
         }
-        if !read { isSongStuck = false }
+        if !read {
+            isSongStuck = false
+            stuckTempo = nil
+        }
     }
 
     /// Works out whether `songPath` is stuck: each recent practice day

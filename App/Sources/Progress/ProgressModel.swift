@@ -189,6 +189,8 @@ final class ProgressModel {
     private(set) var readAt = Date.now
     let journal: Journal?
     private let problems: LibraryProblems
+    /// Whose progress shows: a read for someone else leaves it as it is.
+    @ObservationIgnored private var shown = PersonShown()
     let calendar = Calendar.current
 
     init(journal: Journal?, problems: LibraryProblems) {
@@ -198,8 +200,10 @@ final class ProgressModel {
 
     /// Reads everything again for `person`, up to now.
     func refresh(for person: Person?) {
+        shown.person = person
         guard let journal, let person else { return }
         problems.attempt(.notRead("your progress")) { [self] in
+            guard shown.shows(person) else { return }
             try load(for: person, from: journal, now: .now)
         }
     }
