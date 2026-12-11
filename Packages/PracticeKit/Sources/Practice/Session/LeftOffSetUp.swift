@@ -10,10 +10,10 @@ public enum LeftOffSetUp: Equatable, Sendable {
     /// Set this step: the tempo is the person's to change now.
     case done
 
-    /// A player shows the step's song with its tempo known, while the
-    /// step asks for `bpm`, or for none: the tempo to set the song to,
-    /// the first time one is asked for; nil after that, and while none is.
-    public mutating func playerShown(asking bpm: Int?) -> Int? {
+    /// Takes `bpm`, the tempo the step asks for (or none), to set the song
+    /// to as a player shows it with its tempo known: the tempo the first
+    /// time one is asked for; nil after that, and while none is.
+    public mutating func take(_ bpm: Int?) -> Int? {
         guard self == .due, let bpm else { return nil }
         self = .done
         return bpm

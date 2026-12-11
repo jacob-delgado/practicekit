@@ -8,7 +8,7 @@ struct LeftOffSetUpTests {
         var setUp = LeftOffSetUp.due
 
         // Act
-        let tempo = setUp.playerShown(asking: 72)
+        let tempo = setUp.take(72)
 
         // Assert
         #expect(tempo == 72)
@@ -18,10 +18,10 @@ struct LeftOffSetUpTests {
     @Test func comingBackToTheSongLeavesTheTempoChosenSince() {
         // Arrange: set to 72 as the step began
         var setUp = LeftOffSetUp.due
-        _ = setUp.playerShown(asking: 72)
+        _ = setUp.take(72)
 
         // Act: the song shown again, by a player opened on coming back
-        let tempo = setUp.playerShown(asking: 72)
+        let tempo = setUp.take(72)
 
         // Assert
         #expect(tempo == nil)
@@ -31,10 +31,10 @@ struct LeftOffSetUpTests {
         // Arrange: shown before the song's full speed is known, which the
         // tempo asked for waits on
         var setUp = LeftOffSetUp.due
-        let unknown = setUp.playerShown(asking: nil)
+        let unknown = setUp.take(nil)
 
         // Act
-        let tempo = setUp.playerShown(asking: 72)
+        let tempo = setUp.take(72)
 
         // Assert
         #expect(unknown == nil)
