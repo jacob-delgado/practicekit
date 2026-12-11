@@ -38,6 +38,7 @@ struct MainWindow: View {
     @MainActor private static var tunedThisLaunch = false
     @Environment(TunerModel.self) private var tuner: TunerModel?
     @Environment(\.openWindow) private var openWindow
+    @Environment(MetronomeModel.self) private var metronome
     private let journal: Journal?
     private let problems: LibraryProblems
     @FocusedValue(\.player) private var player
@@ -265,12 +266,9 @@ struct MainWindow: View {
         .accessibilityIdentifier("Songs")
         .accessibilityLabel("Songs")
         // The list takes the space bar for itself (type-select), which would
-        // hide the Playback menu's shortcut right after choosing a song.
-        .onKeyPress(.space) {
-            guard let player else { return .ignored }
-            player.togglePlay()
-            return .handled
-        }
+        // hide the Playback menu's shortcut right after choosing a song or
+        // a page.
+        .onKeyPress(.space) { spaceInSidebar() }
         .safeAreaInset(edge: .top) {
             PersonMenu(model: people, isLocked: sessions.isUnderway)
                 .padding(.horizontal, 12)
@@ -416,6 +414,19 @@ extension MainWindow {
                 }
             }
         }
+    }
+
+    /// Space while the sidebar has the keys: what the Playback menu's
+    /// Space does, for the song open or the Theory page's sound.
+    private func spaceInSidebar() -> KeyPress.Result {
+        if let player {
+            player.togglePlay()
+        } else if library.selection == .learn, let scale = learn.spaceScale {
+            scaleListener.playOrStop(scale, click: metronome)
+        } else {
+            return .ignored
+        }
+        return .handled
     }
 
     /// Does what a pedal asked, on the song and session in this window.

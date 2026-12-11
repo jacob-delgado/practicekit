@@ -1,6 +1,6 @@
 import XCTest
 
-/// Theory and Cards: the page, its keys, and its lessons.
+/// Theory and Cards: the page, its keys, its lessons, and Space.
 final class LearnUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -143,5 +143,34 @@ final class LearnUITests: XCTestCase {
         // Assert: Modes, though the next lesson is in the Keys chapter
         XCTAssertTrue(gMajorsModes.waitForExistence(timeout: 5))
         XCTAssertEqual(app.radioButtons["Modes"].value as? Int, 1)
+    }
+
+    @MainActor
+    func testSpacePlaysAndStopsAModesBackingChords() throws {
+        // Arrange: G major's modes, the sidebar still holding the keys
+        let app = openLearn()
+        app.radioButtons["Modes"].click()
+        let chords = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Backing chords:")
+        ).firstMatch
+        XCTAssertTrue(chords.waitForExistence(timeout: 5))
+        XCTAssertEqual(chords.value as? Int, 0)
+
+        // Act: Space
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: the chords play, their checkbox on
+        expectation(for: NSPredicate(format: "value == 1"), evaluatedWith: chords)
+        waitForExpectations(timeout: 5)
+
+        // Act: a darker mode on the row, which takes the keys and plays
+        // on; then Space
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "G Mixolydian,"))
+            .firstMatch.click()
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: they stop
+        expectation(for: NSPredicate(format: "value == 0"), evaluatedWith: chords)
+        waitForExpectations(timeout: 5)
     }
 }

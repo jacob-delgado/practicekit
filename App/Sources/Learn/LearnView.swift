@@ -99,6 +99,7 @@ struct LearnView: View {
             }
         }
         .focusedSceneValue(\.theory, model)
+        .focusedSceneValue(\.scaleListener, listener)
         .task(id: person?.id) { model.refresh(for: person) }
         .task(id: songs.map(\.id)) {
             songKeys = songs.reduce(into: [:]) { keys, song in
