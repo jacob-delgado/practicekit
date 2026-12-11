@@ -71,7 +71,7 @@ struct FlashCard: View {
     private var nothingDue: String {
         guard model.newCardsDeck == .shown else {
             return
-                "You haven't learned any cards yet. Start with the notes on the low E string, where most chords have their root."
+                "You haven't learned any cards yet. Start with the notes on the low E string, where G, E and Em have their root."
         }
         let next = model.showing == .keys ? "the next key clockwise" : "the same mode a fifth up"
         return

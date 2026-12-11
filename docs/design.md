@@ -1990,7 +1990,7 @@ read as written.
   first screen, the person's songs in the key's notes (*Your songs in G
   major's notes*: its relative minor and modes too), then those with
   its tonic as home and other notes (*Your songs with G as home*: G
-  Mixolydian, G minor), five of each until *Show All 9*. Lesson 5 says
+  Mixolydian, G minor), five of each until *Show All 9*. Lesson 6 says
   what the numerals mean: upper case major, lower case minor, °
   diminished.
 - **Modes: the key's family on the circle.** An arc covers the seven notes
@@ -2144,8 +2144,9 @@ read as written.
   a session counts runs, when they stay Clean and Miss. With nothing
   due, the card offers a way on (Return), not only a sentence: to
   someone who has answered no card, "You haven't learned any cards yet.
-  Start with the notes on the low E string, where most chords have their
-  root." and *Start Fretboard Cards*; to someone caught up, "No cards are
+  Start with the notes on the low E string, where G, E and Em have their
+  root." (not "most chords": C, A and D have theirs on other strings)
+  and *Start Fretboard Cards*; to someone caught up, "No cards are
   due. Learn new cards about D major, the next key clockwise, or choose
   another deck above." and *Learn New Cards*, which opens the deck a
   fifth up. A *Flash Cards* heading names the card, its decks above its
@@ -2168,16 +2169,26 @@ read as written.
   half step with nothing between, so the low E string can be named;
   lesson 2 the fourth and the minor third too, each sound named by a
   tune ("Twinkle, Twinkle", "When the Saints"); a lesson on the
-  relative minor, the inner ring, before chords; lesson 5 builds a
-  chord from 1, 3 and 5; lesson 6 has a task, finding home on the E and
-  A strings and sliding a shape there. The eight Modes lessons run from
+  relative minor, the inner ring, before chords, lesson 5, which leaves
+  the numerals ("Em is G major's vi") to the next; lesson 6 builds a
+  chord from 1, 3 and 5, says the 3 is 4 frets from the 1 in a major
+  chord and 3 in a minor one, names the vi as the relative minor's
+  home chord, and gives I, IV, V, I to play with open chords in G, D
+  and A (G – C – D – G, D – G – A – D, A – D – E – A); lesson 7 has a
+  task, finding home on the E and A strings and sliding a shape there,
+  from the one shape the Keys lessons lean on: A minor pentatonic box
+  1, slid from fret 5 to fret 3, is G minor pentatonic. The eight
+  Modes lessons run from
   one note changed on the same home to the family on the circle, told on
   the home shown, a mode's own lesson opening on the sentence that names
   its home ("G Mixolydian is G major with F♯ lowered to F: the notes of
   C major, with G as home.") and saying a term where it first counts
   ("major's leading tone, F♯, a half step under G and pulling up to
   it"), Mixolydian, Dorian, Lydian and Phrygian each with a lesson of
-  its own and a thing to play, then *Find a song's mode by one chord*,
+  its own and a thing to play, which names the checkbox that starts it
+  ("Turn on Backing chords (Space)", as "play the backing chords" read
+  as an order to strum them; the first lesson's "Turn on A steady G (a
+  drone)"), then *Find a song's mode by one chord*,
   which names them all (its II means Lydian only when it rocks back
   home; one that moves on to V is just leading there); five have a button that shows the mode and plays it
   after major or minor, or over its chords. Keys lesson 2's button,
