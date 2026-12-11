@@ -112,6 +112,20 @@ struct ImportQueueTests {
         #expect(queue.next == nil)
     }
 
+    @Test func importAgainLeavesASongJustImportedAlone() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let item = try #require(queue.next)
+        queue.update(item.id, to: .imported(as: "First"))
+
+        // Act: the same file would make the same tracks
+        queue.importAgain(item.id)
+
+        // Assert
+        #expect(queue.items.first?.status == .imported(as: "First"))
+    }
+
     @Test func importAgainRetriesAFailureItCanHelp() throws {
         // Arrange
         var queue = ImportQueue()
@@ -128,6 +142,7 @@ struct ImportQueueTests {
 
     @Test(arguments: [
         (ImportQueue.Status.alreadyInLibrary(as: "First"), true), (.stopped, true),
+        (.imported(as: "First"), false),
         (.failed(.modelUnavailable), true), (.failed(.unexpected), true),
         (.failed(.notAudio), false), (.failed(.unreadable), false), (.failed(.silent), false),
         (.waiting, false), (.importing(.saving), false),

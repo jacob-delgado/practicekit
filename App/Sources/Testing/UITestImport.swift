@@ -17,17 +17,27 @@
     @MainActor
     enum UITestImport {
         static let variable = "PRACTICEKIT_UI_TEST_IMPORT"
+        /// `PRACTICEKIT_UI_TEST_IMPORT_HOLDS=separation` holds each song
+        /// separating until it is stopped, so the next one waits its turn.
+        static let holdsVariable = "PRACTICEKIT_UI_TEST_IMPORT_HOLDS"
 
         /// A model with no files, which "downloads" at once without the
         /// network, and a stand-in separator.
         static func separationModel() -> SeparationModel {
             let root = FileManager.default.temporaryDirectory
                 .appending(path: "PracticeKitUITestModels-\(UUID().uuidString)")
+            let holds = ProcessInfo.processInfo.environment[holdsVariable]
             return SeparationModel(
                 store: ModelStore(root: root),
                 asset: ModelAsset(
                     name: "stand-in.aimodel", source: "https://example.invalid", files: [])
-            ) { _ in CopySeparator() }
+            ) { _ in
+                if holds == "separation" {
+                    HeldSeparator() as any StemSeparating
+                } else {
+                    CopySeparator()
+                }
+            }
         }
 
         /// The files to queue at launch, written now.
@@ -40,21 +50,28 @@
         }
 
         /// Writes the file `entry` names: "Name" a two-second tone,
-        /// "Name@22050" one at that sample rate, and a name with an
-        /// extension ("Notes.pdf") a file of text, which isn't a song.
+        /// "Name@22050" one at that sample rate, "Name+4" one four seconds
+        /// long, as long as a fixture song, and a name with an extension
+        /// ("Notes.pdf") a file of text, which isn't a song.
         private static func write(_ entry: String, in folder: URL) -> URL? {
             guard URL(filePath: entry).pathExtension.isEmpty else {
                 let file = folder.appending(path: entry)
                 return (try? Data("Not a song".utf8).write(to: file)) == nil ? nil : file
             }
-            let parts = entry.split(separator: "@")
-            let rate = parts.count > 1 ? Double(parts[1]) ?? 44_100 : 44_100
-            let file = folder.appending(path: "\(parts[0]).wav")
-            return (try? writeTone(to: file, sampleRate: rate)) == nil ? nil : file
+            let lengthParts = entry.split(separator: "+")
+            let seconds = lengthParts.count > 1 ? Double(lengthParts[1]) ?? 2 : 2
+            let rateParts = lengthParts.first?.split(separator: "@") ?? []
+            let rate = rateParts.count > 1 ? Double(rateParts[1]) ?? 44_100 : 44_100
+            guard let name = rateParts.first, (0.5...600).contains(seconds),
+                (8_000...192_000).contains(rate)
+            else { return nil }
+            let file = folder.appending(path: "\(name).wav")
+            return (try? writeTone(to: file, sampleRate: rate, seconds: seconds)) == nil
+                ? nil : file
         }
 
-        private static func writeTone(to file: URL, sampleRate: Double) throws {
-            let frames = AVAudioFrameCount(2 * sampleRate)
+        private static func writeTone(to file: URL, sampleRate: Double, seconds: Double) throws {
+            let frames = AVAudioFrameCount(seconds * sampleRate)
             guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
                 let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
                 let data = buffer.floatChannelData
@@ -66,6 +83,17 @@
                 data[1][frame] = sample
             }
             try AVAudioFile(forWriting: file, settings: format.settings).write(from: buffer)
+        }
+    }
+
+    /// Separates half way, then waits there until the import is stopped.
+    private struct HeldSeparator: StemSeparating {
+        func separate(
+            _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
+        ) async throws -> [Stem: AudioSamples] {
+            progress(0.5)
+            try await Task.sleep(for: .seconds(3_600))
+            throw CancellationError()
         }
     }
 
