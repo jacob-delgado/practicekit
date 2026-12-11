@@ -76,7 +76,7 @@ public struct NeckChart: Sendable {
         views = View.allCases
         pitches = modal.pitches
         names = modal.notes
-        degrees = modal.markedDegrees
+        degrees = modal.degrees
         homeChord = modal.chords()[0].name
         mode = modal.mode
         changes = modal.changes
@@ -125,14 +125,12 @@ public struct NeckChart: Sendable {
                 ? "Diamonds: \(changedNamed), what make it \(modeName)."
                 : "Diamond: \(changedNamed), what makes it \(modeName)."
         case .degrees:
-            // A degree said in words is also named as its dot is marked;
-            // a natural, against what it is natural to.
+            // A change said in words, Dorian's raised 6th, has a dot that
+            // reads as major's degree, so the legend says why it is one.
             let marked = changes.filter { $0.said != $0.degree }
                 .map { change in
                     let number = change.degree.drop { "♮♭♯".contains($0) }
-                    let against =
-                        change.degree.hasPrefix("♮") ? " (against minor's ♭\(number))" : ""
-                    return ", marked \(change.degree)\(against)"
+                    return ", marked \(number) as in major, where minor has ♭\(number)"
                 }
                 .joined()
             let diamond =

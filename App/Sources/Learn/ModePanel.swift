@@ -153,12 +153,18 @@ struct ModePanel: View {
             // sound has one name wherever it plays.
             let comparing = listener.sound == .comparison
             let title = "Hear \(yardstick.name.titleCased), Then \(modal.name.titleCased)"
-            Button(
-                comparing ? "Stop the Scale" : title,
-                systemImage: comparing ? "stop.fill" : "play.fill"
-            ) {
+            Button {
                 change(to: listener.sound.togglingComparison())
+            } label: {
+                Label(
+                    comparing ? "Stop the Scale" : title,
+                    systemImage: comparing ? "stop.fill" : "play.fill"
+                )
+                .lineLimit(nil)
             }
+            // Wrapping onto a second line, as a narrow panel would
+            // otherwise cut the title short.
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(Spelling.spoken(comparing ? "Stop the Scale" : title))
             .help("\(yardstick.name), then \(modal.name), over a steady \(modal.notes[0])")
         }
@@ -211,8 +217,9 @@ private struct Ladder: View {
             .fixedSize(horizontal: false, vertical: true)
             // Equal columns, all seven in a row where they fit, and rows
             // read left to right where they don't: brighter to darker at
-            // any width.
-            ColumnsLayout(minimumWidth: 66, spacing: 5, maximumColumns: Mode.allCases.count) {
+            // any width. Wide enough for Dorian's "(raised 6th)" on one
+            // line inside the padding.
+            ColumnsLayout(minimumWidth: 68, spacing: 5, maximumColumns: Mode.allCases.count) {
                 rungs
             }
             .focusable()
@@ -260,7 +267,7 @@ private struct Ladder: View {
             .buttonStyle(.plain)
             // The row is one stop on the way round the window.
             .focusable(false)
-            .accessibilityLabel(Spelling.spoken(rungName(scale)))
+            .accessibilityLabel(ModeGuide.spokenRung(scale))
             .accessibilityAddTraits(isShown ? .isSelected : [])
         }
     }
@@ -285,13 +292,6 @@ private struct Ladder: View {
         let next = press.key == .leftArrow ? max(shown - 1, 0) : min(shown + 1, modes.count - 1)
         if next != shown { choose(modes[next]) }
         return .handled
-    }
-
-    /// "G Mixolydian, bluesy major. One step darker than G Ionian: F♯
-    /// becomes F.": all a rung shows, said as a sentence.
-    private func rungName(_ scale: ModalScale) -> String {
-        let step = ModeGuide.ladderSteps(from: modal)[scale.mode.brightness]
-        return "\(scale.name), \(ModeGuide.feel(of: scale.mode)). \(step)"
     }
 }
 

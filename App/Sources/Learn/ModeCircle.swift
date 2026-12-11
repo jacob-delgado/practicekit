@@ -84,10 +84,11 @@ struct ModeCircle: View {
 
     /// A note on the circle, which shows its major key's family: clicking
     /// the D beside "Dorian" shows D major's modes, not a mode the arc
-    /// swings away to find. The shown family's key is filled, as the Keys
-    /// circle fills the chosen key; home is the center's and the boxed
-    /// caption's. Named as it is written, its hint says which family it
-    /// shows, A♭ major's for a G♯.
+    /// swings away to find. The shown family's key is ringed, a lighter
+    /// mark than the shown mode's filled caption: the mode is what the
+    /// panel shows, its key only where its notes come from. Named as it
+    /// is written, its hint says which family it shows, A♭ major's for a
+    /// G♯.
     private func familyButton(_ pitch: PitchClass) -> some View {
         let isShownFamily = pitch == modal.parent.tonic
         let name = modal.circleName(pitch)
@@ -99,19 +100,9 @@ struct ModeCircle: View {
             Text(name)
                 .font(.callout.weight(.semibold))
                 .frame(width: 36, height: 30)
-                // A selected row's colors, as the ladder's, which keep
-                // white text readable in Dark Mode.
-                .background(
-                    isShownFamily
-                        ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor))
-                        : AnyShapeStyle(.clear),
-                    in: .capsule
-                )
-                .foregroundStyle(
-                    isShownFamily
-                        ? AnyShapeStyle(Color(nsColor: .alternateSelectedControlTextColor))
-                        : AnyShapeStyle(.primary)
-                )
+                .overlay {
+                    if isShownFamily { Capsule().strokeBorder(.tint, lineWidth: 1.5) }
+                }
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -121,7 +112,8 @@ struct ModeCircle: View {
         .accessibilityAddTraits(isShownFamily ? .isSelected : [])
     }
 
-    /// One of the parent key's modes, outside the arc on its home.
+    /// One of the parent key's modes, outside the arc on its home; the
+    /// shown mode filled, as the ladder fills its rung.
     private func caption(_ member: ModalScale) -> some View {
         let isShown = member.name == modal.name
         return Button {
@@ -131,10 +123,20 @@ struct ModeCircle: View {
                 Text(member.notes[0]).fontWeight(.semibold)
                 Text(member.mode.name).font(.caption)
             }
-            .padding(.horizontal, 3)
-            .overlay {
-                if isShown { RoundedRectangle(cornerRadius: 4).stroke(.tint, lineWidth: 2) }
-            }
+            .padding(.horizontal, 4).padding(.vertical, 1)
+            // A selected row's colors, as the ladder's, which keep white
+            // text readable in Dark Mode.
+            .background(
+                isShown
+                    ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor))
+                    : AnyShapeStyle(.clear),
+                in: .rect(cornerRadius: 4)
+            )
+            .foregroundStyle(
+                isShown
+                    ? AnyShapeStyle(Color(nsColor: .alternateSelectedControlTextColor))
+                    : AnyShapeStyle(.primary)
+            )
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

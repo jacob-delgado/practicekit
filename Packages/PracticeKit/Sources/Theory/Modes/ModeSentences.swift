@@ -137,13 +137,23 @@ extension ModeGuide {
 
     /// The mode on the brightness ladder by what sets it apart from major
     /// or minor on its home, as its lesson and the diamond name it: "F
-    /// (♭7)" in G Mixolydian, "no change" for major and minor themselves.
-    /// The step from the rung before is ``darkerStep(of:)``'s to say.
+    /// (♭7)" in G Mixolydian, "E (raised 6th)" in G Dorian, "no change"
+    /// for major and minor themselves. The degrees are joined by
+    /// non-breaking spaces, so a narrow rung never splits "(♭2 ♭5)". The
+    /// step from the rung before is ``darkerStep(of:)``'s to say.
     public static func ladderLabel(_ scale: ModalScale) -> String {
         let changes = scale.changes
         guard !changes.isEmpty else { return "no change" }
         let notes = changes.map(\.note).joined(separator: " ")
-        return "\(notes) (\(changes.map(\.degree).joined(separator: " ")))"
+        let degrees = changes.map(\.said).joined(separator: " ")
+        return "\(notes) (\(degrees.replacing(" ", with: "\u{A0}")))"
+    }
+
+    /// A rung as VoiceOver says it, all it shows: "G Mixolydian, bluesy
+    /// major: F (flat 7)".
+    public static func spokenRung(_ scale: ModalScale) -> String {
+        let label = ladderLabel(scale).replacing("\u{A0}", with: " ")
+        return Spelling.spoken("\(scale.name), \(feel(of: scale.mode)): \(label)")
     }
 
     /// Each rung's step on `shown`'s ladder from the rung before it, as the
