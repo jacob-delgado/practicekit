@@ -1724,7 +1724,9 @@ suggestion the user takes is recorded.
   waveform says so ("To loop a part, drag across it, or press [ and ] as
   it plays."), and once [ marks a start, where it is and how to end it
   ("Loop starts at 0:32.0. Press ] where it ends."), the waveform shading
-  nothing until ] makes the loop; with one, it gives the loop's times, the time through it
+  nothing until ] makes the loop; VoiceOver hears that sentence as [ is
+  pressed, and the loop's times ("Loop 0:32.0–0:40.5") as ] sets it,
+  since a key pressed while playing moves no focus; with one, it gives the loop's times, the time through it
   ("2nd time") and *Stop after* 3, 5 or 10 times, after which Play plays
   the loop again from its first time, as Play at the song's end plays
   the song again, and so does Record, whose take answers that first

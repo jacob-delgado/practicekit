@@ -22,7 +22,7 @@ struct LoopRow: View {
                     stopAfter
                     clearLoop
                 } else {
-                    howToLoop
+                    loopHint
                 }
                 Spacer()
                 length
@@ -34,7 +34,7 @@ struct LoopRow: View {
                         range(loop); pass; stopAfter; clearLoop
                     }
                 } else {
-                    howToLoop
+                    loopHint
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
@@ -47,7 +47,7 @@ struct LoopRow: View {
                         stopAfter; clearLoop
                     }
                 } else {
-                    howToLoop.fixedSize(horizontal: false, vertical: true)
+                    loopHint.fixedSize(horizontal: false, vertical: true)
                 }
             }
             // The last, so the narrowest: what it needs is the player's
@@ -64,7 +64,7 @@ struct LoopRow: View {
                     stopAfter.labelsHidden()
                     clearLoop
                 } else {
-                    howToLoop.fixedSize(horizontal: false, vertical: true)
+                    loopHint.fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -88,15 +88,12 @@ struct LoopRow: View {
     }
 
     private func range(_ loop: ClosedRange<Double>) -> some View {
-        Text(
-            "Loop \(WaveformView.preciseClock(loop.lowerBound))–\(WaveformView.preciseClock(loop.upperBound))"
-        )
-        .fixedSize()
+        Text(PlayerModel.loopRange(loop)).fixedSize()
     }
 
-    @ViewBuilder private var howToLoop: some View {
+    @ViewBuilder private var loopHint: some View {
         if let start = model.loopMarker.markedStart {
-            Text("Loop starts at \(WaveformView.preciseClock(start)). Press ] where it ends.")
+            Text(PlayerModel.loopStartMarked(at: start))
                 .font(.callout)
         } else {
             Text("To loop a part, drag across it, or press [ and ] as it plays.")
