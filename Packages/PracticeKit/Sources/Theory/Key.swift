@@ -26,6 +26,14 @@ public struct Key: Hashable, Sendable {
     /// before.
     public static let circle: [Key] = (0..<12).map { Key(PitchClass($0 * 7)) }
 
+    /// The places round ``circle`` from one key's tonic to another's the
+    /// short way: positive clockwise, negative counterclockwise, and a
+    /// half turn counterclockwise.
+    public static func circlePlaces(from start: PitchClass, to end: PitchClass) -> Int {
+        let index = { (tonic: PitchClass) in circle.firstIndex { $0.tonic == tonic } ?? 0 }
+        return (index(end) - index(start) + 18) % 12 - 6
+    }
+
     /// Every major key with a key signature: the circle's twelve, then the
     /// three written either way, G♭ (beside F♯), C♯ (beside D♭) and C♭
     /// (beside B).

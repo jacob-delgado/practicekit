@@ -1990,7 +1990,9 @@ read as written.
   Ionian, G Mixolydian…); choosing one moves home and keeps the notes. A
   note on the circle is a key, as on the Keys circle: it shows that key's
   family, from its Ionian (the D beside "Dorian" shows D major's modes).
-  The center names home, the mode and the key it shares its notes with
+  Another family turns the arc to it the short way round, so the eye
+  follows the seven notes moving, and its captions fade in; with Reduce
+  Motion on, both change at once. The center names home, the mode and the key it shares its notes with
   ("shares its notes with C major", not "C major's notes": the parent
   key is a spelling shortcut, not the sound). Under the circle: "Around
   the arc the notes stay and home moves: one place clockwise is one mode
