@@ -165,7 +165,7 @@ struct TempoSheet: View {
             ) {
                 TempoField(
                     optional: typedBPM, range: TempoCorrection.songTempos, look: .field,
-                    name: "Tempo chosen", opening: fieldOpening, onEdit: edited)
+                    name: "Tempo chosen", opening: choice.opening, onEdit: edited)
             }
             .fixedSize()
         }
@@ -257,7 +257,7 @@ extension TempoSheet {
         case own
     }
 
-    private var hasTempo: Bool { model.song.info.tempoBPM != nil }
+    private var hasTempo: Bool { songTempo.fullSpeed != nil }
 
     /// The song's tempo and the one found, which corrections are of.
     private var songTempo: CorrectableTempo { model.song.info.tempo }
@@ -308,7 +308,7 @@ extension TempoSheet {
         Binding {
             Double(chosenTempo ?? Self.unknownTempo)
         } set: { bpm in
-            choice.choose(typing: Int(bpm.rounded()), in: songTempo)
+            choice.choose(bpm: Int(bpm.rounded()), in: songTempo)
         }
     }
 
@@ -317,13 +317,8 @@ extension TempoSheet {
         Binding {
             chosenTempo.map(Double.init)
         } set: { bpm in
-            if let bpm { choice.choose(typing: Int(bpm.rounded()), in: songTempo) }
+            if let bpm { choice.choose(bpm: Int(bpm.rounded()), in: songTempo) }
         }
-    }
-
-    /// The tempo field's request to open, as the field takes it.
-    private var fieldOpening: TempoField.Opening? {
-        choice.opening.map { TempoField.Opening(typed: $0.digits, request: $0.request) }
     }
 
     /// Where − and + sit with no tempo yet: both off, as there is nothing
@@ -365,7 +360,7 @@ extension TempoSheet {
         case .tapped(let bpm, let choosesOwn):
             hear(bpm)
             if choosesOwn, choice.own != nil { choice.chooseOwn() }
-        case .typed(let bpm): choice.choose(typing: bpm, in: songTempo)
+        case .typed(let bpm): choice.choose(bpm: bpm, in: songTempo)
         case nil: break
         }
     }
@@ -410,7 +405,7 @@ extension TempoSheet {
     private func hear(_ bpm: Double) {
         heard = songTempo.reading(tapped: bpm, atSpeed: model.speed)
         guard canCorrect else { return }
-        choice.hear(heard, hasTempo: hasTempo)
+        choice.hear(heard, in: songTempo)
     }
 
     /// Says how the tapping is going after each tap, for someone who can't
@@ -444,7 +439,7 @@ extension TempoSheet {
     /// Whether there is anything to cancel: not with a confirmed tempo and
     /// nothing else chosen, where Done alone closes the sheet.
     private var canCancel: Bool {
-        choice.canCancel(hasTempo: hasTempo, isEstimated: model.isTempoEstimated)
+        choice.canCancel(in: songTempo, isEstimated: model.isTempoEstimated)
     }
 
     /// The digits: one opens the tempo field with it typed, so a tab's
@@ -468,7 +463,7 @@ extension TempoSheet {
     /// Whether Return does anything: a tempo to use, or one to keep, and
     /// not while what's typed is no tempo.
     private var canUse: Bool {
-        choice.canUse(hasTempo: hasTempo, canCorrect: canCorrect)
+        choice.canUse(in: songTempo, canCorrect: canCorrect)
     }
 
     private func use() {

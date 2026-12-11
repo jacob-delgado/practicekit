@@ -6,6 +6,13 @@ import Testing
 struct TempoChoiceTests {
     /// A song at 92 found at 92: Halve gives 46, Double 184.
     private static let tempo = CorrectableTempo(fullSpeed: 92)
+    /// A song with no tempo found.
+    private static let noTempo = CorrectableTempo(fullSpeed: nil)
+
+    /// `hasTempo` as a song's tempo: 92, or none.
+    private static func tempo(if hasTempo: Bool) -> CorrectableTempo {
+        hasTempo ? tempo : noTempo
+    }
 
     @Test func aListedRowIsChosen() {
         // Arrange
@@ -24,7 +31,7 @@ struct TempoChoiceTests {
         var choice = TempoChoice()
 
         // Act
-        choice.choose(typing: bpm, in: Self.tempo)
+        choice.choose(bpm: bpm, in: Self.tempo)
 
         // Assert
         #expect(choice.chosen == chosen)
@@ -35,7 +42,7 @@ struct TempoChoiceTests {
         var choice = TempoChoice()
 
         // Act
-        choice.choose(typing: 120, in: Self.tempo)
+        choice.choose(bpm: 120, in: Self.tempo)
         choice.choose(nil)
 
         // Assert: kept, to choose again
@@ -46,7 +53,7 @@ struct TempoChoiceTests {
     @Test func theOwnRowChoosesTheOwnTempo() {
         // Arrange
         var choice = TempoChoice()
-        choice.choose(typing: 120, in: Self.tempo)
+        choice.choose(bpm: 120, in: Self.tempo)
         choice.choose(nil)
 
         // Act
@@ -99,7 +106,7 @@ struct TempoChoiceTests {
 
         // Assert
         #expect(choice.chosen == .halve)
-        #expect(choice.canUse(hasTempo: true, canCorrect: true))
+        #expect(choice.canUse(in: Self.tempo, canCorrect: true))
     }
 
     @Test(arguments: [nil, 300.0, 12.0])
@@ -113,7 +120,8 @@ struct TempoChoiceTests {
 
         // Assert: nothing chosen from it, and Return does nothing
         #expect(choice.chosen == nil)
-        #expect(!choice.canUse(hasTempo: true, canCorrect: true))
+        #expect(choice.typed == .noTempo)
+        #expect(!choice.canUse(in: Self.tempo, canCorrect: true))
     }
 
     @Test func aRefusalIsSaidUntilTypingGoesOn() {
@@ -130,6 +138,7 @@ struct TempoChoiceTests {
         // Assert
         #expect(said?.bpm == 300)
         #expect(choice.refused == nil)
+        #expect(choice.typed == .noTempo)
     }
 
     @Test func aRefusalGoesWithTheField() {
@@ -211,7 +220,7 @@ struct TempoChoiceTests {
         var choice = TempoChoice(chosen: .halve)
 
         // Act
-        choice.hear(reading, hasTempo: true)
+        choice.hear(reading, in: Self.tempo)
 
         // Assert
         #expect(choice.chosen == chosen)
@@ -222,7 +231,7 @@ struct TempoChoiceTests {
         var choice = TempoChoice()
 
         // Act
-        choice.hear(.differs(bpm: 120), hasTempo: true)
+        choice.hear(.differs(bpm: 120), in: Self.tempo)
 
         // Assert: taps rush
         #expect(choice.own == .tapped(bpm: 120))
@@ -234,7 +243,7 @@ struct TempoChoiceTests {
         var choice = TempoChoice()
 
         // Act
-        choice.hear(.differs(bpm: 120), hasTempo: false)
+        choice.hear(.differs(bpm: 120), in: Self.noTempo)
 
         // Assert
         #expect(choice.chosen == .tapped(bpm: 120))
@@ -243,11 +252,11 @@ struct TempoChoiceTests {
     @Test func tapsGoingOnMoveTheOwnTempoOnceChosen() {
         // Arrange
         var choice = TempoChoice()
-        choice.hear(.near(nil, bpm: 98), hasTempo: true)
+        choice.hear(.near(nil, bpm: 98), in: Self.tempo)
         choice.chooseOwn()
 
         // Act
-        choice.hear(.near(nil, bpm: 97), hasTempo: true)
+        choice.hear(.near(nil, bpm: 97), in: Self.tempo)
 
         // Assert
         #expect(choice.chosen == .tapped(bpm: 97))
@@ -266,7 +275,7 @@ struct TempoChoiceTests {
         let choice = TempoChoice(chosen: chosen)
 
         // Act
-        let canCancel = choice.canCancel(hasTempo: hasTempo, isEstimated: isEstimated)
+        let canCancel = choice.canCancel(in: Self.tempo(if: hasTempo), isEstimated: isEstimated)
 
         // Assert
         #expect(canCancel == offered)
@@ -285,7 +294,7 @@ struct TempoChoiceTests {
         let choice = TempoChoice(chosen: chosen)
 
         // Act
-        let canUse = choice.canUse(hasTempo: hasTempo, canCorrect: canCorrect)
+        let canUse = choice.canUse(in: Self.tempo(if: hasTempo), canCorrect: canCorrect)
 
         // Assert
         #expect(canUse == usable)

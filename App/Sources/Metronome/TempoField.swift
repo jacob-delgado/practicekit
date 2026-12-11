@@ -1,4 +1,5 @@
 import AppKit
+import SongTempo
 import SwiftUI
 
 /// A tempo that reads as text and becomes a field when clicked, to type a
@@ -19,23 +20,14 @@ struct TempoField: View {
     /// label of the row it sits in.
     var name = "Tempo"
     /// Set to open the field from elsewhere: a digit pressed, or a row
-    /// that says to type a tempo.
-    var opening: Opening?
+    /// that says to type a tempo. The digits pressed so far, from the
+    /// first that opened the field: those since the last opening are typed
+    /// into it; nil digits open it on the tempo there is.
+    var opening: TempoChoice.Opening?
     var onEdit: (Edit) -> Void = { _ in }
     @State private var entry = FieldEntry.closed
     @State private var typing = FieldTyping()
     @FocusState private var isFocused: Bool
-
-    /// A request to open the field, with what was typed to open it.
-    struct Opening: Equatable {
-        /// The digits pressed so far, from the first that opened the field:
-        /// those since the last opening are typed into it. Nil opens it on
-        /// the tempo there is.
-        let typed: String?
-        /// Which request this is, so asking again with the same digits
-        /// asks anew.
-        let request: Int
-    }
 
     /// How the tempo looks before it is clicked.
     enum Look {
@@ -75,7 +67,7 @@ struct TempoField: View {
     /// A tempo there may not be yet: nil shows "Type BPM".
     init(
         optional bpm: Binding<Double?>, range: ClosedRange<Double>, font: Font = .body,
-        look: Look = .plain, name: String = "Tempo", opening: Opening? = nil,
+        look: Look = .plain, name: String = "Tempo", opening: TempoChoice.Opening? = nil,
         onEdit: @escaping (Edit) -> Void = { _ in }
     ) {
         _bpm = bpm
@@ -93,11 +85,11 @@ struct TempoField: View {
         }
         .onChange(of: opening) { previous, opening in
             guard let opening else { return }
-            guard entry.isOpen, let typed = opening.typed else {
-                open(typing: opening.typed)
+            guard entry.isOpen, let typed = opening.digits else {
+                open(typing: opening.digits)
                 return
             }
-            let earlier = previous?.typed ?? ""
+            let earlier = previous?.digits ?? ""
             typing.type(
                 typed.hasPrefix(earlier) ? String(typed.dropFirst(earlier.count)) : typed,
                 opened: entry)
