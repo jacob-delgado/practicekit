@@ -1817,14 +1817,18 @@ read as written.
   the Sound repeats the same until it's answered. And what makes each
   one; in the day's order, so the order never names it either), *Your songs*, *Fretboard* (the natural notes to
   fret 12, an open string named by its number, in an order of the day so
-  no answer follows from the one before), *Intervals* (by ear and by
+  no answer follows from the one before, the neck's note names hidden
+  while a card asks, as they would answer it, and back with the answer),
+  *Intervals* (by ear and by
   size, lesson 2's, in the day's order too). A deck keeps the order of the
   day it was chosen while it's open. *Play the
   sound* on every card; ear-training cards play an interval, a scale over
   a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
   box 3 weekly; right moves up, wrong goes back to box 1. Return shows
   the answer and then means *I Knew It*, Delete *Not Yet*, except while
-  a session counts runs, when they stay Clean and Miss.
+  a session counts runs, when they stay Clean and Miss. With nothing
+  due, the card says so and offers *Learn New Cards* (Return), which
+  opens A Fifth Up, rather than only naming the other decks.
 - **Lessons**, one list, the Keys chapter then the Modes chapter, each
   numbered within its chapter, in columns that wrap to the window, and
   the chosen lesson's text; choosing a lesson shows its chapter's view,
