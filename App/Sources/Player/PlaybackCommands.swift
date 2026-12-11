@@ -96,12 +96,12 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("k", modifiers: .command)
             Button("Move Accent") { player?.moveAccent() }
                 .disabled(player?.hasBeats != true || player?.clickVolume == 0)
-            Button("Click Slower") { click.metronome?.nudge(-5) }
-                .disabled(click.metronome == nil)
-            Button("Click Faster") { click.metronome?.nudge(5) }
-                .disabled(click.metronome == nil)
-            Button("Tap Tempo") { click.metronome?.tap() }
-                .disabled(click.metronome == nil)
+            Button("Click Slower") { click.shownMetronome?.nudge(-5) }
+                .disabled(click.shownMetronome == nil)
+            Button("Click Faster") { click.shownMetronome?.nudge(5) }
+                .disabled(click.shownMetronome == nil)
+            Button("Tap Tempo") { click.shownMetronome?.tap() }
+                .disabled(click.shownMetronome == nil)
             Divider()
             // One item for Space, named for what it does in the window in
             // front: the song's Play or Pause, or the Theory page's sound.
