@@ -2,8 +2,11 @@
 
 Plays the song, the metronome, the takes and the guitar through
 `AVAudioEngine`. Each player is a `@MainActor` class that owns an engine
-(`PracticePlayer`, `MetronomePlayer`, `RigPlayer`, `RigLooper`,
-`TakeRecorder`) and a private `…Shared` object its audio threads hold.
+(`PracticePlayer`, `MetronomePlayer`, `RigPlayer`) and a private `…Shared`
+object its audio threads hold. `RigLooper` owns none: it plays inside the
+rig's, through its `LooperShared`. `TakeRecorder` borrows
+`PracticePlayer`'s engine and hands its capture to the input thread
+through `Handoff<Capture>`.
 These rules are the ones the code follows; breaking one is a glitch or a
 dropout under someone's hands, or a crash. The package's `CLAUDE.md` still
 applies.
@@ -15,8 +18,8 @@ applies.
   `MetronomeShared.renderBlock()` (`ClickTrack`) and
   `LooperShared.renderBlock()` (`LoopTrack`), and all they call:
   `Transport.advance(by:read:rest:)`, `StemMixer.accumulate`,
-  `TimeStretcher.process`, `SongClick`, `CountInVoice`, `TakeVoice`,
-  `BandFocus`, `HeardTimeline`.
+  `TimeStretcher.process`, `SongClick`, `ClickPreview`, `CountInVoice`,
+  `TakeVoice`, `BandFocus`, `HeardTimeline`.
 - **The input thread**, real time too, runs each `AVAudioSinkNode`
   receiver: `TakeRecorder`'s (`Capture.take`) and the looper's dry capture
   (`LooperShared.receiverBlock()`).
@@ -37,7 +40,8 @@ applies.
   main actor's `withLock` holds a lock only to copy a value in or out.
 - **Allocate.** Every buffer is made in an initializer: `PracticeRenderer`'s
   scratch, `reads` slots and `JumpTail`, `StemBank`, `LoopTrack`'s layers,
-  `SampleRing`, `HeardTimeline(capacity:)`, `TakeVoice`'s changes. Call the
+  `SampleRing`, `HeardTimeline(capacity:)`, `TakeVoice`'s changes,
+  `SongClick`'s pending clicks (the song's and `ClickPreview`'s). Call the
   pointer and closure forms (`Transport.advance(by:read:rest:)`,
   `TimeStretcher.process(input:inputFrames:output:outputFrames:)`,
   `StemMixer.accumulate`), never the array conveniences beside them, whose
@@ -52,14 +56,45 @@ applies.
     `TakeList` until `takenGeneration` passes it, and `RigLooper` keeps
     every groove bar it hands over;
   - a value copied every block holds nothing on the heap, so the copy
-    retains and releases nothing. `PlaybackControl` is checked
-    (`_isPOD` in `aControlHoldsNothingOnTheHeap`); `MetronomeSettings` says
-    so in its doc comment; `LooperControl` is numbers. A field added to one
-    of them is a number, a `Bool` or a plain enum.
+    retains and releases nothing. `PlaybackControl` and
+    `MetronomeSettings` are checked (`_isPOD`, in
+    `aControlHoldsNothingOnTheHeap` and `settingsHoldNothingOnTheHeap`);
+    `LooperControl` is numbers. A field added to one of them is a number,
+    a `Bool` or a plain enum;
+  - a reference the audio side copies or takes is retained, and
+    released when its copy goes, but never freed there, as the main actor
+    still holds it (above): copying `HandedTakes` out of its `Mutex`, and
+    `Handoff.take()`, both retain.
 - **Do I/O, log, or schedule work.** No files, `print`, `Logger`, `Task`,
   `await` or dispatch. The only Objective-C message sent there is
   `AVAudioTime.seconds(forHostTime:)`, a class method that converts a host
   time (`RenderShared`, `LooperShared.drainCapture`); add no others.
+
+## One click at a time
+
+Two clicks are never heard at once: the song's own, on its found beats,
+and the metronome would fight. They play in different engines
+(`PracticeRenderer`'s `SongClick` and `ClickPreview`; `MetronomePlayer`'s
+`ClickTrack`), so no audio thread sees both, and the rule is kept on the
+main actor, in one place:
+
+- `ClickHandOff` (Metronome) decides which click plays, from the song
+  beside the click, the metronome and a step's tempo, and returns the
+  changes that carry an event out. Every path that turns a click on or
+  off goes through it, by the app's `Click`: the bar, ⌘K, the Metronome
+  window, the player's click switch, Song Tempo, steps and sounds.
+- While the metronome clicks, for the person, a step or a count-in
+  (`ClickState.isLeadingIn`), the song's own click is held silent
+  (`ClickHandOff.holdsTheSongsOwnClick`, applied by
+  `MetronomeModel.holdTheSongsClick()` to `PlayerModel.isClickHeld`), as
+  set and unsaved, so two are never heard whatever starts the metronome.
+- A click over a paused song with found beats is the song's own, played
+  on in its render callback (`PlaybackControl.previewsClick`,
+  `ClickPreview`); Play clears it in the same control as it starts the
+  song, which waits so its first click lands on the next one heard.
+- `ClickHandOffSequenceTests` plays every sequence of events from several
+  starts and checks that no two clicks are heard, and that the button
+  says Stop exactly while one is.
 
 ## How state crosses
 
@@ -124,7 +159,8 @@ other modules:
 | What is recorded along | `RecordingAlong` | `RecordingAlongTests` |
 | The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
 | The metronome clicking or counting in | `ClickState` (Metronome) | `ClickStateTests` |
-| Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff` (Metronome) | `ClickHandOffTests` |
+| Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff` (Metronome) | `ClickHandOffTests`, `ClickHandOffSequenceTests` |
 | The song's own click, on or off at a kept level | `SongClickSetting` | `SongClickSettingTests` |
-| The tuner the app opens on, and how it is left | `LaunchTunerScreen` (Tuner) | `LaunchTunerScreenTests` |
-| Song Tempo's choice and its tempo field | `TempoChoice` (SongTempo) | `TempoChoiceTests` |
+
+The rest of the app's machines, the launch tuner's and Song Tempo's
+among them, are in ARCHITECTURE.md's table.

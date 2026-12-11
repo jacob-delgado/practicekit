@@ -122,8 +122,12 @@ Prescriptive defaults. Override only when the user explicitly asks.
   `@Observable` model).
 - **State machines are declared.** When behavior depends on which of several
   modes something is in (playback, import, the speed trainer), model the modes
-  as an `enum` with associated data, and make transitions functions that
-  return the next state or throw. Don't infer the mode from bools or optionals.
+  as an `enum` with associated data. A machine that owns its state moves
+  by `mutating` transitions that throw a typed refusal when the state
+  can't allow them (`LaunchTunerScreen`, `MinuteDrill`, `Transport`); one
+  derived from other state is built from it afresh and returns what to
+  do, for its owner to carry out (`ClickHandOff`). Don't infer the mode
+  from bools or optionals.
 - **Concurrency is structured.** Swift 6 strict concurrency is on. Use
   `async`/`await` and actors; no detached tasks or GCD without a written
   reason. The audio render thread is the exception and has rules of its own.
