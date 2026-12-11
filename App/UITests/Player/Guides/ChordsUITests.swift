@@ -121,10 +121,14 @@ final class ChordsUITests: XCTestCase {
         app.sheets.buttons["Raise Your capo"].click()
         app.sheets.buttons["Done"].click()
 
-        // Assert: the A is played as a G shape behind it
-        let shape = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'G,'")).firstMatch
+        // Assert: the A is played as a G shape behind it, and still said
+        // as the A it sounds
+        let shape = blocks(app).matching(
+            NSPredicate(format: "label BEGINSWITH 'G (sounds A),'")
+        ).firstMatch
         XCTAssertTrue(shape.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Shapes for capo 2"].exists)
+        XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "G (sounds A)")
     }
 
     @MainActor
