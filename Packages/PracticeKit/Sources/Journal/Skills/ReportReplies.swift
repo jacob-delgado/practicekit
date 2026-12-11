@@ -103,6 +103,29 @@ public final class ReportCommentPeriod {
     }
 }
 
+/// A reviewer's comment on a report's days as a whole, and those days.
+public struct PeriodComment {
+    /// The comment.
+    public let comment: ReportComment
+    /// From the start of the first day to where the last ends: when the
+    /// report was made, or as the next day begins.
+    public let days: DateInterval
+
+    /// A moment in the last day, to name it by.
+    var lastDay: Date { max(days.start, days.end.addingTimeInterval(-1)) }
+
+    /// Who wrote it and the days it is about, as `calendar` names them:
+    /// "Ms. Lee, Nov 27 – Dec 11", or "Ms. Lee, Dec 1" for one day.
+    public func heading(calendar: Calendar = .current) -> String {
+        var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        let first = days.start.formatted(style)
+        let last = lastDay.formatted(style)
+        return "\(comment.author), " + (first == last ? first : "\(first) – \(last)")
+    }
+}
+
 /// A suggested goal's number, as Today's goals have one: its kind, the
 /// number to reach, and the item whose reps count, by key. Kept beside the
 /// suggestion by its identity, as a goal's target is beside the goal.
@@ -215,6 +238,19 @@ extension Journal {
         guard isNew || addsTarget else { return false }
         try commit()
         return true
+    }
+
+    /// `person`'s comments on a report's days as a whole, with those days,
+    /// that are about any day in `interval`, oldest first.
+    public func periodComments(
+        for person: Person, in interval: DateInterval
+    ) throws -> [PeriodComment] {
+        let periods = try commentPeriods(for: person)
+        return try comments(for: person).compactMap { comment in
+            guard let days = periods[comment.id] else { return nil }
+            let period = PeriodComment(comment: comment, days: days)
+            return period.lastDay >= interval.start && days.start < interval.end ? period : nil
+        }
     }
 
     /// `person`'s comments from reviewers, oldest first.
