@@ -285,7 +285,7 @@ private struct DayRow: View {
                         session: session, songName: songName(session.songPath),
                         details: sessionDetails[session.id])
                     ForEach(Array((help[session.id] ?? []).enumerated()), id: \.offset) { item in
-                        Label(Self.describe(item.element), systemImage: "lifepreserver")
+                        Label(item.element.line, systemImage: "lifepreserver")
                     }
                     ForEach(comments[session.id] ?? []) { comment in
                         Label("\(comment.author): \(comment.text)", systemImage: "text.bubble")
@@ -363,14 +363,6 @@ private struct DayRow: View {
         case (nil, let felt?): "Felt \(felt)."
         case (nil, nil): nil
         }
-    }
-
-    /// "Help: Three misses in a row. Tried: Slow down 10 BPM."
-    private static func describe(_ episode: HelpEpisode) -> String {
-        let tried =
-            episode.taken.isEmpty
-            ? " Nothing tried." : " Tried: \(episode.taken.joined(separator: " "))"
-        return "Help: \(episode.reason).\(tried)"
     }
 
     private func songName(_ path: String?) -> String? {

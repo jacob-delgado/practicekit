@@ -39,6 +39,13 @@ public struct HelpEpisode: Equatable, Sendable {
         self.reason = reason
         self.taken = taken
     }
+
+    /// "Help: Three misses in a row. Tried: Slow down 10 BPM.", or with
+    /// nothing taken, "Help: Stuck. Nothing tried."
+    public var line: String {
+        let tried = taken.isEmpty ? " Nothing tried." : " Tried: \(taken.joined(separator: " "))"
+        return "Help: \(reason).\(tried)"
+    }
 }
 
 /// Version 8: why help appeared.

@@ -39,18 +39,6 @@ struct FeelingChoice: View {
 }
 
 extension PracticeSession.Feeling {
-    /// How hard it felt, in a word: "Too Hard", "About Right", "Too Easy".
-    var word: String {
-        switch self {
-        case .tooHard: "Too Hard"
-        case .aboutRight: "About Right"
-        case .tooEasy: "Too Easy"
-        }
-    }
-
-    /// The word as it reads inside a sentence: "Felt about right."
-    var wordInSentence: String { word.lowercased() }
-
     /// What to aim for, said under the choice: hard is where practice
     /// works, so about right isn't easy.
     static let aboutRightMeans = "About right is hard but doable: some runs clean, some not."

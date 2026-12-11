@@ -59,6 +59,24 @@ struct HelpShownTests {
         #expect(try journal.help(in: session).map(\.reason) == ["Stuck"])
     }
 
+    @Test(arguments: [
+        (
+            ["Slow down 10 BPM.", "Loop the hardest bars."],
+            "Help: Three misses in a row. Tried: Slow down 10 BPM. Loop the hardest bars."
+        ),
+        ([], "Help: Three misses in a row. Nothing tried."),
+    ])
+    func helpSaysWhyItAppearedAndWhatWasTried(taken: [String], line: String) {
+        // Arrange
+        let episode = HelpEpisode(reason: "Three misses in a row", taken: taken)
+
+        // Act
+        let said = episode.line
+
+        // Assert
+        #expect(said == line)
+    }
+
     @Test func aBackupFromBeforeHelpReasonsStillReads() throws {
         // Arrange: an archive's JSON without the field
         var json = try #require(
