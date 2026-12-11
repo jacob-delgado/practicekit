@@ -19,14 +19,16 @@ final class TuningUITests: XCTestCase {
         return app
     }
 
-    /// Chooses how the song was recorded, unfolding it first: folded, it
-    /// says the tuning chosen.
+    /// Chooses how the song was recorded, showing its choices first:
+    /// hidden, it says the tuning chosen.
     @MainActor
     private func choose(_ app: XCUIApplication, tuning name: String) {
-        let recording = app.sheets.disclosureTriangles.firstMatch
-        XCTAssertTrue(recording.waitForExistence(timeout: 5))
-        recording.click()
-        app.sheets.radioButtons[name].click()
+        let change = app.sheets.buttons["Change how the song was recorded"]
+        XCTAssertTrue(change.waitForExistence(timeout: 5))
+        change.click()
+        let tuning = app.sheets.radioButtons[name]
+        XCTAssertTrue(tuning.waitForExistence(timeout: 5))
+        tuning.click()
     }
 
     @MainActor
