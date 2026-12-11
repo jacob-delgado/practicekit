@@ -10,7 +10,6 @@ import UniformTypeIdentifiers
 /// start at the play position; loops can be set by bar number.
 struct TabPanel: View {
     let model: PlayerModel
-    @State private var isImporting = false
     @State private var isLoopingBars = false
 
     private var lane: TabLane { model.tabLane }
@@ -38,7 +37,7 @@ struct TabPanel: View {
                     .font(.callout)
             }
         }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: Self.types) {
+        .fileImporter(isPresented: Bindable(lane).isChoosingFile, allowedContentTypes: Self.types) {
             if case .success(let url) = $0 { lane.importTab(from: url) }
         }
         .sheet(isPresented: $isLoopingBars) {
@@ -80,10 +79,10 @@ struct TabPanel: View {
             }
             Spacer()
             if lane.setting == nil {
-                Button("Import Tab…") { isImporting = true }
+                Button("Import Tab…") { lane.isChoosingFile = true }
             } else if lane.tab == nil {
                 // Its file couldn't be read: bring it in again.
-                Button("Import Tab Again…") { isImporting = true }
+                Button("Import Tab Again…") { lane.isChoosingFile = true }
             }
         }
     }

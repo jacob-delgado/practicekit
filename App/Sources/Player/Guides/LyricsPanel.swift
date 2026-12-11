@@ -9,7 +9,6 @@ import UniformTypeIdentifiers
 struct LyricsPanel: View {
     @Bindable var model: PlayerModel
     @Environment(\.onlineLookups) private var lookups
-    @State private var isImporting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -35,7 +34,9 @@ struct LyricsPanel: View {
                     .font(.callout)
             }
         }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: Self.lyricsTypes) {
+        .fileImporter(
+            isPresented: $model.isChoosingLyricsFile, allowedContentTypes: Self.lyricsTypes
+        ) {
             if case .success(let url) = $0 { model.importLyrics(from: url) }
         }
         // Allowed, the lyrics come on their own, as cover art does: once
@@ -49,7 +50,7 @@ struct LyricsPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("No lyrics for this song yet.")
             HStack {
-                Button("Import Lyrics File…") { isImporting = true }
+                Button("Import Lyrics File…") { model.isChoosingLyricsFile = true }
                     .help("An .lrc file, whose lines carry their times, or plain text")
                 Button("Look Up Lyrics") {
                     Task { await model.lookUpLyrics(using: .practiceKit) }
