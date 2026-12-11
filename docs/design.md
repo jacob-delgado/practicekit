@@ -1800,7 +1800,9 @@ read as written.
   "Bright: the pentatonic shape you know".
 - **Flash card** linked to everything: decks *Due* (the cards answered
   before that are due today, in the day's order so no answer follows from
-  the one before, the missed first), *A Fifth Up* (the key
+  the one before, the missed first), *A Fifth Up*, named for its key or
+  mode ("D major" beside G major, "D Mixolydian" beside G Mixolydian)
+  as "a fifth up" is a term before the lesson that teaches it (the key
   or mode a fifth up from the one on the page, spelled by letter as the
   page's neighbors are, so the answer is never on the page; a key's
   leaves out any card naming the page's key, beside its other name too,
@@ -1843,11 +1845,17 @@ read as written.
   its cards to weekly), wrong goes back to box 1. Return shows
   the answer and then means *I Knew It*, Delete *Not Yet*, except while
   a session counts runs, when they stay Clean and Miss. With nothing
-  due, the card says so and offers *Learn New Cards* (Return), which
-  opens A Fifth Up, rather than only naming the other decks. The Cards
+  due, the card offers a way on (Return), not only a sentence: to
+  someone who has answered no card, "You haven't learned any cards yet.
+  Start with the notes on the low E string, where most chords have their
+  root." and *Start Fretboard Cards*; to someone caught up, "No cards are
+  due. Learn new cards about D major, the next key clockwise, or choose
+  another deck above." and *Learn New Cards*, which opens the deck a
+  fifth up. A *Flash Cards* heading names the card, its decks above its
+  panel on the page's background, where their circles show. The Cards
   menu holds the card's buttons with their keys: Return's item named
-  for what it does now (*Show Answer*, *I Knew It* or *Learn New
-  Cards*), *Not Yet* (Delete) and *Play the Sound* (P, to hear it again
+  for what it does now (*Show Answer*, *I Knew It*, *Start Fretboard
+  Cards* or *Learn New Cards*), *Not Yet* (Delete) and *Play the Sound* (P, to hear it again
   with both hands on the guitar). While a session takes Return or Delete
   (counting runs, or a review's Kept Going and Where It Slipped), the
   card and the menu give up that key and keep their buttons for the
