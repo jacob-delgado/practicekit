@@ -156,6 +156,33 @@ public struct ModalScale: Hashable, Sendable {
         home == key.tonic && !playsTheNotes(of: key)
     }
 
+    /// Its everyday name and what it plays where `key`, on the same home,
+    /// has other notes, as the key's list of songs says it after one:
+    /// "G Mixolydian: F, not F♯" beside G major. Written from the key's
+    /// home where that needs no double sharp or flat, so it reads against
+    /// the key's notes. Nil for a scale on another home, or with the
+    /// key's own notes.
+    public func named(beside key: Key) -> String? {
+        guard home == key.tonic else { return nil }
+        let keys = key.spelledScale
+        let respelled = ModalScale(home: home, mode: mode, writtenAs: keys[0])
+        let written = respelled.notes.contains(where: Spelling.isDouble) ? self : respelled
+        let differ = zip(written.notes, keys).filter {
+            PitchClass(name: $0) != PitchClass(name: $1)
+        }
+        guard !differ.isEmpty else { return nil }
+        let these = Self.listed(differ.map { ModeGuide.played($0.0) })
+        let those = Self.listed(differ.map { ModeGuide.played($0.1) })
+        return "\(written.everydayName): \(these), not \(those)"
+    }
+
+    /// "B♭, E♭ and F". Joined by hand, not by the locale's list format:
+    /// the app is in English.
+    private static func listed(_ notes: [String]) -> String {
+        guard let last = notes.last, notes.count > 1 else { return notes.first ?? "" }
+        return notes.dropLast().joined(separator: ", ") + " and " + last
+    }
+
     /// What makes it differ from major or minor on the same home; none for
     /// major and minor themselves.
     public var changes: [Change] {

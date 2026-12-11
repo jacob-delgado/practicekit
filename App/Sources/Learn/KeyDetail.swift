@@ -64,6 +64,8 @@ struct KeyDetail: View {
                 Button("Hear the Scale over a Drone", systemImage: "play.fill") {
                     model.playScale()
                 }
+                // "Drone" said, as the Modes view's checkbox says it.
+                .help("Up and down over a steady \(key.tonicName)")
                 Button("Hear \(cadence.joined(separator: ", "))", systemImage: "play.fill") {
                     model.playCadence()
                 }
@@ -76,16 +78,22 @@ struct KeyDetail: View {
                         .joined(separator: ", "))
                 Button("Show Its Modes") { model.show(.modes) }
             }
-            songList("Your songs in \(key.name)’s notes", songs)
-            songList("Your songs with \(key.tonicName) as home", homeSongs)
+            songList("Your songs that use \(key.name)’s notes", songs) { $0.everydayName }
+            // Each with the notes it plays instead of the key's, as the
+            // heading alone read as a second list of the same songs.
+            songList("Your other songs on \(key.tonicName)", homeSongs) {
+                $0.named(beside: key) ?? $0.everydayName
+            }
         }
     }
 
-    /// `listed` under `heading`, each a link that opens it, the first few
-    /// until *Show All*; nothing when there are none.
+    /// `listed` under `heading`, each a link that opens it, its key as
+    /// `described` says it after its name, the first few until *Show
+    /// All*; nothing when there are none.
     @ViewBuilder
     private func songList(
-        _ heading: String, _ listed: [(song: Song, key: ModalScale)]
+        _ heading: String, _ listed: [(song: Song, key: ModalScale)],
+        described: @escaping (ModalScale) -> String
     )
         -> some View
     {
@@ -97,7 +105,7 @@ struct KeyDetail: View {
                 Button {
                     openSong(song)
                 } label: {
-                    Text("\(song.name) (\(songKey.everydayName))")
+                    Text("\(song.name) (\(described(songKey)))")
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -152,6 +160,7 @@ private func keyDetailPreview(
             (PreviewLibrary.typicalSong, ModalScale(home: PitchClass(4), mode: .aeolian)),
             (PreviewLibrary.longTitleSong, ModalScale(home: PitchClass(2), mode: .mixolydian)),
             (PreviewLibrary.lessFamiliarSong, ModalScale(home: PitchClass(7), mode: .mixolydian)),
+            (PreviewLibrary.stemsDeletedSong, ModalScale(home: PitchClass(7), mode: .aeolian)),
         ])
 }
 

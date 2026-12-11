@@ -1983,14 +1983,19 @@ read as written.
   and V."; a chord whose key is written the other way says so: C♯
   major's V is "G♯ (the same as A♭)"), the seven chords (each plays,
   numbered I to vii°), *Hear the Scale over a Drone* (up and back
-  down, over a drone on the tonic, as a mode's scale plays), *Hear C,
+  down, over a drone on the tonic, as a mode's scale plays; its help,
+  "Up and down over a steady C", says what a drone is, as the Modes
+  view's checkbox, "A steady C (a drone)", does), *Hear C,
   F, G, C* (named by its chords, "I, IV, V, I" in its help), *Show Its
   Modes*; "Hear", as the Modes view says it, since "Play" reads as
   homework for the guitarist. Below the buttons, so they stay on the
-  first screen, the person's songs in the key's notes (*Your songs in G
-  major's notes*: its relative minor and modes too), then those with
-  its tonic as home and other notes (*Your songs with G as home*: G
-  Mixolydian, G minor), five of each until *Show All 9*. Lesson 6 says
+  first screen, the person's songs in the key's notes (*Your songs
+  that use G major's notes*: its relative minor and modes too), then
+  those with its tonic as home and other notes (*Your other songs on
+  G*), each saying after its name what it plays instead of the key's
+  notes, "(G Mixolydian: F, not F♯)", "(G minor: B♭, E♭ and F, not B,
+  E and F♯)", as two headings alone read as two lists of the same
+  songs; five of each until *Show All 9*. Lesson 6 says
   what the numerals mean: upper case major, lower case minor, °
   diminished.
 - **Modes: the key's family on the circle.** An arc covers the seven notes
