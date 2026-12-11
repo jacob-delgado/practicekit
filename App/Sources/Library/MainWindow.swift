@@ -43,13 +43,15 @@ struct MainWindow: View {
     private let problems: LibraryProblems
     @FocusedValue(\.player) private var player
 
-    init(open: OpenLibrary) {
+    /// The window on `open`, showing `start` first: Today, unless a
+    /// preview shows another screen.
+    init(open: OpenLibrary, showing start: SidebarItem? = .today) {
         _isTuningFirst = State(
             initialValue: AppSettings.opensOnTunerAtLaunch && !Self.tunedThisLaunch)
         Self.tunedThisLaunch = true
         let problems = open.problems
         self.problems = problems
-        let library = LibraryModel(location: open.location, problems: problems)
+        let library = LibraryModel(location: open.location, problems: problems, showing: start)
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
         let journal = open.journal
@@ -309,12 +311,15 @@ struct MainWindow: View {
 // every build.
 #if DEBUG
     /// The window on a new library in a temporary folder, `width` by
-    /// `height`, with `songs` written into it. Sam practices, having said no
-    /// to online lookups, so nothing asks first or goes online. No tuner: the
-    /// window then skips the launch tuner and its microphone.
+    /// `height`, with `songs` written into it, showing `start`, after
+    /// `setUp` has had its way with the library's problems. Sam practices,
+    /// having said no to online lookups, so nothing asks first or goes
+    /// online. No tuner: the window then skips the launch tuner and its
+    /// microphone.
     @MainActor
     private func windowPreview(
-        songs: [Song] = [], width: CGFloat = 1100, height: CGFloat = 760
+        songs: [Song] = [], showing start: SidebarItem? = .today, width: CGFloat = 1100,
+        height: CGFloat = 760, setUp: (LibraryProblems) -> Void = { _ in }
     ) -> some View {
         let open = OpenLibrary.empty()
         open.problems.attempt(.notSaved("the sample library")) {
@@ -323,7 +328,8 @@ struct MainWindow: View {
             try journal.setOnlineLookups(coverArt: false, lyrics: false, for: sam, at: .now)
             try writeSongs(songs, into: open.location.folder)
         }
-        return MainWindow(open: open)
+        setUp(open.problems)
+        return MainWindow(open: open, showing: start)
             .environment(MetronomeModel(offline: true))
             .defaultAppStorage(.previews)
             .frame(width: width, height: height)
@@ -358,6 +364,25 @@ struct MainWindow: View {
 
     #Preview("A library of songs") {
         windowPreview(songs: PreviewLibrary.songs)
+    }
+
+    #Preview("A song that can't play") {
+        windowPreview(
+            songs: PreviewLibrary.songs, showing: .song(PreviewLibrary.stemsDeletedSong.id))
+    }
+
+    #Preview("No song chosen") {
+        windowPreview(songs: PreviewLibrary.songs, showing: nil)
+    }
+
+    #Preview("No song chosen, no songs yet") {
+        windowPreview(showing: nil)
+    }
+
+    #Preview("A save that failed, said in the window") {
+        windowPreview(songs: PreviewLibrary.songs) { problems in
+            problems.attempt(.notSaved("your goal")) { throw CocoaError(.fileWriteOutOfSpace) }
+        }
     }
 #endif
 
