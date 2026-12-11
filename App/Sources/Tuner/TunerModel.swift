@@ -45,11 +45,10 @@ final class TunerModel {
         get { target.tuning }
         set { target.choose(newValue) }
     }
-    /// When the guitar was last said to be in tune at the tuner the app
-    /// opens on, in this run of the app: every window's plan made within
-    /// the hour after leaves Tune out. Never saved: the next launch opens
-    /// on the tuner again.
-    private(set) var launchTunedAt: Date?
+    /// The tuner the app opens on, in this run of the app: the last string
+    /// it heard, and when the guitar was in tune there. Never saved: the
+    /// next launch opens on the tuner again.
+    private var launch = LaunchTuning()
     private let source: any SampleSource
     /// Whether `source` may be heard: by default, whether the person allows
     /// the microphone, asked the first time.
@@ -104,15 +103,27 @@ final class TunerModel {
         target.choose(.auto)
     }
 
+    /// When the guitar was in tune at the tuner the app opened on: every
+    /// window's plan made within the hour after leaves Tune out.
+    var launchTunedAt: Date? { launch.tunedAt }
+
     /// The person pressed "I'm in Tune" at the tuner the app opened on.
     func tunedAtLaunch() {
-        launchTunedAt = .now
+        launch.sayTuned(at: .now)
+    }
+
+    /// The person left the tuner the app opened on for another screen:
+    /// the guitar is in tune if the last string heard was.
+    func leftLaunchTuner() {
+        launch.leave(at: .now)
     }
 
     private func show(_ hertz: Double?) {
         guard isListening else { return }
         if let hertz {
-            state = .listening(target.reading(hertz: hertz, pitchOfA: pitchOfA))
+            let reading = target.reading(hertz: hertz, pitchOfA: pitchOfA)
+            state = .listening(reading)
+            launch.hear(reading)
             quietBlocks = 0
         } else {
             quietBlocks += 1

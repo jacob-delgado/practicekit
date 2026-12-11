@@ -14,6 +14,9 @@ struct FixtureLibrary {
     /// Whether the app opens on the tuner, as it does for people; most tests
     /// start past it.
     var opensOnTuner = false
+    /// Whether the tuner hears the A string in tune; it hears it 8 cents
+    /// sharp otherwise.
+    var tunerHearsInTune = false
     /// Whether each person is asked about online lookups on first use, as
     /// people are; most tests start past it.
     var asksAboutOnlineLookups = false
@@ -114,6 +117,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_LOCKED_FILE": lockedFile,
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused ? "refused" : nil,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,
+            "PRACTICEKIT_UI_TEST_TUNER": tunerHearsInTune ? "in-tune" : nil,
             "PRACTICEKIT_UI_TEST_QUIZ": quiz,
             "PRACTICEKIT_UI_TEST_SCALES": scalesPassed?.rawValue,
             "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED": held,

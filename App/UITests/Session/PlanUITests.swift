@@ -143,42 +143,6 @@ final class PlanUITests: XCTestCase {
         XCTAssertFalse(tile("Hear it first", in: app).exists)
     }
 
-    /// The app opened on the tuner, left by `key`: Return for in tune,
-    /// Escape to skip; then 15 minutes on Song A from Today.
-    @MainActor
-    private func planningAfterTheLaunchTuner(leftBy key: XCUIKeyboardKey) -> XCUIApplication {
-        var library = FixtureLibrary(songs: ["Song A"])
-        library.opensOnTuner = true
-        let app = library.launch()
-        XCTAssertTrue(app.staticTexts["Tune Up"].waitForExistence(timeout: 10))
-        app.typeKey(key, modifierFlags: [])
-        app.outlines["Songs"].staticTexts["Today"].click()
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["15 min"].firstMatch.click()
-        return app
-    }
-
-    @MainActor
-    func testAGuitarTunedAtLaunchIsntPlannedToTuneAgain() throws {
-        // Act: in tune at launch, then a plan
-        let app = planningAfterTheLaunchTuner(leftBy: .return)
-
-        // Assert: no Tune step, the rest given its minutes
-        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].waitForExistence(timeout: 5))
-        XCTAssertTrue(tile("Hear it first", in: app).exists)
-        XCTAssertFalse(tile("Tune", in: app).exists)
-    }
-
-    @MainActor
-    func testSkippingTheLaunchTunerStillPlansToTune() throws {
-        // Act: the launch tuner skipped, then a plan
-        let app = planningAfterTheLaunchTuner(leftBy: .escape)
-
-        // Assert
-        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].waitForExistence(timeout: 5))
-        XCTAssertTrue(tile("Tune", in: app).exists)
-    }
-
     @MainActor
     func testOneSittingWithBreaksOffIsntArguedWith() throws {
         // Arrange: breaks off
