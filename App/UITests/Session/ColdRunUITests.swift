@@ -198,13 +198,14 @@ final class ColdRunUITests: XCTestCase {
         // Assert: nothing recorded until Play, which it says
         XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Stop Recording"].exists)
+        XCTAssertFalse(Self.playheadIntoTheSong(in: app).exists)
 
         // Act: Play, by its key, and into the song past its count-in
         app.typeKey(" ", modifierFlags: [])
 
         // Assert: recording from the count-in on
         XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
-        XCTAssertTrue(Self.text("0:02", in: app).waitForExistence(timeout: 20))
+        XCTAssertTrue(Self.playheadIntoTheSong(in: app).waitForExistence(timeout: 20))
 
         // Act: the run is marked
         app.typeKey(.return, modifierFlags: [])
@@ -225,7 +226,7 @@ final class ColdRunUITests: XCTestCase {
         XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
         app.typeKey(" ", modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
-        XCTAssertTrue(Self.text("0:02", in: app).waitForExistence(timeout: 20))
+        XCTAssertTrue(Self.playheadIntoTheSong(in: app).waitForExistence(timeout: 20))
 
         // Act: the song in another key, which isn't the run the take is for
         app.buttons["Raise Key"].click()
@@ -256,6 +257,18 @@ final class ColdRunUITests: XCTestCase {
     private static func text(_ said: String, in app: XCUIApplication) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", said, said))
             .firstMatch
+    }
+
+    /// The playhead's time once the song is two seconds in, read as any
+    /// time from 0:02 to 0:59: waiting for "0:02" alone missed the one
+    /// second it showed on a slow runner. The only other time shown is
+    /// the 64-second song's length, 1:04.
+    @MainActor
+    private static func playheadIntoTheSong(in app: XCUIApplication) -> XCUIElement {
+        let time = "0:(0[2-9]|[1-5][0-9])"
+        return app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", time, time)
+        ).firstMatch
     }
 
     /// What the coach says once a run for the teacher is armed.
