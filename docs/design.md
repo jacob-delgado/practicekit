@@ -1820,7 +1820,8 @@ read as written.
   sharp note, F♯ Dorian's D♯, reads as a contradiction; its dot in the
   Degrees view, its diamond and the legend all mark it ♮6); Play
   the Sound repeats the same until it's answered. And what makes each
-  one; in the day's order, so the order never names it either), *Your songs*, *Fretboard* (the natural notes to
+  one; in the day's order, so the order never names it either),
+  *Fretboard* (the natural notes to
   fret 12, an open string named by its number, in an order of the day so
   no answer follows from the one before; the cards due first, those
   missed lately before the rest, then the new ones from the low E string
