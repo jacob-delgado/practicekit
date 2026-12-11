@@ -2315,7 +2315,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Case, Chorus: 5 clean in a row at 90 BPM", the clean runs the
   person's own rule asks for), only that part's reps counting. A tempo
   is said beside what it is measured against: "Whole song: best held 84
-  BPM, full speed 92 BPM".
+  BPM, full speed 92 BPM". A goal suggested by mistake is taken back
+  before sending by its Remove button, the Delete key once its row is
+  clicked, or *Remove Goal* in its shortcut menu.
 - **Reply:** comments go into the journal, one on all the report's days
   with those days, above them; each suggested goal and progress mark is
   accepted or declined by the person, a goal said with its date ("Ms. Lee

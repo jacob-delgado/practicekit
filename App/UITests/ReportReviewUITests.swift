@@ -99,6 +99,47 @@ final class ReportReviewUITests: XCTestCase {
             ).firstMatch.waitForExistence(timeout: 5))
     }
 
+    /// A goal suggested by mistake is taken back by its button, or by
+    /// the Delete key once it is clicked.
+    @MainActor
+    func testASuggestedGoalIsRemovedByItsButtonOrTheDeleteKey() throws {
+        // Arrange: two goals in words suggested
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        let suggest = review.buttons["Suggest a Goal…"]
+        XCTAssertTrue(suggest.waitForExistence(timeout: 10))
+        for words in ["Verse by heart", "Chorus with the click"] {
+            suggest.click()
+            XCTAssertTrue(app.popovers.textFields["Goal"].waitForExistence(timeout: 5))
+            app.typeText(words)
+            app.typeKey(.return, modifierFlags: [])
+        }
+        let goal = { (words: String) in
+            review.staticTexts.matching(
+                NSPredicate(
+                    format: "label ENDSWITH %@ OR value ENDSWITH %@", ": \(words)", ": \(words)")
+            ).firstMatch
+        }
+        XCTAssertTrue(goal("Chorus with the click").waitForExistence(timeout: 5))
+
+        // Act: one by its button
+        review.buttons["Remove Verse by heart"].click()
+
+        // Assert
+        XCTAssertTrue(goal("Verse by heart").waitForNonExistence(timeout: 5))
+
+        // Act: the other clicked, then Delete
+        goal("Chorus with the click").click()
+        app.typeKey(.delete, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(goal("Chorus with the click").waitForNonExistence(timeout: 5))
+    }
+
     /// A number typed for one kind isn't one for another.
     @MainActor
     func testANumberTypedForOneKindIsClearedForAnother() throws {
