@@ -15,10 +15,12 @@ extension PracticeReport {
             .compactMap { $0 }
     }
 
-    /// "Practiced on 4 days: 95 of 120 min".
+    /// "Practiced on 4 days: 95 of 120 min", the seconds added before
+    /// they are rounded: four sittings of 7 min 30 s are 30 min, not 32.
     private func practiceLine(calendar: Calendar) -> String {
         let days = Set(sessions.map { calendar.startOfDay(for: $0.startedAt) }).count
-        let practiced = sessions.map(\.practicedMinutes).reduce(0, +)
+        let seconds = sessions.map { $0.practicedSeconds ?? Double($0.practicedMinutes) * 60 }
+        let practiced = Int((seconds.reduce(0, +) / 60).rounded())
         let planned = sessions.map(\.plannedMinutes).reduce(0, +)
         return "Practiced on \(days) \(days == 1 ? "day" : "days"): \(practiced) of \(planned) min"
     }

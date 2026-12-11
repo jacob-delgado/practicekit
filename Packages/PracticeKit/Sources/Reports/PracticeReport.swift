@@ -23,6 +23,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public let startedAt: Date
         /// Minutes planned and practiced (pauses left out).
         public let plannedMinutes: Int, practicedMinutes: Int
+        /// The seconds practiced, pauses left out, which add up where
+        /// rounded minutes would not; nil in a report from before they were
+        /// kept.
+        public var practicedSeconds: Double?
         /// The song, by its name, if it had one.
         public let song: String?
         /// Its steps.
@@ -307,6 +311,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 id: session.id, startedAt: session.startedAt,
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
+                practicedSeconds: session.practicedSeconds ?? 0,
                 song: session.songPath.map { URL(filePath: $0).lastPathComponent },
                 steps: try session.orderedSteps.map { step in
                     var shared = try Step(step, titled: titles[step.order], in: journal)
