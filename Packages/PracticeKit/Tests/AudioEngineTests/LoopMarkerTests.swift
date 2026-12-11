@@ -15,6 +15,28 @@ struct LoopMarkerTests {
         #expect(marker == .looping(10...18))
     }
 
+    @Test func aStartMarkedIsReadUntilItsEnd() {
+        // Arrange
+        var marker = LoopMarker.none
+
+        // Act
+        marker.markStart(at: 12)
+
+        // Assert
+        #expect(marker.markedStart == 12)
+    }
+
+    @Test func aLoopHasNoStartWaiting() {
+        // Arrange
+        var marker = LoopMarker.startMarked(10)
+
+        // Act
+        marker.markEnd(at: 18)
+
+        // Assert
+        #expect(marker.markedStart == nil)
+    }
+
     @Test func anEndWithNoStartLoopsFromTheBeginning() {
         // Arrange
         var marker = LoopMarker.none
