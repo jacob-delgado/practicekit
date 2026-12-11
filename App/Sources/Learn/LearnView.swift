@@ -10,7 +10,7 @@ struct LearnView: View {
     @Environment(ScaleListener.self) private var listener
     @Bindable var model: LearnModel
     let person: Person?
-    /// The library's songs, for "Your songs with these notes".
+    /// The library's songs, for a key's lists of them.
     var songs: [Song] = []
     /// Opens a song.
     var openSong: (Song) -> Void = { _ in }
