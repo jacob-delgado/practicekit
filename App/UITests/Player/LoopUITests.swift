@@ -97,7 +97,7 @@ final class LoopUITests: XCTestCase {
         let banner = app.descendants(matching: .any)["Library problem"]
         XCTAssertTrue(banner.waitForExistence(timeout: 10))
         app.buttons["Play"].click()
-        XCTAssertTrue(Self.clockMoved(in: app))
+        XCTAssertTrue(Self.songMoved(in: app))
         app.typeKey("]", modifierFlags: [])
 
         // Act: save it as a section
@@ -154,6 +154,17 @@ final class LoopUITests: XCTestCase {
     /// Whether the play clock shows a time past the start: waiting for one
     /// exact second can miss it between accessibility snapshots.
     @MainActor
+    /// Whether the song has left its start, read from the position slider,
+    /// which stays moved once a four-second song has played to its end: a
+    /// slow runner can look after the whole song, past the moment
+    /// ``clockMoved(in:)`` reads. `]` there loops the whole song.
+    private static func songMoved(in app: XCUIApplication) -> Bool {
+        let moved = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "normalizedSliderPosition > 0"),
+            object: app.sliders["Song position"])
+        return XCTWaiter().wait(for: [moved], timeout: 5) == .completed
+    }
+
     private static func clockMoved(in app: XCUIApplication) -> Bool {
         app.staticTexts.matching(
             NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
