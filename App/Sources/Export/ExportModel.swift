@@ -43,9 +43,16 @@ final class ExportModel {
     private(set) var plan: ExportPlan?
     private var work: Task<Void, Never>?
     private let library: LibraryLocation
+    private let count: Count
 
-    init(library: LibraryLocation) {
+    /// Counts what an export of some songs will make, reading their
+    /// folders: ``SongExporter/plan(_:in:options:)``, or a preview's.
+    typealias Count =
+        @Sendable (ExportPlan.Songs, LibraryLocation, SongExporter.Options) async -> ExportPlan
+
+    init(library: LibraryLocation, count: @escaping Count = SongExporter.plan) {
         self.library = library
+        self.count = count
     }
 
     /// Opens the sheet ready for a new export of the chosen song (the sheet
@@ -56,10 +63,12 @@ final class ExportModel {
         isPresented = true
     }
 
-    /// The songs to export: the chosen one, or every song that can play.
+    /// The songs to export: the chosen one, or every song that can play,
+    /// with how many can't.
     private func targets(selected: Song?, all songs: [Song]) -> ExportPlan.Songs {
         if scope == .song, let selected { return .chosen(selected) }
-        return .every(songs.filter(\.isPlayable))
+        let playable = songs.filter(\.isPlayable)
+        return .every(playable, cantPlay: songs.count - playable.count)
     }
 
     /// Counts what the export will make with the choices made, saying
@@ -67,8 +76,7 @@ final class ExportModel {
     /// dropped.
     func countFiles(selected: Song?, all songs: [Song]) async {
         plan = nil
-        let counted = await SongExporter.plan(
-            targets(selected: selected, all: songs), in: library, options: options())
+        let counted = await count(targets(selected: selected, all: songs), library, options())
         guard !Task.isCancelled else { return }
         plan = counted
     }
@@ -101,7 +109,7 @@ final class ExportModel {
 
     /// Exports `song`'s mixes, in standard tuning if it was recorded
     /// down-tuned or with a capo (transpose.txt is read once, into its
-    /// tuning), and returns how many files were made.
+    /// tuning), and returns how many mixes were made.
     private func export(_ song: Song, _ base: SongExporter.Options) async throws -> Int {
         let options: SongExporter.Options
         do {
@@ -172,11 +180,34 @@ final class ExportModel {
 
 extension ExportModel {
     /// The sheet's model already in `state`, for previews: its library is
-    /// the sample songs' (``PreviewLibrary/folder``), and nothing is
-    /// exported.
-    static func preview(_ state: State = .choosing) -> ExportModel {
-        let model = ExportModel(library: LibraryLocation(folder: PreviewLibrary.folder))
+    /// the sample songs' (``PreviewLibrary/folder``), whose folders it
+    /// counts as holding no mixes yet, the first `retuned` songs not in
+    /// standard tuning; and nothing is exported.
+    static func preview(_ state: State = .choosing, retuned: Int = 0) -> ExportModel {
+        let count: Count = { songs, _, options in
+            previewPlan(songs, options: options, retuned: retuned)
+        }
+        let model = ExportModel(
+            library: LibraryLocation(folder: PreviewLibrary.folder), count: count)
         model.state = state
         return model
+    }
+
+    /// What exporting `songs` makes when none of their mixes is made yet,
+    /// counted from the recipes as ``SongExporter`` makes them.
+    private nonisolated static func previewPlan(
+        _ songs: ExportPlan.Songs, options: SongExporter.Options, retuned: Int
+    ) -> ExportPlan {
+        let speeds = options.slowerSpeeds.count
+        let perSong = { (recipes: [MixRecipe]) in
+            recipes.count + recipes.filter(\.isSlowed).count * speeds
+        }
+        let retunedSongs = min(retuned, songs.all.count)
+        let toMake =
+            perSong(MixRecipe.all) * songs.all.count
+            + perSong(MixRecipe.all.filter(\.isTransposed)) * retunedSongs
+        return ExportPlan(
+            songs: songs, slowerSpeeds: options.slowerSpeeds, toMake: toMake,
+            retuned: retunedSongs)
     }
 }

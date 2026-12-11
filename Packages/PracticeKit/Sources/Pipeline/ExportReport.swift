@@ -1,6 +1,7 @@
+import Foundation
 import Library
 
-/// What an export of one song or many came to: the files made, the songs
+/// What an export of one song or many came to: the mixes made, the songs
 /// that couldn't be exported, and whether the person stopped it. One song's
 /// failure doesn't stop the rest.
 public struct ExportReport: Equatable, Sendable {
@@ -30,54 +31,77 @@ public struct ExportReport: Equatable, Sendable {
         wasStopped = true
     }
 
-    /// What it came to, in a sentence: "Made 12 files.", "Every mix was
-    /// already there.", or that it was stopped.
+    /// What it came to, in a sentence: "Made 12 mixes.", "Every mix was
+    /// already there.", or that it was stopped. Each file is a mix, as the
+    /// sheet and its progress count them.
     public var summary: String {
-        let files = "\(filesMade) \(filesMade == 1 ? "file" : "files")"
+        let mixes = ExportPlan.mixes(filesMade)
         if wasStopped {
             return filesMade == 0
-                ? "Stopped before any files were made." : "Stopped after making \(files)."
+                ? "Stopped before any mixes were made." : "Stopped after making \(mixes)."
         }
-        if filesMade > 0 { return "Made \(files)." }
-        return problems.isEmpty ? "Every mix was already there." : "No files were made."
+        if filesMade > 0 { return "Made \(mixes)." }
+        return problems.isEmpty ? "Every mix was already there." : "No mixes were made."
     }
 }
 
 /// What an export of one song or many will make, counted before it
-/// begins, to say how many files and where they go.
+/// begins, to say how many mixes, what they are, and where they go.
 public struct ExportPlan: Equatable, Sendable {
     /// The songs exported: the one chosen, or every song that can play.
     public enum Songs: Equatable, Sendable {
         case chosen(Song)
-        case every([Song])
+        /// Every song that can play, and how many can't, left out.
+        case every([Song], cantPlay: Int = 0)
 
         /// Each song exported.
         public var all: [Song] {
             switch self {
             case .chosen(let song): [song]
-            case .every(let songs): songs
+            case .every(let songs, _): songs
             }
         }
     }
 
     /// The songs exported.
     public let songs: Songs
-    /// The files it will make.
+    /// The speeds below full that the slowed mixes are also made at.
+    public let slowerSpeeds: [Double]
+    /// The mixes it will make, each a file.
     public private(set) var filesToMake = 0
-    /// The files already made, which it keeps.
+    /// The mixes already made, which it keeps.
     public private(set) var filesKept = 0
     /// The songs whose files couldn't be read to count them: their tuning
     /// or their mixes folder. Their export says what to do.
     public private(set) var songsUncounted = 0
+    /// The songs counted that aren't in standard tuning, whose mixes are
+    /// made in standard tuning too.
+    public private(set) var songsRetuned = 0
 
-    init(songs: Songs) {
+    init(songs: Songs, slowerSpeeds: [Double]) {
         self.songs = songs
+        self.slowerSpeeds = slowerSpeeds
     }
 
-    /// Counts a song that will make `toMake` files and keep `kept`.
-    mutating func add(toMake: Int, kept: Int) {
+    /// A plan counted elsewhere, as given: for a preview, which counts
+    /// nothing on disk.
+    public init(
+        songs: Songs, slowerSpeeds: [Double], toMake: Int, kept: Int = 0, retuned: Int = 0,
+        uncounted: Int = 0
+    ) {
+        self.init(songs: songs, slowerSpeeds: slowerSpeeds)
+        filesToMake = toMake
+        filesKept = kept
+        songsRetuned = retuned
+        songsUncounted = uncounted
+    }
+
+    /// Counts a song that will make `toMake` mixes and keep `kept`, in
+    /// standard tuning too when `isRetuned`.
+    mutating func add(toMake: Int, kept: Int, isRetuned: Bool) {
         filesToMake += toMake
         filesKept += kept
+        if isRetuned { songsRetuned += 1 }
     }
 
     /// Notes a song whose files couldn't be read to count them.
@@ -85,28 +109,19 @@ public struct ExportPlan: Equatable, Sendable {
         songsUncounted += 1
     }
 
-    /// What it will make and where, in plain words: "Makes 12 files of
-    /// Harbor Road: practice mixes…".
+    /// Whether exporting would make nothing: every mix is made already, or
+    /// there is no song. A song whose files couldn't be counted may still
+    /// make some.
+    public var makesNothing: Bool { filesToMake == 0 && songsUncounted == 0 }
+
+    /// What it will make and where, in plain words: "Makes 12 mixes of
+    /// Harbor Road: no guitar, guitar quiet…".
     public var sentence: String {
-        let songCount = songs.all.count
-        guard songCount > 0 else {
-            return "There are no songs to export yet. Import a song first."
-        }
-        let what: String
-        let place: String
-        switch songs {
-        case .chosen(let song):
-            what = song.name
-            place = "They go in “mixes” in the song's folder in your library."
-        case .every:
-            what = songCount == 1 ? "your song" : "your \(songCount) songs"
-            place = "Each song's go in “mixes” in its folder in your library."
-        }
+        guard !songs.all.isEmpty else { return noSongs }
         var sentences: [String] = []
         if filesToMake > 0 {
-            sentences.append(
-                "Makes \(Self.files(filesToMake)) of \(what): practice mixes, each leaving out "
-                    + "or turning down some instruments.")
+            sentences.append("Makes \(Self.mixes(filesToMake)) of \(what): \(made).")
+            if songsRetuned > 0 { sentences.append(inStandardTuning) }
             if filesKept > 0 { sentences.append("Keeps the \(filesKept) already made.") }
             sentences.append(place)
         } else if filesKept > 0 {
@@ -123,7 +138,66 @@ public struct ExportPlan: Equatable, Sendable {
         return sentences.joined(separator: " ")
     }
 
-    private static func files(_ count: Int) -> String {
-        "\(count) \(count == 1 ? "file" : "files")"
+    /// Why there is nothing to export: no songs, or none that can play.
+    private var noSongs: String {
+        guard case .every(_, let cantPlay) = songs, cantPlay > 0 else {
+            return "There are no songs to export yet. Import a song first."
+        }
+        return "No song can play yet, so there's nothing to export. Import a song, or import "
+            + "one again whose separated tracks are missing."
+    }
+
+    /// The song chosen, or "your 3 songs", "that can play" when some can't.
+    private var what: String {
+        switch songs {
+        case .chosen(let song): return song.name
+        case .every(let songs, let cantPlay):
+            let yours = songs.count == 1 ? "your song" : "your \(songs.count) songs"
+            return cantPlay > 0 ? "\(yours) that can play" : yours
+        }
+    }
+
+    /// Where the mixes go.
+    private var place: String {
+        switch songs {
+        case .chosen: "They go in “mixes” in the song's folder in your library."
+        case .every: "Each song's mixes go in “mixes” in its folder in your library."
+        }
+    }
+
+    /// Each mix in plain words, the slowed first, and the speeds they are
+    /// also made at: "no guitar, guitar quiet, …; the first four also at
+    /// 75% speed".
+    private var made: String {
+        let slowed = MixRecipe.all.filter(\.isSlowed)
+        let mixes = (slowed + MixRecipe.all.filter { !$0.isSlowed }).map(\.said)
+        let list = mixes.formatted(.list(type: .and))
+        let speeds = slowerSpeeds.filter { $0 != 1 }
+        guard !speeds.isEmpty else { return list }
+        let first = NumberFormatter.localizedString(
+            from: slowed.count as NSNumber, number: .spellOut)
+        let percents = speeds.map { "\(Int(($0 * 100).rounded()))%" }
+        return "\(list); the first \(first) also at \(percents.formatted(.list(type: .and))) speed"
+    }
+
+    /// What songs not in standard tuning add: their mixes again in
+    /// standard tuning, all but those of drums alone.
+    private var inStandardTuning: String {
+        let mixes = "each mix but \(Self.untransposed)"
+        if case .chosen = songs {
+            return "It isn't in standard tuning, so \(mixes) is made in standard tuning too."
+        }
+        return songsRetuned == 1
+            ? "The song not in standard tuning gets \(mixes) in standard tuning too."
+            : "The \(songsRetuned) songs not in standard tuning get \(mixes) in standard tuning too."
+    }
+
+    /// The mixes never made in another key: "drums only".
+    private static let untransposed = MixRecipe.all.filter { !$0.isTransposed }.map(\.said)
+        .formatted(.list(type: .and))
+
+    /// "1 mix", "12 mixes".
+    static func mixes(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "mix" : "mixes")"
     }
 }

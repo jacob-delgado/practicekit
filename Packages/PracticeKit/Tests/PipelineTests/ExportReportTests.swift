@@ -2,7 +2,7 @@ import Pipeline
 import Testing
 
 struct ExportReportTests {
-    @Test func filesMadeAreCountedAcrossSongs() {
+    @Test func mixesMadeAreCountedAcrossSongs() {
         // Arrange
         var report = ExportReport()
 
@@ -11,7 +11,7 @@ struct ExportReportTests {
         report.add(filesMade: 4)
 
         // Assert
-        #expect(report.summary == "Made 12 files.")
+        #expect(report.summary == "Made 12 mixes.")
     }
 
     @Test func nothingMadeAndNothingWrongMeansEveryMixWasThere() {
@@ -26,8 +26,8 @@ struct ExportReportTests {
     }
 
     @Test(arguments: [
-        (0, "Stopped before any files were made."), (1, "Stopped after making 1 file."),
-        (3, "Stopped after making 3 files."),
+        (0, "Stopped before any mixes were made."), (1, "Stopped after making 1 mix."),
+        (3, "Stopped after making 3 mixes."),
     ])
     func aStoppedExportSaysSo(made: Int, summary: String) {
         // Arrange
@@ -50,7 +50,7 @@ struct ExportReportTests {
         report.add(filesMade: 8)
 
         // Assert
-        #expect(report.summary == "Made 8 files.")
+        #expect(report.summary == "Made 8 mixes.")
         #expect(report.problems == ["Harbor Road could not be exported."])
     }
 
@@ -62,6 +62,6 @@ struct ExportReportTests {
         report.add(problem: "Harbor Road could not be exported.")
 
         // Assert
-        #expect(report.summary == "No files were made.")
+        #expect(report.summary == "No mixes were made.")
     }
 }
