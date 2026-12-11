@@ -81,4 +81,10 @@ extension PlayerModel {
         else { return nil }
         return easiest
     }
+
+    /// Whether the Key control already offers a capo on `fret`, so a guide
+    /// that would offer the same says so without a second button.
+    func offersBesideKey(capo fret: Int) -> Bool {
+        capoForTheKey?.fret == fret
+    }
 }
