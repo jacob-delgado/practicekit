@@ -16,7 +16,8 @@ final class LooperModel {
 
     /// Off; on, in the rig's engine; or paused as the rig stopped, and
     /// why, its layers kept for the rig playing again, the layer armed or
-    /// being recorded then left out.
+    /// being recorded then left out. Read from the rig's state and the
+    /// looper's own ``LooperPower``, never kept apart from them.
     enum Power: Equatable {
         case off, on
         case paused(PauseReason, droppedLayer: Bool)
@@ -48,7 +49,9 @@ final class LooperModel {
     var throughRig = true {
         didSet { play.captureLooper(wet: throughRig) }
     }
-    private(set) var power = Power.off
+    /// Whether the looper is in the rig, and what the rig's last stop left
+    /// out; whether it plays or waits is the rig's to say.
+    private(set) var engagement = LooperPower.off
     private(set) var phase = LoopTrack.Phase.empty
     private(set) var layers = 0
     private(set) var beat = 0
@@ -60,11 +63,28 @@ final class LooperModel {
     @ObservationIgnored private var polling: Task<Void, Never>?
     /// Under UI test there is no engine: a track rendered here keeps time.
     @ObservationIgnored private var offlineTrack: LoopTrack?
+    /// Follows the rig as it plays and stops, for as long as the looper is.
+    @ObservationIgnored private var following: Task<Void, Never>?
 
     init(play: PlayModel, offline: Bool) {
         self.play = play
         self.offline = offline
-        play.onRigChange = { [weak self] in self?.follow($0) }
+        following = followRig()
+    }
+
+    isolated deinit {
+        following?.cancel()
+    }
+
+    /// Off, on or paused, and why: in the rig, it plays while the rig
+    /// plays and waits while it doesn't, as the rig's state says.
+    var power: Power {
+        guard case .engaged(let droppedLayer) = engagement else { return .off }
+        return switch play.state {
+        case .playing: .on
+        case .stopped: .paused(.turnedOff, droppedLayer: droppedLayer)
+        case .unavailable(let problem): .paused(.cantPlay(problem), droppedLayer: droppedLayer)
+        }
     }
 
     /// What Play's top button switches, in its words: "Amp", or "Sound".
@@ -81,7 +101,7 @@ final class LooperModel {
     }
 
     /// Whether it is on, playing or paused.
-    var isOn: Bool { power != .off }
+    var isOn: Bool { engagement.isOn }
 
     /// Whether the loop can change tempo or length: not once recorded.
     var isEmpty: Bool { phase == .empty && layers == 0 }
@@ -89,7 +109,7 @@ final class LooperModel {
     /// Starts the looper (and playing, if it wasn't). A rig that can't
     /// start leaves it off, Play saying why.
     func start() {
-        guard power == .off else { return }
+        guard !isOn else { return }
         if !play.isPlaying { play.toggle() }
         guard play.isPlaying else { return }
         let rate = play.outputSampleRate
@@ -100,10 +120,13 @@ final class LooperModel {
             self.looper = looper
             play.attach(looper, wet: throughRig)
         }
-        // A rig whose engine couldn't start again once rewired stopped,
-        // Play saying why: with nothing recorded, the looper stays off.
-        guard play.isPlaying else { return takeOut() }
-        power = .on
+        do {
+            try engagement.start(rigPlaying: play.isPlaying)
+        } catch {
+            // A rig whose engine couldn't start again once rewired stopped,
+            // Play saying why: with nothing recorded, the looper stays off.
+            return takeOut()
+        }
         sendBacking()
         sendControl()
         poll()
@@ -111,10 +134,12 @@ final class LooperModel {
 
     /// Stops the looper and empties it, as asked or as Play is left.
     func stop() {
-        guard power != .off else { return }
-        // Off first: taking the looper out can stop the rig, which would
-        // pause the looper.
-        power = .off
+        do {
+            try engagement.stop()
+        } catch {
+            // Off already: nothing in the rig to take out.
+            return
+        }
         takeOut()
     }
 
@@ -128,45 +153,48 @@ final class LooperModel {
         layers = 0
     }
 
-    /// Follows the rig the looper plays in: it pauses as the rig stops,
-    /// says why while it can't play, and plays on as it starts.
-    private func follow(_ rig: PlayModel.State) {
-        switch (power, rig) {
-        case (.off, _), (.on, .playing): break
-        case (.paused, .playing): resume()
-        case (.on, .stopped): pause(because: .turnedOff)
-        case (.on, .unavailable(let problem)): pause(because: .cantPlay(problem))
-        case (.paused(_, let droppedLayer), .stopped):
-            power = .paused(.turnedOff, droppedLayer: droppedLayer)
-        case (.paused(_, let droppedLayer), .unavailable(let problem)):
-            power = .paused(.cantPlay(problem), droppedLayer: droppedLayer)
+    /// Follows the rig the looper plays in, as its playing changes: the
+    /// looper pauses as it stops and plays on as it starts. Observed, not
+    /// told: the rig changes on its own (Play's button, a pedal, its input
+    /// lost) and while the looper takes itself in or out, and the looper
+    /// reads whether it is on from the rig, so either can change first.
+    private func followRig() -> Task<Void, Never> {
+        let play = play
+        return Task { [weak self, weak play] in
+            var wasPlaying = play?.isPlaying ?? false
+            for await isPlaying in Observations({ [weak play] in play?.isPlaying ?? false }) {
+                guard let self else { return }
+                guard isPlaying != wasPlaying else { continue }
+                wasPlaying = isPlaying
+                if isPlaying { rigStarted() } else { rigStopped() }
+            }
         }
     }
 
-    /// The rig stopped for `reason`: the loop's clock stops with its
-    /// engine, so the looper pauses, keeping its layers, and leaves out the
-    /// layer armed or being recorded, which the guitar no longer reaches.
-    private func pause(because reason: PauseReason) {
-        polling?.cancel()
+    /// The rig stopped: the loop's clock stops with its engine, so the
+    /// looper pauses, keeping its layers, and leaves out the layer armed or
+    /// being recorded, which the guitar no longer reaches.
+    private func rigStopped() {
         // The engine has stopped, so the looper's own reading is final,
         // where the last poll's can be one poll old: a layer finished or a
         // Record armed since.
         readLooper()
-        let isRecording = phase == .armed || phase == .recording
-        power = .paused(reason, droppedLayer: isRecording)
+        guard engagement.rigStopped(at: phase) else { return }
+        polling?.cancel()
         // A Record asked since the last poll is left out too.
         control.recordsDropped = control.record
         sendControl()
-        if isRecording { phase = layers > 0 ? .looping : .empty }
+        guard case .paused(let reason, let droppedLayer) = power else { return }
+        if droppedLayer { phase = layers > 0 ? .looping : .empty }
         AccessibilityNotification.Announcement(
             reason.announcement(
-                droppedLayer: isRecording, layers: layers, switchName: rigSwitchName)
+                droppedLayer: droppedLayer, layers: layers, switchName: rigSwitchName)
         ).post()
     }
 
     /// The rig plays again: the loop plays on from where it paused.
-    private func resume() {
-        power = .on
+    private func rigStarted() {
+        guard engagement.rigStarted() else { return }
         poll()
     }
 
@@ -221,8 +249,12 @@ final class LooperModel {
                 if let track = offlineTrack {
                     let frames = Int(Date.now.timeIntervalSince(last) * track.sampleRate)
                     last = .now
-                    var silence = [Float](repeating: 0, count: max(frames, 0))
-                    silence.withUnsafeMutableBufferPointer { track.render(control, into: $0) }
+                    // Its clock stops with the rig's at once, before the
+                    // looper hears the rig stopped and stops polling.
+                    if play.isPlaying {
+                        var silence = [Float](repeating: 0, count: max(frames, 0))
+                        silence.withUnsafeMutableBufferPointer { track.render(control, into: $0) }
+                    }
                 }
                 readLooper()
             }
