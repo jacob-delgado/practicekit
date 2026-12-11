@@ -1905,7 +1905,10 @@ suggestion the user takes is recorded.
   chord changes per minute per pair, each pair its own color and shape;
   best times to practice (day × time of
   day, blank where no practice; each rep read against how clean its piece
-  usually goes, so a hard piece doesn't mark down the time it's played;
+  usually goes, so a hard piece doesn't mark down the time it's played,
+  and the legend says so, "Less clean than usual" to "Cleaner than
+  usual", not "0%–100% clean", with "Colors allow for hard pieces: a
+  song you often miss won't make its time look bad.";
   each cell with its reps, as one rep at 100% says less than forty; drawn
   once 5 slots have reps, as *What we noticed* waits for);
   flash cards (reviewed, right first time,

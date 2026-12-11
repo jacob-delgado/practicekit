@@ -78,13 +78,13 @@ struct BestTimesChart: View {
             "When your reps go cleanest shows here once you've practiced at \(soFar.needed) different times of the week, a day and a part of the day each: \(soFar.said("times"))."
     }
 
-    /// The scale, with its unit, what gray means, and that each rep is
-    /// read against its piece.
+    /// The scale, what gray means, and that each rep is read against its
+    /// piece.
     private var legend: some View {
         VStack(alignment: .leading, spacing: 4) {
             scale
             Text(
-                "Each number is the reps played then. Each piece is read against how clean it usually goes, so a hard one doesn't mark down the time you play it."
+                "Each number is the reps played then. Colors allow for hard pieces: a song you often miss won't make its time look bad."
             )
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -94,15 +94,18 @@ struct BestTimesChart: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// From less clean to cleaner than usual: each cell is read against
+    /// how clean its pieces usually go, so "0%–100% clean" said what the
+    /// colors don't.
     private var scale: some View {
         HStack(spacing: 16) {
             HStack(spacing: 6) {
-                Text("0%")
+                Text("Less clean than usual")
                 LinearGradient(gradient: Self.ramp, startPoint: .leading, endPoint: .trailing)
                     .frame(width: 80, height: 8)
                     .clipShape(.capsule)
                     .accessibilityHidden(true)
-                Text("100% clean")
+                Text("Cleaner than usual")
             }
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 2).fill(Self.noPractice)
