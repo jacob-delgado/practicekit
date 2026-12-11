@@ -40,13 +40,6 @@ struct ClickControls: View {
             .fixedSize()
             toggle
         }
-        // A song's beats take over a metronome running beside it as it
-        // plays, or as they're found while it plays: a steady click would
-        // fight a band that drifts.
-        .onChange(of: songPlaysOnBeats) { _, songClicks in
-            guard songClicks else { return }
-            click.songStartedPlaying()
-        }
         .task(id: metronome.isRunning) {
             while metronome.isRunning, !Task.isCancelled {
                 metronome.pollBeat()
@@ -55,11 +48,6 @@ struct ClickControls: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Metronome")
-    }
-
-    /// Whether the song beside the click plays on its found beats.
-    private var songPlaysOnBeats: Bool {
-        click.player?.isPlaying == true && click.player?.hasBeats == true
     }
 
     /// The song's own click, which its speed sets, when the bar shows it.

@@ -72,8 +72,9 @@ struct Click {
         make(handOff.songClickSet(on: on))
     }
 
-    /// The song started playing on its beats: its click takes over from a
-    /// metronome running beside it.
+    /// The song started playing on its beats, or they were found as it
+    /// plays: its click takes over from a metronome running beside it, in
+    /// the same call (``MetronomeModel/open(_:)``).
     func songStartedPlaying() {
         make(handOff.songStartedPlaying())
     }

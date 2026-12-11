@@ -244,7 +244,8 @@ struct ClickHandOffSequenceTests {
         }
 
         /// Play: a click played on while paused becomes the song's own,
-        /// and a song's beats take over from the metronome.
+        /// and a song's beats take over from the metronome, all in Play's
+        /// own call, as the app's Play does.
         mutating func play() {
             guard var playing = song else { return }
             playing.isPlaying = true
@@ -352,6 +353,25 @@ struct ClickHandOffSequenceTests {
         #expect(world.song?.click == .on)
         #expect(!world.metronomeIsRunning)
         #expect(world.heard == 1)
+    }
+
+    @Test func playBesideTheMetronomeHandsOverInPlaysOwnCall() {
+        // Arrange: the metronome started beside the song before its beats
+        // were found; the song paused, its click on
+        var world = World(song: .init(beatsFound: false, isPlaying: false, click: .on))
+        Event.press.happen(to: &world)
+        Event.beatsFound.happen(to: &world)
+        let paused = world
+
+        // Act
+        Event.play.happen(to: &world)
+
+        // Assert: the metronome until Play, the song's own from it, and
+        // nothing left for a later turn to switch
+        #expect(paused.metronomeIsRunning && paused.heard == 1)
+        #expect(!world.metronomeIsRunning)
+        #expect(world.songsIsHeard && world.heard == 1)
+        #expect(world.handOff.songStartedPlaying().isEmpty)
     }
 
     @Test func aStepsClickKeepsOnThroughPlayAndLeavesTheSongsAlone() {

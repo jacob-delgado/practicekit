@@ -272,8 +272,10 @@ public enum ClickHandOff: Equatable, Sendable {
 
     /// A song with found beats started playing, or its beats were found
     /// as it plays, beside a metronome running: the song's click takes
-    /// over, as two clicks would fight. A step's click with a tempo of its
-    /// own keeps on.
+    /// over, as two clicks would fight. Asked in the same call as Play,
+    /// before the song is heard, so the metronome stops as it starts and
+    /// the click never switches a beat or more into it. A step's click
+    /// with a tempo of its own keeps on.
     public func songStartedPlaying() -> [Change] {
         guard case .metronomeBesideASongWithBeats = self else { return [] }
         return [.stopMetronome, .turnSongClickOn]
