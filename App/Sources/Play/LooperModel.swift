@@ -45,15 +45,21 @@ final class LooperModel {
     init(play: PlayModel, offline: Bool) {
         self.play = play
         self.offline = offline
+        play.rigStopped = { [weak self] in self?.stop() }
     }
 
     /// Whether the loop can change tempo or length: not once recorded.
     var isEmpty: Bool { phase == .empty && layers == 0 }
 
-    /// Starts the looper (and playing, if it wasn't).
+    /// Starts the looper (and playing, if it wasn't). A rig that can't
+    /// start leaves it off, Play saying why.
     func start() {
         guard !isOn else { return }
         if !play.isPlaying { play.toggle() }
+        guard play.isPlaying else { return }
+        // On before attaching: a rig whose engine can't start again once
+        // rewired stops, and stops the looper with it.
+        isOn = true
         let rate = play.outputSampleRate
         if offline {
             offlineTrack = LoopTrack(sampleRate: rate)
@@ -62,19 +68,22 @@ final class LooperModel {
             self.looper = looper
             play.attach(looper, wet: throughRig)
         }
-        isOn = true
+        guard isOn else { return }
         sendBacking()
         sendControl()
         poll()
     }
 
+    /// Stops the looper, as asked or as the rig stops.
     func stop() {
         guard isOn else { return }
+        // Off first: taking the looper out can stop the rig, which stops
+        // the looper again.
+        isOn = false
         polling?.cancel()
         play.detachLooper()
         looper = nil
         offlineTrack = nil
-        isOn = false
         phase = .empty
         layers = 0
     }
