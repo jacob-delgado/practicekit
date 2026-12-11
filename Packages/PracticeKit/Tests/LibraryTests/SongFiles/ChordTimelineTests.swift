@@ -127,4 +127,23 @@ struct ChordTimelineTests {
         try ChordTimeline.remove(from: song.url)
         #expect(try ChordTimeline.load(from: song.url) == nil)
     }
+
+    /// Undoing a removal puts back what it took, the chord and a repeat of
+    /// the one before that it merged away, and keeps what changed since.
+    @Test func aRemovalPutBackKeepsWhatChangedSince() {
+        // Arrange: G C G, the C removed, so one long G, then a D added
+        var timeline = ChordTimeline(changes: [
+            .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("C")),
+            .init(time: 8, chord: Self.chord("G")),
+        ])
+        let gone = timeline.remove(1)
+        timeline.add(Self.chord("D"), at: 12)
+
+        // Act
+        timeline.putBack(gone)
+
+        // Assert
+        #expect(timeline.changes.map(\.chord.symbol) == ["G", "C", "G", "D"])
+        #expect(timeline.changes.map(\.time) == [0, 4, 8, 12])
+    }
 }

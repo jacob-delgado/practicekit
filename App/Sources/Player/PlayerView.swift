@@ -140,6 +140,7 @@ struct PlayerView: View {
                 model.saveNow()
                 // Undo can't show what it changed once the song is closed.
                 undoManager?.removeAllActions(withTarget: model)
+                undoManager?.removeAllActions(withTarget: model.chordLane)
                 if let editor = model.tempoEditor {
                     undoManager?.removeAllActions(withTarget: editor)
                 }

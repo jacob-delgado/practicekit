@@ -43,8 +43,12 @@ final class ChordLane {
         timeline = try ChordTimeline.load(from: folder)
     }
 
-    /// Finds a first draft from the guitar and bass, replacing what's here.
-    func findDraft(stems: StemFiles, key: KeyEstimate?, tuningOffset: Double) async {
+    /// Finds a first draft from the guitar and bass, replacing what's here:
+    /// a removal from the chords it replaces can't be undone on
+    /// `undoManager` into it.
+    func findDraft(
+        stems: StemFiles, key: KeyEstimate?, tuningOffset: Double, undoManager: UndoManager?
+    ) async {
         guard !isFinding, mayChange else { return }
         isFinding = true
         defer { isFinding = false }
@@ -63,6 +67,7 @@ final class ChordLane {
             return
         }
         keep(ChordTimeline(changes: guesses.map(Self.change)))
+        undoManager?.removeAllActions(withTarget: self)
     }
 
     /// Names the chord at `index` again.
@@ -72,11 +77,37 @@ final class ChordLane {
         keep(timeline)
     }
 
-    /// Removes the change at `index`.
-    func remove(_ index: Int) {
-        guard var timeline else { return }
-        timeline.remove(index)
+    /// Removes the change at `index`; Edit › Undo Remove Chord, on
+    /// `undoManager`, puts back what it took, keeping any change made
+    /// since, and Redo removes it again.
+    func remove(_ index: Int, undoingWith undoManager: UndoManager?) {
+        guard var timeline, timeline.changes.indices.contains(index) else { return }
+        let removed = timeline.changes[index]
+        let gone = timeline.remove(index)
         keep(timeline)
+        undoManager?.registerUndo(withTarget: self) { lane in
+            MainActor.assumeIsolated {
+                lane.putBack(gone, removing: removed, undoingWith: undoManager)
+            }
+        }
+        undoManager?.setActionName("Remove Chord")
+    }
+
+    private func putBack(
+        _ gone: [ChordTimeline.Change], removing removed: ChordTimeline.Change,
+        undoingWith undoManager: UndoManager?
+    ) {
+        var timeline = timeline ?? ChordTimeline()
+        timeline.putBack(gone)
+        keep(timeline)
+        // Registered while undoing, it is the redo.
+        undoManager?.registerUndo(withTarget: self) { lane in
+            MainActor.assumeIsolated {
+                guard let index = lane.timeline?.changes.firstIndex(of: removed) else { return }
+                lane.remove(index, undoingWith: undoManager)
+            }
+        }
+        undoManager?.setActionName("Remove Chord")
     }
 
     /// Starts `chord` at `time`.
