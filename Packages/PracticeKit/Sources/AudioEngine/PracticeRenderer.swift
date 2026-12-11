@@ -43,6 +43,8 @@ public final class PracticeRenderer {
     public private(set) var appliedSeekGeneration = 0
     private var appliedLoop: Range<Int>?
     private var click: SongClick
+    /// The song's click played on while it is paused.
+    private var preview: ClickPreview
     private var countIn: CountInVoice
     private var voice = TakeVoice()
     private var focus: BandFocus
@@ -111,6 +113,7 @@ public final class PracticeRenderer {
         fade = Fade(frames: fadeFrames)
         tail = JumpTail(frames: fadeFrames)
         click = SongClick(sampleRate: rate)
+        preview = ClickPreview(sampleRate: rate)
         countIn = CountInVoice(sampleRate: rate)
         focus = BandFocus(sampleRate: rate)
     }
@@ -122,6 +125,7 @@ public final class PracticeRenderer {
     /// thread with a list that is never replaced.
     public func use(_ beats: BeatList) {
         click.use(beats)
+        preview.use(beats)
     }
 
     /// Hands over the takes to play along; called on the render thread with
@@ -150,7 +154,14 @@ public final class PracticeRenderer {
         apply(control)
         heard = nil
         let wantsSound = control.isPlaying && halt == nil
-        if !wantsSound { countIn.pause() }
+        // Whole, after the song and its fade, like the count-in.
+        defer { preview.render(into: destination, frames: blockFrames, control: control) }
+        if wantsSound {
+            handOverIfPreviewing(control)
+        } else {
+            followPreview(control)
+            countIn.pause()
+        }
         let counted = wantsSound ? min(countIn.framesToSong, blockFrames) : 0
         // After the song, which the fade scales, so the clicks stay whole.
         defer { if wantsSound { countIn.render(into: destination, frames: blockFrames) } }
@@ -339,6 +350,41 @@ public final class PracticeRenderer {
 
 /// Taking up what the player changed since the last block.
 extension PracticeRenderer {
+    /// Starts or stops the click played on over the paused song, as
+    /// `control` asks: only with the song's click on and its beats in.
+    private func followPreview(_ control: PlaybackControl) {
+        guard control.previewsClick, control.clickVolume > 0, hasBeats else {
+            preview.stop()
+            return
+        }
+        preview.start(from: Int(timeline.heard(at: Double(emitted)).frame))
+    }
+
+    /// Play over the click played on while paused: the song starts where
+    /// it was heard, waiting so its own click's first lands on the next of
+    /// the click's, as a count-in with no clicks of its own, and its own
+    /// click carries on from there.
+    private func handOverIfPreviewing(_ control: PlaybackControl) {
+        guard preview.isClicking else { return }
+        let frame = Int(timeline.heard(at: Double(emitted)).frame)
+        let waiting = preview.handOver(toSongAt: frame, control: control)
+        do {
+            try transport.seek(to: frame)
+        } catch {
+            Self.playOn(refusing: error)
+            return
+        }
+        timeline.restart(at: frame, passes: transport.completedLoopPasses, output: emitted)
+        needsJump = true
+        fade.silence()
+        click.reset()
+        voice.reset()
+        countIn.start(
+            waiting > 0
+                ? CountIn(clicks: 0, firstClick: 0, spacing: 1, beatsPerBar: 1, songStarts: waiting)
+                : nil)
+    }
+
     /// What a seek or loop the transport refused needs: nothing. Playing
     /// carries on as it was, as nothing on the render thread can say so,
     /// and the player only asks for frames inside the song.
@@ -359,6 +405,7 @@ extension PracticeRenderer {
                 needsJump = true
                 fade.silence()
                 click.reset()
+                preview.stop()
                 countIn.start(seek.countIn)
                 voice.reset()
                 halt = transport.isAtEnd ? .endOfSong : nil
