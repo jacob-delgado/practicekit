@@ -168,4 +168,13 @@ struct KeyTests {
         // Act & Assert
         #expect(!one.pairsWell(with: other))
     }
+
+    @Test(arguments: [(0, 7, 1), (0, 5, -1), (7, 8, -5), (0, 6, -6), (5, 7, 2), (7, 7, 0)])
+    func theCircleTurnsTheShortWayFromOneKeyToAnother(from: Int, to: Int, places: Int) {
+        // Act: C to G one place clockwise, C to F one back, G to A♭ five back
+        let turn = Key.circlePlaces(from: PitchClass(from), to: PitchClass(to))
+
+        // Assert
+        #expect(turn == places)
+    }
 }
