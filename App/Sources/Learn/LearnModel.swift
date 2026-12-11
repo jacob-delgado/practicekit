@@ -304,12 +304,12 @@ extension LearnModel {
     /// The cards of the chosen deck.
     var cards: [Card] {
         switch deck {
+        // In the day's order, so no answer follows from the one before,
+        // the missed first. A card answered leaves, and the rest keep
+        // their places, so the same position is the next card.
         case .due:
-            Cards.all.filter { card in
-                let review = reviews[card.id]
-                return review != nil
-                    && Leitner.isDue(box: review?.box ?? 1, reviewed: review?.reviewedAt, now: .now)
-            }
+            Leitner.studyOrder(
+                Cards.inDailyOrder(dueCards, on: deckDay), standings: standings, now: .now)
         // A fifth up, so the answer is never the one on the page, and
         // none the page answers.
         case .shown:
@@ -355,6 +355,14 @@ extension LearnModel {
     }
 
     func box(of card: Card) -> Int { reviews[card.id]?.box ?? 1 }
+
+    /// The cards answered before that are due today.
+    private var dueCards: [Card] {
+        Cards.all.filter { card in
+            guard let standing = standings[card.id] else { return false }
+            return Leitner.isDue(box: standing.box, reviewed: standing.reviewed, now: .now)
+        }
+    }
 
     /// Where each card answered stands now.
     private var standings: [String: Leitner.Standing] {
