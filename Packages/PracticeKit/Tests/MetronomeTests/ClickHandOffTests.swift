@@ -1,0 +1,166 @@
+import Metronome
+import Testing
+
+struct ClickHandOffTests {
+    @Test(arguments: [false, true])
+    func withNoSongsBeatsItIsTheMetronome(isRunning: Bool) {
+        // Act
+        let read = ClickHandOff(song: nil, metronomeIsRunning: isRunning)
+
+        // Assert
+        #expect(read == .metronome(isRunning: isRunning))
+    }
+
+    @Test(arguments: [(false, false), (true, false), (false, true), (true, true)])
+    func aSongPlayingOnItsBeatsShowsItsClick(clickIsOn: Bool, metronomeIsRunning: Bool) {
+        // Arrange
+        let song = ClickHandOff.Song(isPlaying: true, clickIsOn: clickIsOn)
+
+        // Act
+        let read = ClickHandOff(song: song, metronomeIsRunning: metronomeIsRunning)
+
+        // Assert
+        #expect(read == .songPlaying(clickIsOn: clickIsOn, metronomeAlsoClicks: metronomeIsRunning))
+    }
+
+    @Test(arguments: [false, true])
+    func aPausedSongWithTheMetronomeOffShowsItsClick(clickIsOn: Bool) {
+        // Arrange
+        let song = ClickHandOff.Song(isPlaying: false, clickIsOn: clickIsOn)
+
+        // Act
+        let read = ClickHandOff(song: song, metronomeIsRunning: false)
+
+        // Assert
+        #expect(read == .songPaused(clickIsOn: clickIsOn))
+    }
+
+    @Test(arguments: [false, true])
+    func theMetronomeRunningOverAPausedSongIsShown(songClickIsOn: Bool) {
+        // Arrange
+        let song = ClickHandOff.Song(isPlaying: false, clickIsOn: songClickIsOn)
+
+        // Act
+        let read = ClickHandOff(song: song, metronomeIsRunning: true)
+
+        // Assert
+        #expect(read == .metronomeOverPausedSong(songClickIsOn: songClickIsOn))
+    }
+
+    @Test(arguments: [
+        (ClickHandOff.metronome(isRunning: false), false),
+        (.metronome(isRunning: true), true),
+        (.songPlaying(clickIsOn: false, metronomeAlsoClicks: true), false),
+        (.songPlaying(clickIsOn: true, metronomeAlsoClicks: false), true),
+        (.songPaused(clickIsOn: false), false),
+        (.songPaused(clickIsOn: true), true),
+        (.metronomeOverPausedSong(songClickIsOn: false), true),
+    ])
+    func theButtonSaysStopWhileTheClickShownIsOn(handOff: ClickHandOff, isClicking: Bool) {
+        // Act
+        let says = handOff.isClicking
+
+        // Assert
+        #expect(says == isClicking)
+    }
+
+    @Test(arguments: [
+        (ClickHandOff.metronome(isRunning: true), false),
+        (.songPlaying(clickIsOn: false, metronomeAlsoClicks: false), true),
+        (.songPaused(clickIsOn: false), true),
+        (.metronomeOverPausedSong(songClickIsOn: true), false),
+    ])
+    func theBarShowsOneTempo(handOff: ClickHandOff, songs: Bool) {
+        // Act
+        let shown = handOff.showsTheSongsClick
+
+        // Assert
+        #expect(shown == songs)
+    }
+
+    @Test(arguments: [
+        (ClickHandOff.metronome(isRunning: false), [ClickHandOff.Change.startMetronome]),
+        (.metronome(isRunning: true), [.stopMetronome]),
+    ])
+    func withNoSongsBeatsAPressStartsOrStopsTheMetronome(
+        handOff: ClickHandOff, changes: [ClickHandOff.Change]
+    ) {
+        // Act
+        let pressed = handOff.pressed()
+
+        // Assert
+        #expect(pressed == changes)
+    }
+
+    @Test(arguments: [
+        (
+            ClickHandOff.songPlaying(clickIsOn: false, metronomeAlsoClicks: false),
+            [ClickHandOff.Change.turnSongClickOn]
+        ),
+        (.songPlaying(clickIsOn: true, metronomeAlsoClicks: true), [.turnSongClickOff]),
+        (.songPaused(clickIsOn: true), [.turnSongClickOff]),
+    ])
+    func overASongsBeatsAPressTurnsItsClickOnOrOff(
+        handOff: ClickHandOff, changes: [ClickHandOff.Change]
+    ) {
+        // Act
+        let pressed = handOff.pressed()
+
+        // Assert
+        #expect(pressed == changes)
+    }
+
+    @Test func aPressOnAPausedSongWhoseClickIsOffTurnsItsClickOn() {
+        // Arrange: today's, silent until Play
+        let handOff = ClickHandOff.songPaused(clickIsOn: false)
+
+        // Act
+        let pressed = handOff.pressed()
+
+        // Assert
+        #expect(pressed == [.turnSongClickOn])
+    }
+
+    @Test(arguments: [
+        (true, [ClickHandOff.Change.turnSongClickOff, .stopMetronome]),
+        (false, [.stopMetronome]),
+    ])
+    func stoppingTheMetronomeOverAPausedSongLeavesNoClickOn(
+        songClickIsOn: Bool, changes: [ClickHandOff.Change]
+    ) {
+        // Arrange
+        let handOff = ClickHandOff.metronomeOverPausedSong(songClickIsOn: songClickIsOn)
+
+        // Act
+        let pressed = handOff.pressed()
+
+        // Assert
+        #expect(pressed == changes)
+    }
+
+    @Test(arguments: [false, true])
+    func aSongThatStartsPlayingTakesTheClickFromTheMetronome(songClickIsOn: Bool) {
+        // Arrange
+        let handOff = ClickHandOff(
+            song: .init(isPlaying: true, clickIsOn: songClickIsOn), metronomeIsRunning: true)
+
+        // Act
+        let changes = handOff.songStartedPlaying()
+
+        // Assert
+        #expect(changes == [.stopMetronome, .turnSongClickOn])
+    }
+
+    @Test(arguments: [
+        ClickHandOff.metronome(isRunning: true),
+        .songPlaying(clickIsOn: true, metronomeAlsoClicks: false),
+        .songPlaying(clickIsOn: false, metronomeAlsoClicks: false),
+    ])
+    func aSongStartingWithNoMetronomeBesideItChangesNothing(handOff: ClickHandOff) {
+        // Act
+        let changes = handOff.songStartedPlaying()
+
+        // Assert
+        #expect(changes.isEmpty)
+    }
+}
