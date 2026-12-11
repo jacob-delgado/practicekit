@@ -198,6 +198,7 @@ final class PlayerModel {
         didSet {
             player?.speed = speed
             applyLoopRest()  // the rest is in seconds of real time
+            if !isApplyingSavedSettings { keptSpeed = nil }
             saveSettings()
         }
     }
@@ -244,6 +245,9 @@ final class PlayerModel {
     /// Whether the setup saved beside the song is being applied: not a
     /// change to save back, least of all by a model SwiftUI makes and drops.
     @ObservationIgnored var isApplyingSavedSettings = false
+    /// The saved speed while a setlist plays the song at full speed, saved
+    /// in its place until the person changes the speed themselves.
+    @ObservationIgnored var keptSpeed: Double?
     @ObservationIgnored private var lastOfflineRender: Date?
     /// The song's files this player read, and those it couldn't, which
     /// it never saves over; said once it shows.

@@ -11,9 +11,18 @@ final class SetlistRun {
     /// Seconds between one song's end and the next song starting.
     static let pause = 4
 
+    /// How fast the songs play.
+    enum Pace {
+        /// Each at the speed saved for it.
+        case saved
+        /// Each at full speed, as at a gig, the saved speeds kept.
+        case full
+    }
+
     let name: String
     /// The songs to play, in order; songs no longer in the library are left out.
     let songs: [Song]
+    let pace: Pace
     private(set) var index = 0
     /// Seconds left before the next song, while counting down.
     private(set) var countdown: Int?
@@ -29,14 +38,15 @@ final class SetlistRun {
     @ObservationIgnored private let end: () -> Void
     @ObservationIgnored private var timer: Task<Void, Never>?
 
-    /// A run through `songs`, opening each with `open`; `end` ends it, on
-    /// Stop Setlist or Done.
+    /// A run through `songs` at `pace`, opening each with `open`; `end`
+    /// ends it, on Stop Setlist or Done.
     init(
-        name: String, songs: [Song], end: @escaping () -> Void = {},
+        name: String, songs: [Song], pace: Pace = .saved, end: @escaping () -> Void = {},
         open: @escaping (Song) -> Void
     ) {
         self.name = name
         self.songs = songs
+        self.pace = pace
         self.end = end
         self.open = open
     }
