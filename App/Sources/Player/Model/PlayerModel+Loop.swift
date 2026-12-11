@@ -53,12 +53,26 @@ extension PlayerModel {
         "Loop starts at \(WaveformView.preciseClock(start)). Press ] where it ends."
     }
 
-    /// Says what [ or ] set, as the line under the waveform now shows it:
-    /// a key pressed while playing moves no focus, so VoiceOver would
-    /// hear nothing of it.
+    /// Says what [ or ] set, as the line under the waveform now shows it,
+    /// the times and the key in words: a key pressed while playing moves
+    /// no focus, so VoiceOver would hear nothing of it, and it reads
+    /// "0:32.0" and "]" out mark by mark.
     private func announceLoop() {
-        let said = loop.map(Self.loopRange) ?? loopMarker.markedStart.map(Self.loopStartMarked)
+        let said =
+            loop.map(Self.loopRangeAloud) ?? loopMarker.markedStart.map(Self.loopStartMarkedAloud)
         if let said { AccessibilityNotification.Announcement(said).post() }
+    }
+
+    /// "Loop from 32 seconds to 40.5 seconds."
+    private static func loopRangeAloud(_ loop: ClosedRange<Double>) -> String {
+        "Loop from \(WaveformView.spokenTime(loop.lowerBound)) to "
+            + "\(WaveformView.spokenTime(loop.upperBound))."
+    }
+
+    /// "Loop starts at 32 seconds. Press the right bracket key where it
+    /// ends."
+    private static func loopStartMarkedAloud(at start: Double) -> String {
+        "Loop starts at \(WaveformView.spokenTime(start)). Press the right bracket key where it ends."
     }
 
     /// Moves the loop's start or end one step: a beat when the song's

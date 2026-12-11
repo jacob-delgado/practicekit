@@ -1741,8 +1741,11 @@ suggestion the user takes is recorded.
   end has to come after 0:32.0. Play past it, then press ]."), VoiceOver
   hearing it with the time and key in words ("…after 32 seconds…,
   then press the right bracket key."); VoiceOver hears that sentence as [ is
-  pressed, and the loop's times ("Loop 0:32.0–0:40.5") as ] sets it,
-  since a key pressed while playing moves no focus; with one, it gives the loop's times, the time through it
+  pressed, and the loop's times as ] sets it, since a key pressed while
+  playing moves no focus, with the times and the key in words, as it
+  reads "0:32.0" and "]" out mark by mark ("Loop starts at 32 seconds.
+  Press the right bracket key where it ends."; "Loop from 32 seconds to
+  40.5 seconds."); with one, it gives the loop's times, the time through it
   ("2nd time") and *Stop after* 3, 5 or 10 times, after which Play plays
   the loop again from its first time, as Play at the song's end plays
   the song again, and so does Record, whose take answers that first
