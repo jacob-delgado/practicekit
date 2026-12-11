@@ -24,6 +24,8 @@ final class LibraryModel {
     private(set) var songs: [Song] = []
     private let problems: LibraryProblems
     private(set) var history = History<SidebarItem>(start: .today)
+    /// The read of the songs under way, given up for a later one.
+    @ObservationIgnored private var reading: Task<Void, Never>?
 
     /// The screen showing; choosing one is a visit Back can return from.
     var selection: SidebarItem? {
@@ -63,14 +65,27 @@ final class LibraryModel {
         return songs.first { $0.id == id }
     }
 
-    /// Reads the songs again, after an import or a deletion in Settings.
-    /// A folder of the library that can't be opened is skipped and named,
-    /// and a library that can't be read at all is said; Try Again reads
-    /// it again.
+    /// Reads the songs again, after an import or a deletion in Settings,
+    /// away from the main thread: each song's info is a file to read and
+    /// parse. A read begun earlier is given up for this one. A folder of
+    /// the library that can't be opened is skipped and named, and a
+    /// library that can't be read at all is said; Try Again reads it again.
     func reload() {
-        problems.attempt(.songsNotListed(by: ObjectIdentifier(self))) { [weak self] in
-            guard let self else { return }
-            let scan = try LibraryScanner.scan(in: location)
+        reading?.cancel()
+        reading = Task { await read() }
+    }
+
+    private func read() async {
+        let location = location
+        await problems.attempt(.songsNotListed(by: ObjectIdentifier(self))) { [weak self] in
+            let scan: LibraryScanner.Scan
+            do {
+                scan = try await LibraryScanner.scanInBackground(in: location)
+            } catch _ where Task.isCancelled {
+                // Given up for a later read, which says how that went.
+                return
+            }
+            guard let self, !Task.isCancelled else { return }
             songs = scan.songs
             guard scan.unopenedFolders.isEmpty else {
                 throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)

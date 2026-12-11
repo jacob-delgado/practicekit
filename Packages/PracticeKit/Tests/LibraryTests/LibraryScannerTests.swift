@@ -104,6 +104,22 @@ struct LibraryScannerTests {
         }
     }
 
+    @Test func aScanInTheBackgroundFindsWhatAScanAtOnceDoes() async throws {
+        // Arrange: a song with its info, as a window lists it
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: "sub/19 Warning", fileExtension: "flac")
+        try folder.write(#"{"bpm": 123.0}"#, at: "sub/19 Warning/info.json")
+        let location = LibraryLocation(folder: folder.url)
+
+        // Act
+        let scan = try await LibraryScanner.scanInBackground(in: location)
+
+        // Assert
+        #expect(scan == (try LibraryScanner.scan(in: location)))
+        #expect(scan.songs.first?.info.tempoBPM == 123.0)
+    }
+
     @Test func aLibraryThatDoesNotExistYetIsEmpty() throws {
         // Arrange: before the first import
         let folder = try TemporaryFolder()
