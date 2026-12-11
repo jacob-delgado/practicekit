@@ -128,33 +128,38 @@ Two strips stay visible on every screen, and the bar holds the click:
    accents and spoken count. Practicing to a click is how slow and right
    becomes fast and right, and beginners skip it because it's harder, so it
    is never more than a key away:
-   - A step with a tempo starts the click at it: the warm-up at 60, the
-     scale at the tempo of the gate part being played (80, then 60). The next step, or the
-     session's end, stops a click the step started, never one the person
-     started. Over a song playing on its found beats, a step starts the
-     song's own click instead, and its end turns that off again; a sound
-     that borrowed the click, as a scale heard to its own beat does, gives
-     it back the same way, so two clicks never play at once. Turned off, the tempo reads "Click off (80 BPM)", and in
-     such a step the bar adds "This step plays at 80 BPM".
+   - A step with a tempo of its own starts the click at it: the warm-up
+     at 60, the scale at the tempo of the gate part being played (80,
+     then 60). The click is the step's while it lasts, through Play of
+     any song open: a song's own click stays as it was set, silent, and
+     nothing about it is saved. The next step, or the session's end,
+     stops a click the step started, never one the person started.
+     Turned off, the tempo reads "Click off (80 BPM)", and the bar adds
+     "This step plays at 80 BPM". A sound that borrowed the click, as a
+     scale heard to its own beat does, gives it back: the song's own
+     click beside a song with found beats, otherwise the metronome.
+   - Two clicks never play at once: while the metronome clicks, for the
+     person, a step or a count-in, a song's own click is held silent.
    - On a song with found beats, the click is the song's own, following
      the band where it speeds up or slows down, and the bar shows the
-     song's tempo alone, paused or playing. A metronome the person started
-     keeps clicking while the song is paused and hands over to the song's
-     click when it plays, so two clicks never play at once. The
-     Metronome window says so too: while such a song plays it shows the
-     song's click and tempo in place of its own ("Click: 92 BPM, on the
-     song's beats"), and its *Start* does what ⌘K does, turning the
-     song's own click on at its kept level (*Stop* turns it off), never
-     starting a second click beside it. *Start the
-     Click* on a paused song whose click is off plays a plain click at the
-     song's tempo, heard at once, until Play hands it over. On a song
-     whose beats weren't found, or are still being sought, the metronome
-     starts at the song's tempo at its speed, not the last one set, and
-     once the search ends without beats, the *Click* row says the drums
-     have no steady beat; a tempo the speed trainer or the person sets
-     after that stays when the click stops and starts again. In a step
-     with a tempo, *Start the Click* on either song starts it at the
-     step's tempo instead, the one the bar says the step plays at.
+     song's tempo alone, paused or playing. Paused with its click on, the
+     button says *Start the Click*, as nothing is heard, and the bar says
+     the click comes in when the song plays. *Start the Click* on a paused
+     song plays the song's own click on from where it stands, heard at
+     once, in the song's own sound: at Play the song waits less than a
+     beat, so its own click's first lands on the next one heard, and the
+     click carries on with no gap and none twice. A metronome the person
+     started before the song opened, or before its beats were found,
+     hands over to the song's click when it plays. ⌘K, the bar and the
+     Metronome window all answer for the song open last, so ⌘K with the
+     Metronome window in front does what the bar's button does: the window
+     shows the song's click and tempo in place of its own ("Click: 92 BPM,
+     on the song's beats"), and its *Start* and *Stop* are the bar's. On a
+     song whose beats weren't found, or are still being sought, the
+     metronome starts at the song's tempo at its speed, not the last one
+     set, and once the search ends without beats, the *Click* row says the
+     drums have no steady beat; a tempo the speed trainer or the person
+     sets after that stays when the click stops and starts again.
    - The song's click is turned on in the player's controls, its *Click*
      row's box reading *On the beats found* until the tempo is confirmed
      and clicked as it is, then *On the song's beats*, as the bar says;

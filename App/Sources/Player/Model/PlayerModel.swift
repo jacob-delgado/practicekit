@@ -171,9 +171,21 @@ final class PlayerModel {
     /// The click on the song's own beats, on or off, and how loud.
     var songClick = SongClickSetting() {
         didSet {
-            player?.clickVolume = songClick.volume
+            if !songClick.isOn { playsClickWhilePaused = false }
+            player?.clickVolume = heardClickVolume
             saveSettings()
         }
+    }
+    /// Whether the song's own click plays on while it is paused, from
+    /// where it stands (``ClickHandOff/PausedClick/playsOn``): Play hands
+    /// it to the song's own.
+    private(set) var playsClickWhilePaused = false {
+        didSet { player?.previewsClick = playsClickWhilePaused }
+    }
+    /// Whether the song's own click is held silent, as set and unsaved,
+    /// while the metronome is the click (``ClickHandOff/holdsTheSongsOwnClick``).
+    var isClickHeld = false {
+        didSet { player?.clickVolume = heardClickVolume }
     }
     /// The whole song's volume against the guitar, kept from song to song.
     var songVolume: Float = PlayerModel.savedSongVolume {
@@ -326,7 +338,7 @@ final class PlayerModel {
             let player = try Self.makePlayer(decoded.stems)
             player.mix = heardMix
             player.speed = speed
-            player.clickVolume = songClick.volume
+            player.clickVolume = heardClickVolume
             player.volume = songVolume
             player.beatsPerBar = bar.beats
             player.accentOffset = bar.accentOffset
@@ -410,6 +422,7 @@ extension PlayerModel {
             player.seek(toSeconds: clamped)
             player.play()
         }
+        playsClickWhilePaused = false
         positionSeconds = clamped
         if !isPlaying { isPlaying = true }
     }
@@ -521,7 +534,10 @@ extension PlayerModel {
         if player.hasStoppedAfterPasses, let loop { seekForPlay(toSeconds: loop.lowerBound) }
         isPlaying = true
         leadIntoLoop()
+        // Hands a click played on while paused to the song's own, in the
+        // same change of the player's controls.
         player.play()
+        playsClickWhilePaused = false
     }
 
     /// Pauses, if playing.
@@ -529,6 +545,18 @@ extension PlayerModel {
         guard isPlaying else { return }
         isPlaying = false
         player?.pause()
+    }
+
+    /// Plays the song's own click on while it is paused, from where it
+    /// stands, in the song's own callback; its click must be on.
+    func playClickWhilePaused() {
+        guard songClick.isOn, !isPlaying else { return }
+        playsClickWhilePaused = true
+    }
+
+    /// Stops playing the click on while paused; it stays on for Play.
+    func stopClickWhilePaused() {
+        playsClickWhilePaused = false
     }
 
     /// Reports the stretch of playing in progress, if any; the player is

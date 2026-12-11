@@ -69,4 +69,13 @@ struct ClickStateTests {
         #expect(alone == settings.leadInAlone)
         #expect(running == settings)
     }
+
+    @Test(arguments: [
+        (ClickState.stopped, false), (.running, false), (.leadingIn(thenRunning: false), true),
+        (.leadingIn(thenRunning: true), true),
+    ])
+    func aLeadInCountsWhetherOrNotTheClickCarriesOn(state: ClickState, isLeadingIn: Bool) {
+        // Act & Assert
+        #expect(state.isLeadingIn == isLeadingIn)
+    }
 }

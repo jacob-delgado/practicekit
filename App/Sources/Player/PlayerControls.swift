@@ -7,6 +7,9 @@ import Theory
 /// recording, the click on its beats, and how rigs change.
 struct PlayerControls: View {
     @Bindable var model: PlayerModel
+    /// The click beside the song, through which its own click goes on and
+    /// off, so it never plays beside the metronome.
+    @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
 
     var body: some View {
         // The speed beside its slider where they fit, else under it, as
@@ -143,7 +146,7 @@ struct PlayerControls: View {
                     clickWhose,
                     isOn: Binding(
                         get: { model.songClick.isOn },
-                        set: { $0 ? model.songClick.turnOn() : model.songClick.turnOff() })
+                        set: { Click.setSongsClick(on: $0, of: model, beside: metronome) })
                 )
                 // The row's label said too, as the box reads alone.
                 .accessibilityLabel("Click \(clickWhose.lowercased())")

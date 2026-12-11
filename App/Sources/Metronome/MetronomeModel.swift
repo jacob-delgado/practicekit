@@ -17,7 +17,9 @@ final class MetronomeModel {
         }
     }
     /// Stopped, clicking, or counting something in.
-    private(set) var click = ClickState.stopped
+    private(set) var click = ClickState.stopped {
+        didSet { holdTheSongsClick() }
+    }
     private(set) var beat: Int?
     /// The settings a lead-in under way counts by, until it ends; nil
     /// with none under way.
@@ -25,10 +27,22 @@ final class MetronomeModel {
 
     /// Whether the person has the click running.
     var isRunning: Bool { click.isRunning }
-    /// The song last played on its beats, whose own click is the click
-    /// while it plays: the Metronome window shows it, and its Start turns
-    /// it on (``Click``). Weak, so a song closed goes.
-    weak var songBeside: PlayerModel?
+    /// The song open, whose own click is the click while it has found
+    /// beats: the view that shows it says so as it opens and closes
+    /// (``open(_:)``, ``close(_:)``). ⌘K, the bar, the Metronome window,
+    /// a step and a sound all read this one.
+    private(set) var songBeside: PlayerModel? {
+        didSet {
+            guard oldValue !== songBeside else { return }
+            oldValue?.isClickHeld = false
+            holdTheSongsClick()
+        }
+    }
+    /// The tempo of the session's step, while it has one of its own: the
+    /// click is the step's then (``ClickHandOff/stepsClick(bpm:isRunning:)``).
+    private(set) var stepTempoBPM: Int? {
+        didSet { holdTheSongsClick() }
+    }
 
     /// Why the metronome cannot play, if it cannot: no sound device, so it
     /// never runs.
@@ -87,13 +101,7 @@ final class MetronomeModel {
 
     /// Which click a session step started, so leaving it stops that one,
     /// never one the person started themselves.
-    private enum StepClick {
-        case none
-        case metronome
-        /// The song's own, as the step began while it played on its beats.
-        case songsOwn
-    }
-    @ObservationIgnored private var startedForStep = StepClick.none
+    @ObservationIgnored private var startedForStep = ClickHandOff.StepClick.none
     /// Whether a sound that clicks the beat itself has the click, to give
     /// back when it stops.
     @ObservationIgnored private var isLent = false
@@ -107,51 +115,61 @@ final class MetronomeModel {
     }
 
     /// Starts the click a sound had (``lend()``), unless it has been the
-    /// person's or the step's to stop since: the song's own, if it plays on
-    /// its beats by now (``askForTheClick()``).
+    /// person's or the step's to stop since: the song's own, if a song
+    /// with found beats is open by now (``ClickHandOff/clickAskedFor()``).
     func giveBack() {
         guard isLent else { return }
         isLent = false
-        askForTheClick()
-    }
-
-    /// Asks for the click as a step or a sound does, never the metronome
-    /// beside a song playing on its beats (``ClickHandOff/clickAskedFor()``).
-    @discardableResult
-    private func askForTheClick() -> [ClickHandOff.Change] {
-        Click(metronome: self, player: songBeside).askForTheClick()
+        Click(metronome: self).askForTheClick()
     }
     /// The clicks a beat the steps set aside, to give back.
     @ObservationIgnored private var stepTime = StepTime()
 
-    /// Keeps time for a session step: a step with a tempo starts the click
-    /// at it, once a beat, or the song's own while it plays on its beats;
-    /// leaving it stops a click the step started, never one the person
-    /// started themselves, and gives back the clicks a beat they chose.
+    /// Keeps time for a session step: a step with a tempo of its own has
+    /// the click, starting the metronome at its tempo, once a beat, and
+    /// holding a song's own click silent meanwhile, never turning it on or
+    /// off; leaving it stops a click the step started, never one the
+    /// person started themselves, and gives back the clicks a beat they
+    /// chose.
     func follow(stepTempo: Int?) {
         stepTime.follow(stepTempo, in: &settings)
-        if stepTempo != nil {
-            let changes = askForTheClick()
-            if changes.contains(.turnSongClickOn) {
-                startedForStep = .songsOwn
-            } else if changes.contains(.startMetronome) {
-                startedForStep = isRunning ? .metronome : .none
-            }
-        } else {
+        stepTempoBPM = stepTempo
+        guard stepTempo != nil else {
             endStepClick()
+            return
         }
+        let started = Click(metronome: self).stepBegan()
+        // A later step keeps what an earlier one started, to stop it.
+        if started != .none { startedForStep = started }
     }
 
     /// Stops the click the step started; the step's click, even lent out,
     /// ends with the step.
     private func endStepClick() {
-        switch startedForStep {
-        case .none: return
-        case .metronome: if isRunning { toggle() }
-        case .songsOwn: songBeside?.songClick.turnOff()
-        }
+        guard startedForStep != .none else { return }
+        Click(metronome: self).stepEnded(started: startedForStep)
         isLent = false
         startedForStep = .none
+    }
+
+    /// The view showing `song` opened it: its own click is the click
+    /// beside the metronome.
+    func open(_ song: PlayerModel) {
+        songBeside = song
+    }
+
+    /// The view showing `song` closes it: no click follows it any more,
+    /// unless another song opened since.
+    func close(_ song: PlayerModel) {
+        if songBeside === song { songBeside = nil }
+    }
+
+    /// Holds the song's own click silent, unsaved, while the hand-off says
+    /// so (``ClickHandOff/holdsTheSongsOwnClick``), and through a lead-in,
+    /// which counts alone.
+    private func holdTheSongsClick() {
+        let holds = Click(metronome: self).handOff.holdsTheSongsOwnClick || click.isLeadingIn
+        if songBeside?.isClickHeld != holds { songBeside?.isClickHeld = holds }
     }
 
     func tap() {

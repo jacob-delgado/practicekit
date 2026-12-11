@@ -15,6 +15,13 @@ public enum ClickState: Equatable, Sendable {
     /// before it included.
     public var isRunning: Bool { self == .running || self == .leadingIn(thenRunning: true) }
 
+    /// Whether it counts something in now, the click carrying on after it
+    /// or not.
+    public var isLeadingIn: Bool {
+        guard case .leadingIn = self else { return false }
+        return true
+    }
+
     /// The state after Start or Stop. A lead-in counts on whatever is
     /// pressed, so what it counts in still starts on its bar; only what
     /// follows it changes.

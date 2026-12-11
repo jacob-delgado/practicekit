@@ -1,27 +1,35 @@
 import Metronome
 
-/// The click the bar's button and ⌘K start and stop: the hand-off
-/// (``ClickHandOff``) as `metronome` and the song in `player` stand now,
-/// and its changes carried out on them.
+/// The click the bar's button, ⌘K and the Metronome window start and
+/// stop: the hand-off (``ClickHandOff``) as `metronome`, its step's tempo
+/// and the song in `player` stand now, and its changes carried out on
+/// them, the song's own click and the metronome together or neither.
 @MainActor
 struct Click {
     let metronome: MetronomeModel
     /// The song open, whose beats its own click follows.
     let player: PlayerModel?
-    /// The tempo of the session's step, if it has one: a click started
-    /// beside a paused song starts at it, as the bar promises.
-    var stepTempoBPM: Int?
+
+    /// The click beside `focused`, the song in the window in front, or
+    /// else the song the metronome has beside it, whichever window that
+    /// is in: ⌘K, the bar and the Metronome window answer alike.
+    init(metronome: MetronomeModel, focused: PlayerModel? = nil) {
+        self.metronome = metronome
+        player = focused ?? metronome.songBeside
+    }
 
     /// Who clicks, as things stand.
     var handOff: ClickHandOff {
-        ClickHandOff(song: song, metronomeIsRunning: metronome.isRunning)
+        ClickHandOff(
+            song: song, metronomeIsRunning: metronome.isRunning,
+            stepTempoBPM: metronome.stepTempoBPM)
     }
 
     /// The song open, as the hand-off sees it.
     private var song: ClickHandOff.Song? {
         player.map {
             ClickHandOff.Song(
-                beatsFound: $0.hasBeats, isPlaying: $0.isPlaying, clickIsOn: $0.songClick.isOn)
+                beatsFound: $0.hasBeats, isPlaying: $0.isPlaying, click: $0.clickForHandOff)
         }
     }
 
@@ -31,32 +39,41 @@ struct Click {
         handOff.showsTheSongsClick ? nil : metronome
     }
 
-    /// Whether the bar's button says Stop.
+    /// Whether the bar's button says Stop: a click is heard.
     var isRunning: Bool { handOff.isClicking }
 
-    /// The bar's button, or ⌘K.
+    /// The bar's button, ⌘K, or the Metronome window's Start or Stop.
     func toggle() {
-        make(handOff.pressed(inAStepAt: stepTempoBPM))
+        make(handOff.pressed())
     }
 
-    /// The Metronome window's Start or Stop: the song's own click while
-    /// it plays on its beats, never a second beside it; else the
-    /// metronome.
-    func metronomeWindowPressed() {
-        make(handOff.metronomeWindowPressed())
+    /// A sound giving back the click it borrowed asks for it: the song's
+    /// own while a song with found beats is open, never the metronome
+    /// beside it.
+    func askForTheClick() {
+        make(handOff.clickAskedFor())
     }
 
-    /// A session step with a tempo, or a sound giving back the click it
-    /// borrowed, asks for the click: the song's own while it plays on its
-    /// beats, never the metronome beside it. Returns what it changed.
-    @discardableResult
-    func askForTheClick() -> [ClickHandOff.Change] {
-        let changes = handOff.clickAskedFor()
-        make(changes)
-        return changes
+    /// A session step with a tempo of its own began: returns which click
+    /// it started.
+    func stepBegan() -> ClickHandOff.StepClick {
+        let start = handOff.stepBegan()
+        make(start.changes)
+        return start.started
     }
 
-    /// The song started playing on its beats: its click takes over.
+    /// The step that started `started` ended.
+    func stepEnded(started: ClickHandOff.StepClick) {
+        make(handOff.stepEnded(started: started))
+    }
+
+    /// The song's own click turned on or off where the song shows it.
+    func setSongsClick(on: Bool) {
+        make(handOff.songClickSet(on: on))
+    }
+
+    /// The song started playing on its beats: its click takes over from a
+    /// metronome running beside it.
     func songStartedPlaying() {
         make(handOff.songStartedPlaying())
     }
@@ -70,6 +87,8 @@ struct Click {
             case .stopMetronome: if metronome.isRunning { metronome.toggle() }
             case .turnSongClickOn: player?.songClick.turnOn()
             case .turnSongClickOff: player?.songClick.turnOff()
+            case .playSongClickWhilePaused: player?.playClickWhilePaused()
+            case .stopSongClickWhilePaused: player?.stopClickWhilePaused()
             }
         }
     }
@@ -83,16 +102,25 @@ struct Click {
         metronome.toggle()
     }
 
-    /// The tempo the song's click plays on its beats; a song whose beats
-    /// weren't found, or aren't yet, still has a tempo to click: its own
-    /// at the speed it plays, until the metronome's is set otherwise
+    /// The tempo a song without found beats has to click at: its own at
+    /// the speed it plays, until the metronome's is set otherwise
     /// (``TempoFromSong``). Nil when the song has no tempo.
     private func songsTempo() -> Double? {
-        guard let player else { return nil }
-        if player.hasBeats { return player.clickTempoBPM.map(Double.init) }
-        guard let bpm = player.song.info.fullSpeedBPM else { return nil }
+        guard let player, let bpm = player.song.info.fullSpeedBPM else { return nil }
         return player.metronomeTempo.tempo(
             forSong: (Double(bpm) * player.speed).rounded(),
             metronomeAt: metronome.settings.tempoBPM)
+    }
+}
+
+extension Click {
+    /// Turns `player`'s own click on or off where the song shows it,
+    /// through the hand-off with `metronome` when there is one.
+    static func setSongsClick(on: Bool, of player: PlayerModel, beside metronome: MetronomeModel?) {
+        guard let metronome else {
+            if on { player.songClick.turnOn() } else { player.songClick.turnOff() }
+            return
+        }
+        Click(metronome: metronome, focused: player).setSongsClick(on: on)
     }
 }

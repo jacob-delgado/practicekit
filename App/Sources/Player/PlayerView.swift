@@ -17,6 +17,9 @@ struct PlayerView: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
     @Environment(\.personPracticing) private var personPracticing
+    /// The click every window's bar shows, whose song this is while it is
+    /// open.
+    @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
 
@@ -103,6 +106,7 @@ struct PlayerView: View {
                     .inspectorColumnWidth(min: 260, ideal: 300)
             }
             .focusedSceneValue(\.player, model)
+            .onAppear { metronome?.open(model) }
             .onChange(of: model.phase == .ready) { _, ready in
                 if ready, guitarOff { model.playWithGuitarOff() }
                 if ready, let startLoop { model.setLoop(startLoop) }
@@ -142,6 +146,7 @@ struct PlayerView: View {
             // is kept for whoever played it, and the next is theirs.
             .onChange(of: personPracticing) { model.pause() }
             .onDisappear {
+                metronome?.close(model)
                 closing?(model)
                 model.finishRecordingOnLeaving()
                 model.reportPlaying()

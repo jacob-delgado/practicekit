@@ -6,8 +6,9 @@ import SwiftUI
 struct MetronomeView: View {
     @Bindable var model: MetronomeModel
 
-    /// The metronome, or the song's own click while it plays on its beats.
-    private var click: Click { Click(metronome: model, player: model.songBeside) }
+    /// The metronome, or the song's own click beside it while it has found
+    /// beats: the bar's and ⌘K's click, pressed alike.
+    private var click: Click { Click(metronome: model) }
 
     var body: some View {
         Form {
@@ -145,10 +146,10 @@ struct MetronomeView: View {
 
     @ViewBuilder
     private var tempo: some View {
-        if click.handOff.metronomeWindowShowsTheSongsClick, let song = model.songBeside {
+        if click.handOff.showsTheSongsClick, let song = click.player {
             SongClickRow(
-                tempo: song.songClickTempo, isOn: song.songClick.isOn,
-                toggle: click.metronomeWindowPressed)
+                said: click.songsClickSaid(song), isClicking: click.isRunning,
+                toggle: click.toggle)
         } else {
             metronomeTempo
         }
@@ -182,12 +183,9 @@ struct MetronomeView: View {
                 }
             }
             Button("Tap Tempo", action: model.tap)
-            Button(
-                click.handOff.metronomeWindowSaysStop ? "Stop" : "Start",
-                action: click.metronomeWindowPressed
-            )
-            .keyboardShortcut(.space, modifiers: [])
-            .buttonStyle(.borderedProminent)
+            Button(click.isRunning ? "Stop" : "Start", action: click.toggle)
+                .keyboardShortcut(.space, modifiers: [])
+                .buttonStyle(.borderedProminent)
         }
     }
 
@@ -323,26 +321,26 @@ extension MetronomeView {
     }
 }
 
-/// The tempo row while a song plays on its beats: its own click is the
-/// click there is, following the band, so Start and Stop turn it on and
-/// off, and the metronome's tempo, which nothing plays then, gives way to
-/// the song's.
+/// The tempo row beside a song with found beats: its own click is the
+/// click there is, following the band, so Start and Stop do what the
+/// bar's button does, and the metronome's tempo, which nothing plays then,
+/// gives way to the song's.
 private struct SongClickRow: View {
-    /// "92 BPM, on the song's beats".
-    let tempo: String
-    let isOn: Bool
+    /// "Click: 92 BPM, on the song's beats", as the bar says it.
+    let said: String
+    let isClicking: Bool
     let toggle: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isOn ? "Click: \(tempo)" : "Click off (\(tempo))")
+                Text(said)
                     .font(.title2.weight(.semibold))
                     .monospacedDigit()
                 Text("While the song plays, the click is its own, on its beats.")
             }
             Spacer()
-            Button(isOn ? "Stop" : "Start", action: toggle)
+            Button(isClicking ? "Stop" : "Start", action: toggle)
                 .keyboardShortcut(.space, modifiers: [])
                 .buttonStyle(.borderedProminent)
         }
@@ -353,7 +351,14 @@ private struct SongClickRow: View {
 @MainActor
 private func songClickPreview(isOn: Bool) -> some View {
     Form {
-        Section { SongClickRow(tempo: "92 BPM, on the song's beats", isOn: isOn) {} }
+        Section {
+            SongClickRow(
+                said: isOn
+                    ? "Click: 92 BPM, on the song's beats"
+                    : "Click off (92 BPM, on the song's beats)",
+                isClicking: isOn
+            ) {}
+        }
     }
     .formStyle(.grouped)
     .frame(width: 560)

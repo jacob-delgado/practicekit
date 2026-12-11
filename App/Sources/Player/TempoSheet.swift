@@ -16,6 +16,9 @@ struct TempoSheet: View {
     /// Where Undo Change Song Tempo goes: the player's window's.
     let undoManager: UndoManager?
     @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
+    /// The click beside the song, through which its own click goes on to
+    /// hear the tempo, so it never plays beside the metronome.
+    @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
     @AppStorage(AppSettings.settingsPane, store: AppSettings.store)
@@ -370,13 +373,15 @@ extension TempoSheet {
     private func clickOn() {
         guard model.hasBeats, clickBefore == nil else { return }
         clickBefore = model.songClick
-        if !model.songClick.isOn { model.songClick.turnOn() }
+        if !model.songClick.isOn { Click.setSongsClick(on: true, of: model, beside: metronome) }
     }
 
     /// The click goes back to the song's tempo, and to how it was before.
     private func disappear() {
         model.tempoTried = nil
-        if let clickBefore, model.songClick != clickBefore { model.songClick = clickBefore }
+        guard let clickBefore, model.songClick != clickBefore else { return }
+        if !clickBefore.isOn { Click.setSongsClick(on: false, of: model, beside: metronome) }
+        model.songClick = clickBefore
     }
 
     /// Reads what a correction moves. One that can't be read leaves the
