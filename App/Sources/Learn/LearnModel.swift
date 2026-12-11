@@ -24,10 +24,13 @@ final class LearnModel {
         var id: Self { self }
     }
 
-    var key = Key(PitchClass(7))
-    private(set) var showing = Showing.keys
-    /// The mode shown in the Modes view.
-    private(set) var modal = ModalScale(home: PitchClass(7), mode: .ionian)
+    /// Keys or Modes, and the key or mode it shows.
+    private(set) var page = TheoryPage.keys(Key(PitchClass(7)))
+    /// The key chosen in Keys, or the parent key of the mode shown.
+    var key: Key { page.key }
+    var showing: Showing { page.showing }
+    /// The mode shown in the Modes view, or the key's own major in Keys.
+    var modal: ModalScale { page.modal }
     /// Whether the mode's chords show as sevenths.
     var sevenths = false
     var neckView = NeckChart.View.notes
@@ -114,8 +117,9 @@ final class LearnModel {
                 openPath()
             }
         }
+        // The view kept for them, not a choice of theirs to keep again.
         let path = lessons[lessonIndex].chapter
-        if opensAnew { show(viewChoices.opening(for: person?.id, onPath: path)) }
+        if opensAnew { turn(to: page.showing(viewChoices.opening(for: person?.id, onPath: path))) }
     }
 
     /// Reads `person`'s card reviews, the lessons done and the scales passed.
@@ -127,39 +131,41 @@ final class LearnModel {
             try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
     }
 
-    /// Opens the path on its first lesson not done. The page opens on that
-    /// lesson's chapter, so the lesson's words and the page agree.
+    /// Opens the path on its first lesson not done, whose chapter the page
+    /// opens on only for a person who never left it on Keys or Modes.
     private func openPath() {
         lessonIndex = lessons.firstIndex { !lessonsDone.contains($0.id) } ?? 0
     }
 
     // MARK: Key and fretboard
 
+    /// Chooses `key` and plays its chord: in Keys, the key; in Modes, its
+    /// family from its own major (G Ionian for G major), as a note on the
+    /// Modes circle is a key, and a song's Learn This Key finds the page
+    /// on either.
     func choose(_ key: Key) {
-        self.key = key
-        if deck == .shown { position = 0; answerShown = nil }
+        turn(to: page.choosing(key))
         play(chord: key.chords[0])
     }
 
     /// Shows keys or modes: a mode starts as the key's own major scale,
     /// written as the key is, and a key as the parent of the mode shown.
+    /// Every change of view is the person's, by the switch, the View
+    /// menu, Show Its Modes or a lesson, so it is kept as where they left
+    /// the page.
     func show(_ showing: Showing) {
         guard showing != self.showing else { return }
-        self.showing = showing
-        switch showing {
-        case .keys: key = modal.parent
-        case .modes: modal = key.mode(.ionian)
-        }
-        // A Fifth Up asks about the page's key or mode: a new card.
-        if deck == .shown { position = 0; answerShown = nil }
-        if !neckChart.views.contains(neckView) { neckView = .notes }
+        turn(to: page.showing(showing))
+        if let person { viewChoices.keep(showing, for: person.id) }
     }
 
-    /// Shows `key`'s family of modes, from its own major (G Ionian for G
-    /// major), and plays its chord: a note on the Modes circle is a key,
-    /// as on the Keys circle.
-    func chooseFamily(_ key: Key) {
-        choose(key.mode(.ionian))
+    /// Turns the page to `next`. A Fifth Up asks about the page's key or
+    /// mode, so it starts a new card, and the neck keeps to a view the
+    /// page has.
+    private func turn(to next: TheoryPage) {
+        page = next
+        if deck == .shown { position = 0; answerShown = nil }
+        if !neckChart.views.contains(neckView) { neckView = .notes }
     }
 
     /// Shows `mode` on the same home as its rung writes it, the shown mode
@@ -170,8 +176,7 @@ final class LearnModel {
 
     /// Shows `modal`, and plays its home chord.
     func choose(_ modal: ModalScale) {
-        self.modal = modal
-        if deck == .shown { position = 0; answerShown = nil }
+        turn(to: .modes(modal))
         play(chord: modal.chords()[0].chord)
     }
 
@@ -238,8 +243,7 @@ final class LearnModel {
     /// its chord: the button's own sound starts.
     func showMode(_ scale: ModalScale) {
         show(.modes)
-        modal = scale
-        if deck == .shown { position = 0; answerShown = nil }
+        turn(to: .modes(scale))
     }
 
     // MARK: Sound
@@ -446,13 +450,6 @@ extension LearnModel {
 }
 
 extension LearnModel {
-    /// Shows keys or modes as the person chose on the page's switch or in
-    /// the View menu, and keeps the choice for them.
-    func chooseView(_ showing: Showing) {
-        show(showing)
-        if let person { viewChoices.keep(showing, for: person.id) }
-    }
-
     /// The scale Space plays and stops the sound of: the mode shown, in
     /// the Modes view; none in Keys, whose sounds play once.
     var spaceScale: Hearable? { showing == .modes ? Hearable(modal) : nil }

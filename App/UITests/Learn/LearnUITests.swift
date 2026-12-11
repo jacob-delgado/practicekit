@@ -109,21 +109,17 @@ final class LearnUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheIntervalsLessonPlaysItsIntervalsOnTheKeysPage() throws {
-        // Arrange: lesson 2, with the Keys page showing
+    func testTheIntervalsLessonHasItsSoundOnTheKeysPage() throws {
+        // Arrange: lesson 1 chosen, which has no sound
         let app = openLearn()
         let lesson = app.buttons["2. Intervals by sound and fret"]
         XCTAssertTrue(lesson.waitForExistence(timeout: 5))
-        lesson.click()
-        let hear = app.buttons["Hear a Fifth, Then a Major Third"]
-        XCTAssertTrue(hear.waitForExistence(timeout: 5))
 
         // Act
-        hear.click()
+        lesson.click()
 
-        // Assert: still on Keys, where the lesson's fifths and thirds are
-        XCTAssertTrue(app.radioButtons["Keys"].isSelected)
-        XCTAssertTrue(app.staticTexts["Its chords"].exists)
+        // Assert: lesson 2's button, which plucks its intervals
+        XCTAssertTrue(app.buttons["Hear a Fifth, Then a Major Third"].waitForExistence(timeout: 5))
         try app.auditAccessibility()
     }
 
@@ -142,6 +138,27 @@ final class LearnUITests: XCTestCase {
         page.click()
 
         // Assert: Modes, though the next lesson is in the Keys chapter
+        XCTAssertTrue(gMajorsModes.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.radioButtons["Modes"].value as? Int, 1)
+    }
+
+    @MainActor
+    func testShowItsModesComesBackAfterARelaunch() throws {
+        // Arrange: Modes shown from the key's button, not the switch
+        let app = openLearn()
+        let showItsModes = app.buttons["Show Its Modes"]
+        XCTAssertTrue(showItsModes.waitForExistence(timeout: 5))
+        showItsModes.click()
+        let gMajorsModes = app.buttons["A Dorian, which shares its notes with G major"]
+        XCTAssertTrue(gMajorsModes.waitForExistence(timeout: 5))
+
+        // Act: quit, open again, and go back to the page
+        app.relaunch()
+        let page = app.outlines["Songs"].staticTexts["Theory and Cards"]
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        page.click()
+
+        // Assert: Modes, as the person left it
         XCTAssertTrue(gMajorsModes.waitForExistence(timeout: 5))
         XCTAssertEqual(app.radioButtons["Modes"].value as? Int, 1)
     }

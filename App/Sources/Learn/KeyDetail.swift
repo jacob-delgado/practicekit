@@ -139,7 +139,7 @@ private func keyDetailPreview(
     _ key: Key, songs: [(Song, ModalScale)] = [], width: CGFloat = 420
 ) -> some View {
     let model = LearnModel.preview()
-    model.key = key
+    model.choose(key)
     let keyed = songs.map { (song: $0, key: $1) }
     return KeyDetail(
         model: model, songs: keyed.filter { $0.key.playsTheNotes(of: key) },

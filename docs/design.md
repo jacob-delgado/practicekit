@@ -1962,9 +1962,13 @@ read as written.
 
 - **Keys or Modes**, a segmented switch in the toolbar, Keys first, as
   a Mac app switches views, with *Keys* and *Modes* in the View menu.
-  The view a person last chose there comes back for them after
-  switching people or relaunching; with none chosen, the page opens on
-  the chapter of the lesson they are on.
+  The view a person left the page on, by the switch, the View menu,
+  *Show Its Modes* or a lesson, comes back for them after switching
+  people or relaunching; with none ever chosen, the page opens on the
+  chapter of the lesson they are on. A song's *Learn This Key* chooses
+  its key in the view the page is on: on Modes, the key's family from
+  its own major (C Ionian for a song in C), never the mode left there
+  under another key's name.
 - **Keys: circle of fifths** (major outer, relative minor inner, each
   key's count of sharps or flats outside it: "1♯", "3♭", none for C;
   where its notes are written both ways, both counts, stacked in the

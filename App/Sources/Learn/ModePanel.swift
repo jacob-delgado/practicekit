@@ -304,7 +304,7 @@ private func modePanelPreview(
 ) -> some View {
     let model = LearnModel.preview()
     model.show(.modes)
-    model.chooseFamily(Key(PitchClass(home)))
+    model.choose(Key(PitchClass(home)))
     model.chooseMode(mode)
     model.sevenths = sevenths
     let listener = ScaleListener(offline: true)
