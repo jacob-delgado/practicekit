@@ -73,11 +73,14 @@ struct ChordLaneView: View {
         }
     }
 
-    /// The chord sounding at the play position.
+    /// Which chord sounds at the play position.
+    private var nowIndex: Int? { lane.timeline?.index(at: model.positionSeconds) }
+
+    /// The chord sounding at the play position, and what it sounds as when
+    /// a capo or tuning names it by its shape: "G (sounds A)".
     private var now: String? {
-        guard let timeline = lane.timeline, let index = timeline.index(at: model.positionSeconds)
-        else { return nil }
-        return model.shapesKey.name(of: timeline.changes[index].chord)
+        guard let timeline = lane.timeline, let index = nowIndex else { return nil }
+        return model.bothNames(of: timeline.changes[index].chord)
     }
 
     /// The next chord, and the beats counted until it: "D in 3 beats".
@@ -152,6 +155,8 @@ private struct ChordBlocks: View {
         isSounding: Bool
     ) -> some View {
         let name = model.shapesKey.name(of: change.chord)
+        let said =
+            "\(model.bothNames(of: change.chord)), \(WaveformView.clock(change.time)) to \(WaveformView.clock(end))"
         return Button {
             model.seek(toSeconds: change.time)
         } label: {
@@ -165,10 +170,8 @@ private struct ChordBlocks: View {
                         .fill(Color.accentColor.opacity(isSounding ? 0.4 : 0.15)))
         }
         .buttonStyle(.plain)
-        .help("\(name), \(WaveformView.clock(change.time)) to \(WaveformView.clock(end))")
-        .accessibilityLabel(
-            "\(name), \(WaveformView.clock(change.time)) to \(WaveformView.clock(end))"
-        )
+        .help(said)
+        .accessibilityLabel(said)
         .contextMenu {
             Button("Rename…") { naming = .rename(index) }
             Button("Remove Chord", role: .destructive) { model.chordLane.remove(index) }
