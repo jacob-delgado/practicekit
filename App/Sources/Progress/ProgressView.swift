@@ -139,25 +139,38 @@ struct PracticeProgressView: View {
             Text(
                 "Always the last 7 days against the 30 before them, whatever range you choose below."
             )
-            ForEach(model.measures) { measure in
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(measure.name).fontWeight(.medium)
-                        Text(measure.evidence).font(.caption)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        // Its words and symbol say "not enough yet";
-                        // secondary gray at body size fails contrast.
-                        Label(Self.verdict(measure.trend), systemImage: Self.symbol(measure.trend))
-                        if let figures = measure.figures {
-                            Text(figures).font(.caption).monospacedDigit()
-                        }
+            if let firstComparison = model.firstComparison {
+                Text(
+                    "Too soon to compare. Practice each day and your first comparison comes \(firstComparison.formatted(.dateTime.month().day()))."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                measureRows
+            }
+        }
+    }
+
+    /// Each measure: its name, what it is built from, its verdict and the
+    /// figures behind it.
+    private var measureRows: some View {
+        ForEach(model.measures) { measure in
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(measure.name).fontWeight(.medium)
+                    Text(measure.evidence).font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    // Its words and symbol say "not enough yet";
+                    // secondary gray at body size fails contrast.
+                    Label(Self.verdict(measure.trend), systemImage: Self.symbol(measure.trend))
+                    if let figures = measure.figures {
+                        Text(figures).font(.caption).monospacedDigit()
                     }
                 }
-                .accessibilityElement(children: .combine)
             }
+            .accessibilityElement(children: .combine)
         }
     }
 

@@ -60,6 +60,9 @@ struct FixtureLibrary {
     /// A song learned a week before the test, whose review the day before
     /// stopped, if any: one more stop makes it fading.
     var reviewStopped: String?
+    /// A song played on five days two weeks before the test and on the
+    /// two days before it, if any: enough days to compare.
+    var comparable: String?
 
     /// Scales passed before the test, as the app's UI-test hook passes them.
     enum ScalesPassed: String {
@@ -104,6 +107,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED": held,
             "PRACTICEKIT_UI_TEST_STUCK_AT": stuckAt.map { "\($0.song)@\($0.bpm)" },
             "PRACTICEKIT_UI_TEST_REVIEW_STOPPED": reviewStopped,
+            "PRACTICEKIT_UI_TEST_COMPARABLE": comparable,
             "PRACTICEKIT_UI_TEST_IMPORT": imports.isEmpty ? nil : imports.joined(separator: ";"),
         ]
         return asked.compactMapValues { $0 }

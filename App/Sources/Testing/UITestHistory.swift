@@ -6,12 +6,14 @@
     /// Practice before today under UI test and in previews: a song held
     /// at its full speed, 5 clean in a row, on an earlier day, which takes
     /// a day to reach, and maybe played alone since; or a song stuck at a
-    /// tempo for days; or a learned song whose review stopped.
+    /// tempo for days; or a learned song whose review stopped; or a song
+    /// played on enough days to compare.
     @MainActor
     enum UITestHistory {
         static let variable = "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED"
         static let stuckVariable = "PRACTICEKIT_UI_TEST_STUCK_AT"
         static let reviewStoppedVariable = "PRACTICEKIT_UI_TEST_REVIEW_STOPPED"
+        static let comparableVariable = "PRACTICEKIT_UI_TEST_COMPARABLE"
 
         /// A song held at `bpm`, 5 clean in a row, on an earlier day (its
         /// full speed, or under it, as a test asks for it), and what came
@@ -60,11 +62,20 @@
             ProcessInfo.processInfo.environment[reviewStoppedVariable]
         }
 
+        /// What a test can ask for: "Song B", a song played on five days
+        /// two weeks before and on the two days before: enough days for
+        /// Progress to compare the last 7 days against the 30 before them.
+        private static var askedComparable: String? {
+            ProcessInfo.processInfo.environment[comparableVariable]
+        }
+
         /// Records what the test asks for, before `date`, for the person
         /// who practices here, when they have practiced nothing yet: as
         /// the library opens, before Today reads it.
         static func practiceIfAsked(in journal: Journal, on date: Date) throws {
-            guard asked != nil || askedStuck != nil || askedReviewStopped != nil,
+            guard
+                asked != nil || askedStuck != nil || askedReviewStopped != nil
+                    || askedComparable != nil,
                 let person = try journal.peopleAddingFirst(named: PeopleModel.firstName()).first,
                 try journal.sessions(for: person, in: DateInterval(start: .distantPast, end: date))
                     .isEmpty
@@ -76,6 +87,24 @@
             }
             if let askedReviewStopped {
                 try reviewStopped(askedReviewStopped, by: person, in: journal, before: date)
+            }
+            if let askedComparable {
+                try practiceComparable(askedComparable, by: person, in: journal, before: date)
+            }
+        }
+
+        /// Records `person` playing the song at `path` on five days two
+        /// weeks before `date` and on the two days before it, 3 clean of 4
+        /// at 100 BPM each day.
+        private static func practiceComparable(
+            _ path: String, by person: Person, in journal: Journal, before date: Date
+        ) throws {
+            for days in [14, 13, 12, 11, 10, 2, 1] {
+                let session = try journal.startSession(
+                    for: person, plannedMinutes: 15, songPath: path,
+                    steps: [(kind: "song", minutes: 15)], at: noon(days, before: date))
+                let reps = [true, true, false, true].map { (clean: $0, coldRun: false) }
+                try play(session, reps: reps, at: 100, in: journal)
             }
         }
 

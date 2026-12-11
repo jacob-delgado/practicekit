@@ -127,6 +127,16 @@ extension ProgressModel {
                 toStart: "Answer flash cards in Theory and Cards to start it."))
     }
 
+    /// The day the first comparison comes, for someone who practiced on
+    /// `practiceDays`, when no measure has a verdict yet and that day is
+    /// still to come; nil when the measures have something to say.
+    func firstComparison(after practiceDays: [Date], now: Date) -> Date? {
+        guard measures.allSatisfy({ $0.trend == .notEnoughYet }) else { return nil }
+        let day = Comparison.firstVerdictDay(
+            practiceDays: practiceDays, today: now, calendar: calendar)
+        return day > calendar.startOfDay(for: now) ? day : nil
+    }
+
     /// Each item's fastest tempo held for the method's clean runs in a
     /// row, cold runs aside, on each day of `sessions`.
     private func heldTempos(in sessions: [PracticeSession]) throws -> [PracticeItem: [Int]] {

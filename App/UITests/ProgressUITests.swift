@@ -38,12 +38,17 @@ final class ProgressUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Progress"].click()
 
-        // Assert: no verdicts, and the empty charts say what fills them
+        // Assert: one line for when a comparison comes, not a row of "Not
+        // enough yet" a measure, and the empty charts say what fills them
         XCTAssertTrue(app.staticTexts["Are you getting better?"].waitForExistence(timeout: 5))
-        // Each verdict reads as its measure, then the verdict.
-        let verdict = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Not enough yet'"))
-        XCTAssertTrue(verdict.firstMatch.exists)
+        let tooSoon = "Too soon to compare. Practice each day and your first comparison comes"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", tooSoon, tooSoon)
+            ).firstMatch.exists, tooSoon)
+        XCTAssertFalse(
+            app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Best clean tempo, '"))
+                .firstMatch.exists)
         let fillsIt =
             "Time a minute of chord changes in a session: your best minute each day shows here."
         XCTAssertTrue(
@@ -55,11 +60,9 @@ final class ProgressUITests: XCTestCase {
 
     @MainActor
     func testBestCleanTempoAnswersFirst() throws {
-        // Arrange: one short session
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.startSession()
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
+        // Arrange: days enough to compare
+        let app = FixtureLibrary(songs: ["Song A"], comparable: "Song A").launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
 
         // Act
         app.outlines["Songs"].staticTexts["Progress"].click()
