@@ -123,9 +123,9 @@ struct PlaybackCommands: Commands {
             .keyboardShortcut("l", modifiers: .command)
             .disabled(player?.currentSection == nil)
             Divider()
-            Button("Slower") { playerWithoutASheet?.changeSpeed(by: -0.05) }
+            Button("Slower") { playerWithoutASheet?.nudgeSpeed(.slower) }
                 .keyboardShortcut("-", modifiers: [])
-            Button("Faster") { playerWithoutASheet?.changeSpeed(by: 0.05) }
+            Button("Faster") { playerWithoutASheet?.nudgeSpeed(.faster) }
                 .keyboardShortcut("=", modifiers: [])
             Button("Key Down") { playerWithoutASheet.map { $0.keyShift = $0.keyShift.lowered } }
                 .keyboardShortcut(.downArrow, modifiers: .option)

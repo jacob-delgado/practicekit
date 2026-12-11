@@ -161,10 +161,30 @@ struct PlayerControls: View {
 }
 
 extension PlayerControls {
-    fileprivate var speedSlider: some View {
-        Slider(value: $model.speed, in: SongSettings.speedRange, step: 0.05)
-            .accessibilityLabel("Speed")
-            .accessibilityValue("\(Int((model.speed * 100).rounded())) percent")
+    /// A whole BPM a stop when the tempo is known, so any tempo goal and
+    /// full speed are on it: rounded as it moves, since a step of 1 draws
+    /// a tick mark for each of ninety tempos. 5% a stop when it isn't.
+    @ViewBuilder fileprivate var speedSlider: some View {
+        Group {
+            if let fullSpeed = model.song.info.fullSpeedBPM, fullSpeed > 0 {
+                let tempos = SongSettings.tempoRange(fullSpeedBPM: fullSpeed)
+                Slider(
+                    value: Binding(
+                        get: { model.speed * Double(fullSpeed) },
+                        set: { model.speed = $0.rounded() / Double(fullSpeed) }),
+                    in: Double(tempos.lowerBound)...Double(tempos.upperBound))
+            } else {
+                Slider(value: $model.speed, in: SongSettings.speedRange, step: 0.05)
+            }
+        }
+        .accessibilityLabel("Speed")
+        .accessibilityValue(speedSpoken)
+    }
+
+    /// "95 percent, 114 BPM".
+    private var speedSpoken: String {
+        let percent = "\(Int((model.speed * 100).rounded())) percent"
+        return tempoAtSpeed.map { "\(percent), \($0)" } ?? percent
     }
 
     /// "85% · about 78 BPM": the speed, and the tempo it plays the song at.
