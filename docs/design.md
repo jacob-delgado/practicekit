@@ -1297,7 +1297,8 @@ suggestion the user takes is recorded.
   them; an older .gp5 or .gpx opens in MuseScore (free) to export as
   MusicXML, which choosing one says too; and tabs found online are often
   wrong in places, so check them by ear. A tab whose file can't be read
-  offers *Import Tab Again…*. *Remove Tab* is in the tab's menu (and a VoiceOver action on its
+  offers *Import Tab Again…*. *Import Tab…* and *Remove Tab* are in the
+  File menu too, with *Import Lyrics File…* and *Remove Lyrics*. *Remove Tab* is in the tab's menu (and a VoiceOver action on its
   heading), never a trash can one stray click empties. Repeats and first and second endings are
   played out; quarter notes follow the song's beats from bar 1 (on the first
   beat, or wherever *Bar 1 Starts Here*, ⌃⌘B, puts it; *Bar length* Half or

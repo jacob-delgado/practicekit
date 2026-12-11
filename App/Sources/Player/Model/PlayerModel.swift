@@ -40,6 +40,9 @@ final class PlayerModel {
     var lyrics: SongLyrics?
     /// Whether the lyrics show under the waveform (View › Show Lyrics).
     var showsLyrics = false
+    /// Whether a lyrics file is being chosen to import (File › Import
+    /// Lyrics File…).
+    var isChoosingLyricsFile = false
     /// What looking lyrics up online said, while it says something.
     var lyricsProblem: String?
     /// Whether lyrics are being looked up now.
