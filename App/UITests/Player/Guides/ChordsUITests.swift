@@ -152,6 +152,29 @@ final class ChordsUITests: XCTestCase {
                 .waitForExistence(timeout: 5))
     }
 
+    /// Without its context menu, which a novice doesn't think to open.
+    @MainActor
+    func testTheChordNowCanBeRenamedAndRemovedBesideIt() throws {
+        // Arrange
+        let app = openChords()
+        app.typeKey("k", modifierFlags: [.command, .control])
+        name("Am7", in: app)
+        XCTAssertTrue(app.buttons["Rename Am7…"].waitForExistence(timeout: 5))
+
+        // Act: rename it, then remove it
+        app.buttons["Rename Am7…"].click()
+        app.typeKey("a", modifierFlags: .command)
+        name("G", in: app)
+        let renamed = app.buttons["Remove G"].waitForExistence(timeout: 5)
+        app.buttons["Remove G"].click()
+
+        // Assert
+        XCTAssertTrue(renamed)
+        XCTAssertTrue(
+            blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'G,'")).firstMatch
+                .waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     func testFindingAgainAsksBeforeReplacingCorrections() throws {
         // Arrange: a corrected timeline
