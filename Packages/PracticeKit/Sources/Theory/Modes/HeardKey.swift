@@ -88,11 +88,13 @@ public struct HeardKey: Equatable, Sendable {
     }
 
     /// The key heard in a chord symbol's few letters, for a crowded bar:
-    /// "A", "F♯m"; or with the key unknown the shift, "+2", or "Orig.".
+    /// "A", "F♯m"; or with the key unknown the shift in words, "Up 2", or
+    /// "Original", as the Key control says them.
     public var short: String {
         guard let heard else {
             let semitones = shift.semitones
-            return semitones == 0 ? "Orig." : semitones > 0 ? "+\(semitones)" : "−\(-semitones)"
+            guard semitones != 0 else { return "Original" }
+            return "\(semitones > 0 ? "Up" : "Down") \(abs(semitones))"
         }
         return heard.notes[0] + (heard.isMinor ? "m" : "")
     }
