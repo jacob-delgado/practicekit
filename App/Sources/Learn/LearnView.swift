@@ -21,8 +21,9 @@ struct LearnView: View {
 
     /// The page's width, which decides where the card goes.
     @State private var width: CGFloat = 0
-    /// The circle's size: larger for modes, whose names sit round it.
-    private var circleSize: CGFloat { model.showing == .modes ? 360 : 280 }
+    /// The circle's size: larger for modes, whose names sit round it, than
+    /// for keys, whose counts of sharps and flats do.
+    private var circleSize: CGFloat { model.showing == .modes ? 360 : 320 }
     /// Wide enough for the circle, the key's text and the card side by side.
     private var besideWidth: CGFloat { circleSize + 24 + 220 + 24 + 280 }
     /// Wide enough for the circle beside a column of the key's text with
