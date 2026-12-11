@@ -8,6 +8,9 @@ struct KeyDetail: View {
     /// The person's songs made of this key's notes, each with its own key:
     /// this key, its relative minor, or one of its modes.
     let songs: [(song: Song, key: ModalScale)]
+    /// The person's songs at home on this key's tonic with other notes: G
+    /// Mixolydian or G minor beside G major.
+    var homeSongs: [(song: Song, key: ModalScale)] = []
     let openSong: (Song) -> Void
 
     var body: some View {
@@ -28,19 +31,8 @@ struct KeyDetail: View {
                 "\(key.signatureName). Relative minor: \(key.relativeMinorName) minor. Beside it on the circle: \(named(key.neighbors.subdominant)), a fifth below, and \(named(key.neighbors.dominant)), a fifth above. Their chords, \(key.neighborChords[0]) and \(key.neighborChords[1]), are its IV and V."
             )
             .fixedSize(horizontal: false, vertical: true)
-            if !songs.isEmpty {
-                Text("Your songs with these notes").font(.headline)
-                ForEach(songs, id: \.song.id) { song, songKey in
-                    Button {
-                        openSong(song)
-                    } label: {
-                        Text("\(song.name) (\(songKey.everydayName))")
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .buttonStyle(.link)
-                }
-            }
+            songList("Your songs with these notes", songs)
+            songList("Your songs with \(key.tonicName) as home", homeSongs)
             Text("Its chords").font(.headline)
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(minimum: 44)), count: 4), spacing: 8
@@ -79,6 +71,29 @@ struct KeyDetail: View {
     }
 
     /// I, IV, V, I, as the chord row writes them: "C", "F", "G", "C".
+
+    /// `songs` under `heading`, each a link that opens it; nothing when
+    /// there are none.
+    @ViewBuilder
+    private func songList(
+        _ heading: String, _ songs: [(song: Song, key: ModalScale)]
+    )
+        -> some View
+    {
+        if !songs.isEmpty {
+            Text(heading).font(.headline)
+            ForEach(songs, id: \.song.id) { song, songKey in
+                Button {
+                    openSong(song)
+                } label: {
+                    Text("\(song.name) (\(songKey.everydayName))")
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .buttonStyle(.link)
+            }
+        }
+    }
     private var cadence: [String] {
         model.key.cadence.map(model.key.symbol)
     }
@@ -100,21 +115,26 @@ private func keyDetailPreview(
 ) -> some View {
     let model = LearnModel.preview()
     model.key = key
-    return KeyDetail(model: model, songs: songs.map { (song: $0, key: $1) }, openSong: { _ in })
-        .frame(width: width, alignment: .leading)
-        .padding()
+    let keyed = songs.map { (song: $0, key: $1) }
+    return KeyDetail(
+        model: model, songs: keyed.filter { $0.key.playsTheNotes(of: key) },
+        homeSongs: keyed.filter { $0.key.sharesOnlyTheHome(of: key) }, openSong: { _ in }
+    )
+    .frame(width: width, alignment: .leading)
+    .padding()
 }
 
 #Preview("G major, no songs in it") {
     keyDetailPreview(Key(PitchClass(7)))
 }
 
-#Preview("G major, your songs in it") {
+#Preview("G major, your songs in it and at home on G") {
     keyDetailPreview(
         Key(PitchClass(7)),
         songs: [
             (PreviewLibrary.typicalSong, ModalScale(home: PitchClass(4), mode: .aeolian)),
             (PreviewLibrary.longTitleSong, ModalScale(home: PitchClass(2), mode: .mixolydian)),
+            (PreviewLibrary.lessFamiliarSong, ModalScale(home: PitchClass(7), mode: .mixolydian)),
         ])
 }
 

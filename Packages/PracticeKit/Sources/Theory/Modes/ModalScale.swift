@@ -156,6 +156,15 @@ public struct ModalScale: Hashable, Sendable {
         return Key(named: name) ?? Key(PitchClass(home.value - mode.intervals[0]))
     }
 
+    /// Whether it plays `key`'s notes, as G Mixolydian plays C major's.
+    public func playsTheNotes(of key: Key) -> Bool { parent.tonic == key.tonic }
+
+    /// Whether it's at home on `key`'s tonic with other notes, as G
+    /// Mixolydian and G minor are beside G major.
+    public func sharesOnlyTheHome(of key: Key) -> Bool {
+        home == key.tonic && !playsTheNotes(of: key)
+    }
+
     /// What makes it differ from major or minor on the same home; none for
     /// major and minor themselves.
     public var changes: [Change] {
