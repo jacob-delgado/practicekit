@@ -95,7 +95,8 @@ final class ProgressModel {
 
     var range = Range.month
     /// Whether the person has nothing at all to show yet, in any range:
-    /// no practice day, card, quiz, song placed or scale begun.
+    /// no practice day, minute of chord changes, card, quiz, song placed
+    /// or scale begun.
     private(set) var hasNothingYet = false
     private(set) var measures: [Measure] = []
     /// The day the first comparison comes, practicing each day, while no
@@ -229,8 +230,8 @@ final class ProgressModel {
         cardsRightFirstTime =
             firstTimes.isEmpty ? nil : firstTimes.reduce(0, +) / Double(firstTimes.count)
         try readQuiz(for: person, from: journal, start: start)
-        changeDays = Self.changeDays(
-            try journal.changeHistory(for: person, in: span), calendar: calendar)
+        let changesEver = try journal.changeHistory(for: person, in: all)
+        changeDays = Self.changeDays(changesEver.filter { $0.at >= start }, calendar: calendar)
         minutesByDay = days.map { day in
             DayMinutes(
                 day: day.day, practiced: day.practicedSeconds / 60,
@@ -249,7 +250,7 @@ final class ProgressModel {
         measures = try measuresOfGettingBetter(for: person, now: now)
         firstComparison = firstComparison(after: practiced, now: now)
         hasNothingYet =
-            streak.longest == 0 && cards.boxes.isEmpty && quizDays == 0
+            streak.longest == 0 && changesEver.isEmpty && cards.boxes.isEmpty && quizDays == 0
             && songsByStatus.isEmpty && scaleStages.isEmpty
         findings =
             noticed(times: times)
