@@ -23,12 +23,13 @@ extension SessionModel {
     var steps: [PracticeStep] { run.steps.map(\.step) }
 
     /// The player showing the step's song, newly handed over from
-    /// `earlier`: it forgets what it played before, and a long day's step
-    /// on the part missed most finds its part, as the player can say the
-    /// song's parts.
+    /// `earlier`: it forgets what it played before, a long day's step on
+    /// the part missed most finds its part, as the player can say the
+    /// song's parts, and a cold run that can count is set up.
     func handedOver(from earlier: (any RunsPlayed)?) {
         if runsPlayed !== earlier { runsPlayed?.forgetPlayed() }
         findThePartMissedMostIfDue()
+        setUpTheColdRunIfDue()
     }
 
     /// What the step on now found to work on, when it is a long day's

@@ -29,10 +29,15 @@ struct CoachView: View {
                 Text(
                     model.coach.awaitsColdRun ? model.coldRunPrompt : model.firstRunPrompt
                 )
-                if let canCount = model.coldRunCanCount {
-                    Text(canCount).fixedSize(horizontal: false, vertical: true)
-                    if let player { FullSpeedGuitarOff(player: player) }
+                .fixedSize(horizontal: false, vertical: true)
+                // How the song is set up first, before a Space or a pedal
+                // plays it, then why.
+                if let canCount = model.coldRunCanCount, let day = model.coldRunDay {
+                    if let player {
+                        ColdRunSetUp(player: player, day: day, days: model.rules.coldRunDaysToPass)
+                    }
                     recordForTheTeacher
+                    Text(canCount).fixedSize(horizontal: false, vertical: true)
                 }
                 if let player, let bpm = model.coldRunLeftOffBPM {
                     LeftOffTempo(player: player, bpm: bpm)
@@ -161,7 +166,10 @@ struct CoachView: View {
     /// next report lists it under the session.
     @ViewBuilder
     private var recordForTheTeacher: some View {
-        if let player, model.canRecordTheRun(on: player) {
+        // Shown set up otherwise too, unavailable, so it doesn't go
+        // without a word as the guitar comes back.
+        if let player {
+            let canRecord = model.canRecordTheRun(on: player)
             Toggle(
                 "Record this run for your teacher",
                 isOn: Binding(
@@ -169,8 +177,11 @@ struct CoachView: View {
                     set: { player.armTheRun($0) })
             )
             .toggleStyle(.checkbox)
-            .disabled(player.isRecording)
-            .help("Play then counts in two bars and plays the song from the top, recording you")
+            .disabled(player.isRecording || !canRecord)
+            .help(
+                canRecord
+                    ? "Play then counts in two bars and plays the song from the top, recording you"
+                    : "Only a run set up to count is recorded for your teacher")
             if player.recording == .armed {
                 Text(player.countsInTheRun ? Self.armedLine : Self.armedLineWithoutCountIn)
                     .fixedSize(horizontal: false, vertical: true)
@@ -306,6 +317,18 @@ private struct HelpCard: View {
 // build has.
 #if DEBUG
     #Preview("Cold run first, the song held at full speed") {
+        // Set up as the step sets it, with no engine.
+        let player = PlayerModel.preview()
+        player.turnGuitarOff()
+        return coachPreview(on: .song) { session in
+            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
+        } prepared: { library in
+            held(at: 92, in: library)
+        }
+        .focusedSceneValue(\.player, player)
+    }
+
+    #Preview("Cold run first, the guitar kept on") {
         coachPreview(on: .song) { session in
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
         } prepared: { library in
@@ -316,9 +339,9 @@ private struct HelpCard: View {
     }
 
     #Preview("Cold run first, set up as it counts, armed for the teacher") {
-        // Set up as Set Full Speed, Guitar Off sets it, with no engine.
+        // Set up as the step sets it, with no engine.
         let player = PlayerModel.preview()
-        player.mix[.other].isMuted = true
+        player.turnGuitarOff()
         player.recording = .armed
         return coachPreview(on: .song) { session in
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)

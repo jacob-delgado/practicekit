@@ -92,29 +92,67 @@ final class ColdRunUITests: XCTestCase {
     }
 
     @MainActor
+    func testAColdRunThatCanCountStartsSetUpAndCanKeepTheGuitarOn() throws {
+        // Arrange: Song 120 held at full speed yesterday
+        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
+
+        // Act: its cold run due
+        app.startSession(song: "Song 120")
+
+        // Assert: set up as it counts before the first note, and said
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        XCTAssertTrue(Self.text(Self.setUpLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Set Full Speed, Guitar Off"].exists)
+        try app.auditAccessibility()
+
+        // Act: the guitar brought back
+        app.buttons["Bring the Guitar Back"].click()
+
+        // Assert: heard, the run practice, and the guitar can go off again
+        XCTAssertTrue(app.buttons["Turn the Guitar Off"].waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.text(Self.keptOnLine, in: app).exists)
+        XCTAssertFalse(Self.text(Self.setUpLine, in: app).exists)
+        XCTAssertFalse(app.checkBoxes["Record this run for your teacher"].isEnabled)
+    }
+
+    /// What the coach says of a cold run that can count, set up as its
+    /// step began.
+    private static let setUpLine =
+        "Set for today's cold run, day 1 of 2: full speed, the song's own key, guitar off. "
+        + "Play the guitar part yourself."
+
+    /// What it says with the guitar brought back.
+    private static let keptOnLine =
+        "Guitar back on: this run is practice, and won't count toward playing the song alone."
+
+    @MainActor
     func testAColdRunThatCanCountSaysSoAndSetsTheSongUp() throws {
         // Arrange: Song 120 held at full speed yesterday, its cold run asked
         // for
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
         let canCount =
-            "You've played Song 120 5 clean in a row at full speed. Now the cold run is the test: "
-            + "clean at full speed with the song's guitar off on 2 different days means you can "
-            + "play it. Today can be day 1."
+            "You've played Song 120 5 clean in a row at full speed, so the cold run is the test: "
+            + "clean at full speed, in the song's own key, with its guitar off, on 2 different "
+            + "days means you can play it."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", canCount, canCount)
             ).firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
         app.buttons["Raise Key"].click()
 
-        // Act: set up as it says
+        // Act: set up again, as it says
         app.buttons["Set Full Speed, Guitar Off"].click()
 
-        // Assert: set up, so the button goes, saying what is off
+        // Assert: set up, so the button goes, saying what is off and where
+        // Key was
         XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(
-            app.staticTexts["The song's guitar is off, and keys and pads with it."].exists)
+        let movedBack =
+            Self.setUpLine + " Key was a half step up: retune first if your guitar was tuned "
+            + "to match it."
+        XCTAssertTrue(Self.text(movedBack, in: app).exists)
 
         // Act: the cold run
         app.buttons["Clean"].click()
@@ -134,8 +172,7 @@ final class ColdRunUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        app.buttons["Set Full Speed, Guitar Off"].click()
-        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5))
         app.buttons["Raise Key"].click()
         XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForExistence(timeout: 5))
 
@@ -234,7 +271,7 @@ final class ColdRunUITests: XCTestCase {
         ).launch()
         app.startSession(song: "Long Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        app.buttons["Set Full Speed, Guitar Off"].click()
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
         return app
     }
 
@@ -269,7 +306,7 @@ final class ColdRunUITests: XCTestCase {
 
         // Assert: one tempo asked for, full speed, not the slower day's
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Set 110 BPM"].exists)
     }
 
@@ -279,6 +316,7 @@ final class ColdRunUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
         app.typeKey("-", modifierFlags: [])
         XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
 
@@ -286,10 +324,10 @@ final class ColdRunUITests: XCTestCase {
         app.buttons["Clean"].click()
 
         // Assert: clean, but under where it was left off, which it didn't
-        // test
+        // test; its guitar off, as the step set it up
         let said =
-            "Cold run: clean at 114 of 120 BPM; you left off at 120 BPM. It didn't test that "
-            + "tempo: start your reps at 114, then 120."
+            "Cold run: clean at 114 of 120 BPM, with the song's guitar off; you left off at "
+            + "120 BPM. It didn't test that tempo: start your reps at 114, then 120."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
@@ -317,7 +355,7 @@ final class ColdRunUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        app.buttons["Set Full Speed, Guitar Off"].click()
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
 
         // Act
         app.buttons["Miss"].click()

@@ -39,6 +39,8 @@ final class SessionModel {
     var missesFound: [Int: [String: Int]] = [:]
     /// Whether Choose Part is open over such a step.
     var isChoosingPart = false
+    /// The steps whose cold run was set up to count as they started.
+    var coldRunsSetUp: Set<Int> = []
     /// The song's name as the library shows it, or its folder's when the
     /// library has it no more; nil without a song.
     let songName: String?
@@ -439,6 +441,7 @@ extension SessionModel {
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         recallTheScaleIfDue()
         findThePartMissedMostIfDue()
+        setUpTheColdRunIfDue()
         // While paused, at the moment the pause began: no activity falls
         // inside a pause, should the session be ended at launch instead.
         let moment = run.standing(at: date)
