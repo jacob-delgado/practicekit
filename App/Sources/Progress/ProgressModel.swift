@@ -221,15 +221,14 @@ final class ProgressModel {
         lessons = lessonDays.count
         songsByStatus = Self.byStatus(try journal.statuses(for: person))
         try refreshTempo(for: person, in: span)
-        scaleStages = Self.scaleStages(try journal.scaleProgress(for: person))
+        scaleStages = Self.scaleStages(
+            try journal.scaleProgress(for: person),
+            histories: try journal.scaleHistories(for: person))
         cards = Self.cardTally(Array(try journal.cardReviews(for: person).values))
         let firstTimes = try rightFirstTime(of: person, in: span)
         cardsRightFirstTime =
             firstTimes.isEmpty ? nil : firstTimes.reduce(0, +) / Double(firstTimes.count)
-        let quiz = try QuizRecords.all(in: journal, for: person)
-        quizRatings = QuizRecords.ratingPoints(quiz, from: start)
-        quizStandings = QuizRating.standings(from: quiz)
-        quizDays = Set(quiz.map(\.day)).count
+        try readQuiz(for: person, from: journal, start: start)
         changeDays = Self.changeDays(
             try journal.changeHistory(for: person, in: span), calendar: calendar)
         minutesByDay = days.map { day in
@@ -255,6 +254,15 @@ final class ProgressModel {
         findings =
             noticed(times: times)
             + (try noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span))
+    }
+
+    /// The Daily Quiz's ratings each day from `start`, its standings now,
+    /// and its days ever.
+    private func readQuiz(for person: Person, from journal: Journal, start: Date) throws {
+        let quiz = try QuizRecords.all(in: journal, for: person)
+        quizRatings = QuizRecords.ratingPoints(quiz, from: start)
+        quizStandings = QuizRating.standings(from: quiz)
+        quizDays = Set(quiz.map(\.day)).count
     }
 
     /// Each slot of the week's grid with reps in `sessions`, each rep read
