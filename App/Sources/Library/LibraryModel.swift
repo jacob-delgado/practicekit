@@ -21,7 +21,9 @@ enum SidebarItem: Hashable {
 @Observable
 final class LibraryModel {
     let location: LibraryLocation
-    private(set) var songs: [Song] = []
+    /// The songs, once the library is first read: until then a screen
+    /// waits rather than say there are none.
+    private(set) var listing = SongListing.notYetRead
     private let problems: LibraryProblems
     private(set) var history = History<SidebarItem>(start: .today)
     /// The read of the songs under way, given up for a later one.
@@ -60,6 +62,9 @@ final class LibraryModel {
         return LibraryLocation.standard(musicFolder: music)
     }
 
+    /// The songs listed: none until the library is first read.
+    var songs: [Song] { listing.songs }
+
     var selectedSong: Song? {
         guard case .song(let id) = selection else { return nil }
         return songs.first { $0.id == id }
@@ -67,9 +72,11 @@ final class LibraryModel {
 
     /// Reads the songs again, after an import or a deletion in Settings,
     /// away from the main thread: each song's info is a file to read and
-    /// parse. A read begun earlier is given up for this one. A folder of
-    /// the library that can't be opened is skipped and named, and a
-    /// library that can't be read at all is said; Try Again reads it again.
+    /// parse. A read begun earlier is given up for this one, changing
+    /// nothing. A folder of the library that can't be opened is skipped and
+    /// named, and a library that can't be read at all is said, the songs
+    /// listed kept, or none listed if it was never read; Try Again reads
+    /// it again.
     func reload() {
         reading?.cancel()
         reading = Task { await read() }
@@ -77,7 +84,8 @@ final class LibraryModel {
 
     private func read() async {
         let location = location
-        await problems.attempt(.songsNotListed(by: ObjectIdentifier(self))) { [weak self] in
+        let problem = LibraryProblems.Problem.songsNotListed(by: ObjectIdentifier(self))
+        let listed = await problems.attempt(problem) { [weak self] in
             let scan: LibraryScanner.Scan
             do {
                 scan = try await LibraryScanner.scanInBackground(in: location)
@@ -86,11 +94,12 @@ final class LibraryModel {
                 return
             }
             guard let self, !Task.isCancelled else { return }
-            songs = scan.songs
+            listing = .listed(scan.songs)
             guard scan.unopenedFolders.isEmpty else {
                 throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
             }
         }
+        if !listed, !Task.isCancelled { listing = listing.afterFailedRead() }
     }
 }
 

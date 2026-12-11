@@ -173,3 +173,47 @@ struct LibraryScannerTests {
         #expect(names == ["cover.png", "cover.jpg"])
     }
 }
+
+/// What a window lists of its library, read after it opens: not read yet
+/// is not empty, so its screens wait rather than say there are no songs.
+struct SongListingTests {
+    private let song = Song(
+        name: "Harbor Road", relativePath: "Harbor Road",
+        folder: URL(filePath: "/Music/PracticeKit/Harbor Road", directoryHint: .isDirectory),
+        stems: nil, info: SongInfo(), coverArt: nil)
+
+    @Test func aFirstReadThatFailsListsNoSongs() {
+        // Arrange
+        let listing = SongListing.notYetRead
+
+        // Act
+        let failed = listing.afterFailedRead()
+
+        // Assert: screens stop waiting, and the problem is said apart
+        #expect(failed == .listed([]))
+    }
+
+    @Test func aReadAgainThatFailsKeepsTheSongsListed() {
+        // Arrange
+        let listing = SongListing.listed([song])
+
+        // Act
+        let failed = listing.afterFailedRead()
+
+        // Assert
+        #expect(failed == .listed([song]))
+        #expect(failed.songs == [song])
+    }
+
+    @Test func nothingIsListedUntilTheFirstRead() {
+        // Arrange
+        let listing = SongListing.notYetRead
+
+        // Act
+        let songs = listing.songs
+
+        // Assert
+        #expect(songs.isEmpty)
+        #expect(listing != .listed([]))
+    }
+}

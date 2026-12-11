@@ -468,6 +468,9 @@ extension MainWindow {
     }
 
     /// The screen the sidebar's selection shows; the tuner first at launch.
+    /// No screen until the songs are first read: one shown before would
+    /// take songs not read yet for none, offering to import some or
+    /// planning the day without them.
     @ViewBuilder
     var detail: some View {
         if isTuningFirst, let tuner {
@@ -482,8 +485,10 @@ extension MainWindow {
                     tuner.tunedAtLaunch()
                 }
             }
-        } else {
+        } else if case .listed = library.listing {
             screen(for: library.selection)
+        } else {
+            Color.clear
         }
     }
 
