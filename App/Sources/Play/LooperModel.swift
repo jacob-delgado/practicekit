@@ -112,6 +112,10 @@ final class LooperModel {
     private func pauseWithTheAmp() {
         guard power == .on else { return }
         polling?.cancel()
+        // The engine has stopped, so the looper's own reading is final,
+        // where the last poll's can be one poll old: a layer finished or a
+        // Record armed since.
+        readLooper()
         let isRecording = phase == .armed || phase == .recording
         power = .paused(droppedLayer: isRecording)
         // A Record asked since the last poll is left out too.
@@ -179,14 +183,21 @@ final class LooperModel {
                     last = .now
                     var silence = [Float](repeating: 0, count: max(frames, 0))
                     silence.withUnsafeMutableBufferPointer { track.render(control, into: $0) }
-                    phase = track.phase
-                    layers = track.layerCount
-                } else if let looper {
-                    phase = looper.phase
-                    layers = looper.layerCount
-                    beat = looper.beat
                 }
+                readLooper()
             }
+        }
+    }
+
+    /// Takes the looper's phase, layers and beat as it last rendered them.
+    private func readLooper() {
+        if let track = offlineTrack {
+            phase = track.phase
+            layers = track.layerCount
+        } else if let looper {
+            phase = looper.phase
+            layers = looper.layerCount
+            beat = looper.beat
         }
     }
 }
