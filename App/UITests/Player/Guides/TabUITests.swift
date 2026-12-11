@@ -69,6 +69,32 @@ final class TabUITests: XCTestCase {
     }
 
     @MainActor
+    func testWithKeyMovedTheTabSaysToUseACapo() throws {
+        // Arrange
+        let app = openTab()
+        XCTAssertTrue(app.descendants(matching: .any)["Chart: Tab"].waitForExistence(timeout: 5))
+
+        // Act: the song up 2 frets
+        app.buttons["Raise Key"].click()
+        app.buttons["Raise Key"].click()
+
+        // Assert: said, with the capo that fits
+        let note = app.staticTexts.matching(
+            NSPredicate(
+                format: "label CONTAINS %@ OR value CONTAINS %@", "capo on fret 2", "capo on fret 2"
+            )
+        ).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+
+        // Act: use it
+        app.buttons["Use Capo 2"].click()
+
+        // Assert: the tab's frets fit
+        XCTAssertTrue(note.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testASongWithoutATabOffersToImportOne() throws {
         // Act
         let app = openTab("Song A")

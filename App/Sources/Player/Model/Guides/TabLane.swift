@@ -42,7 +42,7 @@ final class TabLane {
                 parts = try setting.tabs(in: folder)
             } catch {
                 problem =
-                    "The tab beside the song couldn't be read. Choose Import Tab… to bring it in again."
+                    "The tab beside the song couldn't be read. Choose Import Tab Again… to bring it in again."
             }
         }
         place()
@@ -127,7 +127,7 @@ final class TabLane {
     private static func describe(_ failure: TabFile.Failure) -> String {
         switch failure {
         case .unsupported:
-            "Only Guitar Pro 7 and 8 (.gp) and MusicXML files can be imported. Older Guitar Pro files can be saved again as .gp or MusicXML in Guitar Pro or MuseScore."
+            "Only Guitar Pro 7 and 8 (.gp) and MusicXML files can be imported. Open an older Guitar Pro file (.gp5, .gpx) in MuseScore (free) and export it as MusicXML, then import that."
         case .unreadable: "That file is damaged, or isn't what its name says."
         case .noTab: "That score has no part written as tab."
         case .tooLarge: "That file holds far more than a song's tab."

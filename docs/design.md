@@ -1294,7 +1294,10 @@ suggestion the user takes is recorded.
   (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
   with its setting in `tab.json`. With none, it says where one comes from:
   tab websites offer them to download, and Guitar Pro and MuseScore save
-  them. *Remove Tab* is in the tab's menu (and a VoiceOver action on its
+  them; an older .gp5 or .gpx opens in MuseScore (free) to export as
+  MusicXML, which choosing one says too; and tabs found online are often
+  wrong in places, so check them by ear. A tab whose file can't be read
+  offers *Import Tab Again…*. *Remove Tab* is in the tab's menu (and a VoiceOver action on its
   heading), never a trash can one stray click empties. Repeats and first and second endings are
   played out; quarter notes follow the song's beats from bar 1 (on the first
   beat, or wherever *Bar 1 Starts Here*, ⌃⌘B, puts it; *Bar length* Half or
@@ -1302,8 +1305,14 @@ suggestion the user takes is recorded.
   or as the looper's Half Time feel), so the tab keeps time as the band
   does. The song's chords, from its chord lane, are written over the
   bars, at each bar line and change, as recorded since a Key shift moves
-  the song, not the tab, which says so while Key is moved ("The tab is as
-  recorded: Key moves the song up 2 frets, not the tab."); where a bar
+  the song, not the tab. Whenever the frets as written won't sound with the
+  song on the guitar as set (Key, the person's capo and tuning against the
+  tab's), it says what to do: "Played as written, the tab sounds 2 frets
+  lower than the song: put a capo on fret 2, or go back to the original
+  key", with *Use Capo 2* (*Take Capo Off*) and *Original Key* (or the Key
+  that fits); a tab for another tuning, "This tab is for Drop D and your
+  guitar is in Standard: retune to play its frets as written", with
+  *Tuning and Capo…*; where a bar
   picks out its chord (every note the
   chord's, on three strings or more, each string keeping one fret) it says
   "hold the chord", so a novice holds the shape rather than fretting note
