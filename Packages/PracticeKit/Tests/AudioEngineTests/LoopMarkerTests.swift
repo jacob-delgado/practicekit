@@ -96,6 +96,19 @@ struct LoopMarkerTests {
         #expect(marker.range == 10...30)
     }
 
+    /// Clear Loop, and Cancel beside a start marked, leave nothing waiting
+    /// for ].
+    @Test func clearingDropsAStartMarked() {
+        // Arrange
+        var marker = LoopMarker.startMarked(10)
+
+        // Act
+        marker.set(nil)
+
+        // Assert
+        #expect(marker == .none)
+    }
+
     @Test func aLoopsEdgesMoveByTheStep() {
         // Arrange: looping 4 to 8 seconds of a 60-second song
         var marker = LoopMarker.none

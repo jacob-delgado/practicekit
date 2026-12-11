@@ -3,7 +3,8 @@ import SwiftUI
 /// The line under the waveform: where the song is, its length, and while
 /// a loop is on, its range, the time through it, when to stop and Clear
 /// Loop; with none, how to set one, which a beginner had no way to guess,
-/// or once [ marks a start, where it is and how to end it.
+/// or once [ marks a start, where it is and how to end it, with Cancel;
+/// and why ] made no loop, when it came at or before the start.
 /// On one line where it fits; where it doesn't, as beside a session's
 /// steps, the loop goes on a line of its own, then splits over two, then
 /// three, so Clear Loop keeps its whole width rather than squeezing to a
@@ -104,11 +105,21 @@ struct LoopRow: View {
     }
 
     @ViewBuilder private var loopHint: some View {
-        if let refusal = model.loopEndRefusal {
-            Text(PlayerModel.loopEndRefused(refusal))
+        if let start = model.loopMarker.markedStart {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(
+                    model.loopEndRefusal.map(PlayerModel.loopEndRefused)
+                        ?? PlayerModel.loopStartMarked(at: start)
+                )
                 .font(.callout)
-        } else if let start = model.loopMarker.markedStart {
-            Text(PlayerModel.loopStartMarked(at: start))
+                // The way out of a start marked by mistake, on screen; the
+                // Playback menu's Clear Loop (\) does the same.
+                Button("Cancel") { model.setLoop(nil) }
+                    .help("Clear the loop's start (\\)")
+                    .fixedSize()
+            }
+        } else if let refusal = model.loopEndRefusal {
+            Text(PlayerModel.loopEndRefused(refusal))
                 .font(.callout)
         } else {
             Text("To loop a part, drag across it, or press [ and ] as it plays.")
@@ -175,6 +186,15 @@ struct LoopRow: View {
     model.setLoopStart()
     return LoopRow(model: model)
         .frame(width: 852)
+        .padding()
+}
+
+#Preview("A loop's start marked, beside a session's steps") {
+    let model = PlayerModel.preview()
+    model.seek(toSeconds: 32)
+    model.setLoopStart()
+    return LoopRow(model: model)
+        .frame(width: 333)
         .padding()
 }
 
