@@ -1,3 +1,4 @@
+import Accessibility
 import AudioEngine
 import Foundation
 
@@ -7,6 +8,7 @@ extension PlayerModel {
     func setLoopStart() {
         loopMarker.markStart(at: positionSeconds)
         applyLoop()
+        announceLoop()
     }
 
     /// Ends the loop where playback is and goes back to its start, so the
@@ -16,6 +18,26 @@ extension PlayerModel {
         guard let start = loopMarker.markEnd(at: positionSeconds) else { return }
         applyLoop()
         seek(toSeconds: start)
+        announceLoop()
+    }
+
+    /// The loop's range, as the line under the waveform says it:
+    /// "Loop 0:32.0–0:40.5".
+    static func loopRange(_ loop: ClosedRange<Double>) -> String {
+        "Loop \(WaveformView.preciseClock(loop.lowerBound))–\(WaveformView.preciseClock(loop.upperBound))"
+    }
+
+    /// Where [ marked the loop's start, and how to end it.
+    static func loopStartMarked(at start: Double) -> String {
+        "Loop starts at \(WaveformView.preciseClock(start)). Press ] where it ends."
+    }
+
+    /// Says what [ or ] set, as the line under the waveform now shows it:
+    /// a key pressed while playing moves no focus, so VoiceOver would
+    /// hear nothing of it.
+    private func announceLoop() {
+        let said = loop.map(Self.loopRange) ?? loopMarker.markedStart.map(Self.loopStartMarked)
+        if let said { AccessibilityNotification.Announcement(said).post() }
     }
 
     /// Moves the loop's start or end one step: a beat when the song's
