@@ -215,7 +215,7 @@ struct HeardKeyTests {
         #expect(said == advice)
     }
 
-    @Test func onAGuitarTunedDownTheShapesSoundAHalfStepHigher() throws {
+    @Test func onAGuitarTunedDownTheShapesSoundAHalfStepLower() throws {
         // Arrange: a song in E♭, on a guitar tuned to E♭ standard
         let key = HeardKey(recorded: try Self.key("E♭", .ionian), shift: .none)
 
