@@ -295,10 +295,11 @@ final class LearnModel {
                 return review != nil
                     && Leitner.isDue(box: review?.box ?? 1, reviewed: review?.reviewedAt, now: .now)
             }
-        // A fifth up, so the answer is never the one on the page.
+        // A fifth up, so the answer is never the one on the page, and
+        // none the page answers.
         case .shown:
             switch showing {
-            case .keys: Cards.about(key.neighbors.dominant)
+            case .keys: Cards.about(key.neighbors.dominant, besides: key)
             case .modes: Cards.about(modal.fifthUp)
             }
         // Mixed: each Which Mode card is on A, so in a fixed order the
