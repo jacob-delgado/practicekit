@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Chord changes per minute over time, one line per change (docs/design.md,
 /// *Progress*): the best timed minute each day for the changes drilled
-/// most.
+/// most, each change its own color and its own shape, so color is never
+/// all that tells them apart.
 struct ChangesChart: View {
     let days: [ProgressModel.ChangeDay]
 
@@ -17,11 +18,16 @@ struct ChangesChart: View {
             Chart(days) { day in
                 LineMark(x: .value("Day", day.day, unit: .day), y: .value("Changes", day.count))
                     .foregroundStyle(by: .value("Change", day.change))
+                    .symbol(by: .value("Change", day.change))
                 PointMark(x: .value("Day", day.day, unit: .day), y: .value("Changes", day.count))
                     .foregroundStyle(by: .value("Change", day.change))
+                    .symbol(by: .value("Change", day.change))
+                    .symbolSize(50)
             }
+            .chartForegroundStyleScale(domain: changes, range: Self.colors)
+            .chartSymbolScale(domain: changes, range: Self.shapes)
             .chartYAxisLabel("Changes a minute")
-            .chartLegend(position: .bottom, alignment: .leading)
+            .chartLegend(position: .bottom, alignment: .leading) { legend }
             .frame(height: 160)
         } values: {
             ForEach(days) { day in
@@ -30,6 +36,34 @@ struct ChangesChart: View {
                     value: day.count == 1 ? "1 change" : "\(day.count) changes")
             }
         }
+    }
+
+    /// The changes charted, in the order they are drawn and named.
+    private var changes: [String] {
+        Array(Set(days.map(\.change))).sorted()
+    }
+
+    /// The model charts at most four changes, the most drilled; one
+    /// color and one shape for each.
+    private static let colors: [Color] = [.blue, .orange, .green, .purple]
+    private static let shapes: [AnyChartSymbolShape] = [
+        AnyChartSymbolShape(.circle), AnyChartSymbolShape(.square),
+        AnyChartSymbolShape(.triangle), AnyChartSymbolShape(.diamond),
+    ]
+    /// The SF Symbol of each shape, for the legend.
+    private static let legendSymbols = [
+        "circle.fill", "square.fill", "triangle.fill", "diamond.fill",
+    ]
+
+    private var legend: some View {
+        let named = Array(changes.prefix(Self.shapes.count).enumerated())
+        return HStack(spacing: 16) {
+            ForEach(named, id: \.element) { index, change in
+                LegendEntry(
+                    name: change, symbol: Self.legendSymbols[index], color: Self.colors[index])
+            }
+        }
+        .font(.callout)
     }
 }
 

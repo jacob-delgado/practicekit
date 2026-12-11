@@ -88,6 +88,8 @@ final class ProgressModel {
         let weekday: Int
         let part: BestTimes.PartOfDay
         let share: Double
+        /// The reps played there.
+        let reps: Int
         var id: String { "\(weekday)-\(part.rawValue)" }
     }
 
@@ -243,7 +245,9 @@ final class ProgressModel {
             }
         }
         return BestTimes.grid(reps, calendar: calendar).flatMap { weekday, slots in
-            slots.map { BestSlot(weekday: weekday, part: $0.key, share: $0.value) }
+            slots.map {
+                BestSlot(weekday: weekday, part: $0.key, share: $0.value.clean, reps: $0.value.reps)
+            }
         }
     }
 
@@ -267,7 +271,7 @@ final class ProgressModel {
                 "\(over) of \(total) steps ran over their time\(name.map { ", most often \($0)" } ?? "")."
             )
         }
-        if let best = bestTimes.filter({ _ in bestTimes.count >= 3 }).max(by: {
+        if let best = bestTimes.filter({ _ in bestTimes.count >= BestTimes.slotsToChart }).max(by: {
             $0.share < $1.share
         }) {
             let weekday = calendar.weekdaySymbols[best.weekday - 1]

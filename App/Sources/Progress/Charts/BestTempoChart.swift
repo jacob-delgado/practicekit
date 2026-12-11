@@ -314,22 +314,6 @@ private enum ColdRunKind: CaseIterable {
     var color: Color { self == .missed ? .gray : .accentColor }
 }
 
-/// A legend entry: the mark's symbol, then its name.
-private struct LegendEntry: View {
-    let name: String
-    let symbol: String
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
-            // The chart tints its legend; the words stay primary.
-            Text(name).foregroundStyle(Color.primary)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 #Preview("Three songs with tempos") {
     let library = PreviewLibrary.practiced()
     let model = ProgressModel.preview(library)

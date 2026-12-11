@@ -1853,11 +1853,15 @@ suggestion the user takes is recorded.
   the song's guitar off on 2 days.", with a **Mark as Able to Play** button
   until the song is marked; the button reads the song's status as it
   is, so a song marked Mastered meanwhile is never moved back; minutes per day
-  against the usual plan; clean reps
+  against the plan, a dash across each day's bar named "Planned" in the
+  legend; clean reps
   over a rolling 5 sessions with events marked; how sessions felt by week;
-  chord changes per minute per pair; best times to practice (day × time of
+  chord changes per minute per pair, each pair its own color and shape;
+  best times to practice (day × time of
   day, blank where no practice; each rep read against how clean its piece
-  usually goes, so a hard piece doesn't mark down the time it's played);
+  usually goes, so a hard piece doesn't mark down the time it's played;
+  each cell with its reps, as one rep at 100% says less than forty; drawn
+  once 5 slots have reps, as *What we noticed* waits for);
   flash cards (reviewed, right first time,
   Leitner boxes); songs and scales by stage.
 - **What we noticed:** plain findings, each with its evidence: what changed

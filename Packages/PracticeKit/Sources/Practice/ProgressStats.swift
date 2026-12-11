@@ -166,14 +166,33 @@ public enum BestTimes {
         }
     }
 
-    /// How clean each weekday (1 is Sunday) and part of the day went, 0 to
-    /// 1: the share of all reps clean, moved by how much cleaner or less
-    /// clean each rep there was than its item usually is. A slot of hard
-    /// items alone isn't read as a bad time to practice. Slots with no reps
-    /// are absent.
+    /// The fewest slots with reps the grid is drawn from: three slots, a
+    /// thin floor, could each be one evening's reps.
+    public static let slotsToChart = 5
+
+    /// A weekday and part of the day: how clean its reps went, and how
+    /// many there were, as one rep at 100% says less than forty.
+    public struct Slot: Equatable, Sendable {
+        /// How clean, 0 to 1, for what was played.
+        public let clean: Double
+        /// The reps played there.
+        public let reps: Int
+
+        /// A slot of `reps` reps, `clean` clean.
+        public init(clean: Double, reps: Int) {
+            self.clean = clean
+            self.reps = reps
+        }
+    }
+
+    /// Each weekday (1 is Sunday) and part of the day with reps: how clean
+    /// it went, 0 to 1, the share of all reps clean moved by how much
+    /// cleaner or less clean each rep there was than its item usually is,
+    /// and how many reps. A slot of hard items alone isn't read as a bad
+    /// time to practice. Slots with no reps are absent.
     public static func grid(
         _ reps: [Rep], calendar: Calendar = .current
-    ) -> [Int: [PartOfDay: Double]] {
+    ) -> [Int: [PartOfDay: Slot]] {
         guard !reps.isEmpty else { return [:] }
         let usual = Dictionary(grouping: reps, by: \.item).mapValues(cleanShare)
         let overall = cleanShare(reps)
@@ -187,7 +206,7 @@ public enum BestTimes {
         return slots.mapValues { parts in
             parts.mapValues { differences in
                 let moved = overall + differences.reduce(0, +) / Double(differences.count)
-                return min(max(moved, 0), 1)
+                return Slot(clean: min(max(moved, 0), 1), reps: differences.count)
             }
         }
     }

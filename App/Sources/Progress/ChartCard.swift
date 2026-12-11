@@ -70,6 +70,24 @@ private struct ChartNotYet: View {
     }
 }
 
+/// A chart's legend entry: the mark's symbol in its color, then its name
+/// in the primary color, where the chart's own legend draws names in a
+/// gray too faint at its size.
+struct LegendEntry: View {
+    let name: String
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
+            // The chart tints its legend; the words stay primary.
+            Text(name).foregroundStyle(Color.primary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 #Preview("A chart") {
     ChartCard(title: "Minutes a day") {
         Chart {
@@ -95,5 +113,14 @@ private struct ChartNotYet: View {
         EmptyView()
     }
     .frame(width: 812)
+    .padding()
+}
+
+#Preview("Legend entries") {
+    HStack(spacing: 16) {
+        LegendEntry(name: "Practiced", symbol: "square.fill", color: .accentColor)
+        LegendEntry(name: "Planned", symbol: "minus", color: .primary)
+    }
+    .font(.callout)
     .padding()
 }

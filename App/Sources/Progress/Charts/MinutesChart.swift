@@ -2,7 +2,9 @@ import Charts
 import SwiftUI
 
 /// Minutes practiced each day against the minutes planned, with the
-/// hovered day's numbers.
+/// hovered day's numbers. The plan is a dash across the day's bar, named
+/// in the legend: gray dots without one hid behind tall bars, and no
+/// one could say what they were.
 struct MinutesChart: View {
     let days: [ProgressModel.DayMinutes]
     @State private var hovered: Date?
@@ -17,13 +19,17 @@ struct MinutesChart: View {
             Chart {
                 ForEach(days) { day in
                     BarMark(
-                        x: .value("Day", day.day, unit: .day), y: .value("Practiced", day.practiced)
+                        x: .value("Day", day.day, unit: .day), y: .value("Minutes", day.practiced)
                     )
-                    PointMark(
-                        x: .value("Day", day.day, unit: .day), y: .value("Planned", day.planned)
-                    )
-                    .symbol(.circle)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(by: .value("Kind", Self.practiced))
+                    if day.planned > 0 {
+                        // Drawn after the bar, so it shows across it.
+                        RectangleMark(
+                            x: .value("Day", day.day, unit: .day),
+                            y: .value("Minutes", day.planned), width: .ratio(0.9), height: .fixed(3)
+                        )
+                        .foregroundStyle(by: .value("Kind", Self.planned))
+                    }
                 }
                 if let day = days.first(where: { $0.day == hovered }) {
                     RuleMark(x: .value("Day", day.day, unit: .day))
@@ -37,6 +43,11 @@ struct MinutesChart: View {
                         }
                 }
             }
+            .chartForegroundStyleScale([
+                Self.practiced: Color.accentColor, Self.planned: Color.primary,
+            ])
+            .chartLegend(position: .bottom, alignment: .leading) { legend }
+            .chartYAxisLabel("Minutes")
             .dayHover(days.map(\.day), selected: $hovered)
         } values: {
             ForEach(days) { day in
@@ -45,13 +56,28 @@ struct MinutesChart: View {
         }
     }
 
+    private static let practiced = "Practiced"
+    private static let planned = "Planned"
+
+    private var legend: some View {
+        HStack(spacing: 16) {
+            LegendEntry(name: Self.practiced, symbol: "square.fill", color: .accentColor)
+            LegendEntry(name: Self.planned, symbol: "minus", color: .primary)
+        }
+        .font(.callout)
+    }
+
     /// "Dec 3: 12 of 15 min planned".
     static func describe(_ day: ProgressModel.DayMinutes) -> String {
         "\(day.day.formatted(.dateTime.month().day())): \(minutes(day))"
     }
 
+    /// "12 of 15 min planned", or "12 min, none planned" on a day of
+    /// playing counted as practice.
     private static func minutes(_ day: ProgressModel.DayMinutes) -> String {
-        "\(Int(day.practiced.rounded())) of \(Int(day.planned)) min planned"
+        let practiced = Int(day.practiced.rounded())
+        guard day.planned > 0 else { return "\(practiced) min, none planned" }
+        return "\(practiced) of \(Int(day.planned)) min planned"
     }
 }
 
