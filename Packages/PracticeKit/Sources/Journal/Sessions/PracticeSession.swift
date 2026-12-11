@@ -10,6 +10,19 @@ public final class PracticeSession {
     /// works.
     public enum Feeling: String, CaseIterable, Sendable {
         case tooHard, aboutRight, tooEasy
+
+        /// How hard it felt, in a word: "Too Hard", "About Right", "Too
+        /// Easy".
+        public var word: String {
+            switch self {
+            case .tooHard: "Too Hard"
+            case .aboutRight: "About Right"
+            case .tooEasy: "Too Easy"
+            }
+        }
+
+        /// The word as it reads inside a sentence: "Felt about right."
+        public var wordInSentence: String { word.lowercased() }
     }
 
     /// The identity, also sent in reports so a session imported twice is
