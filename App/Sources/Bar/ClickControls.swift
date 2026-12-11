@@ -211,6 +211,12 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
     clickPreview(stepTempo: 80, metronome: MetronomeModel(offline: true))
 }
 
+#Preview("A step's click, clicking at the step's tempo") {
+    let metronome = MetronomeModel(offline: true)
+    metronome.follow(stepTempo: 80)
+    return clickPreview(stepTempo: 80, metronome: metronome)
+}
+
 #Preview("Clicking") {
     clickPreview(metronome: clickingMetronome())
 }
