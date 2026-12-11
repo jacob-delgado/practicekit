@@ -2256,9 +2256,17 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Clean Tempo Each Day* gives each song's fastest clean rep each day,
   cold runs aside, with its full speed ("Basket Case: 58, 61, 65 BPM
   (full speed 92 BPM)"), to see at a glance whether it is coming up.
+  *Suggest a Goal…* opens the goal's fields (a day, a week out at first,
+  and the kinds Today's goals have): *In Words*, or a number to reach,
+  *Tempo*, *Clean Streak* or *Minutes*, a tempo or streak on one of the
+  songs the report practiced, said as Today says it ("Basket Case: 5
+  clean in a row at 90 BPM").
 - **Reply:** comments go into the journal, one on all the report's days
   with those days, above them; each suggested goal and progress mark is
-  accepted or declined by the person.
+  accepted or declined by the person. A goal accepted is Today's goal of
+  its kind, from the teacher, tracked and checked off as the person's
+  own are; one on a song the person's library has by no such name comes
+  in words, checked off by hand.
 
 ### Settings
 
@@ -2413,7 +2421,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `ScaleProgress` | scale, position, gates passed with dates, passed date. A seven-note scale's numbered positions were rebuilt, from three notes a string into its pentatonic box with two notes more, keeping positions 1 to 5's names: the progress on them, the open position's aside, was on shapes never played, so a journal forgets it, with its passes and runs from memory, when it first opens at version 23, and a backup of format 1 restores without it | `Person` |
 | `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |
-| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done | `Person` |
+| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
 | `Lesson` | date, teacher, rating, notes | `Person` |
 | `Note` | day, what broke, what fixed it, how it felt, tags (relaxed, sore, tense, recorded) | `Person` |
 | `HelpTaken` | trigger (misses, stuck, tense, no progress), suggestion taken | `Step` |
@@ -2438,7 +2446,8 @@ A `.practicekit` file is a folder package: `report.json` (a version number,
 the person, the date range, the records above for that range, each with its
 UUID) and `recordings/`. A reply is the same format holding `Comment`
 (on a session, a day, or with neither, all the report's days), `Goal`
-(source teacher) and status suggestions that point at the original
+(source teacher; in words, or a tempo or clean streak on a song by name,
+or minutes) and status suggestions that point at the original
 UUIDs. Importing is idempotent: a record already present is skipped. A
 field added since a report was made reads as absent, so people's
 earlier reports still open.

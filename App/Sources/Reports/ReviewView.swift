@@ -97,7 +97,8 @@ struct ReviewView: View {
             AllDaysCommentSection(text: $periodComment)
             SuggestedGoalsSection(
                 goals: Binding(
-                    get: { reply?.suggestedGoals ?? [] }, set: { reply?.suggestedGoals = $0 }))
+                    get: { reply?.suggestedGoals ?? [] }, set: { reply?.suggestedGoals = $0 }),
+                songs: report.songsPracticed, cleanInARow: AppSettings.rules.cleanToPass)
             marks(report)
             sendSection(report)
         }
