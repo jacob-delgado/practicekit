@@ -1953,8 +1953,16 @@ read as written.
 
 - **Keys or Modes**, a segmented switch in the toolbar, Keys first, as
   a Mac app switches views, with *Keys* and *Modes* in the View menu.
-- **Keys: circle of fifths** (major outer, relative minor inner); choosing
-  a key plays its chord. A key written two ways shows its other name
+- **Keys: circle of fifths** (major outer, relative minor inner, each
+  key's count of sharps or flats outside it: "1♯", "3♭", none for C;
+  where its notes are written both ways, both counts, stacked in the
+  order the names are, "5♭" over "7♯" by D♭ over C♯, so G♭ never seems
+  to have six sharps; VoiceOver hears the counts as the value of the
+  major and the minor button alike); choosing
+  a key plays its chord. Lessons 3 and 4 give the rule for the next one:
+  a new sharp is the new key's 7th note, a fifth above the last; a new
+  flat its 4th, a fourth above the last, and from B♭ on a key is named by
+  its next-to-last flat. A key written two ways shows its other name
   small, the chosen spelling large (G♭ over F♯ once G♭ major is chosen);
   *Also written F♯ major* beside the key's name chooses the other.
   Beside it: the key, its sharps or flats, relative minor, its

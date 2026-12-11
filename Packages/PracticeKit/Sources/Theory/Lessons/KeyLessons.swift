@@ -17,11 +17,12 @@ extension TheoryLesson {
         TheoryLesson(
             id: "keys.sharps", chapter: .keys, title: "Each step clockwise adds a sharp",
             text:
-                "Count five letter names starting on C (C D E F G) to reach G: G major is C major with F raised to F♯. Choose C, G, D and A on the circle and watch each new sharp appear on the neck below. After F♯'s six sharps the circle carries on in flats: D♭ major has five flats, the same notes as C♯ major's seven sharps.",
+                "Count five letter names starting on C (C D E F G) to reach G: G major is C major with F raised to F♯. The new sharp is always the new key's 7th note, a fret below its name: F♯ in G, C♯ in D, G♯ in A, so each sharp is a fifth above the last. The circle shows each key's count. Choose C, G, D and A on the circle and watch each new sharp appear on the neck below. After F♯'s six sharps the circle carries on in flats: D♭ major has five flats, the same notes as C♯ major's seven sharps.",
             hear: nil),
         TheoryLesson(
             id: "keys.flats", chapter: .keys, title: "Flat keys go the other way",
-            text: "Counter-clockwise from C, each step adds a flat: F has B♭, B♭ adds E♭.",
+            text:
+                "Counter-clockwise from C, each step adds a flat: F has B♭, B♭ adds E♭. The new flat is always the new key's 4th note, so each flat is a fourth above the last (B♭ E♭ A♭ D♭), and from B♭ on, a key is named by its next-to-last flat: E♭ major has B♭, E♭ and A♭.",
             hear: nil),
         TheoryLesson(
             id: "keys.chords", chapter: .keys, title: "Chords that live in a key",

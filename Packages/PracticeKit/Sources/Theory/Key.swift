@@ -63,6 +63,12 @@ public struct Key: Hashable, Sendable {
     /// Whether the key is written with flats.
     public var usesFlats: Bool { accidentals < 0 }
 
+    /// Its count of sharps or flats as the circle marks it: "1♯", "6♭";
+    /// nil for C, which has none.
+    public var signatureMark: String? {
+        accidentals == 0 ? nil : "\(abs(accidentals))\(usesFlats ? "♭" : "♯")"
+    }
+
     /// "G major", "B♭ major".
     public var name: String { "\(tonicName) major" }
 
