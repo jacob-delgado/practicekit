@@ -80,10 +80,16 @@ struct PracticePlayerTests {
         player.play()
         let rendered = try player.renderOffline(frames: 8_192)
 
-        // Assert: it sounds and moves, and stops after the pass again
+        // Assert: it sounds and moves
         #expect((rendered.channels[0].map(abs).max() ?? 0) > 0.05)
         #expect(player.position > 0)
         #expect(!player.hasStoppedAfterPasses)
+
+        // Act: on past the pass
+        _ = try player.renderOffline(frames: 22_050)
+
+        // Assert: it stops after the pass again
+        #expect(player.hasStoppedAfterPasses)
     }
 
     @Test func pausingFadesTheSoundOutAndStopsThePosition() throws {
