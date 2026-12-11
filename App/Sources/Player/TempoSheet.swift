@@ -642,7 +642,7 @@ extension PlayerModel {
     /// A preview's song whose beats were found, so it has a click.
     fileprivate static func withBeats() -> PlayerModel {
         let model = PlayerModel.preview()
-        model.hasBeats = true
+        model.beatSearch = .found
         model.foundBeatsBPM = 92
         return model
     }

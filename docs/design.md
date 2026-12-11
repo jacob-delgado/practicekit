@@ -115,7 +115,12 @@ Two strips stay visible on every screen, and the bar holds the click:
      the band where it speeds up or slows down, and the bar shows the
      song's tempo alone, paused or playing. A metronome the person started
      keeps clicking while the song is paused and hands over to the song's
-     click when it plays, so two clicks never play at once.
+     click when it plays, so two clicks never play at once. On a song
+     whose beats weren't found, or are still being sought, the metronome
+     starts at the song's tempo at its speed, not the last one set, and
+     once the search ends without beats, the *Click* row says the drums
+     have no steady beat; a tempo the speed trainer or the person sets
+     after that stays when the click stops and starts again.
    - The song's click is turned on in the player's controls, its *Click*
      row's box reading *On the beats found* until the tempo is confirmed
      and clicked as it is, then *On the song's beats*, as the bar says;

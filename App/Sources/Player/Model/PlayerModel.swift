@@ -3,6 +3,7 @@ import Audio
 import AudioEngine
 import Foundation
 import Library
+import Metronome
 import Observation
 import Practice
 import SongTempo
@@ -126,8 +127,12 @@ final class PlayerModel {
     /// The changes to the song's tempo made here, which Edit › Undo and
     /// Redo act on; nil before the first.
     @ObservationIgnored var tempoEditor: TempoEditor?
-    /// Whether the song's beats were found, so it can have a click.
-    var hasBeats = false
+    /// Whether the song's beats are still being sought, were found, so it
+    /// can have a click, or weren't.
+    var beatSearch = BeatSearch.underWay
+    /// The song's tempo as the metronome takes it when the beats weren't
+    /// found, for this visit.
+    @ObservationIgnored var metronomeTempo = TempoFromSong()
     /// The tempo of the beats found in the drums, which the click plays
     /// at, or a share of (``clickGrid``); nil until they are found.
     var foundBeatsBPM: Double? { didSet { beatsFound() } }

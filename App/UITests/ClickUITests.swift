@@ -85,6 +85,28 @@ final class ClickUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    /// Its beats not found, a song still has a tempo to click at.
+    @MainActor
+    func testASongWithoutBeatsStartsTheClickAtItsTempo() throws {
+        // Arrange: a 90 BPM song with silent drums
+        let app = FixtureLibrary(songs: ["Song Beatless 90"], screen: Self.wide).launch()
+        app.outlines["Songs"].staticTexts["Song Beatless 90"].click()
+        let noBeats = NSPredicate(
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
+            "The drums have no steady beat", "The drums have no steady beat")
+        XCTAssertTrue(
+            app.staticTexts.matching(noBeats).firstMatch.waitForExistence(timeout: 30),
+            "the search for beats ended without any")
+
+        // Act
+        app.typeKey("k", modifierFlags: .command)
+
+        // Assert
+        let tempo = bar(app).buttons.matching(NSPredicate(format: "label CONTAINS '90 BPM'"))
+        XCTAssertTrue(tempo.firstMatch.waitForExistence(timeout: 5))
+        app.typeKey("k", modifierFlags: .command)
+    }
+
     @MainActor
     func testAScaleStepStartsTheClickAtItsTempo() throws {
         // Arrange
