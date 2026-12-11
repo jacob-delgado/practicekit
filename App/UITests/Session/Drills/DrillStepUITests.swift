@@ -224,33 +224,77 @@ final class DrillStepUITests: XCTestCase {
                 in: app, written: "F isn't in G major. Songs do this often: play it as written.",
                 spoken: "F major isn't in G major. Songs do this often: play it as written."
             ).exists)
-        let borrowedF = text(
+        XCTAssertTrue(borrowedF(in: app).exists)
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testWhyABorrowedChordFitsOpensUnderItAndClosesAgain() throws {
+        // Arrange: G D C F in G major, F borrowed
+        let app = chordsInGMajor()
+        let reason = text(
+            in: app,
+            beginning: "♭VII is built on F, a fret below F♯, the 7th note of the G major scale.",
+            spoken: "flat 7 is built on F, a fret below F sharp,")
+
+        // Act: ask why F fits
+        app.buttons["Why F major fits"].click()
+
+        // Assert: what its numeral counts and where it comes from
+        XCTAssertTrue(reason.waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+
+        // Act: hide it
+        app.buttons["Why F major fits"].click()
+
+        // Assert: hidden again
+        XCTAssertFalse(reason.exists)
+
+        // Act: open it again, then make it G Mixolydian, the F being its own
+        app.buttons["Why F major fits"].click()
+        app.buttons["Change Key…"].click()
+        chooseKey(in: app, mode: "Mixolydian")
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Key: G Mixolydian"].waitForExistence(timeout: 5))
+        XCTAssertFalse(borrowedF(in: app).exists)
+
+        // Act: back to G major
+        app.buttons["Change Key…"].click()
+        chooseKey(in: app, mode: "Major")
+
+        // Assert: F borrowed again, its reason shut until asked for
+        XCTAssertTrue(borrowedF(in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(reason.exists, "opened by itself")
+    }
+
+    /// Song Chorded's chord changes step, its found chords G D C F taken as
+    /// its chords and its key chosen as G major.
+    @MainActor
+    private func chordsInGMajor() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song Chorded"]).launch()
+        app.startSession("15 min", song: "Song Chorded", drills: ["Chord changes"])
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        XCTAssertTrue(app.buttons["Use These Chords"].waitForExistence(timeout: 5))
+        app.buttons["Use These Chords"].click()
+        XCTAssertTrue(app.staticTexts["Chords: G D C F"].waitForExistence(timeout: 5))
+        app.buttons["Change Key…"].click()
+        chooseKey(in: app, mode: "Major")
+        XCTAssertTrue(app.staticTexts["Key: G major"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    /// The line naming F as borrowed in G major, with what to play while
+    /// it sounds.
+    @MainActor
+    private func borrowedF(in app: XCUIApplication) -> XCUIElement {
+        text(
             in: app,
             written:
                 "F (♭VII) is borrowed. While F plays, play the note F in place of F♯, a fret lower.",
             spoken:
                 "F major (flat 7) is borrowed. While F major plays, play the note F in place of F sharp, a fret lower."
         )
-        XCTAssertTrue(borrowedF.exists)
-        try app.auditAccessibility()
-
-        // Act: ask why it fits
-        app.buttons["Why F major fits"].click()
-
-        // Assert: what its numeral counts and where it comes from
-        let why = "♭VII is built on F, a fret below F♯, the 7th note of the G major scale."
-        let spokenWhy = "flat 7 is built on F, a fret below F sharp,"
-        XCTAssertTrue(text(in: app, beginning: why, spoken: spokenWhy).waitForExistence(timeout: 5))
-        try app.auditAccessibility()
-        app.typeKey(.escape, modifierFlags: [])
-
-        // Act: it's G Mixolydian, the F being its own
-        app.buttons["Change Key…"].click()
-        chooseKey(in: app, mode: "Mixolydian")
-
-        // Assert
-        XCTAssertTrue(app.staticTexts["Key: G Mixolydian"].waitForExistence(timeout: 5))
-        XCTAssertFalse(borrowedF.exists)
     }
 
     /// A text that begins with `written`, or with `spoken` as VoiceOver

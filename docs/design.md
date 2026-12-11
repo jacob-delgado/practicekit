@@ -1212,11 +1212,13 @@ suggestion the user takes is recorded.
   sounds Mixolydian" only when that mode changes one note of the key's
   and has every chord played in the section, and never for a diminished
   chord, which colors a moment but sets no mode. Beside each line a button
-  (ⓘ, "Why C major fits") opens why: what the numeral counts ("♭VII is
-  built on C, a fret below C♯, the 7th note of the D major scale") and
-  where the chord comes from. Only chords the person kept are named;
-  per-section keys, for a song that really changes its home note, are
-  #315.
+  (ⓘ, "Why C major fits") shows why under the line, and hides it again:
+  what the numeral counts ("♭VII is built on C, a fret below C♯, the 7th
+  note of the D major scale") and where the chord comes from. Inline, not
+  in a popover, which the accessibility audit fails for having no
+  description. A reason closes when its line goes, as a new key takes
+  the chord in. Only chords the person kept are named; per-section keys,
+  for a song that really changes its home note, are #315.
 
   With no chords typed, the loop the found chords repeat most is offered
   (*Use These Chords*), and any chord in it outside the key is marked to
