@@ -158,8 +158,46 @@ extension Cards {
             .modesOnEveryHome, "\(id)-parent",
             "\(modal.name) has the same notes as which major key?", modal.parent.name, sound)
         // Ionian's notes are its own key's: nothing to ask.
-        return modal.mode == .ionian
+        let named =
+            modal.mode == .ionian
             ? [changes, chordsCard(modal, id: id)] : [changes, parent, chordsCard(modal, id: id)]
+        // The changed degrees, in the order `changes` lists them.
+        let changed = zip(modal.mode.intervals, modal.mode.yardstick.intervals).enumerated()
+            .filter { $0.element.0 != $0.element.1 }.map(\.offset)
+        return named
+            + zip(modal.changes, changed).map { change, degree in
+                onTheNeck(change, at: modal.pitches[degree], of: modal, id: id)
+            }
+    }
+
+    /// Where the note that makes `modal`, sounding `pitch`, sits on the
+    /// low E string, from its home there: home and the note as near each
+    /// other as frets 0 to 12 allow, as a shape the hand learns ("2 frets
+    /// below G"). An E home is the open string or fret 12, whichever is
+    /// nearer.
+    private static func onTheNeck(
+        _ change: ModalScale.Change, at pitch: PitchClass, of modal: ModalScale, id: String
+    ) -> Card {
+        let lowE = Fretboard.openStrings[5]
+        let places = { (fret: Int) in [fret, fret + 12].filter { $0 <= 12 } }
+        let pairs = places(fret(of: modal.home, on: lowE)).flatMap { home in
+            places(fret(of: pitch, on: lowE)).map { (home: home, note: $0) }
+        }
+        let nearest = pairs.min { abs($0.note - $0.home) < abs($1.note - $1.home) } ?? pairs[0]
+        let home = modal.notes[0]
+        let homePlace = nearest.home == 0 ? "is the open string" : "is at fret \(nearest.home)"
+        let distance = abs(nearest.note - nearest.home)
+        return card(
+            .modesOnEveryHome, "\(id)-neck-\(change.degree)",
+            "On the low E string, \(home) \(homePlace). Where is \(change.note), the \(change.said) that makes \(modal.name)?",
+            "Fret \(nearest.note), \(distance) \(distance == 1 ? "fret" : "frets") \(nearest.note < nearest.home ? "below" : "above") \(home)",
+            .melody([lowE + nearest.home, lowE + nearest.note]))
+    }
+
+    /// The lowest fret, 0 to 11, sounding `pitch` on a string tuned to
+    /// `open` (MIDI).
+    private static func fret(of pitch: PitchClass, on open: Int) -> Int {
+        (pitch.value - open % 12 + 12) % 12
     }
 
     /// Home and the backing chords: which mode, and what gives it away.
