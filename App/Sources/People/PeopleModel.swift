@@ -17,10 +17,16 @@ final class PeopleModel {
     var isAdding = false
     private let journal: Journal?
     private let problems: LibraryProblems
+    /// Where the person practicing is remembered across launches.
+    private let defaults: UserDefaults
 
-    init(journal: Journal?, problems: LibraryProblems) {
+    /// The people of `journal`, whose reads and saves that fail `problems`
+    /// says, remembering who is practicing in `defaults`: a preview's own,
+    /// so a click in it never changes who practices in the app.
+    init(journal: Journal?, problems: LibraryProblems, defaults: UserDefaults = .standard) {
         self.journal = journal
         self.problems = problems
+        self.defaults = defaults
         load()
     }
 
@@ -33,7 +39,7 @@ final class PeopleModel {
     /// Switches to `person`, remembered across launches.
     func choose(_ person: Person) {
         current = person
-        UserDefaults.standard.set(person.id.uuidString, forKey: Self.currentKey)
+        defaults.set(person.id.uuidString, forKey: Self.currentKey)
     }
 
     /// Whether anyone can be added: not without the journal they're kept in.
@@ -142,7 +148,7 @@ final class PeopleModel {
             current = held
             return
         }
-        let saved = UserDefaults.standard.string(forKey: Self.currentKey)
+        let saved = defaults.string(forKey: Self.currentKey)
         current = people.first { $0.id.uuidString == saved } ?? people.first
     }
 

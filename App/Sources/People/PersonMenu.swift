@@ -159,17 +159,18 @@ struct PersonSheet: View {
 }
 
 /// The people of a journal kept in memory, `names` in order, the first
-/// practicing; nobody when the journal can't be made.
+/// practicing; nobody when the journal can't be made. Who practices is
+/// kept in the previews' settings, apart from the app's.
 @MainActor
 private func people(_ names: [String] = ["Sam"]) -> PeopleModel {
     let problems = LibraryProblems()
     do {
         let journal = try Journal(url: nil)
         for name in names { _ = try journal.addPerson(named: name, role: .student) }
-        return PeopleModel(journal: journal, problems: problems)
+        return PeopleModel(journal: journal, problems: problems, defaults: .previews)
     } catch {
         // The menu then says nobody is practicing, which the picture shows.
-        return PeopleModel(journal: nil, problems: problems)
+        return PeopleModel(journal: nil, problems: problems, defaults: .previews)
     }
 }
 
@@ -195,7 +196,7 @@ private func menuPreview(_ model: PeopleModel, isLocked: Bool = false) -> some V
 }
 
 #Preview("Nobody: the journal didn't open") {
-    menuPreview(PeopleModel(journal: nil, problems: LibraryProblems()))
+    menuPreview(PeopleModel(journal: nil, problems: LibraryProblems(), defaults: .previews))
 }
 
 #Preview("Avatars, every color") {
