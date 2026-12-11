@@ -152,3 +152,28 @@ extension BeatEmphasis {
         .padding()
         .preferredColorScheme(.dark)
 }
+
+/// Each kind of beat's light, unlit above and lit below, as the bar and
+/// the Metronome window draw them while the click plays.
+@MainActor
+private func everyLight(normal: CGFloat) -> some View {
+    Grid(horizontalSpacing: 16, verticalSpacing: 12) {
+        ForEach([false, true], id: \.self) { isLit in
+            GridRow {
+                ForEach(BeatEmphasis.allCases, id: \.self) { emphasis in
+                    BeatLight(emphasis: emphasis, isLit: isLit, normal: normal)
+                }
+            }
+        }
+    }
+    .padding()
+}
+
+#Preview("Every light, unlit and lit") {
+    everyLight(normal: 28)
+}
+
+#Preview("Every light, unlit and lit, the bar's size, dark") {
+    everyLight(normal: 8)
+        .preferredColorScheme(.dark)
+}

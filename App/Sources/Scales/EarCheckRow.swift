@@ -13,6 +13,17 @@ struct EarCheckRow: View {
     @Environment(MetronomeModel.self) private var metronome
     @State private var check: EarCheck?
 
+    /// The ear check of `step`, `isPassed` or not, as far as `check` has
+    /// gone: nil until it starts. `pass` records it passed.
+    init(
+        step: ScaleStep, isPassed: Bool, check: EarCheck? = nil, pass: @escaping () -> Void
+    ) {
+        self.step = step
+        self.isPassed = isPassed
+        self.pass = pass
+        _check = State(initialValue: check)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -92,11 +103,12 @@ struct EarCheckRow: View {
 }
 
 /// The ear check of G Mixolydian's position 1, as the scale step's gate
-/// lists it, `passed` or not.
+/// lists it, `passed` or not, as far as `check` has gone.
 @MainActor
-private func earCheckPreview(passed: Bool) -> some View {
+private func earCheckPreview(passed: Bool, check: EarCheck? = nil) -> some View {
     EarCheckRow(
-        step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .number(1)), isPassed: passed
+        step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .number(1)), isPassed: passed,
+        check: check
     ) {}
     .environment(ScaleListener(offline: true))
     .environment(MetronomeModel(offline: true))
@@ -110,4 +122,27 @@ private func earCheckPreview(passed: Bool) -> some View {
 
 #Preview("G Mixolydian, passed") {
     earCheckPreview(passed: true)
+}
+
+/// A check whose rounds play the mode, then the major, in turn, answered
+/// `heard`, in order.
+private func earCheck(answered heard: [EarCheck.Sound]) -> EarCheck {
+    let rounds: [EarCheck.Sound] = [.mode, .majorOrMinor, .mode, .majorOrMinor, .mode]
+    return heard.reduce(EarCheck(rounds: rounds)) { $0.answering($1) }
+}
+
+#Preview("G Mixolydian, round 3 of 5, 2 right so far") {
+    earCheckPreview(passed: false, check: earCheck(answered: [.mode, .majorOrMinor]))
+}
+
+#Preview("G Mixolydian, 4 of 5 right: passed") {
+    earCheckPreview(
+        passed: true,
+        check: earCheck(answered: [.mode, .majorOrMinor, .mode, .majorOrMinor, .majorOrMinor]))
+}
+
+#Preview("G Mixolydian, 2 of 5 right: try another day") {
+    earCheckPreview(
+        passed: false,
+        check: earCheck(answered: [.majorOrMinor, .mode, .mode, .majorOrMinor, .majorOrMinor]))
 }
