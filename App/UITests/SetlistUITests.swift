@@ -248,12 +248,27 @@ final class SetlistUITests: XCTestCase {
     }
 
     @MainActor
+    func testFileNewSetlistMakesOneFromAnyScreen() throws {
+        // Arrange: on Today
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+
+        // Act
+        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuItems["New Setlist…"].click()
+
+        // Assert: on Setlists, asked for its name
+        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No Setlists Yet"].exists)
+    }
+
+    @MainActor
     func testWithNoSetlistsTheEmptyStateMakesOne() throws {
         // Arrange
         let app = openSetlists()
         XCTAssertTrue(app.staticTexts["No Setlists Yet"].exists)
 
-        // Act: its button's key
+        // Act: File › New Setlist…'s key
         app.typeKey("n", modifierFlags: [.command, .option])
 
         // Assert: one button for it on the screen, and a setlist to name

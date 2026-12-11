@@ -158,15 +158,21 @@ struct StorageSettingsView: View {
     }
 }
 
-/// One song: what its stems and mixes take, buttons to delete them, and
-/// one to move the song to the Trash.
+/// One song: what its stems and mixes take, then, on a line of their
+/// own, buttons to delete them and one to move the song to the Trash. Beside
+/// the words, the buttons wrapped by the length of each song's name, so no
+/// two rows lined up.
 private struct SongStorageRow: View {
     let row: StorageModel.Row
     let delete: (StorageModel.Deletion.Part) -> Void
     let moveToTrash: () -> Void
 
     var body: some View {
-        LabeledContent {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(row.song.name)
+            // Primary, as a label's second line drawn gray falls short of
+            // the contrast audit at this size.
+            Text(Self.sizes(of: row.storage)).foregroundStyle(.primary)
             HStack {
                 Button("Delete Tracks…") { delete(.stems) }
                     .disabled(row.storage.stems == 0)
@@ -178,9 +184,6 @@ private struct SongStorageRow: View {
                     .accessibilityLabel("Move \(row.song.name) to the Trash")
                     .help("Move the song's folder, and everything in it, to the Trash")
             }
-        } label: {
-            Text(row.song.name)
-            Text(Self.sizes(of: row.storage))
         }
     }
 }
