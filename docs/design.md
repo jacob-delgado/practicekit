@@ -1929,7 +1929,8 @@ the tuning and capo the guitar needs (none of the band's when the saved
 Key makes up for them); a song needing another tuning than the one before
 it (standard before the first) says *Retune to Drop D*.
 *Play Setlist* opens each song with its own mix, speed and key and plays
-it; when it ends, the next opens after a four-second countdown (Play skips
+it, and *Play at Full Speed* plays every song at 100%, as at a gig,
+keeping the speed saved for each unless the person changes it; when it ends, the next opens after a four-second countdown (Play skips
 it). A banner over the player says where the run is ("Friday Night: song 1
 of 3", and the next song), with *Next Song* to move on at once and *Stop
 Setlist* (Escape) to stop the song and leave; after the last song, *Play

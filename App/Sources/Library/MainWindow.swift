@@ -362,13 +362,13 @@ struct MainWindow: View {
 #endif
 
 extension MainWindow {
-    /// Plays `setlist` through from its first song.
-    private func playThrough(_ setlist: Setlist) {
+    /// Plays `setlist` through from its first song, at `pace`.
+    private func playThrough(_ setlist: Setlist, at pace: SetlistRun.Pace) {
         let songs = setlist.songPaths.compactMap { path in
             library.songs.first { $0.relativePath == path && $0.isPlayable }
         }
         let run = SetlistRun(
-            name: setlist.name, songs: songs, end: { setlistRun = nil },
+            name: setlist.name, songs: songs, pace: pace, end: { setlistRun = nil },
             open: { song in library.selection = .song(song.id) })
         setlistRun = run
         run.start()
@@ -508,7 +508,7 @@ extension MainWindow {
         case .setlists:
             SetlistsView(
                 model: setlists, person: people.current, songs: library.songs,
-                play: { playThrough($0) }, importAgain: { imports.isChoosingFiles = true })
+                play: { playThrough($0, at: $1) }, importAgain: { imports.isChoosingFiles = true })
         case .quiz:
             QuizView(model: quiz, person: people.current)
         case .progress:

@@ -9,7 +9,7 @@ extension PlayerModel {
     /// The setup as it is now, to save.
     var currentSettings: SongSettings {
         SongSettings(
-            mix: mix, speed: speed, keyShift: keyShift, correctsTuning: correctsTuning,
+            mix: mix, speed: keptSpeed ?? speed, keyShift: keyShift, correctsTuning: correctsTuning,
             clickVolume: clickVolume, beatsPerBar: bar.beats, accentOffset: bar.accentOffset)
     }
 
@@ -31,6 +31,16 @@ extension PlayerModel {
         correctsTuning = saved.correctsTuning
         clickVolume = saved.clickVolume
         bar = ClickBar(beats: saved.beatsPerBar, accentOffset: saved.accentOffset)
+    }
+
+    /// Plays at full speed for this visit, as a setlist played through at
+    /// full speed does, keeping the speed saved beside the song.
+    func playAtFullSpeedForThisVisit() {
+        guard speed != 1 else { return }
+        isApplyingSavedSettings = true
+        defer { isApplyingSavedSettings = false }
+        keptSpeed = speed
+        speed = 1
     }
 
     /// Saves the setup half a second after the last change, so dragging a
