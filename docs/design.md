@@ -1580,9 +1580,13 @@ suggestion the user takes is recorded.
   filters the faders to Lows, Low Mids, High Mids or Highs, each saying
   what it holds and its frequencies in a help tag; while one is on, the
   player says so ("Lows only: bass, kick drum and low strings.") with
-  *Hear the Whole Song*. *Match Your Tuner* says how far the recording
-  is from A440 as a tuner would ("It was recorded 23 cents sharp of
-  A440"); speed and key; metronome.
+  *Hear the Whole Song*; its first choice is *Everything*, not "Whole
+  Song", which View › Whole Song already names for the zoom. *Match Your
+  Tuner* says how far the recording is from A440 as a tuner would ("It was
+  recorded 23 cents sharp of A440"), and pulls it to the pitch of A the
+  tuner tunes to, saying so when that isn't A440 ("On, it plays in tune
+  with your tuner, at A = 442 Hz."); VoiceOver hears the sentence as the
+  switch's hint. Speed and key; metronome.
 - A banner says what is being recorded: *Practicing*, *Just playing*,
   *Revisiting a mastered song*, or *In today's session*.
 

@@ -163,7 +163,7 @@ struct PlaybackCommands: Commands {
             Divider()
             Menu("Pick Out a Range") {
                 Picker("Pick Out a Range", selection: focus) {
-                    Text("Whole Song").tag(FocusBand?.none)
+                    Text("Everything").tag(FocusBand?.none)
                         .keyboardShortcut("0", modifiers: [.command, .control])
                     ForEach(Array(FocusBand.allCases.enumerated()), id: \.element) { index, band in
                         Text(band.title).tag(FocusBand?.some(band))
