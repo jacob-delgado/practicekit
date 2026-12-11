@@ -137,7 +137,7 @@ private struct TabFitNote: View {
             HStack {
                 Text(Self.sentence(frets: frets, capo: capo, key: key, yourCapo: model.yourCapo))
                 Spacer()
-                if let capo {
+                if let capo, !model.offersBesideKey(capo: capo) {
                     Button(capo == 0 ? "Take Capo Off" : "Use Capo \(capo)") {
                         model.yourCapo = capo
                     }

@@ -1383,7 +1383,9 @@ suggestion the user takes is recorded.
   own tuning fingers. The easiest capo for the
   song's key is suggested with its shapes, and after a shift into a key
   whose easiest shapes need a capo, the Key row offers it too ("Or capo 1
-  and play E shapes", *Use Capo 1*). *Tuning and Capo…* starts with the
+  and play E shapes", *Use Capo 1*). When it does, the tab's note names
+  the capo without a second *Use Capo* button, and the chord lane leaves
+  it to the Key row. *Tuning and Capo…* starts with the
   person's guitar (their capo), then the ways to play along, and folds
   how the song was recorded ("How the song was recorded: Standard"), since
   a novice rarely knows, with "Not sure? Standard is right for most
