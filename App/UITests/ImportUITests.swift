@@ -72,15 +72,15 @@ final class ImportUITests: XCTestCase {
     }
 
     @MainActor
-    func testAnImportedSongCanBeImportedAgainAndFinishedSongsCleared() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
+    func testASongInTheLibraryCanBeSeparatedAgainAndFinishedSongsCleared() throws {
+        // Arrange: the file is as long as the song in the library, so it is it
+        let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song+4"]).launch()
         let queue = app.descendants(matching: .any)["Import Queue"]
-        XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
+        XCTAssertTrue(queue.staticTexts["Already in your library"].waitForExistence(timeout: 30))
 
-        // Act: import it again, as asked, then clear the finished songs
-        queue.buttons["Import Again"].click()
-        let replace = app.sheets.buttons["Import Again"]
+        // Act: separate it again, as asked, then clear the finished songs
+        queue.buttons["Separate Again"].click()
+        let replace = app.sheets.buttons["Separate Again"]
         XCTAssertTrue(replace.waitForExistence(timeout: 5))
         replace.click()
         let againImported = queue.staticTexts["Imported"].waitForExistence(timeout: 30)
@@ -94,38 +94,71 @@ final class ImportUITests: XCTestCase {
     @MainActor
     func testImportingASongAgainAsksBeforeReplacingItsTracks() throws {
         // Arrange
-        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
+        let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song+4"]).launch()
         let queue = app.descendants(matching: .any)["Import Queue"]
-        XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
+        XCTAssertTrue(queue.staticTexts["Already in your library"].waitForExistence(timeout: 30))
 
         // Act: asked, then cancelled
-        queue.buttons["Import Again"].click()
-        let asked = app.sheets.staticTexts["Import “New Song” again?"].waitForExistence(timeout: 5)
+        queue.buttons["Separate Again"].click()
+        let asked = app.sheets.staticTexts["Separate “New Song” again?"].waitForExistence(
+            timeout: 5)
         app.sheets.buttons["Cancel"].click()
 
         // Assert: the song left as it was
         XCTAssertTrue(asked)
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(queue.staticTexts["Imported"].exists)
+        XCTAssertTrue(queue.staticTexts["Already in your library"].exists)
+    }
+
+    @MainActor
+    func testAnImportedSongIsRemovedFromTheListNotTheLibrary() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
+        let queue = app.descendants(matching: .any)["Import Queue"]
+        XCTAssertTrue(queue.staticTexts["Imported"].waitForExistence(timeout: 30))
+        let offeredAgain =
+            queue.buttons["Import Again"].exists || queue.buttons["Separate Again"].exists
+
+        // Act
+        queue.buttons["Remove from List"].click()
+
+        // Assert: never offered again, as it would be made the same; off
+        // the list, and still in the library
+        XCTAssertFalse(offeredAgain)
+        XCTAssertTrue(app.staticTexts["Drop Songs Here"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.outlines["Songs"].staticTexts["New Song"].exists)
+    }
+
+    @MainActor
+    func testASongWaitingItsTurnCanBeLeftOut() throws {
+        // Arrange: Song One holds separating, so Song Two waits
+        let app = FixtureLibrary(
+            songs: [], imports: ["Song One", "Song Two"], importHolds: .separation
+        ).launch()
+        let queue = app.descendants(matching: .any)["Import Queue"]
+        let leaveOut = queue.buttons["Don't Import"]
+        XCTAssertTrue(leaveOut.waitForExistence(timeout: 10))
+
+        // Act
+        leaveOut.click()
+
+        // Assert: off the list, and the song importing carries on
+        XCTAssertTrue(queue.staticTexts["Song Two"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(queue.staticTexts["Song One"].exists)
+        XCTAssertTrue(queue.buttons["Stop"].exists)
     }
 
     @MainActor
     func testAnotherRecordingOfASongsNameIsImportedBesideItAndNamed() throws {
-        // Arrange: New Song in the library, and a shorter New Song to import
+        // Act: New Song in the library, and a shorter New Song to import
         let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song"]).launch()
+
+        // Assert: named where it went
         let queue = app.descendants(matching: .any)["Import Queue"]
-
-        // Act
-        let imported = queue.staticTexts[
-            "Imported as “New Song 2”: a different recording from the New Song in your library"
-        ].waitForExistence(timeout: 30)
-        queue.buttons["Import Again"].click()
-
-        // Assert: named where it went, and asked about by that name
-        XCTAssertTrue(imported)
         XCTAssertTrue(
-            app.sheets.staticTexts["Import “New Song 2” again?"].waitForExistence(timeout: 5))
-        app.sheets.buttons["Cancel"].click()
+            queue.staticTexts[
+                "Imported as “New Song 2”: a different recording from the New Song in your library"
+            ].waitForExistence(timeout: 30))
     }
 
     @MainActor

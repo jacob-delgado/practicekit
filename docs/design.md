@@ -1458,9 +1458,14 @@ suggestion the user takes is recorded.
   fills in as it is separated, with *Listen* when ready; found so far (tempo,
   key, tuning, sections).
 - **Queue:** order, song, file, status (importing, waiting, audio from video,
-  already in library and skipped), Stop / Remove / Import again. Import
-  again only where it can help: never for a file that isn't audio, can't
-  be read or has no sound, which says so instead. A file that
+  already in library and skipped). *Stop* for the song importing, *Don't
+  Import* for one waiting its turn, and *Remove from List* for a finished
+  one, which leaves the song in the library and says so (its help and
+  VoiceOver hint). Import again only where it can help: never for a song
+  just imported, which would be made the same again, nor a file that
+  isn't audio, can't be read or has no sound, which says so instead. For
+  a song the library already has it is *Separate Again*, asked first, as
+  "Import Again" there read as making a second copy. A file that
   became a song of another name says so ("Imported as “Harbor Road 2”: a
   different recording from the Harbor Road in your library"), and its Import
   again, its notification and its skip name that song.

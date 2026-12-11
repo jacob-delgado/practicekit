@@ -201,29 +201,33 @@ private struct ImportRow: View {
         // Only where it can help: a file that isn't audio stays so.
         if item.status.canImportAgain {
             // A song in the library has its separated tracks made again:
-            // minutes of work, and the tracks it has gone. Asked first.
-            Button("Import Again") {
-                if item.status.songInLibrary == nil {
-                    importAgain()
-                } else {
-                    isAskingToReplace = true
-                }
-            }
-            .confirmationDialog(
-                "Import “\(item.status.songInLibrary ?? name)” again?",
-                isPresented: $isAskingToReplace, titleVisibility: .visible
-            ) {
+            // minutes of work, and the tracks it has gone. Asked first,
+            // and named for that, as "Import Again" read as a second copy.
+            if let song = item.status.songInLibrary {
+                Button("Separate Again") { isAskingToReplace = true }
+                    .help("Makes this song's instrument tracks again from this file")
+                    .confirmationDialog(
+                        "Separate “\(song)” again?",
+                        isPresented: $isAskingToReplace, titleVisibility: .visible
+                    ) {
+                        Button("Separate Again", action: importAgain)
+                    } message: {
+                        Text(
+                            "PracticeKit separates its instruments again from this file, which takes a few minutes. Everything you've added stays: sections, chords, tab, lyrics, recordings, mix and speed, Key and tuning, any tempo you set, and your practice. They stay at the same times in the song, so they line up only if this file is the same recording."
+                        )
+                    }
+            } else {
                 Button("Import Again", action: importAgain)
-            } message: {
-                Text(
-                    "PracticeKit separates its instruments again from this file, which takes a few minutes. Everything you've added stays: sections, chords, tab, lyrics, recordings, mix and speed, Key and tuning, any tempo you set, and your practice. They stay at the same times in the song, so they line up only if this file is the same recording."
-                )
             }
         }
-        if item.status.isSettled {
-            Button("Remove", action: remove)
-        } else {
-            Button("Stop", action: stop)
+        switch item.status {
+        case .imported, .alreadyInLibrary:
+            Button("Remove from List", action: remove)
+                .help("Takes it off this list. The song stays in your library.")
+                .accessibilityHint("The song stays in your library.")
+        case .stopped, .failed: Button("Remove from List", action: remove)
+        case .waiting: Button("Don't Import", action: remove)
+        case .importing: Button("Stop", action: stop)
         }
     }
 

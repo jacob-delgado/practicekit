@@ -81,20 +81,21 @@ final class ImportModel {
         }
     }
 
-    /// Stops the song `id`: the one importing now is cancelled; a waiting one
-    /// is skipped.
+    /// Stops the song `id` if it is importing now. Its import is cancelled,
+    /// leaving the library as it was; one that finished meanwhile stays
+    /// finished.
     func stop(_ id: ImportQueue.Item.ID) {
-        if current?.id == id {
-            current?.work.cancel()
-        } else {
-            queue.update(id, to: .stopped)
-        }
+        guard current?.id == id else { return }
+        current?.work.cancel()
     }
 
+    /// Takes the song `id` off the list: a finished one, or one waiting
+    /// that the person doesn't want imported. A song in the library stays.
     func remove(_ id: ImportQueue.Item.ID) {
         guard current?.id != id else { return }
         queue.remove(id)
         estimates[id] = nil
+        concerns[id] = nil
         found[id] = nil
         savedStems[id] = nil
         imported[id]?.stop()
