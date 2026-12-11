@@ -92,6 +92,18 @@ final class TuningUITests: XCTestCase {
     }
 
     @MainActor
+    func testEscapeClosesTheTuningSheet() throws {
+        // Arrange
+        let app = openTuning()
+
+        // Act
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testDeleteInTheTuningSheetCountsNoMiss() throws {
         // Arrange: after the cold run, two misses in a row, one short of
         // the coach's help
