@@ -4,8 +4,8 @@ import Observation
 import Separation
 
 /// What the library takes on disk, song by song, and deleting a song's
-/// stems or mixes, or moving the whole song to the Trash. The separation
-/// model is shown but never deleted here.
+/// stems or mixes; ``SongRemoval`` moves a whole song to the Trash. The
+/// separation model is shown but never deleted here.
 @MainActor
 @Observable
 final class StorageModel {
@@ -17,9 +17,8 @@ final class StorageModel {
 
     /// A deletion waiting for the person to confirm it.
     struct Deletion: Identifiable {
-        /// What goes: the song's stems, its mixes, or its whole folder,
-        /// to the Trash.
-        enum Part { case stems, mixes, song }
+        /// What goes: the song's stems or its mixes.
+        enum Part { case stems, mixes }
         let row: Row
         let part: Part
         var id: String { "\(row.id)-\(part)" }
@@ -111,12 +110,7 @@ final class StorageModel {
             switch deletion.part {
             case .stems: try SongStorage.deleteStems(of: song)
             case .mixes: try SongStorage.deleteMixes(of: song)
-            case .song: try SongStorage.moveToTrash(song, in: location)
             }
-        } catch SongStorage.RemovalFailure.isTheLibrary {
-            problem =
-                "\(song.name) is your library folder itself, so it can't be moved to the Trash. "
-                + "Move its files into a folder of their own in Finder, then try again."
         } catch {
             problem = "\(song.name) could not be changed. Check the folder in Finder."
         }
@@ -124,18 +118,19 @@ final class StorageModel {
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
 
-    /// Measures the song `deletion` changed again, or takes it off the
-    /// list once its folder is gone.
+    /// Measures the song `deletion` changed again.
     private func remeasure(_ deletion: Deletion) {
         guard case .read(var rows) = reading,
             let index = rows.firstIndex(where: { $0.id == deletion.row.id })
         else { return }
-        let folder = deletion.row.song.folder.path(percentEncoded: false)
-        if deletion.part == .song, !FileManager.default.fileExists(atPath: folder) {
-            rows.remove(at: index)
-        } else {
-            rows[index].storage = SongStorage.measure(deletion.row.song)
-        }
+        rows[index].storage = SongStorage.measure(deletion.row.song)
+        reading = .read(rows)
+    }
+
+    /// Takes `song`, moved to the Trash, off the list.
+    func forget(_ song: Song) {
+        guard case .read(var rows) = reading else { return }
+        rows.removeAll { $0.id == song.id }
         reading = .read(rows)
     }
 }

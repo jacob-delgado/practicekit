@@ -81,8 +81,10 @@ A song's row shows its cover art, decoded no larger than it is drawn; a
 song with none shows its symbol on a gray rounded square the size of a
 cover. A song that can't play, its separated tracks deleted, shows a
 crossed-out note, says so to VoiceOver, says why and what to do in its
-help, and offers *Import Again…* in its menu. Every row's help gives the
-song's whole name, which a narrow sidebar cuts short.
+help, and offers *Import Again…* in its menu. Every row's menu offers
+*Move to Trash…* (*Moving a song to the Trash*, under Settings). Every
+row's help gives the song's whole name, which a narrow sidebar cuts
+short.
 
 ### Navigation
 
@@ -2511,13 +2513,29 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Mac awake while importing; space used by separated tracks (the stems),
   exported mixes, originals and the instrument separator (the model), in
   those plain words, with a line saying what separated tracks are; a
-  per-song table to delete originals, tracks or mixes, or remove the
-  song, with what each deletion means. *Remove…* asks first ("Remove
-  Harbor Road from your library?"): the song's folder goes to the Trash
-  with its tracks, mixes, sections and chords, and its practice stays in
-  the journal, the song's again once the folder is put back or the song
-  imported again. A library whose own folder holds tracks is never moved
-  to the Trash. The model and the journal are never deleted here.
+  per-song table to delete originals, tracks or mixes, or move the song
+  to the Trash, with what each deletion means. The model and the journal
+  are never deleted here.
+- **Moving a song to the Trash**: *Move to Trash…* in Settings ›
+  Library, in the song's row menu in the sidebar, and *File › Move to
+  Trash…* (⌘⌫) for the song the window shows, dimmed with none or while
+  a text field types, as ⌘⌫ there deletes to the start of the line. All
+  three ask alike, titled for the button: "Move “Harbor Road” to the
+  Trash?", with *Move to Trash* and *Cancel*. It says everything in the
+  folder goes (its separated tracks, mixes, sections, chords, lyrics and
+  tab, and "your 7 recorded takes"), what emptying the Trash frees,
+  counting all of it, that the practice stays in the journal, and that
+  *File › Put Back* in the Trash brings the song back, its practice with
+  it. It never promises that importing again does: an import from
+  another place lists a new song, and sections and takes don't come back
+  that way. Finder's Put Back works for a folder the app moves with
+  `FileManager.trashItem`, one at a time (Apple DTS, macOS 15.2; several
+  in quick succession while a Trash window is open can lose it for all
+  but the first). Before the folder goes, each window showing the song
+  stops it, saves a take being recorded and a change to its setup into
+  the folder, to go with it, and shows *Choose a Song*; a take saved
+  later fails, said, rather than making the folder again. A library
+  whose own folder holds tracks is never moved to the Trash.
 - **People:** profiles and roles.
 - **Advanced:** the pitch the tuner gives A above middle C, A4 (440 Hz
   unless changed), which sets every string it tunes and every note it

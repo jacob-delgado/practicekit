@@ -227,4 +227,19 @@ struct TakeFilesTests {
         // Assert
         #expect(TakeFiles.list(in: song).isEmpty)
     }
+
+    @Test func aTakeSavedAfterItsSongWasMovedToTheTrashFailsAndMakesNoFolder() throws {
+        // Arrange: the song's folder is gone, as a song moved to the Trash
+        let song = try Self.folder()
+        try FileManager.default.removeItem(at: song)
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+
+        // Act
+        #expect(throws: TakeFiles.SaveFailure.songFolderGone) {
+            try TakeFiles.save(take, in: song, sampleRate: 44_100)
+        }
+
+        // Assert: no folder made again where the song was
+        #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
+    }
 }

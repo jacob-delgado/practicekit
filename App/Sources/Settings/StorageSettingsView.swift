@@ -3,15 +3,21 @@ import Library
 import SwiftUI
 
 /// The library folder, keeping the Mac awake while importing, the space
-/// used, and a per-song list to delete stems or mixes, or remove a song.
+/// used, and a per-song list to delete stems or mixes, or move a song to
+/// the Trash.
 struct StorageSettingsView: View {
     @State private var model: StorageModel
+    @State private var removal: SongRemoval
     @AppStorage(ImportModel.Setting.keepAwake) private var keepAwake = true
     @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
     @State private var isChoosingFolder = false
 
     init(model: StorageModel) {
         _model = State(initialValue: model)
+        _removal = State(
+            initialValue: SongRemoval(location: model.location) { [weak model] in
+                model?.forget($0)
+            })
     }
 
     var body: some View {
@@ -43,7 +49,7 @@ struct StorageSettingsView: View {
                 Text("Songs")
             } footer: {
                 Text(
-                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them keeps the song in your library, but it can't play until you import it again. Deleting exported mixes removes only files Export can make again. Removing a song moves its folder to the Trash; your practice with it stays in your journal."
+                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them keeps the song in your library, but it can't play until you import it again. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash takes everything in its folder, your recorded takes too; your practice with it stays in your journal, and Put Back in the Trash brings the song back."
                 )
                 .foregroundStyle(.primary)
             }
@@ -68,6 +74,7 @@ struct StorageSettingsView: View {
         } message: { deletion in
             Text(Self.consequence(of: deletion))
         }
+        .modifier(ConfirmsSongRemoval(removal: removal))
     }
 
     @ViewBuilder private var songs: some View {
@@ -78,7 +85,11 @@ struct StorageSettingsView: View {
             Text("No songs yet.")
         case .read(let rows):
             ForEach(rows) { row in
-                SongStorageRow(row: row) { model.pending = .init(row: row, part: $0) }
+                SongStorageRow(row: row) {
+                    model.pending = .init(row: row, part: $0)
+                } moveToTrash: {
+                    removal.ask(about: row.song)
+                }
             }
         case .failed:
             HStack {
@@ -122,7 +133,6 @@ struct StorageSettingsView: View {
         return switch deletion.part {
         case .stems: "Delete the separated tracks of \(name)?"
         case .mixes: "Delete the exported mixes of \(name)?"
-        case .song: "Remove \(name) from your library?"
         }
     }
 
@@ -130,7 +140,6 @@ struct StorageSettingsView: View {
         switch deletion.part {
         case .stems: "Delete Tracks"
         case .mixes: "Delete Mixes"
-        case .song: "Move to Trash"
         }
     }
 
@@ -141,8 +150,6 @@ struct StorageSettingsView: View {
             "This frees \(bytes(storage.stems)). The song stays in your library, but it can't play until you import it again."
         case .mixes:
             "This frees \(bytes(storage.mixes)). Export can make them again."
-        case .song:
-            "Its folder goes to the Trash, with its separated tracks, mixes, sections and chords; emptying the Trash frees \(bytes(storage.stems + storage.mixes)). Your practice with it stays in your journal: put the folder back, or import the song again, and it's there."
         }
     }
 
@@ -152,10 +159,11 @@ struct StorageSettingsView: View {
 }
 
 /// One song: what its stems and mixes take, buttons to delete them, and
-/// one to remove the song.
+/// one to move the song to the Trash.
 private struct SongStorageRow: View {
     let row: StorageModel.Row
     let delete: (StorageModel.Deletion.Part) -> Void
+    let moveToTrash: () -> Void
 
     var body: some View {
         LabeledContent {
@@ -166,9 +174,9 @@ private struct SongStorageRow: View {
                 Button("Delete Mixes…") { delete(.mixes) }
                     .disabled(row.storage.mixes == 0)
                     .accessibilityLabel("Delete Mixes of \(row.song.name)")
-                Button("Remove…") { delete(.song) }
-                    .accessibilityLabel("Remove \(row.song.name) from Library")
-                    .help("Move the song's folder to the Trash")
+                Button("Move to Trash…", action: moveToTrash)
+                    .accessibilityLabel("Move \(row.song.name) to the Trash")
+                    .help("Move the song's folder, and everything in it, to the Trash")
             }
         } label: {
             Text(row.song.name)
