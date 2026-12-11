@@ -365,8 +365,8 @@ extension PracticeRenderer {
 
     /// Play over the click played on while paused: the song starts where
     /// it was heard, waiting so its own click's first lands on the next of
-    /// the click's, as a count-in with no clicks of its own, and its own
-    /// click carries on from there.
+    /// the click's in the same place in a bar, as a count-in with no
+    /// clicks of its own, and its own click carries on from there.
     private func handOverIfPreviewing(_ control: PlaybackControl) {
         guard preview.isClicking else { return }
         let frame = Int(timeline.heard(at: Double(emitted)).frame)

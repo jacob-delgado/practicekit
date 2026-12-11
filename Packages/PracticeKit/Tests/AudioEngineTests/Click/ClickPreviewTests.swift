@@ -89,7 +89,7 @@ struct ClickPreviewTests {
         #expect(onsets == [6_150, 50_250, 94_350])
     }
 
-    @Test func playLandsTheSongsOwnClickOnTheNextOneWithNoGapAndNoDouble() throws {
+    @Test func playLandsTheSongsOwnClickWithNoGapAndNoDouble() throws {
         // Arrange: clicking while paused for 60 blocks, mid-beat
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000)
@@ -110,6 +110,35 @@ struct ClickPreviewTests {
         #expect(gaps.allSatisfy { abs($0 - 22_050) <= 2 })
     }
 
+    /// Whether each click in `output` is accented: louder than the rest.
+    private static func accents(in output: [Float]) -> [Bool] {
+        let peaks = onsets(in: output).map { start in
+            output[start..<min(start + 1_000, output.count)].map(abs).max() ?? 0
+        }
+        let loudest = peaks.max() ?? 0
+        return peaks.map { $0 > loudest * 0.85 }
+    }
+
+    @Test func playComesInOnThePreviewsBarSoTheBarAcrossItIsWhole() throws {
+        // Arrange: paused just before a bar's first click, four to a bar,
+        // the preview clicking that one and the next: two of the bar
+        let renderer = try Self.renderer()
+        var control = Self.paused(at: 90_000)
+        control.previewsClick = true
+        let before = Self.render(renderer, control, blocks: 100)
+
+        // Act: Play
+        control.isPlaying = true
+        control.previewsClick = false
+        let after = Self.render(renderer, control, blocks: 300)
+
+        // Assert: the song's first click, a bar's first, comes in on the
+        // preview's next bar line, so an accent every fourth click
+        // throughout
+        let heard = Self.accents(in: before + after)
+        #expect(heard.indices.filter { heard[$0] } == [0, 4, 8])
+    }
+
     @Test func playStartsTheSongWhereItWasPausedWaitingForTheClick() throws {
         // Arrange
         let renderer = try Self.renderer()
@@ -117,13 +146,14 @@ struct ClickPreviewTests {
         control.previewsClick = true
         _ = Self.render(renderer, control, blocks: 60)
 
-        // Act: Play, then a second more
+        // Act: Play, then two seconds more
         control.isPlaying = true
-        _ = Self.render(renderer, control, blocks: 60)
+        _ = Self.render(renderer, control, blocks: 120)
 
-        // Assert: held until 44,100 output frames in, the song 3,075 frames
-        // before its next beat, then played from where it paused
-        let played = 120 * Self.block - 44_100
+        // Assert: held until 88,200 output frames in, the song 3,075 frames
+        // before its next click, the second of a bar, which comes in on the
+        // preview's next second of a bar, then played from where it paused
+        let played = 180 * Self.block - 88_200
         #expect(abs(renderer.playhead().frame - Double(30_000 + played)) <= 2)
     }
 

@@ -91,7 +91,8 @@ main actor, in one place:
 - A click over a paused song with found beats is the song's own, played
   on in its render callback (`PlaybackControl.previewsClick`,
   `ClickPreview`); Play clears it in the same control as it starts the
-  song, which waits so its first click lands on the next one heard.
+  song, which waits so its first click lands on the next one heard in
+  the same place in a bar.
 - `ClickHandOffSequenceTests` plays every sequence of events from several
   starts and checks that no two clicks are heard, and that the button
   says Stop exactly while one is.

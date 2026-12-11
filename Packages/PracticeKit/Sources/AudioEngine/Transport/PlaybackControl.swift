@@ -51,8 +51,9 @@ public struct PlaybackControl: Equatable, Sendable {
     public var clickVolume: Float = 0
     /// Whether the song's click plays on while it is paused, at
     /// ``clickVolume``: its beats from where it stands, at ``speed``, as if
-    /// it played on unheard. At Play the song waits, less than a beat, so
-    /// its own click's first lands on the next of these, and carries on.
+    /// it played on unheard. At Play the song waits, less than a bar, so
+    /// its own click's first lands on the next of these in the same place
+    /// in a bar, and carries on.
     public var previewsClick = false
     /// How loud the takes play along: 0 is off.
     public var takeVolume: Float = 1
