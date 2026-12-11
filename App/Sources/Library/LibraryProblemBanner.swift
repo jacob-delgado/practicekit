@@ -64,8 +64,10 @@ struct LibraryProblemBanner: View {
             .accessibilityHidden(true)
     }
 
+    /// What's said, with its help: where damaged files were kept.
     private func sentence(_ message: String) -> some View {
         Text(message).fixedSize(horizontal: false, vertical: true)
+            .help(problems.help ?? "")
     }
 
     /// Try Again for failed work; the library folder for a journal that
@@ -75,6 +77,7 @@ struct LibraryProblemBanner: View {
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting(problems.toShowInFinder)
             }
+            .help(problems.help ?? "")
         }
         if problems.canTryAgain {
             Button("Try Again") { problems.tryAgain() }
@@ -187,6 +190,16 @@ private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileR
         "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
     problems.noteDamaged(
         "Harbor Road's chords", keptAs: "chords.damaged.json", in: harborRoadFolder)
+    return bannerPreview(problems)
+}
+
+#Preview("Damaged files of two songs set aside") {
+    let problems = LibraryProblems()
+    problems.noteDamaged(
+        "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
+    problems.noteDamaged(
+        "Morning Light's key", keptAs: "key.damaged.json",
+        in: URL(filePath: "/Music/PracticeKit/Morning Light", directoryHint: .isDirectory))
     return bannerPreview(problems)
 }
 

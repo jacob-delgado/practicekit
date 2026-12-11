@@ -51,41 +51,88 @@ struct SongFileProblemsTests {
         #expect(problems.message == nil)
     }
 
-    @Test func aDamagedSongFileIsSaidOnceWithWhereItWasKept() {
+    @Test func aDamagedSongFileIsSaidOnceWithWhatToDo() {
         // Arrange
         let problems = LibraryProblems()
 
         // Act
-        problems.readSongFile("the song's sections", file: Self.sections) {
+        problems.readSongFile("Song A's sections", file: Self.sections) {
             throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
         }
 
-        // Assert: nothing to try again; it is kept, not lost
+        // Assert: nothing to try again; where it is kept is in the help
         #expect(
             problems.message
-                == "Couldn't read the song's sections: its file was damaged, so that part starts "
-                + "empty. The damaged file is kept beside the song as sections.damaged.json.")
+                == "Couldn't read Song A's sections, so they start empty. Mark them again in "
+                + "the song.")
+        #expect(problems.help == "Song A's damaged file is kept as sections.damaged.json.")
         #expect(!problems.canTryAgain)
     }
 
-    @Test func everyDamagedSongFileSetAsideIsNamed() {
+    @Test func aSongsDamagedFilesAreSaidTogether() {
         // Arrange
         let problems = LibraryProblems()
 
         // Act: two of the song's files were damaged
-        problems.readSongFile("the song's sections", file: Self.sections) {
+        problems.readSongFile("Song A's sections", file: Self.sections) {
             throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
         }
-        problems.readSongFile("the song's mix and speed", file: Self.settings) {
-            throw SongFile.Failure.damaged(setAside: "practice.damaged.json")
+        problems.readSongFile("Song A's chords", file: Self.file("chords.json")) {
+            throw SongFile.Failure.damaged(setAside: "chords.damaged.json")
         }
 
-        // Assert: one sentence, and neither name is lost
+        // Assert: one sentence for the song, and neither name lost
         #expect(
             problems.message
-                == "Couldn't read the song's sections and the song's mix and speed: their files "
-                + "were damaged, so those parts start empty. The damaged files are kept in their "
-                + "songs' folders as sections.damaged.json and practice.damaged.json.")
+                == "Couldn't read Song A's sections and chords, so they start empty. Mark them "
+                + "again in the song.")
+        #expect(
+            problems.help
+                == "Song A's damaged files are kept as sections.damaged.json and "
+                + "chords.damaged.json.")
+    }
+
+    @Test func eachSongsDamagedFilesAreSaidInASentenceOfTheirOwn() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act: Song A's sections, then Song B's key
+        problems.readSongFile("Song A's sections", file: Self.sections) {
+            throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
+        }
+        problems.readSongFile(
+            "Song B's key", file: URL(filePath: "/Users/sam/Music/PracticeKit/Song B/key.json")
+        ) {
+            throw SongFile.Failure.damaged(setAside: "key.damaged.json")
+        }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't read Song A's sections, so they start empty. Mark them again in "
+                + "the song. Couldn't read Song B's key, so it starts empty. Set it again in the "
+                + "song.")
+        #expect(
+            problems.help
+                == "Song A's damaged file is kept as sections.damaged.json. Song B's damaged "
+                + "file is kept as key.damaged.json.")
+    }
+
+    @Test(arguments: [
+        ("mix and speed", "so they start empty. Set them again in the song."),
+        ("lyrics", "so they start empty. Add them again in the song."),
+        ("tab", "so it starts empty. Add it again in the song."),
+        ("takes", "so they start empty."),
+    ])
+    func aDamagedFileSaysWhatToDoForWhatItHeld(part: String, said: String) {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.noteDamaged("Song A's \(part)", keptAs: "file.damaged.json", in: Self.file(""))
+
+        // Assert
+        #expect(problems.message == "Couldn't read Song A's \(part), \(said)")
     }
 
     @Test func aDamagedSongFileSetAsideIsShownInFinder() {
@@ -125,13 +172,11 @@ struct SongFileProblemsTests {
         let problems = LibraryProblems()
 
         // Act: saving a take found its list damaged, set it aside and went on
-        problems.noteDamaged("the song's takes", keptAs: "takes.damaged.json")
+        problems.noteDamaged("Song A's takes", keptAs: "takes.damaged.json")
 
         // Assert
-        #expect(
-            problems.message
-                == "Couldn't read the song's takes: its file was damaged, so that part starts "
-                + "empty. The damaged file is kept beside the song as takes.damaged.json.")
+        #expect(problems.message == "Couldn't read Song A's takes, so they start empty.")
+        #expect(problems.help == "Song A's damaged file is kept as takes.damaged.json.")
         #expect(!problems.canTryAgain)
     }
 
@@ -145,7 +190,7 @@ struct SongFileProblemsTests {
         problems.dismiss()
 
         // Assert: the file set aside, never said, is said now
-        #expect(problems.message?.hasSuffix("as takes.damaged.json.") == true)
+        #expect(problems.message == "Couldn't read the song's takes, so they start empty.")
     }
 
     @Test func aDamagedSongFileSaidIsDismissed() {
@@ -189,7 +234,7 @@ struct SongFileProblemsTests {
         ) {}
 
         // Assert
-        #expect(problems.message?.hasSuffix("as practice.damaged.json.") == true)
+        #expect(problems.help == "The song's damaged file is kept as practice.damaged.json.")
         #expect(!problems.canTryAgain)
     }
 }
