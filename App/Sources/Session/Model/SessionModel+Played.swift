@@ -70,7 +70,7 @@ extension SessionModel {
     /// then showed nothing of it, so what an earlier player showed stands.
     private func showsTheStepsSong(_ player: PlayerModel) -> Bool {
         guard let focus = stepSong else { return false }
-        return player.song.relativePath == focus.path && player.phase == .ready
+        return player.song.relativePath == focus.path && player.phase.isReady
     }
 
     /// Keeps what `player` showed of the step on now, played as `playing`

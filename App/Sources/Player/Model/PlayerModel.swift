@@ -15,10 +15,27 @@ import Tuner
 @MainActor
 @Observable
 final class PlayerModel {
+    /// Loading the song's stems, ready with the player they make, or
+    /// unable to load and why. One value, so there is a player exactly
+    /// while the song is ready.
     enum Phase: Equatable {
         case loading
-        case ready
+        case ready(PracticePlayer)
         case failed(LoadFailure)
+
+        /// Whether the song has loaded, its player ready.
+        var isReady: Bool {
+            if case .ready = self { true } else { false }
+        }
+
+        static func == (lhs: Phase, rhs: Phase) -> Bool {
+            switch (lhs, rhs) {
+            case (.loading, .loading): true
+            case (.ready(let left), .ready(let right)): left === right
+            case (.failed(let left), .failed(let right)): left == right
+            case (.loading, _), (.ready, _), (.failed, _): false
+            }
+        }
     }
 
     /// The song, with its info as last saved: correcting its tempo here
@@ -107,7 +124,10 @@ final class PlayerModel {
     var loopEndRefusal: LoopMarker.EndNotAfterStart?
     /// The looped range, if looping.
     var loop: ClosedRange<Double>? { loopMarker.range }
-    var player: PracticePlayer?
+    /// The song's player, once it is ready.
+    var player: PracticePlayer? {
+        if case .ready(let player) = phase { player } else { nil }
+    }
     /// The song's key, guessed from its sound once the stems load.
     var keyGuess: KeyEstimate?
     /// The song's likely key, from its chords and sound, or as the person
@@ -353,12 +373,11 @@ final class PlayerModel {
             player.beatsPerBar = bar.beats
             player.accentOffset = bar.accentOffset
             player.focus = focus
-            self.player = player
             peaks = decoded.peaks
             stemPeaks = decoded.stemPeaks
             durationSeconds = decoded.durationSeconds
+            phase = .ready(player)
             applyPitch()
-            phase = .ready
             await suggestSections(from: decoded.stems)
             loadTakes()
             await analyze(decoded.stems, into: player)
@@ -695,10 +714,11 @@ extension PlayerModel {
 
 extension PlayerModel {
     /// The player as it is once `song`'s stems have loaded, drawn from each
-    /// stem's `stemPeaks` rather than decoded audio: no player and no sound
-    /// device. For previews. Like any player it looks beside `song` for its
-    /// sections, lyrics, chords, tab and mix as it is made; a sample song's
-    /// folder has none (``PreviewLibrary/folder``).
+    /// stem's `stemPeaks` rather than decoded audio, its player silence
+    /// rendered nowhere: no sound device. For previews. Like any
+    /// player it looks beside `song` for its sections, lyrics, chords, tab
+    /// and mix as it is made; a sample song's folder has none
+    /// (``PreviewLibrary/folder``).
     static func loaded(
         _ song: Song, problems: LibraryProblems, stemPeaks: [Stem: [Float]],
         durationSeconds: Double, sections: [SongSection] = []
@@ -710,8 +730,27 @@ extension PlayerModel {
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
         model.durationSeconds = durationSeconds
         model.sections = SongSections(sections)
-        model.phase = .ready
+        do {
+            model.phase = .ready(try silentPlayer(lasting: durationSeconds))
+        } catch {
+            // A preview whose player couldn't be made shows the song
+            // couldn't load, rather than passing for one that did.
+            model.phase = .failed(.soundUnavailable)
+        }
         return model
+    }
+
+    /// `seconds` of silence in each stem, rendered only when asked: a
+    /// player that needs no sound device, so a preview's seek lands in the
+    /// song. For previews, at a rate low enough to cost little memory.
+    private static func silentPlayer(lasting seconds: Double) throws -> PracticePlayer {
+        let rate = 1_000.0
+        let silence = [Float](repeating: 0, count: max(1, Int(seconds * rate)))
+        let stems = Dictionary(
+            uniqueKeysWithValues: Stem.allCases.map {
+                ($0, AudioSamples(channels: [silence, silence], sampleRate: rate))
+            })
+        return try PracticePlayer(stems: stems, output: .offline)
     }
 
     /// A player for `song` that couldn't load, for `failure`. For previews.

@@ -14,7 +14,7 @@ struct GuideCommands: Commands {
     /// The player in front with its song ready: the panels an import
     /// opens are shown only then.
     private var readyPlayer: PlayerModel? {
-        playerWithoutASheet?.phase == .ready ? playerWithoutASheet : nil
+        playerWithoutASheet?.phase.isReady == true ? playerWithoutASheet : nil
     }
 
     var body: some Commands {
