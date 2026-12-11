@@ -8,7 +8,12 @@ struct MinutesChart: View {
     @State private var hovered: Date?
 
     var body: some View {
-        ChartCard(title: "Minutes a day", isEmpty: days.isEmpty) {
+        ChartCard(
+            title: "Minutes a day",
+            whatFillsIt: days.isEmpty
+                ? "Finish a session: the minutes you practiced each day show here, against the minutes you planned."
+                : nil
+        ) {
             Chart {
                 ForEach(days) { day in
                     BarMark(

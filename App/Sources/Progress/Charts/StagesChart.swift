@@ -9,7 +9,12 @@ struct StagesChart: View {
     let scales: [ProgressModel.Stage]
 
     var body: some View {
-        ChartCard(title: "Songs and scales by stage", isEmpty: songs.isEmpty && scales.isEmpty) {
+        ChartCard(
+            title: "Songs and scales by stage",
+            whatFillsIt: songs.isEmpty && scales.isEmpty
+                ? "Give a song a status from its menu in the sidebar, or start a scale: your songs and scales show here by stage."
+                : nil
+        ) {
             VStack(alignment: .leading, spacing: 12) {
                 if !songs.isEmpty {
                     Text("Songs").font(.subheadline.weight(.medium))

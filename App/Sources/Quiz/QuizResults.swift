@@ -129,7 +129,7 @@ private struct LastThirtyDays: View {
     /// Right answers out of 10 a day; a day left early is marked Stopped
     /// rather than drawn as a low score, which it isn't.
     private var score: some View {
-        ChartCard(title: "Score", isEmpty: false) {
+        ChartCard(title: "Score") {
             Chart(days, id: \.day) { day in
                 if day.wasStopped {
                     RuleMark(x: .value("Day", day.day, unit: .day), yStart: 0, yEnd: 10)
@@ -155,7 +155,7 @@ private struct LastThirtyDays: View {
     }
 
     private var time: some View {
-        ChartCard(title: "Time", isEmpty: false) {
+        ChartCard(title: "Time") {
             Chart(days, id: \.day) { day in
                 BarMark(
                     x: .value("Day", day.day, unit: .day),
@@ -173,7 +173,7 @@ private struct LastThirtyDays: View {
 
     /// Points a day, bonus included.
     private var points: some View {
-        ChartCard(title: "Points", isEmpty: false) {
+        ChartCard(title: "Points") {
             Chart(days, id: \.day) { day in
                 BarMark(x: .value("Day", day.day, unit: .day), y: .value("Points", day.points))
             }

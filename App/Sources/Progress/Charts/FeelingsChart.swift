@@ -9,7 +9,12 @@ struct FeelingsChart: View {
     let weeks: [ProgressModel.WeekFeeling]
 
     var body: some View {
-        ChartCard(title: "How sessions felt", isEmpty: weeks.isEmpty) {
+        ChartCard(
+            title: "How sessions felt",
+            whatFillsIt: weeks.isEmpty
+                ? "Say how a session felt as you finish it: each week's sessions show here by how hard they felt."
+                : nil
+        ) {
             Chart(weeks) { week in
                 // Weeks as names, so the chart and VoiceOver say "Week of
                 // November 29", not a span of dates.

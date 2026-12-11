@@ -60,6 +60,9 @@ final class ProgressModel {
     }
 
     var range = Range.month
+    /// Whether the person has nothing at all to show yet, in any range:
+    /// no practice day, card, quiz, song placed or scale begun.
+    private(set) var hasNothingYet = false
     private(set) var measures: [Measure] = []
     private(set) var minutesPracticed = 0
     private(set) var sessionCount = 0
@@ -189,6 +192,9 @@ final class ProgressModel {
         paces = StepPace.counts(times.map { ($0.plannedSeconds, $0.actualSeconds) })
         bestTimes = try bestTimes(in: sessions, from: journal)
         measures = try measuresOfGettingBetter(for: person, now: now)
+        hasNothingYet =
+            streak.longest == 0 && cards.boxes.isEmpty && quizDays == 0
+            && songsByStatus.isEmpty && scaleStages.isEmpty
         findings =
             noticed(times: times)
             + (try noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span))
