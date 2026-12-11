@@ -14,7 +14,7 @@ struct QuizProgress: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Daily Quiz ratings").font(.headline)
+            Text("Daily Quiz ratings").font(.headline).accessibilityAddTraits(.isHeader)
             if let shortfall = QuizScoring.shortfall(
                 daysShown: Set(ratings.map(\.day)).count, daysEver: quizDays)
             {

@@ -134,6 +134,7 @@ struct PracticeProgressView: View {
     private var gettingBetter: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Are you getting better?").font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             // Its window is fixed, so it says so: the range below is the
             // charts'.
             Text(
@@ -222,6 +223,7 @@ struct PracticeProgressView: View {
     private var noticed: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("What we noticed").font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             if model.findings.isEmpty {
                 Text("Not enough yet. Findings appear after a couple of weeks of sessions.")
             }
