@@ -153,8 +153,12 @@ final class LayoutUITests: XCTestCase {
 
     /// The widest few elements on a screen, to name what holds it open
     /// when it doesn't fit (a CI run at 1x keeps no screenshots of this).
+    /// Read from one snapshot: element by element took over two minutes
+    /// on the Theory page, near the test's time allowance.
+    @MainActor
     private static func widest(in screen: XCUIElement) -> String {
-        screen.descendants(matching: .any).allElementsBoundByIndex
+        guard let snapshot = try? screen.snapshot() else { return "(could not be read)" }
+        return elements(in: snapshot)
             .filter { $0.frame.width > 200 }
             .sorted { $0.frame.width > $1.frame.width }
             .prefix(4)
