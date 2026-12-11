@@ -1795,7 +1795,12 @@ suggestion the user takes is recorded.
   faster than before") and what it is built from. Below the evidence
   floor it says *Not enough yet* and how far each span is from it ("1
   of 3 recent sessions and 4 of 5 earlier so far"); with nothing in
-  either span, no counts of nothing, but what starts it.
+  either span, no counts of nothing, but what starts it. While no
+  measure has a verdict and none can come yet, one line stands for the
+  five, where five rows of *Not enough yet* told a beginner nothing: "Too
+  soon to compare. Practice each day and your first comparison comes
+  Dec 23.", the first day the last 7 days could hold 3 days of practice
+  and the 30 before them 5, practicing each day from today.
 - **Totals:** practiced, the day streak (one day off a week; and the
   longest), sessions, songs by status, cards learned, lessons.
 - **Charts** (hover for values; a table view for each; a chart over

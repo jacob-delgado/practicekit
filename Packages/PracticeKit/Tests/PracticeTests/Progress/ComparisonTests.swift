@@ -1,3 +1,4 @@
+import Foundation
 import Practice
 import Testing
 
@@ -99,5 +100,35 @@ struct ComparisonTests {
 
         // Assert
         #expect(figure == "4 of 6 clean, against 3 of 10 before")
+    }
+
+    /// The first comparison's day, for someone who practices each day from
+    /// today: 5 days of practice more than a week back and 3 in the last
+    /// week, as the floors ask.
+    @Test(arguments: [
+        // A first practice today: five days from today on, then a week.
+        (practiced: [0], first: 12),
+        // Five days two weeks back, and the last two: today, practicing.
+        (practiced: [-14, -13, -12, -11, -10, -2, -1], first: 0),
+        // The last four days: one more, then a week.
+        (practiced: [-3, -2, -1, 0], first: 9),
+        // Only two months back, which no comparison reaches: from today.
+        (practiced: [-64, -63, -62, -61, -60], first: 12),
+    ])
+    func theFirstComparisonComesOnceEachSpanCanHoldEnoughDays(
+        practiced: [Int], first: Int
+    ) {
+        // Arrange
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let today = Date(timeIntervalSince1970: 1_796_947_200)  // 2026-12-11 00:00 UTC
+        let days = practiced.map { today + Double($0) * 86_400 + 18 * 3_600 }
+
+        // Act
+        let day = Comparison.firstVerdictDay(
+            practiceDays: days, today: today + 9 * 3_600, calendar: calendar)
+
+        // Assert
+        #expect(day == today + Double(first) * 86_400)
     }
 }

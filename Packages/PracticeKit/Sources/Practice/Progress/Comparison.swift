@@ -1,3 +1,5 @@
+import Foundation
+
 /// One measure of getting better (docs/design.md, *Progress*): its values
 /// in the last 7 days and the 30 before them, higher being better, and
 /// what they say: nothing yet, how far from a verdict, or the verdict
@@ -87,5 +89,34 @@ public struct Comparison: Equatable, Sendable {
 
     private static func percent(_ share: Double) -> String {
         "\(Int((share * 100).rounded()))%"
+    }
+}
+
+extension Comparison {
+    /// The first day a verdict can come by the comparison's own rule, for
+    /// someone who has practiced on `practiceDays` and practices each day
+    /// from `today` on: the day the last 7 days hold ``Trend/floor``'s
+    /// recent days of practice and the 30 before them its earlier ones.
+    /// Days of practice stand for the values a measure counts, as each
+    /// day's session gives one; a day at a span's edge, whose session may
+    /// fall on either side of the moment the spans split, isn't counted.
+    public static func firstVerdictDay(
+        practiceDays: [Date], today: Date, calendar: Calendar = .current
+    ) -> Date {
+        let today = calendar.startOfDay(for: today)
+        let past = Set(
+            practiceDays.compactMap {
+                calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: $0)).day
+            }
+            .filter { $0 < 0 })
+        // Every day from today on is practiced, as the forecast supposes.
+        func practiced(_ days: ClosedRange<Int>) -> Int {
+            days.filter { $0 >= 0 || past.contains($0) }.count
+        }
+        let first = (0...365).first { day in
+            practiced(day - 6...day) >= Trend.floor.recent
+                && practiced(day - 36...day - 8) >= Trend.floor.before
+        }
+        return calendar.date(byAdding: .day, value: first ?? 365, to: today) ?? today
     }
 }

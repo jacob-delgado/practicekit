@@ -98,6 +98,10 @@ final class ProgressModel {
     /// no practice day, card, quiz, song placed or scale begun.
     private(set) var hasNothingYet = false
     private(set) var measures: [Measure] = []
+    /// The day the first comparison comes, practicing each day, while no
+    /// measure has a verdict and it is still to come: one line, where five
+    /// rows each said "Not enough yet". Nil once the measures show.
+    private(set) var firstComparison: Date?
     private(set) var minutesPracticed = 0
     private(set) var sessionCount = 0
     private(set) var streak = (current: 0, longest: 0)
@@ -210,9 +214,8 @@ final class ProgressModel {
         feelingsByWeek = Self.feelings(of: sessions, calendar: calendar)
         minutesPracticed = Int((days.map(\.practicedSeconds).reduce(0, +) / 60).rounded())
         sessionCount = sessions.count
-        streak = Streak.days(
-            practiced: Set(try journal.practiceDays(for: person, in: all).keys), today: now,
-            calendar: calendar)
+        let practiced = Array(try journal.practiceDays(for: person, in: all).keys)
+        streak = Streak.days(practiced: Set(practiced), today: now, calendar: calendar)
         let lessonDays = try journal.lessonDays(for: person, in: span)
         lessons = lessonDays.count
         songsByStatus = Self.byStatus(try journal.statuses(for: person))
@@ -244,6 +247,7 @@ final class ProgressModel {
         paces = StepPace.counts(times.map { ($0.plannedSeconds, $0.actualSeconds) })
         bestTimes = try bestTimes(in: sessions, from: journal)
         measures = try measuresOfGettingBetter(for: person, now: now)
+        firstComparison = firstComparison(after: practiced, now: now)
         hasNothingYet =
             streak.longest == 0 && cards.boxes.isEmpty && quizDays == 0
             && songsByStatus.isEmpty && scaleStages.isEmpty
