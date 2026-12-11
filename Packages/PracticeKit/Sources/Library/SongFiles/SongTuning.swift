@@ -53,15 +53,20 @@ public struct SongTuning: Equatable, Sendable, Codable {
         playsOwnShapes(capo: capo) ? .none : KeyShift(semitones: capo - recordedCapo)
     }
 
-    /// The tuning and capo a guitar needs to play along with the song moved
-    /// by `shift`, as Key was saved: standard with no capo when the move is
-    /// the one that lets standard play the band's shapes, the song's
-    /// tuning with no capo when it's the one for a guitar retuned to it,
-    /// and otherwise the song's tuning and the band's capo.
-    public func guitar(playing shift: KeyShift) -> (tuning: GuitarTuning, capo: Int) {
-        if standardShift() == shift { return (.standard, 0) }
-        if retunedShift() == shift { return (tuning, 0) }
-        return (tuning, recordedCapo)
+    /// The tuning and capo a guitar needs to play the band's shapes along
+    /// with the song moved by `shift`, as Key was saved: standard, with a
+    /// capo for what the move adds, wherever Key makes up for the song's
+    /// tuning (an E♭-standard song moved up 2 is standard with capo 1);
+    /// otherwise the song's tuning, with the band's capo moved with the
+    /// song. No capo where it would sit below the nut or past fret 12:
+    /// shapes of the person's own, then.
+    public func guitar(playing shift: KeyShift) -> GuitarSetup {
+        let frets = 0...12
+        if let standard = standardShift(), frets.contains(shift.semitones - standard.semitones) {
+            return GuitarSetup(capo: shift.semitones - standard.semitones)
+        }
+        let capo = recordedCapo + shift.semitones
+        return GuitarSetup(tuning: tuning, capo: frets.contains(capo) ? capo : 0)
     }
 
     /// What ``standardShift(capo:)`` makes up for, as a sentence: "The song
@@ -93,6 +98,22 @@ public struct SongTuning: Equatable, Sendable, Codable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(self).write(to: Self.url(in: songFolder), options: .atomic)
+    }
+
+    /// The song's tuning as a list of songs shows it, never saving: as
+    /// saved, or from the library's old `transpose.txt`, or standard when
+    /// neither says or can be read. The song's own screen settles it with
+    /// ``resolve(songFolder:relativePath:libraryFolder:)``.
+    public static func peek(for song: Song) -> SongTuning {
+        if let saved = SongFile.peek(SongTuning.self, from: url(in: song.folder)) { return saved }
+        let rulesFile = song.libraryFolder.appending(path: "transpose.txt")
+        do {
+            let rules = try TransposeRules.load(from: rulesFile)
+            let semitones = rules.semitones(for: song.relativePath, default: Semitones(0)).value
+            return SongTuning(fromRule: Int(semitones.rounded()))
+        } catch {
+            return SongTuning()  // only shown: the player says what couldn't be read
+        }
     }
 
     /// The song's tuning: as saved, or, the first time, from the library's

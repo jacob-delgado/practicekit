@@ -21,6 +21,13 @@ public struct Song: Equatable, Sendable, Identifiable {
     /// Whether the player can open the song: it needs all four stems.
     public var isPlayable: Bool { stems != nil }
 
+    /// The library's folder, which `folder` sits in at `relativePath`.
+    public var libraryFolder: URL {
+        var library = folder
+        for _ in relativePath.split(separator: "/") { library.deleteLastPathComponent() }
+        return library
+    }
+
     /// A song made of its parts, taken as given: nothing is read or
     /// checked. The scanner's songs keep their stems in `folder`; these
     /// `stems` may be anywhere, or files that don't exist.

@@ -17,13 +17,13 @@ final class SetlistsModel {
         var tuning = SongTuning()
     }
 
-    /// A song's row: what to play it with, and the tuning that needs, to
-    /// say when the guitar must be retuned from the song before.
+    /// A song's row: its key and tempo, and how the guitar is set up to
+    /// play it, to say what changes from the song before.
     struct Row: Equatable {
-        /// "Key: A (up 2 frets), 96 BPM (85%), Drop D, Capo 2"; nil when
-        /// nothing about the song is known.
+        /// "Key: A (up 2 frets) · about 78 BPM (85%)"; nil when neither is
+        /// known.
         let line: String?
-        let tuning: GuitarTuning
+        let guitar: GuitarSetup
     }
 
     private(set) var setlists: [Setlist] = []
@@ -75,32 +75,45 @@ final class SetlistsModel {
             settings: SongFile.peek(SongSettings.self, from: SongSettings.url(in: folder))
                 ?? SongSettings(),
             key: SongKey.likely(forSongIn: folder),
-            tuning: SongFile.peek(SongTuning.self, from: SongTuning.url(in: folder)) ?? SongTuning()
-        )
+            tuning: SongTuning.peek(for: song))
     }
 
-    /// "Key: A (up 2 frets), 96 BPM (85%), Drop D, Capo 2", in the words of
-    /// the player's controls: the key heard, the tempo at the saved speed,
-    /// and the tuning and capo the guitar needs, each left out when unknown
-    /// or standard.
+    /// "Key: A (up 2 frets) · about 78 BPM (85%)", in the words of the
+    /// player's controls: the key heard and the tempo at the saved speed,
+    /// each left out when unknown; and the tuning and capo the guitar needs
+    /// to play the band's shapes.
     private nonisolated static func row(of song: Song, setup: Setup) -> Row {
         let settings = setup.settings
-        let guitar = setup.tuning.guitar(playing: settings.keyShift)
         let percent = Int((settings.speed * 100).rounded())
         var parts: [String] = []
         if let named = HeardKey(recorded: setup.key, shift: settings.keyShift).named {
             parts.append("Key: \(named)")
         }
-        if let bpm = song.info.tempoBPM {
-            let tempo = "\(Int((bpm * settings.speed).rounded())) BPM"
+        // As the player says it: the whole tempo at the speed, "about"
+        // while it's estimated.
+        if let bpm = song.info.fullSpeedBPM {
+            let about = song.info.isTempoConfirmed ? "" : "about "
+            let tempo = "\(about)\(Int((Double(bpm) * settings.speed).rounded())) BPM"
             parts.append(settings.speed == 1 ? tempo : "\(tempo) (\(percent)%)")
         } else if settings.speed != 1 {
             parts.append("Speed: \(percent)%")
         }
-        if guitar.tuning != .standard { parts.append(guitar.tuning.name) }
-        if guitar.capo > 0 { parts.append("Capo \(guitar.capo)") }
         return Row(
-            line: parts.isEmpty ? nil : parts.joined(separator: ", "), tuning: guitar.tuning)
+            line: parts.isEmpty ? nil : parts.joined(separator: " · "),
+            guitar: setup.tuning.guitar(playing: settings.keyShift))
+    }
+
+    /// What the guitar needs changed before each of `paths`, in order,
+    /// from the song before (standard, no capo, before the first): "Retune
+    /// to Drop D, capo on 1"; nil where nothing changes, or a song's setup
+    /// isn't known, which a run passes over.
+    func guitarChanges(along paths: [String]) -> [String?] {
+        var before = GuitarSetup()
+        return paths.map { path in
+            guard let guitar = rows[path]?.guitar else { return nil }
+            defer { before = guitar }
+            return guitar.change(from: before)
+        }
     }
 
     var selected: Setlist? { setlists.first { $0.id == selectedID } ?? setlists.first }
