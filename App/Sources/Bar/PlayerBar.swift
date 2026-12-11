@@ -66,12 +66,21 @@ private struct Transport: View {
             }
             // The song against the guitar, without opening the mixer.
             if let player {
-                Slider(
-                    value: Binding(get: { player.songVolume }, set: { player.songVolume = $0 }),
-                    in: 0...1
-                )
-                .frame(width: 64)
-                .accessibilityLabel("Song volume")
+                // A speaker at each end says what it sets, as the system's
+                // volume slider does: beside the slider, not its value
+                // labels, which macOS makes buttons with no name.
+                HStack(spacing: 4) {
+                    Image(systemName: "speaker.fill").accessibilityHidden(true)
+                    Slider(
+                        value: Binding(
+                            get: { player.songVolume }, set: { player.songVolume = $0 }),
+                        in: 0...1
+                    ) { Text("Song volume") }
+                    .labelsHidden()
+                    .frame(width: 80)
+                    .accessibilityLabel("Song volume")
+                    Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
+                }
                 .help("The song's volume against your guitar")
             }
         }
