@@ -1786,13 +1786,29 @@ suggestion the user takes is recorded.
   either span, no counts of nothing, but what starts it.
 - **Totals:** practiced, the day streak (one day off a week; and the
   longest), sessions, songs by status, cards learned, lessons.
-- **Charts** (hover for values; a table view for each): each day's best
-  tempo for 5 clean in a row (the coach's measure, held at the run's
+- **Charts** (hover for values; a table view for each): each day's
+  fastest 5 clean runs in a row (the coach's measure, held at the run's
   slowest rep, cold runs aside; one lucky run would overstate it), a song
-  at a time, with its full speed (its tempo as found, or as corrected in
-  the player) as the goal line and the tempo axis
-  starting near the slowest, not zero, so a climb from 55 to 76 shows.
-  Only runs of the whole song make its line: a clean chorus is not a
+  at a time, titled as a record, "Fastest 5 clean runs in a row: Harbor
+  Road", not as a tempo to play at, and saying under the title what it
+  plots: "Each day, the tempo you held for 5 clean runs in a row: the
+  slowest of the 5, in BPM (beats per minute)." Its full speed (its
+  tempo as found, or as corrected in the player) is the goal line, and
+  the tempo axis runs from the lower of the slowest point and 80% of
+  full speed, rounded down to 10, to the higher of full speed and the
+  fastest point, plus 5: not from zero, so a climb from 55 to 76 shows,
+  and a 1 BPM wobble near full speed can't fill the plot. A day's
+  fastest clean run alone, where it was faster than the line, is a
+  small faint dot beside it ("Fastest clean run" in the legend). The day
+  the song came into Can play is a dashed vertical line, "Able to
+  Play", so whether the tempo held after it shows. What the chart says
+  next sits between it and its values, which opening would otherwise
+  push it away. Under a song's chart, its sections with a line, each at
+  its latest tempo ("Chorus, 72 BPM"), each a button that charts its
+  own; when a section was held on a later day than the song, it says
+  why the song's line stayed still: "Your latest runs in a row were of
+  Chorus on its own: Harbor Road's line moves when you play it start to
+  finish." Only runs of the whole song make its line: a clean chorus is not a
   clean song. A section worked on, in a step on that part or looped in a
   step on the whole song, has a line of its own against the same full
   speed. The chooser lists them as Today's song picker does: each song
@@ -1805,7 +1821,10 @@ suggestion the user takes is recorded.
   chart draws its song's line in gray behind it, so the gap shows, calls
   the dashed line "Song's full speed", and says beneath it that the
   section was played on its own and that whether the song can be played
-  goes by runs of the whole song, with *Show Whole Song*. A loop is its section when it
+  goes by runs of the whole song, with *Show Whole Song*; once the
+  section holds full speed on its latest day, it says so and the next
+  step: "Next, play it in context: from the bar before it into the bar
+  after, then in the whole song." A loop is its section when it
   holds the section whole and reaches no more than a bar past either
   edge, as players loop from a beat early to catch a pickup or a bar
   late to land. A plain loop makes no line, as
@@ -1832,8 +1851,10 @@ suggestion the user takes is recorded.
   under the chart say "cold run played over part of the song" (a loop
   or a section alike). Its legend names each kind charted in the primary color
   ("Clean cold run", "Clean cold run, song's guitar off", "Cold run, not
-  clean"); hovering a day says both ("Dec 3: 92 BPM; cold run clean at 80
-  BPM, with the song's guitar off"); the goal line, gray as a reference, says
+  clean"); hovering a day, and its values, name every number ("Dec 3: 5
+  clean runs in a row at 92 BPM; fastest clean run at 96 BPM; cold run
+  clean at 80 BPM, with the song's guitar off"), and a whole song's day
+  without a cold run says "no cold run"; the goal line, gray as a reference, says
   its tempo ("Full speed, 76 BPM"). Once the whole song holds full speed
   the chart says so, then the step left, which only another day's first
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last

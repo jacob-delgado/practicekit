@@ -1,0 +1,80 @@
+import Journal
+import SwiftUI
+
+/// Under a whole song's tempo chart (docs/design.md, *Progress*): why its
+/// line stayed still when a section was played since, and its sections
+/// with a line, each at its latest tempo, each charting its own. Before
+/// it, the only way to a section's line was the chooser, which a novice
+/// never found, and a teacher couldn't see which section held the song
+/// back.
+struct SongSectionTempos: View {
+    /// A section of the song, as the chooser names it, at its latest tempo.
+    struct Row: Identifiable {
+        let line: TempoLine
+        let name: String
+        let bpm: Int
+        var id: TempoLine { line }
+    }
+
+    let song: String
+    let sections: [Row]
+    /// The section played since the song's line last moved.
+    let heldSince: String?
+    let chart: (TempoLine) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let heldSince {
+                // After a great chorus, a still line read as the app
+                // losing it.
+                Text(
+                    "Your latest runs in a row were of \(heldSince) on its own: \(song)'s line moves when you play it start to finish."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if !sections.isEmpty {
+                Text("Its sections, each at its latest tempo:").font(.subheadline.weight(.medium))
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 150), alignment: .leading)],
+                    alignment: .leading, spacing: 6
+                ) {
+                    ForEach(sections) { section in
+                        Button("\(section.name), \(section.bpm) BPM") { chart(section.line) }
+                            .help("Chart \(section.name) on its own")
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Sections of \(song)")
+            }
+        }
+    }
+}
+
+#Preview("Sections, one played since") {
+    SongSectionTempos(
+        song: "Harbor Road",
+        sections: [
+            .init(line: TempoLine(songPath: "a", sectionID: "verse"), name: "Verse", bpm: 68),
+            .init(line: TempoLine(songPath: "a", sectionID: "chorus"), name: "Chorus", bpm: 72),
+            .init(
+                line: TempoLine(songPath: "a", sectionID: "solo"), name: "Guitar Solo", bpm: 58),
+        ],
+        heldSince: "Chorus"
+    ) { _ in }
+    .frame(width: 812, alignment: .leading)
+    .padding()
+}
+
+#Preview("Many sections, two sharing a name") {
+    let names = ["Intro", "Verse", "Chorus (1:12)", "Verse 2", "Chorus (2:30)", "Bridge", "Outro"]
+    return SongSectionTempos(
+        song: "Morning Light",
+        sections: names.enumerated().map { index, name in
+            .init(
+                line: TempoLine(songPath: "b", sectionID: name), name: name, bpm: 60 + index * 2)
+        },
+        heldSince: nil
+    ) { _ in }
+    .frame(width: 812, alignment: .leading)
+    .padding()
+}

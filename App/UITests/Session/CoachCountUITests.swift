@@ -243,7 +243,7 @@ final class CoachCountUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Progress"].click()
 
         // Assert: Riff's line, five in a row with the loop's four
-        let title = "Best tempo for 5 clean in a row: Song 120 – Riff"
+        let title = "Fastest 5 clean runs in a row: Song 120 – Riff"
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
     }
 

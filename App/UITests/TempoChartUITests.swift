@@ -34,7 +34,7 @@ final class TempoChartUITests: XCTestCase {
 
         // Assert: charted at 120 with the clean cold run beside it, named
         // in the legend, full speed reached, and what's next
-        let title = "Best tempo for 5 clean in a row: Song 120"
+        let title = "Fastest 5 clean runs in a row: Song 120"
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
         XCTAssertTrue(chart.exists)
@@ -46,7 +46,8 @@ final class TempoChartUITests: XCTestCase {
         XCTAssertTrue(next.firstMatch.exists, said)
         try app.auditAccessibility()
         chart.hover()
-        let note = "Pointed at \(today): 120 BPM; cold run clean at 120 BPM"
+        let note =
+            "Pointed at \(today): 5 clean runs in a row at 120 BPM; cold run clean at 120 BPM"
         XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
     }
 
@@ -72,12 +73,12 @@ final class TempoChartUITests: XCTestCase {
 
         // Assert: charted as played with the guitar off, but before the
         // day's five at full speed, so both days of the last step are left
-        let title = "Best tempo for 5 clean in a row: Song 120"
+        let title = "Fastest 5 clean runs in a row: Song 120"
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
         chart.hover()
         let note =
-            "Pointed at \(today): 120 BPM; cold run clean at 120 BPM, with the song's guitar off"
+            "Pointed at \(today): 5 clean runs in a row at 120 BPM; cold run clean at 120 BPM, with the song's guitar off"
         XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
         let said = "Last step: on 2 later days,"
         let next = app.staticTexts.matching(
@@ -101,7 +102,7 @@ final class TempoChartUITests: XCTestCase {
         app.finishSession()
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Progress"].click()
-        let song = "Best tempo for 5 clean in a row: Song Parts 120"
+        let song = "Fastest 5 clean runs in a row: Song Parts 120"
         XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
 
@@ -138,7 +139,7 @@ final class TempoChartUITests: XCTestCase {
         app.finishSession()
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Progress"].click()
-        let song = "Best tempo for 5 clean in a row: Song Parts 120"
+        let song = "Fastest 5 clean runs in a row: Song Parts 120"
         XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 10))
         app.buttons["Choose Song or Section…"].click()
         app.sheets.staticTexts["Song Parts 120, Chorus"].click()
@@ -151,6 +152,33 @@ final class TempoChartUITests: XCTestCase {
         // Assert
         XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Show Whole Song"].exists)
+    }
+
+    @MainActor
+    func testASectionUnderItsSongsChartChartsItsOwnLine() throws {
+        // Arrange: five clean of Song Parts 120, then five over its chorus;
+        // Progress charts the song
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession("5 min", song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.loopSection("Chorus")
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        let song = "Fastest 5 clean runs in a row: Song Parts 120"
+        XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 10))
+        let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
+        XCTAssertTrue(chorus.firstMatch.exists, "listed with its latest tempo")
+
+        // Act
+        chorus.firstMatch.click()
+
+        // Assert: its own line
+        XCTAssertTrue(app.staticTexts["\(song) – Chorus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show Whole Song"].exists)
     }
 
     /// Five clean in a row on Song 90, then on Song 120 (each with its
@@ -169,7 +197,7 @@ final class TempoChartUITests: XCTestCase {
         }
         app.outlines["Songs"].staticTexts["Progress"].click()
         XCTAssertTrue(
-            app.staticTexts["Best tempo for 5 clean in a row: Song 120"]
+            app.staticTexts["Fastest 5 clean runs in a row: Song 120"]
                 .waitForExistence(timeout: 10))
         let chooser = app.buttons["Choose Song or Section…"]
         XCTAssertTrue(chooser.exists)
@@ -199,7 +227,7 @@ final class TempoChartUITests: XCTestCase {
 
         // Assert: its line is charted
         XCTAssertTrue(
-            app.staticTexts["Best tempo for 5 clean in a row: Song 90"].waitForExistence(timeout: 5)
+            app.staticTexts["Fastest 5 clean runs in a row: Song 90"].waitForExistence(timeout: 5)
         )
     }
 
@@ -217,7 +245,7 @@ final class TempoChartUITests: XCTestCase {
 
         // Assert: the list, not the search, had the keys: Song 90 is charted
         XCTAssertTrue(
-            app.staticTexts["Best tempo for 5 clean in a row: Song 90"].waitForExistence(timeout: 5)
+            app.staticTexts["Fastest 5 clean runs in a row: Song 90"].waitForExistence(timeout: 5)
         )
         XCTAssertFalse(app.sheets.firstMatch.exists)
     }
@@ -235,7 +263,7 @@ final class TempoChartUITests: XCTestCase {
 
         // Assert: charted, and the sheet closed
         XCTAssertTrue(
-            app.staticTexts["Best tempo for 5 clean in a row: Song 90"].waitForExistence(timeout: 5)
+            app.staticTexts["Fastest 5 clean runs in a row: Song 90"].waitForExistence(timeout: 5)
         )
         XCTAssertFalse(app.sheets.firstMatch.exists)
     }

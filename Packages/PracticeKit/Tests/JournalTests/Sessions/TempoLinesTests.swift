@@ -120,6 +120,85 @@ struct TempoLinesTests {
         #expect(names == ["Chorus", "Solo", nil])
     }
 
+    @Test func aSongsSectionsSayTheirLatestTempo() {
+        // Arrange: A's chorus held at 66 then 70 and its verse at 60, from
+        // day 1; its solo only on day 0
+        let held = HeldTempoLines(
+            songs: ["A": [DayTempo(day: Self.day(0), bpm: 62)]],
+            sections: [
+                "A": [
+                    SectionTempos(
+                        id: "a-solo", name: "Solo", days: [DayTempo(day: Self.day(0), bpm: 50)]),
+                    SectionTempos(
+                        id: "a-chorus", name: "Chorus",
+                        days: [
+                            DayTempo(day: Self.day(1), bpm: 66),
+                            DayTempo(day: Self.day(3), bpm: 70),
+                        ]),
+                    SectionTempos(
+                        id: "a-verse", name: "Verse", days: [DayTempo(day: Self.day(2), bpm: 60)]),
+                ]
+            ])
+
+        // Act
+        let latest = held.latestTempos(ofSectionsOf: "A", from: Self.day(1))
+
+        // Assert: in the order their lines start; the solo's ends before day 1
+        #expect(
+            latest == [
+                LatestTempo(line: TempoLine(songPath: "A", sectionID: "a-chorus"), bpm: 70),
+                LatestTempo(line: TempoLine(songPath: "A", sectionID: "a-verse"), bpm: 60),
+            ])
+    }
+
+    @Test(arguments: [(chorusDay: 4, said: Optional("Chorus")), (chorusDay: 2, said: nil)])
+    func aSectionHeldSinceTheWholeSongIsNamed(chorusDay: Int, said: String?) {
+        // Arrange: the whole song last held on day 3, the verse on day 1
+        let held = HeldTempoLines(
+            songs: ["A": [DayTempo(day: Self.day(3), bpm: 62)]],
+            sections: [
+                "A": [
+                    SectionTempos(
+                        id: "a-verse", name: "Verse", days: [DayTempo(day: Self.day(1), bpm: 60)]),
+                    SectionTempos(
+                        id: "a-chorus", name: "Chorus",
+                        days: [DayTempo(day: Self.day(chorusDay), bpm: 70)]),
+                ]
+            ])
+
+        // Act
+        let since = held.sectionHeldSinceWholeSong("A")
+
+        // Assert: why the song's line stayed still, when a section moved
+        #expect(since == said)
+    }
+
+    @Test(arguments: [
+        (latest: 76, holds: true), (latest: 80, holds: true), (latest: 72, holds: false),
+    ])
+    func aSectionHoldsFullSpeedOnItsLatestDay(latest: Int, holds: Bool) {
+        // Arrange: the chorus at 80 on day 1, then `latest`
+        let chorus = TempoLine(songPath: "A", sectionID: "a-chorus")
+        let held = HeldTempoLines(
+            songs: [:],
+            sections: [
+                "A": [
+                    SectionTempos(
+                        id: "a-chorus", name: "Chorus",
+                        days: [
+                            DayTempo(day: Self.day(1), bpm: 80),
+                            DayTempo(day: Self.day(2), bpm: latest),
+                        ])
+                ]
+            ])
+
+        // Act
+        let holdsFullSpeed = held.holdsFullSpeed(chorus, fullSpeedBPM: 76)
+
+        // Assert
+        #expect(holdsFullSpeed == holds)
+    }
+
     private static let songNames = ["A": "Morning Light", "C": "Harbor Road"]
 
     private static let sectionNames = [

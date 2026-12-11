@@ -145,8 +145,23 @@ final class ProgressModel {
     /// The whole song's tempo held each day, and its cold runs, ever,
     /// whatever the range: how far past full speed it is, whether or not
     /// the range shows the days.
-    private var heldEver: [DayTempo] = []
-    private var coldRunsEver: [ColdRunPoint] = []
+    private(set) var heldEver: [DayTempo] = []
+    private(set) var coldRunsEver: [ColdRunPoint] = []
+    /// The charted line's fastest clean run alone each day in the range:
+    /// a faint dot beside its line, which one lucky run would overstate.
+    private(set) var fastestRuns: [DayTempo] = []
+    /// The day the charted song came into Can play, when the line is the
+    /// whole song's and the day is in the range: a teacher sees whether
+    /// the tempo held after it.
+    private(set) var ableToPlayDay: Date?
+    /// Under a whole song's chart, its sections with a line in the range,
+    /// each with its latest tempo.
+    private(set) var songSections: [LatestTempo] = []
+    /// When charting a whole song, the section held on a later day than
+    /// the song's line last moved: why the line stayed still.
+    private(set) var sectionHeldSince: String?
+    /// Every line ever, for what a line says beyond its days.
+    private(set) var heldLines = HeldTempoLines(songs: [:], sections: [:])
     /// The most-drilled changes' best minute each day, at most four
     /// changes, so each line stays tellable apart.
     private(set) var changeDays: [ChangeDay] = []
@@ -282,13 +297,6 @@ final class ProgressModel {
         return found
     }
 
-    /// How far the charted song is past `fullSpeedBPM`, its own tempo.
-    func fullSpeedStage(atBPM fullSpeedBPM: Int) -> FullSpeedStage {
-        FullSpeedStage(
-            held: heldEver, coldRuns: coldRunsEver, fullSpeedBPM: fullSpeedBPM,
-            coldRunDaysNeeded: AppSettings.rules.coldRunDaysToPass)
-    }
-
     /// The tempo lines, most recently charted first, and the chosen one's
     /// tempo held for the method's clean runs in a row, a day.
     private func refreshTempo(for person: Person, in interval: DateInterval) throws {
@@ -327,6 +335,13 @@ final class ProgressModel {
                     for: person, in: DateInterval(start: firstDay, end: interval.end),
                     calendar: calendar)[$0]
             } ?? []
+        heldLines = held
+        fastestRuns = tempoLine.flatMap { held.fastest[$0] }?.filter { $0.day >= firstDay } ?? []
+        ableToPlayDay =
+            try wholeSong.flatMap { try journal.canPlayDates(for: person)[$0] }
+            .map(calendar.startOfDay).flatMap { $0 >= firstDay ? $0 : nil }
+        songSections = wholeSong.map { held.latestTempos(ofSectionsOf: $0, from: firstDay) } ?? []
+        sectionHeldSince = wholeSong.flatMap(held.sectionHeldSinceWholeSong)
     }
 
 }

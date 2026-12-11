@@ -195,12 +195,12 @@ final class TempoUITests: XCTestCase {
         // still full speed
         XCTAssertTrue(app.songTempo(reading: "60 BPM").waitForExistence(timeout: 5))
         app.outlines["Songs"].staticTexts["Progress"].click()
-        let title = "Best tempo for 5 clean in a row: Song 120"
+        let title = "Fastest 5 clean runs in a row: Song 120"
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
         chart.hover()
-        let note = "Pointed at \(today): 60 BPM; cold run clean at 60 BPM"
+        let note = "Pointed at \(today): 5 clean runs in a row at 60 BPM; cold run clean at 60 BPM"
         XCTAssertTrue(chart.descendants(matching: .any)[note].waitForExistence(timeout: 5), note)
     }
 

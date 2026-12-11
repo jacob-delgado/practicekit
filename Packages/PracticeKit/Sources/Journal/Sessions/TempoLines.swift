@@ -8,11 +8,19 @@ public struct HeldTempoLines: Equatable, Sendable {
     /// Each song's sections with a line, by song path, in the order their
     /// lines start.
     public let sections: [String: [SectionTempos]]
+    /// Each day's fastest clean run alone, by line, oldest day first: a
+    /// faint dot beside the line, which one lucky run would overstate.
+    public let fastest: [TempoLine: [DayTempo]]
 
-    /// Each song's line, and each of its sections', by song path.
-    public init(songs: [String: [DayTempo]], sections: [String: [SectionTempos]]) {
+    /// Each song's line, and each of its sections', by song path, with
+    /// each line's `fastest` clean run alone each day.
+    public init(
+        songs: [String: [DayTempo]], sections: [String: [SectionTempos]],
+        fastest: [TempoLine: [DayTempo]] = [:]
+    ) {
         self.songs = songs
         self.sections = sections
+        self.fastest = fastest
     }
 
     /// Every line with a day from `firstDay` on, and those days: song by
@@ -62,6 +70,34 @@ public struct HeldTempoLines: Equatable, Sendable {
         return SectionAhead(name: furthest.name, bpm: furthest.bpm, tryWholeSongAt: tryAt)
     }
 
+    /// The sections of `song` with a day from `firstDay` on, each with its
+    /// tempo on its latest day, in the order their lines start: what holds
+    /// the song back, under its chart.
+    public func latestTempos(ofSectionsOf song: String, from firstDay: Date) -> [LatestTempo] {
+        (sections[song] ?? []).compactMap { section in
+            guard let latest = section.days.last, latest.day >= firstDay else { return nil }
+            return LatestTempo(
+                line: TempoLine(songPath: song, sectionID: section.id), bpm: latest.bpm)
+        }
+    }
+
+    /// The name of the section of `song` held on the latest day after the
+    /// whole song's last: why the song's line stayed still while practice
+    /// moved one of its parts. Nil with none since, or no whole-song line.
+    public func sectionHeldSinceWholeSong(_ song: String) -> String? {
+        guard let songDay = songs[song]?.last?.day else { return nil }
+        return (sections[song] ?? [])
+            .compactMap { section in section.days.last.map { (section.name, $0.day) } }
+            .filter { $0.1 > songDay }
+            .max { $0.1 < $1.1 }?.0
+    }
+
+    /// Whether `line` held `fullSpeedBPM`, its song's own tempo, on its
+    /// latest day.
+    public func holdsFullSpeed(_ line: TempoLine, fullSpeedBPM: Int) -> Bool {
+        (days(of: line).last?.bpm ?? 0) >= fullSpeedBPM
+    }
+
     /// The name of `line`'s section, as it was when last held; nil for a
     /// song's whole line, or a section without a line.
     public func name(of line: TempoLine) -> String? {
@@ -73,6 +109,7 @@ public struct HeldTempoLines: Equatable, Sendable {
         private var songs: [String: [Date: Int]] = [:]
         private var sections: [String: [String: [Date: Int]]] = [:]
         private var names: [TempoLine: String] = [:]
+        private var fastest: [TempoLine: [Date: Int]] = [:]
 
         /// `bpm` was held on `day` over `coverage` of `song`; a section is
         /// named as it was in the latest held.
@@ -89,6 +126,18 @@ public struct HeldTempoLines: Equatable, Sendable {
             }
         }
 
+        /// A clean run alone at `bpm` was played on `day` over `coverage`
+        /// of `song`: the day's fastest is kept.
+        mutating func play(_ bpm: Int, on day: Date, over coverage: RepCoverage, of song: String) {
+            let line: TempoLine
+            switch coverage {
+            case .wholeSong: line = TempoLine(songPath: song, sectionID: nil)
+            case .section(let id, _): line = TempoLine(songPath: song, sectionID: id)
+            case .loop, .clickAlone: return
+            }
+            fastest[line, default: [:]][day] = max(fastest[line]?[day] ?? bpm, bpm)
+        }
+
         /// `song`'s tempo on the latest day its whole was held; nil
         /// before it was.
         func latestHeld(ofSong song: String) -> Int? {
@@ -99,7 +148,8 @@ public struct HeldTempoLines: Equatable, Sendable {
             HeldTempoLines(
                 songs: songs.mapValues(Self.days),
                 sections: Dictionary(
-                    uniqueKeysWithValues: sections.map { ($0.key, sectionLines(of: $0.key)) }))
+                    uniqueKeysWithValues: sections.map { ($0.key, sectionLines(of: $0.key)) }),
+                fastest: fastest.mapValues(Self.days))
         }
 
         /// `song`'s sections with a line, in the order their lines start.
@@ -119,6 +169,20 @@ public struct HeldTempoLines: Equatable, Sendable {
         private static func days(_ days: [Date: Int]) -> [DayTempo] {
             days.sorted { $0.key < $1.key }.map { DayTempo(day: $0.key, bpm: $0.value) }
         }
+    }
+}
+
+/// A line's tempo on its latest day.
+public struct LatestTempo: Equatable, Sendable {
+    /// The line.
+    public let line: TempoLine
+    /// Its tempo held on its latest day.
+    public let bpm: Int
+
+    /// `line`, held at `bpm` on its latest day.
+    public init(line: TempoLine, bpm: Int) {
+        self.line = line
+        self.bpm = bpm
     }
 }
 

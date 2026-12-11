@@ -66,6 +66,29 @@ struct BestTempoTests {
             ])
     }
 
+    /// The faint dot beside the line: a day's fastest clean run alone,
+    /// which the line's five in a row would never show.
+    @Test func eachDayKeepsItsFastestCleanRunAlone() throws {
+        // Arrange: a clean cold run at 95, then 70 72 76 clean, a miss at
+        // 90, and 74 clean
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(
+            journal, sam, song: "Song A", at: Self.monday + 3_600,
+            reps: [(true, 70), (true, 72), (true, 76), (false, 90), (true, 74)], coldRun: 95)
+
+        // Act
+        let held = try journal.heldTempoLines(
+            for: sam, in: Self.week, inARow: 5, calendar: Self.calendar)
+
+        // Assert: the cold run and the miss aside, though faster
+        #expect(
+            held.fastest[TempoLine(songPath: "Song A", sectionID: nil)] == [
+                DayTempo(day: Self.monday, bpm: 76)
+            ])
+        #expect(held.songs.isEmpty)
+    }
+
     @Test func aMissStartsTheCountAgain() throws {
         // Arrange: four clean, a miss, four clean
         let journal = try Journal(url: nil)

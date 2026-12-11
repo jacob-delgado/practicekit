@@ -1,17 +1,21 @@
 import Charts
 import Journal
 import Library
+import Practice
 import SwiftUI
 
-/// A song's best tempo for 5 clean in a row, day by day, against its full
-/// speed (docs/design.md, *Progress*: the tempo line, with the goal line):
-/// the coach's own measure, which one lucky run would overstate. Each
-/// day's cold run is a point beside it, where the song stood before
-/// warming up: a ring when clean, a square when clean with the guitar off,
-/// a small gray cross when not. With several lines, Choose Song or
-/// Section… beside the title picks one, a song's or one of its sections',
-/// since tempos of different songs or sections don't compare. Behind a
-/// section's line, its song's own in gray, so the gap between them shows.
+/// A song's fastest 5 clean runs in a row, day by day, held at the
+/// slowest of the 5, against its full speed (docs/design.md, *Progress*:
+/// the tempo line, with the goal line): the coach's own measure, which
+/// one lucky run would overstate, so a day's fastest clean run alone is a
+/// faint dot beside it. Each day's cold run is a point beside it, where
+/// the song stood before warming up: a ring when clean, a square when
+/// clean with the guitar off, a small gray cross when not. With several
+/// lines, Choose Song or Section… beside the title picks one, a song's or
+/// one of its sections', since tempos of different songs or sections
+/// don't compare. Behind a section's line, its song's own in gray, so the
+/// gap between them shows; under a song's, its sections at their latest
+/// tempo, each charting its own.
 struct BestTempoChart: View {
     @Bindable var model: ProgressModel
     /// The library's songs, for names and full speeds.
@@ -23,61 +27,83 @@ struct BestTempoChart: View {
     @State private var isChoosingSong = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ChartCard(title: title, whatFillsIt: model.bestTempos.isEmpty ? whatFillsIt : nil) {
-                Chart {
-                    tempoMarks
-                    coldRunMarks
-                    referenceMarks
-                }
-                // The same color, told apart by shape: all the song's
-                // tempo, warm and cold; a miss gray, never red.
-                // The whole song behind a section's line in gray, as the
-                // full speed is: a reference, not the line charted.
-                .chartForegroundStyleScale(domain: Self.series, range: Self.seriesColors)
-                .chartSymbolScale(domain: Self.series, range: Self.seriesShapes)
-                .chartLegend(position: .bottom, alignment: .leading) { legend }
-                .chartLegend(
-                    model.coldRuns.isEmpty && model.wholeSongTempos.isEmpty ? .hidden : .visible
-                )
-                .chartYAxisLabel("BPM")
-                // From near the slowest, not zero, which flattened a climb
-                // from 55 to 76 into a level line.
-                .chartYScale(domain: .automatic(includesZero: false))
-                .dayHover(days, selected: $hovered)
-                .frame(height: 160)
-            } values: {
-                ForEach(days, id: \.self) { day in
-                    LabeledContent(
-                        day.formatted(.dateTime.weekday(.wide).month().day()),
-                        value: values(on: day))
-                }
-                if let fullSpeed { LabeledContent(fullSpeedName, value: "\(fullSpeed) BPM") }
-            } accessory: {
-                // A sheet with a search, not radio buttons: the songs with a
-                // line grow with the library. Not a pop-up, which fails the
-                // audit. A verb, as a push button's title is; the title
-                // already names the song.
-                if model.tempoLines.count > 1 {
-                    Button("Choose Song or Section…") { isChoosingSong = true }
-                }
+        ChartCard(
+            title: title, about: about, whatFillsIt: model.bestTempos.isEmpty ? whatFillsIt : nil
+        ) {
+            chart
+        } values: {
+            ForEach(days, id: \.self) { day in
+                LabeledContent(
+                    day.formatted(.dateTime.weekday(.wide).month().day()),
+                    value: tempoDay(on: day).said)
             }
-            if let line = model.tempoLine, let section = choices.first(where: { $0.line == line }),
-                section.isSection
-            {
-                SectionLineNote(
-                    section: section.name, song: songName(line.songPath),
-                    songHasALine: model.tempoLines.contains(
-                        TempoLine(songPath: line.songPath, sectionID: nil))
-                ) {
-                    model.tempoLine = TempoLine(songPath: line.songPath, sectionID: nil)
-                    refresh()
-                }
+            if let fullSpeed { LabeledContent(fullSpeedName, value: "\(fullSpeed) BPM") }
+        } accessory: {
+            // A sheet with a search, not radio buttons: the songs with a
+            // line grow with the library. Not a pop-up, which fails the
+            // audit. A verb, as a push button's title is; the title
+            // already names the song.
+            if model.tempoLines.count > 1 {
+                Button("Choose Song or Section…") { isChoosingSong = true }
             }
-            // Whether a song is ready is the whole song's.
-            if let fullSpeed, let line = model.tempoLine, line.sectionID == nil,
-                let song = songs.first(where: { $0.relativePath == line.songPath })
-            {
+        } footer: {
+            footer
+        }
+        .sheet(isPresented: $isChoosingSong) {
+            ChartSongSheet(
+                choices: choices, chosen: model.tempoLine,
+                coverArt: { path in songs.first { $0.relativePath == path }?.coverArt },
+                choose: show)
+        }
+        // A song's sections sharing a name are told apart by where they
+        // start, which their song's sections say.
+        .task(id: model.tempoLines) { model.readSectionStarts(of: songs) }
+    }
+
+    private var chart: some View {
+        Chart {
+            TempoMarks(
+                held: model.bestTempos, fastest: fastest, wholeSong: model.wholeSongTempos,
+                coldRuns: model.coldRuns, fullSpeed: fullSpeed.map { ($0, fullSpeedName) },
+                ableToPlayDay: model.ableToPlayDay,
+                pointedAt: hovered.flatMap { day in describe(day).map { (day, $0) } })
+        }
+        .chartForegroundStyleScale(domain: TempoSeries.names, range: TempoSeries.colors)
+        .chartSymbolScale(domain: TempoSeries.names, range: TempoSeries.shapes)
+        .chartLegend(position: .bottom, alignment: .leading) { legend }
+        .chartLegend(
+            model.coldRuns.isEmpty && model.wholeSongTempos.isEmpty && fastest.isEmpty
+                ? .hidden : .visible
+        )
+        .chartYAxisLabel("Tempo (BPM)")
+        // From near the slowest or most of full speed, not zero, which
+        // flattened a climb from 55 to 76, to a little above the fastest.
+        .chartYScale(domain: axis)
+        .dayHover(days, selected: $hovered)
+        .frame(height: 160)
+    }
+
+    /// Under the chart: a section's note, the whole song's step to full
+    /// speed, and its sections.
+    @ViewBuilder private var footer: some View {
+        if let line = model.tempoLine, let section = choices.first(where: { $0.line == line }),
+            section.isSection
+        {
+            SectionLineNote(
+                section: section.name, song: songName(line.songPath),
+                songHasALine: model.tempoLines.contains(
+                    TempoLine(songPath: line.songPath, sectionID: nil)),
+                holdsFullSpeed: fullSpeed.map { model.holdsFullSpeed(line, fullSpeedBPM: $0) }
+                    ?? false
+            ) {
+                show(TempoLine(songPath: line.songPath, sectionID: nil))
+            }
+        }
+        // Whether a song is ready is the whole song's.
+        if let line = model.tempoLine, line.sectionID == nil,
+            let song = songs.first(where: { $0.relativePath == line.songPath })
+        {
+            if let fullSpeed {
                 // The status as it is now, which the sidebar can change
                 // while Progress shows.
                 FullSpeedLine(
@@ -85,88 +111,127 @@ struct BestTempoChart: View {
                     isMarked: songStatus?.status(of: song)?.canPlay == true
                 ) { markAbleToPlay(song) }
             }
-        }
-        .sheet(isPresented: $isChoosingSong) {
-            ChartSongSheet(
-                choices: choices, chosen: model.tempoLine,
-                coverArt: { path in songs.first { $0.relativePath == path }?.coverArt },
-                choose: { line in
-                    model.tempoLine = line
-                    refresh()
-                })
-        }
-        // A song's sections sharing a name are told apart by where they
-        // start, which their song's sections say.
-        .task(id: model.tempoLines) { model.readSectionStarts(of: songs) }
-    }
-
-    /// The line charted, and behind a section's its whole song's.
-    @ChartContentBuilder private var tempoMarks: some ChartContent {
-        ForEach(model.wholeSongTempos, id: \.day) { point in
-            LineMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
-                .foregroundStyle(by: .value("Run", Self.wholeSong))
-            PointMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
-                .foregroundStyle(by: .value("Run", Self.wholeSong))
-                .symbol(by: .value("Run", Self.wholeSong))
-                .symbolSize(30)
-        }
-        ForEach(model.bestTempos, id: \.day) { point in
-            LineMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
-                .foregroundStyle(by: .value("Run", Self.held))
-            PointMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
-                .foregroundStyle(by: .value("Run", Self.held))
-                .symbol(by: .value("Run", Self.held))
+            SongSectionTempos(
+                song: song.name, sections: sectionRows, heldSince: model.sectionHeldSince,
+                chart: show)
         }
     }
 
-    /// Each day's cold run, beside the line.
-    @ChartContentBuilder private var coldRunMarks: some ChartContent {
-        ForEach(model.coldRuns, id: \.day) { point in
-            PointMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
-                .foregroundStyle(by: .value("Run", ColdRunKind(point).name))
-                .symbol(by: .value("Run", ColdRunKind(point).name))
-                // Clean, wider than the line's dot with a gap, so a cold run
-                // at the day's held tempo shows around it, not under it; a
-                // miss smaller.
-                .symbolSize(point.isClean ? 240 : 80)
+    /// The marks' names in the primary color, where the chart's own legend
+    /// draws them in a gray too faint at its size; the line, and the other
+    /// kinds of point charted.
+    private var legend: some View {
+        let charted = Set(model.coldRuns.map(ColdRunKind.init))
+        return HStack(spacing: 16) {
+            LegendEntry(name: TempoSeries.held, symbol: "circle.fill", color: .accentColor)
+            if !fastest.isEmpty {
+                LegendEntry(
+                    name: TempoSeries.fastest, symbol: "circle.fill",
+                    color: TempoSeries.fastestColor
+                )
+            }
+            if !model.wholeSongTempos.isEmpty {
+                LegendEntry(name: TempoSeries.wholeSong, symbol: "circle.fill", color: .gray)
+            }
+            ForEach(ColdRunKind.allCases.filter { charted.contains($0) }, id: \.self) {
+                LegendEntry(name: $0.name, symbol: $0.legendSymbol, color: $0.color)
+            }
         }
+        .font(.callout)
     }
 
-    /// The full speed, and the day pointed at.
-    @ChartContentBuilder private var referenceMarks: some ChartContent {
-        if let fullSpeed {
-            // Gray, a reference, not a third tempo.
-            RuleMark(y: .value("Full speed", fullSpeed))
-                .foregroundStyle(Color.gray)
-                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                .annotation(position: .top, alignment: .leading) {
-                    Text("\(fullSpeedName), \(fullSpeed) BPM").font(.caption)
-                }
-        }
-        if let hovered, let said = describe(hovered) {
-            RuleMark(x: .value("Day", hovered, unit: .day))
-                .foregroundStyle(.secondary.opacity(0.5))
-                // A chart mark keeps its label but not a value
-                .accessibilityLabel("Pointed at \(said)")
-                .annotation(position: .top, overflowResolution: .init(x: .fit, y: .disabled)) {
-                    HoverNote(text: said)
-                }
-        }
+    /// Each day's fastest clean run alone, where it was faster than the
+    /// line: one no faster sits under the line's dot.
+    private var fastest: [DayTempo] {
+        let held = Dictionary(
+            model.bestTempos.map { ($0.day, $0.bpm) }, uniquingKeysWith: { first, _ in first })
+        return model.fastestRuns.filter { $0.bpm > held[$0.day] ?? 0 }
     }
 
-    /// The line's name, as the legend says it.
-    private static var held: String { "\(AppSettings.rules.cleanToPass) clean in a row" }
-    /// Each series by name, its color and its shape.
-    private static var series: [String] { [held, wholeSong] + ColdRunKind.allCases.map(\.name) }
-    private static var seriesColors: [Color] {
-        [Color.accentColor, Color.gray] + ColdRunKind.allCases.map(\.color)
+    /// The tempo axis, from every point charted and the full speed.
+    private var axis: ClosedRange<Int> {
+        let bpms =
+            (model.bestTempos + fastest + model.wholeSongTempos).map(\.bpm)
+            + model.coldRuns.map(\.bpm)
+        // Never drawn without a point: the card says what fills it then.
+        return TempoAxis.domain(bpms: bpms, fullSpeedBPM: fullSpeed) ?? 0...100
     }
-    private static var seriesShapes: [AnyChartSymbolShape] {
-        [AnyChartSymbolShape(.circle), AnyChartSymbolShape(.circle)]
-            + ColdRunKind.allCases.map(\.shape)
+
+    /// Every day with a point, any series', or a cold run over a loop,
+    /// oldest first.
+    private var days: [Date] {
+        Set(
+            (model.bestTempos + fastest + model.wholeSongTempos).map(\.day)
+                + model.coldRuns.map(\.day) + model.coldRunsOverALoop
+        )
+        .sorted()
     }
-    /// The whole song's line behind a section's, as the legend says it.
-    private static let wholeSong = "Whole song"
+
+    /// `day`'s numbers, each named.
+    private func tempoDay(on day: Date) -> TempoDay {
+        let line: TempoDay.Line =
+            model.tempoLine?.sectionID == nil
+            ? .wholeSong(coldRun: coldRun(on: day))
+            : .section(wholeSongBPM: model.wholeSongTempos.first { $0.day == day }?.bpm)
+        return TempoDay(
+            inARow: AppSettings.rules.cleanToPass,
+            heldBPM: model.bestTempos.first { $0.day == day }?.bpm,
+            fastestBPM: model.fastestRuns.first { $0.day == day }?.bpm, line: line)
+    }
+
+    /// The whole song's cold run on `day`: charted, played over part of
+    /// the song, which isn't charted but not left unsaid, or none.
+    private func coldRun(on day: Date) -> TempoDay.ColdRunPlayed {
+        if let point = model.coldRuns.first(where: { $0.day == day }) { return .played(point) }
+        return model.coldRunsOverALoop.contains(day) ? .overPartOfTheSong : .none
+    }
+
+    /// "Dec 3: 5 clean runs in a row at 92 BPM; cold run clean at 80 BPM",
+    /// if `day` has a point.
+    private func describe(_ day: Date) -> String? {
+        guard days.contains(day) else { return nil }
+        return "\(day.formatted(.dateTime.month().day())): \(tempoDay(on: day).said)"
+    }
+
+    /// The fastest clean runs in a row, not a tempo to play at, which "Best
+    /// tempo" could be read as.
+    private var title: String {
+        let measure = "Fastest \(AppSettings.rules.cleanToPass) clean runs in a row"
+        return model.tempoLine.map { "\(measure): \(name($0))" } ?? measure
+    }
+
+    /// What the line plots, which an experienced player could take for a
+    /// speed trainer's top step, and what BPM is.
+    private var about: String {
+        let inARow = AppSettings.rules.cleanToPass
+        return
+            "Each day, the tempo you held for \(inARow) clean runs in a row: the slowest of the \(inARow), in BPM (beats per minute)."
+    }
+
+    /// What fills an empty chart.
+    private var whatFillsIt: String {
+        "Play a song, or a section of it, \(AppSettings.rules.cleanToPass) times clean in a row in a session: each day's tempo for it shows here."
+    }
+
+    /// Charts `line`.
+    private func show(_ line: TempoLine) {
+        model.tempoLine = line
+        refresh()
+    }
+
+    /// Moves `song` to Able to Play, as its menu in the sidebar does,
+    /// unless it can play already: Mastered stays Mastered. Read again,
+    /// so the chart marks the day.
+    private func markAbleToPlay(_ song: Song) {
+        guard songStatus?.status(of: song)?.canPlay != true else { return }
+        songStatus?.set(.ableToPlay, for: song)
+        refresh()
+    }
+
+    /// The song's own tempo: the goal.
+    private var fullSpeed: Int? {
+        songs.first { $0.relativePath == model.tempoLine?.songPath }?.info.fullSpeedBPM
+    }
 
     /// The dashed line's name: a section has no full speed of its own.
     private var fullSpeedName: String {
@@ -180,78 +245,14 @@ struct BestTempoChart: View {
             sectionStart: { model.sectionStarts[$0].map(WaveformView.clock) })
     }
 
-    /// The marks' names in the primary color, where the chart's own legend
-    /// draws them in a gray too faint at its size; the line, and the kinds
-    /// of cold run charted.
-    private var legend: some View {
-        let charted = Set(model.coldRuns.map(ColdRunKind.init))
-        return HStack(spacing: 16) {
-            LegendEntry(name: Self.held, symbol: "circle.fill", color: .accentColor)
-            if !model.wholeSongTempos.isEmpty {
-                LegendEntry(name: Self.wholeSong, symbol: "circle.fill", color: .gray)
-            }
-            ForEach(ColdRunKind.allCases.filter { charted.contains($0) }, id: \.self) {
-                LegendEntry(name: $0.name, symbol: $0.legendSymbol, color: $0.color)
-            }
+    /// The charted song's sections, named as the chooser names them.
+    private var sectionRows: [SongSectionTempos.Row] {
+        model.songSections.map { latest in
+            SongSectionTempos.Row(
+                line: latest.line,
+                name: choices.first { $0.line == latest.line }?.name ?? sectionName(latest.line),
+                bpm: latest.bpm)
         }
-        .font(.callout)
-    }
-
-    /// Every day with a point, any series', or a cold run over a loop,
-    /// oldest first.
-    private var days: [Date] {
-        Set(
-            model.bestTempos.map(\.day) + model.coldRuns.map(\.day)
-                + model.wholeSongTempos.map(\.day) + model.coldRunsOverALoop
-        )
-        .sorted()
-    }
-
-    /// "92 BPM; cold run clean at 80 BPM, with the song's guitar off", or either
-    /// alone: `day`'s points; behind a section's, "the whole song at 72
-    /// BPM".
-    private func values(on day: Date) -> String {
-        let held = model.bestTempos.first { $0.day == day }.map { "\($0.bpm) BPM" }
-        let cold = model.coldRuns.first { $0.day == day }.map { point in
-            "cold run \(point.isClean ? "clean" : "not clean") at \(point.bpm) BPM"
-                + (point.guitar == .silent ? ", with the song's guitar off" : "")
-        }
-        let whole = model.wholeSongTempos.first { $0.day == day }.map {
-            "the whole song at \($0.bpm) BPM"
-        }
-        // Not charted, as a loop isn't the song, but not left unsaid.
-        let looped =
-            model.coldRunsOverALoop.contains(day) ? "cold run played over part of the song" : nil
-        let said = [held, cold, whole, looped].compactMap(\.self).joined(separator: "; ")
-        return said.prefix(1).uppercased() + said.dropFirst()
-    }
-
-    /// "Dec 3: 92 BPM; cold run clean at 80 BPM", if `day` has a point.
-    private func describe(_ day: Date) -> String? {
-        guard days.contains(day) else { return nil }
-        return "\(day.formatted(.dateTime.month().day())): \(values(on: day))"
-    }
-
-    /// What fills an empty chart.
-    private var whatFillsIt: String {
-        "Play a song, or a section of it, \(AppSettings.rules.cleanToPass) times clean in a row in a session: each day's tempo for it shows here."
-    }
-
-    private var title: String {
-        let measure = "Best tempo for \(AppSettings.rules.cleanToPass) clean in a row"
-        return model.tempoLine.map { "\(measure): \(name($0))" } ?? measure
-    }
-
-    /// Moves `song` to Able to Play, as its menu in the sidebar does,
-    /// unless it can play already: Mastered stays Mastered.
-    private func markAbleToPlay(_ song: Song) {
-        guard songStatus?.status(of: song)?.canPlay != true else { return }
-        songStatus?.set(.ableToPlay, for: song)
-    }
-
-    /// The song's own tempo: the goal.
-    private var fullSpeed: Int? {
-        songs.first { $0.relativePath == model.tempoLine?.songPath }?.info.fullSpeedBPM
     }
 
     /// "Morning Light", or for a section's line "Morning Light – Chorus":
@@ -270,48 +271,6 @@ struct BestTempoChart: View {
     private func songName(_ path: String) -> String {
         songs.first { $0.relativePath == path }?.name ?? path
     }
-}
-
-/// How a day's cold run is charted: each kind a shape of its own, so color
-/// is never all that tells them apart.
-private enum ColdRunKind: CaseIterable {
-    case clean, withTheGuitarOff, missed
-
-    init(_ point: ColdRunPoint) {
-        self =
-            switch (point.isClean, point.guitar) {
-            case (false, _): .missed
-            case (true, .silent): .withTheGuitarOff
-            case (true, .heard): .clean
-            }
-    }
-
-    var name: String {
-        switch self {
-        case .clean: "Clean cold run"
-        case .withTheGuitarOff: "Clean cold run, song's guitar off"
-        case .missed: "Cold run, not clean"
-        }
-    }
-
-    var shape: AnyChartSymbolShape {
-        switch self {
-        case .clean: AnyChartSymbolShape(.circle.strokeBorder(lineWidth: 2))
-        case .withTheGuitarOff: AnyChartSymbolShape(.square.strokeBorder(lineWidth: 2))
-        case .missed: AnyChartSymbolShape(.cross)
-        }
-    }
-
-    /// The SF Symbol the legend draws for it.
-    var legendSymbol: String {
-        switch self {
-        case .clean: "circle"
-        case .withTheGuitarOff: "square"
-        case .missed: "xmark"
-        }
-    }
-
-    var color: Color { self == .missed ? .gray : .accentColor }
 }
 
 #Preview("Three songs with tempos") {
@@ -351,6 +310,67 @@ private enum ColdRunKind: CaseIterable {
     }
     let model = ProgressModel.preview(library)
     model.tempoLine = TempoLine(songPath: song.relativePath, sectionID: "chorus")
+    model.refresh(for: library.person)
+    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
+        model.refresh(for: library.person)
+    }
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("A song whose chorus moved since") {
+    // The song held at 70, then its chorus looped alone on later days,
+    // climbing past it: the song's line stays still, and says why
+    let library = PreviewLibrary.empty()
+    let song = PreviewLibrary.typicalSong
+    let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
+    let verse = RepCoverage.section(id: "verse", name: "Verse")
+    library.practice(
+        .song, minutes: 10, on: song, at: .now.addingTimeInterval(-5 * 86_400), cleanReps: 5,
+        tempoBPM: 70)
+    library.practice(
+        .song, minutes: 10, on: song, at: .now.addingTimeInterval(-4 * 86_400), cleanReps: 5,
+        tempoBPM: 66, covering: verse)
+    for daysAgo in [3, 2, 1] {
+        library.practice(
+            .song, minutes: 10, on: song, at: .now.addingTimeInterval(Double(-daysAgo) * 86_400),
+            cleanReps: 5, tempoBPM: 82 - daysAgo * 3, covering: chorus)
+    }
+    let model = ProgressModel.preview(library)
+    model.tempoLine = TempoLine(songPath: song.relativePath, sectionID: nil)
+    model.refresh(for: library.person)
+    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
+        model.refresh(for: library.person)
+    }
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("A section at full speed") {
+    // The chorus looped alone up to the song's own 92
+    let library = PreviewLibrary.empty()
+    let song = PreviewLibrary.typicalSong
+    let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
+    for daysAgo in [3, 2, 1] {
+        library.practice(
+            .song, minutes: 10, on: song, at: .now.addingTimeInterval(Double(-daysAgo) * 86_400),
+            cleanReps: 5, tempoBPM: 95 - daysAgo * 3, covering: chorus)
+    }
+    let model = ProgressModel.preview(library)
+    model.tempoLine = TempoLine(songPath: song.relativePath, sectionID: "chorus")
+    model.refresh(for: library.person)
+    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
+        model.refresh(for: library.person)
+    }
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("Marked Able to Play") {
+    // Harbor Road, marked Able to Play today, its days before it
+    let library = PreviewLibrary.practiced()
+    let model = ProgressModel.preview(library)
+    model.tempoLine = TempoLine(songPath: PreviewLibrary.typicalSong.relativePath, sectionID: nil)
     model.refresh(for: library.person)
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
         model.refresh(for: library.person)

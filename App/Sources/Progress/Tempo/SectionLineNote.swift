@@ -5,20 +5,32 @@ import SwiftUI
 /// song (docs/design.md, *Progress*), with a button to chart the whole
 /// song when it has a line. A clean chorus is not a clean song, and a
 /// section's line near the dashed full speed can read as nearly there.
+/// Once the section holds full speed, the next step: play it in context.
 struct SectionLineNote: View {
     /// The section's name, as the chooser lists it.
     let section: String
     let song: String
     /// Whether the whole song has a line of its own to show.
     let songHasALine: Bool
+    /// Whether the section held the song's full speed on its latest day.
+    var holdsFullSpeed = false
     let showWholeSong: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(sentence).fixedSize(horizontal: false, vertical: true)
-            if songHasALine {
-                Button("Show Whole Song", action: showWholeSong)
-                    .help("Chart \(song) played start to finish")
+        VStack(alignment: .leading, spacing: 4) {
+            if holdsFullSpeed {
+                TintedIconLabel.success("\(section) holds full speed on its own.")
+                Text(
+                    "Next, play it in context: from the bar before it into the bar after, then in the whole song."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 12) {
+                Text(sentence).fixedSize(horizontal: false, vertical: true)
+                if songHasALine {
+                    Button("Show Whole Song", action: showWholeSong)
+                        .help("Chart \(song) played start to finish")
+                }
             }
         }
     }
@@ -36,6 +48,14 @@ struct SectionLineNote: View {
     SectionLineNote(section: "Chorus", song: "Morning Light", songHasALine: true) {}
         .frame(width: 812)
         .padding()
+}
+
+#Preview("A section at full speed") {
+    SectionLineNote(
+        section: "Chorus", song: "Morning Light", songHasALine: true, holdsFullSpeed: true
+    ) {}
+    .frame(width: 812)
+    .padding()
 }
 
 #Preview("A section of a song without one") {

@@ -193,6 +193,12 @@ extension Journal {
                 for (day, bpm) in heldTempos(of: stretch.reps, inARow: inARow, calendar: calendar) {
                     lines.hold(bpm, on: day, over: stretch.coverage, of: song)
                 }
+                for rep in stretch.reps where rep.isClean && !rep.isColdRun {
+                    guard let bpm = rep.tempoBPM else { continue }
+                    lines.play(
+                        bpm, on: calendar.startOfDay(for: rep.playedAt), over: stretch.coverage,
+                        of: song)
+                }
             }
         }
     }
