@@ -4,9 +4,12 @@
 /// paused, and Play with a take of a session's run armed starts the run.
 ///
 /// The player's model holds it and changes it only through these
-/// transitions. Each changes the value and says what the caller then does
-/// to the player: where Play starts from, and whether a take ended, to
-/// stop the input and keep it. One the mode doesn't take throws a
+/// transitions, each taken before the player is touched. Each changes the
+/// value and says what the caller then does to the player: where Play
+/// starts from, that the caller starts the run, or whether a take ended,
+/// to stop the input and keep it. An effect that fails is undone by a
+/// transition of its own (``takeFailedToStart(playingFrom:replacing:)``,
+/// ``runFailedToStart()``). One the mode doesn't take throws a
 /// ``Refusal`` and leaves it as it was.
 public enum SongPlayback: Equatable, Sendable {
     /// Paused, a take of a session's run waiting for Play or not.
@@ -24,7 +27,7 @@ public enum SongPlayback: Equatable, Sendable {
         case loopStart
 
         /// Where Play starts once playback stopped by itself for `halt`,
-        /// or nil while it can play: Play after the song's end starts it
+        /// nil while it can play: Play after the song's end starts it
         /// again, and after the loop's last time, the loop.
         public init(after halt: PracticeRenderer.Halt?) {
             switch halt {
@@ -33,6 +36,30 @@ public enum SongPlayback: Equatable, Sendable {
             case .passesDone: self = .loopStart
             }
         }
+    }
+
+    /// What Play does.
+    public enum PlayOutcome: Equatable, Sendable {
+        /// The song plays, from `start`.
+        case play(from: Start)
+        /// A take of the run is armed: the caller starts the run
+        /// (``startTheRun(answering:)``), playing and recording it.
+        case startTheRun
+    }
+
+    /// What Record does.
+    public enum RecordOutcome: Equatable, Sendable {
+        /// A take begins, in place of `replacing`, the take of the run that
+        /// waited, if any. Paused, the song plays too, from `playingFrom`;
+        /// nil when it plays already. The caller starts the input, and if
+        /// it can't, undoes this (``takeFailedToStart(playingFrom:replacing:)``).
+        case takeBegins(playingFrom: Start?, replacing: RecordingAlong.RunTake)
+        /// The take being recorded ends, the song playing on: the caller
+        /// stops the input and keeps what it heard.
+        case takeEnds
+        /// A take of the run is armed: the caller starts the run
+        /// (``startTheRun(answering:)``), playing and recording it.
+        case startTheRun
     }
 
     /// Whether a transition ended a take: one that did leaves the caller
@@ -50,7 +77,7 @@ public enum SongPlayback: Equatable, Sendable {
         case alreadyPlaying
         /// The song is paused already.
         case alreadyPaused
-        /// A take of the run is arming or armed: Play starts the run.
+        /// A take of the run is asked for already, arming or armed.
         case runArmed
         /// A take is being recorded.
         case recording
@@ -97,18 +124,18 @@ public enum SongPlayback: Equatable, Sendable {
 
 /// Play and pause.
 extension SongPlayback {
-    /// Play, the song paused: it plays, a take of the run still arming
-    /// as it was. Returns where from, once playback stopped by itself for
-    /// `halt`. With the run's take armed, Play starts the run instead
-    /// (``startTheRun(answering:)``).
-    public mutating func play(after halt: PracticeRenderer.Halt?) throws(Refusal) -> Start {
+    /// Play, the song paused: it plays, from where it is or, once
+    /// playback stopped by itself for `halt`, from where that says, a take
+    /// of the run still arming as it was. With the run's take armed, it is
+    /// left as it is for the caller to start the run.
+    public mutating func play(after halt: PracticeRenderer.Halt?) throws(Refusal) -> PlayOutcome {
         switch self {
         case .playing: throw .alreadyPlaying
-        case .paused(.armed): throw .runArmed
+        case .paused(.armed): return .startTheRun
         case .paused(.off): self = .playing(.waiting(.off))
         case .paused(.arming): self = .playing(.waiting(.arming))
         }
-        return Start(after: halt)
+        return .play(from: Start(after: halt))
     }
 
     /// Pause, or the song stopped by itself: a take being recorded ends,
@@ -128,23 +155,38 @@ extension SongPlayback {
 
 /// Recording a take, and where it ends.
 extension SongPlayback {
-    /// Record, no take being recorded: a take answering `pass` begins,
-    /// and a take of the run arming is no longer asked for. From paused
-    /// the song plays too: returns where from, once playback stopped by
-    /// itself for `halt`, or nil when it was playing already.
-    public mutating func beginTake(
+    /// Record: with no take being recorded, a take answering `pass`
+    /// begins, and a take of the run arming is no longer asked for; from
+    /// paused the song plays too, from where it is or, once playback
+    /// stopped by itself for `halt`, from where that says. With one
+    /// recorded, Stop Recording ends it. With the run's take armed, it is
+    /// left as it is for the caller to start the run.
+    public mutating func record(
         answering pass: RecordingAlong.Pass, after halt: PracticeRenderer.Halt?
-    ) throws(Refusal) -> Start? {
+    ) -> RecordOutcome {
         switch self {
-        case .paused(.armed), .playing(.waiting(.armed)): throw .runArmed
-        case .playing(.take), .playing(.run): throw .recording
-        case .paused(.off), .paused(.arming):
+        case .paused(.armed), .playing(.waiting(.armed)):
+            return .startTheRun
+        case .playing(.take), .playing(.run):
+            self = .playing(.waiting(.off))
+            return .takeEnds
+        case .paused(let runTake):
             self = .playing(.take(pass))
-            return Start(after: halt)
-        case .playing(.waiting(.off)), .playing(.waiting(.arming)):
+            return .takeBegins(playingFrom: Start(after: halt), replacing: runTake)
+        case .playing(.waiting(let runTake)):
             self = .playing(.take(pass))
-            return nil
+            return .takeBegins(playingFrom: nil, replacing: runTake)
         }
+    }
+
+    /// The take Record began couldn't start its input: what waited before
+    /// waits again, `replacing`, paused if Record would have played the
+    /// song (`playingFrom` not nil).
+    public mutating func takeFailedToStart(
+        playingFrom start: Start?, replacing runTake: RecordingAlong.RunTake
+    ) throws(Refusal) {
+        guard case .playing(.take) = self else { throw .notRecording }
+        self = start == nil ? .playing(.waiting(runTake)) : .paused(runTake)
     }
 
     /// Stop Recording, the song left, or the app quitting: the take being
@@ -216,7 +258,9 @@ extension SongPlayback {
     }
 
     /// The armed take of the run starts, answering `pass`: the song plays
-    /// from the top, counted in, recorded from the first click.
+    /// from the top, counted in, recorded from the first click. The caller
+    /// plays it and starts the input, and if the input can't start, undoes
+    /// this (``runFailedToStart()``).
     public mutating func startTheRun(answering pass: RecordingAlong.Pass) throws(Refusal) {
         switch self {
         case .paused(.armed), .playing(.waiting(.armed)): self = .playing(.run(pass))
@@ -224,6 +268,13 @@ extension SongPlayback {
             .playing(.waiting(.arming)), .playing(.take), .playing(.run):
             throw .runNotArmed
         }
+    }
+
+    /// The run's take couldn't start its input: the song pauses, and the
+    /// take isn't made.
+    public mutating func runFailedToStart() throws(Refusal) {
+        guard case .playing(.run) = self else { throw .notRecording }
+        self = .paused(.off)
     }
 
     /// The session marked the run: its take ends, and the song plays on.

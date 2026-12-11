@@ -467,12 +467,15 @@ extension PlayerModel {
 
     /// What a change of the playback its mode doesn't take needs: nothing,
     /// as Pause while paused, or the microphone answering for a run no
-    /// longer being armed.
+    /// longer being armed. A take ended or undone with none recorded is a
+    /// mistake here, never the person's.
     static func nothingToDo(_ refusal: Refusal) {
         switch refusal {
-        case .alreadyPlaying, .alreadyPaused, .runArmed, .recording, .notRecording, .runNotArmed,
-            .notArming, .notTheRun:
+        case .alreadyPlaying, .alreadyPaused, .runArmed, .recording, .runNotArmed, .notArming,
+            .notTheRun:
             break
+        case .notRecording:
+            assertionFailure("A take was ended or undone with none being recorded")
         }
     }
 }
@@ -529,17 +532,19 @@ extension PlayerModel {
     /// starts again, and a loop played its times plays the loop again.
     func play() {
         guard let player else { return }
-        let start: SongPlayback.Start
+        let outcome: SongPlayback.PlayOutcome
         do {
-            start = try changePlayback { playback throws(Refusal) in
+            outcome = try changePlayback { playback throws(Refusal) in
                 try playback.play(after: player.halt)
             }
-        } catch .runArmed {
-            return startTheRun()
         } catch {
             return Self.nothingToDo(error)
         }
-        startPlaying(player, from: start)
+        switch outcome {
+        case .play(let start): startPlaying(player, from: start)
+        // As Record does, which alone starts the run.
+        case .startTheRun: toggleRecording()
+        }
     }
 
     /// Pauses, if playing: a take being recorded ends there and is kept.

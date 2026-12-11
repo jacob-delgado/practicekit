@@ -9,57 +9,52 @@ extension PlayerModel {
     /// Whether a take is being recorded.
     var isRecording: Bool { playback.isRecording }
 
-    /// Starts recording (and playing, if paused) or stops and keeps the
-    /// take; a take of the run armed starts as Play starts it.
-    func toggleRecording() {
-        guard let player else { return }
-        if playback.isRunArmed {
-            startTheRun()
-        } else if isRecording {
-            stopRecording(player)
-        } else {
-            beginTake(on: player)
-        }
-    }
-
-    /// Stop Recording: the take ends and is kept, the song playing on.
-    private func stopRecording(_ player: PracticePlayer) {
-        do {
-            try changePlayback { playback throws(Refusal) in try playback.endTake() }
-        } catch {
-            return Self.nothingToDo(error)
-        }
-        keepTake(from: player)
-    }
-
-    /// Record: a take begins where the song is, playing it if paused.
+    /// Record: starts recording (and playing, if paused) or stops and
+    /// keeps the take; a take of the run armed starts as Play starts it.
     /// While a setlist waits to open its next song, Record opens it, as
     /// Play does: a take begun there would end with the song as it went.
-    private func beginTake(on player: PracticePlayer) {
-        if !isPlaying, let playInstead { return playInstead() }
-        if let refused = InputProblem.refusedMicrophone {
-            recordingProblem = refused
-            return
+    func toggleRecording() {
+        guard let player else { return }
+        if !playback.isRecording, !playback.isRunArmed {
+            if !isPlaying, let playInstead { return playInstead() }
+            if let refused = InputProblem.refusedMicrophone {
+                recordingProblem = refused
+                return
+            }
         }
         // Before Play's seek, which counts a loop that played its times again.
         let halt = player.halt
         let pass = RecordingAlong.Pass(begunAfter: player.completedLoopPasses, halt: halt)
+        switch changePlayback({ $0.record(answering: pass, after: halt) }) {
+        case .takeBegins(let start, let replaced):
+            beginTake(on: player, playingFrom: start, replacing: replaced)
+        case .takeEnds: keepTake(from: player)
+        case .startTheRun: startTheRun(on: player)
+        }
+    }
+
+    /// The take Record began: its input starts, and the song plays from
+    /// `start` if it was paused; an input that can't start leaves what
+    /// waited before, `replaced`, as it was.
+    private func beginTake(
+        on player: PracticePlayer, playingFrom start: SongPlayback.Start?,
+        replacing replaced: RecordingAlong.RunTake
+    ) {
         do {
             try player.startRecording(
                 channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
         } catch {
+            do {
+                try changePlayback { playback throws(Refusal) in
+                    try playback.takeFailedToStart(playingFrom: start, replacing: replaced)
+                }
+            } catch {
+                Self.nothingToDo(error)
+            }
             recordingProblem = .noInput
             return
         }
         recordingProblem = nil
-        let start: SongPlayback.Start?
-        do {
-            start = try changePlayback { playback throws(Refusal) in
-                try playback.beginTake(answering: pass, after: halt)
-            }
-        } catch {
-            return Self.nothingToDo(error)
-        }
         if let start { startPlaying(player, from: start) }
     }
 
@@ -104,9 +99,9 @@ extension PlayerModel {
 
     /// Starts the armed take of the run: the song from the top (of its
     /// loop, if one is set), counted in two bars on its click, recorded
-    /// from the first click.
-    func startTheRun() {
-        guard let player else { return }
+    /// from the first click. Only Play or Record start it, with the run's
+    /// take armed.
+    private func startTheRun(on player: PracticePlayer) {
         if let refused = InputProblem.refusedMicrophone {
             disarmTheRun()
             recordingProblem = refused
@@ -116,24 +111,29 @@ extension PlayerModel {
         // Before Play's seek, which counts a loop that played its times again.
         let pass = RecordingAlong.Pass(
             begunAfter: player.completedLoopPasses, halt: player.halt)
-        play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
-        do {
-            try player.startRecording(
-                channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
-        } catch {
-            disarmTheRun()
-            // Paused again, from playing or from the count-in just begun.
-            pause()
-            player.pause()
-            recordingProblem = .noInput
-            return
-        }
         do {
             try changePlayback { playback throws(Refusal) in
                 try playback.startTheRun(answering: pass)
             }
         } catch {
             return Self.nothingToDo(error)
+        }
+        // Played before the input starts, so the take is placed by a block
+        // after the seek to the top.
+        play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
+        do {
+            try player.startRecording(
+                channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
+        } catch {
+            do {
+                try changePlayback { playback throws(Refusal) in try playback.runFailedToStart() }
+            } catch {
+                Self.nothingToDo(error)
+            }
+            // Paused again, from playing or from the count-in just begun.
+            player.pause()
+            recordingProblem = .noInput
+            return
         }
         recordingProblem = nil
     }
