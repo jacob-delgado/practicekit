@@ -1827,8 +1827,10 @@ suggestion the user takes is recorded.
   line two points wide (one fell short of 3:1), "Able to Play" above the
   plot, so whether the tempo held after it shows. What the chart says
   next sits between it and its values, which opening would otherwise
-  push it away. Under a song's chart, its sections with a line, each at
-  its latest tempo ("Chorus, 72 BPM"), each a button that charts its
+  push it away. Under a song's chart, its sections with a line, under
+  "Chart a section on its own; each shows the tempo it last held 5
+  clean in a row:", each a button ("Chorus, 72 BPM", which VoiceOver
+  reads verb first, "Chart Chorus, held at 72 BPM") that charts its
   own; when a section was held on a later day than the song, it says
   why the song's line stayed still: "Your latest runs in a row were of
   Chorus on its own: Harbor Road's line moves when you play it start to

@@ -33,7 +33,13 @@ struct SongSectionTempos: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             if !sections.isEmpty {
-                Text("Its sections, each at its latest tempo:").font(.subheadline.weight(.medium))
+                // What the buttons do and what their tempos are: "its
+                // latest tempo" left both unsaid.
+                Text(
+                    "Chart a section on its own; each shows the tempo it last held \(AppSettings.rules.cleanToPass) clean in a row:"
+                )
+                .font(.subheadline.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 150), alignment: .leading)],
                     alignment: .leading, spacing: 6
@@ -41,6 +47,9 @@ struct SongSectionTempos: View {
                     ForEach(sections) { section in
                         Button("\(section.name), \(section.bpm) BPM") { chart(section.line) }
                             .help("Chart \(section.name) on its own")
+                            // Its verb first, as a button's name is.
+                            .accessibilityLabel(
+                                "Chart \(section.name), held at \(section.bpm) BPM")
                     }
                 }
                 .accessibilityElement(children: .contain)
