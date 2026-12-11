@@ -7,16 +7,18 @@ import Library
 /// beside it (#5).
 extension PlayerModel {
     /// Whether a take is being recorded.
-    var isRecording: Bool { recording.isRecording }
+    var isRecording: Bool { playback.isRecording }
 
     /// Starts recording (and playing, if paused) or stops and keeps the
     /// take; a take of the run armed starts as Play starts it.
     func toggleRecording() {
         guard let player else { return }
-        switch recording {
-        case .armed: startTheRun()
-        case .take, .run: stopRecording(player)
-        case .off, .arming: beginTake(on: player)
+        if playback.isRunArmed {
+            startTheRun()
+        } else if isRecording {
+            stopRecording(player)
+        } else {
+            beginTake(on: player)
         }
     }
 

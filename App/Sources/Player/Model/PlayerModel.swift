@@ -167,8 +167,6 @@ final class PlayerModel {
     var takes: [TakeFiles.Kept] = []
     /// The takes whose sound couldn't be read, to delete.
     var unreadableTakes: [TakeFiles.Listed] = []
-    /// What is recorded along with the song now.
-    var recording: RecordingAlong { playback.recording }
     /// Why recording could not start, to say so.
     var recordingProblem: InputProblem?
     /// Why a take couldn't be saved, muted or deleted, to say so.

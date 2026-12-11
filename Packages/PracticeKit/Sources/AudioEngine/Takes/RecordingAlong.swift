@@ -1,19 +1,25 @@
-/// What is recorded along with the song: nothing, a take, or a take of a
-/// session's run, armed to start with Play once the microphone is
-/// allowed. A take answers one pass of the loop, so it ends as the loop
-/// moves on from that pass, or as the song is moved elsewhere; a run's
-/// ends too as the run is marked.
+/// What is recorded along with the song: nothing yet, a take of a
+/// session's run perhaps waiting to start with Play once the microphone is
+/// allowed; a take; or a take of the run. A take answers one pass of the
+/// loop, so it ends as the loop moves on from that pass, or as the song is
+/// moved elsewhere; a run's ends too as the run is marked.
 public enum RecordingAlong: Equatable, Sendable {
-    /// Nothing is recorded.
-    case off
-    /// Arming a take of the run, the microphone being asked for.
-    case arming
-    /// A take of the run waits for Play.
-    case armed
+    /// Nothing is recorded, a take of the run waiting or not.
+    case waiting(RunTake)
     /// A take, answering `pass` of the loop.
     case take(Pass)
     /// A take of the session's run, answering `pass` of the loop.
     case run(Pass)
+
+    /// A take of a session's run before it starts.
+    public enum RunTake: Equatable, Sendable {
+        /// None asked for.
+        case off
+        /// Asked for, the microphone being asked for.
+        case arming
+        /// Armed: Play starts the run.
+        case armed
+    }
 
     /// The pass of the loop a take answers.
     public enum Pass: Equatable, Sendable {
@@ -60,15 +66,16 @@ public enum RecordingAlong: Equatable, Sendable {
     /// recorded: what Record this run for your teacher shows checked.
     public var isForTheRun: Bool {
         switch self {
-        case .arming, .armed, .run: true
-        case .off, .take: false
+        case .waiting(let runTake): runTake.isAskedFor
+        case .run: true
+        case .take: false
         }
     }
 
     /// Whether a take, of the run or not, is being recorded.
     public var isRecording: Bool {
         switch self {
-        case .off, .arming, .armed: false
+        case .waiting: false
         case .take, .run: true
         }
     }
@@ -78,7 +85,7 @@ public enum RecordingAlong: Equatable, Sendable {
     /// on from the pass it answers.
     public func afterLoop(played passes: Int) -> RecordingAlong? {
         switch self {
-        case .off, .arming, .armed: self
+        case .waiting: self
         case .take(let pass): pass.afterLoop(played: passes).map(RecordingAlong.take)
         case .run(let pass): pass.afterLoop(played: passes).map(RecordingAlong.run)
         }
@@ -91,4 +98,9 @@ public enum RecordingAlong: Equatable, Sendable {
     public var afterSeek: RecordingAlong? {
         isRecording ? nil : self
     }
+}
+
+extension RecordingAlong.RunTake {
+    /// Whether a take of the run is asked for: arming or armed.
+    public var isAskedFor: Bool { self != .off }
 }

@@ -10,19 +10,9 @@
 /// ``Refusal`` and leaves it as it was.
 public enum SongPlayback: Equatable, Sendable {
     /// Paused, a take of a session's run waiting for Play or not.
-    case paused(RunTake)
+    case paused(RecordingAlong.RunTake)
     /// Playing, with what is recorded along with it.
     case playing(RecordingAlong)
-
-    /// A take of a session's run before it starts.
-    public enum RunTake: Equatable, Sendable {
-        /// None asked for.
-        case off
-        /// Asked for, the microphone being asked for.
-        case arming
-        /// Armed: Play starts the run.
-        case armed
-    }
 
     /// Where Play starts the song from.
     public enum Start: Equatable, Sendable {
@@ -70,14 +60,29 @@ public enum SongPlayback: Equatable, Sendable {
         if case .playing = self { true } else { false }
     }
 
-    /// What is recorded along with the song, playing or not.
-    public var recording: RecordingAlong {
+    /// Whether a take, of the run or not, is being recorded.
+    public var isRecording: Bool {
+        if case .playing(let along) = self { along.isRecording } else { false }
+    }
+
+    /// Whether a take of a session's run is being recorded.
+    public var isTheRun: Bool {
+        if case .playing(let along) = self { along.isTheRun } else { false }
+    }
+
+    /// Whether a take of a session's run is arming, armed or being
+    /// recorded: what Record this run for your teacher shows checked.
+    public var isForTheRun: Bool {
         switch self {
-        case .paused(.off): .off
-        case .paused(.arming): .arming
-        case .paused(.armed): .armed
-        case .playing(let along): along
+        case .paused(let runTake): runTake.isAskedFor
+        case .playing(let along): along.isForTheRun
         }
+    }
+
+    /// Whether a take of a session's run is armed, for Play or Record to
+    /// start it.
+    public var isRunArmed: Bool {
+        self == .paused(.armed) || self == .playing(.waiting(.armed))
     }
 }
 
@@ -91,8 +96,8 @@ extension SongPlayback {
         switch self {
         case .playing: throw .playing
         case .paused(.armed): throw .runArmed
-        case .paused(.off): self = .playing(.off)
-        case .paused(.arming): self = .playing(.arming)
+        case .paused(.off): self = .playing(.waiting(.off))
+        case .paused(.arming): self = .playing(.waiting(.arming))
         }
         return Start(after: halt)
     }
@@ -103,9 +108,7 @@ extension SongPlayback {
     public mutating func pause() throws(Refusal) -> Bool {
         guard case .playing(let along) = self else { throw .paused }
         switch along {
-        case .off: self = .paused(.off)
-        case .arming: self = .paused(.arming)
-        case .armed: self = .paused(.armed)
+        case .waiting(let runTake): self = .paused(runTake)
         case .take, .run:
             self = .paused(.off)
             return true
@@ -124,12 +127,12 @@ extension SongPlayback {
         answering pass: RecordingAlong.Pass, after halt: PracticeRenderer.Halt?
     ) throws(Refusal) -> Start? {
         switch self {
-        case .paused(.armed), .playing(.armed): throw .runArmed
+        case .paused(.armed), .playing(.waiting(.armed)): throw .runArmed
         case .playing(.take), .playing(.run): throw .recording
         case .paused(.off), .paused(.arming):
             self = .playing(.take(pass))
             return Start(after: halt)
-        case .playing(.off), .playing(.arming):
+        case .playing(.waiting(.off)), .playing(.waiting(.arming)):
             self = .playing(.take(pass))
             return nil
         }
@@ -139,7 +142,7 @@ extension SongPlayback {
     /// recorded, the run's or not, ends, and the song plays on.
     public mutating func endTake() throws(Refusal) {
         guard case .playing(let along) = self, along.isRecording else { throw .notRecording }
-        self = .playing(.off)
+        self = .playing(.waiting(.off))
     }
 
     /// The loop has played `passes` times, as the player counts them: a
@@ -148,7 +151,7 @@ extension SongPlayback {
     public mutating func loopPlayed(times passes: Int) -> Bool {
         guard case .playing(let along) = self else { return false }
         guard let next = along.afterLoop(played: passes) else {
-            self = .playing(.off)
+            self = .playing(.waiting(.off))
             return true
         }
         self = .playing(next)
@@ -160,7 +163,7 @@ extension SongPlayback {
     /// Returns whether one did.
     public mutating func movedElsewhere() -> Bool {
         guard case .playing(let along) = self, along.afterSeek == nil else { return false }
-        self = .playing(.off)
+        self = .playing(.waiting(.off))
         return true
     }
 }
@@ -172,8 +175,9 @@ extension SongPlayback {
     public mutating func armTheRun() throws(Refusal) {
         switch self {
         case .paused(.off): self = .paused(.arming)
-        case .playing(.off): self = .playing(.arming)
-        case .paused(.arming), .paused(.armed), .playing(.arming), .playing(.armed):
+        case .playing(.waiting(.off)): self = .playing(.waiting(.arming))
+        case .paused(.arming), .paused(.armed), .playing(.waiting(.arming)),
+            .playing(.waiting(.armed)):
             throw .runArmed
         case .playing(.take), .playing(.run): throw .recording
         }
@@ -184,9 +188,9 @@ extension SongPlayback {
     public mutating func microphoneAnswered(allowed: Bool) throws(Refusal) {
         switch self {
         case .paused(.arming): self = .paused(allowed ? .armed : .off)
-        case .playing(.arming): self = .playing(allowed ? .armed : .off)
-        case .paused(.off), .paused(.armed), .playing(.off), .playing(.armed), .playing(.take),
-            .playing(.run):
+        case .playing(.waiting(.arming)): self = .playing(.waiting(allowed ? .armed : .off))
+        case .paused(.off), .paused(.armed), .playing(.waiting(.off)), .playing(.waiting(.armed)),
+            .playing(.take), .playing(.run):
             throw .notArming
         }
     }
@@ -196,8 +200,10 @@ extension SongPlayback {
     public mutating func disarmTheRun() throws(Refusal) {
         switch self {
         case .paused(.arming), .paused(.armed): self = .paused(.off)
-        case .playing(.arming), .playing(.armed): self = .playing(.off)
-        case .paused(.off), .playing(.off), .playing(.take), .playing(.run): throw .runNotArmed
+        case .playing(.waiting(.arming)), .playing(.waiting(.armed)):
+            self = .playing(.waiting(.off))
+        case .paused(.off), .playing(.waiting(.off)), .playing(.take), .playing(.run):
+            throw .runNotArmed
         }
     }
 
@@ -205,9 +211,9 @@ extension SongPlayback {
     /// from the top, counted in, recorded from the first click.
     public mutating func startTheRun(answering pass: RecordingAlong.Pass) throws(Refusal) {
         switch self {
-        case .paused(.armed), .playing(.armed): self = .playing(.run(pass))
-        case .paused(.off), .paused(.arming), .playing(.off), .playing(.arming), .playing(.take),
-            .playing(.run):
+        case .paused(.armed), .playing(.waiting(.armed)): self = .playing(.run(pass))
+        case .paused(.off), .paused(.arming), .playing(.waiting(.off)),
+            .playing(.waiting(.arming)), .playing(.take), .playing(.run):
             throw .runNotArmed
         }
     }
@@ -215,7 +221,7 @@ extension SongPlayback {
     /// The session marked the run: its take ends, and the song plays on.
     public mutating func runMarked() throws(Refusal) {
         guard case .playing(.run) = self else { throw .notTheRun }
-        self = .playing(.off)
+        self = .playing(.waiting(.off))
     }
 
     /// The run's take can no longer be the run's, as another step begins
@@ -224,11 +230,12 @@ extension SongPlayback {
     public mutating func endTheRun() throws(Refusal) -> Bool {
         switch self {
         case .paused(.arming), .paused(.armed): self = .paused(.off)
-        case .playing(.arming), .playing(.armed): self = .playing(.off)
+        case .playing(.waiting(.arming)), .playing(.waiting(.armed)):
+            self = .playing(.waiting(.off))
         case .playing(.run):
-            self = .playing(.off)
+            self = .playing(.waiting(.off))
             return true
-        case .paused(.off), .playing(.off), .playing(.take): throw .notTheRun
+        case .paused(.off), .playing(.waiting(.off)), .playing(.take): throw .notTheRun
         }
         return false
     }

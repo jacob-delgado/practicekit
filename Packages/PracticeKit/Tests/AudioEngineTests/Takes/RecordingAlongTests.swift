@@ -60,7 +60,7 @@ struct RecordingAlongTests {
         #expect(next == nil)
     }
 
-    @Test(arguments: [RecordingAlong.off, .arming, .armed])
+    @Test(arguments: [RecordingAlong.waiting(.off), .waiting(.arming), .waiting(.armed)])
     func nothingRecordedWaitsOnThroughASeek(_ recording: RecordingAlong) {
         // Act
         let next = recording.afterSeek
@@ -110,7 +110,7 @@ struct RecordingAlongTests {
         #expect(next == nil)
     }
 
-    @Test(arguments: [RecordingAlong.off, .arming, .armed])
+    @Test(arguments: [RecordingAlong.waiting(.off), .waiting(.arming), .waiting(.armed)])
     func nothingRecordedHasNothingToEnd(_ recording: RecordingAlong) {
         // Act
         let next = recording.afterLoop(played: 3)

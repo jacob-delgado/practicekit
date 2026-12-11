@@ -173,7 +173,7 @@ struct CoachView: View {
             Toggle(
                 "Record this run for your teacher",
                 isOn: Binding(
-                    get: { player.recording.isForTheRun },
+                    get: { player.playback.isForTheRun },
                     set: { player.armTheRun($0) })
             )
             .toggleStyle(.checkbox)
@@ -182,10 +182,10 @@ struct CoachView: View {
                 canRecord
                     ? "Play then counts in two bars and plays the song from the top, recording you"
                     : "Only a run set up to count is recorded for your teacher")
-            if player.recording == .armed {
+            if player.playback.isRunArmed {
                 Text(player.countsInTheRun ? Self.armedLine : Self.armedLineWithoutCountIn)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if player.recording.isTheRun {
+            } else if player.playback.isTheRun {
                 Text("Recording this run: it stops when you mark it, and your next report has it.")
                     .fixedSize(horizontal: false, vertical: true)
             }
