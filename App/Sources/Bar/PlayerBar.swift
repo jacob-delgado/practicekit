@@ -317,9 +317,11 @@ private struct RigOn: View {
             Button("Tuner", systemImage: "tuningfork") { openWindow(id: "tuner") }
                 .labelStyle(.iconOnly)
                 .help("Open the tuner (⇧⌘T)")
-            Button("Turn Amp Off", systemImage: "stop.fill") { rig.toggle() }
+            // Named as Play's own button is: "Turn Sound Off" with My
+            // Pedal's Sound, which has no amp.
+            Button(rig.toggleTitle, systemImage: "stop.fill") { rig.toggle() }
                 .labelStyle(.iconOnly)
-                .help("Turn the amp off: stop playing through the rig")
+                .help("\(rig.toggleTitle): stop playing your guitar through the Mac")
         }
         .overlay(alignment: .top) {
             if let next = player?.upcomingRig(current: rig.slot) {
