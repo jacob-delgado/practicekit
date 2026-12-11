@@ -29,6 +29,9 @@ final class JournalModel {
     private(set) var comments: [UUID: [ReportComment]] = [:]
     /// Reviewers' comments on whole days, by the start of the day.
     private(set) var dayComments: [Date: [ReportComment]] = [:]
+    /// Reviewers' comments on a report's days as a whole, those days
+    /// touching the month, in the order received.
+    private(set) var periodComments: [PeriodComment] = []
     /// Each time the coach offered help, by session.
     private(set) var help: [UUID: [HelpEpisode]] = [:]
     /// How each session ended and what its steps were, by session.
@@ -113,6 +116,12 @@ final class JournalModel {
         dayComments = Dictionary(
             grouping: received.filter { $0.sessionID == nil && $0.day != nil },
             by: { calendar.startOfDay(for: $0.day ?? .now) })
+        let periods = try journal.commentPeriods(for: person)
+        periodComments = received.compactMap { comment in
+            guard let days = periods[comment.id] else { return nil }
+            let period = PeriodComment(comment: comment, days: days)
+            return period.lastDay >= interval.start && days.start < interval.end ? period : nil
+        }
         let sessions = days.flatMap(\.sessions)
         help = [:]
         for session in sessions {
@@ -194,6 +203,25 @@ final class JournalModel {
 
     func expandAll() { expanded = Set(days.map(\.day)) }
     func collapseAll() { expanded = [] }
+}
+
+/// A reviewer's comment on a report's days as a whole, and those days.
+struct PeriodComment {
+    let comment: ReportComment
+    /// From the start of the first day to where the last ends: now, as the
+    /// report was made, or as the next day begins.
+    let days: DateInterval
+
+    /// A moment in the last day, to name it by.
+    var lastDay: Date { max(days.start, days.end.addingTimeInterval(-1)) }
+
+    /// "Ms. Lee on Dec 1 to Dec 7: A steady week."
+    var line: String {
+        let first = days.start.formatted(.dateTime.month().day())
+        let last = lastDay.formatted(.dateTime.month().day())
+        let range = first == last ? first : "\(first) to \(last)"
+        return "\(comment.author) on \(range): \(comment.text)"
+    }
 }
 
 /// How a session ended and what its steps were, as the journal shows them.

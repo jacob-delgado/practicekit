@@ -33,7 +33,8 @@ extension PracticeReport {
                 receivedAt: date)
             record.sessionID = comment.sessionID
             record.day = comment.day
-            if try journal.receive(record) { added += 1 }
+            let days = comment.isOnAllTheDays ? DateInterval(start: from, end: max(from, to)) : nil
+            if try journal.receive(record, about: days) { added += 1 }
         }
         for goal in suggestedGoals {
             let record = ReportSuggestion(

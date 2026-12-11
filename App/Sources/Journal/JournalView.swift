@@ -42,42 +42,50 @@ struct JournalView: View {
                     }
                 }
                 daysHeader
+                // A reviewer's word on a stretch of days, above those days.
+                ForEach(model.periodComments, id: \.comment.id) {
+                    Label($0.line, systemImage: "text.bubble")
+                }
                 if model.entryDates.isEmpty {
                     // An empty month says what fills it, and goes there.
                     Text("No practice this month yet. Sessions you finish appear here.")
                     Button("Start Today's Session", action: startSession)
                 } else {
-                    ForEach(model.entryDates, id: \.self) { date in
-                        if let day = model.day(date) {
-                            DayRow(
-                                day: day, songs: songs,
-                                lesson: model.isLessonDay(day.day)
-                                    ? .marked(model.lessonFeeling(day.day)) : .notMarked,
-                                comments: model.comments,
-                                dayComments: model.dayComments[day.day] ?? [],
-                                help: model.help, sessionDetails: model.details,
-                                quiz: model.quiz(date),
-                                toggleLesson: { model.toggleLesson(day.day, for: person) },
-                                rateLesson: { model.rateLesson(day.day, $0, for: person) },
-                                isExpanded: Binding(
-                                    get: { model.expanded.contains(day.day) },
-                                    set: { open in
-                                        if open {
-                                            model.expanded.insert(day.day)
-                                        } else {
-                                            model.expanded.remove(day.day)
-                                        }
-                                    })
-                            )
-                            .id(date)
-                        } else if let quiz = model.quiz(date) {
-                            QuizDayRow(quiz: quiz).id(date)
-                        }
-                    }
+                    ForEach(model.entryDates, id: \.self, content: entry)
                 }
             }
             .padding(24)
             .frame(maxWidth: 680, alignment: .leading)
+        }
+    }
+
+    /// The day `date`, opening to its sessions, or its Daily Quiz alone.
+    @ViewBuilder
+    private func entry(_ date: Date) -> some View {
+        if let day = model.day(date) {
+            DayRow(
+                day: day, songs: songs,
+                lesson: model.isLessonDay(day.day)
+                    ? .marked(model.lessonFeeling(day.day)) : .notMarked,
+                comments: model.comments,
+                dayComments: model.dayComments[day.day] ?? [],
+                help: model.help, sessionDetails: model.details,
+                quiz: model.quiz(date),
+                toggleLesson: { model.toggleLesson(day.day, for: person) },
+                rateLesson: { model.rateLesson(day.day, $0, for: person) },
+                isExpanded: Binding(
+                    get: { model.expanded.contains(day.day) },
+                    set: { open in
+                        if open {
+                            model.expanded.insert(day.day)
+                        } else {
+                            model.expanded.remove(day.day)
+                        }
+                    })
+            )
+            .id(date)
+        } else if let quiz = model.quiz(date) {
+            QuizDayRow(quiz: quiz).id(date)
         }
     }
 
@@ -486,6 +494,32 @@ private struct QuizDayRow: View {
         model: model, person: library.person, songs: PreviewLibrary.songs, startSession: {}
     )
     .frame(width: 760, height: 900)
+}
+
+#Preview("A teacher's comment on two weeks") {
+    let library = PreviewLibrary.practiced()
+    addCommentOnTwoWeeks(to: library)
+    return JournalView(
+        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        startSession: {}
+    )
+    .frame(width: 760, height: 900)
+}
+
+/// A teacher's reply on the last two weeks, taken in with a comment on
+/// all those days.
+@MainActor
+private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
+    guard let journal = library.journal, let person = library.person else { return }
+    library.problems.attempt(.notSaved("a preview's comment")) {
+        let start = Calendar.current.date(byAdding: .day, value: -14, to: .now) ?? .now
+        try journal.receive(
+            ReportComment(
+                id: UUID(), personID: person.id, author: "Ms. Lee",
+                text: "Two steady weeks. Keep the chorus slow until it's clean five times.",
+                receivedAt: .now),
+            about: DateInterval(start: Calendar.current.startOfDay(for: start), end: .now))
+    }
 }
 
 #Preview("No practice yet") {

@@ -152,6 +152,31 @@ final class ReportsUITests: XCTestCase {
         XCTAssertEqual(typedIn.count, 1)
     }
 
+    /// A report of days with no session still takes a comment: on all
+    /// its days, from a button, as a field on the page would take the
+    /// keyboard.
+    @MainActor
+    func testACommentOnAllTheDaysOpensFromAButton() throws {
+        // Arrange: this week's report, of no session, opened for review
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        let open = review.buttons["Comment on All These Days…"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+
+        // Act
+        open.click()
+
+        // Assert: the field, ready to type in
+        let field = review.textFields["Comment on all these days"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        app.typeKey("q", modifierFlags: [])
+        XCTAssertEqual(field.value as? String, "q")
+    }
+
     @MainActor
     func testAReplyIsSignedAsWhoeverIsPracticingWithNoNameToType() throws {
         // Arrange: who's practicing, as the person menu says

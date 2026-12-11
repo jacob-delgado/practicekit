@@ -25,6 +25,8 @@ struct ReviewView: View {
     /// Comments on whole days, by the start of the day; a comment on a
     /// moment in a take goes on its day.
     @State private var dayComments: [Date: String] = [:]
+    /// A comment on all the report's days.
+    @State private var periodComment = ""
     @State private var marks: [String: String] = [:]
     @State private var player: AVAudioPlayer?
     @State private var playing: UUID?
@@ -92,6 +94,7 @@ struct ReviewView: View {
             tempoTrends(report)
             sessions(report)
             recordings(report)
+            AllDaysCommentSection(text: $periodComment)
             SuggestedGoalsSection(
                 goals: Binding(
                     get: { reply?.suggestedGoals ?? [] }, set: { reply?.suggestedGoals = $0 }))
@@ -278,16 +281,28 @@ struct ReviewView: View {
             marks[song.song] = $0
         }
     }
+}
 
-    private func send(_ report: PracticeReport) {
-        guard var reply else { return }
-        reply.reviewer = reviewer
-        reply.comments =
-            comments.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
+/// The reply: what was written and marked, gathered and saved.
+extension ReviewView {
+    /// The comments written, blank ones left out: on all the days, then
+    /// on sessions, then on each day in order.
+    private var writtenComments: [PracticeReport.Comment] {
+        let onAllTheDays: [PracticeReport.Comment] =
+            periodComment.trimmingCharacters(in: .whitespaces).isEmpty
+            ? [] : [.init(sessionID: nil, day: nil, text: periodComment)]
+        return onAllTheDays
+            + comments.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
             .map { .init(sessionID: $0.key, day: nil, text: $0.value) }
             + dayComments.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
             .sorted { $0.key < $1.key }
             .map { .init(sessionID: nil, day: $0.key, text: $0.value) }
+    }
+
+    private func send(_ report: PracticeReport) {
+        guard var reply else { return }
+        reply.reviewer = reviewer
+        reply.comments = writtenComments
         reply.marks = report.songs.compactMap { song in
             guard let status = marks[song.song], status != song.status else { return nil }
             return .init(song: song.song, status: status)

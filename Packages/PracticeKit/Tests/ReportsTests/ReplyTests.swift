@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Reports
+import SwiftData
 import Testing
 
 /// A reply to a report taken back into the person's journal: comments,
@@ -68,6 +69,52 @@ struct ReplyTests {
         let comment = try #require(try journal.comments(for: sam).first)
         #expect(comment.day == Self.monday && comment.sessionID == nil)
         #expect(comment.text == "At 0:42 in the take: lovely tone")
+    }
+
+    @Test func aCommentOnAllTheDaysComesBackOnThoseDays() throws {
+        // Arrange: a reviewer comments on the report's days as a whole
+        let (journal, sam) = try Self.journal()
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee")
+        reply.comments = [.init(sessionID: nil, day: nil, text: "A steady week")]
+
+        // Act
+        try reply.takeIn(to: journal, songPaths: [])
+
+        // Assert: about the report's days, not one day nor one session
+        let comment = try #require(try journal.comments(for: sam).first)
+        #expect(comment.day == nil && comment.sessionID == nil)
+        #expect(try journal.commentPeriods(for: sam) == [comment.id: Self.week])
+    }
+
+    @Test func aVersion25JournalTakesInACommentOnAllTheDays() throws {
+        // Arrange: a store written by version 25, with Sam
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "VersionTwentySix-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = Journal.url(inLibrary: folder)
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        do {
+            let schema = Schema(versionedSchema: JournalSchemaV25.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: ModelConfiguration(
+                    schema: schema, url: url, cloudKitDatabase: .none))
+            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
+            try container.mainContext.save()
+        }
+
+        // Act: opened, and a reply with a comment on all the days taken in
+        let journal = try Journal(url: url)
+        let sam = try #require(try journal.people().first)
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee")
+        reply.comments = [.init(sessionID: nil, day: nil, text: "Keep going")]
+        try reply.takeIn(to: journal, songPaths: [])
+
+        // Assert
+        #expect(Array(try journal.commentPeriods(for: sam).values) == [Self.week])
     }
 
     @Test func aDeclinedSuggestionChangesNothing() throws {

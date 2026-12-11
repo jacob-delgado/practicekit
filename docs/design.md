@@ -1744,7 +1744,9 @@ suggestion the user takes is recorded.
   Day*); on a lesson day, above it, "How was the lesson?" with the same
   Too Hard, About Right and Too Easy, and the badge then reads "Lesson:
   Too Easy". *Expand all*, *Collapse all*. Choosing a calendar day opens
-  it.
+  it. Above the days, a reviewer's comment on all a report's days, in
+  each month those days touch: "Ms. Lee on Dec 1 to Dec 7: A steady
+  week."
 - A lesson day is marked from the open day, a calendar day's menu
   (Control-click), or *Session › Mark Today as a Lesson Day* (*Unmark
   Today as a Lesson Day*) on Today or the Journal; the calendar's caption
@@ -2225,7 +2227,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   nothing to share, and Save and Share are off.
 - **Review** (a teacher or friend opens it): the person's week, comments on a
   day or a moment (a session has a field of its own only on a day of
-  several, so a day of one asks once), suggested goals, progress marks (for example
+  several, so a day of one asks once), a comment on all these days, which
+  a report with no session needs most (its field opens from *Comment on
+  All These Days…*, as a field on the page would take the keyboard as
+  the window opens), suggested goals, progress marks (for example
   *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
   own journal. Each session says its song's full speed and how it felt
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
@@ -2251,8 +2256,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Clean Tempo Each Day* gives each song's fastest clean rep each day,
   cold runs aside, with its full speed ("Basket Case: 58, 61, 65 BPM
   (full speed 92 BPM)"), to see at a glance whether it is coming up.
-- **Reply:** comments go into the journal; each suggested goal and progress
-  mark is accepted or declined by the person.
+- **Reply:** comments go into the journal, one on all the report's days
+  with those days, above them; each suggested goal and progress mark is
+  accepted or declined by the person.
 
 ### Settings
 
@@ -2414,7 +2420,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Card` | deck, prompt, answer, sound, generated from | the app (shared) |
 | `CardReview` | right or wrong, box after | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
-| `Comment` | author, target (day, song moment, session), text, from a report | `Person` |
+| `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report | `Person` |
 | `Recording` | file, song, section, length | `Person` |
 | `TidyDone` | a one-time change to what the journal keeps, by name, made when it first opens in the version that needs it, kept so it is made once | the journal |
 
@@ -2430,9 +2436,12 @@ shapes were rebuilt.
 
 A `.practicekit` file is a folder package: `report.json` (a version number,
 the person, the date range, the records above for that range, each with its
-UUID) and `recordings/`. A reply is the same format holding `Comment`,
-`Goal` (source teacher) and status suggestions that point at the original
-UUIDs. Importing is idempotent: a record already present is skipped.
+UUID) and `recordings/`. A reply is the same format holding `Comment`
+(on a session, a day, or with neither, all the report's days), `Goal`
+(source teacher) and status suggestions that point at the original
+UUIDs. Importing is idempotent: a record already present is skipped. A
+field added since a report was made reads as absent, so people's
+earlier reports still open.
 
 ## Audio engine additions
 
