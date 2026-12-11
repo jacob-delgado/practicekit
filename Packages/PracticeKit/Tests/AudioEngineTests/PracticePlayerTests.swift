@@ -54,14 +54,14 @@ struct PracticePlayerTests {
         let player = try player()
         player.play()
         _ = try player.renderOffline(frames: 2 * 44_100 + 4_096)
-        let ended = player.hasReachedEnd
+        let ended = player.halt
 
         // Act: before the audio thread takes the seek up
         player.seek(toSeconds: 0)
 
         // Assert
-        #expect(ended)
-        #expect(!player.hasReachedEnd)
+        #expect(ended == .endOfSong)
+        #expect(player.halt == nil)
     }
 
     @Test func stoppingAfterTheLoopsPassesSaysSoUntilASeek() throws {
@@ -71,14 +71,14 @@ struct PracticePlayerTests {
         player.stopAfterPasses = 1
         player.play()
         _ = try player.renderOffline(frames: 44_100)
-        let stopped = player.hasStoppedAfterPasses
+        let stopped = player.halt
 
         // Act: before the audio thread takes the seek up
         player.seek(toSeconds: 0)
 
         // Assert
-        #expect(stopped)
-        #expect(!player.hasStoppedAfterPasses)
+        #expect(stopped == .passesDone)
+        #expect(player.halt == nil)
     }
 
     @Test func playingFromTheLoopsStartAfterItsPassesPlaysThemAgain() throws {
@@ -98,13 +98,13 @@ struct PracticePlayerTests {
         // Assert: it sounds and moves
         #expect((rendered.channels[0].map(abs).max() ?? 0) > 0.05)
         #expect(player.position > 0)
-        #expect(!player.hasStoppedAfterPasses)
+        #expect(player.halt == nil)
 
         // Act: on past the pass
         _ = try player.renderOffline(frames: 22_050)
 
         // Assert: it stops after the pass again
-        #expect(player.hasStoppedAfterPasses)
+        #expect(player.halt == .passesDone)
     }
 
     @Test func playingSaysNoHalt() throws {
@@ -118,8 +118,7 @@ struct PracticePlayerTests {
         _ = try player.renderOffline(frames: 30_000)
 
         // Assert
-        #expect(!player.hasReachedEnd)
-        #expect(!player.hasStoppedAfterPasses)
+        #expect(player.halt == nil)
     }
 
     @Test func aHaltOutlastsAPause() throws {
@@ -132,9 +131,8 @@ struct PracticePlayerTests {
         player.pause()
         _ = try player.renderOffline(frames: 4_096)
 
-        // Assert: at the end, and only there
-        #expect(player.hasReachedEnd)
-        #expect(!player.hasStoppedAfterPasses)
+        // Assert
+        #expect(player.halt == .endOfSong)
     }
 
     @Test func moreTimesThanTheLoopPlayedLetItPlayOn() throws {
@@ -144,15 +142,15 @@ struct PracticePlayerTests {
         player.stopAfterPasses = 1
         player.play()
         _ = try player.renderOffline(frames: 44_100)
-        let stopped = player.hasStoppedAfterPasses
+        let stopped = player.halt
 
         // Act: once the audio thread takes the new number up
         player.stopAfterPasses = 3
         _ = try player.renderOffline(frames: 1_024)
 
         // Assert
-        #expect(stopped)
-        #expect(!player.hasStoppedAfterPasses)
+        #expect(stopped == .passesDone)
+        #expect(player.halt == nil)
     }
 
     @Test func aNewLoopPlaysOnAfterTheOldOnesPasses() throws {
@@ -168,7 +166,7 @@ struct PracticePlayerTests {
         _ = try player.renderOffline(frames: 1_024)
 
         // Assert
-        #expect(!player.hasStoppedAfterPasses)
+        #expect(player.halt == nil)
     }
 
     @Test func aNewLoopLeavesTheSongsEnd() throws {
@@ -182,7 +180,7 @@ struct PracticePlayerTests {
         _ = try player.renderOffline(frames: 1_024)
 
         // Assert
-        #expect(player.hasReachedEnd)
+        #expect(player.halt == .endOfSong)
     }
 
     @Test func pausingFadesTheSoundOutAndStopsThePosition() throws {
