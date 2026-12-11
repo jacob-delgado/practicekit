@@ -548,15 +548,25 @@ extension PlayerModel {
     }
 
     /// Pauses, if playing: a take being recorded ends there and is kept.
+    /// The run's, paused in its count-in, isn't made and waits armed again.
     func pause() {
+        let countingIn = player?.isCountingIn == true
         let ending: SongPlayback.TakeEnding
         do {
-            ending = try changePlayback { playback throws(Refusal) in try playback.pause() }
+            ending = try changePlayback { playback throws(Refusal) in
+                try countingIn ? playback.pauseCountingIn() : playback.pause()
+            }
         } catch {
             return Self.nothingToDo(error)
         }
         player?.pause()
-        if ending == .takeEnds, let player { keepTake(from: player) }
+        guard let player else { return }
+        switch ending {
+        case .noTake: break
+        case .takeEnds: keepTake(from: player)
+        // None of the song was heard to keep.
+        case .takeUnmade: _ = player.stopRecording()
+        }
     }
 
     /// Plays the song's own click on while it is paused, from where it

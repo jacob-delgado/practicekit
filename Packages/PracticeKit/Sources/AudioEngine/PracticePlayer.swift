@@ -105,6 +105,18 @@ public final class PracticePlayer {
         return shared.halt.load(ordering: .relaxed).halt
     }
 
+    /// Whether the song is being counted in, playing: the latest seek
+    /// counted in, and none of the song is heard since. Through the count-in
+    /// the heard playhead stands where the song starts, still.
+    public var isCountingIn: Bool {
+        guard control.isPlaying, let seek = control.seek, seek.countIn != nil else {
+            return false
+        }
+        guard pendingSeek == nil else { return true }
+        let heard = shared.playhead.withLock { $0.playhead }
+        return heard.rate == 0 && Int(heard.frame) == seek.frame
+    }
+
     /// The seek asked for that the audio thread hasn't taken up yet, if any.
     private var pendingSeek: SeekRequest? {
         guard let seek = control.seek,

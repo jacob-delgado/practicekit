@@ -69,6 +69,10 @@ public enum SongPlayback: Equatable, Sendable {
         case noTake
         /// The take being recorded ended.
         case takeEnds
+        /// The run's take ended before any of the song was heard: the
+        /// caller stops the input and keeps nothing, the run's take
+        /// armed again for Play to count in once more.
+        case takeUnmade
     }
 
     /// Why a transition wasn't taken.
@@ -150,6 +154,15 @@ extension SongPlayback {
             self = .paused(.off)
             return .takeEnds
         }
+    }
+
+    /// Pause while the song is counted in, none of it heard yet: as
+    /// ``pause()``, except that the run's take isn't made and waits armed
+    /// again, so the next Play counts in and records it from the top.
+    public mutating func pauseCountingIn() throws(Refusal) -> TakeEnding {
+        guard case .playing(.run) = self else { return try pause() }
+        self = .paused(.armed)
+        return .takeUnmade
     }
 }
 

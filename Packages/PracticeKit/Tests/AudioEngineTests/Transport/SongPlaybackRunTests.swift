@@ -120,6 +120,39 @@ struct SongPlaybackRunTests {
         #expect(changed == .paused(.off))
     }
 
+    @Test func pausingInTheRunsCountInArmsItAgainUnmade() throws {
+        // Arrange
+        var playback = SongPlayback.playing(.run(.playing(0)))
+
+        // Act
+        let ending = try playback.pauseCountingIn()
+
+        // Assert
+        #expect(ending == .takeUnmade)
+        #expect(playback == .paused(.armed))
+    }
+
+    @Test(arguments: [
+        (
+            SongPlayback.playing(.take(.playing(0))), SongPlayback.paused(.off),
+            SongPlayback.TakeEnding.takeEnds
+        ),
+        (.playing(.waiting(.arming)), .paused(.arming), .noTake),
+    ])
+    func pausingInACountInNotTheRunsPausesAsEver(
+        playback: SongPlayback, paused: SongPlayback, ending: SongPlayback.TakeEnding
+    ) throws {
+        // Arrange
+        var changed = playback
+
+        // Act
+        let ended = try changed.pauseCountingIn()
+
+        // Assert
+        #expect(ended == ending)
+        #expect(changed == paused)
+    }
+
     @Test func markingTheRunEndsItsTake() throws {
         // Arrange
         var playback = SongPlayback.playing(.run(.playing(0)))
