@@ -77,6 +77,8 @@ struct ModalScaleGuessTests {
         ("G", Mode.mixolydian, "F", true), ("G", Mode.ionian, "F", false),
         ("A", Mode.aeolian, "E7", true), ("A", Mode.dorian, "E7", false),
         ("A", Mode.dorian, "D", true), ("C", Mode.ionian, "Bdim", true),
+        // A minor song's leading-tone chord, from its major V.
+        ("D", Mode.aeolian, "C#dim", true), ("D", Mode.dorian, "C#dim", false),
     ])
     func aScaleHoldsAChordWhoseNotesAreAllInIt(
         home: String, mode: Mode, chord: String, holds: Bool
