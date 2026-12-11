@@ -78,10 +78,14 @@ final class BlockUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Journal"].click()
 
-        // Assert: named under the weeks, a figure alone can't say which
+        // Assert: named under the weeks, a figure alone can't say which,
+        // after the row's name
+        let named = "Song, Song 120: week 1, full speed in week 1"
         XCTAssertTrue(
-            app.staticTexts["Song 120: week 1, full speed in week 1"].waitForExistence(
-                timeout: 10))
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", named, named)
+            )
+            .firstMatch.waitForExistence(timeout: 10))
     }
 
     @MainActor
