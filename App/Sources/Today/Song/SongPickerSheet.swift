@@ -27,7 +27,7 @@ struct SongPickerSheet: View {
             Text("Choose a Song or a Section").font(.title2.bold())
             if songs.isEmpty {
                 Text(
-                    "No song can play yet: import one, or import a song again whose stems are gone. Drills don't need a song."
+                    "No song can play yet: import one, or import again a song whose separated tracks are missing. Drills don't need a song."
                 )
                 .fixedSize(horizontal: false, vertical: true)
             } else {

@@ -79,9 +79,16 @@ Icons follow the Listening Room style (SF Symbols in the app).
 
 A song's row shows its cover art, decoded no larger than it is drawn; a
 song with none shows its symbol on a gray rounded square the size of a
-cover. A song that can't play, its separated tracks deleted, shows a
-crossed-out note, says so to VoiceOver, says why and what to do in its
-help, and offers *Import Again…* in its menu. Every row's menu offers
+cover. A song that can't play, its separated tracks missing, shows a
+crossed-out note at the sidebar's symbol size, says so to VoiceOver, says
+why and what to do in its help, and offers *Import Again…* in its menu.
+Chosen, it says *Can't Play This Song*: "This song's separated tracks
+are missing. Importing the file it came from again makes them anew and
+keeps its sections, chords, takes and practice." That's so: an import
+of the same recording, known by its length, goes into the song's own
+folder, replacing only the tracks (and the cover, if the file has one),
+and a tempo the person confirmed stays. Every *Import Again…* opens the
+file panel saying "Choose the file “Old Demo” came from." Every row's menu offers
 *Move to Trash…* (*Moving a song to the Trash*, under Settings). Every
 row's help gives the song's whole name, which a narrow sidebar cuts
 short.
@@ -499,7 +506,7 @@ by the input and output latency; tempo and length lock once a loop exists.
 - **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
   pattern on the fretboard; *Scale* replaces the song with the scale on the
   fretboard; *Chord changes* shows the chord view; song steps (*Cold run*
-  too) show the song player. A song whose separated tracks are gone
+  too) show the song player. A song whose separated tracks are missing
   offers Import Again… and **Play It with the Click**, so the day's main
   step isn't lost: the click starts at the tempo last held on the song
   (never held, the tempo it was last played at; its full speed if it

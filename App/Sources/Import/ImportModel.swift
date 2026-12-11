@@ -25,7 +25,14 @@ final class ImportModel {
     private(set) var savedStems: [ImportQueue.Item.ID: [Stem]] = [:]
     /// Each imported song's folder, for hearing its instruments.
     private(set) var imported: [ImportQueue.Item.ID: StemPreviewModel] = [:]
-    var isChoosingFiles = false
+    /// Whether the panel to choose files to import is open; closed, it
+    /// asks for no song's file any longer.
+    var isChoosingFiles = false {
+        didSet { if !isChoosingFiles { choosingFileOf = nil } }
+    }
+    /// The song whose file the panel asks for, by name: Import Again… on a
+    /// song that can't play. Nil when it asks for any songs.
+    private(set) var choosingFileOf: String?
     var isAskingToDownload = false
     let separation: SeparationModel
     var onImported: () -> Void = {}
@@ -45,6 +52,24 @@ final class ImportModel {
         self.notifier = notifier
         importer = SongImporter(
             library: library, separator: LoadOnFirstUseSeparator(model: separation))
+    }
+
+    /// Opens the panel to choose songs to import.
+    func chooseFiles() {
+        choosingFileOf = nil
+        isChoosingFiles = true
+    }
+
+    /// Opens the panel to choose the file the song `name` came from,
+    /// saying so in it.
+    func chooseFile(of name: String) {
+        isChoosingFiles = true
+        choosingFileOf = name
+    }
+
+    /// What the panel says, when it asks for one song's file.
+    var panelMessage: String? {
+        choosingFileOf.map { "Choose the file “\($0)” came from." }
     }
 
     /// Whether any song is waiting or importing.

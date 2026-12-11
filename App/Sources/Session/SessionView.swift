@@ -11,7 +11,9 @@ struct SessionView: View {
     /// The library's songs, for the steps that play one.
     let songs: [Song]
     /// Opens the files to import, for a song step whose song can't play.
-    let importAgain: () -> Void
+    /// Opens the files to import, asking for the one the song named came
+    /// from.
+    let importAgain: (_ songName: String) -> Void
     @Environment(TunerModel.self) private var tuner: TunerModel?
 
     var body: some View {
@@ -168,7 +170,7 @@ struct SessionView: View {
                     (bpm: model.clickInsteadTempo(fullSpeedBPM: $0), fullSpeed: $0)
                 } : nil
             unavailable(
-                missing(focus, orWithClick: clickAt != nil), importing: listed != nil,
+                missing(focus, orWithClick: clickAt != nil), importing: listed?.name,
                 clickAt: clickAt)
         }
     }
@@ -189,8 +191,8 @@ struct SessionView: View {
             )
             .multilineTextAlignment(.center)
             .frame(maxWidth: 420)
-            if songs.contains(where: { $0.relativePath == focus.path }) {
-                Button("Import Again…", action: importAgain)
+            if let listed = songs.first(where: { $0.relativePath == focus.path }) {
+                Button("Import Again…") { importAgain(listed.name) }
             }
         }
         .padding()
@@ -221,10 +223,10 @@ struct SessionView: View {
     }
 
     /// Why the step can't show what it needs, and the ways on: importing
-    /// the song again when `importing`, playing it with the click from a
+    /// the song `importing` names again, playing it with the click from a
     /// tempo when `clickAt` says one, else skipping or finishing.
     private func unavailable(
-        _ sentence: String, importing: Bool = false, clickAt: (bpm: Int, fullSpeed: Int)? = nil
+        _ sentence: String, importing: String? = nil, clickAt: (bpm: Int, fullSpeed: Int)? = nil
     ) -> some View {
         VStack(spacing: 12) {
             Text(model.stepTitle).font(.pageTitle)
@@ -235,8 +237,8 @@ struct SessionView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
             HStack {
-                if importing {
-                    Button("Import Again…", action: importAgain)
+                if let importing {
+                    Button("Import Again…") { importAgain(importing) }
                 }
                 if let clickAt {
                     Button("Play It with the Click") {
@@ -270,7 +272,7 @@ struct SessionView: View {
             orWithClick
             ? "Import it again, play it with the click instead, or skip this step."
             : "Import it again, or skip this step."
-        return "\(song.name) can't play: its separated tracks are gone from the library. " + ways
+        return "\(song.name) can't play: its separated tracks are missing. " + ways
     }
 
     @ToolbarContentBuilder
@@ -571,7 +573,7 @@ private func sessionPreview(
         if let session = flow.session {
             SessionView(
                 model: session, problems: library.problems, songs: songs ?? PreviewLibrary.songs,
-                importAgain: {})
+                importAgain: { _ in })
         } else {
             Text(flow.problem ?? "The session didn't start.")
         }

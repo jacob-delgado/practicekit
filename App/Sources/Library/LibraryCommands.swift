@@ -26,7 +26,7 @@ struct LibraryCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("Import Songs…") { importer?.isChoosingFiles = true }
+            Button("Import Songs…") { importer?.chooseFiles() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(importer == nil)
             Button("Export Practice Mixes…") {

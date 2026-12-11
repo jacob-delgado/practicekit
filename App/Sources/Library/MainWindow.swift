@@ -221,6 +221,7 @@ struct MainWindow: View {
             ) { result in
                 if case .success(let files) = result { queue(files) }
             }
+            .fileDialogMessage(imports.panelMessage.map { Text($0) })
             .alert("Download the separation model?", isPresented: $imports.isAskingToDownload) {
                 Button("Download") { imports.downloadModel() }
                 Button("Not Now", role: .cancel) {}
@@ -415,14 +416,18 @@ extension MainWindow {
         Label {
             Text(song.name)
         } icon: {
-            CoverArtView(
-                url: song.isPlayable ? song.coverArt : nil,
-                fallbackSymbol: song.isPlayable ? "music.note" : "music.note.slash", size: 18)
+            // The crossed-out note at the sidebar's own symbol size, not
+            // shrunk into a cover's square.
+            if song.isPlayable {
+                CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
+            } else {
+                Image(systemName: "music.note.slash").frame(width: 18)
+            }
         }
         .help(
             song.isPlayable
                 ? song.name
-                : "\(song.name) can't play: its separated tracks were deleted. Import it again to play it."
+                : "\(song.name) can't play: its separated tracks are missing. Choose Import Again… in its menu to play it."
         )
         .accessibilityValue(song.isPlayable ? "" : "Can't play")
     }
@@ -432,7 +437,7 @@ extension MainWindow {
     @ViewBuilder
     private func songMenu(_ song: Song) -> some View {
         if !song.isPlayable {
-            Button("Import Again…") { imports.isChoosingFiles = true }
+            Button("Import Again…") { imports.chooseFile(of: song.name) }
             Divider()
         }
         Menu("Add to Setlist") {
@@ -557,11 +562,11 @@ extension MainWindow {
             if let session {
                 SessionView(
                     model: session, problems: problems, songs: library.songs,
-                    importAgain: { imports.isChoosingFiles = true })
+                    importAgain: imports.chooseFile(of:))
             } else {
                 TodayView(
                     model: today, person: people.current, songs: library.songs, start: startSession,
-                    importSongs: { imports.isChoosingFiles = true })
+                    importSongs: imports.chooseFiles)
             }
         case .play:
             PlayView(
@@ -571,7 +576,7 @@ extension MainWindow {
                     playingAlong = song.id
                     library.selection = .song(song.id)
                 },
-                importSongs: { imports.isChoosingFiles = true },
+                importSongs: imports.chooseFiles,
                 startSession: planSession)
         case .learn:
             LearnView(
@@ -584,7 +589,7 @@ extension MainWindow {
         case .setlists:
             SetlistsView(
                 model: setlists, person: people.current, songs: library.songs,
-                play: { playThrough($0, at: $1) }, importAgain: { imports.isChoosingFiles = true })
+                play: { playThrough($0, at: $1) }, importAgain: imports.chooseFile(of:))
         case .quiz:
             QuizView(model: quiz, person: people.current)
         case .progress:
@@ -602,19 +607,26 @@ extension MainWindow {
         }
     }
 
+    /// What a song whose tracks are missing says. An import of the file it
+    /// came from goes into its folder, keeping every other file there, and
+    /// the journal keeps its practice by that folder.
+    private static let cantPlay =
+        "This song's separated tracks are missing. Importing the file it came from again makes "
+        + "them anew and keeps its sections, chords, takes and practice."
+
     @ViewBuilder
     private var songScreen: some View {
         if library.songs.isEmpty {
             EmptyStateView(
                 title: "No Songs Yet", symbol: "music.note.list",
                 message: "Drag songs into this window, or choose some to import.",
-                actions: [.init(title: "Import Songs…") { imports.isChoosingFiles = true }])
+                actions: [.init(title: "Import Songs…", perform: imports.chooseFiles)])
         } else if let song = library.selectedSong {
             if let stems = song.stems {
                 PlayerView(
                     song: song, stems: stems, problems: problems,
                     guitarOff: playingAlong == song.id,
-                    importAgain: { imports.isChoosingFiles = true },
+                    importAgain: imports.chooseFile(of:),
                     // Showing the session step's song, it plays for the
                     // step: a run marked after it closes takes in what
                     // it played.
@@ -633,9 +645,8 @@ extension MainWindow {
             } else {
                 EmptyStateView(
                     title: "Can't Play This Song", symbol: "waveform.slash",
-                    message:
-                        "This song's separated tracks were deleted. Import it again to play it.",
-                    actions: [.init(title: "Import Again…") { imports.isChoosingFiles = true }])
+                    message: Self.cantPlay,
+                    actions: [.init(title: "Import Again…") { imports.chooseFile(of: song.name) }])
             }
         } else {
             EmptyStateView(
