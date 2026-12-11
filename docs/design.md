@@ -1910,8 +1910,8 @@ suggestion the user takes is recorded.
   once 5 slots have reps, as *What we noticed* waits for);
   flash cards (reviewed, right first time,
   Leitner boxes); songs and scales by stage (a scale *Not Started*,
-  *Started*, *Passed* or *Passed Again Later*, played from memory
-  since).
+  *Started*, *Passed* or *Passed Again Later*, its latest run from
+  memory since passing clean, as a miss from memory is kept alike).
 - **What we noticed:** plain findings, each with its evidence: what changed
   after slowing down, breaks versus cold runs, late nights, before and after a
   lesson, and *Not enough yet* where the data is thin.

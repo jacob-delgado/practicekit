@@ -256,4 +256,33 @@ struct ScaleChecksTests {
         // Assert
         #expect(next == dorian)
     }
+
+    /// Progress's last stage: passed, and played clean from memory since,
+    /// not merely played, as a miss from memory is recorded alike.
+    @Test(arguments: [
+        (coldRuns: [(day: 1, clean: true)], passedAgain: true),
+        (coldRuns: [(day: 1, clean: false)], passedAgain: false),
+        (coldRuns: [(day: 1, clean: true), (day: 3, clean: false)], passedAgain: false),
+        (coldRuns: [(day: 1, clean: false), (day: 3, clean: true)], passedAgain: true),
+        (coldRuns: [(day: -2, clean: true)], passedAgain: false),
+        (coldRuns: [], passedAgain: false),
+    ])
+    func aScaleIsPassedAgainLaterWhenItsLatestRunFromMemorySinceWasClean(
+        coldRuns: [(day: Int, clean: Bool)], passedAgain: Bool
+    ) {
+        // Arrange: passed on day 0, played from memory on the days given,
+        // marked reviewed on the last
+        let history = Self.history(coldRuns: coldRuns, reviewedOn: coldRuns.last?.day)
+
+        // Act & Assert
+        #expect(history.isPassedAgainLater == passedAgain)
+    }
+
+    @Test func aScaleNotPassedIsNotPassedAgain() {
+        // Arrange: slipped after a clean run
+        let history = Self.history(passedOn: nil, coldRuns: [(day: 1, clean: true)])
+
+        // Act & Assert
+        #expect(!history.isPassedAgainLater)
+    }
 }

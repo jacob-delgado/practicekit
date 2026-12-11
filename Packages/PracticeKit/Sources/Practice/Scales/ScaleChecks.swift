@@ -54,6 +54,13 @@ public struct ScaleHistory: Equatable, Sendable {
     /// nil while it isn't passed.
     var lastSeen: Date? { passedAt.map { reviewedAt ?? $0 } }
 
+    /// Whether it is passed and its latest run from memory since was
+    /// clean: passed again later, Progress's last stage. A run missed is
+    /// kept as a review too, so a review alone says nothing of it.
+    public var isPassedAgainLater: Bool {
+        coldRunsSincePassing.last?.isClean == true
+    }
+
     /// The cold runs since it last passed.
     private var coldRunsSincePassing: [ColdRun] {
         guard let passedAt else { return [] }
