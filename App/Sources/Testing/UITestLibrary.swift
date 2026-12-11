@@ -179,7 +179,12 @@
             // A name ending in "Mismatched" has drums a second long beside
             // four-second tracks: each reads, but they don't line up.
             if song.hasSuffix("Mismatched") {
-                try? writeShortDrums(in: folder.appending(path: "\(song)/stems"))
+                try? writeSilentDrums(seconds: 1, in: folder.appending(path: "\(song)/stems"))
+            }
+            // A name with "Beatless" in it has silent drums, so no beats
+            // are found in it.
+            if song.contains("Beatless") {
+                try? writeSilentDrums(seconds: 4, in: folder.appending(path: "\(song)/stems"))
             }
             // A name ending in "Unsaved" can't keep a take: a file
             // stands where its takes folder would go.
@@ -257,12 +262,13 @@
             }
         }
 
-        /// A second of silent drums in `folder`, over the drums there.
-        private static func writeShortDrums(in folder: URL) throws {
+        /// `seconds` of silent drums in `folder`, over the drums there.
+        private static func writeSilentDrums(seconds: Int, in folder: URL) throws {
+            let frames = AVAudioFrameCount(seconds * 44_100)
             guard let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2),
-                let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 44_100)
+                let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)
             else { throw CocoaError(.featureUnsupported) }
-            buffer.frameLength = 44_100
+            buffer.frameLength = frames
             let file = try AVAudioFile(
                 forWriting: folder.appending(path: "drums.wav"), settings: format.settings)
             try file.write(from: buffer)

@@ -29,7 +29,11 @@ struct PlayerControls: View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
             speedRow(speedPlace)
             songRows
-            if model.hasBeats { clickRows }
+            switch model.beatSearch {
+            case .found: clickRows
+            case .noneFound: noBeatsRow
+            case .underWay: EmptyView()
+            }
             // Only once a section has a rig: before that, choosing how rigs
             // change means nothing to a person without a rig set up.
             if model.sections.all.contains(where: { $0.rigSlot != nil }) {
@@ -111,6 +115,20 @@ struct PlayerControls: View {
             }
             .tint(.red)
             .help("Record yourself playing along (R)")
+        }
+    }
+
+    /// Why there's no click on the song, and the click there is instead.
+    private var noBeatsRow: some View {
+        GridRow(alignment: .firstTextBaseline) {
+            Text("Click").fontWeight(.medium)
+            Text(
+                model.song.info.fullSpeedBPM == nil
+                    ? "The drums have no steady beat to click on. ⌘K starts the metronome."
+                    : "The drums have no steady beat to click on. ⌘K starts the metronome at the song's tempo."
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            .gridCellColumns(2)
         }
     }
 
@@ -316,6 +334,14 @@ extension PlayerControls {
         .padding()
 }
 
+#Preview("No beats found in the drums") {
+    let model = PlayerModel.preview()
+    model.beatSearch = .noneFound
+    return PlayerControls(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
 #Preview("No tempo found") {
     PlayerControls(model: .preview(PreviewLibrary.noTempoSong, sections: []))
         .frame(width: 720)
@@ -324,7 +350,7 @@ extension PlayerControls {
 
 #Preview("Recording, beats found, with sections") {
     let model = PlayerModel.preview()
-    model.hasBeats = true
+    model.beatSearch = .found
     model.recording = .take(pass: 0)
     return PlayerControls(model: model)
         .frame(width: 720)
@@ -336,7 +362,7 @@ extension PlayerControls {
 @MainActor
 private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
     let model = PlayerModel.preview(withFilesIn: name)
-    model.hasBeats = true
+    model.beatSearch = .found
     model.foundBeatsBPM = foundBPM
     model.clickVolume = Click.songLevel
     return model
