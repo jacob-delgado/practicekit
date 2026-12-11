@@ -303,4 +303,36 @@ struct ModalScaleTests {
         // Assert
         #expect(shares == sharesOnlyTheHome)
     }
+
+    @Test(arguments: [
+        (Mode.mixolydian, 7, String?("G Mixolydian: F, not F♯")),
+        (.aeolian, 7, "G minor: B♭, E♭ and F, not B, E and F♯"),
+        (.dorian, 7, "G Dorian: B♭ and F, not B and F♯"),
+        (.ionian, 7, nil),
+        (.mixolydian, 2, nil),
+    ])
+    func aSongOnAKeysTonicSaysWhatItPlaysInsteadOfTheKeysNotes(
+        mode: Mode, home: Int, said: String?
+    ) {
+        // Arrange: listed under G major
+        let scale = ModalScale(home: PitchClass(home), mode: mode)
+
+        // Act
+        let named = scale.named(beside: Key(PitchClass(7)))
+
+        // Assert
+        #expect(named == said)
+    }
+
+    @Test func aSongBesideAKeyIsWrittenFromTheKeysHome() throws {
+        // Arrange: C♯ Mixolydian, listed under D♭ major
+        let scale = ModalScale(home: PitchClass(1), mode: .mixolydian)
+        let key = try #require(Key(named: "D♭"))
+
+        // Act
+        let named = scale.named(beside: key)
+
+        // Assert
+        #expect(named == "D♭ Mixolydian: C♭ (played as B), not C")
+    }
 }
